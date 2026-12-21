@@ -14,7 +14,7 @@ public class ShadeGodotWriterTests
 	private const string Corner = @"
 // How far inside the shape a point is, in units: by the nearest side, or a corner's cut (more than nought) or
 // round (less than nought, its radius); negative outside. Corners upper left, upper right, lower right, lower left.
-float openhoi_fn_corner(vec2 d, float c) {
+float ui_fn_corner(vec2 d, float c) {
 	if (c > 0.0) {
 		return (d.x + d.y - c) * 0.70710678;
 	}
@@ -23,13 +23,13 @@ float openhoi_fn_corner(vec2 d, float c) {
 	}
 	return 1000000.0;
 }
-float openhoi_fn_edge(vec2 at, vec2 size, vec4 shape) {
+float ui_fn_edge(vec2 at, vec2 size, vec4 shape) {
 	vec2 hi = size - at;
 	float e = min(min(at.x, at.y), min(hi.x, hi.y));
-	e = min(e, openhoi_fn_corner(at, shape.x));
-	e = min(e, openhoi_fn_corner(vec2(hi.x, at.y), shape.y));
-	e = min(e, openhoi_fn_corner(hi, shape.z));
-	return min(e, openhoi_fn_corner(vec2(at.x, hi.y), shape.w));
+	e = min(e, ui_fn_corner(at, shape.x));
+	e = min(e, ui_fn_corner(vec2(hi.x, at.y), shape.y));
+	e = min(e, ui_fn_corner(hi, shape.z));
+	return min(e, ui_fn_corner(vec2(at.x, hi.y), shape.w));
 }
 ";
 
@@ -44,25 +44,25 @@ render_mode blend_mix;
 
 uniform float openhoi_ok = 1.0;
 uniform vec4 s_tone : source_color = vec4(1.0, 0.0, 0.0, 0.501960784313725);
-instance uniform vec4 openhoi_node0 = vec4(0.0, 0.0, 0.0, 0.0); // shape
-instance uniform vec4 openhoi_node1 = vec4(100.0, 100.0, 1.0, 0.0); // size, pixel
-varying vec4 openhoi_fade;
+instance uniform vec4 ui_node0 = vec4(0.0, 0.0, 0.0, 0.0); // shape
+instance uniform vec4 ui_node1 = vec4(100.0, 100.0, 1.0, 0.0); // size, pixel
+varying vec4 ui_fade;
 " + Corner + @"
 vec4 s_surface() {
 	return s_tone;
 }
 
 void vertex() {
-	openhoi_fade = COLOR;
+	ui_fade = COLOR;
 }
 
 void fragment() {
-	vec2 openhoi_uv = UV;
-	vec2 openhoi_at = openhoi_uv * openhoi_node1.xy;
-	float openhoi_edge = openhoi_fn_edge(openhoi_at, openhoi_node1.xy, openhoi_node0);
-	vec4 openhoi_colour = s_surface();
-	float openhoi_shown = openhoi_fade.a * clamp(openhoi_edge / openhoi_node1.z + 0.5, 0.0, 1.0);
-	COLOR = vec4(openhoi_colour.rgb, openhoi_colour.a * openhoi_shown);
+	vec2 ui_uv = UV;
+	vec2 ui_at = ui_uv * ui_node1.xy;
+	float ui_edge = ui_fn_edge(ui_at, ui_node1.xy, ui_node0);
+	vec4 ui_colour = s_surface();
+	float ui_shown = ui_fade.a * clamp(ui_edge / ui_node1.z + 0.5, 0.0, 1.0);
+	COLOR = vec4(ui_colour.rgb, ui_colour.a * ui_shown);
 }
 ";
 		Assert.Equal(expected.Replace("\r\n", "\n"), shader.Code);
@@ -124,9 +124,9 @@ void fragment() {
 		Assert.Equal(
 			new[]
 			{
-				"vec4 s_surface(vec2 openhoi_uv) {", "float s_k = 0.0;", "for (int s_i = 0; s_i < 4; s_i++) {", "if (s_i == 1) {",
+				"vec4 s_surface(vec2 ui_uv) {", "float s_k = 0.0;", "for (int s_i = 0; s_i < 4; s_i++) {", "if (s_i == 1) {",
 				"continue;", "} else if (s_i == 3) {", "break;", "} else {", "s_k += 1.0;", "}", "}", "{", "float s_j = 2.0;",
-				"s_k *= s_j;", "}", "return vec4(s_k, openhoi_uv, 1.0);", "}",
+				"s_k *= s_j;", "}", "return vec4(s_k, ui_uv, 1.0);", "}",
 			},
 			Body(Write(@"shade 1
 vec4 surface() {
@@ -149,14 +149,14 @@ vec4 surface() { return vec4(outer(2.0), uv, base.a); }");
 		Assert.Equal(
 			new[]
 			{
-				"float s_inner(vec2 openhoi_at, float openhoi_edge) {", "return openhoi_edge + openhoi_at.x;", "}",
-				"float s_outer(float s_k, vec2 openhoi_at, float openhoi_edge) {", "return s_inner(openhoi_at, openhoi_edge) * s_k;", "}",
-				"vec4 s_surface(vec2 openhoi_uv, vec2 openhoi_at, float openhoi_edge, vec4 openhoi_base) {",
-				"return vec4(s_outer(2.0, openhoi_at, openhoi_edge), openhoi_uv, openhoi_base.a);", "}",
+				"float s_inner(vec2 ui_at, float ui_edge) {", "return ui_edge + ui_at.x;", "}",
+				"float s_outer(float s_k, vec2 ui_at, float ui_edge) {", "return s_inner(ui_at, ui_edge) * s_k;", "}",
+				"vec4 s_surface(vec2 ui_uv, vec2 ui_at, float ui_edge, vec4 ui_base) {",
+				"return vec4(s_outer(2.0, ui_at, ui_edge), ui_uv, ui_base.a);", "}",
 			},
 			Body(shader));
-		Assert.Contains("\tvec4 openhoi_colour = s_surface(openhoi_uv, openhoi_at, openhoi_edge, openhoi_base);\n", shader.Code);
-		Assert.Contains("\tvec4 openhoi_base = openhoi_node1 * texture(openhoi_picture, openhoi_node2.xy + openhoi_uv * openhoi_node2.zw);\n", shader.Code);
+		Assert.Contains("\tvec4 ui_colour = s_surface(ui_uv, ui_at, ui_edge, ui_base);\n", shader.Code);
+		Assert.Contains("\tvec4 ui_base = ui_node1 * texture(ui_picture, ui_node2.xy + ui_uv * ui_node2.zw);\n", shader.Code);
 	}
 
 	[Fact]
@@ -174,18 +174,18 @@ vec4 surface() {
 		Assert.Equal(
 			new[]
 			{
-				"float s_a = TIME + openhoi_flash + openhoi_node3.w + openhoi_node4.x + openhoi_node4.y + openhoi_node4.z + openhoi_node3.z + openhoi_node3.y;",
-				"float s_b = openhoi_fn_hash1(s_a) + openhoi_fn_hash2(openhoi_uv) + openhoi_fn_noise(openhoi_at);",
-				"vec4 s_c = openhoi_fn_read(openhoi_picture, openhoi_node1, openhoi_uv) + openhoi_fn_read_blurred(openhoi_picture, openhoi_node1, openhoi_uv, 2.0) + vec4((vec2(1.0) / vec2(textureSize(openhoi_picture, 0)) / openhoi_node1.zw), 0.0, 0.0) + openhoi_node2;",
-				"return s_c + texture(openhoi_screen, openhoi_screen_uv) + openhoi_fn_screen_blurred(openhoi_screen_uv, 3.0) + vec4(s_b);",
+				"float s_a = TIME + ui_flash + ui_node3.w + ui_node4.x + ui_node4.y + ui_node4.z + ui_node3.z + ui_node3.y;",
+				"float s_b = ui_fn_hash1(s_a) + ui_fn_hash2(ui_uv) + ui_fn_noise(ui_at);",
+				"vec4 s_c = ui_fn_read(ui_picture, ui_node1, ui_uv) + ui_fn_read_blurred(ui_picture, ui_node1, ui_uv, 2.0) + vec4((vec2(1.0) / vec2(textureSize(ui_picture, 0)) / ui_node1.zw), 0.0, 0.0) + ui_node2;",
+				"return s_c + texture(ui_screen, ui_screen_uv) + ui_fn_screen_blurred(ui_screen_uv, 3.0) + vec4(s_b);",
 			},
 			Body(shader).Skip(1).Take(4));
-		Assert.Contains("global uniform float openhoi_flash;\n", shader.Code);
-		Assert.Contains("uniform sampler2D openhoi_screen : hint_screen_texture, filter_linear_mipmap;\n", shader.Code);
-		Assert.Contains("uniform sampler2D openhoi_picture : hint_default_white, filter_linear_mipmap, repeat_disable;\n", shader.Code);
-		Assert.Contains("\tvec2 openhoi_screen_uv = SCREEN_UV;\n", shader.Code);
-		Assert.Contains("\treturn textureLod(openhoi_screen, p, log2(max(units / openhoi_node3.z, 1.0)));\n", shader.Code);
-		Assert.Contains("float openhoi_fn_hash1(float n) {\n", shader.Code);
+		Assert.Contains("global uniform float ui_flash;\n", shader.Code);
+		Assert.Contains("uniform sampler2D ui_screen : hint_screen_texture, filter_linear_mipmap;\n", shader.Code);
+		Assert.Contains("uniform sampler2D ui_picture : hint_default_white, filter_linear_mipmap, repeat_disable;\n", shader.Code);
+		Assert.Contains("\tvec2 ui_screen_uv = SCREEN_UV;\n", shader.Code);
+		Assert.Contains("\treturn textureLod(ui_screen, p, log2(max(units / ui_node3.z, 1.0)));\n", shader.Code);
+		Assert.Contains("float ui_fn_hash1(float n) {\n", shader.Code);
 		Assert.True(shader.ReadsPicture && shader.ReadsScreen && shader.UsesFlash);
 	}
 
@@ -194,13 +194,13 @@ vec4 surface() {
 	{
 		string code = Write("shade 1\nvec4 surface() { return vec4(hash(1.0)); }").Code;
 
-		Assert.Contains("float openhoi_fn_hash1(float n) {", code);
-		Assert.DoesNotContain("openhoi_fn_hash2", code);
-		Assert.DoesNotContain("openhoi_fn_noise", code);
-		Assert.DoesNotContain("openhoi_fn_read", code);
-		Assert.DoesNotContain("openhoi_picture", code);
-		Assert.DoesNotContain("openhoi_screen", code);
-		Assert.DoesNotContain("openhoi_flash", code);
+		Assert.Contains("float ui_fn_hash1(float n) {", code);
+		Assert.DoesNotContain("ui_fn_hash2", code);
+		Assert.DoesNotContain("ui_fn_noise", code);
+		Assert.DoesNotContain("ui_fn_read", code);
+		Assert.DoesNotContain("ui_picture", code);
+		Assert.DoesNotContain("ui_screen", code);
+		Assert.DoesNotContain("ui_flash", code);
 	}
 
 	[Fact]
@@ -225,16 +225,16 @@ vec4 surface() {
 		Assert.Contains("uniform bool s_lit = true;\n", shader.Code);
 		Assert.Contains("uniform vec4 s_band;\n", shader.Code);
 		Assert.Contains("uniform sampler2D s_logo : hint_default_transparent, filter_linear_mipmap, repeat_disable;\n", shader.Code);
-		Assert.Contains("uniform vec4 openhoi_frame_logo = vec4(0.0, 0.0, 1.0, 1.0);\n", shader.Code);
-		Assert.Contains("instance uniform vec4 openhoi_node1 = vec4(100.0, 100.0, 1.0, 0.5); // size, pixel, param per\n", shader.Code);
-		Assert.Contains("instance uniform vec4 openhoi_node2 = vec4(2.0, 0.0, 0.0, 0.0); // param count, param on\n", shader.Code);
+		Assert.Contains("uniform vec4 ui_frame_logo = vec4(0.0, 0.0, 1.0, 1.0);\n", shader.Code);
+		Assert.Contains("instance uniform vec4 ui_node1 = vec4(100.0, 100.0, 1.0, 0.5); // size, pixel, param per\n", shader.Code);
+		Assert.Contains("instance uniform vec4 ui_node2 = vec4(2.0, 0.0, 0.0, 0.0); // param count, param on\n", shader.Code);
 		Assert.Equal(
-			"float s_k = s_amount * float(s_steps) * (s_lit ? 1.0 : 0.0) * openhoi_node1.w * float(int(openhoi_node2.x)) * ((openhoi_node2.y > 0.5) ? 1.0 : 0.0);",
+			"float s_k = s_amount * float(s_steps) * (s_lit ? 1.0 : 0.0) * ui_node1.w * float(int(ui_node2.x)) * ((ui_node2.y > 0.5) ? 1.0 : 0.0);",
 			Body(shader)[1]);
-		Assert.Equal("return s_band * s_k + openhoi_fn_read(s_logo, openhoi_frame_logo, openhoi_uv) + openhoi_fn_read_blurred(s_logo, openhoi_frame_logo, openhoi_uv, 1.0);",
+		Assert.Equal("return s_band * s_k + ui_fn_read(s_logo, ui_frame_logo, ui_uv) + ui_fn_read_blurred(s_logo, ui_frame_logo, ui_uv, 1.0);",
 			Body(shader)[2]);
 		Assert.Equal(new[] { "amount", "steps", "lit", "band", "logo" }, shader.Uniforms.Select(u => u.Param.Name));
-		Assert.Equal("openhoi_frame_logo", shader.Uniforms.Single(u => u.Param.Name == "logo").Frame);
+		Assert.Equal("ui_frame_logo", shader.Uniforms.Single(u => u.Param.Name == "logo").Frame);
 	}
 
 	[Fact]
@@ -242,11 +242,11 @@ vec4 surface() {
 	{
 		string add = Write("shade 1\nblend add;\nvec4 surface() { return vec4(1.0); }").Code;
 		Assert.Contains("render_mode blend_add;\n", add);
-		Assert.Contains("\tCOLOR = vec4(openhoi_colour.rgb * openhoi_shown, openhoi_colour.a);\n", add);
+		Assert.Contains("\tCOLOR = vec4(ui_colour.rgb * ui_shown, ui_colour.a);\n", add);
 
 		string multiply = Write("shade 1\nblend multiply;\nvec4 surface() { return vec4(1.0); }").Code;
 		Assert.Contains("render_mode blend_mul;\n", multiply);
-		Assert.Contains("\tCOLOR = vec4(mix(vec3(1.0), openhoi_colour.rgb, openhoi_colour.a * openhoi_shown), 1.0);\n", multiply);
+		Assert.Contains("\tCOLOR = vec4(mix(vec3(1.0), ui_colour.rgb, ui_colour.a * ui_shown), 1.0);\n", multiply);
 	}
 
 	[Fact]

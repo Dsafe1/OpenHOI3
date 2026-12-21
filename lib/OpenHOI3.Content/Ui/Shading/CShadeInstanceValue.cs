@@ -4,7 +4,7 @@ namespace OpenHOI3.Content.Ui.Shading;
 
 /// <summary>
 /// One of a node's own values a material's shader reads, and where it is packed: the instance uniform
-/// <c>openhoi_node&lt;Slot&gt;</c>, from its component <see cref="Offset"/>, <see cref="Components"/> wide - so the engine
+/// <c>ui_node&lt;Slot&gt;</c>, from its component <see cref="Offset"/>, <see cref="Components"/> wide - so the engine
 /// sets each node's values by these places and no name. <see cref="Param"/> is the file's parameter where the value is
 /// one a layer or a state sets; otherwise <see cref="Name"/> is the engine's: <c>size</c>, <c>pixel</c>, <c>shape</c>
 /// (each corner's cut in units, a round as minus its radius: upper left, upper right, lower right, lower left),

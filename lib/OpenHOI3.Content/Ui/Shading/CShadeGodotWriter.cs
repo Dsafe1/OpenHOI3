@@ -85,14 +85,14 @@ public sealed class CShadeGodotWriter
 		}
 		if (readsScreenTexture)
 		{
-			Line("uniform sampler2D openhoi_screen : hint_screen_texture, filter_linear_mipmap;");
+			Line("uniform sampler2D ui_screen : hint_screen_texture, filter_linear_mipmap;");
 		}
 		if (Uses("flash"))
 		{
 			Line($"global uniform float {CShadeGodotShader.FlashUniform};");
 		}
 		WriteInstance();
-		Line("varying vec4 openhoi_fade;");
+		Line("varying vec4 ui_fade;");
 		WriteHelpers(readsPicture);
 		CShadeTopLevel? previous = null;
 		foreach (CShadeTopLevel item in file.Items)
@@ -116,7 +116,7 @@ public sealed class CShadeGodotWriter
 		}
 		Line("");
 		Line("void vertex() {");
-		Line("\topenhoi_fade = COLOR;");
+		Line("\tui_fade = COLOR;");
 		Line("}");
 		Line("");
 		WriteFragment(readsPicture);
@@ -141,7 +141,7 @@ public sealed class CShadeGodotWriter
 			string name = Prefix + param.Name;
 			if (param.Type == EShadeType.Picture)
 			{
-				string frame = $"openhoi_frame_{param.Name}";
+				string frame = $"ui_frame_{param.Name}";
 				Line($"uniform sampler2D {name} : hint_default_transparent, filter_linear_mipmap, repeat_disable;", param.Line);
 				Line($"uniform vec4 {frame} = vec4(0.0, 0.0, 1.0, 1.0);", param.Line);
 				uniforms.Add(new CShadeGodotUniform(param, name, frame));
@@ -205,7 +205,7 @@ public sealed class CShadeGodotWriter
 		{
 			Line("");
 			Line("// The engine's hash: whole numbers mixed by bit operations, the same on every renderer.");
-			Line("uint openhoi_fn_mix(uint x) {");
+			Line("uint ui_fn_mix(uint x) {");
 			Line("\tx ^= x >> 16u;");
 			Line("\tx *= 2146121005u;");
 			Line("\tx ^= x >> 15u;");
@@ -216,33 +216,33 @@ public sealed class CShadeGodotWriter
 		}
 		if (hash1)
 		{
-			Line("float openhoi_fn_hash1(float n) {");
-			Line("\treturn float(openhoi_fn_mix(floatBitsToUint(n == 0.0 ? 0.0 : n)) >> 8u) / 16777216.0;");
+			Line("float ui_fn_hash1(float n) {");
+			Line("\treturn float(ui_fn_mix(floatBitsToUint(n == 0.0 ? 0.0 : n)) >> 8u) / 16777216.0;");
 			Line("}");
 		}
 		if (hash2)
 		{
-			Line("float openhoi_fn_hash2(vec2 p) {");
+			Line("float ui_fn_hash2(vec2 p) {");
 			Line("\tuint x = floatBitsToUint(p.x == 0.0 ? 0.0 : p.x);");
 			Line("\tuint y = floatBitsToUint(p.y == 0.0 ? 0.0 : p.y);");
-			Line("\treturn float(openhoi_fn_mix(x ^ openhoi_fn_mix(y)) >> 8u) / 16777216.0;");
+			Line("\treturn float(ui_fn_mix(x ^ ui_fn_mix(y)) >> 8u) / 16777216.0;");
 			Line("}");
 		}
 		if (Uses("noise"))
 		{
-			Line("float openhoi_fn_noise(vec2 p) {");
+			Line("float ui_fn_noise(vec2 p) {");
 			Line("\tvec2 i = floor(p);");
 			Line("\tvec2 f = fract(p);");
 			Line("\tvec2 u = f * f * (3.0 - 2.0 * f);");
-			Line("\tfloat a = mix(openhoi_fn_hash2(i), openhoi_fn_hash2(i + vec2(1.0, 0.0)), u.x);");
-			Line("\tfloat b = mix(openhoi_fn_hash2(i + vec2(0.0, 1.0)), openhoi_fn_hash2(i + vec2(1.0, 1.0)), u.x);");
+			Line("\tfloat a = mix(ui_fn_hash2(i), ui_fn_hash2(i + vec2(1.0, 0.0)), u.x);");
+			Line("\tfloat b = mix(ui_fn_hash2(i + vec2(0.0, 1.0)), ui_fn_hash2(i + vec2(1.0, 1.0)), u.x);");
 			Line("\treturn mix(a, b, u.y);");
 			Line("}");
 		}
 		Line("");
 		Line("// How far inside the shape a point is, in units: by the nearest side, or a corner's cut (more than nought) or");
 		Line("// round (less than nought, its radius); negative outside. Corners upper left, upper right, lower right, lower left.");
-		Line("float openhoi_fn_corner(vec2 d, float c) {");
+		Line("float ui_fn_corner(vec2 d, float c) {");
 		Line("\tif (c > 0.0) {");
 		Line("\t\treturn (d.x + d.y - c) * 0.70710678;");
 		Line("\t}");
@@ -251,13 +251,13 @@ public sealed class CShadeGodotWriter
 		Line("\t}");
 		Line("\treturn 1000000.0;");
 		Line("}");
-		Line("float openhoi_fn_edge(vec2 at, vec2 size, vec4 shape) {");
+		Line("float ui_fn_edge(vec2 at, vec2 size, vec4 shape) {");
 		Line("\tvec2 hi = size - at;");
 		Line("\tfloat e = min(min(at.x, at.y), min(hi.x, hi.y));");
-		Line("\te = min(e, openhoi_fn_corner(at, shape.x));");
-		Line("\te = min(e, openhoi_fn_corner(vec2(hi.x, at.y), shape.y));");
-		Line("\te = min(e, openhoi_fn_corner(hi, shape.z));");
-		Line("\treturn min(e, openhoi_fn_corner(vec2(at.x, hi.y), shape.w));");
+		Line("\te = min(e, ui_fn_corner(at, shape.x));");
+		Line("\te = min(e, ui_fn_corner(vec2(hi.x, at.y), shape.y));");
+		Line("\te = min(e, ui_fn_corner(hi, shape.z));");
+		Line("\treturn min(e, ui_fn_corner(vec2(at.x, hi.y), shape.w));");
 		Line("}");
 		bool read = Uses("picture") || Reads(EShadeCallKind.Picture);
 		bool blurred = Uses("picture_blurred") || Reads(EShadeCallKind.PictureBlurred);
@@ -268,7 +268,7 @@ public sealed class CShadeGodotWriter
 		}
 		if (read)
 		{
-			Line("vec4 openhoi_fn_read(sampler2D t, vec4 frame, vec2 p) {");
+			Line("vec4 ui_fn_read(sampler2D t, vec4 frame, vec2 p) {");
 			Line("\tif (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) {");
 			Line("\t\treturn vec4(0.0);");
 			Line("\t}");
@@ -277,7 +277,7 @@ public sealed class CShadeGodotWriter
 		}
 		if (blurred)
 		{
-			Line("vec4 openhoi_fn_read_blurred(sampler2D t, vec4 frame, vec2 p, float pixels) {");
+			Line("vec4 ui_fn_read_blurred(sampler2D t, vec4 frame, vec2 p, float pixels) {");
 			Line("\tif (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) {");
 			Line("\t\treturn vec4(0.0);");
 			Line("\t}");
@@ -288,8 +288,8 @@ public sealed class CShadeGodotWriter
 		{
 			Line("");
 			Line("// The screen behind, blurred by so many units: the level whose texel is that many of the screen's pixels.");
-			Line("vec4 openhoi_fn_screen_blurred(vec2 p, float units) {");
-			Line($"\treturn textureLod(openhoi_screen, p, log2(max(units / {_instance["pixel"]}, 1.0)));");
+			Line("vec4 ui_fn_screen_blurred(vec2 p, float units) {");
+			Line($"\treturn textureLod(ui_screen, p, log2(max(units / {_instance["pixel"]}, 1.0)));");
 			Line("}");
 		}
 	}
@@ -309,7 +309,7 @@ public sealed class CShadeGodotWriter
 	private void WriteFunction(CShadeFunction function)
 	{
 		IEnumerable<string> parameters = function.Parameters.Select(p => $"{Type(p.Type)} {Prefix}{p.Name}")
-			.Concat(PixelInputs(function).Select(i => $"{PixelInputTypes[i]} openhoi_{i}"));
+			.Concat(PixelInputs(function).Select(i => $"{PixelInputTypes[i]} ui_{i}"));
 		Line($"{Type(function.ReturnType)} {Prefix}{function.Name}({string.Join(", ", parameters)}) {{", function.Line);
 		_indent++;
 		foreach (CShadeStatement statement in function.Body.Statements)
@@ -327,25 +327,25 @@ public sealed class CShadeGodotWriter
 		string pixel = _instance["pixel"];
 		Line("void fragment() {");
 		_indent++;
-		Line("vec2 openhoi_uv = UV;");
-		Line($"vec2 openhoi_at = openhoi_uv * {size};");
-		Line($"float openhoi_edge = openhoi_fn_edge(openhoi_at, {size}, {_instance["shape"]});");
+		Line("vec2 ui_uv = UV;");
+		Line($"vec2 ui_at = ui_uv * {size};");
+		Line($"float ui_edge = ui_fn_edge(ui_at, {size}, {_instance["shape"]});");
 		if (Uses("base"))
 		{
 			string frame = _instance["frame"];
-			Line($"vec4 openhoi_base = {_instance["fill"]} * texture({CShadeGodotShader.PictureUniform}, {frame}.xy + openhoi_uv * {frame}.zw);");
+			Line($"vec4 ui_base = {_instance["fill"]} * texture({CShadeGodotShader.PictureUniform}, {frame}.xy + ui_uv * {frame}.zw);");
 		}
 		if (Uses("screen_uv"))
 		{
-			Line("vec2 openhoi_screen_uv = SCREEN_UV;");
+			Line("vec2 ui_screen_uv = SCREEN_UV;");
 		}
-		Line($"vec4 openhoi_colour = {Prefix}surface({string.Join(", ", PixelInputs(surface).Select(i => "openhoi_" + i))});");
-		Line($"float openhoi_shown = openhoi_fade.a * clamp(openhoi_edge / {pixel} + 0.5, 0.0, 1.0);");
+		Line($"vec4 ui_colour = {Prefix}surface({string.Join(", ", PixelInputs(surface).Select(i => "ui_" + i))});");
+		Line($"float ui_shown = ui_fade.a * clamp(ui_edge / {pixel} + 0.5, 0.0, 1.0);");
 		Line(_checked.File.Blend switch
 		{
-			EShadeBlend.Add => "COLOR = vec4(openhoi_colour.rgb * openhoi_shown, openhoi_colour.a);",
-			EShadeBlend.Multiply => "COLOR = vec4(mix(vec3(1.0), openhoi_colour.rgb, openhoi_colour.a * openhoi_shown), 1.0);",
-			_ => "COLOR = vec4(openhoi_colour.rgb, openhoi_colour.a * openhoi_shown);",
+			EShadeBlend.Add => "COLOR = vec4(ui_colour.rgb * ui_shown, ui_colour.a);",
+			EShadeBlend.Multiply => "COLOR = vec4(mix(vec3(1.0), ui_colour.rgb, ui_colour.a * ui_shown), 1.0);",
+			_ => "COLOR = vec4(ui_colour.rgb, ui_colour.a * ui_shown);",
 		});
 		_indent--;
 		Line("}");
@@ -506,7 +506,7 @@ public sealed class CShadeGodotWriter
 			case EShadeSymbolKind.Input:
 				return name.Name switch
 				{
-					"uv" or "at" or "edge" or "base" or "screen_uv" => "openhoi_" + name.Name,
+					"uv" or "at" or "edge" or "base" or "screen_uv" => "ui_" + name.Name,
 					"time" => "TIME",
 					"flash" => CShadeGodotShader.FlashUniform,
 					"picture_pixel" => $"(vec2(1.0) / vec2(textureSize({CShadeGodotShader.PictureUniform}, 0)) / {_instance["frame"]}.zw)",
@@ -548,22 +548,22 @@ public sealed class CShadeGodotWriter
 				}
 				return $"{Type(target.Returns)}({string.Join(", ", arguments)})";
 			case EShadeCallKind.Function:
-				arguments.AddRange(PixelInputs(target.Function!).Select(i => "openhoi_" + i));
+				arguments.AddRange(PixelInputs(target.Function!).Select(i => "ui_" + i));
 				return $"{Prefix}{call.Name}({string.Join(", ", arguments)})";
 			case EShadeCallKind.Picture:
-				return $"openhoi_fn_read({Prefix}{target.Param!.Name}, openhoi_frame_{target.Param.Name}, {arguments[0]})";
+				return $"ui_fn_read({Prefix}{target.Param!.Name}, ui_frame_{target.Param.Name}, {arguments[0]})";
 			case EShadeCallKind.PictureBlurred:
-				return $"openhoi_fn_read_blurred({Prefix}{target.Param!.Name}, openhoi_frame_{target.Param.Name}, {arguments[0]}, {arguments[1]})";
+				return $"ui_fn_read_blurred({Prefix}{target.Param!.Name}, ui_frame_{target.Param.Name}, {arguments[0]}, {arguments[1]})";
 		}
 		string all = string.Join(", ", arguments);
 		return call.Name switch
 		{
-			"hash" => target.Arguments[0] == EShadeType.Float ? $"openhoi_fn_hash1({all})" : $"openhoi_fn_hash2({all})",
-			"noise" => $"openhoi_fn_noise({all})",
-			"picture" => $"openhoi_fn_read({CShadeGodotShader.PictureUniform}, {_instance["frame"]}, {all})",
-			"picture_blurred" => $"openhoi_fn_read_blurred({CShadeGodotShader.PictureUniform}, {_instance["frame"]}, {all})",
-			"screen" => $"texture(openhoi_screen, {all})",
-			"screen_blurred" => $"openhoi_fn_screen_blurred({all})",
+			"hash" => target.Arguments[0] == EShadeType.Float ? $"ui_fn_hash1({all})" : $"ui_fn_hash2({all})",
+			"noise" => $"ui_fn_noise({all})",
+			"picture" => $"ui_fn_read({CShadeGodotShader.PictureUniform}, {_instance["frame"]}, {all})",
+			"picture_blurred" => $"ui_fn_read_blurred({CShadeGodotShader.PictureUniform}, {_instance["frame"]}, {all})",
+			"screen" => $"texture(ui_screen, {all})",
+			"screen_blurred" => $"ui_fn_screen_blurred({all})",
 			_ => $"{call.Name}({all})",
 		};
 	}

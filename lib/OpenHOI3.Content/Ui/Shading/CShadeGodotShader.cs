@@ -14,13 +14,13 @@ public sealed class CShadeGodotShader
 	public const string Sentinel = "openhoi_ok";
 
 	/// <summary>The uniform the layer's own picture is set on: its texture, the sheet that holds its frame.</summary>
-	public const string PictureUniform = "openhoi_picture";
+	public const string PictureUniform = "ui_picture";
 
 	/// <summary>The global uniform of the lightning's brightness, added once by the engine before any shader is compiled.</summary>
-	public const string FlashUniform = "openhoi_flash";
+	public const string FlashUniform = "ui_flash";
 
 	/// <summary>The prefix of the per-instance uniforms, numbered from nought.</summary>
-	public const string InstancePrefix = "openhoi_node";
+	public const string InstancePrefix = "ui_node";
 
 	internal CShadeGodotShader(string code, IReadOnlyList<int> lineMap, IReadOnlyList<CShadeGodotUniform> uniforms,
 		IReadOnlyList<CShadeInstanceValue> instance, bool readsPicture, bool readsScreen, bool usesFlash, EShadeBlend blend)

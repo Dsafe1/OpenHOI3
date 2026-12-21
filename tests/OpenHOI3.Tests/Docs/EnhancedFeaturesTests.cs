@@ -33,6 +33,7 @@ public class EnhancedFeaturesTests
 		"openhoi_groups",       // its row of tabs, to Dear ImGui
 		"openhoi_builtin",      // how a painted sprite is told from a loaded one, inside the engine
 		"openhoi_new",          // the ending of a map file while the editor writes it
+		"openhoi_ok",           // the sentinel uniform of a shader written from a .shade file, inside the engine
 	};
 
 	private static readonly Regex Row = new(@"^\|\s*`([a-z0-9_]+)`\s*\|(.*)$");
