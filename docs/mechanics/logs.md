@@ -183,7 +183,9 @@ moment**, never written over, for whoever looks into a game whose memory climbs.
 - **by itself the first time the process's own memory reaches 12 GB, and again at each 8 GB more**
   (`CMemoryWatch.ReportDue`), once a level however often the memory falls back under it and returns - no game played
   so far has come near twelve, so a player who never opens a page still has a report of the game that climbed;
-- **on `--memory-report`**, a developer's switch, once what stands before it on the command line is done.
+- **on `--memory-report`**, a developer's switch, once what stands before it on the command line is done, and at a
+  `--click=` script's step `memory`, at that place in the script - after a wait, what a game left standing has come
+  to hold.
 
 The run's log says where each went and how long it took - 131 ms on a new game of BlackICE's. It is made on the
 main thread, in the frame that asks.
@@ -201,7 +203,7 @@ write them, the rest the client's, `CMemoryLog.WriteReport`):
 | The machine | the two lines of the start |
 | The minutes before | the figures that move - the process's own, resident, the collector's heap, video - a line a minute, the last 180 |
 | The engine's objects the program's code holds, by class | every node, resource and other object of Godot's that C# holds a wrapper of, counted by class, the 40 commonest - `MeshInstance3D`, `ShaderMaterial`, `ArrayMesh`, `ImageTexture` at the head of a game's |
-| The engine's other values it holds, by class | the same of the binding's values that are no objects: names, arrays, dictionaries |
+| The engine's other values it holds, by class | the same of the binding's values that are no objects: names, arrays, dictionaries - and **what the names say**: of the first 200,000 names met, the 20 texts most of them have. A name is made wherever a text is handed to the engine as a name - a signal's, a shader's parameter, a node's - so the texts tell which call makes them. They are counted as they are walked and none gathered: a game that leaks them holds tens of millions |
 | The nodes in the tree, by class | every node under the root, the engine's inner ones too. **A class far commoner among the objects held than in the tree is nodes kept outside it** |
 | The textures | the textures held, by class and size, those with the most pixels in all first, the 30 commonest sizes |
 | The Lua states | each state open - the game's, those the AI runs side by side, the screens' - with the memory its own collector counts and the objects of the game's its scripts hold |
@@ -235,6 +237,12 @@ well, and one that is not shows either a class's count or an object's size out o
 
 **It names no folder.** A file mapped or loaded is listed by its name alone, and the report holds no path, no
 player's name and nothing of the game played: it is made to be sent.
+
+**What it found.** The first reports a player sent, of the game this was built for, showed the names held climbing
+by a million a minute to 48 million, and nothing else out of order; a report of his save here, with what the names
+say, gave five texts for all of them, the parameters of the battle plans' icons, and so the table that held them
+(`docs/performance.md`, section 33). Before the names were walked without being gathered, a report at that size
+allocated some gigabytes of its own - his last two, a minute apart, stand 6 GB apart.
 
 **What it does not hold**: the .NET heap's objects by class, which the runtime gives only to a tool attached from
 outside (`dotnet-gcdump`); a texture's bytes, the renderer's own list of them not being offered to a program - so

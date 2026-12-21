@@ -63,8 +63,14 @@ public static class CMemoryReport
 	/// </summary>
 	public static IReadOnlyList<string> Counted(IEnumerable<string> names, string what)
 	{
-		List<(string Name, int Count)> counted = names.GroupBy(n => n, StringComparer.Ordinal).Select(g => (g.Key, g.Count()))
-			.OrderByDescending(c => c.Item2).ThenBy(c => c.Item1, StringComparer.Ordinal).ToList();
+		return Counted(names.GroupBy(n => n, StringComparer.Ordinal).Select(g => (g.Key, g.Count())), what);
+	}
+
+	/// <summary>The same of names counted already, for what there is too much of to hand over one by one.</summary>
+	public static IReadOnlyList<string> Counted(IEnumerable<(string Name, int Count)> counts, string what)
+	{
+		List<(string Name, int Count)> counted = counts
+			.OrderByDescending(c => c.Count).ThenBy(c => c.Name, StringComparer.Ordinal).ToList();
 		// Written the same on every machine, whatever its own way with figures.
 		var lines = new List<string> { FormattableString.Invariant($"{counted.Sum(c => c.Count):#,0} {what} of {counted.Count:#,0} classes") };
 		foreach ((string name, int count) in counted.Take(Listed))

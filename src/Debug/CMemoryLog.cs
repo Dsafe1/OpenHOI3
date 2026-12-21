@@ -120,7 +120,7 @@ public partial class CMemoryLog : Node
 			new("The machine", new[] { MachineLine(), GraphicsLine() }),
 			new("The minutes before", History()),
 			new("The engine's objects the program's code holds, by class", Held<GodotObject>()),
-			new("The engine's other values it holds, by class", Held<IDisposable>()),
+			new("The engine's other values it holds, by class", HeldValues()),
 			new("The nodes in the tree, by class", TreeNodes()),
 			new("The textures", TextureLines()),
 			new("The Lua states", LuaLines()),
@@ -247,6 +247,25 @@ public partial class CMemoryLog : Node
 	/// </summary>
 	private static List<T>? Holding<T>() where T : class
 	{
+		if (Tracked<T>() is not { } held)
+		{
+			return null;
+		}
+		var alive = new List<T>();
+		// Walked as it stands, with no copy of its keys made first: a game that leaks holds tens of millions.
+		foreach (KeyValuePair<WeakReference<T>, byte> one in held)
+		{
+			if (one.Key.TryGetTarget(out T? target))
+			{
+				alive.Add(target);
+			}
+		}
+		return alive;
+	}
+
+	/// <summary>The binding's own list of what it holds of a kind, found by its shape; null where it keeps none such.</summary>
+	private static ConcurrentDictionary<WeakReference<T>, byte>? Tracked<T>() where T : class
+	{
 		try
 		{
 			Type? tracker = typeof(GodotObject).Assembly.GetType("Godot.DisposablesTracker");
@@ -255,15 +274,7 @@ public partial class CMemoryLog : Node
 			{
 				if (field.GetValue(null) is ConcurrentDictionary<WeakReference<T>, byte> held)
 				{
-					var alive = new List<T>(held.Count);
-					foreach (WeakReference<T> reference in held.Keys)
-					{
-						if (reference.TryGetTarget(out T? target))
-						{
-							alive.Add(target);
-						}
-					}
-					return alive;
+					return held;
 				}
 			}
 		}
@@ -272,6 +283,56 @@ public partial class CMemoryLog : Node
 			// Said as missing by the caller.
 		}
 		return null;
+	}
+
+	/// <summary>How many of the names held are read for their texts, and how many of the commonest texts are listed.</summary>
+	private const int NamesRead = 200_000, NameTextsListed = 20;
+
+	/// <summary>
+	/// The binding's values that are no objects - names, arrays, dictionaries - counted by class as they are walked, none
+	/// gathered: a game that leaks them holds tens of millions, and a list of them would be gigabytes of its own. Of the
+	/// names (<see cref="StringName"/>), the first <see cref="NamesRead"/> met are read, and the texts most of them have
+	/// are listed: a name is made wherever a text is handed to the engine as a name - a signal's, a shader's parameter,
+	/// a node's - so what the names say tells which call makes them.
+	/// </summary>
+	private static IReadOnlyList<string> HeldValues()
+	{
+		if (Tracked<IDisposable>() is not { } held)
+		{
+			return new[] { NoList };
+		}
+		var classes = new Dictionary<Type, int>();
+		var texts = new Dictionary<string, int>(StringComparer.Ordinal);
+		int read = 0;
+		foreach (KeyValuePair<WeakReference<IDisposable>, byte> one in held)
+		{
+			if (!one.Key.TryGetTarget(out IDisposable? target))
+			{
+				continue;
+			}
+			Type type = target.GetType();
+			classes[type] = classes.GetValueOrDefault(type) + 1;
+			if (target is StringName name && read < NamesRead)
+			{
+				read++;
+				string text = name.ToString();
+				text = text.Length > 60 ? text[..60] + "..." : text;
+				texts[text] = texts.GetValueOrDefault(text) + 1;
+			}
+		}
+		var lines = new List<string>(CMemoryReport.Counted(
+			classes.Select(counted => (counted.Key.FullName ?? counted.Key.Name, counted.Value)), "held"));
+		if (read > 0)
+		{
+			lines.Add("");
+			lines.Add(Plain($"What {read:#,0} of the names say, the {NameTextsListed} texts most of them have, of {texts.Count:#,0}:"));
+			foreach ((string text, int count) in texts.OrderByDescending(t => t.Value).ThenBy(t => t.Key, StringComparer.Ordinal)
+				.Take(NameTextsListed).Select(t => (t.Key, t.Value)))
+			{
+				lines.Add(Plain($"  {count,9:#,0}  '{text}'"));
+			}
+		}
+		return lines;
 	}
 
 	/// <summary>A line with its figures written the same on every machine, whatever its own way with them.</summary>

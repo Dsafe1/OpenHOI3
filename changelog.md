@@ -8,6 +8,10 @@ ones for testing and have no section of their own.
 
 ## [Unreleased]
 
+### Fixed
+
+- A game with battle plans on the map no longer takes more and more memory.
+
 ## [1.1.0] - 2026-12-21
 
 ### Added

@@ -2451,13 +2451,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
-- **A player's game climbed to 40 GB of memory, also while paused, and nothing here shows it** (2026-12-21; BlackICE,
-  September 1936, Windows 11, 64 GB; the window not answering now and then). Not brought about on this machine in any
-  run tried (`performance.md`, section 33), and his log could not say what his machine or his memory were. The log
-  says both now, and a memory report is written by itself from 12 GB on (`mechanics/logs.md`, sections 6 and 7): **the
-  next step is his log and his report from a build that has them**, and whether the game holds less drawn through
-  Vulkan (`OpenHOI3.exe --rendering-driver vulkan -- ...`), which here holds 1.8 GB less than Direct3D 12. Left with
-  it: the memory report's reading of Linux's map is tested on written lines and was not run there.
+- ~~**A player's game climbed to 40 GB of memory, also while paused, and nothing here shows it**~~ - found from his
+  memory reports and his save, and mended (`performance.md`, section 33): the battle plans on his map, each frame
+  adding entries to the map surface's table of the engine's names that were never found again. Left of it: the memory
+  report's reading of Linux's map is tested on written lines and was not run there; and Direct3D 12 holds 1.8 GB more
+  than Vulkan here, which nothing was changed for.
 - **A player has no page in the game that says what an enhanced game has**. `enhanced-features.md` is the
   catalogue, a document. In the game the fixes and the choices are listed only on BlackICE's Debug pages, and nothing
   lists the rest. Left open on the user's word: the mod window that would hold such a page is BlackICE's alone so far,

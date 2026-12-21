@@ -51,6 +51,13 @@ public sealed class CClickScript
 				await Frames(2);
 				continue;
 			}
+			// memory writes a memory report at this place in the script, as --memory-report does at the start
+			// (docs/mechanics/logs.md, section 7): after a wait, what a game left standing has come to hold.
+			if (entry == "memory")
+			{
+				CMemoryLog.Instance?.WriteReport("Asked for by a --click script.");
+				continue;
+			}
 			// perf:name starts a phase of --perf='s measuring under that name, the last one written; perf:end ends the
 			// last and quits (CFrameLog).
 			if (entry.StartsWith("perf:", System.StringComparison.Ordinal))

@@ -478,7 +478,12 @@ public partial class CMapSurface : Node3D
 		return names;
 	}
 
-	private readonly Dictionary<(CGodotShader?[], string, bool), StringName[]> _names = new();
+	/// <summary>
+	/// Kept by which translations, name and kind are asked for, not by the array they come in
+	/// (<see cref="CTranslationSetComparer"/>): the battle plans hand over an array made for the call, and by the array
+	/// every frame's asking was a new entry that held a name of the engine's for good.
+	/// </summary>
+	private readonly Dictionary<(CGodotShader?[], string, bool), StringName[]> _names = new(CTranslationSetComparer.Instance);
 
 	/// <summary>A D3DX row-major matrix as the translation takes it: each row a column of Godot's (<c>shaders.md</c>, 3.3).</summary>
 	private static Projection Matrix(float[] m)

@@ -2037,6 +2037,31 @@ So what was read here is not it. **Left as what differs on his machine**: his ca
 had on screen that a script does not reach. For that the log now says the machine and the memory, and a report is
 written by itself (`mechanics/logs.md`, sections 6 and 7).
 
+**Found from his reports and his save, and mended: the battle plans on his map.** His six memory reports, 47 minutes
+of one game, had one figure out of all order: the names of the engine's that the program's code holds
+(`Godot.StringName`), 9.1 million in the first and 48.3 million in the last, about a million a minute, where a new
+game holds seven thousand - and the collector's heap with them, 3.3 GB to 21 GB, its collections stopping the
+game for 220 s in all, which is the window not answering. His save, Germany in February 1938, did the same here left
+paused: 300 MB a minute, with any screen up. A report that reads what the names say (`logs.md`, section 7) gave five
+texts for all of them - `IconPosition`, `IconRotation`, `IconTransparency`, `ArrowColorAlpha`,
+`WorldViewProjectionMatrix` - the parameters of the battle plans' icons, set anew every frame.
+
+The map surface keeps a table of the engine's names for an effect's parameters, so that a name is made once and not
+at every call (section 32). It was kept by the array of translations the asking came with, and an array compares by
+which array it is: the battle plans make one for each call, so no asking of theirs was ever found again, and each
+added an entry - the array, the text, a name of the engine's - that nothing let go of. Every frame, for every icon and
+arrow on the map, paused or not; a game with no battle plan drawn, which every game tried above was, never ran it.
+**The table is kept by which translations are asked for** (`CTranslationSetComparer`): the same save left paused,
+before and after, on an export, the process's own memory and the names held read by the report after 5, 95 and 185 s:
+
+| his save, paused | before | after |
+| --- | --- | --- |
+| the names held after 5 s, 95 s | 89,808; 1,475,687 | 17,830; 7,165; after 185 s 16,834 |
+| the process's own memory after 5 s, 95 s, 185 s | 5.3 GB, rising 300 MB a minute | 5,206 MB; 5,190 MB; 5,193 MB |
+
+The plans' icons are drawn as before, seen on the save. Checked by `TranslationSetComparerTests`: a thousand frames'
+askings with an array of their own each are four entries.
+
 **Direct3D 12 holds 1.8 GB more than Vulkan here.** The same new game, paused, started with
 `--rendering-driver vulkan` before the engine's `--`: 3.4 GB of its own where Direct3D 12 holds 5.2 GB, the map and
 the interface drawn the same to the eye. The first memory report of a new game of the base game's on Direct3D 12

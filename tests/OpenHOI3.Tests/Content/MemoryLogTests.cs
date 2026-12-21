@@ -151,6 +151,10 @@ public sealed class MemoryLogTests
 		Assert.Equal(CMemoryReport.Listed + 2, many.Count);
 		Assert.Equal("          2  in 2 more classes", many[^1]);
 
+		// Names counted already - too many to hand over one by one - are listed the same.
+		Assert.Equal(new[] { "48,311,331 held of 2 classes", "  48,311,329  Godot.StringName", "          2  Godot.Collections.Array" },
+			CMemoryReport.Counted(new[] { ("Godot.Collections.Array", 2), ("Godot.StringName", 48311329) }, "held"));
+
 		// Thousands are set apart the same on every machine, whatever its own way with figures.
 		Assert.Equal(new[] { "18,553 nodes of 1 classes", "     18,553  Godot.MeshInstance3D" },
 			CMemoryReport.Counted(Enumerable.Repeat("Godot.MeshInstance3D", 18553), "nodes"));
