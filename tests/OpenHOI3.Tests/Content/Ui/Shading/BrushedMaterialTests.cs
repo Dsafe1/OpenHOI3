@@ -44,6 +44,13 @@ public class BrushedMaterialTests
 	}
 
 	[Fact]
+	public void A_nodes_own_colour_is_handed_over_as_written_and_never_as_linear_light()
+	{
+		string code = CShadeGodotWriter.Write(Brushed("hairline", "fire")).Code;
+		Assert.DoesNotContain(code.Split('\n'), line => line.StartsWith("instance uniform") && line.Contains("source_color"));
+	}
+
+	[Fact]
 	public void Every_param_of_brushed_set_for_each_node_still_fits()
 	{
 		CShadeChecked result = Brushed("hairline", "fire", "grain", "streak", "falloff", "lip", "foot");

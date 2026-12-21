@@ -1749,7 +1749,7 @@ node on screen, which the profile names.
    writer does (`Content/Shaders/CGodotShaderWriter`), and its output is tested line for line. **The mapping is
    decided here, not left to the writer**:
    - **What is the same for every node of a material** - a parameter only the material sets, a picture - is a plain
-     uniform. A `color` is written `: source_color`, so that it stays right if the 2D renderer is ever run in high
+     uniform. A `color` there is written `: source_color`, so that it stays right if the 2D renderer is ever run in high
      dynamic range.
    - **What is a node's own** - `size`, `pixel`, `seed`, the states, `changed`, and a parameter a layer or a state
      sets - is a **per-instance uniform**, so that all nodes of one material share one compiled shader and one
@@ -3035,6 +3035,10 @@ their generator of 1,236 lines gave way to one file of some 600 and the theme's 
   flag and the marker of the country shown, the lister last pressed and the panel's part shown. Nothing of the original's look
   changes with it.
 - **A country screen goes by its declared `leave`** as it went by its scene's (`CCountryView.Close`).
+
+- **A node's own colour is handed to its shader as four figures, never as Godot's `Color`**: one given to an instance is turned
+  into linear light, though the canvas is not drawn in it, so `#BEC2C9` came out as 131, 138, 149 and a brushed plate at a fifth of its light, its streaks gone - in
+  every material, mask and shadow of the three proofs, until the user missed the iron. A plain uniform's is left as it is.
 
 **The choice** (18): `ui_theme` and `ui_density` are read as the interface is loaded; the rows are BlackICE's
 `openhoi_interface_options`, itself declared, on the Video tab, in force as an arrow is pressed and put back by Back.

@@ -305,7 +305,7 @@ public sealed class CUiCanvasPainter
 		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_cuts", Cuts(spread));
 		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_own", Vec(own));
 		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_own_cuts", Cuts(0));
-		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_colour", ToColor(shadow.Colour));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_colour", Figures(shadow.Colour));
 		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_blur", new Vector4((float)sigma, (float)Pixel, shadow.Inner ? 1f : 0f, side));
 		double reach = Math.Abs(shadow.Offset.X) + Math.Abs(shadow.Offset.Y) + Math.Abs(spread) + 3 * sigma + 2 * Pixel;
 		CUiRect drawn = shadow.Inner ? own : own.Inflate(reach);
@@ -334,8 +334,8 @@ public sealed class CUiCanvasPainter
 		Rect2 dest = Rect(picture.Dest);
 		if (picture.Mask)
 		{
-			RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_tint", ToColor(picture.Tint ?? CUiRgba.White));
-			RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_tint2", ToColor(picture.Tint2 ?? CUiRgba.Clear));
+			RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_tint", Figures(picture.Tint ?? CUiRgba.White));
+			RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_tint2", Figures(picture.Tint2 ?? CUiRgba.Clear));
 		}
 		switch (picture.Mode)
 		{
@@ -507,6 +507,9 @@ public sealed class CUiCanvasPainter
 	private static Rect2 Rect(CUiRect rect) => new((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H);
 
 	private static Vector4 Vec(CUiRect rect) => new((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H);
+
+	/// <summary>A colour as an instance's shader takes it: as four figures, since Godot turns a Color given to one into linear light.</summary>
+	private static Vector4 Figures(CUiRgba colour) => new((float)colour.R, (float)colour.G, (float)colour.B, (float)colour.A);
 
 	private static Color ToColor(CUiRgba colour) => new((float)colour.R, (float)colour.G, (float)colour.B, (float)colour.A);
 }

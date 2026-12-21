@@ -12,7 +12,7 @@ instance uniform vec4 ui_box = vec4(0.0, 0.0, 100.0, 100.0);       // the shadow
 instance uniform vec4 ui_cuts = vec4(0.0);                         // its corners: upper left, upper right, lower right, lower left
 instance uniform vec4 ui_own = vec4(0.0, 0.0, 100.0, 100.0);       // the node's own shape
 instance uniform vec4 ui_own_cuts = vec4(0.0);
-instance uniform vec4 ui_colour : source_color = vec4(0.0, 0.0, 0.0, 0.5);
+instance uniform vec4 ui_colour = vec4(0.0, 0.0, 0.0, 0.5);
 instance uniform vec4 ui_blur = vec4(0.0, 1.0, 0.0, 0.0);          // deviation, a screen pixel in units, inner, a glow's side
 
 varying vec2 ui_at;

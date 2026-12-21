@@ -173,10 +173,11 @@ public sealed class CShadeGodotWriter
 					defaults[value.Offset + i] = value.Defaults[i];
 				}
 			}
-			string colour = held.Count == 1 && held[0].Colour ? " : source_color" : "";
+			// Four figures, a colour too, and no `: source_color`: Godot turns a Color given to an instance into linear light, and
+			// the canvas is drawn in the colours as written - an iron plate came out at a fifth of its light.
 			string uniform = CShadeGodotShader.InstancePrefix + slot.ToString(CultureInfo.InvariantCulture);
 			string contents = string.Join(", ", held.Select(v => v.Param is null ? v.Name : $"param {v.Name}"));
-			Line($"instance uniform vec4 {uniform}{colour} = {Value(EShadeType.Vec4, defaults)}; // {contents}");
+			Line($"instance uniform vec4 {uniform} = {Value(EShadeType.Vec4, defaults)}; // {contents}");
 			foreach (CShadeInstanceValue value in held)
 			{
 				string part = value.Components == 4 ? uniform : $"{uniform}.{"xyzw".Substring(value.Offset, value.Components)}";

@@ -232,7 +232,6 @@ public sealed class CUiMaterialBank
 		double changed)
 	{
 		var slots = new float[CShadeInstancePacking.Slots(written.Instance) * 4];
-		var colourSlot = new bool[slots.Length / 4];
 		foreach (CShadeInstanceValue value in written.Instance)
 		{
 			IReadOnlyList<double> figures = Figures(value, command, state, pixel, changed);
@@ -240,14 +239,12 @@ public sealed class CUiMaterialBank
 			{
 				slots[value.Slot * 4 + value.Offset + i] = (float)(i < figures.Count ? figures[i] : 0);
 			}
-			colourSlot[value.Slot] = value.Colour && value.Components == 4;
 		}
-		for (int slot = 0; slot < colourSlot.Length; slot++)
+		for (int slot = 0; slot < slots.Length / 4; slot++)
 		{
-			Variant packed = colourSlot[slot]
-				? new Color(slots[slot * 4], slots[slot * 4 + 1], slots[slot * 4 + 2], slots[slot * 4 + 3])
-				: new Vector4(slots[slot * 4], slots[slot * 4 + 1], slots[slot * 4 + 2], slots[slot * 4 + 3]);
-			RenderingServer.CanvasItemSetInstanceShaderParameter(item, Slots[slot], packed);
+			// Four figures, a colour's too, and never a Color: Godot turns one given to an instance into linear light.
+			RenderingServer.CanvasItemSetInstanceShaderParameter(item, Slots[slot],
+				new Vector4(slots[slot * 4], slots[slot * 4 + 1], slots[slot * 4 + 2], slots[slot * 4 + 3]));
 		}
 	}
 
