@@ -51,8 +51,9 @@ internal static class CStartFiguresCheck
 
 	/// <summary>
 	/// What of the Normal first screen is one game's, by country and figure: the supplies of five stockpiles, which the
-	/// filling along the network leaves and the original's own runs part in - the United Kingdom's further off than
-	/// that spread has shown, and not explained (stockpile.md, section 3).
+	/// filling along the network leaves and the original's own runs part in - the United Kingdom's by 256.5, six convoys
+	/// to British India landing on the second day in the game the table was read off and not in two others, where this
+	/// engine stands with the two (stockpile.md, section 3).
 	/// </summary>
 	private static readonly HashSet<string> NormalGaps = new(StringComparer.Ordinal)
 	{

@@ -53,8 +53,10 @@ passage that named a file says which kind it is; `savegame.md` says at its head 
 save of the original's shows; and `SaveCheck startfigures <install> [arcade]` holds the original's 1936 first screen,
 Normal and Arcade, with no savegame. **Left**:
 
-- **The United Kingdom's supplies at a Normal first screen**, 256.514 over the original's in ours - more than the
-  original's own runs part by, found in making the table and not explained (`stockpile.md`, section 3).
+- ~~**The United Kingdom's supplies at a Normal first screen**, 256.514 over the original's in ours - more than the
+  original's own runs part by, found in making the table and not explained~~ - run down: the original gives both
+  figures itself, six convoys to British India landing on the second day in one game and not in two others, where ours
+  stands with the two (`stockpile.md`, section 3).
 - **The later bookmarks' first screens** are anybody's and are in no check without a save yet: the next unit number at
   each (7201, 7875, 8098; `units.md`, section 3) and the great powers' stockpiles would go in `startfigures`.
 - **A game with something of each kind in it, made by a recipe**: the battles, carriers and lend-lease the reader's

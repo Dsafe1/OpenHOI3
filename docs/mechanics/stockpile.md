@@ -202,10 +202,28 @@ A country's stockpile is the `pool` of the province its `acting_capital` names i
 text; its block holds `convoys`, its free transports, `escorts`, and a `convoy` block for each convoy. **The five
 figures in italics are one game's**: they are the supplies the filling leaves, which the original's own runs part in
 as above, and ours gives 13,443.420, 8,519.285, 8,499.836, 14,839.053 and 5,136.133 - four within that spread or near
-it, **the United Kingdom's 256.514 over and not explained**. Every other figure is met by a game made here with
+it, and the United Kingdom's 256.514 over, which is the original's spread too (below). Every other figure is met by a game made here with
 another seed, so it does not hang on the game it was read off. `OpenHOI3.SaveCheck startfigures <install>` makes that
 game here and sets the table beside it with no savegame: 35 of 35 of the others the original's, the five told apart
 as known. The Arcade game mode's first screen is `supply.md`, section 19.
+
+**The United Kingdom's supplies come out two ways in the original itself**, 256.5 apart: 13,186.906 in the game the
+table was read off, and 13,443.362 and 13,443.352 in two other games of the original's, a running one's first frame
+and another first screen's save (`reversing/findings/FINDINGS-liveread.md`, section 153) - beside which ours is 0.058
+and 0.068 over. **The 256.5 is six convoys**: on the second of the two days the supply convoys from one home port to
+British India's six harbours - Karachi, Bombay, Rangoon, Madras, Mangalore and Cochin - each land what its harbour
+can take, 63.840, 72.924, 79.800, 23.940, 7.980 and 7.980, together 256.464, in the game of the lower figure; in ours
+none of them sails that day, and by their stockpiles none does in the other two (*inferred*: no convoy of those games
+was read). Everything else of the country's day is the same in that game and ours to the thousandth - what it made,
+what it used, what it sent into the network - and the convoys themselves are the same 78.
+A harbour there is landed its convoy's whole load when the land behind it asks for anything, sends what it does not
+need home again the next day, and asks again the day after (`convoys.md`, section 6; `supply.md`, section 12): a round
+of about three passes, **seen in ours pass by pass** (`OPENHOI3_PASS_PROVINCES`), Karachi holding 92.484, 28.644 and
+28.644 in turn. Which part of the round the filling's 251 passes end on decides whether the second day has a landing,
+and that hangs on thousandths in India's network as Japan's lumps do - **tried**: ours with the filling one or two
+passes shorter or longer ends the United Kingdom anywhere from 12,857.816 to 13,452.831, its convoys carrying 37.478 to
+491.326 that day. So neither figure is a rule's and no difference of ours stands behind it; a check sets the United
+Kingdom's supplies beside neither (`startfigures`, told as known).
 
 ## 4. What a day does to it
 

@@ -2570,8 +2570,9 @@ and how many of its convoys are supply convoys too, and then Germany's stockpile
 midnights on. A figure that is one game's - the supplies the Normal filling leaves five of the eight, which the
 original's own runs part in - is told apart as `known`, and as `CLOSED` should ours come to meet it, to be taken off
 the list. It ends 0 where every other figure is the original's, and 1 on a miss. On 2026-12-21: **Normal, 35 of 35**
-and the five known - the United Kingdom's 256.514 over and not explained, the rest within the original's spread or
-near it; **Arcade, 84 of 84**, Germany's 14,207.767 supplies and 9,444.810 fuel on 1 February among them. Run on with
+and the five known - the United Kingdom's 256.514 over, the original's own two games of that day's reading being
+where ours is and six convoys to British India the difference (`mechanics/stockpile.md`, section 3), the rest within
+the original's spread or near it; **Arcade, 84 of 84**, Germany's 14,207.767 supplies and 9,444.810 fuel on 1 February among them. Run on with
 the Arcade days counted as a plain 173.661 supplies a midnight, it said the 31st was off by 0.040, a destroyer
 flotilla's upgrade being done by then, which is how a miss was seen to be told. Run it after touching what a new
 game starts a stockpile with, the two days before the first hour, the unit's draw, where supplies and fuel are made,
