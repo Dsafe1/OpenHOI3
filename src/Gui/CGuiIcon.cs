@@ -528,6 +528,15 @@ public partial class CGuiIcon : CGuiObject
 	public void SetCountry(CCountry country)
 	{
 		Country = country;
+		if (PlainFlag && _rect is not null && _context.Shields.Flag(country) is { } flag)
+		{
+			_shield?.QueueFree();
+			_shield = null;
+			_texture = null;
+			_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+			_rect.Texture = flag;
+			return;
+		}
 		if (_sprite is not { IsMaskedShield: true })
 		{
 			return;
@@ -544,6 +553,13 @@ public partial class CGuiIcon : CGuiObject
 		_texture = null;
 		ShowTexture(null);
 	}
+
+	/// <summary>
+	/// Set by a declared window's surface for an element written <c>as = flag</c> (<c>docs/mechanics/uilanguage.md</c>,
+	/// section 10.3): the country it is given shown as its plain flag, filling the box layout gives it, in place of the
+	/// sprite's shield at the sprite's own size.
+	/// </summary>
+	public bool PlainFlag { get; set; }
 
 	/// <summary>The country's flag where the sprite draws flags and one has been given, or null.</summary>
 	private CShieldView? _shield;

@@ -41,6 +41,7 @@ public static class CUiBuilder
 		surface.Setup(client, window, type, declared, within);
 		window.AddChild(surface);
 		window.MoveChild(surface, 0);
+		surface.PutVeilUnder();
 		Make(window, type, context, surface);
 		surface.Lay();
 		return true;

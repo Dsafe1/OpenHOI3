@@ -2858,8 +2858,11 @@ needed in `src/Ui`. Where the text above proved silent or wrong; each is how it 
   and a veil; the rest of the actions, and an element's `on_press`, wait at 1.2.0. `CGuiButton.PressFrom()` presses a
   button as a click of it would, its sound with it.
 - **A `.gui` `shieldtype` is an icon** in the client - the dialogs' flags (`LeftShield`, `RightShield`) - so the kind
-  `shield` is built as an icon is, with every element's keys and none of an icon's own; drawn `own`, the flag of the
-  country its screen gives it.
+  `shield` is built as an icon is, with every element's keys and none of an icon's own. Drawn `own` it is the original's
+  shield - the flag through the sprite's mask, at the sprite's own size and place, whatever box layout gives it - so
+  **`as = flag`** (ours) shows the country's plain flag filling its box (`CGuiIcon.PlainFlag`), as the dialog's scene drew it.
+- **The veil goes under the surface**: made while the surface is set up, before the builder puts the surface first in its
+  window, it is put first after that (`PutVeilUnder`) - drawn over the surface, it hid the card and showed only the flags.
 - **A style that inherits may leave a layer's `kind` to the layer of its name it inherits** (9's `parent`): the style sheet
   merged layers by name already; the reader no longer asks every layer for a kind, and the cross check reports a layer
   with none where no style of its chain gives it one (`key_lit = key` with its body's colour alone).

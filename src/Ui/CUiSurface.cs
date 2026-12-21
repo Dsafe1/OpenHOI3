@@ -179,6 +179,15 @@ public partial class CUiSurface : Control
 		_window.MoveChild(_veil, 0);
 	}
 
+	/// <summary>The veil made the window's first child, under the surface and every element: called once the surface is in.</summary>
+	public void PutVeilUnder()
+	{
+		if (_veil is not null)
+		{
+			_window.MoveChild(_veil, 0);
+		}
+	}
+
 	/// <summary>The window shown - its <c>enter</c> plays, unless it was shown quietly - or hidden, its motion let go.</summary>
 	private void WindowShownOrHidden()
 	{
@@ -799,6 +808,10 @@ public partial class CUiSurface : Control
 				seat.Bare = true;
 				control.Modulate = new Color(1f, 1f, 1f, 0f);
 				CGuiObject.MarkBare(control);
+			}
+			if (control is CGuiIcon flag && props.Text("as") == "flag")
+			{
+				flag.PlainFlag = true;
 			}
 			if (control is CGuiObject element)
 			{
