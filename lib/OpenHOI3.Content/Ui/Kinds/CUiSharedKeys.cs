@@ -96,8 +96,9 @@ public static class CUiSharedKeys
 			},
 		CUiKeys.Name("block"),
 		CUiKeys.Bool("walk") with { Since = CUiVersion.Later },
-		CUiKeys.Text("each") with { Doc = "a list in the page's data, `\"data.focuses\"`", Since = CUiVersion.Later },
-		CUiKeys.Text("key") with { Doc = "what tells one entry of an `each` from another, `\"item.key\"`", Since = CUiVersion.Later },
+		CUiKeys.Text("each") with { Doc = "a list in the page's data, `\"data.focuses\"`: what it holds is made once for every entry, `item`" },
+		CUiKeys.Text("key") with { Doc = "what tells one entry of an `each` from another, `\"item.key\"`; its place where not given" },
+		CUiKeys.Integer("samples", 0, 64) with { Default = "2", Doc = "how many entries the check makes of an `each`" },
 	};
 
 	/// <summary>A text's (section 9.4), and how it shows a change (14.1).</summary>

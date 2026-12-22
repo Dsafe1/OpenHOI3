@@ -20,7 +20,7 @@ namespace OpenHOI3.Gui;
 /// them at the bottom**, which is what puts the arrows of the original's list boxes
 /// the right way up. See <c>docs/mechanics/interface.md</c>, section 2.
 /// </summary>
-public partial class CGuiScrollbar : CGuiObject
+public partial class CGuiScrollbar : CGuiObject, Ui.IUiBar
 {
 	private Texture2D? _track;
 	private Texture2D? _less;
@@ -298,6 +298,10 @@ public partial class CGuiScrollbar : CGuiObject
 	}
 
 	private CFixedPoint? _mark;
+
+	float? Ui.IUiBar.MarkOffset => _mark is { } mark ? RoomOffset(mark) : null;
+
+	bool Ui.IUiBar.IsOff => Locked || IsGreyed;
 
 	/// <summary>How long its parts are where a declared window's styles draw them; null where its pictures do.</summary>
 	private (float Less, float More)? _drawnEnds;

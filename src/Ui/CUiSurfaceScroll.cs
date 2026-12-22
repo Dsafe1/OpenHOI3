@@ -39,6 +39,15 @@ public partial class CUiSurface
 			CUiProps props = node.EffectiveProps(_conditions);
 			pane.Notch = props.Get("wheel") is { } wheel ? Look.NumberOf(wheel) : 72;
 			pane.Place.Laid(box);
+			if (props.Text("restart") is { Length: > 0 } shows)
+			{
+				string now = shows.Contains('[') ? Interface.Ui.Bindings.CUiBindingEval.Text(shows, _sources.Within(node.Window), Look) : shows;
+				if (pane.Showing is { } was && was != now)
+				{
+					pane.GlideTo(0f, eased: false);
+				}
+				pane.Showing = now;
+			}
 			CoverHold(node, box, pane);
 			if (props.Get("rail") is { } rail)
 			{

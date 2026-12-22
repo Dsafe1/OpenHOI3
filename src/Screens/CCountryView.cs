@@ -367,6 +367,11 @@ public abstract partial class CCountryView : Control
 			var started = Debug.CFrameSections.Start();
 			ShowSkin();
 			Refresh();
+			// Which country it is about, for what a mod's page docked in it shows of it (uilanguage.md, section 13.4).
+			if (Window.IsDeclared && ChosenCountry is { } about)
+			{
+				Window.Publish("chosen_country", about.Tag.Value);
+			}
 			UpdateAutomationLine();
 			Tick(delta);
 			Debug.CFrameSections.Stop(FrameSection, started);

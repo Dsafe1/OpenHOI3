@@ -126,6 +126,11 @@ screen opens - BlackICE's two openers wait for its production page to have dropp
 
 ## 7. A page drawn by a scene, docked in a screen
 
+**A page whose window a mod declares in the interface language** (`uilanguage.md`, section 17.1) is handed nothing: what `Collect` answers is
+the window's `data`, `[data.rows.1.name]`, repeated over by `each`, and a key's `press = { act = <action> value = ... }` is the page's
+`Act`. A docked one stands where its host's declaration places its window, and reads the facts its host publishes - the diplomacy and
+the intelligence screens their `chosen_country`. BlackICE's ten are such. The rest of this section is a scene's.
+
 Asked by the user, 2026-12-20, for BlackICE's utility to be "integrated into our new UI ... native": the Insert key's
 Country Info pages shown in the country screens and the top bar, each drawn by the mod's own scene. Three additions,
 each a page's choice:

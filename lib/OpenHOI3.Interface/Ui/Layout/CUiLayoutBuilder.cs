@@ -308,6 +308,10 @@ public sealed class CUiLayoutBuilder
 			}
 		}
 		string sprite = props.Text("sprite", props.Text("file"));
+		if (sprite.Contains('['))
+		{
+			sprite = _sheet.Sources is { } sources ? Bindings.CUiBindingEval.Text(sprite, sources.Within(node.Window), Look) : "";
+		}
 		if (sprite.Length > 0 && Pictures is not null && Pictures.TryGet(sprite, out double w, out double h, out int frames))
 		{
 			box.IntrinsicWidth = w / Math.Max(1, props.Get("frames") is { } held ? (int)Look.NumberOf(held) : frames);

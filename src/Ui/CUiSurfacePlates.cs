@@ -46,14 +46,32 @@ public partial class CUiSurface
 	private bool IsFollowed(CUiTreeNode node) => !node.IsElement && node.Name.Length > 0 && _following.ContainsKey(node.Name);
 
 	/// <summary>The states a node that follows another is in: an element's as its screen has it, a container's as the pointer does.</summary>
-	private HashSet<string> FollowedStates(string name, string window)
+	private HashSet<string> FollowedStates(string name, CUiTreeNode follower)
 	{
-		if (SeatNamed(name, window) is null
-			&& _plates.Find(plate => !plate.IsElement && plate.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && plate.Window == window) is { } plate)
+		if (SeatNamed(name, follower.Window) is null
+			&& _tree.Nodes.FirstOrDefault(node => node.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && Leads(node, follower)) is { } part)
 		{
-			return new HashSet<string>(LifeOf(plate.Id).States, StringComparer.OrdinalIgnoreCase);
+			return new HashSet<string>(LifeOf(part.Id).States, StringComparer.OrdinalIgnoreCase);
 		}
-		return new HashSet<string>(StatesOf(name, window), StringComparer.OrdinalIgnoreCase);
+		return new HashSet<string>(StatesOf(name, follower.Window), StringComparer.OrdinalIgnoreCase);
+	}
+
+	/// <summary>Whether a part of the mod's is the one a node that names it means: its window's, and inside an <c>each</c> its own entry's.</summary>
+	private static bool Leads(CUiTreeNode part, CUiTreeNode follower) => !part.IsElement && part.Window == follower.Window
+		&& (part.Entry.Length == 0 || follower.Entry.StartsWith(part.Entry, StringComparison.Ordinal));
+
+	/// <summary>What follows a container or a key by its name sent to its states with it.</summary>
+	private bool AimFollowers(CUiTreeNode part, HashSet<string> states)
+	{
+		bool aimed = false;
+		if (part.Name.Length > 0 && !part.IsElement && _following.TryGetValue(part.Name, out List<CUiTreeNode>? followers))
+		{
+			foreach (CUiTreeNode follower in followers.Where(follower => Leads(part, follower)))
+			{
+				aimed |= Aim(follower, new HashSet<string>(states, StringComparer.OrdinalIgnoreCase));
+			}
+		}
+		return aimed;
 	}
 
 	/// <summary>The elements that tell of the pointer over a plate listened to, once each.</summary>
@@ -104,13 +122,7 @@ public partial class CUiSurface
 					states.Add("hover");
 				}
 				aimed |= Aim(plate, states);
-				if (IsFollowed(plate))
-				{
-					foreach (CUiTreeNode follower in _following[plate.Name].Where(follower => follower.Window == plate.Window))
-					{
-						aimed |= Aim(follower, new HashSet<string>(states, StringComparer.OrdinalIgnoreCase));
-					}
-				}
+				aimed |= AimFollowers(plate, states);
 			}
 		}
 		if (aimed)

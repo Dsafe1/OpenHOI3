@@ -50,7 +50,9 @@ public sealed class CUiWindowConditions : IUiConditions
 
 	public string? Fact(string name) => _surface.FactOf(name);
 
-	public bool Data(string path) => _surface.Data?.Holds(path) == true;
+	/// <summary>A path may hold bindings of its own, written out as they stand: <c>"puppets.[fact.chosen_country]"</c>.</summary>
+	public bool Data(string path) => _surface.Data?.Holds(path.Contains('[')
+		? Interface.Ui.Bindings.CUiBindingEval.Text(path, new CUiWindowSources(_surface, _window), _surface.Look) : path) == true;
 
 	public bool IsOpen(string what, string name) =>
 		(what == "screen_open" ? _surface.Client.Context.ScreenOpen : _surface.Client.Context.PageOpen)?.Invoke(name) == true;

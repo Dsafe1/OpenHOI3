@@ -101,7 +101,7 @@ public sealed class CUiClient
 		{
 			return known;
 		}
-		CUiTree tree = CUiTreeBuilder.Build(Set, declared, conditions, CDiagnostics.Problem, Look);
+		CUiTree tree = CUiTreeBuilder.Build(Set, declared, conditions, CDiagnostics.Problem, Look, entries: Interface.Ui.Bindings.CUiEntries.None);
 		if (Set.Patches.All(patch => patch.When is null || Interface.Ui.Conditions.CUiConditionEval.SettledAtBuild(patch.When.Conditions)))
 		{
 			_trees[declared] = tree;

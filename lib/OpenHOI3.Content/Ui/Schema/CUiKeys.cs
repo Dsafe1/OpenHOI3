@@ -54,7 +54,7 @@ public static class CUiKeys
 
 	public static CUiKey Nodes(string name) => new(name) { Types = new[] { CUiValueTypes.Nodes } };
 
-	public static CUiKey Any(string name) => new(name) { Types = new[] { CUiValueTypes.Any } };
+	public static CUiKey Any(string name) => new(name) { Types = new[] { CUiValueTypes.Any }, Bindable = true };
 
 	/// <summary>A key that may be written in several types, tried in the order given.</summary>
 	public static CUiKey Either(CUiKey first, params CUiKey[] others) =>

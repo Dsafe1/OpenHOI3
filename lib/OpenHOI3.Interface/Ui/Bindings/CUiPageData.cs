@@ -52,6 +52,9 @@ public sealed class CUiPageData
 		_ => false,
 	};
 
+	/// <summary>How many entries a list at a path has; nought where there is no list - an empty table of Lua's is none.</summary>
+	public int Count(string path) => Find(path) is { ValueKind: JsonValueKind.Array } list ? list.GetArrayLength() : 0;
+
 	private JsonElement? Find(string path)
 	{
 		JsonElement at = _root;

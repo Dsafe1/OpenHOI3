@@ -851,7 +851,8 @@ A part is the mod's own: it draws and binds nothing of the original's.
 | `rule` | a line | `style`; `sweep = yes` to be drawn out as its window arrives |
 | `picture` | a sprite, a mask, a file or a flag | `sprite`, `file`, or `flag_of = "<element>"` - the flag of the country that element shows, as its file draws it - `frame`, `fit`, `tint`, `material` |
 | `spacer` | room | `width`, `height`, `grow` |
-| `key` | a button of the mod's own, with an action | `text`, `style`, `press` (section 13), `tooltip`, `shortcut` |
+| `key` | a button of the mod's own, with an action | `text`, `style`, `press` (section 13), `tooltip`, `shortcut`; `point = { <fact> = <value> }`, facts that hold while the pointer is on it and are nothing once it has left: which tile's detail is shown |
+| `slider` | a figure of the mod's own, set by hand | `value`, `least`, `most` (each may be bound), `step`; drawn part by part as a `scrollbar`: `style`, `fill`, `thumb`, `thick`, `inset`; **where it stands is the fact of its `name`**, told as it is dragged, and `press` is done as it is let go: `press = { act = investment value = "[fact.payback]" }`. What a hand set stands until its `value` says something else |
 | `field` | a box typed into, of the mod's own | `name`, `style`, `hint`; read by a controller |
 | `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `axis` (`across`, `up`: a bar filled from its foot), `tip` (a colour: a line across a bar's end of what is lit, standing 3 past either side), `colours` (`{ lit unlit edge }`, bindable each; `edge` a line round an unlit block; the blocks in the shape of the node's `style`), `hole` (a ring's, a share of its breadth; two thirds), `sweep = yes` (drawn out as its window arrives) |
 | `table` | rows and columns its screen gives under its `name` (`CGuiWindow.ShowTable`): **the columns stand by what they hold** - figures as wide as they need and to the right, the words sharing the rest, in a smaller type where it is crowded -, a press of a head sorts, a press of a row does what its screen says, the rows in view alone are drawn, each once | `row` and `head`, their heights; the styles `head_style` (`chosen` where sorted by it, the fact `sort_reversed`), `row_style` (`odd`, `hover`, `chosen` where its screen marks it), `press_style` for a row that a press does something with, and for the words by the row's states `names` (the first column), `words`, `figures`; `dense`, how much smaller; `cell_pad`, `picture`, `least_names`, `least_words`; `rail`, as a list's; `enter`, how a table newly given comes in |
@@ -978,6 +979,7 @@ what is inside it from the declaration instead of the type's own children**. Wha
 | `place` | where it stands: `left`, `right`, `top`, `bottom`, `width`, `height`, `centre` - lengths, anchors, expressions; and `keep = { top right bottom left }`, kept on the screen so far in from its edges: moved in, and laid out no larger than that leaves, what scrolls in it giving way. Where not given, its `host` rectangle: where the `.gui` file and the screen put it |
 | `layer` | `as_made` (where the engine draws it today) or `top`: over all else in what holds it from when it is shown, for the eye and the pointer alike - the multiplayer menu over the main menu's panel, which its file has after it. Over the whole interface a window is put by a `veil` that covers the screen |
 | `omit` | 11.1 |
+| `facts` | facts it begins with (13.4): `facts = { tab = resources }`, the tab shown before one is pressed |
 | `enter`, `leave`, `change` | how it comes, goes, and shows new contents (section 14); a `when` of the window's may give another - an order given goes another way than one put away |
 | `veil` | what lies under it while it is up (section 16) |
 | `grip` | the named part a moveable window is dragged by (section 16) |
@@ -1372,8 +1374,8 @@ a patch. The conditions [engine]:
 | `frame = <n>`, `frame = { <n> <n> }` | the element (or `of`) shows that frame, from one, or one of those |
 | `rows = <n>`, `rows_over = <n>` | a list has that many |
 | `shows = "<element>"` | the window has that element and its screen shows it, whether or not the variant on screen places it |
-| `fact = { <name> = <value> }` | a fact is that (13.4) |
-| `data = "<path>"` | a page's data has something there that is not false, empty or nought (13.3) |
+| `fact = { <name> = <value> }` | a fact is that (13.4); `none` where nobody has published it, or it was taken back |
+| `data = "<path>"` | a page's data has something there that is not false, empty or nought (13.3); the path may hold bindings, `"puppets.[fact.chosen_country]"` |
 | `screen_open = <name>`, `page_open = "<page>"` | that country screen is open, or that native page's window is up |
 | `not = { ... }` | none of those inside hold |
 
@@ -1418,7 +1420,13 @@ registered kinds; they never read the game.
     }
 
 `key` names what tells one entry from another, so that when the data changes the entries that stayed keep their nodes
-and their states, new ones are made and gone ones go. Without it, by position. An `each` is for the mod's own data;
+and their states, new ones are made and gone ones go. Without it, by position. **The tree is made with the entries in it**
+(`CUiTreeBuilder.Repeat`): `item` is written out as the entry's own path in the data - `[data.rows.3.name]` -, `[item.at]` as its place
+from one, `[item]` where the list is of words; a `when`'s `data = "item.on"` and an inner `each = "item.tiers"` likewise, and a
+template used inside an entry takes `item` in its parameters and in its own tree. So nothing after the tree knows of it, and
+the tree is made again only as a list's entries or their keys change, not as what they say does. The path may hold a fact,
+`each = "data.topics.[fact.topic].body"`. **A name inside an entry is that entry's own**: a `states_of` finds the part of its own row.
+`samples` says how many entries the check makes, which has no data. An `each` is for the mod's own data;
 the original's lists are `list` elements the screens fill.
 
 ### 13.4 Facts
@@ -1945,7 +1953,7 @@ material *looks* right is seen in the client.
   high as all it holds, no higher than its window lets it be. A list in such a row takes `scroll = none`: there is one scroll. Its
   rows well outside the view are hidden, and where its screen says so (`CGuiListBox.AddLater`) not made until they come near it. A `scroll` container does the same for the mod's own content (down; `axis` `across` and `both` are not built): the wheel
   anywhere over it, `wheel` units a notch, a `rail` as a list's, and `fade = 24` with `fade_colour` where there is more past
-  an edge. What glides is its content's group: nothing in it is drawn again. Rows well outside the view are not drawn.
+  an edge, and `restart = "[fact.topic]"` for what it shows: once that is another it stands at its top again. What glides is its content's group: nothing in it is drawn again. Rows well outside the view are not drawn.
   A list's place in a window that is rebuilt by its screen is the screen's to keep, as now.
 - **A `view`** shows what is larger than itself both ways: its content is what stands in it and is shown - parts, elements, and
   whatever a screen has put in a window there - **enlarged to fill the view's width, between the `zoom`'s least and its most**, begun at
@@ -3648,3 +3656,20 @@ key stands. Where the text above proved silent or wrong:
 - **A window shown and hidden by its screen's `Visible`** goes at once, whatever `leave` it declares: the screen says `HideGoing` and `ShowAgain`. The hush of the music
   ends as the window begins to go.
 - **A scripted run's pointer is told to the containers** (`CUiSurface.DrivenPointer`): a pushed event moves no pointer of the system's.
+
+### Found while building BlackICE's own pages
+
+Stage 2 (2026-12-22): the BICE screen with its four parts, the tutorial, and the six windows docked in the country screens (`bice_pages.ui`), at `default` and
+`compact`; eight scenes and their generator of 1,436 lines gone. The first windows with nothing of the engine's in them but a close key: what the language had not for them,
+and now has, each in its section above: `each` with `item`; the actions `set` and `act`; the part `slider`; a key's `point`; a window's `facts`; a scroll's `restart`; `none`
+for a fact; a `states_of` that names a key; bindings in a condition's `data`. Where the text above proved silent or wrong:
+
+- **What a page shows is worked out in its Lua, how it looks in its window**: the order of the focuses, a tile's tooltip, which figure is good and which is bad, the three
+  columns the buildings run down. The scenes did it in their own script; `Collect` answers it now, a row for a row, and the window only asks `when = { data = "item.good" }`.
+- **What waits for an Apply is the page's**: the conversion's figures, stepped and not yet given to the mod, are kept in the Lua, and `OpenHOI3.Refresh()` at the end of `Act` shows a
+  step at once. A page's `Show` (17.1) was not needed and is not built.
+- **A choice of the interface's alone - a tab, a topic - is a fact**, and the page is not asked: its content is there already, and is laid out as it is chosen.
+- **A key that can no longer be pressed stayed lit** until the pointer left it: let go as the window is laid out.
+- **A value that was only a binding was refused where a key takes any**, and a template's parameter with it brought the reader down.
+- **A cell of a `grid` is as high as its row by `align = stretch`** on the grid, with no height of its own; `height = fill` there is nought.
+- **A page's window that says its own `place` is no `fullScreen` window** in its `.gui` file: that word stands before the place.

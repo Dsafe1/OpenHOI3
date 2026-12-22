@@ -21,6 +21,9 @@ public sealed class CUiScrollPane : IUiScrolled
 	/// <summary>How far a notch of the wheel sends it, in units.</summary>
 	public double Notch { get; set; } = 72;
 
+	/// <summary>What it last showed, by its <c>restart</c>: another, and it stands at its top.</summary>
+	public string? Showing { get; set; }
+
 	public CUiRail? Rail { get; set; }
 
 	/// <summary>What holds the elements that stand in it; null while none does.</summary>

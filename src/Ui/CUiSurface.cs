@@ -141,6 +141,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_sources = new CUiWindowSources(this);
 		_anchors = new CUiWindowAnchors(this);
 		_tree = client.TreeOf(declared, _conditions);
+		foreach (CUiProp fact in declared.Props.Get("facts")?.Block?.All ?? CUiProps.Empty.All)
+		{
+			window.Publish(fact.Key, FactText(fact.Value, null));
+		}
 		if (window.LaidBy is null && declared.Props.Get("veil")?.Block is { } veil)
 		{
 			MakeVeil(veil);
@@ -224,6 +228,14 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		if (name.Length > 0)
 		{
 			_changedFacts.Add(name);
+			foreach (CUiSeat seat in _seats)
+			{
+				// A window in it with a surface of its own reads the facts of the one it stands in: a page docked in a screen.
+				if (seat.Control is CGuiWindow { OwnSurface: { } inner } && IsInstanceValid(inner))
+				{
+					inner.FactChanged(name);
+				}
+			}
 		}
 		if (IsInsideTree())
 		{
@@ -241,6 +253,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_following.Clear();
 		_scrolls.Clear();
 		_tables.Clear();
+		_sliders.Clear();
 		_views.Clear();
 		_animated.Clear();
 		foreach (CUiTreeNode node in _tree.Nodes)
@@ -252,6 +265,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			if (node.Kind.Name == "table")
 			{
 				_tables.Add(node);
+			}
+			if (node.Kind.Name == "slider")
+			{
+				_sliders.Add(node);
 			}
 			if (node.Kind.Name == "view")
 			{
@@ -520,12 +537,16 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	}
 
 	/// <summary>The window's tree under the look: shared by every window of the declaration, until its screen puts something at a place of this one.</summary>
-	private CUiTree TreeNow() => _placed.Count == 0 ? _client.TreeOf(_declared, _conditions)
-		: CUiTreeBuilder.Build(_client.Set, _declared, _conditions, _ => { }, Look, _placed.Select(placed => placed.Item).ToList());
+	private CUiTree TreeNow() => _placed.Count == 0 && _client.TreeOf(_declared, _conditions) is { Repeats.Count: 0 } shared ? shared
+		: CUiTreeBuilder.Build(_client.Set, _declared, _conditions, _ => { }, Look, _placed.Select(placed => placed.Item).ToList(), Entries);
+
+	/// <summary>What the window's <c>each</c>es repeat over now: its page's data (section 13.3).</summary>
+	private CUiEntries Entries => new(Data, _sources, Look);
 
 	/// <summary>
 	/// The tree made again with what now stands at its places. The nodes that stayed keep their states and whatever is
-	/// easing: what the declaration names is the same nodes in the same order, what a screen put there is known by its name.
+	/// easing: what the declaration names is the same nodes in the same order, what a screen put there is known by its name, and
+	/// what an <c>each</c> made by its entry's key.
 	/// </summary>
 	private void Grow()
 	{
@@ -533,16 +554,14 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_tree = TreeNow();
 		_seatByNode.Clear();
 		var now = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-		int count = 0;
-		foreach (CUiTreeNode node in _tree.Nodes)
+		foreach ((string known, CUiTreeNode node) in Known(_tree))
 		{
-			now[node.IsPlaced ? node.Name : "." + count++] = node.Id;
+			now[known] = node.Id;
 		}
 		var moved = new Dictionary<int, int>();
-		count = 0;
-		foreach (CUiTreeNode node in was.Nodes)
+		foreach ((string known, CUiTreeNode node) in Known(was))
 		{
-			if (now.TryGetValue(node.IsPlaced ? node.Name : "." + count++, out int id))
+			if (now.TryGetValue(known, out int id))
 			{
 				moved[node.Id] = id;
 			}
@@ -563,6 +582,23 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_hover = moved.GetValueOrDefault(_hover, -1);
 		_held = moved.GetValueOrDefault(_held, -1);
 		Watch();
+	}
+
+	/// <summary>Every node of a tree by what it is known by from one making of it to the next.</summary>
+	private static IEnumerable<(string Known, CUiTreeNode Node)> Known(CUiTree tree)
+	{
+		var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+		foreach (CUiTreeNode node in tree.Nodes)
+		{
+			if (node.IsPlaced)
+			{
+				yield return (node.Name, node);
+				continue;
+			}
+			int nth = counts.GetValueOrDefault(node.Entry);
+			counts[node.Entry] = nth + 1;
+			yield return ($"{node.Entry}.{nth}", node);
+		}
 	}
 
 	private string _ownKeys = "";
@@ -624,7 +660,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			veil.Get("blur") is { } blur ? Look.NumberOf(blur) : 0);
 		if (veil.Get("press") is { } press)
 		{
-			_veil.Pressed = () => Act(press);
+			_veil.Pressed = () => Act(press, _tree.Root);
 		}
 		_window.AddChild(_veil);
 		_window.MoveChild(_veil, 0);
@@ -999,7 +1035,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// What a press does (section 13.5): an element's name pressed as a click of it; a block's actions in their order -
 	/// <c>press</c> and <c>sound</c> are done, the rest are not built yet.
 	/// </summary>
-	private void Act(CUiValue action)
+	private void Act(CUiValue action, CUiTreeNode? from)
 	{
 		if (action.Block is not { } block)
 		{
@@ -1016,6 +1052,14 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				case "sound":
 					Play(Look.SoundOf(step.Value));
 					break;
+				case "set":
+					Publish(step.Value.Block, from);
+					break;
+				case "act":
+					_window.PageAct(FactText(step.Value, from), block.Get("value") is { } value ? FactText(value, from) : "");
+					break;
+				case "value":
+					break;                                  // what `act` hands the page
 				case "deck":
 					if (step.Value.Text is "out" or "in")
 					{
@@ -1041,6 +1085,19 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			}
 		}
 	}
+
+	/// <summary>Facts published under the window: an action's <c>set</c>, a key's <c>point</c>. A binding is written out as it stands.</summary>
+	private void Publish(CUiProps? facts, CUiTreeNode? from, bool taken = true)
+	{
+		foreach (CUiProp fact in facts?.All ?? CUiProps.Empty.All)
+		{
+			_window.Publish(fact.Key, taken ? FactText(fact.Value, from) : "");
+		}
+	}
+
+	private string FactText(CUiValue value, CUiTreeNode? from) => value.Form == EUiValueForm.Bool ? (value.IsTrue ? "yes" : "no")
+		: value.Text.Contains('[') ? CUiBindingEval.Text(value.Text, from is null ? _sources : _sources.Within(from.Window), Look)
+		: value.Text.Length == 0 && value.Form == EUiValueForm.Number ? value.Number.ToString(System.Globalization.CultureInfo.InvariantCulture) : value.Text;
 
 	private void PressElement(string name)
 	{
@@ -1236,6 +1293,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		if (_stale)
 		{
 			TakeLook();
+		}
+		if (_factChanged && !_grown && _client.TreeOf(_declared, _conditions).Repeats.Count > 0 && _tree.IsPast(Entries))
+		{
+			_grown = true;                                  // another list of the page's data, or another it repeats over
 		}
 		if (_grown)
 		{
@@ -1708,7 +1769,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			foreach (CUiTreeNode follower in followers)
 			{
-				LifeOf(follower.Id).States = FollowedStates(name, follower.Window);
+				LifeOf(follower.Id).States = FollowedStates(name, follower);
 			}
 		}
 	}
@@ -1797,9 +1858,14 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		LayScrolls();
 		LayViews();
 		LayTables();
+		LaySliders();
 		PlayShown(now);
 		_list = _drawer.Build();
 		TakeHits();
+		if (_hover >= 0 && !_hits!.Areas.Any(area => area.Node == _hover && area.Presses))
+		{
+			Callable.From(LeaveDead).CallDeferred();        // a key that can no longer be pressed is lit no longer
+		}
 		PlaceWindow(placed);
 		PlaceElements();
 		LetGoViews();
@@ -2386,6 +2452,14 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		return area is { Presses: true } && !_tree.Nodes[area.Node].IsElement ? area.Node : -1;
 	}
 
+	private void LeaveDead()
+	{
+		if (IsInstanceValid(this) && _hover >= 0 && _hits?.Areas.Any(area => area.Node == _hover && area.Presses) == false)
+		{
+			Hover(-1);
+		}
+	}
+
 	private void Hover(int node)
 	{
 		if (node == _hover)
@@ -2397,10 +2471,12 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		if (was >= 0)
 		{
 			Stand(was);
+			Publish(_tree.Nodes[was].Props.Get("point")?.Block, _tree.Nodes[was], taken: false);
 		}
 		if (node >= 0)
 		{
 			Stand(node);
+			Publish(_tree.Nodes[node].Props.Get("point")?.Block, _tree.Nodes[node]);
 		}
 		Paint();
 	}
@@ -2439,7 +2515,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			states.Add("held");
 		}
-		if (Aim(_tree.Nodes[node], states))
+		if (Aim(_tree.Nodes[node], states) | AimFollowers(_tree.Nodes[node], states))
 		{
 			TakeHits();
 			_client.Animator(this).Want(this);
@@ -2457,7 +2533,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		CUiProps props = part.EffectiveProps(_conditions);
 		if ((props.Get("press") ?? props.Get("on_press")) is { } action)
 		{
-			Act(action);
+			Act(action, part);
 		}
 	}
 

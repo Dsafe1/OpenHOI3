@@ -17,7 +17,7 @@ public static class CUiSources
 			Doc = "what the engine wrote into a named element of this window",
 		},
 		new CUiSource("data") { Doc = "what the window's page gathered" },
-		new CUiSource("item") { Doc = "inside an `each`, the row at hand", Since = CUiVersion.Later },
+		new CUiSource("item") { Doc = "inside an `each`, the entry at hand; `item.at` is its place, from one" },
 		new CUiSource("fact") { Doc = "a fact a screen or a controller published" },
 		new CUiSource("loc") { Doc = "the mod's words for a key built from other bindings" },
 		new CUiSource("setting") { Fields = new[] { "theme", "density", "scale" }, Doc = "the player's interface settings" },

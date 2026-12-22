@@ -50,6 +50,12 @@ public sealed class CUiTreeNode
 	/// <summary>The window whose declaration placed it: an element's type.</summary>
 	public string Window { get; internal set; } = "";
 
+	/// <summary>
+	/// The entry of an <c>each</c> it was made for (section 13.3), by the list and the entry's key, one inside another after it;
+	/// empty for a node no <c>each</c> repeats. A name inside an entry is that entry's own.
+	/// </summary>
+	public string Entry { get; internal set; } = "";
+
 	/// <summary>Whether its screen made it and put it at a place, so that no declaration names it (section 11.4).</summary>
 	public bool IsPlaced { get; internal set; }
 

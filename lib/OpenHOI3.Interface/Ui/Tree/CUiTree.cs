@@ -50,6 +50,22 @@ public sealed class CUiTree
 	/// <summary>What a patch asked that this tree had no place for, in words: for the inspector; the reader reported it at load.</summary>
 	public List<string> Unapplied { get; }
 
+	/// <summary>Its <c>each</c>es, as many times as each stands in it (section 13.3): none, and the tree serves every window of the declaration.</summary>
+	public IReadOnlyList<CUiRepeat> Repeats { get; internal init; } = Array.Empty<CUiRepeat>();
+
+	/// <summary>Whether a list one of its <c>each</c>es repeats over is another than the tree was made from.</summary>
+	public bool IsPast(Bindings.CUiEntries entries)
+	{
+		foreach (CUiRepeat repeat in Repeats)
+		{
+			if (entries.Signature(repeat.Each, repeat.Key) != repeat.Signature)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/// <summary>The element names this variant places and shows under these conditions.</summary>
 	public HashSet<string> Placed(IUiConditions conditions)
 	{

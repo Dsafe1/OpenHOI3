@@ -8,6 +8,7 @@ using OpenHOI3.Content.Ui;
 using OpenHOI3.Content.Ui.Kinds;
 using OpenHOI3.Content.Ui.Schema;
 using OpenHOI3.Content.Ui.Values;
+using OpenHOI3.Interface.Ui.Bindings;
 using OpenHOI3.Interface.Ui.Conditions;
 using OpenHOI3.Interface.Ui.Tokens;
 
@@ -22,7 +23,9 @@ namespace OpenHOI3.Interface.Ui.Tree;
 /// node, <c>set</c> keys on a node, <c>hide</c> nodes - each only where its <c>when</c> holds; and the window's elements
 /// gathered over every patch, whatever its <c>when</c>, as the union of 11.5.
 /// <para>A use's keys that are no parameter of its template - <c>height</c>, <c>col</c>, <c>style</c> - are set on the
-/// template's root; where a template has several roots they are put in a <c>stack</c> that takes them. A value that
+/// template's root; where a template has several roots they are put in a <c>stack</c> that takes them. **An <c>each</c> makes its
+/// container's content once for every entry of a list of the page's data** (13.3), its <c>item</c> written out as the entry's own
+/// path in the data, so that all after this knows only <c>data</c>. A value that
 /// held a parameter is read again with its key's type; inside a block of keys (a <c>hit</c>, a <c>when</c>) as written.</para>
 /// </summary>
 public sealed class CUiTreeBuilder
@@ -34,9 +37,13 @@ public sealed class CUiTreeBuilder
 	private readonly HashSet<string> _elements = new(StringComparer.OrdinalIgnoreCase);
 	private readonly List<string> _unapplied = new();
 	private readonly IReadOnlyList<CUiPlacedItem> _items;
+	private readonly CUiEntries? _entries;
+	private readonly List<CUiRepeat> _repeats = new();
 
-	private CUiTreeBuilder(CUiSet set, IUiConditions conditions, CUiLook? look, Action<string> problem, IReadOnlyList<CUiPlacedItem>? items)
+	private CUiTreeBuilder(CUiSet set, IUiConditions conditions, CUiLook? look, Action<string> problem, IReadOnlyList<CUiPlacedItem>? items,
+		CUiEntries? entries)
 	{
+		_entries = entries;
 		_items = items ?? Array.Empty<CUiPlacedItem>();
 		_set = set;
 		_conditions = conditions;
@@ -48,12 +55,14 @@ public sealed class CUiTreeBuilder
 
 	/// <summary>
 	/// A window's tree under these conditions; <paramref name="look"/> evaluates a when's lengths where they are tokens, and
-	/// <paramref name="items"/> are what its screen has put at its places, each made a child of its place.
+	/// <paramref name="items"/> are what its screen has put at its places, each made a child of its place, and
+	/// <paramref name="entries"/> the lists its <c>each</c>es repeat over; with none given each is made as often as its
+	/// <c>samples</c> says, for the check.
 	/// </summary>
 	public static CUiTree Build(CUiSet set, CUiWindow window, IUiConditions conditions, Action<string>? problem = null, CUiLook? look = null,
-		IReadOnlyList<CUiPlacedItem>? items = null)
+		IReadOnlyList<CUiPlacedItem>? items = null, CUiEntries? entries = null)
 	{
-		var builder = new CUiTreeBuilder(set, conditions, look, problem ?? CDiagnostics.Problem, items);
+		var builder = new CUiTreeBuilder(set, conditions, look, problem ?? CDiagnostics.Problem, items, entries);
 		var scope = new Scope(window.Window, window.File);
 		scope.Windows.Add(window.Name);
 		List<CUiTreeNode> content = builder.MakeAll(window.Content, scope);
@@ -69,7 +78,7 @@ public sealed class CUiTreeBuilder
 		};
 		root.Children.AddRange(content);
 		builder.Duplicates(root);
-		return new CUiTree(window.Window, root, builder._elements, builder._unapplied);
+		return new CUiTree(window.Window, root, builder._elements, builder._unapplied) { Repeats = builder._repeats };
 	}
 
 	/// <summary>What a node's values are made in: a template's parameters and its holes' fillings, the templates and windows open.</summary>
@@ -94,6 +103,20 @@ public sealed class CUiTreeBuilder
 		public List<string> Templates { get; init; } = new();
 
 		public List<string> Windows { get; init; } = new();
+
+		/// <summary>The entry at hand inside an <c>each</c>: its path in the data - <c>rows.3</c> - and its place, from one; none outside.</summary>
+		public string Item { get; init; } = "";
+
+		public int At { get; init; }
+
+		/// <summary>What the entry's nodes are known by (<see cref="CUiTreeNode.Entry"/>).</summary>
+		public string Entry { get; init; } = "";
+
+		/// <summary>The same scope inside an entry; as it is where the entry is its own already.</summary>
+		public Scope In(string item, int at, string entry) => item == Item ? this : new Scope(Window, File)
+		{
+			Template = Template, Params = Params, Fills = Fills, Templates = Templates, Windows = Windows, Item = item, At = at, Entry = entry,
+		};
 	}
 
 	private List<CUiTreeNode> MakeAll(IEnumerable<CUiNode> nodes, Scope scope)
@@ -118,7 +141,7 @@ public sealed class CUiTreeBuilder
 		CUiProps props = Substitute(node.Props, node.Kind, scope, node.Line);
 		var made = new CUiTreeNode(node.Kind, props, node.File, node.Line, WhensOf(props))
 		{
-			Template = scope.Template, Window = scope.Window,
+			Template = scope.Template, Window = scope.Window, Entry = scope.Entry,
 		};
 		if (made.IsElement)
 		{
@@ -126,7 +149,11 @@ public sealed class CUiTreeBuilder
 		}
 		if (node.Kind.Family == EUiKindFamily.Hole && scope.Fills.TryGetValue(props.Text("name"), out var fill))
 		{
-			made.Children.AddRange(MakeAll(fill.Nodes, fill.Scope));
+			made.Children.AddRange(MakeAll(fill.Nodes, fill.Scope.In(scope.Item, scope.At, scope.Entry)));
+		}
+		else if (props.Text("each") is { Length: > 0 } each)
+		{
+			Repeat(made, node, each, scope);
 		}
 		else
 		{
@@ -141,6 +168,23 @@ public sealed class CUiTreeBuilder
 			PutItems(made, scope);
 		}
 		return made;
+	}
+
+	/// <summary>A container's content made once for every entry of the list its <c>each</c> names (section 13.3).</summary>
+	private void Repeat(CUiTreeNode container, CUiNode node, string each, Scope scope)
+	{
+		string key = node.Props.Text("key");
+		string path = _entries?.Path(each) ?? each;
+		int count = _entries?.Count(path) ?? (int)(node.Props.Get("samples")?.Number ?? 2);
+		if (_entries is not null)
+		{
+			_repeats.Add(new CUiRepeat(each, key, _entries.Signature(each, key)));
+		}
+		for (int at = 1; at <= count; at++)
+		{
+			string known = _entries?.KeyOf(path, at, key) ?? at.ToString(CultureInfo.InvariantCulture);
+			container.Children.AddRange(MakeAll(node.Children, scope.In($"{path}.{at}", at, $"{scope.Entry}{path}#{known}/")));
+		}
 	}
 
 	/// <summary>What the screen put at a place, its children in the order put there, each given the style, or the keys, of the place's <c>item</c>.</summary>
@@ -210,7 +254,7 @@ public sealed class CUiTreeBuilder
 			CUiProp? given = use.Props.All.FirstOrDefault(prop => prop.Unchecked && prop.Key.Equals(param.Name, StringComparison.OrdinalIgnoreCase));
 			if (given is not null)
 			{
-				parameters[param.Name] = Replace(Written(given.Value), scope);
+				parameters[param.Name] = Item(Replace(Written(given.Value), scope), "", scope);
 			}
 			else if (param.Default is { } fallback)
 			{
@@ -226,6 +270,7 @@ public sealed class CUiTreeBuilder
 		{
 			Template = template.Name, Params = parameters, Fills = fills,
 			Templates = scope.Templates.Append(template.Name).ToList(), Windows = scope.Windows,
+			Item = scope.Item, At = scope.At, Entry = scope.Entry,
 		};
 		List<CUiTreeNode> roots = MakeAll(template.Content.Where(node => !template.CutUses.Contains(node)), inner);
 		Patch(roots, template.Name, onTemplate: true, inner);
@@ -240,7 +285,7 @@ public sealed class CUiTreeBuilder
 		{
 			root = new CUiTreeNode(Registry.Kinds["stack"], CUiProps.Empty, use.File, use.Line, Array.Empty<CUiWhen>())
 			{
-				Template = template.Name, Window = scope.Window,
+				Template = template.Name, Window = scope.Window, Entry = scope.Entry,
 			};
 			root.Children.AddRange(roots);
 		}
@@ -291,7 +336,7 @@ public sealed class CUiTreeBuilder
 
 	private CUiProps Substitute(CUiProps props, CUiKind kind, Scope scope, int line)
 	{
-		if (!props.All.Any(prop => HasParam(prop.Value)))
+		if (!props.All.Any(prop => HasParam(prop.Value) || (scope.Item.Length > 0 && SaysItem(prop.Value))))
 		{
 			return props;
 		}
@@ -310,13 +355,14 @@ public sealed class CUiTreeBuilder
 
 	private CUiValue? SubstituteValue(CUiValue value, CUiKey key, Scope scope)
 	{
-		if (!HasParam(value))
+		bool named = scope.Item.Length > 0 && SaysItem(value);
+		if (!HasParam(value) && !named)
 		{
 			return value;
 		}
-		if (value.Form == EUiValueForm.Param)
+		if (value.Form == EUiValueForm.Param || (named && value.Items.Count == 0 && value.Block is null))
 		{
-			CUiValue? read = CUiParamText.Read(Replace(value.Text, scope), key, Registry, scope.File, value.Line, _problem, out string fault);
+			CUiValue? read = CUiParamText.Read(Item(Replace(value.Text, scope), key.Name, scope), key, Registry, scope.File, value.Line, _problem, out string fault);
 			if (read is null)
 			{
 				_problem(CDiagnostics.Located(scope.File, value.Line, $"template {scope.Template}: {fault}; passed over"));
@@ -358,6 +404,31 @@ public sealed class CUiTreeBuilder
 	private static bool HasParam(CUiValue value) =>
 		value.Form == EUiValueForm.Param || value.Items.Any(HasParam) || (value.Block?.All.Any(prop => prop.Key.Contains('$') || HasParam(prop.Value)) ?? false);
 
+	private static bool SaysItem(CUiValue value) =>
+		value.Text.Contains("item", StringComparison.OrdinalIgnoreCase) || value.Items.Any(SaysItem) || (value.Block?.All.Any(prop => SaysItem(prop.Value)) ?? false);
+
+	/// <summary>
+	/// A text's <c>item</c> written out inside an entry: <c>[item.name]</c> the entry's own path in the data, <c>[item.at]</c> its
+	/// place in the list, from one; a condition's <c>data = "item.on"</c> and an inner <c>each = "item.tiers"</c> likewise.
+	/// </summary>
+	private static string Item(string text, string key, Scope scope)
+	{
+		if (scope.Item.Length == 0 || !text.Contains("item", StringComparison.OrdinalIgnoreCase))
+		{
+			return text;
+		}
+		if (key is "data" or "each" && (text.Equals("item", StringComparison.OrdinalIgnoreCase) || text.StartsWith("item.", StringComparison.OrdinalIgnoreCase)))
+		{
+			return (key == "each" ? "data." : "") + scope.Item + text["item".Length..];
+		}
+		text = text.Replace("[item.at]", scope.At.ToString(CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase);
+		foreach (char after in ".]|")
+		{
+			text = text.Replace("[item" + after, "[data." + scope.Item + after, StringComparison.OrdinalIgnoreCase);
+		}
+		return text;
+	}
+
 	private IReadOnlyList<CUiWhen> WhensOf(CUiProps props) => props.Every("when").Select(when => CUiWhen.Of(when, Registry)).ToList();
 
 	/// <summary>Keys laid over keys: each given replaces the one of its name.</summary>
@@ -380,6 +451,7 @@ public sealed class CUiTreeBuilder
 			var patchScope = new Scope(scope.Window, patch.File)
 			{
 				Template = scope.Template, Params = scope.Params, Fills = scope.Fills, Templates = scope.Templates, Windows = scope.Windows,
+				Item = scope.Item, At = scope.At, Entry = scope.Entry,
 			};
 			foreach (CUiPatchOp op in patch.Ops)
 			{

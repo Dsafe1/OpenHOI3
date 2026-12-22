@@ -80,6 +80,11 @@ public static class CUiConditionEval
 		{
 			string? published = conditions.Fact(fact.Key);
 			string wanted = fact.Value.Form == EUiValueForm.Bool ? (fact.Value.IsTrue ? "yes" : "no") : fact.Value.Text;
+			// `none`: nobody has published it, or it was taken back.
+			if (wanted.Equals("none", StringComparison.OrdinalIgnoreCase) && string.IsNullOrEmpty(published))
+			{
+				continue;
+			}
 			if (published is null || !published.Equals(wanted, StringComparison.OrdinalIgnoreCase))
 			{
 				return false;

@@ -14,7 +14,7 @@ using OpenHOI3.Interface.Ui.Tree;
 namespace OpenHOI3.Ui;
 
 /// <summary>
-/// The face of a declared <c>scrollbar</c> (<c>docs/mechanics/uilanguage.md</c>, section 10.3), over the bar and taking no
+/// The face of a declared <c>scrollbar</c> or <c>slider</c> (<c>docs/mechanics/uilanguage.md</c>, sections 10.2 and 10.3), over the bar and taking no
 /// pointer: its track, the part of it up to the thumb, the thumb, its two end keys and the value its screen marks on it, each in a style of the theme's and in
 /// its own states - the pointer is on it, it is held, the bar is locked or greyed - eased from one to another in the one
 /// animator's turn, and drawn only as something of it changes.
@@ -32,14 +32,14 @@ public partial class CUiSliderFace : Control, IUiMoving
 	private static readonly IReadOnlySet<string> NoStates = new HashSet<string>();
 
 	private readonly CUiClient _client;
-	private readonly CGuiScrollbar _bar;
+	private readonly IUiBar _bar;
 	private readonly CUiTreeNode _root;
 	private readonly CUiTree _tree;
 	private readonly Part _track, _fill, _less, _more, _mark, _thumb;
 	private CUiCanvasPainter? _painter;
 	private double _thick, _inset, _markWidth;
 
-	public CUiSliderFace(CUiClient client, CGuiScrollbar bar)
+	public CUiSliderFace(CUiClient client, IUiBar bar)
 	{
 		_client = client;
 		_bar = bar;
@@ -131,10 +131,10 @@ public partial class CUiSliderFace : Control, IUiMoving
 		Lay(_fill, from, Math.Clamp(at + thumb / 2, from, to) - from, thick, EScrollbarPart.None);
 		Lay(_less, 0, less, deep, EScrollbarPart.Less);
 		Lay(_more, along - more, more, deep, EScrollbarPart.More);
-		if (_bar.Mark is { } mark)
+		if (_bar.MarkOffset is { } mark)
 		{
 			// Where the thumb's middle would stand at that value.
-			Lay(_mark, less + _bar.RoomOffset(mark) + (thumb - _markWidth) / 2, _markWidth, deep, EScrollbarPart.None);
+			Lay(_mark, less + mark + (thumb - _markWidth) / 2, _markWidth, deep, EScrollbarPart.None);
 		}
 		Lay(_thumb, at, thumb, deep, EScrollbarPart.Thumb);
 		CUiLayout.Run(root, new CUiLayoutOptions(_client.Measure) { Scale = scale > 0 ? scale : 1 }, Size.X, Size.Y);
@@ -181,15 +181,16 @@ public partial class CUiSliderFace : Control, IUiMoving
 	{
 		var states = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		bool end = part is EScrollbarPart.Less or EScrollbarPart.More;
-		if (end ? _bar.Pointed == part : _bar.Pointed != EScrollbarPart.None || _bar.Held)
+		bool held = _bar.HeldPart == EScrollbarPart.Thumb;
+		if (end ? _bar.Pointed == part : _bar.Pointed != EScrollbarPart.None || held)
 		{
 			states.Add("hover");
 		}
-		if (end ? _bar.HeldPart == part : _bar.Held)
+		if (end ? _bar.HeldPart == part : held)
 		{
 			states.Add("held");
 		}
-		if (_bar.Locked || _bar.IsGreyed)
+		if (_bar.IsOff)
 		{
 			states.Add("disabled");
 		}
