@@ -125,10 +125,11 @@ public partial class CUnitPanel : Control
 		}
 		AddUpgradeRow(list, _context.Localisation.Localise("UPGRADE_CANCEL"), null, brigade);
 		list.Visible = true;
+		window.StandBy(row.Window);
 		window.Visible = true;
 		// The figure is a place on the screen and not inside the window; the last pixel is measured (upgrades.md, section 5).
 		Vector2 offset = row.Window.GlobalPosition - _window.GlobalPosition;
-		list.GlobalPosition = button.Position + offset + Vector2.Down;
+		list.PutAtGlobal(button.Position + offset + Vector2.Down);
 	}
 
 	private void AddUpgradeRow(CGuiListBox list, string text, CSubUnitType? target, CSubUnit brigade)
@@ -236,8 +237,11 @@ public partial class CUnitPanel : Control
 				.SetEase(Tween.EaseType.Out);
 			return;
 		}
-		_window.Position = new Vector2(x, _window.Position.Y);
+		_window.MoveTo(new Vector2(x, _top));
 	}
+
+	/// <summary>Where its file puts the panel down the screen.</summary>
+	private float _top;
 
 	private Tween? _slide;
 
@@ -296,6 +300,7 @@ public partial class CUnitPanel : Control
 			return;
 		}
 		AddChild(_window);
+		_top = _window.GuiType is Content.Gui.CGuiWindowType { Position: var place } ? place.Y : _window.Position.Y;
 		_window.Visible = _unit is not null;                 // up only for one unit; the multi-unit panel may be up without it
 		_list = _window.FindListBox("list");
 		_list?.UseEntryHeights();
@@ -586,6 +591,7 @@ public partial class CUnitPanel : Control
 		}
 		CGameState state = _simulation.State;
 		bool mayOrder = _player is not null && unit.Owner == _player.Tag;
+		_window?.Publish("unit", unit.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
 		_parents.AddRange(Above(unit));
 		foreach (CUnit parent in _parents)

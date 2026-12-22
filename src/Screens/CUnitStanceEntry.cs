@@ -79,7 +79,8 @@ public sealed class CUnitStanceEntry : CUnitPanelEntry
 			choice.Pressed += () => Pick(picked);
 			list.Add(row);
 		}
-		_changeWindow.GlobalPosition = Window.GlobalPosition;
+		_changeWindow.StandBy(Window);
+		_changeWindow.PutAtGlobal(Window.GlobalPosition);
 		_changeWindow.Visible = true;
 	}
 

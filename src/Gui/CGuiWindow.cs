@@ -456,6 +456,23 @@ public partial class CGuiWindow : CGuiObject
 		OwnSurface?.FactChanged(name);
 	}
 
+	/// <summary>
+	/// Brought up beside something of the interface - the row or the key it was asked at: what a declared window's place measures
+	/// from as <c>beside</c> (<c>docs/mechanics/uilanguage.md</c>, section 7). Nothing for any other window, which its screen puts there.
+	/// </summary>
+	public void StandBy(Control what) => OwnSurface?.StandBy(what);
+
+	/// <summary>
+	/// What was put at a place of the window (<see cref="AddBeside"/>) in this order there. Nothing where its screen places each.
+	/// </summary>
+	public void ArrangeBeside(IReadOnlyList<Control> elements) => (OwnSurface ?? LaidBy)?.Arrange(elements);
+
+	/// <summary>Whether the window's declaration has a place of that name, for what a screen makes there.</summary>
+	public bool HasPlace(string name) => (OwnSurface ?? LaidBy)?.IsPlace(name) == true;
+
+	/// <summary>How high a named place of a declared window may grow with the window kept on the screen; null for any other.</summary>
+	public float? RoomFor(string place) => OwnSurface?.RoomFor(place);
+
 	/// <summary>A fact published under this window, or under the nearest window it stands in that has it; null where none has.</summary>
 	public string? FactOf(string name)
 	{

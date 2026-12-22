@@ -39,4 +39,24 @@ public class UiWindowPlaceTests
 			CUiWindowPlace.Rect(files.Set.Windows["card"].Props.Get("place")!.Block, look, Engine, host, (10, 300)));
 		Assert.Equal(new CUiRect(100, 60, 240, 120), CUiWindowPlace.Rect(null, look, Engine, host, (240, 120)));
 	}
+
+	[Fact]
+	public void A_window_brought_up_beside_a_row_stands_by_it_as_high_as_it_is_and_is_kept_on_the_screen()
+	{
+		var files = new UiFiles("""
+			theme = { name = "t" }
+			window = { name = "panel" known_as = "unit_panel" move = { time = 0.2 ease = out_cubic } place = { left = host.left top = 104 width = 494 }
+				list = { name = "list" scroll = glide pin = "sup_subunits" rail = { thumb = t width = 5 } } }
+			window = { name = "choices" place = { left = "window:unit_panel.right + 10" top = "beside.top - 2" width = 256 keep = { 104 8 8 0 } } label = { text = "x" } }
+			style = { name = "t" }
+			""");
+		files.NoProblems();
+		var anchors = new Anchors
+		{
+			["screen"] = new CUiRect(0, 0, 1920, 1080), ["window:unit_panel"] = new CUiRect(0, 104, 494, 800), ["beside"] = new CUiRect(34, 700, 460, 60),
+		};
+		Assert.Equal(new CUiRect(504, 698, 256, 300),
+			CUiWindowPlace.Rect(files.Set.Windows["choices"].Props.Get("place")!.Block, files.Look(), anchors, default, (10, 300)));
+		Assert.Equal(1072, CUiWindowPlace.Rect(files.Set.Windows["choices"].Props.Get("place")!.Block, files.Look(), anchors, default, (10, 500)).Bottom);
+	}
 }

@@ -58,9 +58,10 @@ public abstract class CUnitPanelEntry
 	}
 
 	/// <summary>Gives the window another height, and answers whether that changed it.</summary>
+	/// <remarks>One a mod declares is as high as what it holds, and the list it is in follows that by itself.</remarks>
 	protected bool SetHeight(float height)
 	{
-		if (Mathf.IsEqualApprox(Window.Size.Y, height))
+		if (Window.IsDeclared || Mathf.IsEqualApprox(Window.Size.Y, height))
 		{
 			return false;
 		}

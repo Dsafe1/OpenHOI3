@@ -17,6 +17,11 @@ public interface IUiScrolled
 	/// <summary>The share of it in view.</summary>
 	float ViewShare { get; }
 
+	/// <summary>How far down its box the rail begins, and how long it is: the whole box where null. A list whose first rows stay has it beside the rest.</summary>
+	float RailStart => 0f;
+
+	float? RailLength => null;
+
 	/// <summary>It moved, or is longer or shorter than it was.</summary>
 	event Action? Glided;
 

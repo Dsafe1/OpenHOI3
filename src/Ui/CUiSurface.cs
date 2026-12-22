@@ -437,6 +437,45 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		return true;
 	}
 
+	/// <summary>
+	/// What a screen put at a place stands in it in this order, whatever order it was put there in: rows made as they come into
+	/// view, the first of them at the top.
+	/// </summary>
+	public void Arrange(IReadOnlyList<Control> elements)
+	{
+		var order = new Dictionary<Control, int>(ReferenceEqualityComparer.Instance);
+		for (int i = 0; i < elements.Count; i++)
+		{
+			order[elements[i]] = i;
+		}
+		List<int> held = Enumerable.Range(0, _placed.Count).Where(i => order.ContainsKey(_placed[i].Control)).ToList();
+		var sorted = held.Select(i => _placed[i]).OrderBy(placed => order[placed.Control]).ToList();
+		bool changed = false;
+		for (int i = 0; i < held.Count; i++)
+		{
+			changed |= !ReferenceEquals(_placed[held[i]].Control, sorted[i].Control);
+			_placed[held[i]] = sorted[i];
+		}
+		if (changed)
+		{
+			Grown();
+		}
+	}
+
+	/// <summary>
+	/// How high a named part may grow with the window kept on the screen: from its top to the screen's foot, less what stands
+	/// under it in the window. Null where the window has no such part, or was not laid out yet.
+	/// </summary>
+	public float? RoomFor(string part)
+	{
+		if (_layout is null || _stale || PartRect(part) is not { } rect)
+		{
+			return null;
+		}
+		double under = Placed.Bottom - rect.Bottom;
+		return (float)(Screen().H - rect.Y - under);
+	}
+
 	/// <summary>Whatever was put at a place and is freed, or was taken elsewhere, let go.</summary>
 	private void LetGo()
 	{
@@ -593,6 +632,12 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	private void WindowShownOrHidden()
 	{
 		_deck?.Changed();
+		if (!_window.Visible)
+		{
+			_stood = false;
+			_shift = Vector2.Zero;
+		}
+		TellPlace();
 		if (!IsInsideTree() || _leaving)
 		{
 			return;
@@ -1822,10 +1867,69 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	/// <summary>The size it was last laid out to: what a window it was put in lays it out by.</summary>
 	public Vector2 LaidSize => new((float)Placed.W, (float)Placed.H);
 
+	/// <summary>
+	/// Whether it stands where its own <c>place</c> says though the window that holds it is declared too (section 11.2): a list
+	/// that comes up beside the row it was asked at. What holds it says only that it is there.
+	/// </summary>
+	public bool StandsByItself => _window.LaidBy is null && _declared.Props.Get("place") is not null;
+
+	private CUiRect? _besideWhat;
+
+	/// <summary>What its screen brought it up beside, on the canvas: the anchor <c>beside</c>; the screen's corner before it has.</summary>
+	public CUiRect BesideWhat => _besideWhat ?? new CUiRect(0, 0, 0, 0);
+
+	/// <summary>
+	/// Its screen brings it up beside something of the interface - the key it was asked by (section 7, <c>beside</c>): where that
+	/// stands in the window it is in, and that window where it is placed, whatever either is moving through now.
+	/// </summary>
+	public void StandBy(Control what)
+	{
+		CGuiWindow? outermost = null;
+		for (Node? at = what; at is not null; at = at.GetParent())
+		{
+			if (at is CGuiWindow { OwnSurface.StandsByItself: true } window)
+			{
+				outermost = window;
+			}
+		}
+		Transform2D within = outermost is null ? what.GetGlobalTransform()
+			: outermost.GetGlobalTransform().AffineInverse() * what.GetGlobalTransform();
+		Vector2 from = outermost?.OwnSurface is { } holder ? new Vector2((float)holder.Placed.X, (float)holder.Placed.Y) : Vector2.Zero;
+		Vector2 start = within * Vector2.Zero + from, end = within * what.Size + from;
+		_besideWhat = new CUiRect(start.X, start.Y, end.X - start.X, end.Y - start.Y);
+		_stood = false;                                     // brought up there, not on its way from where it was last
+		_follow = true;
+		_factChanged = true;
+		Wanted();
+	}
+
+	/// <summary>Where the window that holds it stands, for one that stands by itself in it: its own place is on the canvas.</summary>
+	private Vector2 Within()
+	{
+		return _window.GetParent() is CGuiWindow { OwnSurface: { } holder } ? new Vector2((float)holder.Placed.X, (float)holder.Placed.Y) : Vector2.Zero;
+	}
+
+	/// <summary>What others measure it by told where it stands: its own name, and the one it is known as while it is up (section 7).</summary>
+	private void TellPlace()
+	{
+		if (!StandsByItself || !_window.Visible || Placed.W <= 0)
+		{
+			return;
+		}
+		var rect = new Rect2((float)Placed.X, (float)Placed.Y, (float)Placed.W, (float)Placed.H);
+		_client.Context.TellDrawnAt(_type.Name, rect);
+		if (_declared.Props.Text("known_as") is { Length: > 0 } known)
+		{
+			_client.Context.TellDrawnAt(known, rect);
+		}
+	}
+
 	private void PlaceWindow(CUiRect rect)
 	{
 		bool resized = rect.W != Placed.W || rect.H != Placed.H;
 		bool elsewhere = rect != Placed;
+		SetOff(Placed, rect);
+		_stood = _window.Visible && IsInsideTree();
 		Placed = rect;
 		if (elsewhere && _deck?.Top == this)
 		{
@@ -1835,10 +1939,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		{
 			_window.TellSurface();
 		}
-		if (_window.LaidBy is null && _declared.Props.Get("place") is not null)
-		{
-			_client.Context.TellDrawnAt(_type.Name, new Rect2((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H));
-		}
+		TellPlace();
 		_window.DeclaredSize = new Vector2((float)rect.W, (float)rect.H);
 		if (FillsScreen || _window.LaidBy is not null)
 		{
@@ -1854,11 +1955,16 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			return;
 		}
 		// Its place, moved by where its motion has it.
+		Vector2 off = _motionDelta - Within();
 		_window.AnchorLeft = _window.AnchorTop = _window.AnchorRight = _window.AnchorBottom = 0f;
-		_window.OffsetLeft = (float)rect.X + _motionDelta.X;
-		_window.OffsetTop = (float)rect.Y + _motionDelta.Y;
-		_window.OffsetRight = (float)rect.Right + _motionDelta.X;
-		_window.OffsetBottom = (float)rect.Bottom + _motionDelta.Y;
+		_window.OffsetLeft = (float)rect.X + off.X;
+		_window.OffsetTop = (float)rect.Y + off.Y;
+		_window.OffsetRight = (float)rect.Right + off.X;
+		_window.OffsetBottom = (float)rect.Bottom + off.Y;
+		if (_shift != Vector2.Zero)
+		{
+			Pose();                                         // drawn on from where it was, this frame
+		}
 		PlaceVeil();
 	}
 
@@ -1895,6 +2001,12 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			CUiRect rect = box.Rect;
 			seat.Rect = rect;
 			Control control = seat.Control;
+			if (control is CGuiWindow { OwnSurface: { StandsByItself: true } alone })
+			{
+				seat.PutSize = alone.LaidSize;
+				seat.PutKeys = alone.OwnKeys;
+				continue;
+			}
 			(Control into, Vector2 origin) = StandsIn(node, control);
 			if (control.GetParent() != into && control.GetParent() is not null)
 			{
@@ -2074,6 +2186,10 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			list.DropBar();
 			list.AsHighAsItsRows = true;
 		}
+		if (props.Has("pin"))
+		{
+			list.ScrollFrom(props.Text("pin"));             // the rows over the first of that window stay
+		}
 		CUiValue? rail = props.Get("rail");
 		float strip = 0f;
 		if (glides)
@@ -2098,8 +2214,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				}
 			}
 			made.Style(keys.Text("style"), rail.Block is null ? rail.Text : keys.Text("thumb"));
-			made.Position = new Vector2(room.End.X - width, room.Position.Y);
-			made.Size = new Vector2(width, room.Size.Y);
+			made.Stand(new Rect2(room.End.X - width, room.Position.Y, width, room.Size.Y));
 			made.Visible = list.Visible;
 			made.Follow();
 		}
@@ -2109,6 +2224,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		}
 		list.OffsetRight = list.OffsetLeft + room.Size.X - strip;
 		list.Resize(new Vector2(room.Size.X - strip, room.Size.Y));
+		list.StayWider = props.Has("pin") ? strip : 0f;
 		list.RowWidth = room.Size.X - strip - 2f * list.Border;
 		list.Relayout();                                    // cut to its new height, which its offsets may have set already
 	}

@@ -134,6 +134,14 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// <summary>As high as its screen has it be: told to the declared window that lays it out, where one does, and else at once.</summary>
 	public void SetHeight(float height)
 	{
+		if (!_asHigh)
+		{
+			Want(height);                                   // as high as its rows, whatever its screen would have it
+		}
+	}
+
+	private void Want(float height)
+	{
 		if (Surface is null)
 		{
 			Heighten(height);
@@ -158,6 +166,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		set
 		{
 			_asHigh = value;
+			if (IsInsideTree())
+			{
+				FindOuter();
+			}
 			AskRoom();
 		}
 	}
@@ -166,7 +178,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	{
 		if (_asHigh)
 		{
-			SetHeight(_entries.Count * Pitch + 2f * _type.BorderSize.X);
+			Want(_entries.Count * Pitch + 2f * _type.BorderSize.X);
 		}
 	}
 
@@ -243,6 +255,11 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// <summary>A gliding list sent to a share of how far it goes: eased there, or at once as a dragged thumb puts it.</summary>
 	public void GlideTo(float share, bool eased)
 	{
+		if (InPart)
+		{
+			ScrollToOffset(Math.Clamp(share, 0f, 1f) * PartMost, eased);
+			return;
+		}
 		_kept = -1;
 		_aim = Math.Clamp(share, 0f, 1f) * GlideMost;
 		if (!eased)
@@ -257,6 +274,11 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// <summary>A gliding list sent a notch of the wheel up or down.</summary>
 	public void GlideNotches(int notches)
 	{
+		if (InPart)
+		{
+			ScrollToOffset(_scrollTarget + notches * ScrollNotch, eased: true);
+			return;
+		}
 		_aim = Math.Clamp(_aim + notches * GlideNotch, 0f, GlideMost);
 		SetProcess(true);
 	}
@@ -292,9 +314,35 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	{
 		if (_rowWidth is { } width && entry is CGuiWindow { OwnSurface: { } surface })
 		{
-			surface.Give(width);
+			surface.Give(Stays(entry) ? width + StayWider : width);
 		}
 	}
+
+	/// <summary>How much wider than the rest the entries that stay are: over the strip kept free for a rail beside the others alone.</summary>
+	public float StayWider { get; set; }
+
+	/// <summary>Whether an entry is one of those over the part that scrolls (<see cref="ScrollFrom"/>), itself in the list or about to be its last.</summary>
+	private bool Stays(Control entry)
+	{
+		if (!InPart || string.IsNullOrEmpty(_scrollFrom))
+		{
+			return false;
+		}
+		foreach (Control before in _entries)
+		{
+			if (BeginsPart(before))
+			{
+				return false;
+			}
+			if (before == entry)
+			{
+				return true;
+			}
+		}
+		return !BeginsPart(entry);
+	}
+
+	private bool BeginsPart(Control entry) => entry is CGuiObject { GuiType: { } type } && string.Equals(type.Name, _scrollFrom, StringComparison.OrdinalIgnoreCase);
 
 	/// <summary>How far down the list is drawn, in the box's units (Glides).</summary>
 	private float _offset;
@@ -317,16 +365,26 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	private const float GlideReach = 4000f;
 
 	/// <summary>How far down the list is scrolled, nought at its top and one at its foot; nought where it all shows.</summary>
-	public float ScrollShare => Glides && !_byHeights ? (GlideMost > 0f ? Math.Clamp(_offset / GlideMost, 0f, 1f) : 0f)
+	public float ScrollShare => InPart ? (PartMost > 0f ? Math.Clamp(ScrolledOffset / PartMost, 0f, 1f) : 0f) : Glides && !_byHeights ? (GlideMost > 0f ? Math.Clamp(_offset / GlideMost, 0f, 1f) : 0f)
 		: Unseen > 0 ? _first / (float)Unseen : 0f;
 
 	/// <summary>The share of the entries in view, one where they all show.</summary>
-	public float ViewShare => _byHeights || _entries.Count == 0 ? 1f
+	public float ViewShare => InPart ? (ScrolledLength > 0f ? Math.Min(1f, ScrolledRoom / ScrolledLength) : 1f) : _byHeights || _entries.Count == 0 ? 1f
 		: Glides ? Math.Min(1f, Size.Y / (_entries.Count * Pitch + 2f * _type.BorderSize.X))
 		: Math.Min(1f, _rows / (float)_entries.Count);
 
 	/// <summary>Whether there are more entries than rows, so the list scrolls.</summary>
-	public bool Scrolls => Glides && !_byHeights ? GlideMost > 0.5f : Unseen > 0;
+	public bool Scrolls => InPart ? PartMost > 0.5f : Glides && !_byHeights ? GlideMost > 0.5f : Unseen > 0;
+
+	/// <summary>Whether only a part of the list scrolls, under entries that stay (<see cref="ScrollFrom"/>).</summary>
+	private bool InPart => _scrollFrom is not null && _scrolled is not null;
+
+	private float PartMost => Math.Max(ScrolledLength - ScrolledRoom, 0f);
+
+	/// <summary>Where its rail stands down the box, and how long it is: beside the part that scrolls, or all of it.</summary>
+	public float RailStart => InPart ? ScrolledTop : 0f;
+
+	public float? RailLength => InPart ? ScrolledRoom : null;
 
 	/// <summary>
 	/// Ours, for a mod's scene (frontendlook.md, section 10): the box made this wide and this high, its rows counted again
@@ -401,6 +459,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			ScrolledOffset = Math.Abs(_scrollTarget - ScrolledOffset) < 0.5f ? _scrollTarget : ScrolledOffset + step;
 			_scrolledEntries.Position = new Vector2(0f, -ScrolledOffset);
 			CullScrolled();
+			Glided?.Invoke();
 			return;
 		}
 		SetProcess(false);
@@ -438,6 +497,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// </summary>
 	public void ScrollFrom(string window)
 	{
+		if (InPart && _scrollFrom == window)
+		{
+			return;
+		}
 		_scrollFrom = window;
 		// An empty name scrolls every entry, a list of rows among them: laid out by their heights from here on.
 		if (!_byHeights)
@@ -468,8 +531,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	private void LayOutScrolled(Control scrolled, Control held)
 	{
 		int border = (int)_type.BorderSize.X;
-		int split = string.IsNullOrEmpty(_scrollFrom) ? 0 : _entries.FindIndex(entry => entry is CGuiObject { GuiType: { } type }
-			&& string.Equals(type.Name, _scrollFrom, StringComparison.OrdinalIgnoreCase));
+		int split = string.IsNullOrEmpty(_scrollFrom) ? 0 : _entries.FindIndex(BeginsPart);
 		if (split < 0)
 		{
 			split = _entries.Count;
@@ -509,6 +571,69 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			_scrollbar.Visible = false;
 		}
 		CullScrolled();
+		if (Surface is not null)
+		{
+			Want(top + below + border);                     // as high as all it holds, no higher than its window lets it be
+		}
+		Glided?.Invoke();
+	}
+
+	/// <summary>The lists as high as their rows that stand in the part scrolled (<see cref="AsHighAsItsRows"/>).</summary>
+	private readonly List<CGuiListBox> _inner = new();
+
+	/// <summary>The list whose part scrolled this one stands in, all its rows shown.</summary>
+	private CGuiListBox? _outer;
+
+	/// <summary>What of this list the one it stands in shows, down it: a row well outside is hidden, and is laid out only once seen.</summary>
+	private (float From, float To)? _span;
+
+	public override void _EnterTree()
+	{
+		FindOuter();
+	}
+
+	private void FindOuter()
+	{
+		if (!_asHigh || _outer is not null)
+		{
+			return;
+		}
+		for (Node? at = GetParent(); at is not null; at = at.GetParent())
+		{
+			if (at is CGuiListBox { InPart: true } outer)
+			{
+				_outer = outer;
+				outer._inner.Add(this);
+				outer.CullInner(this);
+				return;
+			}
+		}
+	}
+
+	public override void _ExitTree()
+	{
+		_outer?._inner.Remove(this);
+		_outer = null;
+	}
+
+	/// <summary>The rows of a list in the part scrolled that lie well outside what it shows hidden, the rest shown.</summary>
+	private void CullInner(CGuiListBox inner)
+	{
+		if (_scrolledEntries is null)
+		{
+			return;
+		}
+		float top = 0f;
+		for (Node? at = inner; at is not null && at != _scrolledEntries; at = at.GetParent())
+		{
+			top += at is Control control ? control.Position.Y : 0f;
+		}
+		(float, float) span = (ScrolledOffset - ScrolledRoom * 0.5f - top, ScrolledOffset + ScrolledRoom * 1.5f - top);
+		if (inner._span != span)
+		{
+			inner._span = span;
+			inner.ShowFrom(0);
+		}
 	}
 
 	/// <summary>
@@ -534,6 +659,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 				}
 			}
 		}
+		foreach (CGuiListBox inner in _inner)
+		{
+			CullInner(inner);
+		}
 	}
 
 	/// <summary>
@@ -553,6 +682,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			ScrolledOffset = _scrollTarget;
 			_scrolledEntries.Position = new Vector2(0f, -ScrolledOffset);
 			CullScrolled();
+			Glided?.Invoke();
 			return;
 		}
 		SetProcess(true);
@@ -634,8 +764,20 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		Widen(entry);
 		_content.AddChild(entry);
 		_entries.Add(entry);
+		if (InPart && Surface is not null)
+		{
+			entry.Resized += EntryResized;                  // a declared entry is as high as what it holds, whenever that changes
+		}
 		_rows = CGuiLayout.ListRows(Mathf.RoundToInt(Size.Y), entry.Size.Y);
 		Settle();
+	}
+
+	private void EntryResized()
+	{
+		if (InPart)
+		{
+			Settle();
+		}
 	}
 
 	/// <summary>
@@ -881,9 +1023,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		for (int index = 0; index < _entries.Count; index++)
 		{
 			Control entry = _entries[index];
-			bool shown = _asHigh || (index >= _first && index < _first + _rows);
+			bool shown = _asHigh ? _span is not { } span || (place.Y + pitch >= span.From && place.Y <= span.To)
+				: index >= _first && index < _first + _rows;
 			entry.Visible = shown;
-			if (shown)
+			if (shown || _asHigh)
 			{
 				entry.Position = place;
 				place.Y += pitch;
@@ -951,13 +1094,15 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		// The wheel over a part scrolled moves it, eased (ScrollFrom).
 		if (_scrolled is not null && _scrollFrom is not null && @event is InputEventMouseButton { Pressed: true } turned
 			&& turned.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && IsVisibleInTree()
-			&& ScrolledLength > ScrolledRoom
-			&& new Rect2(Vector2.Zero, _scrolled.Size).HasPoint(_scrolled.GetGlobalTransformWithCanvas().AffineInverse() * turned.Position)
+			&& (ScrolledLength > ScrolledRoom || Surface is not null)
+			// In a declared window the wheel over any of the list is its own, over the entries that stay too: the map is not zoomed under it.
+			&& (Surface is not null ? new Rect2(Vector2.Zero, Size).HasPoint(GetGlobalTransformWithCanvas().AffineInverse() * turned.Position)
+				: new Rect2(Vector2.Zero, _scrolled.Size).HasPoint(_scrolled.GetGlobalTransformWithCanvas().AffineInverse() * turned.Position))
 			&& !CGuiModalBlocker.IsUnderPointer(GetViewport()))
 		{
 			GetViewport().SetInputAsHandled();
 			_scrollTarget = Math.Clamp(_scrollTarget + (turned.ButtonIndex == MouseButton.WheelUp ? -ScrollNotch : ScrollNotch),
-				0f, ScrolledLength - ScrolledRoom);
+				0f, PartMost);
 			SetProcess(true);
 			return;
 		}

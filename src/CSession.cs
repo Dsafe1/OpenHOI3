@@ -4543,7 +4543,7 @@ public partial class CSession : Node
 	/// the pointer there without clicking, alt+ holds Alt down until alt- lets it go, d700,310>900,500 drags from the one point to the
 	/// other - sd with shift held as it lets go, D holding on at the end - ck1 presses Ctrl and 1, esc presses Escape,
 	/// type:Text types the text into the edit box that has the keyboard, bs, del, left, right, home, end and enter press
-	/// those keys, battle:land brings up the first battle of that kind as <c>--combat=</c> does, look:compact puts a density of the declared interface's in force and look:theme=name a theme - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
+	/// those keys, battle:land brings up the first battle of that kind as <c>--combat=</c> does, select:Luftflotte II selects as <c>--select=</c> does (select: alone nothing), look:compact puts a density of the declared interface's in force and look:theme=name a theme - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
 	/// <c>memory</c> writes a memory report at that place in the script (docs/mechanics/logs.md, section 7),
 	/// and w2 waits two seconds of real time, which is
 	/// what a tooltip's second half waits on - once everything else is done,
@@ -5202,25 +5202,9 @@ public partial class CSession : Node
 
 		// A unit of the player's by its name, for one that no click can reach - an air
 		// unit at its base, whose stack lies under the land units' there.
-		if (select is not null && Player is not null)
+		if (select is not null)
 		{
-			// Several names apart by '|' select each in turn, the first first.
-			string[] names = select.Split('|');
-			for (int index = 0; index < names.Length; index++)
-			{
-				if (Player.AllUnits().FirstOrDefault(unit => unit.Name == names[index]) is not { } unit)
-				{
-					continue;
-				}
-				if (index == 0)
-				{
-					_mapView.SelectUnit(unit);
-				}
-				else
-				{
-					_mapView.ChangeUnits(selection => selection.Add(unit, Player.Tag));
-				}
-			}
+			SelectBySwitch(select);
 		}
 
 		// The clicks of a game the front end handed over were the front end's.
@@ -5532,6 +5516,38 @@ public partial class CSession : Node
 		}, FireBySwitch).Run(points);
 	}
 
+	/// <summary>The player's units of those names, several apart by '|', selected in turn, the first first; none for no name.</summary>
+	private void SelectBySwitch(string names)
+	{
+		if (Player is not { } player)
+		{
+			return;
+		}
+		if (names.Length == 0)
+		{
+			_mapView.ChangeUnits(selection => selection.Clear());
+			return;
+		}
+		bool any = false;
+		foreach (string name in names.Split('|'))
+		{
+			if (player.AllUnits().FirstOrDefault(unit => unit.Name == name) is not { } unit)
+			{
+				GD.Print($"--select: no unit of the player's is called '{name}'.");
+				continue;
+			}
+			if (!any)
+			{
+				_mapView.SelectUnit(unit);
+			}
+			else
+			{
+				_mapView.ChangeUnits(selection => selection.Add(unit, player.Tag));
+			}
+			any = true;
+		}
+	}
+
 	/// <summary>The first battle of a kind, its window up: <c>land</c>, <c>naval</c> or <c>air</c> (a battle with a side in the air).</summary>
 	private void ShowBattleBySwitch(string kind)
 	{
@@ -5564,6 +5580,11 @@ public partial class CSession : Node
 		string[] parts = written.Split(':');
 		int province = 0;
 		CCountryTag whose = Player.Tag;
+		if (parts is ["select", var names])
+		{
+			SelectBySwitch(names);
+			return;
+		}
 		if (parts is ["battle", var kind])
 		{
 			ShowBattleBySwitch(kind);

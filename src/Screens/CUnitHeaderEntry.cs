@@ -70,6 +70,8 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 		_owner = owner;
 		_unit = unit;
 		_player = player;
+		// Which of the two the window is here, for a mod's declaration of it: they are one window of the files.
+		window.Publish("row", row ? "yes" : "no");
 
 		_name = window.FindTextBox("unitname");
 		// The name is filled once, here, with the caret at its start, held to one line, and never filled again while the
@@ -193,7 +195,8 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 	{
 		if (_only is not null)
 		{
-			_only.Position = _onlyHome + (kept ? new Godot.Vector2(15f, 0f) : Godot.Vector2.Zero);
+			_only.PutAt(_onlyHome + (kept ? new Godot.Vector2(15f, 0f) : Godot.Vector2.Zero));
+			_only.Chosen = kept;
 		}
 	}
 

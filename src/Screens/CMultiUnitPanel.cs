@@ -25,6 +25,7 @@ public partial class CMultiUnitPanel : Control
 {
 	private const string WindowName = "multi_unitpanel";
 	private const string SliderName = "multiunit_slider";
+	private const string RowsPlace = "unitlist_start";
 
 	private CGuiContext _context = null!;
 	private CSimulation _simulation = null!;
@@ -47,6 +48,7 @@ public partial class CMultiUnitPanel : Control
 	private CGuiButton? _higher;
 	private CGuiScrollbarType? _sliderType;
 	private CGuiScrollbar? _slider;
+	private CGuiScrollbar? _declaredSlider;
 	private int _sliderFit;
 
 	private Vector2 _start = new(0f, 144f);
@@ -202,6 +204,8 @@ public partial class CMultiUnitPanel : Control
 		{
 			_sliderType = fileSlider.GuiType as CGuiScrollbarType;
 			fileSlider.Visible = false;
+			// Laid out by a mod's declaration, it is as long as that makes it: the one that is shown.
+			_declaredSlider = fileSlider.Surface is null ? null : fileSlider;
 		}
 		_restructures = CRestructureWindow.IsDeclared(_context);
 		_window.SetTooltips(element => element == "reorganizebutton" && OffersRestructure(_simulation.State)
@@ -353,7 +357,9 @@ public partial class CMultiUnitPanel : Control
 		}
 		Rect2 panel = _window.GetGlobalRect();
 		int fit = RowsThatFit();
-		var area = new Rect2(panel.Position, new Vector2(panel.Size.X, panel.Size.Y + _offset.Y * fit));
+		// Its rows stand under its file's window; one a mod declares holds them.
+		float high = _window.HasPlace(RowsPlace) ? panel.Size.Y : panel.Size.Y + _offset.Y * fit;
+		var area = new Rect2(panel.Position, new Vector2(panel.Size.X, high));
 		if (!area.HasPoint(wheel.Position))
 		{
 			return;
@@ -423,6 +429,10 @@ public partial class CMultiUnitPanel : Control
 			window.Reparent(this, keepGlobalTransform: true);
 		}
 		window.MoveToFront();
+		if (_upgradeAll is { } asked)
+		{
+			window.StandBy(asked);
+		}
 		window.Visible = true;
 		_upgradeAll?.SetFrame(2);
 	}
@@ -562,6 +572,12 @@ public partial class CMultiUnitPanel : Control
 
 	private int RowsThatFit()
 	{
+		// A declared window's own rows, as many as there is room for with what stands under them kept on the screen.
+		if (_window?.RoomFor(RowsPlace) is { } room)
+		{
+			float row = _rows.Count > 0 ? _rows.Values.First().Window.Size.Y : _offset.Y;
+			return Math.Max(1, (int)(room / Math.Max(row, 1f)));
+		}
 		return CMultiUnitText.RowsThatFit((int)GetViewportRect().Size.Y, (int)_start.Y, (int)_offset.Y);
 	}
 
@@ -627,15 +643,19 @@ public partial class CMultiUnitPanel : Control
 			{
 				continue;
 			}
-			row.Window.MoveTo(new Vector2(_start.X + x, _start.Y + shown * _offset.Y));
+			row.Window.PutAt(new Vector2(_start.X + x, _start.Y + shown * _offset.Y));
 			row.SetKept(_kept.Contains(unit));
 			shown++;
+			_inOrder.Add(row.Window);
 		}
+		_window!.ArrangeBeside(_inOrder);
+		_inOrder.Clear();
 	}
 
 	/// <summary>The units whose rows are in view, and those whose rows went out of it, made again at each laying out.</summary>
 	private readonly HashSet<CUnit> _inView = new(ReferenceEqualityComparer.Instance);
 	private readonly List<CUnit> _gone = new();
+	private readonly List<Control> _inOrder = new();
 
 	/// <summary>
 	/// The slider beside the rows, made again when the number of rows that fit changes. The first is made at the file's
@@ -646,6 +666,15 @@ public partial class CMultiUnitPanel : Control
 		if (_slider is not null && _sliderFit == fit)
 		{
 			return _slider;
+		}
+		if (_declaredSlider is { } laidOut)
+		{
+			if (_slider is null)
+			{
+				laidOut.Value = laidOut.Maximum;            // the top of the rows
+			}
+			_sliderFit = fit;
+			return _slider = laidOut;
 		}
 		CFixedPoint? value = _slider?.Value;
 		_slider?.QueueFree();
@@ -713,10 +742,17 @@ public partial class CMultiUnitPanel : Control
 		row.Deselected += () => _pending.Add(selection => selection.Remove(unit));
 		row.OnlyPressed += () => OnlyPressed(unit, row);
 		row.LeaderPressed += () => LeaderWanted?.Invoke(unit);
-		AddChild(row.Window);
-		if (_upgradesWindow is { } upgrades && upgrades.GetParent() == this)
+		if (_window!.HasPlace(RowsPlace))
 		{
-			MoveChild(row.Window, upgrades.GetIndex());
+			_window.AddBeside(row.Window, RowsPlace);
+		}
+		else
+		{
+			AddChild(row.Window);
+		}
+		if (_upgradesWindow is { } upgrades && upgrades.GetParent() == row.Window.GetParent())
+		{
+			row.Window.GetParent().MoveChild(row.Window, upgrades.GetIndex());
 		}
 		_rows[unit] = row;
 		return row;

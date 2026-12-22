@@ -394,6 +394,12 @@ public partial class CGuiWindow
 		_sceneContext?.TellDrawnAt(name, rect);
 	}
 
+	/// <summary>For a mod's scene: where a window is drawn on the screen, by its name or the one it is known as; an empty rectangle where none is.</summary>
+	public Rect2 DrawnAtOf(string name)
+	{
+		return _sceneContext is { } context && context.DrawnAt.TryGetValue(name, out Rect2 rect) ? rect : new Rect2();
+	}
+
 	private void BringSceneBack()
 	{
 		if (_goingHolder is not { } holder)

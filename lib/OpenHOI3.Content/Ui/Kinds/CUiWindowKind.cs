@@ -52,6 +52,8 @@ public static class CUiWindowKind
 		Animation("enter"),
 		Animation("leave"),
 		Animation("change") with { Since = CUiVersion.Later },
+		CUiKeys.Motion("move") with { Doc = "how it goes to another place while it is up; there at once where not given" },
+		CUiKeys.Name("known_as") with { Doc = "a name others may measure it by, `window:<name>`, that several windows share: the one last up" },
 		CUiKeys.Block("veil", _ => Veil),
 		CUiKeys.Name("grip") with { Doc = "the named part a moveable window is dragged by" },
 		CUiKeys.Block("deck", _ => Deck) with { Doc = "the deck of windows it is a card of" },

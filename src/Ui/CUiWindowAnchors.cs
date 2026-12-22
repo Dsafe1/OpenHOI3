@@ -39,6 +39,9 @@ public sealed class CUiWindowAnchors : IUiAnchors
 					? new CUiRect(map.Position.X, map.Position.Y, map.Size.X, map.Size.Y)
 					: new CUiRect(screen.Right, screen.Bottom, 0, 0);
 				return true;
+			case "beside":
+				rect = _surface.BesideWhat;
+				return true;
 			case "pointer":
 				Godot.Vector2 at = _surface.GetGlobalMousePosition();
 				rect = new CUiRect(at.X, at.Y, 0, 0);

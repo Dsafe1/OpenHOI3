@@ -69,8 +69,8 @@ public sealed class CUnitBrigadesEntry : CUnitPanelEntry
 		{
 			ribbon.Clicked += () => UnitCardWanted?.Invoke(unit);
 			ribbon.Tooltip = () => new CTooltip { Text = context.Localisation.Localise(CUnitCardText.RibbonTip) };
-			ribbon.MouseEntered += () => ribbon.Modulate = RibbonLit;
-			ribbon.MouseExited += () => ribbon.Modulate = Godot.Colors.White;
+			ribbon.MouseEntered += () => ribbon.Brighten(RibbonLit);
+			ribbon.MouseExited += () => ribbon.Brighten(Godot.Colors.White);
 		}
 		Fill();
 	}

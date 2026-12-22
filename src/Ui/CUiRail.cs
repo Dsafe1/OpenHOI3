@@ -95,8 +95,36 @@ public partial class CUiRail : Control, IUiMoving
 		_client.Animator(this).Want(this);
 	}
 
+	private Rect2 _strip;
+
+	/// <summary>The strip kept free for it, in what holds it: it stands in all of it, or beside the part that scrolls.</summary>
+	public void Stand(Rect2 strip)
+	{
+		_strip = strip;
+		StandNow();
+	}
+
+	private void StandNow()
+	{
+		if (_strip.Size == Vector2.Zero)
+		{
+			return;
+		}
+		var at = new Vector2(_strip.Position.X, _strip.Position.Y + _list.RailStart);
+		var size = new Vector2(_strip.Size.X, Math.Min(_list.RailLength ?? _strip.Size.Y, _strip.Size.Y));
+		if (Position != at)
+		{
+			Position = at;
+		}
+		if (Size != size)
+		{
+			Size = size;
+		}
+	}
+
 	public bool Resolve(double now)
 	{
+		StandNow();
 		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem(), () => GetViewport().GetViewportRid());
 		bool scrolls = _list.Scrolls;
 		MouseFilter = scrolls ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;

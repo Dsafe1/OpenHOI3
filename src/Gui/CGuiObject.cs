@@ -56,6 +56,27 @@ public partial class CGuiObject : Control
 		}
 	}
 
+	/// <summary>As <see cref="PutAt"/>, a place on the screen: a list brought up beside the row it is of.</summary>
+	public void PutAtGlobal(Vector2 position)
+	{
+		if (Surface is null && this is not CGuiWindow { OwnSurface: not null })
+		{
+			GlobalPosition = position;
+		}
+	}
+
+	/// <summary>
+	/// Brightened by its screen under the pointer, as a button is, to say it may be pressed. In a declared window its style's
+	/// <c>hover</c> says so, and this does nothing.
+	/// </summary>
+	public void Brighten(Color light)
+	{
+		if (Surface is null)
+		{
+			Modulate = light;
+		}
+	}
+
 	/// <summary>
 	/// Where a button or an icon of a declared window takes the pointer, in its own coordinates: the shape its surface draws and hits
 	/// it by (<c>docs/mechanics/uilanguage.md</c>, section 16), a cut corner too. Null for every other element.

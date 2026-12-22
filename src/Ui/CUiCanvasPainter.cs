@@ -393,6 +393,10 @@ public sealed class CUiCanvasPainter
 		CUiRect share = picture.Source;
 		var source = new Rect2(frame * frameWidth + (float)share.X * frameWidth, (float)share.Y * texture.GetHeight(),
 			(float)share.W * frameWidth, (float)share.H * texture.GetHeight());
+		if (texture is AtlasTexture part)
+		{
+			source.Position += part.Region.Position;        // a frame of a sprite its screen turned to: the renderer knows the whole texture alone
+		}
 		RenderingServer.CanvasItemAddTextureRectRegion(rid, dest, texture.GetRid(), source, modulate, false, true);
 	}
 

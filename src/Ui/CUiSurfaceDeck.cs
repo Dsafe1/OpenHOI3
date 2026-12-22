@@ -152,7 +152,7 @@ public partial class CUiSurface
 		CUiWindowPlace.Unkept(_declared.Props.Get("place")?.Block, Look, _anchors, Host, (Placed.W, Placed.H));
 
 	private CUiMotionSpec Moves =>
-		_declared.Props.Get("deck")?.Block?.Get("move") is { } written ? Look.MotionOf(written) : CUiMotionSpec.Instant with { Approach = 9 };
+		(_declared.Props.Get("deck")?.Block?.Get("move") ?? _declared.Props.Get("move")) is { } written ? Look.MotionOf(written) : CUiMotionSpec.Instant with { Approach = 9 };
 
 	private CUiAnimationPlay.Spec? DeckAnimation(string key) =>
 		CUiAnimationPlay.Read(_declared.Props.Get("deck")?.Block?.Get(key), Look);
@@ -223,6 +223,25 @@ public partial class CUiSurface
 		Pose();
 		return _depth != _depthTo || _shift != Vector2.Zero;
 	}
+
+	/// <summary>
+	/// A window that says how it moves (<c>move</c>, section 14), put somewhere else while it is up - the unit's panel as the
+	/// order of battle opens beside it: it goes there from where it is drawn. One coming in, or first placed, is there at once.
+	/// </summary>
+	private void SetOff(CUiRect from, CUiRect to)
+	{
+		if (_declared.Props.Get("move") is null || !_stood || _motion is not null || !_window.IsVisibleInTree()
+			|| (from.X == to.X && from.Y == to.Y))
+		{
+			return;
+		}
+		_shift = DeckDelta() + new Vector2((float)(from.X - to.X), (float)(from.Y - to.Y));
+		_shiftSince = CUiAnimator.Now;
+		Wanted();
+	}
+
+	/// <summary>Whether it has been placed since it was last shown.</summary>
+	private bool _stood;
 
 	/// <summary>How far from its place in the deck it is drawn, on its way there.</summary>
 	private Vector2 DeckDelta()
