@@ -20,6 +20,8 @@ public sealed class CUiWindowAnchors : IUiAnchors
 		_surface = surface;
 	}
 
+	public string? Fact(string name) => _surface.FactOf(name);
+
 	public bool TryGet(string rectangle, out CUiRect rect)
 	{
 		CUiRect screen = _surface.Screen();

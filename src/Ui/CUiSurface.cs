@@ -2050,10 +2050,11 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			}
 			else if (control is CGuiWindow { OwnSurface: { } put })
 			{
-				put.Give(rect.W, props.Has("height") ? rect.H : null);
-				control.Position += put._motionDelta;       // coming or going meanwhile, it goes on from where it is
+				// What this window was laid out by: given its width it may come out another height, and tells that - laid out again by it then.
 				seat.PutSize = put.LaidSize;
 				seat.PutKeys = put.OwnKeys;
+				put.Give(rect.W, props.Has("height") ? rect.H : null);
+				control.Position += put._motionDelta;       // coming or going meanwhile, it goes on from where it is
 			}
 			else if (control is CGuiTextBox { Editor: not null } edit && props.Text("style").Length > 0)
 			{

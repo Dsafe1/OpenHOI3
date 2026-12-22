@@ -109,6 +109,11 @@ public static class CUiExprEval
 
 	private static double Anchor(CUiExpr expr, CUiLook look, CUiEvalScope scope)
 	{
+		if (expr.Name.Equals("fact", System.StringComparison.OrdinalIgnoreCase))
+		{
+			return scope.Anchors?.Fact(expr.Edge) is { } fact && double.TryParse(fact, System.Globalization.NumberStyles.Float,
+				System.Globalization.CultureInfo.InvariantCulture, out double figure) ? figure : 0;
+		}
 		if (scope.Anchors is null || !scope.Anchors.TryGet(expr.Name, out CUiRect rect))
 		{
 			look.Report($"anchor:{expr.Name}", $"no rectangle `{expr.Name}` is known here; nought is taken");

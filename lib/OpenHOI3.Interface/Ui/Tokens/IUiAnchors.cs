@@ -9,4 +9,7 @@ public interface IUiAnchors
 {
 	/// <summary>A rectangle by its name as written - <c>parent</c>, <c>window:unitpanel</c> - or false where there is none.</summary>
 	bool TryGet(string rectangle, out CUiRect rect);
+
+	/// <summary>A fact as published, for an expression that takes one for a number (<c>fact.level</c>); null where none is.</summary>
+	string? Fact(string name) => null;
 }

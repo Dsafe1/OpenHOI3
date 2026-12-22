@@ -199,7 +199,7 @@ public sealed class CUiExpressionParser
 		{
 			throw new FormatException($"'{rectangle}' names no part of a window, as 'node:topbar/alerts.left' does");
 		}
-		if (!System.Linq.Enumerable.Contains(anchor.Edges, edge))
+		if (!anchor.AnyEdge && !System.Linq.Enumerable.Contains(anchor.Edges, edge))
 		{
 			throw new FormatException($"'{anchorName}' has no '{edge}'; it has {string.Join(", ", anchor.Edges)}");
 		}

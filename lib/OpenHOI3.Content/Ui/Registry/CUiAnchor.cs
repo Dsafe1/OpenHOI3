@@ -13,6 +13,9 @@ public sealed record CUiAnchor(string Name) : CUiEntry(Name)
 {
 	public IReadOnlyList<string> Edges { get; init; } = Array.Empty<string>();
 
+	/// <summary>Whether what follows its dot is a name of the mod's or a screen's and no edge: <c>fact.level</c>.</summary>
+	public bool AnyEdge { get; init; }
+
 	/// <summary>Whether it is written with a window's name after a colon, <c>window:unitpanel</c>, as well as alone.</summary>
 	public bool TakesName { get; init; }
 

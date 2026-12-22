@@ -81,9 +81,18 @@ public partial class COobBrowser : Control
 
 	public bool IsOpen => _open;
 
-	private bool SplitShown => _split is { Window.Visible: true };
+	private bool SplitShown => _split is { Window.IsUp: true };
 
-	/// <summary>How much of the screen's left the browser takes.</summary>
+	/// <summary>The width last told (<see cref="WidthChanged"/>).</summary>
+	private float _toldWidth;
+
+	private void TellWidth()
+	{
+		_toldWidth = TotalWidth;
+		WidthChanged?.Invoke(_toldWidth);
+	}
+
+	/// <summary>How much of the screen's left it takes, both views where both are up.</summary>
 	public float TotalWidth => !_open ? 0f : ViewWidth * (SplitShown ? 2 : 1);
 
 	/// <summary>
@@ -94,13 +103,14 @@ public partial class COobBrowser : Control
 
 	/// <summary>Where its file puts the browser across, which the deploy menu pushes it aside from.</summary>
 	private float _baseX;
+	private float _baseY;
 
 	/// <summary>The browser moved this far right of where its file puts it: beside the deploy menu, where that is open.</summary>
 	public void SetLeft(float x)
 	{
 		if (_window is not null)
 		{
-			_window.Position = new Vector2(_baseX + x, _window.Position.Y);
+			_window.MoveTo(new Vector2(_baseX + x, _baseY));
 		}
 	}
 
@@ -116,7 +126,7 @@ public partial class COobBrowser : Control
 		}
 		AddChild(_window);
 		_window.Visible = false;
-		_baseX = _window.Position.X;
+		(_baseX, _baseY) = _window.GuiType is Content.Gui.CGuiWindowType { Position: var place } ? (place.X, place.Y) : (_window.Position.X, _window.Position.Y);
 		CGuiWindow? split = _window.FindWindow(COobBrowserText.SplitName);
 		_main = MakeView(_window);
 		_split = split is null ? null : MakeView(split);
@@ -235,7 +245,7 @@ public partial class COobBrowser : Control
 			return;
 		}
 		_open = true;
-		_window.Visible = true;
+		_window.ShowAgain();
 		_window.MoveToFront();
 		_split?.Window.Hide();
 		if (_window.FindTextBox("oob_label") is { } label)
@@ -256,7 +266,7 @@ public partial class COobBrowser : Control
 		Refresh();
 		ScrollToSelected(_main);
 		ShowSplitFrame();
-		WidthChanged?.Invoke(TotalWidth);
+		TellWidth();
 	}
 
 	/// <summary>The window as high as the screen allows, and each list keeping its difference from it.</summary>
@@ -269,7 +279,10 @@ public partial class COobBrowser : Control
 			{
 				continue;
 			}
-			view.Window.Size = new Vector2(view.Window.Size.X, height);
+			if (!view.Window.IsDeclared)
+			{
+				view.Window.Size = new Vector2(view.Window.Size.X, height);     // a declared one's place says how high it is
+			}
 			view.List.SetHeight(height - COobBrowserText.ListMargin);
 			if (Direct<CGuiButton>(view.Window, "Background") is { } background)
 			{
@@ -287,10 +300,10 @@ public partial class COobBrowser : Control
 		_open = false;
 		if (_window is not null)
 		{
-			_window.Visible = false;
+			_window.HideGoing();
 		}
 		ClearDrag();
-		WidthChanged?.Invoke(0f);
+		TellWidth();
 	}
 
 	private void ToggleSplit()
@@ -299,14 +312,18 @@ public partial class COobBrowser : Control
 		{
 			return;
 		}
-		split.Window.Visible = !split.Window.Visible;
-		if (split.Window.Visible)
+		if (split.Window.IsUp)
 		{
+			split.Window.HideGoing();
+		}
+		else
+		{
+			split.Window.ShowAgain();
 			MatchViews();
 			split.List.ScrollTo(main.List.First);
 		}
 		ShowSplitFrame();
-		WidthChanged?.Invoke(TotalWidth);
+		TellWidth();
 	}
 
 	private void ShowSplitFrame()
@@ -604,6 +621,10 @@ public partial class COobBrowser : Control
 			Close();
 			return;
 		}
+		if (TotalWidth != _toldWidth)
+		{
+			TellWidth();                                    // another density of a mod's, another width
+		}
 		if (!ReferenceEquals(selection[0], _selected))
 		{
 			_selected = selection[0];
@@ -633,7 +654,8 @@ public partial class COobBrowser : Control
 			view.Uncollapse.Visible = !indented;
 		}
 		int first = view.List.First;
-		int last = Math.Min(first + view.List.Rows, view.Entries.Count);
+		// One more than go whole into the box: a list scrolled by the pixel shows part of it.
+		int last = Math.Min(first + view.List.Rows + 1, view.Entries.Count);
 		for (int index = first; index < last; index++)
 		{
 			COobEntry entry = view.Entries[index];

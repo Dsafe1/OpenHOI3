@@ -414,6 +414,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		_kept = -1;
 		if (Glides && !_byHeights)
 		{
+			if (first == _first && _entries.Count > 0)
+			{
+				return;                                     // it is there already, part way down that row or on its way
+			}
 			_aim = _offset = Math.Clamp(first * Pitch, 0f, GlideMost);
 			Glide();
 			return;

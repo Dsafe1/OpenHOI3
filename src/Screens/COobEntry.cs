@@ -48,7 +48,8 @@ public sealed class COobEntry
 		Window = window;
 		Unit = unit;
 		CGuiWindow actual = window.FindWindow("oob_actual_entry") ?? window;
-		actual.Position = new Vector2(level * COobBrowserText.Indent, actual.Position.Y);
+		actual.PutAt(new Vector2(level * COobBrowserText.Indent, actual.Position.Y));
+		window.Publish("level", level.ToString(System.Globalization.CultureInfo.InvariantCulture));
 		// Ours: a mod's branch drawn from the row towards its commander's, shown on every row but the roots
 		// (oobbrowser.md, *Ours*).
 		if (actual.TryFindElement(COobBrowserText.BranchName) is Control branch)

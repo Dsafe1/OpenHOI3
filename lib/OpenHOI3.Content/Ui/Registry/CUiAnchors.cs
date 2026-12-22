@@ -21,6 +21,7 @@ public static class CUiAnchors
 		new CUiAnchor("topbar") { Edges = Edges, Doc = "the engine's top bar, an empty rectangle at the screen's edge where there is none" },
 		new CUiAnchor("minimap") { Edges = Edges, Doc = "the engine's minimap, an empty rectangle at the screen's edge where there is none" },
 		new CUiAnchor("beside") { Edges = Edges, Doc = "what its screen brought the window up beside: the row or the key it was asked at" },
+		new CUiAnchor("fact") { AnyEdge = true, Doc = "a fact that is a number, `fact.level`: how deep in a tree a row stands; nought where none is published" },
 		new CUiAnchor("pointer") { Edges = new[] { "left", "top", "x", "y" }, Doc = "the pointer" },
 	};
 }
