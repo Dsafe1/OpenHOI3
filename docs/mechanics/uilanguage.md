@@ -616,7 +616,7 @@ The states [engine]:
 **A container's `hover`** is the pointer anywhere over its shape, whatever in it takes the pointer: a well of the top bar lit
 while one of its stocks is pointed at. The surface learns of it from the elements' own coming and going, never by asking each frame.
 
-Inside a state block a layer is addressed by its name (`foot = { ... }`) and `text`, `pad`, `lift`, `shift` (`{ x y }`, moved so
+Inside a state block a layer is addressed by its name (`foot = { ... }`) and `text`, `pad`, `lift`, `raise` (15.3), `shift` (`{ x y }`, moved so
 many units), `opacity`, `scale` and `shape` by their own. Where several states hold, later blocks of the style stand before earlier ones, but
 `disabled` stands before all. **`when`** conditions (section 13) may stand in a style as they do in a tree, for a face
 that depends on a frame or a fact.
@@ -686,7 +686,7 @@ design to fix.
 ### 9.5 Change and sound
 
 - **`change`** says how a text or a figure shows that it has changed: section 14.1.
-- `sound` plays on `hover`, `press`, `open`, `close`, a file of the mod's at `volume`. A sound is warmed before its first use and never plays from a
+- `sound` plays on `hover` (the keyboard's choice too), `leave` - lit no longer, but in the second and a half after a press, which takes the player somewhere -, `press`, `open`, `close`, a file of the mod's at `volume`. A sound is warmed before its first use and never plays from a
   hidden window; `once = <seconds>` holds a repeat off. The game's own sounds are still shaped by
   `interface/openhoi/sounds.txt` (`frontendlook.md`, section 8.5).
 
@@ -1396,6 +1396,7 @@ a patch. The conditions [engine]:
 | --- | --- |
 | `density = <name>`, `theme = <name>` | that one is chosen; a theme's children count as it |
 | `screen_narrower = <length>`, `screen_wider = <length>` | the canvas is |
+| `season = { from = { 12 1 } to = { 1 6 } }` | today, by the player's own clock, is from the one day of the year to the other, a month and a day each, both counted, past the year's end where the second is the earlier |
 | `state = <state>` | the node is in that state; with `of = "<element>"`, that element is |
 | `frame = <n>`, `frame = { <n> <n> }` | the element (or `of`) shows that frame, from one, or one of those |
 | `rows = <n>`, `rows_over = <n>` | a list has that many |
@@ -1405,7 +1406,7 @@ a patch. The conditions [engine]:
 | `screen_open = <name>`, `page_open = "<page>"` | that country screen is open, or that native page's window is up |
 | `not = { ... }` | none of those inside hold |
 
-`density`, `theme` and the screen's width are resolved as the tree is built or the choice changes; the rest are
+`density`, `theme`, `season` and the screen's width are resolved as the tree is built or the choice changes; the rest are
 watched and cost nothing until what they watch changes. The diplomacy screen's faction badge standing upright at the
 triangle's side where its picture's frame says Comintern or Axis is `when = { of = "faction_symbol_button" frame = 1
 from = upper_left at = { 0 20 } }`, and its parts' places with it; its name down it is `|letters` (13.3). Nothing is
@@ -1688,7 +1689,7 @@ An `effect` part fills its rectangle with something that lives by itself, under 
 | --- | --- | --- |
 | `embers` | the lobby's and the menu's | `rise`, `drift`, `size` |
 | `searchlights` | the main menu's, worked out per pixel from each lamp | `lamps`, `sweep`, `width`, `behind` (a picture that holds the beams back) |
-| `flak`, `tracers`, `horizon_flashes` | the main menu's sky | `rate`, `height` |
+| `flak`, `tracers`, `horizon_flashes` | the main menu's sky: **built** | `rate` (so many a second), `size` or `reach` (how far tracers climb, how far a flash lights), `behind` (a picture as large as what the effect stands in, whose solid parts stand before it), `opens` (already going as it comes up) |
 | `snow` | the main menu's, with its dates | `from`, `to` (days of the year) |
 | `smoke` | the menu's | `scale` |
 | `lightning` | what catches the front end's strikes (`CLightning`) | `gain` |
@@ -1753,6 +1754,7 @@ A `group` draws its children together through one effect:
 | `tilt` | one plane turned and pushed by the map camera's motion (`CHudTilt.Forward`; the player's `interface_sway`, `gameoptions.md`) - the HUD's |
 | `lean` | a plane leant back about an edge, in perspective, with its input passed through the same mapping - the lobby's slabs, the main menu's bar: `angle` (degrees, 0 to 85), `about` (`bottom`, `top`, `left`, `right`: the edge that stays) and `distance` (the eye's, from that edge), `dim` (how much darker the far edge is); with the map's camera at its full speed `sway_angle` more degrees and `sway` units against it. **Everything in it leans**: what the surface draws, the engine's elements, whole windows a screen puts there |
 | `sway` | moved `sway` units against the camera's motion, sprung, the elements in it too; it holds no `key` of the mod's, whose place would not follow |
+| `with_scene` | moved and drawn larger with the front end's scene (`frontendlook.md`, section 4) as that creeps in, so that what it holds stays on the picture; where that lies at rest is `window:openhoi_menu_scene`'s edges |
 | `fade` | one opacity for the whole, so overlapping children do not show through each other |
 
 **The HUD's plane is one setting, not each window's.** A mod turns it on and tunes it once, in `interface/openhoi/hud.txt`:
@@ -1780,6 +1782,11 @@ control that draws nothing stands where the group is seen and hands the pointer 
 drawn, however the plane leans in that frame; the keyboard goes to what has it there. The hit table is of the flat plane and says of each area which group it is of (`CUiHits.Within`). The lean may
 therefore move every frame - with the camera (`CUiSway`, told by `CUiSwayClock`), by an animation of kind `lean` - with nothing laid out, painted or hit-tested again. It is drawn while it is seen, and
 kept through a switch of look.
+
+**A plate may stand up off a leaning plane**: `raise`, nought to one, in a style or its state, on any node of the group (`Interface/Ui/Groups/CUiRaise.cs`, tested; `src/Ui/CUiLeanPlate.cs`, `UiRaise.gdshader`). The
+group says how for all of them: `raise_by`, how many units it comes off; `raise_turn`, how much of the lean it gives up; `raise_near`, how much larger it is drawn; `raise_edge` and `raise_lip`, the colours of the front
+that shows under it and of a line along that one's foot. It is the plate's part of the same flat picture, elements and windows with it, shown on a lean of its own over the rest, cut at its shape's corners; its shadow and its
+glow are its style's, on the plane. It eases as the style does, nothing laid out for it, and it is pressed where it is drawn: the pointer over it is read back through it first.
 
 ### 15.4 The shading language
 
@@ -1893,6 +1900,7 @@ with the version that has it:
 | `picture_pixel` | `vec2` | one pixel of the layer's picture, in `uv`: for an outline or a spread of a picture |
 | `noise(vec2)`, `hash(vec2)`, `hash(float)` | `float` | value noise and a hash, the engine's. **The same on every renderer because they are integer hashes** the writer adds (bit operations on whole numbers, which GLSL ES 3.00 and Godot both have); the familiar `fract(sin(x) * 43758.5)` differs between GPUs with the precision of `sin`. Whole-number types need not enter the mod's language for it |
 | `flash` | `float` | how bright the front end's lightning is this frame (`CLightning`) |
+| `lit_for` | `float` | seconds since the front end's scene was first lit up, on the title music's drop; nought before it, a great many where there is none |
 | `screen_uv` | `vec2` | where the pixel is on the screen, nought to one. **Only with `reads screen;`** |
 | `screen(vec2)`, `screen_blurred(vec2, float)` | `vec4` | what is behind, at a place on the screen nought to one - `screen(screen_uv)` is what is behind this pixel; blurred by so many units. **Only in a file whose head says `reads screen;`** |
 
@@ -2025,7 +2033,11 @@ material *looks* right is seen in the client.
   own ground is the style `tooltip`, where a mod declares one, coming in over its `transition`'s time (`CUiPlate`). A window's
   `tooltips = aside` puts its tooltips where a province's stand.
 - **The keyboard.** A container with `walk = yes` lets the arrows move a choice among its pressable children and
-  Enter or Space press the chosen one; the `focus` state shows it; the pointer and the keys share the one choice.
+  Enter or Space press the chosen one; the `focus` state shows it, on what is chosen and on every container with a face that it
+  stands on; the pointer and the keys share the one choice: nothing else there is in `hover` until the pointer moves, which takes it
+  back. A window its screen put there is gone to by the first button in it that can be pressed. No key is taken while something is
+  typed into or another window's veil lies over the screen (`src/Ui/CUiSurfaceWalk.cs`). **The arrows are taken as input and not as keys nobody took**: the client stops them before
+  those are asked for, for its speed (`Main._Input`).
   An element's `shortcut` is its `.gui` declaration's; a `key`'s is the engine's name for a key no screen or game key
   holds (as a page's is, `nativepages.md`, section 8).
 - **While the hours run** every event but the camera's is held, as ever (`CSession._Input`): a declared window neither
@@ -3856,3 +3868,23 @@ elements and moves, `dim`, `sway`, the animation `lean`, `stay`, an item's `text
   with the clock at its top speed: 2.1 / 24.
 - **Tried in the game**: a game saved, saved over with its question, a save's row pressed, a name typed; Resign's and Quit's questions; the options; each switch of a message, a kind chosen, the list scrolled, Reset and Close; Escape from
   each page and out, twice in a hurry; both densities, a canvas of 1371 units. **Not tried**: a game of several players, Resign and Quit agreed to, a folder of many saves, the music heard hushed.
+
+### Found while building the main menu
+
+Stage 3's second half and the last scene (2026-12-22): `mainmenu_panel`, `openhoi_menu_continue` and `openhoi_menu_credits`, in BlackICE's `mainmenu.ui`, 1,575 lines of scene gone. The user chose among three ways: the bar said in
+the language, the searchlights and the snow as `.shade` files of the mod's, the guns the engine's effects. The photograph, its smoke, its fires, the name and the lightning stay `frontend.txt`'s. What the language had not, and now
+has, each in its section above: `raise`, `with_scene`, three effects, `season`, `lit_for`, `walk` and `focus`, a sound's `leave`. Where the text above proved silent or wrong:
+
+- **"An effect may stay in the renderer's own language" (15.1) was not needed for the searchlights**: laid on the photograph's own rectangle, a shader has its place in the picture and in the name's as `uv`, and hides a beam
+  behind the dark roofs by the photograph and not by a screen read. The guns are the other way about: a few short lights, which a shader would work out for every pixel of the sky.
+- **A picture read blurred needs its halvings**, which a PNG has not: the material makes them (`CUiMaterialBank.Halved`).
+- **A `free` counted a child hung out past both its edges as wide as it is**, and made the window wider than the screen by the far overhang: what hangs out there asks no room (`CUiLayout.PastEnd`).
+- **The hover sound played again as a lit key was pressed**: it plays as a node comes to be lit.
+- **The arrow keys had never worked in the menu**, its scene's neither: `Main._Input` stops them.
+- **A button of a text sprite with no font is untouchable**, as in the original (`CGuiButton.IsBlank`), in a declared window too: a `.gui` file written for the engine alone gives its buttons one.
+- **The menu tells by facts**: `entered` on its first strike, `dimmed` while something is open over it, `leaving` as Continue is pressed, `continuable`. A panel whose declaration has a word for `dimmed` stays under what is opened.
+- **`lightning_strike`**, the flash over everything with its thunder, is one template for the lobby's Play and the menu's Continue.
+- **Measured** on an export, BlackICE, 2026-12-22, 1788 x 1076, milliseconds a frame, median / worst: at rest 2.5 / 3.2, nothing allocated, where the scene took 2.8 / 3.4; the graphics card's part 1.6 where it was 1.2; a section stood up
+  2.5 / 9, the next one 2.6 / 7, by the arrows 2.6 / 29 (a collection in it); the credits 2.5 / 19; the options over it 2.7 / 11, away again 2.6 / 22; compact and back 11 and 10; the lobby opened 1.2 / 25, back 1.5 / 2.4.
+- **Tried in the game**: each section pointed at, the arrows and Enter, the credits rolled and put away, the options and the multiplayer menu over it and back, the lobby and back, Continue into its game, a game resigned and the menu
+  made again, no save to continue, both densities, a canvas of 1371 units, on which no words run over each other any more. **Not tried**: the sounds heard, the menu in another season, a wide screen.

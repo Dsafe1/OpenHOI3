@@ -327,6 +327,8 @@ shows and hides with its panel (never over the Quick Start panel):
   taken from it as its row would - never shown on the lobby's map (the user, 2026-12-18: read before the loading screen
   came up, the menu froze for the whole load).
   **Shown only where there is a save whose player is a country of the world.** Filled once, as the menu is made.
+  Where a mod declares the main menu's panel in the interface language and places these windows in it, they are put there
+  ([`uilanguage.md`](uilanguage.md), section 11.2 and the last part of 24, with the facts that panel is told).
 - **`openhoi_menu_credits`**: its `credits_key` rolls the credits over the main menu as it stands - the panel and its
   bar kept, no credits window and so no Back (`CCreditsScreen.Open(inPlace: true)`) - and puts them away again; while
   they roll its words are the mod's `OPENHOI_MENU_HIDE_CREDITS`, where the mod gives it (the user, 2026-12-18: "clicking
