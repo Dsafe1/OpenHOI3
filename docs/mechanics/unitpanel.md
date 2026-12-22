@@ -677,7 +677,11 @@ order the traits lie in its memory; here in the order of the traits file** (*our
   window's way out plays as the last unit is let go; selecting another unit writes the panel again in place. Beside the
   order of battle browser it slides to its new place over 0.26 s rather than jumping. A panel drawn with a scene that
   goes by itself (`frontendlook.md`, sections 8 and 10) goes in place as the last unit is let go, its entries kept until
-  the scene has gone (2026-12-20).
+  the scene has gone (2026-12-20). A panel a mod declares in the interface language goes by its own `leave` and to its new place by its
+  `move`; it has the fact `unit`, and the head, which is each row of several units too, the fact `row` (`yes`, `no`). BlackICE's is
+  `interface/openhoi/ui/units.ui` (2026-12-22).
+- **The rows are written again where a command has run**, an hour being one, not every frame, and the units under a unit get their
+  rows as they come near view (2026-12-22; `uilanguage.md`, section 24): nothing shown differs.
 - **A brigade's model level is written once an hour** or when its type changes, not every frame: asked every frame it
   walked the country's models and allocated, some 22 MB a second with a division selected, which collected the garbage
   about once a second (measured, 2026-12-20). The level moves with research and the brigade's type alone.

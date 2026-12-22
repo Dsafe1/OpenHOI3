@@ -1952,3 +1952,7 @@ wrong before the font's own arithmetic was read.
   land, at sea and in the air, a building's sign lifted off its picture by a material of the mod's, the Sliders AI and Trade AI out of the original's khaki;
   seventeen scenes gone; a province with no picture of its own no longer shows the last one's
   ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building the panels at the screen's side*).
+- **The unit panel, the order of battle and the cards in the interface language** (2026-12-22): a list whose first rows stay while the rest scrolls as one,
+  windows that go to a new place or come up beside a row, rows made as they come into view - a theatre of 566 units chosen without a held frame -, their figures asked
+  again only as the game moves; thirty-three scenes gone ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building the unit panel and the order of battle*;
+  [`unitpanel.md`](mechanics/unitpanel.md) and [`oobbrowser.md`](mechanics/oobbrowser.md), *Ours*).

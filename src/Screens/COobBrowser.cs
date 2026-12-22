@@ -26,8 +26,13 @@ public partial class COobBrowser : Control
 		public required CGuiWindow Window { get; init; }
 		public required CGuiListBox List { get; init; }
 		public COobTree Tree { get; } = new();
-		public List<COobEntry> Entries { get; } = new();
+		/// <summary>The rows, null where one has not come near view and is not made.</summary>
+		public List<COobEntry?> Entries { get; } = new();
 		public int ShownVersion { get; set; } = -1;
+
+		/// <summary>What of the list its rows were last written for, and whether something was dragged then.</summary>
+		public (int First, int Last, int Version, CUnit? Selected) Written { get; set; }
+		public bool Dragged { get; set; }
 		public CGuiButton? Collapse { get; init; }
 		public CGuiButton? Uncollapse { get; init; }
 	}
@@ -390,27 +395,48 @@ public partial class COobBrowser : Control
 		int first = view.List.First;
 		view.List.ClearKeepingPlace();
 		view.Entries.Clear();
-		for (int index = 0; index < view.Tree.Rows.Count; index++)
+		view.List.Fill(() =>
 		{
-			COobRow row = view.Tree.Rows[index];
-			if (COobEntry.Create(_context, _simulation.State, row.Unit, row.Level) is not { } entry)
+			float height = 0f;
+			for (int index = 0; index < view.Tree.Rows.Count; index++)
 			{
-				continue;
-			}
-			entry.Chosen += () => RowChosen(row.Unit);
-			entry.ExpandPressed += () => view.Tree.Toggle(view.Tree.IndexOf(row.Unit));
-			entry.DragStarted += () => BeginDrag(row.Unit, null, null);
-			entry.LeaderDragStarted += () =>
-			{
-				if (row.Unit.Leader is { } leader)
+				COobRow row = view.Tree.Rows[index];
+				int at = index;
+				view.Entries.Add(null);
+				if (height > 0f)
 				{
-					BeginDrag(null, null, leader);
+					view.List.AddLater(height, () => MakeRow(view, row, at)?.Window);
 				}
-			};
-			view.Entries.Add(entry);
-			view.List.Add(entry.Window);
-		}
+				else if (MakeRow(view, row, at) is { } made)
+				{
+					view.List.Add(made.Window);
+					height = made.Window.Size.Y;
+				}
+			}
+		});
 		view.List.ScrollTo(first);
+	}
+
+	/// <summary>A row made as it comes near view, and written as it stands.</summary>
+	private COobEntry? MakeRow(CView view, COobRow row, int index)
+	{
+		if (COobEntry.Create(_context, _simulation.State, row.Unit, row.Level) is not { } entry)
+		{
+			return null;
+		}
+		entry.Chosen += () => RowChosen(row.Unit);
+		entry.ExpandPressed += () => view.Tree.Toggle(view.Tree.IndexOf(row.Unit));
+		entry.DragStarted += () => BeginDrag(row.Unit, null, null);
+		entry.LeaderDragStarted += () =>
+		{
+			if (row.Unit.Leader is { } leader)
+			{
+				BeginDrag(null, null, leader);
+			}
+		};
+		view.Entries[index] = entry;
+		entry.Update(ReferenceEquals(row.Unit, _selected), index < view.Tree.Rows.Count && view.Tree.IsOpen(index), dragging: false, allowed: true, over: false);
+		return entry;
 	}
 
 	private void RowChosen(CUnit unit)
@@ -552,7 +578,7 @@ public partial class COobBrowser : Control
 	{
 		foreach (CView? view in new[] { _main, _split })
 		{
-			if (view is null || !view.Window.IsVisibleInTree() || view.Entries.FirstOrDefault(entry => entry.Holds(point)) is not { } entry)
+			if (view is null || !view.Window.IsVisibleInTree() || view.Entries.FirstOrDefault(entry => entry?.Holds(point) == true) is not { } entry)
 			{
 				continue;
 			}
@@ -630,19 +656,28 @@ public partial class COobBrowser : Control
 			_selected = selection[0];
 			ScrollToSelected(_main);
 		}
-		Refresh();
+		// Which units there are and where in the command changes with a command alone; every unit looked at each frame was
+		// three thousand of them in a long war.
+		bool ran = _refreshedExecuted != _simulation.Executed;
+		if (ran || _main.ShownVersion != _main.Tree.Version || _split is { Window.IsUp: true } other && other.ShownVersion != other.Tree.Version)
+		{
+			_refreshedExecuted = _simulation.Executed;
+			Refresh();
+		}
 		Vector2 mouse = _mouse;
 		UpdateDrag(delta, mouse);
 		foreach (CView? view in new[] { _main, _split })
 		{
 			if (view is not null && view.Window.IsVisibleInTree())
 			{
-				UpdateView(view, mouse);
+				UpdateView(view, mouse, ran);
 			}
 		}
 	}
 
-	private void UpdateView(CView view, Vector2 mouse)
+	private long _refreshedExecuted = long.MinValue;
+
+	private void UpdateView(CView view, Vector2 mouse, bool ran)
 	{
 		bool indented = view.Tree.AnyIndented;
 		if (view.Collapse is not null)
@@ -654,12 +689,23 @@ public partial class COobBrowser : Control
 			view.Uncollapse.Visible = !indented;
 		}
 		int first = view.List.First;
-		// One more than go whole into the box: a list scrolled by the pixel shows part of it.
-		int last = Math.Min(first + view.List.Rows + 1, view.Entries.Count);
+		// Two more than go whole into the box: a list scrolled by the pixel shows parts of rows at both its ends.
+		int last = Math.Min(first + view.List.Rows + 2, view.Entries.Count);
+		// The rows in view are written again where something they show may have changed: a command run, others in view, another
+		// unit chosen, the tree another - and each frame while something is dragged over them.
+		var written = (first, last, view.ShownVersion, _selected);
+		if (!ran && !Dragging && !view.Dragged && view.Written == written)
+		{
+			return;
+		}
+		view.Written = written;
+		view.Dragged = Dragging;
 		for (int index = first; index < last; index++)
 		{
-			COobEntry entry = view.Entries[index];
-			entry.Update(ReferenceEquals(entry.Unit, _selected), view.Tree.IsOpen(index), Dragging, !Dragging || Allows(entry.Unit), entry.Holds(mouse));
+			if (view.Entries[index] is { } entry)
+			{
+				entry.Update(ReferenceEquals(entry.Unit, _selected), view.Tree.IsOpen(index), Dragging, !Dragging || Allows(entry.Unit), entry.Holds(mouse));
+			}
 		}
 	}
 
@@ -758,7 +804,7 @@ public partial class COobBrowser : Control
 			{
 				continue;
 			}
-			over = view.Entries.FirstOrDefault(entry => entry.Holds(mouse));
+			over = view.Entries.FirstOrDefault(entry => entry?.Holds(mouse) == true);
 			if (over is not null)
 			{
 				holder = view;

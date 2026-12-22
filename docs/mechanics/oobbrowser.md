@@ -75,6 +75,11 @@ The same as the first, with its own rows, scroll and expansion.
 - **A window drawn with a scene** (`frontendlook.md`, section 10) holds its elements in the scene's nodes rather than as
   its children: the browser finds its list and its buttons there too (`CGuiWindow.TryFindOwn`), each view its own
   (2026-12-20, BlackICE's order of battle as scenes).
+- **A browser a mod declares in the interface language** (`uilanguage.md`): each view its own window, the second beside the first by its
+  own `place`; a row has the fact `level`, how deep in the command its unit stands, for the declaration to stand it in by. The unit panel
+  follows the browser's width as that changes. BlackICE's is `interface/openhoi/ui/oob.ui` (2026-12-22).
+- **Rows are made as they come near view**, and written again where a command has run, another unit is chosen or others come into view -
+  every frame only while something is dragged (2026-12-22).
 - **`openhoi_branch`**, an element of a mod's row, is shown on every row but the roots: a branch drawn towards the
   commander's row.
 

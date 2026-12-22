@@ -124,4 +124,5 @@ The texts are the mod's, in `localisation/openhoi`.
 
 The card, a unit's card and the sunk ships' list are put up hidden and shown once they are filled, and go by
 `CGuiWindow.Leave`: with a mod's motion for their window (`windows.txt`) its way in and out play - the window hidden,
-drawn going, and freed once its way out is over; without, freed at once as before.
+drawn going, and freed once its way out is over; without, freed at once as before. BlackICE's three are declared in the interface
+language, `interface/openhoi/ui/cards.ui` (2026-12-22): they stand beside the unit panel, `window:unit_panel`, and follow it.

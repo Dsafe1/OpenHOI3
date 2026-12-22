@@ -73,6 +73,22 @@ public sealed class CUnitObjectivesEntry : CUnitPanelEntry
 		return entry;
 	}
 
+	public override void Follow()
+	{
+		bool underAi = CAgents.HighestAutomated(_unit) is not null;
+		Tick(_automate, underAi);
+		Tick(_reorganise, _unit.Plan.AllowHqReorg);
+		Tick(_own, _unit.HasOwnAggression);
+	}
+
+	private static void Tick(CGuiButton? box, bool on)
+	{
+		if (box is not null && box.Checked != on && !box.IsDown)
+		{
+			box.Checked = on;
+		}
+	}
+
 	public override void Update()
 	{
 		bool underAi = CAgents.HighestAutomated(_unit) is not null;

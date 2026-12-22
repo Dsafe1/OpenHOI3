@@ -2897,8 +2897,11 @@ public partial class CMapView : Node2D
 			}
 		}
 		UpdateFrontLines();
-		if (_planMarkers is not null && _counters is not null)
+		// Every unit of the country's looked at: again where a command has run or another unit is chosen, not every frame.
+		if (_planMarkers is not null && _counters is not null
+			&& (_counters.Executed is not { } ran || _markersFor != (_units.Single, ran(), _state, _player)))
 		{
+			_markersFor = _counters.Executed is { } now ? (_units.Single, now(), _state, _player) : null;
 			CPlanMarkers.CMarkers markers = CPlanMarkers.Of(_state, _state.Country(_player), _units.Single);
 			_planMarkers.SetObjectives(markers.Objectives);
 			_counters.PlanArrows = markers.Arrows;
@@ -2920,6 +2923,9 @@ public partial class CMapView : Node2D
 			Debug.CFrameSections.Stop(BordersSection, borders);
 		}
 	}
+
+	/// <summary>What the plans' markers were last made for: the one unit selected, the commands run, the game and whose eyes.</summary>
+	private (Sim.Units.CUnit? Unit, long Executed, CGameState State, CCountryTag? Player)? _markersFor;
 
 	/// <summary>The convoy arrows made when each country's convoys had last changed this many times; a country not in it has changed since.</summary>
 	private readonly Dictionary<CCountryTag, int> _convoyChangesDrawn = new();

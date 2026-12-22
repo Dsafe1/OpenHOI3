@@ -395,7 +395,10 @@ repetition is an `each` (section 13).
 **The anchors** [engine]: `screen` (the canvas), `parent` (the node's parent's inner rectangle), `host` (the
 rectangle the window's `.gui` declaration gives it, where the engine put it), `window` (the declared window's own
 rectangle), `topbar` and `minimap` (the engine's own, empty rectangles at the screen's edge where there is none), and
-`pointer`. A named window's rectangle is `window:<name>`, for a window that stands beside another's.
+`pointer`. A named window's rectangle is `window:<name>`, for a window that stands beside another's - by its own name or the one
+it is `known_as` (11.3). **`beside`** is what its screen brought the window up beside, the row or the key it was asked at
+(`CGuiWindow.StandBy`): a brigade's list of what it may become. **`fact.<name>`** is a fact that is a number (13.4), nought where none
+is published: how deep in a tree a row stands, `pad = { 0 0 0 "fact.level * @size.oob_indent" }`.
 **`node:<window>/<name>`** is a named part of another declared window, wherever its layout put it: the alerts stand where the
 bar keeps room for them, at every width and density, `left = "node:topbar/alerts.left + host.left - 16"`. What measures from a
 part is placed again as that window is laid out again; of a window that is not up it is the screen's corner.
@@ -893,7 +896,7 @@ Kinds' own keys: a `text`'s are section 9.4's; an `icon`'s `as = meter` draws a 
 `as = ring` a pie's slices as a ring - with a `meter`'s `hole` and `sweep`, and `raise = 6`, how far the slice its screen chose
 (`CGuiIcon.ChosenSlice`) stands out of it, lit, and `lift` with `lift_under`, the colour a slice too dark to be seen is mixed towards - each in the colour its screen gave it (what `StateOf` gives a scene today as `value` and `slices`) - the value a
 progress icon's fill, and for any other icon its frame's share of its frames, unless it is given a `value`; a `list`'s are
-`scroll = glide`, `rows` or `none` (as high as all its rows, for a `scroll` it stands in to move), `rail` (a style), `row_height`, `columns`, `fill`; a `box`'s `from` (`left`, `right`,
+`scroll = glide`, `rows` or `none` (as high as all its rows, for a `scroll` it stands in to move), `rail` (a style), `row_height`, `columns`, `fill`, `pin` (section 16); a `box`'s `from` (`left`, `right`,
 `centre`: today's `openhoi_format`) and `axis` (`across`, `down`); a `scrollbar`'s are below; an `icon`'s `as = flag` the plain flag of the country it
 shows; a `window`'s are a window's (section 11); a `place`'s are a container's, for it
 *is* one (section 11.4).
@@ -951,6 +954,8 @@ what is inside it from the declaration instead of the type's own children**. Wha
   `scenes.txt`).
 - **A window inside a window that comes and goes by itself** - its own declaration has an `enter` or a `leave` - keeps a surface of
   its own, its parent saying only where it stands: the log's drawer in the bar.
+- **A window inside a window with a `place` of its own** stands by that, on the canvas, wherever the window that holds it stands;
+  the outer declaration says only that it is there. The lists that come up beside a row of the unit panel, the order of battle's second view.
 - **A row** is a window like any other, declared by its type's name. Its `height` (and `width`, where it does not fill
   its list) is what the list counts by; where the declaration gives none, the type's. A list lays its rows itself;
   a row's declaration never places itself.
@@ -972,6 +977,8 @@ what is inside it from the declaration instead of the type's own children**. Wha
 | `grip` | the named part a moveable window is dragged by (section 16) |
 | `deck` | the deck of windows it is a card of (section 11.8) |
 | `tilt` | `with_hud`, `none` (section 15) |
+| `move` | a time and an ease, or `{ approach }`: how it goes to another place while it is up - the unit's panel as the order of battle opens beside it; there at once where not given |
+| `known_as` | a name others measure it by, `window:<name>`, that several windows may share: of the panel of one unit and that of several, the one last up |
 | `tooltips` | `at_pointer`, `aside`: where its tooltips stand (today's `openhoi_tips_at`) |
 | `prepare` | `at_load` (made, filled and drawn once behind the loading screen - today's `DrawUnseen`), `when_opened` |
 | `controller` | a controller's name (section 17) |
@@ -992,6 +999,9 @@ window **a `place` of that name is a container, and what the screen makes there 
               item = { style = chip width = fill height = @size.chip } }
     place = { name = "alignment_origo" as = free origin = { @size.origo_x @size.origo_y } spread = @number.origo_spread
               item = { style = marker draw = both width = 20 height = 20 } }
+
+**Rows made as they come into view** are put at a place one by one; `CGuiWindow.ArrangeBeside` says their order there, and
+`CGuiWindow.RoomFor` how high the place may grow with the window kept on the screen: how many a screen makes.
 
 **A place may also be an icon of the window's own** that is there only to say where: the battle window's `left_pos` and `right_pos`,
 where each side's window hangs, whichever kind of battle's it is. The icon itself is not made.
@@ -1921,8 +1931,10 @@ material *looks* right is seen in the client.
   cut at the box's top and foot (`CGuiListBox.Glides`, built for the scenes); `scroll = rows` a row at a time, as the
   original's. `rail` names the style its rail is drawn in; the engine lays the rail at the list's edge, sizes its thumb
   by the share in view, and drags it. A list of rows of different heights scrolls by their heights
-  (`ScrollFrom("")`); `pin = <n>` keeps its first rows in view and scrolls the rest (`ScrollFrom("window")`: the unit
-  panel's). A `scroll` container does the same for the mod's own content (down; `axis` `across` and `both` are not built): the wheel
+  (`ScrollFrom("")`); **`pin = "<a row's window>"`** keeps the rows over the first of that window in view and scrolls it and all
+  under it together, each row as high as it is, the rail beside those alone (`ScrollFrom("window")`: the unit panel's) - the list as
+  high as all it holds, no higher than its window lets it be. A list in such a row takes `scroll = none`: there is one scroll. Its
+  rows well outside the view are hidden, and where its screen says so (`CGuiListBox.AddLater`) not made until they come near it. A `scroll` container does the same for the mod's own content (down; `axis` `across` and `both` are not built): the wheel
   anywhere over it, `wheel` units a notch, a `rail` as a list's, and `fade = 24` with `fade_colour` where there is more past
   an edge. What glides is its content's group: nothing in it is drawn again. Rows well outside the view are not drawn.
   A list's place in a window that is rebuilt by its screen is the screen's to keep, as now.
@@ -3028,7 +3040,7 @@ Stage 1's second proof (2026-12-21): BlackICE's `leader_selection_panel`, its ro
   in it; the width last given a window of the name is what the next is first laid out in.
 - **A list** (16): `scroll = glide`, and `rail = { style thumb width gap }` (or a thumb's style alone) - a strip at its
   right kept free of rows, the file's bar let go, the rail a control of its own (`CUiRail`): a tree of two nodes painted as
-  any other, its thumb dragged, `hover` and `held`. A rail wants `glide`. `pin`, `columns`, `row_height`, `fill` are not built.
+  any other, its thumb dragged, `hover` and `held`. A rail wants `glide`. `columns`, `row_height`, `fill` are not built (`pin` is since the unit panel).
 - **Facts** (13.4): `CGuiWindow.Publish(name, value)`; a condition and `[fact.x]` ask the window, then each window it stands in.
   First: `sort_reversed`, with the sort key marked `Chosen` by its screen - what the scene had worked out by listening to
   presses. **A condition's `of` and an `[element:x]` binding are watched**: any change of that element lays the window out again.
@@ -3524,3 +3536,46 @@ proved silent or wrong:
 - **Tried in the game**: the automatons' priority, mode, tick and typed amount, Apply and Enable; a building ordered and its level shown; the allies' and the covert
   missions' lists; a battle on land and a bombing, closed and opened again; both densities switched live, a canvas of 1,368 by 771. Not tried: a battle at sea (no save has
   one), the underground's strip, Retreat, a covert mission sent, an ally ticked, the way in and out by eye.
+
+### Found while building the unit panel and the order of battle
+
+Stage 2 (2026-12-22): `single_unitpanel` with its eighteen rows and its two lists, `multi_unitpanel`, the reorganise window (`units.ui`); `oobbrowser`,
+its second view, its rows and what is dragged (`oob.ui`); the brigade's, the ship's and the unit's card and the ships sunk (`cards.ui`); at `default`
+and `compact`. Thirty-three scenes and their two generators of 2,014 lines gone. What the language had not, and now has, each in its section above: a
+list's `pin`; a window's `move` and `known_as`; the anchors `beside` and `fact`; a window inside another by its own `place`; the order of what is put at
+a place. Where the text above proved silent or wrong:
+
+- **`pin` could not be a count of rows** (10.3 had it so): the units above the one selected are none to six. It names the window the scrolled part begins with.
+- **One window of the files in two shapes** - `unitpanel` is the head of the panel and a row of several units - is one declaration whose nodes move by the
+  fact `row`. **A patch with a `when` of a fact does not do it**: a patch is settled as the tree is built, and one that is not keeps every tree of the mod's from
+  being shared. In a `free`, a child's keys by `100%` (`"100% - 58"`): `parent.width` is not known where they are read.
+- **Expressions have precedence, tokens have none**: `"100% - @a + 18"` is not `"100% - (@a + 18)"`.
+- **A part swallows no press, a styled container does**: a plate drawn as a `rule` let a click through to the map, which let the unit go. A plate is a container.
+- **A frame of a sprite a screen turned to** was drawn as the first by a layer with `source = own`: every unit's size mark was a brigade's.
+- **A row given its width as it was seated told nobody the height that made**: rows kept the height of their first, narrower layout.
+- **A list of units under a unit made every row as the unit was chosen**, 296 ms for the 566 of a theatre of 1960, 107 MB; the order of battle's 114.
+  Rows are made as they come near view (`AddLater`), a list laid out once when it is filled (`CGuiListBox.Fill`).
+- **The screens worked every figure out each frame**, as the original does: 151 KB of it with a division chosen, 200 with the order of battle open. They
+  are asked again where a command has run - an hour is one -, and what follows the hand, a tick a click set, each frame still. And with one unit selected the
+  map looked at every unit of the country each frame for the plans' markers, 512 KB in 1960: the same now.
+- **More than four thousand tinted signs** at once ran out of the renderer's room for a shader's own figures (3,800 windows kept in 1960): `project.godot` gives it four times that.
+- **A row of a list that keeps its rows, taken out of the tree and put back**, lost the pictures its screen gave it: the renderer's item is made anew and was told
+  of them only at a layout. The reorganise window's counters, after a brigade changed sides.
+- **Measured** on an export, BlackICE, 2026-12-22, against 19.2's budgets, milliseconds a frame, median / worst; every paused frame over 25 has a collection in it:
+
+  | | Italy, 1936, paused | the clock at the top speed | the USA, 1960, paused |
+  | --- | --- | --- | --- |
+  | a division chosen; a corps | 1.7 / 34; 1.7 / 16 | 2.1 / 37; 2.2 / 41 | 1.3 / 16; 1.4 / 35 |
+  | a theatre: 13 units under it in 1936, 566 in 1960 | 1.8 / 18 | 2.2 / 33 | 1.4 / 19 (was 296) |
+  | its list scrolled | 2.1 / 42 | 2.2 / 34 | 1.6 / 4 |
+  | at rest | 1.3 / 4; 16 KB a frame, as with nothing chosen (was 151) | 2.4 / 22 | 1.3 / 32; 16 KB (was 528) |
+  | several units chosen | 1.2 / 21 | 2.2 / 44 | 1.4 / 27 |
+  | the order of battle opened; at rest | 1.4 / 27; 1.4 / 2.6, 16 KB (was 159) | 2.4 / 18; 1.7 / 23 | 1.5 / 49 (was 114); 1.5 / 32 |
+  | scrolled; its second view | 1.6 / 3.8; 1.6 / 10 | 2.0 / 29; 2.1 / 22 | 1.7 / 27; 1.6 / 28 (was 99) |
+  | a card | 1.4 / 29 | 1.9 / 36 | 1.5 / 66 |
+  | the switch to compact, and back | the worst frame 39 and 36 | 36 and 34 | 43 and 34 |
+- **Tried in the game**: a division, a corps, a theatre, a fleet, an air unit, several units and 56; a headquarters handed to the AI and its stance changed;
+  the list of upgrades; two divisions in the reorganise window; the leader window beside the panel, moved with it; priority switched; the ribbon's card, a brigade's, a
+  ship's; the order of battle opened, folded, scrolled, a unit chosen by its picture and by its counter, a row dragged and held, the second view; both densities
+  switched live, a canvas of 1,368 by 771; a unit in a battle, a brigade given over in the reorganise window, a division dropped on another corps. Not tried: a unit
+  carried, a type ordered from the list of upgrades, a leader dragged, the ships sunk, a pride made, the way in and out by eye.

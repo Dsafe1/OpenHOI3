@@ -1129,6 +1129,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	public override void _EnterTree()
 	{
 		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem(), () => GetViewport().GetViewportRid());
+		TellPainter();
 		_client.Made(this);
 		_inView = CUiViewHold.Holds(this);
 		JoinDeck();
@@ -1773,9 +1774,19 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		DrawnRect = Drawn();
 		HookPlates();
 		_client.TellRelaid(_type.Name);
+		TellPainter();
+		Paint();
+	}
+
+	/// <summary>
+	/// The painter told what it asks the surface: at each layout, and as it is made again for a window taken out of the tree and
+	/// put back - a row of a list that keeps its rows - which is not laid out again.
+	/// </summary>
+	private void TellPainter()
+	{
 		if (_painter is not null)
 		{
-			_painter.Pixel = 1 / scale;
+			_painter.Pixel = 1 / PixelScale();
 			_painter.OwnPicture = OwnPicture;
 			_painter.Enlarged = Enlarged;
 			_painter.FlagOf = FlagOf;
@@ -1784,7 +1795,6 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			_painter.Changed = node => _life.TryGetValue(node, out CUiNodeLife? life) && life.Change is { } change
 				&& change.Frame(_now) is { Ended: false } frame ? (frame.Direction == EUiDirection.Down ? -1 : 1) * Math.Max(frame.FlashStrength, 0.0) : 0;
 		}
-		Paint();
 	}
 
 	/// <summary>What a node's own animation does to it now; null at rest.</summary>

@@ -594,6 +594,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	public override void _EnterTree()
 	{
 		FindOuter();
+		if (_slots > 0 && _outer is null)
+		{
+			Settle();
+		}
 	}
 
 	private void FindOuter()
@@ -702,6 +706,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// </summary>
 	public void Filter(Callable keep)
 	{
+		MakeAll();
 		DropFilter();
 		if (keep.Delegate is not null || keep.Target is not null)
 		{
@@ -776,6 +781,87 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		Settle();
 	}
 
+	/// <summary>
+	/// A row put at the end of the list and made only once it comes near what the list shows: a theatre with hundreds of units
+	/// under it made every one's row as it was chosen, a third of a second. For a list of rows alike, the first of them made
+	/// and added as ever. A list of entries' own heights makes it at once.
+	/// </summary>
+	public void AddLater(float height, Func<Control?> make)
+	{
+		if (_byHeights)
+		{
+			if (make() is { } entry)
+			{
+				Add(entry);
+			}
+			return;
+		}
+		DropFilter();
+		_entries.Add(new CGuiListSlot { Size = new Vector2(0f, height), Make = make });
+		_slots++;
+		Settle();
+	}
+
+	/// <summary>Every row made: for what looks at each, whatever is in view.</summary>
+	private void MakeAll()
+	{
+		for (int index = 0; index < _entries.Count && _slots > 0; index++)
+		{
+			Made(index);
+		}
+	}
+
+	public override void _Notification(int what)
+	{
+		if (what == NotificationPredelete)
+		{
+			foreach (Control entry in _entries)
+			{
+				if (entry is CGuiListSlot)
+				{
+					entry.Free();                           // in no tree, and freed with none
+				}
+			}
+			_entries.Clear();
+		}
+	}
+
+	/// <summary>How many of the rows are not made yet.</summary>
+	private int _slots;
+
+	/// <summary>The row at a place, made now where it was not yet.</summary>
+	private Control Made(int index)
+	{
+		if (_entries[index] is not CGuiListSlot slot || slot.Make() is not { } entry)
+		{
+			return _entries[index];
+		}
+		_slots--;
+		Widen(entry);
+		_entries[index] = entry;
+		_content.AddChild(entry);
+		slot.Free();
+		(entry as CGuiWindow)?.OwnSurface?.Row(index);
+		return entry;
+	}
+
+	private bool _filling;
+
+	/// <summary>The list filled by what is done in it, and laid out once at the end, not at every row.</summary>
+	public void Fill(Action fill)
+	{
+		_filling = true;
+		try
+		{
+			fill();
+		}
+		finally
+		{
+			_filling = false;
+			Settle();
+		}
+	}
+
 	private void EntryResized()
 	{
 		if (InPart)
@@ -793,6 +879,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// </summary>
 	public void Arrange(IReadOnlyList<Control> entries)
 	{
+		MakeAll();
 		DropFilter();
 		var wanted = new HashSet<Control>(entries);
 		foreach (Control entry in _entries)
@@ -828,6 +915,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// </summary>
 	public List<Control> Detach()
 	{
+		MakeAll();
 		DropFilter();
 		Keep();
 		var entries = new List<Control>(_entries);
@@ -867,10 +955,16 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		DropFilter();
 		foreach (Control entry in _entries)
 		{
+			if (entry is CGuiListSlot)
+			{
+				entry.Free();
+				continue;
+			}
 			entry.GetParent()?.RemoveChild(entry);
 			entry.QueueFree();
 		}
 		_entries.Clear();
+		_slots = 0;
 		// A list of entries' own heights scrolled in part starts at its top again, as a list emptied does.
 		ScrolledOffset = 0f;
 		_scrollTarget = 0f;
@@ -893,6 +987,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// </summary>
 	public void UseEntryHeights()
 	{
+		MakeAll();
 		_byHeights = true;
 		if (_scrollbar is not null)
 		{
@@ -966,6 +1061,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 
 	private void Settle()
 	{
+		if (_filling)
+		{
+			return;
+		}
 		AskRoom();
 		for (int index = 0; index < _entries.Count; index++)
 		{
@@ -1029,10 +1128,21 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			Control entry = _entries[index];
 			bool shown = _asHigh ? _span is not { } span || (place.Y + pitch >= span.From && place.Y <= span.To)
 				: index >= _first && index < _first + _rows;
-			entry.Visible = shown;
+			// Before it stands anywhere, a list as high as its rows cannot know which of them will be seen (FindOuter).
+			if (shown && (!_asHigh || _span is not null || IsInsideTree()))
+			{
+				entry = Made(index);
+			}
+			if (entry is not CGuiListSlot)
+			{
+				entry.Visible = shown;
+				if (shown)
+				{
+					entry.Position = place;
+				}
+			}
 			if (shown || _asHigh)
 			{
-				entry.Position = place;
 				place.Y += pitch;
 			}
 		}
@@ -1071,6 +1181,14 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			Control entry = _entries[index];
 			float top = border + index * pitch - _offset;
 			bool shown = top + pitch > 0f && top < Size.Y;
+			if (shown)
+			{
+				entry = Made(index);
+			}
+			if (entry is CGuiListSlot)
+			{
+				continue;
+			}
 			entry.Visible = shown;
 			if (shown)
 			{

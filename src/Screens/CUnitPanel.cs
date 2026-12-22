@@ -438,6 +438,20 @@ public partial class CUnitPanel : Control
 		{
 			_boarding = null;
 		}
+		foreach (CUnitPanelEntry entry in _entries)
+		{
+			entry.Follow();
+		}
+		// All else is the game's alone, and is asked again only where a command - an hour is one - has run since: asked every
+		// frame, as the original does, it made 150 KB of texts a frame with nothing changing.
+		if (_written && _simulation.Executed == _writtenExecuted && ReferenceEquals(_simulation.State, _writtenState))
+		{
+			FollowLeaders();
+			return;
+		}
+		_written = true;
+		_writtenExecuted = _simulation.Executed;
+		_writtenState = _simulation.State;
 		// The run of entries depends on what is above the unit, on whether anything is
 		// under it and on the battles it is in; when any of them changes the list is made
 		// again.
@@ -457,7 +471,17 @@ public partial class CUnitPanel : Control
 		{
 			_list.Relayout();
 		}
-		// The original's header writes the leader window each frame, and ends it once hidden.
+		FollowLeaders();
+	}
+
+	/// <summary>The commands the game had run when the entries were last written from it, and the game (<see cref="CMultiUnitPanel"/> the same).</summary>
+	private long _writtenExecuted = long.MinValue;
+	private CGameState? _writtenState;
+	private bool _written;
+
+	/// <summary>The original's header writes the leader window each frame, and ends it once hidden.</summary>
+	private void FollowLeaders()
+	{
 		if (_leaders is not null)
 		{
 			if (_leaders.IsShown)
@@ -572,6 +596,7 @@ public partial class CUnitPanel : Control
 		{
 			return;
 		}
+		_written = false;
 		CloseUpgradeList();
 		// The header going sends the name typed into it, as the original's header sends it as it is destroyed - when the
 		// selection changes or the panel is made again (FINDINGS-unitrename.md, section 3.2). *Ours*: the original also
