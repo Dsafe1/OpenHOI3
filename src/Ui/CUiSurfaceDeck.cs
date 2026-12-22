@@ -300,10 +300,20 @@ public partial class CUiSurface
 		(float x, float y) = Interface.Input.CWindowDrag.Step((float)Placed.X, (float)Placed.Y, step.X, step.Y, (float)Placed.W, (float)Placed.H,
 			(float)screen.W, (float)screen.H);
 		_shift = Vector2.Zero;                              // in hand: no longer on its way
+		_stood = false;                                     // and it does not ease after the hand
 		CUiRect undragged = Undragged();
 		Dragged = (x - undragged.X, y - undragged.Y);
+		string remembered = _declared.Props.Text("remember");
+		if (remembered.Length > 0)
+		{
+			_client.Remembered[remembered] = (x, y);
+		}
 		CUiRect now = PlaceOf(screen);
 		Dragged = (now.X - undragged.X, now.Y - undragged.Y);   // no further than it is kept
+		if (remembered.Length > 0)
+		{
+			_client.Remembered[remembered] = (now.X, now.Y);
+		}
 		PlaceWindow(now);
 	}
 }

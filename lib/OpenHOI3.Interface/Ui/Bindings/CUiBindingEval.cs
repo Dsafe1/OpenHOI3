@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using OpenHOI3.Content.Ui;
 using OpenHOI3.Content.Ui.Values;
@@ -108,6 +109,9 @@ public static class CUiBindingEval
 					break;
 				case "from" when argument.Length > 0:
 					value = value.IndexOf(argument, StringComparison.Ordinal) is var start and >= 0 ? value[start..] : "";
+					break;
+				case "word" when int.TryParse(argument, NumberStyles.None, CultureInfo.InvariantCulture, out int nth):
+					value = CColouredText.Strip(value).Split(' ', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(nth - 1) ?? "";
 					break;
 				case "whole" when TryFigure(value, out double whole):
 					value = Math.Floor(whole + 0.5).ToString(CultureInfo.InvariantCulture);

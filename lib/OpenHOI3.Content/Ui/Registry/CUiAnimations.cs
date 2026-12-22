@@ -28,6 +28,7 @@ public static class CUiAnimations
 		CUiKeys.Time("time"),
 		CUiKeys.Ease("ease") with { Default = "linear" },
 		CUiKeys.Time("delay"),
+		CUiKeys.Time("each_row") with { Doc = "a row's window's own: how much later it begins for each row over it in its list, a dozen of them at most" },
 		CUiKeys.Motion("as") with { Doc = "a theme's time and ease: `@motion.drop`" },
 		CUiKeys.Text("on") with { Doc = "what starts a node's own: `shown`, `hidden`, a state's name, a fact" },
 		CUiKeys.Either(CUiKeys.Bool("loop"), CUiKeys.Integer("loop", least: 1)),

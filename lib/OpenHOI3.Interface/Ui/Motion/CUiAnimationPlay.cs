@@ -214,7 +214,10 @@ public static class CUiAnimationPlay
 		}
 	}
 
-	/// <summary>An offset as written: a side wholly past the place, a pair, or a figure that way; the default side where none is given.</summary>
+	/// <summary>
+	/// An offset as written: a side, wholly past the place; a pair; or a figure - across for a <c>slide</c>, down for a <c>rise</c> or a
+	/// <c>drop</c>, so many units, the other way below nought. The kind's own side where none is given.
+	/// </summary>
 	private static (double X, double Y) Offset(CUiValue? value, string side, CUiRect place, CUiLook look)
 	{
 		if (value is { Form: EUiValueForm.List, Items.Count: 2 } pair)
@@ -225,13 +228,17 @@ public static class CUiAnimationPlay
 		{
 			side = word.Text;
 		}
-		double by = value is { Form: EUiValueForm.Number or EUiValueForm.Token or EUiValueForm.Expression } figure ? look.NumberOf(figure) : -1;
+		if (value is { Form: EUiValueForm.Number or EUiValueForm.Token or EUiValueForm.Expression } figure && side.Length > 0)
+		{
+			double by = look.NumberOf(figure);
+			return side is "left" or "right" ? (by, 0) : (0, by);
+		}
 		return side switch
 		{
-			"top" => (0, -(by >= 0 ? by : place.H)),
-			"bottom" => (0, by >= 0 ? by : place.H),
-			"left" => (-(by >= 0 ? by : place.W), 0),
-			"right" => (by >= 0 ? by : place.W, 0),
+			"top" => (0, -place.H),
+			"bottom" => (0, place.H),
+			"left" => (-place.W, 0),
+			"right" => (place.W, 0),
 			_ => (0, 0),
 		};
 	}

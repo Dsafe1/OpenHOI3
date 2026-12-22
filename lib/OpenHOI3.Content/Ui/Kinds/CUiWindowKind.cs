@@ -56,6 +56,7 @@ public static class CUiWindowKind
 		CUiKeys.Name("known_as") with { Doc = "a name others may measure it by, `window:<name>`, that several windows share: the one last up" },
 		CUiKeys.Block("veil", _ => Veil),
 		CUiKeys.Name("grip") with { Doc = "the named part a moveable window is dragged by" },
+		CUiKeys.Name("remember") with { Doc = "a name under which where it was dragged to is kept: the next window that names it comes up there" },
 		CUiKeys.Block("deck", _ => Deck) with { Doc = "the deck of windows it is a card of" },
 		CUiKeys.Word("tilt", "with_hud", "none") with { Default = "none", Doc = "it leans with the in-game interface's plane, which `interface/openhoi/hud.txt` turns on" },
 		CUiKeys.Word("tooltips", "at_pointer", "aside") with { Default = "at_pointer" },

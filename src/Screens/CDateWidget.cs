@@ -49,9 +49,9 @@ public sealed class CDateWidget
 		{
 			return null;
 		}
-		// A window drawn by a mod's scene takes it into its host of the place's name, which stands it where the scene
-		// draws it (frontendlook.md, section 10); any other window at the place's position.
-		if (owner.IsScene)
+		// A window drawn by a mod's scene or declared by it takes it into its place of the name (frontendlook.md, section
+		// 10; uilanguage.md, section 11.4); any other window at the place's position.
+		if (owner.IsScene || owner.HasPlace(place))
 		{
 			owner.AddBeside(window, place);
 			return new CDateWidget(window, state, context.Localisation.Localise, hour);

@@ -596,7 +596,16 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	/// <summary>Whether the tooltips of what is in it stand aside (<c>tooltips = aside</c>, section 11.3): over the minimap's corner.</summary>
 	public bool TipsAside => _declared.Props.Text("tooltips") == "aside";
 
-	private CUiAnimationPlay.Spec? Animation(string key) => CUiAnimationPlay.Read(_declared.Props.Get(key), Look);
+	/// <summary>One of the window's own animations, as its conditions have it now: an order given goes another way than one put away.</summary>
+	private CUiAnimationPlay.Spec? Animation(string key) => CUiAnimationPlay.Read(Own(key), Look);
+
+	private CUiValue? Own(string key) => (_tree is null ? _declared.Props : _tree.Root.EffectiveProps(_conditions)).Get(key) ?? _declared.Props.Get(key);
+
+	/// <summary>How much later its <c>enter</c> begins for the rows over it in its list (<c>each_row</c>, section 14).</summary>
+	private double RowDelay => !_leaving && _eachRow > 0 ? _eachRow * Math.Min(_row, 12) : 0;
+
+	private double _eachRow;
+	private int _row;
 
 	private void MakeVeil(CUiProps veil)
 	{
@@ -661,6 +670,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			return;
 		}
 		_motion = enter;
+		_eachRow = Own("enter")?.Block?.Get("each_row") is { } each ? Look.NumberOf(each) : 0;
 		_motionStart = CUiAnimator.Now;
 		Sound(enter);
 		ApplyMotion(CUiAnimationPlay.Sample(enter, 0, Placed, Look));
@@ -759,7 +769,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		{
 			return false;
 		}
-		CUiAnimFrame frame = CUiAnimationPlay.Sample(motion, now - _motionStart, Placed, Look, _leaving);
+		CUiAnimFrame frame = CUiAnimationPlay.Sample(motion, now - _motionStart - RowDelay, Placed, Look, _leaving);
 		ApplyMotion(frame);
 		if (!frame.Ended)
 		{
@@ -1073,6 +1083,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	/// <summary>Which row of its list the window is, from nought: the state <c>odd</c> (section 9.3).</summary>
 	public void Row(int index)
 	{
+		_row = index;
 		bool odd = index % 2 == 0;
 		if (odd == _odd)
 		{
@@ -1846,6 +1857,12 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		{
 			return _spec!.At(top.Placed, _depthTo);
 		}
+		// Where the last window of its name was dragged to, whatever its place says now: what it stood beside may have moved.
+		if (_client.Remembered.TryGetValue(_declared.Props.Text("remember"), out (double X, double Y) left))
+		{
+			CUiRect undragged = CUiWindowPlace.Unkept(place, Look, _anchors, Host, (_root.W, _root.H));
+			_dragged = (left.X - undragged.X, left.Y - undragged.Y);
+		}
 		return CUiWindowPlace.Rect(place, Look, _anchors, Host, (_root.W, _root.H), Dragged,
 			Apart ? 0 : _spec?.Reserve(_deck?.Count ?? 1) ?? 0);
 	}
@@ -2111,6 +2128,10 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				int id = node.Id;
 				Vector2 at = new Vector2(control.OffsetLeft, control.OffsetTop) + origin;
 				CUiTreeNode stands = node;
+				if (props.Has("tooltip"))
+				{
+					element.Tooltip ??= () => new Interface.Tooltips.CTooltip { Text = TipOf(stands) };
+				}
 				element.HitShape = point => HitBy(id, DrawnAt(stands, point * fitted + at));
 			}
 		}
@@ -2362,18 +2383,25 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		Paint();
 	}
 
+	/// <summary>What a node's <c>tooltip</c> says now, in the mod's words; nothing where it has none.</summary>
+	private string TipOf(CUiTreeNode node)
+	{
+		string words = node.EffectiveProps(_conditions).Text("tooltip");
+		string text = words.Contains('[') ? CUiBindingEval.Text(words, _sources.Within(node.Window), Look) : words;
+		return text.Length > 0 ? _client.Context.Localisation.Localise(text) : "";
+	}
+
 	/// <summary>What the part under the pointer says in a tooltip, and where it stands on the screen; null where it says nothing.</summary>
 	public (string Text, Vector2 At)? Tip
 	{
 		get
 		{
 			if (_hover < 0 || _hover >= _tree.Nodes.Count || !_layout.Boxes.TryGetValue(_hover, out CUiBox? box)
-				|| _tree.Nodes[_hover].EffectiveProps(_conditions).Text("tooltip") is not { Length: > 0 } words)
+				|| TipOf(_tree.Nodes[_hover]) is not { Length: > 0 } words)
 			{
 				return null;
 			}
-			string text = words.Contains('[') ? CUiBindingEval.Text(words, _sources.Within(_tree.Nodes[_hover].Window), Look) : words;
-			return (_client.Context.Localisation.Localise(text), GetGlobalTransform() * new Vector2((float)box.Rect.X, (float)box.Rect.Y));
+			return (words, GetGlobalTransform() * new Vector2((float)box.Rect.X, (float)box.Rect.Y));
 		}
 	}
 

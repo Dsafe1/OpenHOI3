@@ -959,8 +959,10 @@ public partial class CGuiWindow
 	/// <para>In a window a mod declares in the interface language, a child of the declared <c>place</c> of that name
 	/// (uilanguage.md, section 11.4); <paramref name="offset"/> is then how far from that place's point it stands, in the
 	/// files' pixels, where the screen measures from one. A screen still puts it where the files say, for any other window.</para>
+	/// <para>A window put there is told where, by the fact <c>stands_at</c>: one date is larger than two side by side.</para>
 	public void AddBeside(Control element, string place, Vector2? offset = null)
 	{
+		(element as CGuiWindow)?.Publish("stands_at", place);
 		if ((OwnSurface ?? LaidBy)?.PutAtPlace(element, this, place, offset) == true)
 		{
 			return;

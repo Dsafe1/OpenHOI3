@@ -889,6 +889,7 @@ Keys every element takes, beside a child's own of 10.1:
 - **`style`**, and for a picture drawn `own`: `fit` (`stretch`, `contain`, `cover`, `none` - its own size, in the middle -, `scale_down`, or `as_declared`, its own size at its upper left) and `material`.
 - **`keeps_room = yes`** - its place is kept in the layout while its screen hides it: the cabinet's lists, hidden while a minister
   is chosen, come back scrolled where they were.
+- **`tooltip`** - words of the mod's for an element whose screen says nothing of it: the land orders' missions. Where its screen answers, that is what is said.
 - **`hit`** (section 16), and **`states_of = "<element>"`** on any node: its style follows that element's states -
   a row lit as its button is.
 
@@ -972,9 +973,10 @@ what is inside it from the declaration instead of the type's own children**. Wha
 | `place` | where it stands: `left`, `right`, `top`, `bottom`, `width`, `height`, `centre` - lengths, anchors, expressions; and `keep = { top right bottom left }`, kept on the screen so far in from its edges: moved in, and laid out no larger than that leaves, what scrolls in it giving way. Where not given, its `host` rectangle: where the `.gui` file and the screen put it |
 | `layer` | `as_made` (where the engine draws it today), `over_bar`, `top` |
 | `omit` | 11.1 |
-| `enter`, `leave`, `change` | how it comes, goes, and shows new contents (section 14) |
+| `enter`, `leave`, `change` | how it comes, goes, and shows new contents (section 14); a `when` of the window's may give another - an order given goes another way than one put away |
 | `veil` | what lies under it while it is up (section 16) |
 | `grip` | the named part a moveable window is dragged by (section 16) |
+| `remember` | a name under which the place it was dragged to is kept while the program runs: the next window that names it comes up there, and stays there whatever it stood beside does |
 | `deck` | the deck of windows it is a card of (section 11.8) |
 | `tilt` | `with_hud`, `none` (section 15) |
 | `move` | a time and an ease, or `{ approach }`: how it goes to another place while it is up - the unit's panel as the order of battle opens beside it; there at once where not given |
@@ -1397,7 +1399,7 @@ A binding may be the whole of a key's value wherever the schema says "bindable":
 with `ramp = { name = threat at = { 0 @colour.dim } at = { 1 @colour.warn } at = { 60 @colour.bad } }` in a theme -
 the nations' threat figure, which the scene coloured in code. **`range:<least>:<most>`** gives a figure's share of the way
 between two, held to nought and one, which is what a `meter` takes: `value =
-"[element:label_relation_value.plain|range:-200:200]"`. **`letters`** sets a text's letters one under another. **`before:<sign>`** and **`from:<sign>`** are
+"[element:label_relation_value.plain|range:-200:200]"`. **`letters`** sets a text's letters one under another. **`word:<n>`** is one of its words, counted from one, its colours taken out: a date's day in a column of its own. **`before:<sign>`** and **`from:<sign>`** are
 a text's parts by the first of a sign in it - `before:(` a stock without the day's change in brackets, `from:(` the change alone, nothing where it has none. **`mix:<colour>:<share>`** mixes so much of a theme's colour into a colour bound:
 `"[element:legend_color.colour|mix:white:0.45]"`. **`lift:<colour>:<least>`** mixes a colour darker than `least` (0.16 where not given, of
 Rec. 709's lightness) towards a theme's, as far as it is under it, so that a black party shows on a black well; a colour's formats follow one another
@@ -1471,7 +1473,7 @@ The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name
 | kind | |
 | --- | --- |
 | `fade` | opacity, `from` and `to`; on a node's own, with `layer`, that layer's alpha |
-| `slide`, `drop`, `rise` | moved from or to an offset or an edge (`from = top`: from wholly past the upper edge of its place) |
+| `slide`, `drop`, `rise` | moved from or to an offset or an edge (`from = top`: from wholly past the upper edge of its place); a figure is so many units, across for a `slide` and down for the others, **the other way below nought**: `slide = { from = -60 }` comes from sixty at its left |
 | `scale` | about its middle or a named point |
 | `turn` | degrees |
 | `reveal` | uncovered `from` one side, or from the `strip` its deck last showed of it (an event's card opening out of it), what is uncovered under a `colour` that thins as it ends |
@@ -1484,6 +1486,8 @@ The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name
 | `sequence`, `together` | others, one after another or at once |
 
 **A figure or a text that changes** has a fourth kind of its own, 14.1.
+
+**`each_row`**, a time beside a row's window's `enter`: it begins so much later for each row over it in its list, a dozen at most.
 
 An animation's `sound`, at a `volume` where it is a file of the mod's, plays as it begins. **A node's `animate`** is started
 by `on = shown` - the node come to be there, its window opened or a variant that has it - or by a state it comes into; at its
@@ -3579,3 +3583,17 @@ a place. Where the text above proved silent or wrong:
   ship's; the order of battle opened, folded, scrolled, a unit chosen by its picture and by its counter, a row dragged and held, the second view; both densities
   switched live, a canvas of 1,368 by 771; a unit in a battle, a brigade given over in the reorganise window, a division dropped on another corps. Not tried: a unit
   carried, a type ordered from the list of upgrades, a leader dragged, the ships sunk, a pride made, the way in and out by eye.
+
+### Found while building the orders, the statistics and strategic warfare
+
+Stage 2 (2026-12-22): `land_unit_order`, `naval_unit_order`, `air_unit_order`, their rows and the date (`orders.ui`) at `default` and `compact`; five scenes and their
+generator of 970 lines gone. What the language had not, and now has, each in its section above: a window's `remember`; an element's `tooltip`; the format `word`;
+`each_row`; a `leave` by a `when` of the window's; the fact `stands_at`, published to every window put at a `place` (11.4): the one date of the land orders is larger than
+the two side by side of the air's. Where the text above proved silent or wrong:
+
+- **A figure below nought in a `slide`, `drop` or `rise` was read as no figure**, so the window went by its whole width or height: the unit panel, the order of battle and
+  the cards came from 460 units away and not from the 60 written, and the province view and the battle went up as they closed, not down. Signed now.
+- **A picture's `file` may hold a binding**, and with it one row's window serves thirty missions: `"gfx/openhoi/signs/order/[fact.order].png"`.
+- **What each row is, its screen says by facts** (`order`, the game's name of the mission; `about`, the game's words of it), where the scene had found the mission again
+  by comparing its words with thirty localised ones.
+- **An element may not stand in two containers by a `when`** (11.5): the sliders' words, over their figure or beside it, are two children of a `free` that move.

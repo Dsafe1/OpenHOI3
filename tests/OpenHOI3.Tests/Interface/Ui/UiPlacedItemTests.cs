@@ -72,6 +72,9 @@ public class UiPlacedItemTests
 	[InlineData("[element:x|from:(]", "(159)", "16730 (159)")]
 	[InlineData("[element:x|before:(]", "0.00", "0.00")]
 	[InlineData("[element:x|from:(]", "", "0.00")]
+	[InlineData("[element:x|word:2]", "JAN", "\u00a7Y1936 JAN  1 8:00")]
+	[InlineData("[element:x|word:4]", "8:00", "1936 JAN  1 8:00")]
+	[InlineData("[element:x|word:5]", "", "1936 JAN  1 8:00")]
 	public void A_figure_is_its_share_of_a_range_a_name_its_letters_and_a_text_its_part_by_a_sign(string text, string shown, string written)
 	{
 		var files = new UiFiles("window = { name = \"w\" }");

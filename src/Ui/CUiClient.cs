@@ -131,6 +131,9 @@ public sealed class CUiClient
 		return deck;
 	}
 
+	/// <summary>Where the last window of each <c>remember</c> was dragged to, on the canvas (<c>docs/mechanics/uilanguage.md</c>, section 11.3).</summary>
+	internal Dictionary<string, (double X, double Y)> Remembered { get; } = new(StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>The width last given a window of a name by what holds it (<see cref="CUiSurface.Give"/>).</summary>
 	internal Dictionary<string, double> LastGiven { get; } = new(StringComparer.OrdinalIgnoreCase);
 

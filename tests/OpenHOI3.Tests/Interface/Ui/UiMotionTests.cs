@@ -151,6 +151,25 @@ public class UiMotionTests
 	}
 
 	[Fact]
+	public void An_offset_below_nought_is_the_other_way_and_not_the_whole_window()
+	{
+		var files = new UiFiles(UiFiles.Later, """
+			window = {
+				name = "w"
+				enter = { together = { slide = { from = -60 time = 1 } rise = { from = 26 time = 1 } } }
+				leave = { rise = { to = -26 time = 1 } }
+				label = { text = "x" }
+			}
+			""");
+		CUiLook look = files.Look();
+		var place = new CUiRect(0, 0, 400, 700);
+		CUiAnimFrame at = CUiAnimationPlay.Sample(CUiAnimationPlay.Read(files.Set.Windows["w"].Props.Get("enter"), look)!, 0, place, look);
+		Assert.Equal((-60, 26), (at.Dx, at.Dy));
+		at = CUiAnimationPlay.Sample(CUiAnimationPlay.Read(files.Set.Windows["w"].Props.Get("leave"), look)!, 1, place, look, leaving: true);
+		Assert.Equal((0, -26), (at.Dx, at.Dy));
+	}
+
+	[Fact]
 	public void Sequence_together_then_stagger_flash_and_pulse_play_as_written()
 	{
 		var files = new UiFiles(UiFiles.Later, """

@@ -132,6 +132,7 @@ public static class CUiSharedKeys
 		CUiKeys.Word("fit", "stretch", "contain", "cover", "none", "scale_down", "as_declared"),
 		CUiKeys.Bool("keeps_room") with { Doc = "its place kept in the layout while its screen hides it" },
 		CUiKeys.Name("material"),
+		CUiKeys.Text("tooltip") with { Bindable = true, Doc = "words of the mod's for the engine's tooltip, where its screen says nothing of it" },
 	};
 
 	/// <summary>A schema of these sets, in order: a later key of one name stands before an earlier.</summary>
