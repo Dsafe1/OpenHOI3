@@ -616,6 +616,9 @@ history: `git show 257ed568:CLAUDE.md`.
 - The launcher's box to play on its own engine whatever the mods name: remembered in `launcher.txt`, two
   mods naming different engines playable together on it, the line beside Play saying which engine it stands in for -
   `launcher.md`, sections 4 and 6
+- The launcher's list of graphics drivers - Direct3D 12, Vulkan, Direct3D 11 and OpenGL - for a player whose Intel
+  graphics lost the device as a game loaded: remembered in `launcher.txt`, sent as Godot's own switches, so that engines
+  given out before it take them too - `launcher.md`, sections 5 and 6
 - The wars the record found over: a war with a side empty and no end told as the record begins or goes on
   from a save - every war ended before a save with no record's block, a bookmark's emptied at entry - written ended,
   how `BeforeRecord`, at that hour, once; the countries a load's entry takes off their wars for owning no land told

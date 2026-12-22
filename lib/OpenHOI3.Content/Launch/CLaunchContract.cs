@@ -7,7 +7,7 @@ namespace OpenHOI3.Content.Launch;
 /// <summary>
 /// What passes between the launcher and an engine: the command line and nothing else (<c>docs/launcher.md</c>, section 5).
 /// Everything goes after <c>--</c>, where an engine's own switches are, so that no value is cut at a '-' as the original's
-/// reading of its line cuts it (<c>docs/mechanics/mods.md</c>, section 3).
+/// reading of its line cuts it (<c>docs/mechanics/mods.md</c>, section 3) - but for <see cref="CGraphicsDrivers"/>' switches, which are Godot's.
 /// </summary>
 public static class CLaunchContract
 {
@@ -67,9 +67,13 @@ public static class CLaunchContract
 	/// original mounts them.
 	/// </summary>
 	/// <param name="mapInspector">Whether the map inspector is to come up in place of the game.</param>
-	public static List<string> Arguments(string install, IEnumerable<string> modVirtualPaths, bool mapInspector = false)
+	/// <param name="driver">What the engine is to draw through.</param>
+	public static List<string> Arguments(string install, IEnumerable<string> modVirtualPaths, bool mapInspector = false,
+		EGraphicsDriver driver = EGraphicsDriver.Automatic)
 	{
-		var arguments = new List<string> { "--", InstallSwitch + install };
+		var arguments = new List<string>(CGraphicsDrivers.Arguments(driver));
+		arguments.Add("--");
+		arguments.Add(InstallSwitch + install);
 		foreach (string mod in modVirtualPaths)
 		{
 			arguments.Add(CModSwitch.Developer + mod);

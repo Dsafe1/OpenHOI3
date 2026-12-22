@@ -52,11 +52,11 @@ public sealed record CLauncherArguments(string? Engine, string? Install, IReadOn
 	/// <summary>
 	/// What the launcher comes up on: the install and the mods named here over those remembered. Naming a mod replaces
 	/// every remembered tick - a shortcut to one mod comes up on that mod, whatever was played last. Which engine the
-	/// player plays on is remembered and not named here.
+	/// player plays on and what it draws through are remembered and not named here.
 	/// </summary>
 	public CLauncherSettings Over(CLauncherSettings remembered)
 	{
-		return new CLauncherSettings(Install ?? remembered.Install, Mods.Count > 0 ? Mods : remembered.Mods, remembered.OwnEngine);
+		return remembered with { Install = Install ?? remembered.Install, Mods = Mods.Count > 0 ? Mods : remembered.Mods };
 	}
 
 	/// <summary>A switch's value with its quotes off, or null where the argument is not that switch or says nothing.</summary>

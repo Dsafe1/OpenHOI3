@@ -142,7 +142,8 @@ game, and nothing of a game reads them.
 The system with its build, the processor, its threads and the machine's memory; the card, whether it is one of its
 own, integrated, virtual or the processor drawing, its driver's version, and the driver and the method the engine
 draws through - Direct3D 12, which `project.godot` asks for on Windows, or whatever `--rendering-driver` on the
-engine's own side of the command line chose (`OpenHOI3.exe --rendering-driver vulkan -- ...`). With no screen the
+engine's own side of the command line chose (`OpenHOI3.exe --rendering-driver vulkan -- ...`),
+which the launcher's list of graphics drivers sends (`launcher.md`, section 5). With no screen the
 second line says so.
 
 **A memory line as it is owed** (`CMemoryWatch`): the node looks every ten seconds of real time, the game paused or
