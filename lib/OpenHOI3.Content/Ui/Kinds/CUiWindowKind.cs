@@ -27,6 +27,7 @@ public static class CUiWindowKind
 		CUiKeys.Length("step") with { Default = "28", Doc = "how much of each shows over the one before it" },
 		CUiKeys.Length("narrow") with { Default = "8", Doc = "how much further in at either side" },
 		CUiKeys.Number("shade", 0, 1) with { Default = "0.18", Doc = "how much darker" },
+		CUiKeys.Length("aside") with { Default = "24", Doc = "how far beside the deck a card taken out of it stands" },
 		CUiKeys.Motion("move") with { Doc = "how a card moves to its new place in it" },
 		Animation("raise") with { Doc = "as it becomes the top card" },
 		Animation("back") with { Doc = "before it is put at the back" },

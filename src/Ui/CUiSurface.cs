@@ -10,6 +10,7 @@ using OpenHOI3.Gui;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Interface.Ui;
 using OpenHOI3.Interface.Ui.Bindings;
+using OpenHOI3.Interface.Ui.Decks;
 using OpenHOI3.Interface.Ui.Draw;
 using OpenHOI3.Interface.Ui.Hits;
 using OpenHOI3.Interface.Ui.Layout;
@@ -839,7 +840,14 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 					Play(Look.SoundOf(step.Value));
 					break;
 				case "deck":
-					MoveInDeck(step.Value.Text == "front");
+					if (step.Value.Text is "out" or "in")
+					{
+						TakeOut(step.Value.Text == "out");
+					}
+					else
+					{
+						MoveInDeck(step.Value.Text == "front");
+					}
 					break;
 				default:
 					_client.NotBuilt("action " + step.Key, "the action " + step.Key + ": only press, sound and deck are done");
@@ -1253,6 +1261,8 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		_seatByNode.Clear();
 		Watch();
 		DropRails();
+		_spec = _spec is null ? null : CUiDeckSpec.Of(_declared.Props, Look);
+		_follow |= _deck is not null;
 		_life.Clear();
 		_active.Clear();
 		_targets.Clear();
@@ -1361,6 +1371,8 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		{
 			Pictures = this,
 			Sources = _sources,
+			Slices = node => SeatOf(node)?.Control is CGuiIcon { Slices: { Count: > 0 } slices }
+				? slices.Select(slice => (slice.Percent / 100.0, new CUiRgba(slice.Colour.R, slice.Colour.G, slice.Colour.B, slice.Colour.A))).ToList() : null,
 			Measure = _client.Measure,
 			Live = LiveStyle,
 			Sweep = _ => _sweep,
@@ -1433,7 +1445,8 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		{
 			return _spec!.At(top.Placed, _depthTo);
 		}
-		return CUiWindowPlace.Rect(place, Look, _anchors, Host, (_root.W, _root.H), Dragged, _spec?.Reserve(_deck?.Count ?? 1) ?? 0);
+		return CUiWindowPlace.Rect(place, Look, _anchors, Host, (_root.W, _root.H), Dragged,
+			Apart ? 0 : _spec?.Reserve(_deck?.Count ?? 1) ?? 0);
 	}
 
 	private Vector2? _host;
@@ -1781,6 +1794,10 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				int at = PartAt(button.Position);
 				_gripped = button.Pressed && at < 0 && GripsAt(button.Position);
 				_gripAt = button.GlobalPosition;
+				if (_gripped)
+				{
+					_deck?.Over(this);
+				}
 				if (button.Pressed && at >= 0)
 				{
 					_held = at;

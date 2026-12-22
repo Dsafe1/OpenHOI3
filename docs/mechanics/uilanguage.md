@@ -862,7 +862,7 @@ Keys every element takes, beside a child's own of 10.1:
   a row lit as its button is.
 
 Kinds' own keys: a `text`'s are section 9.4's; an `icon`'s `as = meter` draws a progress icon's fill as a `meter` and
-`as = ring` a pie's slices as a ring (what `StateOf` gives a scene today as `value` and `slices`) - the value a
+`as = ring` a pie's slices as a ring, each in the colour its screen gave it (what `StateOf` gives a scene today as `value` and `slices`) - the value a
 progress icon's fill, and for any other icon its frame's share of its frames; a `list`'s are
 `scroll = glide` or `rows`, `rail` (a style), `row_height`, `columns`, `fill`; a `box`'s `from` (`left`, `right`,
 `centre`: today's `openhoi_format`) and `axis` (`across`, `down`); an `icon`'s `as = flag` the plain flag of the country it
@@ -1176,6 +1176,10 @@ of a window, and every declared window up that names the deck is a card of it.**
   deck_place = under } }` - and what the variant does not place is hidden and pressed by nothing.
 - **The action `deck = front`** brings a card to the top, `deck = back` puts the top one at the back, by moving what its
   screen holds it in within the interface's own order.
+- **`deck = out`** takes the top card out of the deck, to stand `aside` units beside it - on its right and its left in turn,
+  where there is room - moved by itself, answered as ever, its fact `deck_place` now `out`; the next card opens in its place.
+  **`deck = in`** puts it on top again. A card taken hold of comes over whatever other card it lies under. There
+  `deck_count` and `deck_many` say what the deck still holds.
 - `move` is how a card goes to a new place in it, `raise` plays as it becomes the top card, `back` before it is put at
   the back. A card that goes (`leave`) is no card from the moment it begins to: those under it close up behind it.
 - **It is dragged as one**, by its top card's `grip`; where it was put is forgotten with its last card.
@@ -1376,7 +1380,7 @@ A `key`'s `press`, and any node's `on_press`, is one of the registry's actions [
 | `call = "<handler>"` | calls the controller's handler of that name [lua] |
 | `close = yes` | shuts the window, as its own close does |
 | `sound = @sound.x` | plays it |
-| `deck = front`, `deck = back` | puts the window at the front of its deck, or at its back (11.8) |
+| `deck = front`, `back`, `out`, `in` | puts the window at the front of its deck or at its back, takes it out to stand beside it, or puts it in again (11.8) |
 
 Several may stand in one `press = { ... }` block and run in the order written. One that would read the game
 (`press`, `open_screen`, `toggle_screen`, `toggle_page`, `act`) is kept while the interface is held and done as it is
@@ -3140,6 +3144,9 @@ sound that is a file of the mod's; the action `deck`; a `key`'s `tooltip`; a pic
   cascade of popups is not applied to it either.
 - **A window's clip is set on the renderer's item** as a `reveal` plays, its shadow with it, and again each time Godot draws the
   control, which sets it back.
+- **`ElectionResultPopup`** and its cabinet's rows, `minister_entry2`, followed the same day, a card of the messages' deck: its
+  pie `as = ring`, the slices the screen gave drawn from three o'clock against the clock, where the engine asks which one the
+  pointer is on. Its key stands under the winner's name: a message is under the HUD, whose log covers the screen's foot.
 - **`--click=`'s step `event:940075`** fires an event in the middle of a script.
 - **Measured** on an export, BlackICE, Italy, 2026-12-22, against 19.2's budgets, milliseconds a frame (`--click=` with
   `event:`), paused, median / worst: one event coming up 3.2 / 20.9; two more, a deck of three, 2.8 / 32 of which 29.5 the

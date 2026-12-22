@@ -50,6 +50,21 @@ public class UiDeckTests
 	}
 
 	[Fact]
+	public void A_card_taken_out_stands_beside_the_deck_on_either_side_in_turn_where_there_is_room()
+	{
+		CUiDeckSpec deck = Spec("name = \"events\" step = 28 aside = 24", out _);
+		var screen = new CUiRect(0, 0, 1920, 1080);
+		Assert.Equal((1274.0, 200.0), deck.Beside(Top, 600, screen, 0));
+		Assert.Equal((26.0, 200.0), deck.Beside(Top, 600, screen, 1));
+		Assert.Equal((1302.0, 228.0), deck.Beside(Top, 600, screen, 2));
+		// Dragged to the right there is room on the left alone, both times.
+		Assert.Equal((576.0, 200.0), deck.Beside(Top with { X = 1200 }, 600, screen, 0));
+		Assert.Equal((576.0, 200.0), deck.Beside(Top with { X = 1200 }, 600, screen, 1));
+		// No room on either side: over the deck's corner, each further than the last.
+		Assert.Equal((324.0, 224.0), deck.Beside(Top with { X = 300 }, 600, new CUiRect(0, 0, 1200, 900), 0));
+	}
+
+	[Fact]
 	public void A_window_with_no_deck_or_a_deck_with_no_name_is_a_card_of_none()
 	{
 		var files = new UiFiles("window = { name = \"w\" label = { text = \"x\" } }\nwindow = { name = \"v\" deck = { step = 4 } label = { text = \"x\" } }");

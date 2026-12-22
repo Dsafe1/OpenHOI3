@@ -19,6 +19,9 @@ public sealed record CUiDeckSpec(string Name)
 
 	public int Shown { get; init; } = 3;
 
+	/// <summary>How far beside the deck a card taken out of it stands.</summary>
+	public double Aside { get; init; } = 24;
+
 	/// <summary>The deck a window declares; null where it declares none, or gives it no name.</summary>
 	public static CUiDeckSpec? Of(CUiProps window, CUiLook look)
 	{
@@ -31,6 +34,7 @@ public sealed record CUiDeckSpec(string Name)
 		return plain with
 		{
 			Step = Figure("step", plain.Step), Narrow = Figure("narrow", plain.Narrow), Shade = Figure("shade", plain.Shade),
+			Aside = Figure("aside", plain.Aside),
 			Shown = (int)Figure("shown", plain.Shown),
 		};
 	}
@@ -46,6 +50,24 @@ public sealed record CUiDeckSpec(string Name)
 	{
 		double deep = System.Math.Clamp(depth, 0, Shown);
 		return new CUiRect(top.X + Narrow * deep, top.Y - Step * deep, System.Math.Max(0, top.W - 2 * Narrow * deep), top.H);
+	}
+
+	/// <summary>
+	/// Where a card taken out of the deck stands, <paramref name="before"/> having been taken out before it: beside the deck,
+	/// level with its top card, on the right and the left in turn - the other side where one has no room, and over the deck's
+	/// corner where neither has - each pair a strip further out and down than the last.
+	/// </summary>
+	public (double X, double Y) Beside(CUiRect top, double width, CUiRect screen, int before)
+	{
+		double right = top.Right + Aside, left = top.X - Aside - width;
+		bool fitsRight = right + width <= screen.Right, fitsLeft = left >= screen.X;
+		double along = Step * (before / 2);
+		bool goesRight = before % 2 == 0 ? fitsRight || !fitsLeft : !fitsLeft && fitsRight;
+		if (!fitsRight && !fitsLeft)
+		{
+			return (top.X + Aside + Step * before, top.Y + Aside + Step * before);
+		}
+		return (goesRight ? right + along : left - along, top.Y + along);
 	}
 
 	/// <summary>How bright a card is drawn: one at the top, <see cref="Shade"/> less for each card over it.</summary>

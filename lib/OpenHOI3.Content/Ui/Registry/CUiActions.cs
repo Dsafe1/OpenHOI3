@@ -28,7 +28,7 @@ public static class CUiActions
 		CUiKeys.Text("act") with { Repeats = true, Doc = "asks the window's page to act" },
 		CUiKeys.Text("value") with { Capability = "act", Doc = "what `act` hands the page" },
 		CUiKeys.Name("call") with { Repeats = true, Doc = "calls the controller's handler of that name" },
-		CUiKeys.Word("deck", "front", "back") with { Doc = "puts the window at the front of its deck, or at its back" },
+		CUiKeys.Word("deck", "front", "back", "out", "in") with { Doc = "puts the window at the front of its deck or at its back, takes it out to stand beside it, or puts it in again" },
 		CUiKeys.Bool("close") with { Doc = "shuts the window, as its own close does" },
 		CUiKeys.Sound("sound") with { Repeats = true, Doc = "plays it" },
 	}.Select(action => Done.Contains(action.Name) ? action : action with { Since = CUiVersion.Later }).ToList();

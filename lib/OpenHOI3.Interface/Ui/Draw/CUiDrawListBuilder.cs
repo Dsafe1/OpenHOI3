@@ -54,6 +54,9 @@ public sealed class CUiDrawListBuilder
 
 	public IUiSources? Sources { get; init; }
 
+	/// <summary>A pie chart's slices as its screen gave them, each a share of the whole in its colour; null for any other icon.</summary>
+	public Func<CUiTreeNode, IReadOnlyList<(double Share, CUiRgba Colour)>?>? Slices { get; init; }
+
 	/// <summary>What a node writes, as for layout: a label's words in the mod's language, what a screen wrote into a text.</summary>
 	public Func<CUiTreeNode, string?>? Words { get; init; }
 
@@ -448,6 +451,11 @@ public sealed class CUiDrawListBuilder
 				return;
 			case "icon" when props.Text("as") is "meter" or "ring":
 			{
+				if (props.Text("as") == "ring" && Slices?.Invoke(node) is { Count: > 0 } slices)
+				{
+					Pie(into, box.Node, rect, slices, alpha);
+					return;
+				}
 				// A progress icon's fill, or its frame's share of its frames, as a meter or a ring (section 10.3).
 				double share = double.TryParse(Sources?.Value("element", node.Name + ".value"), System.Globalization.NumberStyles.Float,
 					System.Globalization.CultureInfo.InvariantCulture, out double read) ? read : 0;
@@ -581,19 +589,42 @@ public sealed class CUiDrawListBuilder
 		}
 	}
 
+	/// <summary>
+	/// A pie's slices as a ring: from three o'clock against the clock, as the engine lays a pie and asks which slice the
+	/// pointer is on (<c>CGuiIcon.SliceAt</c>); what runs past the whole is not drawn. A hair of the ground shows between two.
+	/// </summary>
+	private static void Pie(List<CUiDrawCommand> into, int id, CUiRect rect, IReadOnlyList<(double Share, CUiRgba Colour)> slices, double alpha)
+	{
+		double radius = Math.Min(rect.W, rect.H) / 2, inner = radius * 2 / 3, gap = radius <= 0 ? 0 : 1 / (2 * Math.PI * radius);
+		double start = 0;
+		foreach ((double share, CUiRgba colour) in slices)
+		{
+			double from = start, to = Math.Min(1, start + share);
+			start += share;
+			if (to - from <= 2 * gap)
+			{
+				continue;
+			}
+			into.Add(new CUiDrawPolygon(id, Band(rect, radius, inner, 0.25 - to + gap, to - from - 2 * gap), colour.TimesAlpha(alpha)));
+		}
+	}
+
 	/// <summary>A band of a ring from the top, clockwise, so much of the way round.</summary>
-	private static List<Vector2> Arc(CUiRect rect, double outer, double inner, double share)
+	private static List<Vector2> Arc(CUiRect rect, double outer, double inner, double share) => Band(rect, outer, inner, 0, share);
+
+	/// <summary>The same from so far round, a share of the turn from the top.</summary>
+	private static List<Vector2> Band(CUiRect rect, double outer, double inner, double from, double share)
 	{
 		int steps = Math.Max(2, (int)Math.Ceiling(48 * share));
 		var points = new List<Vector2>();
 		for (int i = 0; i <= steps; i++)
 		{
-			double a = -Math.PI / 2 + 2 * Math.PI * share * i / steps;
+			double a = -Math.PI / 2 + 2 * Math.PI * (from + share * i / steps);
 			points.Add(new Vector2((float)(rect.CentreX + outer * Math.Cos(a)), (float)(rect.CentreY + outer * Math.Sin(a))));
 		}
 		for (int i = steps; i >= 0; i--)
 		{
-			double a = -Math.PI / 2 + 2 * Math.PI * share * i / steps;
+			double a = -Math.PI / 2 + 2 * Math.PI * (from + share * i / steps);
 			points.Add(new Vector2((float)(rect.CentreX + inner * Math.Cos(a)), (float)(rect.CentreY + inner * Math.Sin(a))));
 		}
 		return points;

@@ -28,6 +28,13 @@ public partial class CUiSurface
 	private double _depthFrom, _depthSince;
 	private bool _backing;
 
+	/// <summary>Whether it was taken out of its deck: it stands beside it, moved by itself, until it is put in again.</summary>
+	public bool Apart { get; private set; }
+
+	/// <summary>How far from its new place it still is, and since when: a card taken out of its deck goes there from where it stood, and comes back so.</summary>
+	private Vector2 _shift;
+	private double _shiftSince;
+
 	/// <summary>Where it was last drawn as a card under others, in its parent's coordinates: what its <c>raise</c> grows it from.</summary>
 	private CUiRect _strip;
 
@@ -103,6 +110,50 @@ public partial class CUiSurface
 		Wanted();
 	}
 
+	/// <summary>Beside its deck, which holds so many: a card alone, that may be put in again where there are any.</summary>
+	public void StandApart(int count)
+	{
+		_window.Publish(PlaceFact, "out");
+		_window.Publish(CountFact, count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		_window.Publish(ManyFact, count > 0 ? "yes" : "no");
+	}
+
+	/// <summary>The action <c>deck = out</c>, and <c>in</c>: the top card taken to stand beside its deck, or put on it again.</summary>
+	private void TakeOut(bool apart)
+	{
+		if (_deck is not { } deck || _spec is not { } spec || _leaving || _backing || Apart == apart || (apart && (deck.Count < 2 || _depthTo != 0)))
+		{
+			return;
+		}
+		CUiRect was = Placed;
+		if (apart)
+		{
+			(double x, double y) = spec.Beside(Placed, Placed.W, Screen(), deck.Apart);
+			CUiRect undragged = Undragged();
+			_dragged = (x - undragged.X, y - undragged.Y);
+			Apart = true;
+			deck.Over(this);
+		}
+		else
+		{
+			Apart = false;
+			_depthTo = -1;
+			deck.ToFront(this);
+		}
+		deck.Changed();
+		deck.Settle();
+		CUiRect now = PlaceOf(Screen());
+		_shift = new Vector2((float)(was.X - now.X), (float)(was.Y - now.Y));
+		_shiftSince = CUiAnimator.Now;
+		FollowDeck();
+	}
+
+	private CUiRect Undragged() =>
+		CUiWindowPlace.Unkept(_declared.Props.Get("place")?.Block, Look, _anchors, Host, (Placed.W, Placed.H));
+
+	private CUiMotionSpec Moves =>
+		_declared.Props.Get("deck")?.Block?.Get("move") is { } written ? Look.MotionOf(written) : CUiMotionSpec.Instant with { Approach = 9 };
+
 	private CUiAnimationPlay.Spec? DeckAnimation(string key) =>
 		CUiAnimationPlay.Read(_declared.Props.Get("deck")?.Block?.Get(key), Look);
 
@@ -154,26 +205,35 @@ public partial class CUiSurface
 	/// <summary>On its way to its place in the deck: answers whether it still moves.</summary>
 	private bool EaseInDeck(double now)
 	{
+		if (_shift != Vector2.Zero)
+		{
+			if (CUiMotion.Done(Moves, now - _shiftSince))
+			{
+				_shift = Vector2.Zero;
+			}
+			Pose();
+		}
 		if (_spec is null || _depthTo < 0 || _depth == _depthTo)
 		{
-			return false;
+			return _shift != Vector2.Zero;
 		}
-		CUiMotionSpec move = _declared.Props.Get("deck")?.Block?.Get("move") is { } written ? Look.MotionOf(written) : CUiMotionSpec.Instant with { Approach = 9 };
+		CUiMotionSpec move = Moves;
 		double share = CUiMotion.Share(move, now - _depthSince);
 		_depth = share >= 1 ? _depthTo : CUiMotion.Between(_depthFrom, _depthTo, share);
 		Pose();
-		return _depth != _depthTo;
+		return _depth != _depthTo || _shift != Vector2.Zero;
 	}
 
 	/// <summary>How far from its place in the deck it is drawn, on its way there.</summary>
 	private Vector2 DeckDelta()
 	{
+		Vector2 shift = _shift == Vector2.Zero ? _shift : _shift * (float)(1 - CUiMotion.Share(Moves, CUiAnimator.Now - _shiftSince));
 		if (_spec is not { } spec || _deck is null || _depthTo <= 0 || _depth == _depthTo)
 		{
-			return Vector2.Zero;
+			return shift;
 		}
 		CUiRect at = spec.At(Placed, _depth), to = spec.At(Placed, _depthTo);
-		return new Vector2((float)(at.X - to.X), (float)(at.Y - to.Y));
+		return new Vector2((float)(at.X - to.X), (float)(at.Y - to.Y)) + shift;
 	}
 
 	// ---- dragged by its grip -------------------------------------------------------------------------------------------
@@ -185,10 +245,10 @@ public partial class CUiSurface
 	/// <summary>How far it was dragged from its place: its deck's, which moves as one, or its own.</summary>
 	private (double X, double Y) Dragged
 	{
-		get => _deck?.Dragged ?? _dragged;
+		get => Apart ? _dragged : _deck?.Dragged ?? _dragged;
 		set
 		{
-			if (_deck is not null)
+			if (_deck is not null && !Apart)
 			{
 				_deck.Dragged = value;
 			}
@@ -220,7 +280,8 @@ public partial class CUiSurface
 		CUiRect screen = Screen();
 		(float x, float y) = Interface.Input.CWindowDrag.Step((float)Placed.X, (float)Placed.Y, step.X, step.Y, (float)Placed.W, (float)Placed.H,
 			(float)screen.W, (float)screen.H);
-		CUiRect undragged = CUiWindowPlace.Unkept(_declared.Props.Get("place")?.Block, Look, _anchors, Host, (Placed.W, Placed.H));
+		_shift = Vector2.Zero;                              // in hand: no longer on its way
+		CUiRect undragged = Undragged();
 		Dragged = (x - undragged.X, y - undragged.Y);
 		CUiRect now = PlaceOf(screen);
 		Dragged = (now.X - undragged.X, now.Y - undragged.Y);   // no further than it is kept

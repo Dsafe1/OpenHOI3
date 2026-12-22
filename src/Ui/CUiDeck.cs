@@ -77,10 +77,10 @@ public sealed class CUiDeck
 		}
 	}
 
-	/// <summary>The cards that are up, the one drawn first first.</summary>
-	private List<CUiSurface> Up()
+	/// <summary>The cards that are up and in it, the one drawn first first; with <paramref name="apart"/> those taken out of it too.</summary>
+	private List<CUiSurface> Up(bool apart = false)
 	{
-		List<CUiSurface> up = _cards.Where(card => GodotObject.IsInstanceValid(card) && card.IsVisibleInTree()).ToList();
+		List<CUiSurface> up = _cards.Where(card => GodotObject.IsInstanceValid(card) && card.IsVisibleInTree() && (apart || !card.Apart)).ToList();
 		up.Sort((a, b) => a == b ? 0 : a.IsGreaterThan(b) ? 1 : -1);
 		return up;
 	}
@@ -100,16 +100,32 @@ public sealed class CUiDeck
 		{
 			up[i].StandInDeck(up.Count - 1 - i, up.Count);
 		}
+		foreach (CUiSurface card in _cards.Where(card => card.Apart).ToList())
+		{
+			card.StandApart(up.Count);
+		}
 	}
 
+	/// <summary>How many of its cards stand beside it.</summary>
+	public int Apart => _cards.Count(card => card.Apart);
+
 	public void ToFront(CUiSurface card) => Move(card, front: true);
+
+	/// <summary>Taken hold of: drawn over every other card, those beside the deck too.</summary>
+	public void Over(CUiSurface card)
+	{
+		if (Up(apart: true) is { Count: > 1 } all && all[^1] != card && (card.Apart || card == Top))
+		{
+			Move(card, front: true, among: all);
+		}
+	}
 
 	public void ToBack(CUiSurface card) => Move(card, front: false);
 
 	/// <summary>What holds the card - its screen's node - moved before every other card's in the tree, or after them all, in whichever place they stand.</summary>
-	private void Move(CUiSurface card, bool front)
+	private void Move(CUiSurface card, bool front, List<CUiSurface>? among = null)
 	{
-		List<CUiSurface> others = Up().Where(other => other != card).ToList();
+		List<CUiSurface> others = (among ?? Up()).Where(other => other != card).ToList();
 		if (others.Count == 0 || card.CardHolder is not { } own)
 		{
 			return;

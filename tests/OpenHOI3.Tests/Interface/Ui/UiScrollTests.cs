@@ -7,6 +7,7 @@ using OpenHOI3.Interface.Ui.Hits;
 using OpenHOI3.Interface.Ui.Layout;
 using OpenHOI3.Interface.Ui.Motion;
 using OpenHOI3.Interface.Ui.Shapes;
+using OpenHOI3.Interface.Ui.Tokens;
 using OpenHOI3.Interface.Ui.Tree;
 
 namespace OpenHOI3.Tests.Interface.Ui;
@@ -145,6 +146,24 @@ public class UiScrollTests
 		Assert.Equal(icon, CUiOwnPicture.NodeOf(picture.Sprite));
 		Assert.Equal(new CUiRect(0.375, 0, 0.25, 1), picture.Source);
 		Assert.Null(CUiOwnPicture.NodeOf("GFX_flag"));
+	}
+
+	[Fact]
+	public void A_pies_slices_are_a_ring_from_three_oclock_against_the_clock()
+	{
+		var files = new UiFiles("window = { name = \"w\" icon = { name = \"chart\" as = ring width = 100 height = 100 } }");
+		(CUiTree tree, CUiLayoutBuilder builder, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		int icon = tree.Nodes.Single(node => node.Name == "chart").Id;
+		CUiDrawList list = new CUiDrawListBuilder(tree, root, builder.Styles, files.Look())
+		{
+			Slices = _ => new List<(double, CUiRgba)> { (0.25, CUiRgba.White), (0.5, CUiRgba.Black), (0.5, CUiRgba.White) },
+		}.Build();
+		List<CUiDrawPolygon> slices = list.Before(icon).OfType<CUiDrawPolygon>().ToList();
+		Assert.Equal(3, slices.Count);
+		// The first quarter is the upper right, the half after it the left, and the last what is left of the whole.
+		Assert.True(slices[0].Points.All(point => point.X >= 50 - 1e-3 && point.Y <= 50 + 1e-3));
+		Assert.True(CUiPolygon.Contains(slices[1].Points, 10, 50));
+		Assert.True(slices[2].Points.All(point => point.X >= 50 - 1e-3 && point.Y >= 50 - 1e-3));
 	}
 
 	[Fact]
