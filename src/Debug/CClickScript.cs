@@ -195,6 +195,18 @@ public sealed class CClickScript
 				await Frames(2);
 				continue;
 			}
+			// key:Tab presses and lets go of any other key by the engine's name of it: key:Tab opens the chat between
+			// machines, key:Quoteleft the console.
+			if (entry.StartsWith("key:", System.StringComparison.Ordinal) && System.Enum.TryParse(entry[4..], out Key named))
+			{
+				foreach (bool down in new[] { true, false })
+				{
+					await Frames(2);
+					_host.GetViewport().PushInput(new InputEventKey { Keycode = named, PhysicalKeycode = named, Pressed = down }, true);
+				}
+				await Frames(2);
+				continue;
+			}
 			// kH is not a click either: it presses and lets go of the key of that letter or digit, and K4 the same with
 			// Shift held - K4 opens the debug menu. The press types its character as a keyboard's does - kn an n, Kn an N,
 			// a digit only unshifted, nothing with Ctrl - which a button's shortcut of one character answers to.

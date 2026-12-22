@@ -53,10 +53,10 @@ public sealed partial class CConsoleView : Control
 			}
 			_edit.Entered += Submit;
 		}
-		Visible = false;
+		_window.ShowQuietly(false);
 	}
 
-	public bool IsOpen => Visible;
+	public bool IsOpen => _window is { IsUp: true };
 
 	/// <summary>What has been answered, as printed.</summary>
 	public IReadOnlyList<string> Lines => _lines;
@@ -81,9 +81,17 @@ public sealed partial class CConsoleView : Control
 	/// <summary>Opens it where it is shut, with the keyboard, and shuts it where it is open.</summary>
 	public void Toggle()
 	{
-		Visible = !Visible;
-		if (Visible)
+		if (IsOpen)
 		{
+			_window!.HideGoing();
+			if (_edit is not null && _context.KeyboardFocus == _edit)
+			{
+				_context.KeyboardFocus = null;
+			}
+		}
+		else if (_window is not null)
+		{
+			_window.ShowAgain();
 			_edit?.TakeKeyboard();
 			_cursor = _history.Count;
 		}
@@ -96,7 +104,7 @@ public sealed partial class CConsoleView : Control
 
 	public override void _Input(InputEvent input)
 	{
-		if (!Visible || input is not InputEventKey { Pressed: true } key)
+		if (!IsOpen || input is not InputEventKey { Pressed: true } key)
 		{
 			return;
 		}

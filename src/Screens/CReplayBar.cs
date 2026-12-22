@@ -66,7 +66,7 @@ public sealed partial class CReplayBar : Control
 			return;
 		}
 		AddChild(_bar);
-		if (s_place is { } place)
+		if (s_place is { } place && !_bar.IsDeclared)      // a declared one remembers its place itself
 		{
 			_bar.DragTo(place);
 		}
@@ -144,6 +144,10 @@ public sealed partial class CReplayBar : Control
 	/// </summary>
 	private void PlaceBeside(CGuiWindow window)
 	{
+		if (window.IsDeclared)
+		{
+			return;                                         // it stands by the bar where its declaration says
+		}
 		Rect2 screen = GetViewport().GetVisibleRect();
 		Rect2 bar = _bar!.GetGlobalRect();
 		Vector2 size = window.GetGlobalRect().Size;
@@ -224,7 +228,7 @@ public sealed partial class CReplayBar : Control
 
 	private void CloseSaves()
 	{
-		_saves?.QueueFree();
+		_saves?.Leave();
 		_saves = null;
 	}
 
@@ -269,7 +273,7 @@ public sealed partial class CReplayBar : Control
 
 	private void CloseList()
 	{
-		_list?.QueueFree();
+		_list?.Leave();
 		_list = null;
 	}
 }

@@ -112,6 +112,10 @@ public sealed partial class CTradeRequestDialog : Control
 
 	public override void _Process(double delta)
 	{
+		if (Window is { IsLeaving: true })
+		{
+			return;
+		}
 		if (!COfferRules.IsValid(_simulation.State, Offer))
 		{
 			Close();
@@ -180,11 +184,12 @@ public sealed partial class CTradeRequestDialog : Control
 
 	public void Close()
 	{
-		if (IsQueuedForDeletion())
+		if (IsQueuedForDeletion() || Window is { IsLeaving: true })
 		{
 			return;
 		}
 		Closed?.Invoke();
-		QueueFree();
+		// By its own way out, where a mod declares one (uilanguage.md, section 14).
+		CGuiWindow.FreeGoing(this, Window);
 	}
 }

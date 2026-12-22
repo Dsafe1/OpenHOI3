@@ -67,6 +67,11 @@ public partial class CGuiOverlappingBox : CGuiObject
 	{
 		AddChild(element);
 		_elements.Add(element);
+		// The first one's width is what all are laid by, and a mod's declared entry has its own only once it is laid out.
+		if (_elements.Count == 1 && element is CGuiWindow { IsDeclared: true })
+		{
+			element.Resized += Arrange;
+		}
 		Arrange();
 	}
 

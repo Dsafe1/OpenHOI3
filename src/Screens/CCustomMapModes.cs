@@ -93,8 +93,12 @@ public partial class CCustomMapModes : Control
 		}
 		_list = window;
 		_listHost = host;
-		AddChild(window);
 		Func<string, string> localise = _context.Localisation.Localise;
+		// For a mod's declaration: where the button stands, and how many rows there are.
+		window.Publish("button_right", Whole(button.End.X));
+		window.Publish("button_top", Whole(button.Position.Y));
+		window.Publish("rows", (CCustomMapSources.Of(_simulation.State, kind).Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+		AddChild(window);
 		if (window.FindListBox("list") is { } list)
 		{
 			AddRow(list, localise(CCustomMapLegend.GameOwn), host, null);
@@ -102,6 +106,10 @@ public partial class CCustomMapModes : Control
 			{
 				AddRow(list, localise(source.Label), host, source);
 			}
+		}
+		if (window.IsDeclared)
+		{
+			return;
 		}
 		// Above the button, its right edge on the button's, and kept on the screen.
 		Rect2 screen = GetViewport().GetVisibleRect();
@@ -111,6 +119,8 @@ public partial class CCustomMapModes : Control
 			Mathf.Clamp(corner.X, screen.Position.X, Mathf.Max(screen.Position.X, screen.End.X - size.X)),
 			Mathf.Clamp(corner.Y, screen.Position.Y, Mathf.Max(screen.Position.Y, screen.End.Y - size.Y)));
 	}
+
+	private static string Whole(float units) => Mathf.RoundToInt(units).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
 	private CMapView.MapMode _listHost;
 
@@ -160,7 +170,7 @@ public partial class CCustomMapModes : Control
 
 	public void CloseList()
 	{
-		_list?.QueueFree();
+		_list?.Leave();
 		_list = null;
 	}
 
@@ -180,7 +190,7 @@ public partial class CCustomMapModes : Control
 		string wanted = source?.Factions is null ? LegendWindowName : FactionLegendWindowName;
 		if (_legend is not null && (source is null || _legendName != wanted))
 		{
-			_legend.QueueFree();
+			_legend.Leave();
 			_legend = null;
 			_shown = null;
 			_shownScale = null;

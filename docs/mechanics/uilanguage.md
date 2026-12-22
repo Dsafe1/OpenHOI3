@@ -898,6 +898,8 @@ Keys every element takes, beside a child's own of 10.1:
   a row lit as its button is. **It may name a container of the window** that has a `name`: the words of a row, lit wherever on the
   row the pointer is.
 
+**A `list` drawn `face`** shows nothing of the ground its file gives it (`backGround`: the console's frame), its rows as ever.
+
 Kinds' own keys: a `text`'s are section 9.4's; an `icon`'s `as = meter` draws a progress icon's fill as a `meter` and
 `as = ring` a pie's slices as a ring - with a `meter`'s `hole` and `sweep`, and `raise = 6`, how far the slice its screen chose
 (`CGuiIcon.ChosenSlice`) stands out of it, lit, and `lift` with `lift_under`, the colour a slice too dark to be seen is mixed towards - each in the colour its screen gave it (what `StateOf` gives a scene today as `value` and `slices`) - the value a

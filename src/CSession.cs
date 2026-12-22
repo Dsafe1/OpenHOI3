@@ -1191,7 +1191,7 @@ public partial class CSession : Node
 			// by a click on the map, which is shown where it may go.
 			_deployMenu = new CDeployMenu();
 			_deployMenu.Setup(gui, _simulation, Player);
-			layer.AddChild(_deployMenu);
+			layer.AddChild(_plane.Carry(_deployMenu));
 			// A unit's places painted as a building's are, in the deploy menu's own mode 14 (buildinglines.md, section 6).
 			_deployMenu.PlacingChanged += unit =>
 			{
@@ -4562,7 +4562,7 @@ public partial class CSession : Node
 	/// the button held down 1.5 seconds of real time, and h48 lets 48 hours go by, m460,40 moves
 	/// the pointer there without clicking, alt+ holds Alt down until alt- lets it go, d700,310>900,500 drags from the one point to the
 	/// other - sd with shift held as it lets go, D holding on at the end - ck1 presses Ctrl and 1, esc presses Escape,
-	/// type:Text types the text into the edit box that has the keyboard, bs, del, left, right, home, end and enter press
+	/// key:Tab presses any other key by the engine's name of it, type:Text types the text into the edit box that has the keyboard, bs, del, left, right, home, end and enter press
 	/// those keys, battle:land brings up the first battle of that kind as <c>--combat=</c> does, select:Luftflotte II selects as <c>--select=</c> does (select: alone nothing), who says in the log what the pointer stands on, look:compact puts a density of the declared interface's in force and look:theme=name a theme - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
 	/// <c>memory</c> writes a memory report at that place in the script (docs/mechanics/logs.md, section 7),
 	/// and w2 waits two seconds of real time, which is

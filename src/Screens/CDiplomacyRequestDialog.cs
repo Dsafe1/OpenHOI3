@@ -93,7 +93,7 @@ public sealed partial class CDiplomacyRequestDialog : Control
 	/// <summary>Every frame: closed once the offer would do nothing.</summary>
 	public override void _Process(double delta)
 	{
-		if (!COfferRules.IsValid(_simulation.State, Offer))
+		if (Window is not { IsLeaving: true } && !COfferRules.IsValid(_simulation.State, Offer))
 		{
 			Close();
 		}
@@ -108,11 +108,12 @@ public sealed partial class CDiplomacyRequestDialog : Control
 
 	public void Close()
 	{
-		if (IsQueuedForDeletion())
+		if (IsQueuedForDeletion() || Window is { IsLeaving: true })
 		{
 			return;
 		}
 		Closed?.Invoke();
-		QueueFree();
+		// By its own way out, where a mod declares one (uilanguage.md, section 14).
+		CGuiWindow.FreeGoing(this, Window);
 	}
 }

@@ -32,6 +32,7 @@ public sealed partial class CWarGoalDialog : Control
 	private CGuiWindow? _setup;
 	private CGuiWindow? _states;
 	private CGuiWindow? _countries;
+	private readonly List<(CCasusBelliType Type, CGuiButton Button)> _goalButtons = new();
 
 	public CGuiWindow? Window { get; private set; }
 
@@ -94,6 +95,7 @@ public sealed partial class CWarGoalDialog : Control
 				{
 					button.SetText(localise(type.Name));
 					button.Pressed += () => ChooseGoal(type);
+					_goalButtons.Add((type, button));
 				}
 				goals.Add(row);
 			}
@@ -199,6 +201,11 @@ public sealed partial class CWarGoalDialog : Control
 
 	private void ShowPane(CGuiWindow? shown)
 	{
+		// Ours, for a mod's look: the goal being set up marked the chosen of the list.
+		foreach ((CCasusBelliType type, CGuiButton button) in _goalButtons)
+		{
+			button.Chosen = type == _goal.Type;
+		}
 		foreach (CGuiWindow? pane in new[] { _setup, _states, _countries })
 		{
 			if (pane is not null)
@@ -224,11 +231,12 @@ public sealed partial class CWarGoalDialog : Control
 
 	public void Close()
 	{
-		if (IsQueuedForDeletion())
+		if (IsQueuedForDeletion() || Window is { IsLeaving: true })
 		{
 			return;
 		}
 		Closed?.Invoke();
-		QueueFree();
+		// By its own way out, where a mod declares one (uilanguage.md, section 14).
+		CGuiWindow.FreeGoing(this, Window);
 	}
 }

@@ -2541,6 +2541,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// </summary>
 	private void PlaceList(CGuiListBox list, CUiProps props, Rect2 room)
 	{
+		list.ShowGround(props.Text("draw", props.Text("style").Length > 0 ? "face" : "own") != "face");
 		string scroll = props.Text("scroll", "rows");
 		bool glides = scroll == "glide";
 		if (scroll == "none")

@@ -32,6 +32,8 @@ public partial class CDeployMenu : Control
 	private CGuiTextBox? _title;
 	private readonly List<CUnit> _listed = new();
 	private readonly List<CBuildingDeployment> _listedBuildings = new();
+	private readonly List<CDeploymentEntry> _lines = new();
+	private bool _open;
 
 	private CUnit? _placing;
 	private CBuildingDeployment? _placingBuilding;
@@ -78,7 +80,7 @@ public partial class CDeployMenu : Control
 	/// <summary>The unit the map is waiting for a place for, or null.</summary>
 	public CUnit? Placing => _placing;
 
-	public bool IsOpen => Visible;
+	public bool IsOpen => _open;
 
 	/// <summary>How wide the menu's window is - 256 by its file - which the browser and the unit panel stand beside.</summary>
 	public float Width => _window?.Size.X ?? 0f;
@@ -88,13 +90,13 @@ public partial class CDeployMenu : Control
 		Name = WindowName;
 		MouseFilter = MouseFilterEnum.Ignore;
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		Visible = false;
 
 		_window = CGuiWindow.Create(_context, WindowName);
 		if (_window is null)
 		{
 			return;
 		}
+		_window.ShowQuietly(false);
 		AddChild(_window);
 		_window.MouseFilter = MouseFilterEnum.Ignore;
 		_list = _window.FindListBox("deployment_queue");
@@ -107,25 +109,30 @@ public partial class CDeployMenu : Control
 
 	public void Open()
 	{
-		if (_window is null || Visible)
+		if (_window is null || _open)
 		{
 			return;
 		}
-		Visible = true;
+		_open = true;
 		_choosingTarget = false;
 		_targetsStale = false;
 		_listStale = true;
 		Refresh();
+		if (_open)
+		{
+			_window.ShowAgain();
+		}
 		Toggled?.Invoke();
 	}
 
 	public void Close()
 	{
-		if (!Visible)
+		if (!_open)
 		{
 			return;
 		}
-		Visible = false;
+		_open = false;
+		_window?.HideGoing();
 		_targetsStale = false;
 		SetPlacing(null);
 		SetPlacingBuilding(null);
@@ -170,7 +177,7 @@ public partial class CDeployMenu : Control
 
 	public override void _Process(double delta)
 	{
-		if (Visible && _window is not null)
+		if (_open && _window is not null)
 		{
 			Refresh();
 		}
@@ -256,6 +263,7 @@ public partial class CDeployMenu : Control
 		// The original puts the menu's scrollbar back where it was (docs/mechanics/interface.md, section 2).
 		_list!.ClearKeepingPlace();
 		_listed.Clear();
+		_lines.Clear();
 		foreach (CUnit unit in _player.Deployments)
 		{
 			_listed.Add(unit);
@@ -268,6 +276,7 @@ public partial class CDeployMenu : Control
 					Choose(unit);
 				};
 				line.DragStarted += () => _pressed = unit;
+				_lines.Add(line);
 				_list.Add(line.Window);
 			}
 		}
@@ -279,9 +288,26 @@ public partial class CDeployMenu : Control
 			if (CDeploymentEntry.Create(_context, deployment) is { } line)
 			{
 				line.Selected += () => ChooseBuilding(deployment);
+				_lines.Add(line);
 				_list.Add(line.Window);
 			}
 		}
+		TellPlacing();
+	}
+
+	/// <summary>
+	/// Ours, for a mod's look: the line of what the map waits to be shown a place for marked the chosen, and what that is
+	/// published as the window's fact <c>placing</c> - <c>unit</c>, <c>building</c>, or <c>join</c> while the list is the units
+	/// it may join.
+	/// </summary>
+	private void TellPlacing()
+	{
+		foreach (CDeploymentEntry line in _lines)
+		{
+			line.Mark(line.Unit is { } unit && ReferenceEquals(unit, _placing)
+				|| line.Building is { } building && ReferenceEquals(building, _placingBuilding));
+		}
+		_window?.Publish("placing", _placingBuilding is not null ? "building" : _placing is null ? "none" : _choosingTarget ? "join" : "unit");
 	}
 
 	/// <summary>A building's line chosen: the map shows where it may go, and the menu stays on its list.</summary>
@@ -299,6 +325,7 @@ public partial class CDeployMenu : Control
 			return;
 		}
 		_placingBuilding = deployment;
+		TellPlacing();
 		BuildingPlacingChanged?.Invoke(deployment);
 	}
 
@@ -313,6 +340,7 @@ public partial class CDeployMenu : Control
 		Set(_title, CDeployMenuText.Title(_context.Localisation.Localise, choosingTarget: true));
 		_list!.ClearKeepingPlace();
 		_listed.Clear();
+		_lines.Clear();
 		foreach (CUnit target in targets)
 		{
 			if (CDeploymentTargetEntry.Create(_context, _simulation.State, target) is { } line)
@@ -358,6 +386,7 @@ public partial class CDeployMenu : Control
 			return;
 		}
 		_placing = unit;
+		TellPlacing();
 		PlacingChanged?.Invoke(unit);
 	}
 

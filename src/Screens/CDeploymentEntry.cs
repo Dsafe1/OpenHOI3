@@ -64,6 +64,15 @@ public sealed class CDeploymentEntry
 		}
 	}
 
+	/// <summary>Whether its key is marked the chosen one: the map waits for its place.</summary>
+	public void Mark(bool chosen)
+	{
+		if (Window.TryFindButton("select") is { } select)
+		{
+			select.Chosen = chosen;
+		}
+	}
+
 	public CGuiWindow Window { get; }
 
 	public CUnit? Unit { get; }

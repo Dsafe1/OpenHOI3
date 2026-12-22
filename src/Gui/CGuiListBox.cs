@@ -79,6 +79,18 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		MakeScrollbar(type.Size.Y);
 	}
 
+	/// <summary>
+	/// Ours, for a declared window (uilanguage.md, section 10.3): whether the ground its file gives the list is drawn, which a
+	/// declaration that says <c>draw = face</c> leaves to its own style.
+	/// </summary>
+	public void ShowGround(bool shown)
+	{
+		if (GetNodeOrNull<Control>("Background") is { } ground)
+		{
+			ground.Visible = shown;
+		}
+	}
+
 	private CGuiContext? _context;
 
 	private void MakeScrollbar(float length)
