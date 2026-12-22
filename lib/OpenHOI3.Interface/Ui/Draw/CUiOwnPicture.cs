@@ -14,6 +14,14 @@ public static class CUiOwnPicture
 
 	public static string Name(int node) => Mark + node.ToString(CultureInfo.InvariantCulture);
 
+	private const string FlagMark = "flag:";
+
+	/// <summary>The flag of the country an element shows, by the element's name (<c>flag_of</c>, section 10.2).</summary>
+	public static string Flag(string element) => FlagMark + element;
+
+	/// <summary>The element whose country's flag a name is; null for any other picture's.</summary>
+	public static string? FlagOf(string name) => name.StartsWith(FlagMark, StringComparison.Ordinal) ? name[FlagMark.Length..] : null;
+
 	/// <summary>The node whose own picture a name is; null for any other picture's.</summary>
 	public static int? NodeOf(string name) =>
 		name.StartsWith(Mark, StringComparison.Ordinal) && int.TryParse(name.AsSpan(Mark.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int node)

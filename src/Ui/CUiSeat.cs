@@ -19,6 +19,9 @@ public sealed class CUiSeat
 
 	public Control Control { get; }
 
+	/// <summary>What it stood in as it was adopted: where it goes back to from a <c>scroll</c>'s hold.</summary>
+	public Node? Home { get; init; }
+
 	/// <summary>The size its <c>.gui</c> declaration made it, before any layout placed it: what it is where layout gives it none.</summary>
 	public Vector2 DeclaredSize { get; init; }
 

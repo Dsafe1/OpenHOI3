@@ -153,6 +153,10 @@ mouse is over it, set by the scene for what of its drawing is under the mouse; e
 intelligence's chosen country (`CCountryView.ChosenCountry`) - else empty: what a page docked in that screen shows of it,
 the page having gathered for every country it may be (BlackICE's puppet focus in the diplomacy's dossier, 2026-12-20).
 
+*Ours, 2026-12-22*: where the host screen is made ready behind the loading screen (`uilanguage.md`, `prepare = at_load`, or a
+scene's), its docked pages are gathered and filled there with it: a page's first `Collect` reads the mod's files once, and held the
+frame the politics screen was first opened in some 90 ms.
+
 ## 8. A mod's own screen
 
 Asked by the user, 2026-12-20, of BlackICE's BICE page: "the bice tab does not behave like the other tabs ... I was

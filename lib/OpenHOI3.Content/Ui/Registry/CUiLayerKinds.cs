@@ -27,8 +27,8 @@ public static class CUiLayerKinds
 
 	public static readonly CUiSchema Gradient = new("a gradient", new[]
 	{
-		CUiKeys.Colour("from") with { Doc = "at the starting point: the bottom at nought degrees" },
-		CUiKeys.Colour("to"),
+		CUiKeys.Colour("from") with { Bindable = true, Doc = "at the starting point: the bottom at nought degrees" },
+		CUiKeys.Colour("to") with { Bindable = true },
 		CUiKeys.Number("angle") with { Default = "180", Doc = "degrees, nought pointing up, clockwise" },
 	});
 

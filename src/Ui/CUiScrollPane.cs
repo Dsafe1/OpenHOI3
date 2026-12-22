@@ -23,6 +23,9 @@ public sealed class CUiScrollPane : IUiScrolled
 
 	public CUiRail? Rail { get; set; }
 
+	/// <summary>What holds the elements that stand in it; null while none does.</summary>
+	public CUiScrollHold? Hold { get; set; }
+
 	/// <summary>When it was last moved on, by the wall's clock; null while it stands.</summary>
 	public double? Since { get; set; }
 
@@ -51,5 +54,9 @@ public sealed class CUiScrollPane : IUiScrolled
 	}
 
 	/// <summary>It stands elsewhere, or its room is another: its rail follows.</summary>
-	public void Moved() => Glided?.Invoke();
+	public void Moved()
+	{
+		Hold?.Move(Place.At);
+		Glided?.Invoke();
+	}
 }

@@ -32,7 +32,7 @@ public sealed class CForeignMinisterEntry
 			legend.Visible = minister is not null;
 			if (minister is not null && state.Ideology(minister.Ideology) is { } ideology)
 			{
-				legend.Modulate = ideology.Colour.ToGodot();
+				legend.Tint(ideology.Colour.ToGodot());
 			}
 		}
 		if (minister is not null)

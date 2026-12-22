@@ -73,6 +73,9 @@ public sealed class CUiCanvasPainter
 	/// <summary>The picture a screen gave a node's element, for a layer that draws it (<see cref="CUiOwnPicture"/>).</summary>
 	public Func<int, Texture2D?> OwnPicture { get; set; } = _ => null;
 
+	/// <summary>The flag of the country a named element shows, for a picture that draws it (<c>flag_of</c>).</summary>
+	public Func<string, Texture2D?> FlagOf { get; set; } = _ => null;
+
 	/// <summary>How many units one pixel of the screen is.</summary>
 	public double Pixel { get; set; } = 1;
 
@@ -347,7 +350,8 @@ public sealed class CUiCanvasPainter
 	private void Picture(Rid rid, CUiDrawPicture picture)
 	{
 		string name = picture.Sprite.Length > 0 ? picture.Sprite : picture.File;
-		(Texture2D? texture, CSpriteType? sprite) = CUiOwnPicture.NodeOf(name) is { } node ? (OwnPicture(node), null) : _client.Pictures.Find(name);
+		(Texture2D? texture, CSpriteType? sprite) = CUiOwnPicture.NodeOf(name) is { } node ? (OwnPicture(node), null)
+			: CUiOwnPicture.FlagOf(name) is { } flagged ? (FlagOf(flagged), null) : _client.Pictures.Find(name);
 		if (texture is null)
 		{
 			return;
@@ -398,7 +402,12 @@ public sealed class CUiCanvasPainter
 			text = CColouredText.Strip(text);
 		}
 		CUiRect box = command.Box;
-		List<string> lines = command.Lines > 1 ? measure.Lines(text, style, size, command.Room ?? box.W) : new List<string> { text.Replace('\n', ' ') };
+		double whole = box.W;
+		if (style.Columns > 1)
+		{
+			box = box with { W = style.ColumnWidth(box.W) };        // each line in its column; the box is the first one's
+		}
+		List<string> lines = command.Lines > 1 ? measure.Lines(text, style, size, style.ColumnWidth(command.Room ?? whole)) : new List<string> { text.Replace('\n', ' ') };
 		int most = Math.Max(1, command.Lines);
 		bool cut = command.Cut || lines.Count > most;
 		if (lines.Count > most)
@@ -415,7 +424,8 @@ public sealed class CUiCanvasPainter
 		}
 		double lineHeight = measure.LineHeight(style, size);
 		double ascent = measure.Ascent(style, size);
-		double block = lines.Count * lineHeight;
+		int deep = style.Deep(lines.Count);
+		double block = deep * lineHeight;
 		double top = style.Valign switch
 		{
 			EUiTextValign.Top => box.Y,
@@ -441,8 +451,8 @@ public sealed class CUiCanvasPainter
 				EUiTextAlign.Centre => box.X + (box.W - width) / 2,
 				EUiTextAlign.Right => box.Right - width,
 				_ => box.X,
-			} + shift;
-			double baseline = top + i * lineHeight + ascent;
+			} + shift + i / Math.Max(1, deep) * (box.W + style.ColumnGap);
+			double baseline = top + i % Math.Max(1, deep) * lineHeight + ascent;
 			foreach (CTextRun run in CColouredText.Parse(line))
 			{
 				CUiRgba written = RunColour(run.Colour, command.Colour, style.Codes == "theme");

@@ -14,7 +14,7 @@ namespace OpenHOI3.Interface.Ui.Bindings;
 /// replaced by what its source answers, the bindings nested in a path first (<c>[loc:OPENHOI_FOCUS_[item.key]]</c>), the
 /// formats applied in the order written - <c>signed</c> (a sign before a figure above nought), <c>percent</c> (a share
 /// as a whole percentage, a half going up), <c>whole</c> (rounded, a half going up), <c>upper</c>, <c>letters</c>, <c>range</c> (a
-/// figure's share of the way between two) - and a <c>ramp</c> made a
+/// figure's share of the way between two), <c>mix</c> (a colour with a theme's mixed into it) - and a <c>ramp</c> made a
 /// colour by a theme's stops, mixed premultiplied between two. **A path that leads nowhere shows as nothing and is
 /// reported once.** A figure is read from the text with its colour escapes taken out.
 /// </summary>
@@ -114,6 +114,10 @@ public static class CUiBindingEval
 					break;
 				case "range" when TryFigure(value, out double figure):
 					value = Range(argument, figure)?.ToString(CultureInfo.InvariantCulture) ?? value;
+					break;
+				case "mix" when CUiColour.TryParseHex(value.Trim(), out CUiColour mixed):
+					string[] into = argument.Split(':');
+					colour = CUiRgba.Mix(CUiRgba.From(mixed), look.Colour(into[0]), into.Length > 1 && TryFigure(into[1], out double much) ? Math.Clamp(much, 0, 1) : 0.5);
 					break;
 				case "ramp" when TryFigure(value, out double at):
 					colour = Ramp(look.Ramp(argument), at, look);

@@ -274,7 +274,7 @@ public sealed class CUiStyleSheet
 					Text[key] = value;
 				}
 				else if (writesWords && key is "as" or "colour" or "valign" or "spacing" or "leading" or "case" or "lines" or "least" or "step"
-					or "codes" or "figures" or "number")
+					or "codes" or "figures" or "number" or "text_columns" or "text_gap")
 				{
 					Text[key] = value;
 				}
@@ -468,7 +468,7 @@ public sealed class CUiStyleSheet
 			Inner = Key("inner")?.IsTrue == true,
 			Reach = Figure(Key("reach"), 0),
 			Sprite = Key("sprite") is { Form: EUiValueForm.Binding } bound && Sources is not null
-				? CUiBindingEval.Text(bound.Text, Sources, Look) : Key("sprite")?.Text ?? "",
+				? CUiBindingEval.Text(bound.Text, Sources, Look) : Key("flag_of") is { } flagged ? Draw.CUiOwnPicture.Flag(flagged.Text) : Key("sprite")?.Text ?? "",
 			File = Key("file") is { } file ? file.Text.Contains('[') && Sources is not null ? CUiBindingEval.Text(file.Text, Sources, Look) : file.Text : "",
 			Own = Key("source")?.Text == "own",
 			Frame = (int)Figure(Key("frame"), 1), Frames = (int)Figure(Key("frames"), 0),
@@ -521,6 +521,8 @@ public sealed class CUiStyleSheet
 			Spacing = Figure(Key("spacing"), 0),
 			Leading = Figure(Key("leading"), 0),
 			Upper = Key("case")?.Text == "upper",
+			Columns = Math.Max(1, (int)Figure(Key("text_columns"), 1)),
+			ColumnGap = Figure(Key("text_gap"), 12),
 			Lines = Key("lines") is { } lines ? (int)Look.NumberOf(lines) : null,
 			Fit = Key("fit")?.Text switch
 			{

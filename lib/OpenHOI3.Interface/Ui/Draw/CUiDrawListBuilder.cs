@@ -61,6 +61,9 @@ public sealed class CUiDrawListBuilder
 	/// <summary>A pie chart's slices as its screen gave them, each a share of the whole in its colour; null for any other icon.</summary>
 	public Func<CUiTreeNode, IReadOnlyList<(double Share, CUiRgba Colour)>?>? Slices { get; init; }
 
+	/// <summary>The slice of a pie its screen chose, by its place among them; -1 for none.</summary>
+	public Func<CUiTreeNode, int>? ChosenSlice { get; init; }
+
 	/// <summary>What a node writes, as for layout: a label's words in the mod's language, what a screen wrote into a text.</summary>
 	public Func<CUiTreeNode, string?>? Words { get; init; }
 
@@ -477,7 +480,7 @@ public sealed class CUiDrawListBuilder
 					? (0.5, 0.5)
 					: props.Get("at") is { Items.Count: 2 } pair ? (pair.Items[0].Number, pair.Items[1].Number) : (0.5, 0.5);
 				string sprite = props.Get("sprite") is { Form: EUiValueForm.Binding } bound && Sources is not null
-					? CUiBindingEval.Text(bound.Text, Sources, _look) : props.Text("sprite");
+					? CUiBindingEval.Text(bound.Text, Sources, _look) : props.Text("flag_of") is { Length: > 0 } flagged ? CUiOwnPicture.Flag(flagged) : props.Text("sprite");
 				if (Picture(box.Node, sprite, props.Text("file") is var file && file.Contains('[') && Sources is not null ? CUiBindingEval.Text(file, Sources, _look) : file, Frame(props.Get("frame")), props.Text("fit", "stretch"), at,
 					props.Get("tint") is { } tint ? Colour(tint) : null, props.Get("tint2") is { } tint2 ? Colour(tint2) : null,
 					rect, style.Shape, alpha, held: (int)Figure(props.Get("frames"), 0)) is { } picture)
@@ -500,7 +503,8 @@ public sealed class CUiDrawListBuilder
 			{
 				if (props.Text("as") == "ring" && Slices?.Invoke(node) is { Count: > 0 } slices)
 				{
-					Pie(into, box.Node, rect, slices, alpha);
+					double raise = Figure(props.Get("raise"), 0);
+					Pie(into, box.Node, rect, slices, alpha, Hole(props), SweepOf(box.Node, props), raise, raise > 0 ? ChosenSlice?.Invoke(node) ?? -1 : -1);
 					return;
 				}
 				// A progress icon's fill, or its frame's share of its frames, as a meter or a ring (section 10.3).
@@ -583,6 +587,7 @@ public sealed class CUiDrawListBuilder
 	{
 		double value = Math.Clamp(given ?? (props.Get("value") is { Form: EUiValueForm.Binding } bound && Sources is not null
 			? CUiBindingEval.Number(bound, Sources, _look) ?? 0 : Figure(props.Get("value"), 0)), 0, 1);
+		value *= SweepOf(id, props);
 		IReadOnlyList<CUiValue> colours = props.Get("colours")?.Items ?? Array.Empty<CUiValue>();
 		CUiRgba lit = (colours.Count > 0 ? Colour(colours[0]) : style.Text.Colour).TimesAlpha(alpha);
 		CUiRgba unlit = (colours.Count > 1 ? Colour(colours[1]) : CUiRgba.Clear).TimesAlpha(alpha);
@@ -617,7 +622,7 @@ public sealed class CUiDrawListBuilder
 			}
 			case "ring":
 			{
-				double radius = Math.Min(rect.W, rect.H) / 2, inner = radius * 2 / 3;
+				double radius = Math.Min(rect.W, rect.H) / 2, inner = radius * Hole(props);
 				into.Add(new CUiDrawPolygon(id, Arc(rect, radius, inner, 1), unlit));
 				if (value > 0)
 				{
@@ -639,21 +644,36 @@ public sealed class CUiDrawListBuilder
 	/// A pie's slices as a ring: from three o'clock against the clock, as the engine lays a pie and asks which slice the
 	/// pointer is on (<c>CGuiIcon.SliceAt</c>); what runs past the whole is not drawn. A hair of the ground shows between two.
 	/// </summary>
-	private static void Pie(List<CUiDrawCommand> into, int id, CUiRect rect, IReadOnlyList<(double Share, CUiRgba Colour)> slices, double alpha)
+	/// <para>Swept out so far (<c>sweep</c>), each slice that share of its way round; the one its screen chose <c>raise</c> units
+	/// further out than the rest and lighter (<c>raise</c>).</para>
+	private static void Pie(List<CUiDrawCommand> into, int id, CUiRect rect, IReadOnlyList<(double Share, CUiRgba Colour)> slices, double alpha,
+		double hole, double sweep, double raise, int chosen)
 	{
-		double radius = Math.Min(rect.W, rect.H) / 2, inner = radius * 2 / 3, gap = radius <= 0 ? 0 : 1 / (2 * Math.PI * radius);
+		double radius = Math.Min(rect.W, rect.H) / 2, inner = radius * hole, gap = radius <= 0 ? 0 : 1 / (2 * Math.PI * radius);
 		double start = 0;
-		foreach ((double share, CUiRgba colour) in slices)
+		for (int i = 0; i < slices.Count; i++)
 		{
+			(double share, CUiRgba colour) = slices[i];
+			share *= sweep;
 			double from = start, to = Math.Min(1, start + share);
 			start += share;
 			if (to - from <= 2 * gap)
 			{
 				continue;
 			}
-			into.Add(new CUiDrawPolygon(id, Band(rect, radius, inner, 0.25 - to + gap, to - from - 2 * gap), colour.TimesAlpha(alpha)));
+			CUiRgba lit = i == chosen ? CUiRgba.Mix(colour, CUiRgba.White with { A = colour.A }, ChosenLight) : colour;
+			into.Add(new CUiDrawPolygon(id, Band(rect, i == chosen ? radius + raise : radius, inner, 0.25 - to + gap, to - from - 2 * gap), lit.TimesAlpha(alpha)));
 		}
 	}
+
+	/// <summary>How much white is mixed into the slice its screen chose.</summary>
+	private const double ChosenLight = 0.15;
+
+	/// <summary>A ring's hole, a share of its breadth: two thirds where none is given.</summary>
+	private double Hole(CUiProps props) => Math.Clamp(Figure(props.Get("hole"), 2.0 / 3), 0, 0.95);
+
+	/// <summary>How far a part with <c>sweep = yes</c> is drawn out by its window's motion; all of it for any other.</summary>
+	private double SweepOf(int id, CUiProps props) => props.Get("sweep")?.IsTrue == true ? Math.Clamp(Sweep?.Invoke(id) ?? 1, 0, 1) : 1;
 
 	/// <summary>A band of a ring from the top, clockwise, so much of the way round.</summary>
 	private static List<Vector2> Arc(CUiRect rect, double outer, double inner, double share) => Band(rect, outer, inner, 0, share);

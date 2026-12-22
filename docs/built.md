@@ -1931,3 +1931,7 @@ wrong before the font's own arithmetic was read.
   hue by the node; wells lit whatever in them is pointed at; figures rewritten where they stand and rolled at every speed; lights
   that swell with nothing drawn again; a native page's data, keys that open screens and pages; the tooltip's ground a style.
   `uilanguage.md`, sections 7, 9.3, 13, 14, 15.3 and 24; `topbar.md`, section 15.
+- **The politics screen in the interface language** (2026-12-22): a scroll that holds and cuts the engine's own elements, lists as high
+  as their rows, text in columns, a colour and a flag taken from an element, a ring that answers the pointer, a veil and a height
+  for a window inside a window; what the country screens share in one file. `uilanguage.md`, sections 9.4, 10.2, 10.3, 13, 16 and
+  24; `politics.md`, section 11.

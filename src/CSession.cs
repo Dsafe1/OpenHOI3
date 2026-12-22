@@ -382,6 +382,8 @@ public partial class CSession : Node
 			{
 				view.DrawUnseen(true);
 				await screen.Drawn();
+				// Once the screen is laid out: what is docked in it is drawn in its place, not nought by nought.
+				_nativePages?.PrepareDocked(host => ReferenceEquals(ScreenNamed(host), view));
 				await screen.Drawn();
 				view.DrawUnseen(false);
 				await screen.Breathe();

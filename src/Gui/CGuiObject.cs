@@ -45,7 +45,7 @@ public partial class CGuiObject : Control
 	public Ui.CUiSurface? Surface { get; set; }
 
 	/// <summary>
-	/// Where a button of a declared window takes the pointer, in its own coordinates: the shape its surface draws and hits
+	/// Where a button or an icon of a declared window takes the pointer, in its own coordinates: the shape its surface draws and hits
 	/// it by (<c>docs/mechanics/uilanguage.md</c>, section 16), a cut corner too. Null for every other element.
 	/// </summary>
 	public Func<Vector2, bool>? HitShape { get; set; }

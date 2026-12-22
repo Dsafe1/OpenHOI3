@@ -40,6 +40,11 @@ public sealed class CUiConditionSet : IUiConditions
 
 	public int Rows(string element) => RowCounts.GetValueOrDefault(element);
 
+	/// <summary>The elements their screen hides; every other is shown.</summary>
+	public HashSet<string> Hidden { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	public bool Shows(string element) => !Hidden.Contains(element);
+
 	public string? Fact(string name) => Facts.TryGetValue(name, out string? value) ? value : null;
 
 	public bool Data(string path) => DataPaths.Contains(path);

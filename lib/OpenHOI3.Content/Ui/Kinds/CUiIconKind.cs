@@ -15,5 +15,6 @@ public static class CUiIconKind
 			{
 				Doc = "drawn as a meter or a ring, the value its fill or its frame's share; or as the plain flag of the country it shows",
 			},
+			CUiKeys.Length("raise") with { Doc = "how far out of a pie's ring the slice its screen chose stands, lit" },
 		});
 }

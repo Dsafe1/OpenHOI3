@@ -141,7 +141,7 @@ public sealed class CMinisterEntry
 				legend.Visible = true;
 				if (_state.Ideology(minister.Ideology) is { } ideology)
 				{
-					legend.Modulate = ideology.Colour.ToGodot();
+					legend.Tint(ideology.Colour.ToGodot());
 				}
 			}
 			ShowPortrait(_context, Window, minister);

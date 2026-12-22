@@ -13,7 +13,7 @@ public static class CUiSources
 	{
 		new CUiSource("element")
 		{
-			Fields = new[] { "text", "plain", "value", "frame", "rows", "country" },
+			Fields = new[] { "text", "plain", "value", "frame", "rows", "country", "colour" },
 			Doc = "what the engine wrote into a named element of this window",
 		},
 		new CUiSource("data") { Doc = "what the window's page gathered" },

@@ -29,6 +29,7 @@ public static class CUiConditions
 			with { Doc = "the element shows that frame, from one, or one of those in a list" },
 		CUiKeys.Integer("rows", least: 0) with { Doc = "a list has that many rows" },
 		CUiKeys.Integer("rows_over", least: 0) with { Doc = "a list has more rows than that" },
+		CUiKeys.Name("shows") with { Doc = "the window has that element and its screen shows it" },
 		CUiKeys.Block("fact", _ => Facts) with { Doc = "a fact is that" },
 		CUiKeys.Text("data") with { Doc = "a page's data has something there that is not false, empty or nought" },
 		CUiKeys.Name("screen_open") with { Doc = "that country screen is open, by the names a page's host takes" },

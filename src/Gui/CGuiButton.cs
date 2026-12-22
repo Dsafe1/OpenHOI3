@@ -569,10 +569,17 @@ public partial class CGuiButton : CGuiObject
 	/// right of it (<see cref="CGuiIcon"/>; <c>docs/mechanics/interface.md</c>, section 5) - the lobby's shields, a quarter
 	/// back, stand upright and apart.
 	/// </summary>
-	private void TurnShield()
+	internal void TurnShield()
 	{
 		if (GuiType is not CGuiButtonType { Rotation: not 0f } type)
 		{
+			return;
+		}
+		if (Surface is not null && HasMeta(BareMeta))
+		{
+			// Its face is a declared window's style, upright in its box: the rotation is the shield's, which is not drawn.
+			Rotation = 0f;
+			PivotOffset = Vector2.Zero;
 			return;
 		}
 		var size = new Vector2(OffsetRight - OffsetLeft, OffsetBottom - OffsetTop);

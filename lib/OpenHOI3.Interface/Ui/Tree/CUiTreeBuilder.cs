@@ -325,7 +325,7 @@ public sealed class CUiTreeBuilder
 		}
 		if (value.Form == EUiValueForm.List)
 		{
-			CUiKey item = key.Item is { } type ? new CUiKey(key.Name) { Types = new[] { type } } : CUiKeys.Any(key.Name);
+			CUiKey item = key.Item is { } type ? new CUiKey(key.Name) { Types = new[] { type }, Bindable = key.Bindable } : CUiKeys.Any(key.Name);
 			var items = value.Items.Select(one => SubstituteValue(one, item, scope)).OfType<CUiValue>().ToList();
 			return new CUiValue { Form = EUiValueForm.List, Items = items, Line = value.Line };
 		}

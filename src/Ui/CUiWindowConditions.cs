@@ -26,6 +26,8 @@ public sealed class CUiWindowConditions : IUiConditions
 
 	public int Rows(string element) => _surface.RowsOf(element);
 
+	public bool Shows(string element) => _surface.Shows(element);
+
 	public string? Fact(string name) => _surface.FactOf(name);
 
 	public bool Data(string path) => _surface.Data?.Holds(path) == true;

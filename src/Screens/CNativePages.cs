@@ -358,6 +358,29 @@ public partial class CNativePages : Control
 		Serve(pages, page);
 	}
 
+	/// <summary>
+	/// The pages docked in a screen made, gathered and filled once while that screen is drawn unseen behind the loading screen
+	/// (<see cref="CCountryView.DrawUnseen"/>): a page's first gathering reads what the mod's files say once and for all, which
+	/// held the frame the politics screen was first opened in some 90 ms.
+	/// </summary>
+	public void PrepareDocked(Func<string, bool> hosted)
+	{
+		if (Pages() is not { } shown || _pages() is not { } pages)
+		{
+			return;
+		}
+		foreach (CShown page in shown)
+		{
+			if (page.Page.Dock.Length == 0 || page.Page.Screen.Length > 0 || !hosted(page.Page.Host))
+			{
+				continue;
+			}
+			Open(page);
+			Serve(pages, page);                             // gathered
+			Serve(pages, page);                             // and filled with it, and shown
+		}
+	}
+
 	/// <summary>A docked page: its window made as its host comes up, and served while it is up.</summary>
 	private void ProcessDocked(IModPages pages, CShown page)
 	{

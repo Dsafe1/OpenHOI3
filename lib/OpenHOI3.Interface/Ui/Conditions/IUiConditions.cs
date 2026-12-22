@@ -22,6 +22,9 @@ public interface IUiConditions
 	/// <summary>How many rows a named list has.</summary>
 	int Rows(string element);
 
+	/// <summary>Whether the window has a named element and its screen shows it, whatever variant places it.</summary>
+	bool Shows(string element);
+
 	/// <summary>A fact's value as text, or null where it is not published.</summary>
 	string? Fact(string name);
 

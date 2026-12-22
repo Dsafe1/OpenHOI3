@@ -25,7 +25,9 @@ public static class CUiMeterKind
 		CUiKeys.Integer("count", 1, 64) with { Default = "10", Capability = BlocksCapability },
 		CUiKeys.Length("gap") with { Default = "2", Capability = BlocksCapability },
 		CUiKeys.Bool("partial") with { Default = "no", Capability = BlocksCapability },
-		CUiKeys.List("colours", CUiValueTypes.Colour) with { Doc = "`{ lit unlit }`" },
+		CUiKeys.Number("hole", 0, 0.95) with { Default = "0.67", Doc = "a ring's hole, as a share of its breadth" },
+		CUiKeys.Bool("sweep") with { Doc = "drawn out as its window arrives, as a rule's is" },
+		CUiKeys.List("colours", CUiValueTypes.Colour) with { Bindable = true, Doc = "`{ lit unlit }`" },
 		CUiKeys.Block("change", r => r.ChangeSchema),
 	};
 

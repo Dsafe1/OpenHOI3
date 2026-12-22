@@ -645,6 +645,10 @@ on one), `fit`:
 | `clip` | cut at the edge |
 | `overflow` | drawn past it; the check reports it |
 
+**`text_columns = 2`** sets a text's lines in so many columns, `text_gap` apart (12): with `lines` each is that many deep
+before the next is begun, and what none has room for is cut; without it they are all alike. Each line wraps at the
+column's width. A law's effects.
+
 **The engine's own text keeps its escapes**: colour codes, a country's flag in the line, a sign for a resource
 (`interface.md`, section 6) are drawn as the text box draws them. `codes` says what a colour escape does: `keep` (the
 original's colours), `strip`, or `theme` - each escape letter taken from the theme's `colour.code_R`, `code_G`,
@@ -656,6 +660,9 @@ a later capability, by section 21.
 **`figures = tabular`** gives every digit the widest digit's advance, so a figure's width does not change with its
 digits. It is the default wherever a `change` of kind `roll` or `count` stands (14.1); `figures = as_drawn` is the
 typeface's own.
+
+**A text that may shrink needs, in layout, only its widest word at its smallest**: a figure 22 high in a tile gives way before
+the tile runs out of its page.
 
 **The least size** is a floor in the screen's own pixels, not the canvas's: `least_text` in a theme's `number` group
 (11 where none is given: decided, section 24). A text whose size, times the canvas's stretch and the player's
@@ -832,11 +839,11 @@ A part is the mod's own: it draws and binds nothing of the original's.
 | --- | --- | --- |
 | `label` | words of the mod's | `text`, and any `text` key of section 9.4 |
 | `rule` | a line | `style`; `sweep = yes` to be drawn out as its window arrives |
-| `picture` | a sprite, a mask or a file | `sprite` or `file`, `frame`, `fit`, `tint`, `material` |
+| `picture` | a sprite, a mask, a file or a flag | `sprite`, `file`, or `flag_of = "<element>"` - the flag of the country that element shows, as its file draws it - `frame`, `fit`, `tint`, `material` |
 | `spacer` | room | `width`, `height`, `grow` |
 | `key` | a button of the mod's own, with an action | `text`, `style`, `press` (section 13), `tooltip`, `shortcut` |
 | `field` | a box typed into, of the mod's own | `name`, `style`, `hint`; read by a controller |
-| `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `colours` |
+| `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `colours` (bindable each), `hole` (a ring's, a share of its breadth; two thirds), `sweep = yes` (drawn out as its window arrives) |
 | `canvas` | a picture a controller paints | `paint`, `inputs` (section 17.3) |
 | `effect` | an effect of section 15 filling its rectangle | `kind` or `use`, its keys |
 | `use` | a template, here | `template`, its parameters and blocks (section 12) |
@@ -870,13 +877,16 @@ Keys every element takes, beside a child's own of 10.1:
   it (the scenes' "shown"); `both`: its own picture over the style's layers. Where no `style` is given, `own`; where
   one is, `face`.
 - **`style`**, and for a picture drawn `own`: `fit` (`stretch`, `contain`, `cover`, `as_declared`) and `material`.
+- **`keeps_room = yes`** - its place is kept in the layout while its screen hides it: the cabinet's lists, hidden while a minister
+  is chosen, come back scrolled where they were.
 - **`hit`** (section 16), and **`states_of = "<element>"`** on any node: its style follows that element's states -
   a row lit as its button is.
 
 Kinds' own keys: a `text`'s are section 9.4's; an `icon`'s `as = meter` draws a progress icon's fill as a `meter` and
-`as = ring` a pie's slices as a ring, each in the colour its screen gave it (what `StateOf` gives a scene today as `value` and `slices`) - the value a
+`as = ring` a pie's slices as a ring - with a `meter`'s `hole` and `sweep`, and `raise = 6`, how far the slice its screen chose
+(`CGuiIcon.ChosenSlice`) stands out of it, lit - each in the colour its screen gave it (what `StateOf` gives a scene today as `value` and `slices`) - the value a
 progress icon's fill, and for any other icon its frame's share of its frames; a `list`'s are
-`scroll = glide` or `rows`, `rail` (a style), `row_height`, `columns`, `fill`; a `box`'s `from` (`left`, `right`,
+`scroll = glide`, `rows` or `none` (as high as all its rows, for a `scroll` it stands in to move), `rail` (a style), `row_height`, `columns`, `fill`; a `box`'s `from` (`left`, `right`,
 `centre`: today's `openhoi_format`) and `axis` (`across`, `down`); an `icon`'s `as = flag` the plain flag of the country it
 shows; a `window`'s are a window's (section 11); a `place`'s are a container's, for it
 *is* one (section 11.4).
@@ -1322,6 +1332,7 @@ a patch. The conditions [engine]:
 | `state = <state>` | the node is in that state; with `of = "<element>"`, that element is |
 | `frame = <n>`, `frame = { <n> <n> }` | the element (or `of`) shows that frame, from one, or one of those |
 | `rows = <n>`, `rows_over = <n>` | a list has that many |
+| `shows = "<element>"` | the window has that element and its screen shows it, whether or not the variant on screen places it |
 | `fact = { <name> = <value> }` | a fact is that (13.4) |
 | `data = "<path>"` | a page's data has something there that is not false, empty or nought (13.3) |
 | `screen_open = <name>`, `page_open = "<page>"` | that country screen is open, or that native page's window is up |
@@ -1339,7 +1350,7 @@ A quoted text may hold **bindings** in square brackets, each naming a source of 
 
 | source | gives | example |
 | --- | --- | --- |
-| `element` | what the engine wrote into a named element of this window: `text` (its words, escapes kept), `plain` (escapes taken out), `value` (a fill or a scroll, nought to one), `frame`, `rows`, `country` (a tag) | `"[element:label_threat_us_value.plain]"` |
+| `element` | what the engine wrote into a named element of this window: `text` (its words, escapes kept), `plain` (escapes taken out), `value` (a fill or a scroll, nought to one), `frame`, `rows`, `country` (a tag), `colour` (an icon's tint or a bar's own colour, `#RRGGBB`; nothing while it is hidden) | `"[element:label_threat_us_value.plain]"` |
 | `data` | what the window's page gathered: the table its `Collect` (or `Show`) answered (section 17); a list's entries counted from one, as its Lua counts | `"[data.focus.days]"` |
 | `item` | inside an `each`, the row at hand | `"[item.name]"` |
 | `fact` | a fact a screen or a controller published | `"[fact.chosen_country]"` |
@@ -1354,7 +1365,8 @@ A binding may be the whole of a key's value wherever the schema says "bindable":
 with `ramp = { name = threat at = { 0 @colour.dim } at = { 1 @colour.warn } at = { 60 @colour.bad } }` in a theme -
 the nations' threat figure, which the scene coloured in code. **`range:<least>:<most>`** gives a figure's share of the way
 between two, held to nought and one, which is what a `meter` takes: `value =
-"[element:label_relation_value.plain|range:-200:200]"`. **`letters`** sets a text's letters one under another. Formats are
+"[element:label_relation_value.plain|range:-200:200]"`. **`letters`** sets a text's letters one under another. **`mix:<colour>:<share>`** mixes so much of a theme's colour into a colour bound:
+`"[element:legend_color.colour|mix:white:0.45]"`. Formats are
 registered kinds; they never read the game.
 
 **`each`** repeats a container's content for every entry of a list in `data`:
@@ -1865,7 +1877,9 @@ material *looks* right is seen in the client.
   pointer through (a picture over a row's button); `hit = { grow = 4 }` takes it a little past the shape (a thin
   rail); `hit = parent` makes the node's hit area its parent's whole shape - "the whole card is the button", which the
   user expects of every row and card.
-- **Order is the file's**: a later node is over an earlier one, for drawing and for the pointer alike. `order` on a
+- **Order is the file's**: a later node is over an earlier one, for drawing and for the pointer alike. A window its screen puts in, a
+  list's rail and a scroll's hold go under whatever window the file places after them. **What a window draws itself lies
+  under the rows of its lists**, which are controls over it: a figure on a row is the row's to draw. `order` on a
   node moves it among its siblings; `layer` on a window among windows. **Two hit areas of siblings that overlap are
   reported by the check**, unless the later says `over = yes`.
 - **Clipping to a rectangle is free; clipping to a shape is a registered cost.** `clip = yes` on a container whose
@@ -1887,6 +1901,9 @@ material *looks* right is seen in the client.
   anywhere over it, `wheel` units a notch, a `rail` as a list's, and `fade = 24` with `fade_colour` where there is more past
   an edge. What glides is its content's group: nothing in it is drawn again. Rows well outside the view are not drawn.
   A list's place in a window that is rebuilt by its screen is the screen's to keep, as now.
+- **The engine's elements in a `scroll` stand in a hold of its own** (`CUiScrollHold`): cut at its rectangle, pictures, lists and rows
+  with them, and moved by one position - gliding, none of them is placed again. The wheel over any of them, a row's own
+  surface too, comes up to the scroll.
 - **A veil** is a window's key:
 
       veil = { covers = screen dark = 0.45 blur = 12 press = "cancel_button" }
@@ -1894,7 +1911,9 @@ material *looks* right is seen in the client.
   `covers` is `screen`, `host` (the screen the window belongs to) or a named window; under the window, what is
   covered is darkened and blurred and takes no pointer; `press` names what a press on the veil does, an action, or
   nothing. The engine copies the screen for it at the right moment, puts a veiled window over the top bar where it
-  covers the screen, and keeps it out of any group. The backdrop under a country screen (`screens_blur`,
+  covers the screen, and keeps it out of any group. **With no `blur` it is darkness alone and reads nothing back**; with one it
+  takes the screen afresh where it is drawn - a country screen's backdrop has read it before, and the veil showed the map in
+  place of the page. A window inside a window may have one too, `covers = host` lying over the window it stands in. The backdrop under a country screen (`screens_blur`,
   `screens_dark`) is the map look's, as now.
 - **Tooltips stay the engine's**: every tooltip of an element is its screen's, chosen by the element's name
   (`tooltips.md`). A part of the mod's carries `tooltip = "<key or bound text>"`, drawn in the engine's box. The box's
@@ -3221,3 +3240,45 @@ the anchor `node:`; a node's own `layers`; `notch`, `ends`, `shift`, a file's `f
 - **Left out, or to judge by eye**: the stocks' figures no longer lighten a little as the pointer is over their well - the well does;
   the zoom keys beside the minimap are as wide as the tools over them. Compact is narrower and not lower: the screens still drawn by
   scenes hang from the bar's present height.
+
+### Found while building Politics
+
+Stage 2's third family, its first screen (2026-12-22): `country_politics`, the eleven windows in it and its rows, in BlackICE's
+`interface/openhoi/ui/politics.ui` at `default` and `compact`; seventeen scenes and their generator of 1,319 lines gone. What
+the country screens share - the page, its head, a section, the small keys and rows - went out of `diplomacy.ui` into
+`pages.ui`, which both read. What the language had not, and now has, each in its section above: a scroll that holds the
+engine's elements, a list as high as its rows, `keeps_room`, `shows`, an element's `colour` and the format `mix`, `text_columns`,
+`flag_of`, a ring's `hole`, `sweep` and `raise`, a gradient's and a meter's colours bound, the veil of a window inside a
+window, and that window's height given by its node. Where the text above proved silent or wrong:
+
+- **An icon ignored its hit area**: `hit = { grow }` and `hit = none` were a button's alone. An icon goes by it now too.
+- **A value in a list, filled in by a template's parameter, lost that its key may be bound.**
+- **A list's rows were as wide as the list and began at its file's border**, so they ran under the rail; the border is taken off both
+  sides now.
+- **What the scenes worked out between them the screen says**: which party the pointer is on - in the pie, the legend or a
+  bar - or the ruling one, its name, colour, share and organisation, and each row's own, are facts `CPoliticsView` publishes
+  (`politics.md`, section 11). The scenes matched them by colour, through values kept on the engine.
+- **The organisation bars** are a window of the original's over the legend. The line of the table draws the bar and the figure, and the
+  game's own icon lies over it, drawn by nothing, for its tooltip.
+- **The choices go by their own `leave`**: their screen hides them by `HideGoing` and shows them by `ShowAgain`, as the log's drawer.
+- **A window whose file says `fullScreen`** was laid out over the screen inside its node, and **a button whose file turns it** - for the
+  flag it draws - took the pointer a quarter round from where its style drew it. Neither reaches a declared window now.
+- **The first opening held a frame 99 ms, 7 of them the language's**: BlackICE's pages docked in the screen gathered for the first
+  time there. They are gathered behind the loading screen with their host now (`nativepages.md`, section 7).
+- **Measured** on an export, BlackICE, Italy, 1916 x 1076, 2026-12-22, against 19.2's budgets, milliseconds a frame, median / worst, and
+  whether a collection was in the worst:
+
+  | | paused | clock at the top speed |
+  | --- | --- | --- |
+  | no screen open | 1.2 / 3.6 | 2.2 / 21 |
+  | the first opening | 1.6 / 19 | 2.7 / 37, the game's own hour and borders in it |
+  | open, at rest | 1.5 / 3.3; the language 0.00 and 0.0 KB | 2.0 / 30, the language 7 |
+  | the cabinet scrolled | 1.7 / 19 | 2.1 / 27 |
+  | a law's choice opened, shut | 1.8 / 18, 1.7 / 45 of which 42 a collection | 2.1 / 27, 2.2 / 23 |
+  | a minister's | 1.7 / 42 of which 38 a collection | 2.0 / 23 |
+  | the ring and the table under the pointer | 1.7 / 25 | 2.1 / 25 |
+  | opened again | 1.6 / 6.8 | 2.1 / 44, the game's hour in it |
+  | the switch to compact, and back | 216 surfaces in 73 and 56 of restyling | |
+
+- **Tried in the game**: a law enacted, a minister replaced, a country liberated and an occupation policy applied (Britain in a save of
+  1960), the puppets' list; a page docked in a host drawn unseen is filled once the host is laid out, or it is drawn nought by nought.

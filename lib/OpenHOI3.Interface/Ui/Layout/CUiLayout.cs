@@ -206,7 +206,14 @@ public static class CUiLayout
 						}
 						double size = DrawSize(box.TextStyle);
 						double wish = _options.Measure.Measure(box.Text, box.TextStyle, size, 0, EUiMeasureMode.Unbounded).Width;
-						double least = _options.Measure.Measure(box.Text, box.TextStyle, size, 0, EUiMeasureMode.AtMost).Width;
+						// What may be drawn smaller needs no more than its widest word does at its smallest.
+						double smallest = box.TextStyle.Fit == EUiTextFit.Shrink ? Math.Min(size, Math.Max(box.TextStyle.Least, Floor)) : size;
+						double least = _options.Measure.Measure(box.Text, box.TextStyle, smallest, 0, EUiMeasureMode.AtMost).Width;
+						if (box.TextStyle.Columns is > 1 and var columns)
+						{
+							double gaps = box.TextStyle.ColumnGap * (columns - 1);
+							return (wish * columns + gaps, Math.Min(least, wish) * columns + gaps);
+						}
 						return (wish, Math.Min(least, wish));
 					}
 					double own = (h ? box.IntrinsicWidth : box.IntrinsicHeight) ?? 0;
@@ -671,7 +678,7 @@ public static class CUiLayout
 			}
 			IUiTextMeasure measure = _options.Measure;
 			CUiTextStyle style = box.TextStyle;
-			double room = Math.Max(0, box.W - box.Pad.Across);
+			double room = style.ColumnWidth(Math.Max(0, box.W - box.Pad.Across));
 			bool raised = style.Size < Floor - Epsilon;
 			double size = DrawSize(style);
 			box.TextCut = false;
@@ -744,7 +751,15 @@ public static class CUiLayout
 			}
 			int lines = result.Lines;
 			double height = result.Height;
-			if (style.Lines is { } most && lines > most)
+			if (style.Columns > 1 && lines > 0)
+			{
+				// Its lines side by side: as high as its deepest column.
+				int shown = Math.Min(lines, style.Most ?? lines);
+				box.TextCut |= shown < lines;
+				height = height / lines * style.Deep(shown);
+				lines = shown;
+			}
+			else if (style.Lines is { } most && lines > most)
 			{
 				height = height / lines * most;
 				lines = most;

@@ -258,6 +258,19 @@ public static class CUiCheck
 				continue;
 			}
 			CUiRect drawn = CUiPolygon.Bounds(area.Outline);
+			// What stands in a scroll is cut at its rectangle, the pointer with it.
+			for (CUiTreeNode? at = window.Tree.Nodes[area.Node].Parent; at is not null; at = at.Parent)
+			{
+				if (at.Kind.Name == "scroll" && window.Boxes.TryGetValue(at.Id, out CUiBox? view))
+				{
+					clicks = CUiRect.FromEdges(Math.Max(clicks.Left, view.Rect.Left), Math.Max(clicks.Top, view.Rect.Top),
+						Math.Min(clicks.Right, view.Rect.Right), Math.Min(clicks.Bottom, view.Rect.Bottom));
+				}
+			}
+			if (area.Declared)
+			{
+				continue;                                   // the declaration takes it past the shape, or as its parent's
+			}
 			if (Math.Abs(drawn.X - clicks.X) > 0.5 || Math.Abs(drawn.Y - clicks.Y) > 0.5 || Math.Abs(drawn.W - clicks.W) > 0.5
 				|| Math.Abs(drawn.H - clicks.H) > 0.5)
 			{

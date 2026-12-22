@@ -14,6 +14,7 @@ public static class CUiPictureKind
 		CUiKeys.Name("sprite") with { Bindable = true, Doc = "a sprite's name, as the .gfx files give it" },
 		CUiKeys.Text("file") with { Bindable = true, Doc = "a picture file of the mod's" },
 		CUiKeys.Word("source", "own") with { Doc = "in an icon's style: the picture its screen gave it" },
+		CUiKeys.Name("flag_of") with { Doc = "an element of the window's: the flag of the country it shows, as its file draws it" },
 		CUiKeys.Integer("frame", least: 1) with { Bindable = true, Default = "1" },
 		CUiKeys.Integer("frames", least: 1) with { Doc = "how many a `file` holds side by side; a sprite's own say theirs" },
 		CUiKeys.Word("fit", "stretch", "contain", "cover", "none", "scale_down", "tile", "nine") with { Default = "stretch" },

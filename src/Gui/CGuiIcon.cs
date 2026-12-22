@@ -92,6 +92,9 @@ public partial class CGuiIcon : CGuiObject
 		Rotation = -type.Rotation;
 	}
 
+	/// <summary>In a declared window where its hit area is (uilanguage.md, section 16) - grown, or nowhere; else its rectangle.</summary>
+	public override bool _HasPoint(Vector2 point) => HitShape is { } shape ? shape(point) : new Rect2(Vector2.Zero, Size).HasPoint(point);
+
 	/// <summary>
 	/// An icon keeps a click from the map and not from a button of its own window that
 	/// it lies on: the counter on a line of a list is over the line's button, and a click
@@ -479,6 +482,7 @@ public partial class CGuiIcon : CGuiObject
 		BarColour = colour;
 		_bar?.Set("vFirstColor", colour);
 		QueueRedraw();
+		TellSurface();
 	}
 
 	/// <summary>The colour a screen gave a progress bar's fill (<see cref="SetBarColour"/>); null where none was given.</summary>
@@ -493,6 +497,42 @@ public partial class CGuiIcon : CGuiObject
 	/// <summary>A pie chart's slices as a screen last gave them (<see cref="SetSlices"/>); empty for any other icon.</summary>
 	public System.Collections.Generic.IReadOnlyList<(int Percent, Color Colour)> Slices => _slices;
 
+	/// <summary>
+	/// The slice of a pie its screen has chosen, by its place in the list - the one the pointer is on, there or in the legend;
+	/// -1 for none. The original's pie shows nothing of it; a declared window's ring may (uilanguage.md, section 10.3).
+	/// </summary>
+	public int ChosenSlice
+	{
+		get => _chosenSlice;
+		set
+		{
+			if (_chosenSlice != value)
+			{
+				_chosenSlice = value;
+				TellSurface();
+			}
+		}
+	}
+
+	private int _chosenSlice = -1;
+
+	/// <summary>
+	/// The colour a screen tints the icon's picture with - a party's swatch, a minister's stripe: the picture multiplied by it,
+	/// and told to the surface of a declared window, which may draw by it (<c>[element:x.colour]</c>).
+	/// </summary>
+	public Color? Tinted { get; private set; }
+
+	public void Tint(Color colour)
+	{
+		if (Tinted == colour)
+		{
+			return;
+		}
+		Tinted = colour;
+		Modulate = colour;
+		TellSurface();
+	}
+
 	/// <summary>A progress bar's material, made from its sprite's effect; null for any other icon.</summary>
 	private CProgressBarMaterial? _bar;
 
@@ -501,6 +541,7 @@ public partial class CGuiIcon : CGuiObject
 	{
 		_slices = slices;
 		QueueRedraw();
+		TellSurface();
 	}
 
 	/// <summary>

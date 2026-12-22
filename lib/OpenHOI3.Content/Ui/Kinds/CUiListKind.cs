@@ -19,8 +19,9 @@ public static class CUiListKind
 	public static readonly CUiKind Kind = CUiElements.Make("list", "CGuiListBox", new[] { "listboxtype" },
 		"a list of the .gui files", new[]
 		{
-			CUiKeys.Word("scroll", "glide", "rows") with
+			CUiKeys.Word("scroll", "glide", "rows", "none") with
 			{
+				Doc = "by the pixel, by the row, or `none`: as high as its rows, all shown, for a `scroll` it stands in to move",
 				Default = "rows", WordCapabilities = new Dictionary<string, string> { ["glide"] = "glide" },
 			},
 			CUiKeys.Either(CUiKeys.Name("rail"), CUiKeys.Block("rail", _ => Rail)) with

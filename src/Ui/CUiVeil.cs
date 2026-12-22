@@ -32,6 +32,7 @@ void fragment() {
 	private static Shader? _shader;
 
 	private readonly ShaderMaterial _material;
+	private readonly float _dark;
 
 	/// <summary>What a press on it does; nothing where the declaration says nothing.</summary>
 	public Action? Pressed { get; set; }
@@ -51,7 +52,17 @@ void fragment() {
 		_shader ??= new Shader { Code = Code };
 		_material = new ShaderMaterial { Shader = _shader };
 		_material.SetShaderParameter("dark", (float)Math.Clamp(dark, 0, 1));
-		Material = _material;
+		_dark = (float)Math.Clamp(dark, 0, 1);
+		if (blur > 0)
+		{
+			// The screen as it is where the veil comes to be drawn: read back once a frame by whatever asked first - a country
+			// screen's backdrop - it would be the map, and not the page the veil lies on. The copy is this item's and the blur a
+			// child's: the renderer halves a fresh copy again only for an item after the one that made it.
+			RenderingServer.CanvasItemSetCopyToBackbuffer(GetCanvasItem(), true, new Rect2());
+			var face = new ColorRect { Name = "Face", Color = Colors.White, Material = _material, MouseFilter = MouseFilterEnum.Ignore };
+			face.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+			AddChild(face);
+		}
 	}
 
 	/// <summary>The blur set for the screen's pixels: the halving of the screen whose texel is about the blur's deviation.</summary>
@@ -63,7 +74,10 @@ void fragment() {
 
 	public override void _Draw()
 	{
-		DrawRect(new Rect2(Vector2.Zero, Size), Colors.White);
+		if (Blur <= 0)
+		{
+			DrawRect(new Rect2(Vector2.Zero, Size), new Color(0f, 0f, 0f, _dark));
+		}
 	}
 
 	public override void _GuiInput(InputEvent @event)

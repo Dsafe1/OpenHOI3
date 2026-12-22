@@ -112,6 +112,8 @@ public static class CUiSharedKeys
 		CUiKeys.Number("leading", least: 0) with { Doc = "units from line to line at its full size; the typeface's own where not given" },
 		CUiKeys.Word("case", "upper", "as_written"),
 		CUiKeys.Integer("lines", least: 1),
+		CUiKeys.Integer("text_columns", least: 1) with { Default = "1", Doc = "its lines set in so many columns, each `lines` deep before the next is begun, or all alike" },
+		CUiKeys.Number("text_gap", least: 0) with { Default = "12", Doc = "the room between two of them" },
 		CUiKeys.Word("fit", "shrink", "ellipsis", "wrap", "clip", "overflow"),
 		CUiKeys.Number("least", least: 0),
 		CUiKeys.Number("step", least: 0) with { Default = "1" },
@@ -127,6 +129,7 @@ public static class CUiSharedKeys
 	{
 		CUiKeys.Word("draw", "face", "own", "both"),
 		CUiKeys.Word("fit", "stretch", "contain", "cover", "as_declared"),
+		CUiKeys.Bool("keeps_room") with { Doc = "its place kept in the layout while its screen hides it" },
 		CUiKeys.Name("material"),
 	};
 

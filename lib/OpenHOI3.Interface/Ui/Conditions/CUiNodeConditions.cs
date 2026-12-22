@@ -31,6 +31,8 @@ public sealed class CUiNodeConditions : IUiConditions
 
 	public int Rows(string element) => _window.Rows(element.Length == 0 ? _name : element);
 
+	public bool Shows(string element) => _window.Shows(element);
+
 	public string? Fact(string name) => _window.Fact(name);
 
 	public bool Data(string path) => _window.Data(path);

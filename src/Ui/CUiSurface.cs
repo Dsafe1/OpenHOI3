@@ -141,7 +141,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		_sources = new CUiWindowSources(this);
 		_anchors = new CUiWindowAnchors(this);
 		_tree = client.TreeOf(declared, _conditions);
-		if (within is null && window.LaidBy is null && declared.Props.Get("veil")?.Block is { } veil)
+		if (window.LaidBy is null && declared.Props.Get("veil")?.Block is { } veil)
 		{
 			MakeVeil(veil);
 		}
@@ -153,6 +153,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	// ---- what it depends on outside its own elements ------------------------------------------------------------------
 
 	private double? _given;
+	private double? _givenHeight;
 	private bool _factChanged;
 	private bool _follow;
 
@@ -167,13 +168,15 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	/// The width what holds the window gives it (section 11.2): a list its rows, a declared window one its screen put in it.
 	/// The width last given a window of the name is what the next one is first laid out in, so a row is laid out once.
 	/// </summary>
-	public void Give(double width)
+	/// <param name="tall">The height too, where what it stands in says one: laid out that high, whatever it holds.</param>
+	public void Give(double width, double? tall = null)
 	{
-		if (_given is { } known && Math.Abs(known - width) < 0.01)
+		if (_given is { } known && Math.Abs(known - width) < 0.01 && Math.Abs((_givenHeight ?? -1) - (tall ?? -1)) < 0.01)
 		{
 			return;
 		}
 		_given = width;
+		_givenHeight = tall;
 		_client.LastGiven[_type.Name] = width;
 		if (OwnHeight() is { } height)
 		{
@@ -257,6 +260,10 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			}
 			foreach (CUiProp prop in node.Props.All)
 			{
+				if (prop.Key == "flag_of")
+				{
+					_watched.TryAdd(prop.Value.Text, false);
+				}
 				if (prop.Value.Text.Contains(':') && Beside(prop.Value.Text))
 				{
 					_measuresOthers = true;
@@ -304,13 +311,17 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	{
 		IEnumerable<string> states = StatesOf(seat.Control).Where(state => pointer || state is not ("hover" or "held")).Order(StringComparer.Ordinal);
 		return string.Join('\u001f', FrameOf(seat.Name), RowsOf(seat.Name), WordsOf(seat.Control), ElementValue(seat.Name, "value"),
-			ElementValue(seat.Name, "country"), string.Join(',', states));
+			ElementValue(seat.Name, "country"), ElementValue(seat.Name, "colour"), seat.Control.Visible || seat.HiddenByVariant ? "" : "hidden", string.Join(',', states));
 	}
 
 	/// <param name="own">The node the condition stands on, which it asks where it names no other.</param>
 	private void WatchOf(CUiProps conditions, CUiTreeNode own)
 	{
 		AsksWhatIsOpen |= conditions.Has("screen_open") || conditions.Has("page_open");
+		if (conditions.Text("shows") is { Length: > 0 } shows)
+		{
+			_watched.TryAdd(shows, false);
+		}
 		if (conditions.Text("of") is { Length: > 0 } of)
 		{
 			_watched[of] = _watched.GetValueOrDefault(of) || conditions.Text("state") is "hover" or "held";
@@ -354,6 +365,14 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			return;
 		}
 		Adopt(_type.Name, type.Name, window);
+		Callable.From(() =>
+		{
+			// Not while the tree is adding it.
+			if (IsInstanceValid(this) && _seatOf.TryGetValue(window, out CUiSeat? seat) && NodeOf(seat) is { } node)
+			{
+				UnderLaterWindows(window, node);
+			}
+		}).CallDeferred();
 		_rebuild = true;
 		_client.Animator(this).Want(this);
 	}
@@ -853,7 +872,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		}
 		foreach (CUiTreeNode node in _tree.Nodes)
 		{
-			if (node.Kind.Name == "rule" && node.Props.Get("sweep")?.IsTrue == true)
+			if (node.Props.Get("sweep")?.IsTrue == true)
 			{
 				_drawer.Repaint(_list, node.Id);
 			}
@@ -951,7 +970,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	/// <summary>An element made for the declaration, kept, and told to tell this surface of its changes.</summary>
 	public void Adopt(string window, string name, Control control)
 	{
-		var seat = new CUiSeat(control, window, name) { DeclaredSize = control.Size };
+		var seat = new CUiSeat(control, window, name) { DeclaredSize = control.Size, Home = control.GetParent() };
 		_seats.Add(seat);
 		_seatByNode.Clear();
 		_seatOf[control] = seat;
@@ -984,7 +1003,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	}
 
 	/// <summary>The height a window with no place of its own declares as a figure; null for any other.</summary>
-	private double? OwnHeight() => _window.LaidBy is null && _declared.Props.Get("place") is null
+	private double? OwnHeight() => _window.LaidBy is null && _givenHeight is null && _declared.Props.Get("place") is null
 		&& _declared.Props.Get("height") is { Form: EUiValueForm.Number or EUiValueForm.Token } height ? Look.NumberOf(height) : null;
 
 	/// <summary>The window as large as it will be laid out, before it is.</summary>
@@ -1342,6 +1361,12 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 
 	bool IUiPictures.TryGet(string sprite, out double width, out double height, out int frames)
 	{
+		if (CUiOwnPicture.FlagOf(sprite) is { } flagged)
+		{
+			Texture2D? flag = FlagOf(flagged);
+			(width, height, frames) = (flag?.GetWidth() ?? 0, flag?.GetHeight() ?? 0, 1);
+			return flag is not null;
+		}
 		if (CUiOwnPicture.NodeOf(sprite) is not { } node)
 		{
 			return _client.Pictures.TryGet(sprite, out width, out height, out frames);
@@ -1353,7 +1378,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		return own is not null;
 	}
 
-	bool IUiPictures.IsMask(string sprite) => CUiOwnPicture.NodeOf(sprite) is null && _client.Pictures.IsMask(sprite);
+	bool IUiPictures.IsMask(string sprite) => CUiOwnPicture.NodeOf(sprite) is null && CUiOwnPicture.FlagOf(sprite) is null && _client.Pictures.IsMask(sprite);
 
 	/// <summary>A node's states changed: its face sent easing to the new one from where it stands. False where they did not.</summary>
 	private bool Aim(CUiTreeNode node, HashSet<string> states)
@@ -1422,6 +1447,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		_seatByNode.Clear();
 		Watch();
 		DropRails();
+		DropHolds();
 		_spec = _spec is null ? null : CUiDeckSpec.Of(_declared.Props, Look);
 		_follow |= _deck is not null;
 		_life.Clear();
@@ -1496,7 +1522,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			StatesOf = node => _life.TryGetValue(node.Id, out CUiNodeLife? life) ? life.States : NoStates,
 			Anchors = _anchors,
 			// A window its screen has not put in yet is not there.
-			Shown = node => !node.IsElement || (SeatOf(node) is { } seat ? seat.Control.Visible || seat.HiddenByVariant
+			Shown = node => !node.IsElement || (SeatOf(node) is { } seat ? seat.Control.Visible || seat.HiddenByVariant || node.Props.Get("keeps_room")?.IsTrue == true
 				: !_client.Set.PutIn.Contains($"{_type.Name}/{node.Name}")),
 		};
 		_root = _layout.Build(_tree);
@@ -1505,11 +1531,15 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		{
 			_given ??= given;
 			_root.Width = CUiLength.Units(given);
+			if (_givenHeight is { } tall)
+			{
+				_root.Height = CUiLength.Units(tall);
+			}
 		}
 		CUiLayoutOptions options = _options = new CUiLayoutOptions(_client.Measure) { Scale = scale, LeastText = look.Number("least_text", 11) };
 		CUiRect screen = Screen();
 		_laidFor = (screen.W, screen.H, scale);
-		bool sized = Under || _type.FullScreen || CUiWindowPlace.SizesHeight(_declared.Props.Get("place")?.Block);
+		bool sized = Under || FillsScreen || _givenHeight is not null || CUiWindowPlace.SizesHeight(_declared.Props.Get("place")?.Block);
 		CUiRect placed = CUiWindowPlace.Lay(_root, options, screen, sized, () => PlaceOf(screen));
 		foreach ((int id, CUiComputedStyle style) in _layout.Styles)
 		{
@@ -1544,6 +1574,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			Conditions = _conditions,
 			Slices = node => SeatOf(node)?.Control is CGuiIcon { Slices: { Count: > 0 } slices }
 				? slices.Select(slice => (slice.Percent / 100.0, new CUiRgba(slice.Colour.R, slice.Colour.G, slice.Colour.B, slice.Colour.A))).ToList() : null,
+			ChosenSlice = node => (SeatOf(node)?.Control as CGuiIcon)?.ChosenSlice ?? -1,
 			Measure = _client.Measure,
 			Live = LiveStyle,
 			Sweep = _ => _sweep,
@@ -1567,6 +1598,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		{
 			_painter.Pixel = 1 / scale;
 			_painter.OwnPicture = OwnPicture;
+			_painter.FlagOf = FlagOf;
 			_painter.State = (node, state) => _life.TryGetValue(node, out CUiNodeLife? life) && life.Tween is { } tween
 				? tween.State(state, _now) : life?.States.Contains(state) == true ? 1 : 0;
 			_painter.Changed = node => _life.TryGetValue(node, out CUiNodeLife? life) && life.Change is { } change
@@ -1609,10 +1641,10 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	/// <summary>The window's rectangle in its parent: its <c>place</c>, else its host's corner and the size it lays out to.</summary>
 	private CUiRect PlaceOf(CUiRect screen)
 	{
-		if (_window.LaidBy is not null || _type.FullScreen)
+		if (_window.LaidBy is not null || FillsScreen)
 		{
 			Host = new CUiRect(0, 0, screen.W, screen.H);
-			return _type.FullScreen ? Host : new CUiRect(0, 0, _root.W, _root.H);
+			return FillsScreen ? Host : new CUiRect(0, 0, _root.W, _root.H);
 		}
 		Host = HostRect(screen);
 		CUiProps? place = _declared.Props.Get("place")?.Block;
@@ -1645,6 +1677,9 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		return new CUiRect(x * screen.W + _type.Position.X, y * screen.H + _type.Position.Y, _type.Size.X, _type.Size.Y);
 	}
 
+	/// <summary>Whether it fills the screen, as its type says: not one laid out in another window's node, which is as large as that.</summary>
+	private bool FillsScreen => _type.FullScreen && _given is null;
+
 	/// <summary>The size it was last laid out to: what a window it was put in lays it out by.</summary>
 	public Vector2 LaidSize => new((float)Placed.W, (float)Placed.H);
 
@@ -1666,7 +1701,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			_client.Context.TellDrawnAt(_type.Name, new Rect2((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H));
 		}
 		_window.DeclaredSize = new Vector2((float)rect.W, (float)rect.H);
-		if (_type.FullScreen || _window.LaidBy is not null)
+		if (FillsScreen || _window.LaidBy is not null)
 		{
 			PlaceVeil();
 			return;
@@ -1696,14 +1731,6 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	private void PlaceElements()
 	{
 		_placing = true;
-		var origins = new Dictionary<string, Vector2>(StringComparer.OrdinalIgnoreCase) { [_type.Name] = Vector2.Zero };
-		foreach (CUiTreeNode node in _tree.Nodes)
-		{
-			if (node.IsElement && node.Kind.Name == "window" && node.Children.Count > 0 && _layout.Boxes.TryGetValue(node.Id, out CUiBox? box))
-			{
-				origins[node.Name] = new Vector2((float)box.Rect.X, (float)box.Rect.Y);
-			}
-		}
 		foreach (CUiSeat seat in _seats)
 		{
 			if (!IsInstanceValid(seat.Control))
@@ -1727,13 +1754,13 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				seat.Control.Visible = true;
 			}
 			CUiRect rect = box.Rect;
-			if (ScrolledUp(node) is var up and not 0)
-			{
-				rect = rect with { Y = rect.Y - up };
-			}
 			seat.Rect = rect;
-			Vector2 origin = origins.GetValueOrDefault(node.Window, Vector2.Zero);
 			Control control = seat.Control;
+			(Control into, Vector2 origin) = StandsIn(node, control);
+			if (control.GetParent() != into && control.GetParent() is not null)
+			{
+				control.Reparent(into, false);
+			}
 			control.AnchorLeft = control.AnchorTop = control.AnchorRight = control.AnchorBottom = 0f;
 			if (control is CGuiTextBox text)
 			{
@@ -1772,7 +1799,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			}
 			else if (control is CGuiWindow { OwnSurface: { } put })
 			{
-				put.Give(rect.W);
+				put.Give(rect.W, props.Has("height") ? rect.H : null);
 				control.Position += put._motionDelta;       // coming or going meanwhile, it goes on from where it is
 				seat.PutSize = put.LaidSize;
 				seat.PutKeys = put.OwnKeys;
@@ -1787,6 +1814,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				seat.Bare = true;
 				control.Modulate = new Color(1f, 1f, 1f, 0f);
 				CGuiObject.MarkBare(control);
+				(control as CGuiButton)?.TurnShield();      // upright: what turned it is not drawn
 			}
 			if (control is CGuiIcon flag && props.Text("as") == "flag")
 			{
@@ -1801,7 +1829,8 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			{
 				int id = node.Id;
 				Vector2 at = new Vector2(control.OffsetLeft, control.OffsetTop) + origin;
-				element.HitShape = point => HitBy(id, point * fitted + at);
+				CUiTreeNode stands = node;
+				element.HitShape = point => HitBy(id, point * fitted + at - new Vector2(0f, (float)ScrolledUp(stands)));
 			}
 		}
 		_placing = false;
@@ -1879,7 +1908,13 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	/// </summary>
 	private void PlaceList(CGuiListBox list, CUiProps props, Rect2 room)
 	{
-		bool glides = props.Text("scroll", "rows") == "glide";
+		string scroll = props.Text("scroll", "rows");
+		bool glides = scroll == "glide";
+		if (scroll == "none")
+		{
+			list.DropBar();
+			list.AsHighAsItsRows = true;
+		}
 		CUiValue? rail = props.Get("rail");
 		float strip = 0f;
 		if (glides)
@@ -1898,6 +1933,10 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				_rails[list] = made;
 				// Beside the list, in the window it stands in - one inside this window goes and comes with its rails.
 				(list.GetParent() ?? _window).AddChild(made);
+				if (_seatOf.TryGetValue(list, out CUiSeat? listed) && NodeOf(listed) is { } railed)
+				{
+					UnderLaterWindows(made, railed);
+				}
 			}
 			made.Style(keys.Text("style"), rail.Block is null ? rail.Text : keys.Text("thumb"));
 			made.Position = new Vector2(room.End.X - width, room.Position.Y);
@@ -1911,7 +1950,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		}
 		list.OffsetRight = list.OffsetLeft + room.Size.X - strip;
 		list.Resize(new Vector2(room.Size.X - strip, room.Size.Y));
-		list.RowWidth = room.Size.X - strip;
+		list.RowWidth = room.Size.X - strip - 2f * list.Border;
 		list.Relayout();                                    // cut to its new height, which its offsets may have set already
 	}
 
@@ -1960,8 +1999,10 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				AcceptEvent();
 				break;
 			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
-				Wheel(wheel.Position, wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1);
-				AcceptEvent();
+				if (Wheel(wheel.Position, wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1) || !CUiScrollHold.Holds(this))
+				{
+					AcceptEvent();                          // else it goes up to the scroll this window stands in
+				}
 				break;
 			case InputEventMouseMotion motion:
 				Hover(PartAt(motion.Position));
@@ -2226,6 +2267,17 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		_ => 0,
 	};
 
+	/// <summary>Whether the window has an element and its screen shows it, whether or not the variant on screen places it.</summary>
+	public bool Shows(string element) => SeatNamed(element) is { } seat && IsInstanceValid(seat.Control) && (seat.Control.Visible || seat.HiddenByVariant);
+
+	/// <summary>The flag of the country an element shows (<c>flag_of</c>); null where it shows none.</summary>
+	private Texture2D? FlagOf(string element) => SeatNamed(element)?.Control switch
+	{
+		CGuiButton { Country: { } country } => _client.Context.Shields.Flag(country),
+		CGuiIcon { Country: { } country } => _client.Context.Shields.Flag(country),
+		_ => null,
+	};
+
 	public int RowsOf(string element) => SeatNamed(element)?.Control is CGuiListBox list ? list.Count : 0;
 
 	/// <summary>What the engine wrote into a named element, for a binding (section 13.3); null where the path leads nowhere.</summary>
@@ -2250,6 +2302,8 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				CGuiScrollbar bar => bar.Share.ToString(System.Globalization.CultureInfo.InvariantCulture),
 				_ => null,
 			},
+			// Its tint, or a bar's own colour; nothing while its screen hides it.
+			"colour" => control is CGuiIcon tinted ? !Shows(name) ? "" : (tinted.BarColour ?? tinted.Tinted) is { } colour ? "#" + colour.ToHtml(false) : "" : null,
 			"country" => control switch
 			{
 				CGuiButton { Country: { } country } => country.Tag.ToString(),

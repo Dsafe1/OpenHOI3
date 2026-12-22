@@ -146,6 +146,30 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 	}
 
+	private bool _asHigh;
+
+	/// <summary>
+	/// Ours, for a declared window (uilanguage.md, section 16, <c>scroll = none</c>): the box as high as all its rows, none of
+	/// them out of view and the wheel not its own - what it stands in scrolls it with whatever else stands there.
+	/// </summary>
+	public bool AsHighAsItsRows
+	{
+		get => _asHigh;
+		set
+		{
+			_asHigh = value;
+			AskRoom();
+		}
+	}
+
+	private void AskRoom()
+	{
+		if (_asHigh)
+		{
+			SetHeight(_entries.Count * Pitch + 2f * _type.BorderSize.X);
+		}
+	}
+
 	/// <summary>
 	/// The box made this high, rows of the first entry's height counted again into it and its bar made as long: a list
 	/// the code sizes to what is in it, as the outliner's (<c>docs/mechanics/outliner.md</c>, section 1).
@@ -236,6 +260,9 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		_aim = Math.Clamp(_aim + notches * GlideNotch, 0f, GlideMost);
 		SetProcess(true);
 	}
+
+	/// <summary>The border its file gives it: how far in from the box its rows begin.</summary>
+	public float Border => _type.BorderSize.X;
 
 	private float? _rowWidth;
 
@@ -789,10 +816,11 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	}
 
 	/// <summary>How many of the entries have no row.</summary>
-	private int Unseen => _byHeights ? 0 : Math.Max(_entries.Count - _rows, 0);
+	private int Unseen => _byHeights || _asHigh ? 0 : Math.Max(_entries.Count - _rows, 0);
 
 	private void Settle()
 	{
+		AskRoom();
 		if (Glides && !_byHeights)
 		{
 			if (_scrollbar is not null)
@@ -849,7 +877,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		for (int index = 0; index < _entries.Count; index++)
 		{
 			Control entry = _entries[index];
-			bool shown = index >= _first && index < _first + _rows;
+			bool shown = _asHigh || (index >= _first && index < _first + _rows);
 			entry.Visible = shown;
 			if (shown)
 			{

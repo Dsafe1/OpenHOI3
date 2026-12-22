@@ -1,3 +1,4 @@
+using System;
 using OpenHOI3.Interface.Ui.Tokens;
 
 namespace OpenHOI3.Interface.Ui.Styles;
@@ -36,6 +37,20 @@ public sealed record CUiTextStyle
 
 	/// <summary>The most lines; null for as many as it takes.</summary>
 	public int? Lines { get; init; }
+
+	/// <summary>How many columns its lines are set in, <see cref="ColumnGap"/> apart: each <see cref="Lines"/> deep before the next is begun, all alike where no most is given.</summary>
+	public int Columns { get; init; } = 1;
+
+	public double ColumnGap { get; init; } = 12;
+
+	/// <summary>How wide a column is in so much room.</summary>
+	public double ColumnWidth(double room) => Columns <= 1 ? room : Math.Max(0, (room - ColumnGap * (Columns - 1)) / Columns);
+
+	/// <summary>How many of so many lines stand in the first column, which is as deep as any.</summary>
+	public int Deep(int lines) => Columns <= 1 ? lines : Math.Min(lines, Math.Max(Lines ?? 0, (lines + Columns - 1) / Columns));
+
+	/// <summary>The most lines it takes in all its columns; null for as many as there are.</summary>
+	public int? Most => Lines * Columns;
 
 	public EUiTextFit Fit { get; init; } = EUiTextFit.Wrap;
 

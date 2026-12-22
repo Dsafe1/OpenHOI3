@@ -39,27 +39,55 @@ public partial class CUiSurface
 			CUiProps props = node.EffectiveProps(_conditions);
 			pane.Notch = props.Get("wheel") is { } wheel ? Look.NumberOf(wheel) : 72;
 			pane.Place.Laid(box);
+			CoverHold(node, box, pane);
 			if (props.Get("rail") is { } rail)
 			{
-				LayRail(pane, rail, box.Rect);
+				LayRail(node, pane, rail, box.Rect);
 			}
 			pane.Moved();
 		}
 	}
 
-	private void LayRail(CUiScrollPane pane, CUiValue rail, CUiRect rect)
+	private void LayRail(CUiTreeNode node, CUiScrollPane pane, CUiValue rail, CUiRect rect)
 	{
 		CUiProps keys = rail.Block ?? CUiProps.Empty;
 		double width = keys.Get("width") is { } w ? Look.NumberOf(w) : 8, gap = keys.Get("gap") is { } g ? Look.NumberOf(g) : 0;
 		if (pane.Rail is null)
 		{
 			pane.Rail = new CUiRail(_client, pane);
-			_window.AddChild(pane.Rail);
+			StandsIn(node, null).Into.AddChild(pane.Rail);
+			UnderLaterWindows(pane.Rail, node);
 		}
+		Vector2 origin = StandsIn(node, null).Origin;
 		pane.Rail.Style(keys.Text("style"), rail.Block is null ? rail.Text : keys.Text("thumb"));
-		pane.Rail.Position = new Vector2((float)(rect.Right - gap - width), (float)(rect.Y + gap));
+		pane.Rail.Position = new Vector2((float)(rect.Right - gap - width), (float)(rect.Y + gap)) - origin;
 		pane.Rail.Size = new Vector2((float)width, (float)Math.Max(0, rect.H - 2 * gap));
 		pane.Rail.Visible = true;
+	}
+
+	/// <summary>
+	/// A control put in after the elements were made - a window its screen makes, a rail, a scroll's hold - under every window
+	/// the declaration places after it: the order is the file's (section 16), a choice laid over a page over all of the page.
+	/// </summary>
+	private void UnderLaterWindows(Control put, CUiTreeNode node)
+	{
+		if (put.GetParent() is not { } parent)
+		{
+			return;
+		}
+		int at = put.GetIndex();
+		foreach (CUiSeat seat in _seats)
+		{
+			if (seat.Control is Gui.CGuiWindow && IsInstanceValid(seat.Control) && seat.Control != put && seat.Control.GetParent() == parent
+				&& seat.Control.GetIndex() < at && NodeOf(seat) is { } later && later.Id > node.Id)
+			{
+				at = seat.Control.GetIndex();
+			}
+		}
+		if (at != put.GetIndex())
+		{
+			parent.MoveChild(put, at);
+		}
 	}
 
 	/// <summary>A scroll's rail let go with the state its node held: the window restyled, its nodes' lives begun again.</summary>
@@ -90,24 +118,79 @@ public partial class CUiSurface
 			_drawer.Repaint(_list, id);
 			pane.Moved();
 			TakeHits();
-			if (_seats.Any(seat => NodeOf(seat) is { } held && In(held, id) && seat.Control is not Gui.CGuiTextBox { Editor: null }))
-			{
-				PlaceElements();
-			}
 		}
 		return gliding;
 	}
 
-	private static bool In(CUiTreeNode node, int holder)
+	/// <summary>
+	/// What an element stands in and where that is in the window's own coordinates: the innermost <c>scroll</c>'s hold, the
+	/// window placed in this one that holds it, or this one.
+	/// </summary>
+	/// <param name="first">The element asking: a hold is made just under it, so that what the file puts after a scroll stays over it.</param>
+	private (Control Into, Vector2 Origin) StandsIn(CUiTreeNode node, Control? first)
 	{
 		for (CUiTreeNode? at = node.Parent; at is not null; at = at.Parent)
 		{
-			if (at.Id == holder)
+			if (!_layout.Boxes.TryGetValue(at.Id, out CUiBox? box))
 			{
-				return true;
+				continue;
+			}
+			var corner = new Vector2((float)box.Rect.X, (float)box.Rect.Y);
+			if (at.Kind.Name == "scroll" && LifeOf(at.Id).Pane is { } pane)
+			{
+				if (pane.Hold is null)
+				{
+					(Control into, _) = StandsIn(at, null);
+					pane.Hold = new CUiScrollHold(pane);
+					into.AddChild(pane.Hold);
+					if (first is not null && first.GetParent() == into)
+					{
+						into.MoveChild(pane.Hold, first.GetIndex());
+					}
+					UnderLaterWindows(pane.Hold, at);
+					CoverHold(at, box, pane);
+				}
+				return (pane.Hold.Content, corner);
+			}
+			if (at.IsElement && at.Kind.Name == "window" && at.Children.Count > 0 && SeatOf(at)?.Control is Gui.CGuiWindow inside)
+			{
+				return (inside, corner);
 			}
 		}
-		return false;
+		return (_window, Vector2.Zero);
+	}
+
+	private void CoverHold(CUiTreeNode scroll, CUiBox box, CUiScrollPane pane)
+	{
+		(_, Vector2 origin) = StandsIn(scroll, null);
+		pane.Hold?.Cover(new Rect2((float)box.Rect.X - origin.X, (float)box.Rect.Y - origin.Y, (float)box.Rect.W, (float)box.Rect.H));
+		pane.Hold?.Move(pane.Place.At);
+	}
+
+	/// <summary>Every hold emptied, each element back in what it stood in as it was made, and let go: the window restyled.</summary>
+	private void DropHolds()
+	{
+		foreach (CUiSeat seat in _seats)
+		{
+			if (IsInstanceValid(seat.Control) && seat.Home is { } home && IsInstanceValid(home) && seat.Control.GetParent() is { } parent && parent != home)
+			{
+				_placing = true;
+				seat.Control.Reparent(home, false);
+				if (NodeOf(seat) is { } node)
+				{
+					UnderLaterWindows(seat.Control, node);
+				}
+				_placing = false;
+			}
+		}
+		foreach (CUiNodeLife life in _life.Values)
+		{
+			if (life.Pane is { Hold: { } hold } pane)
+			{
+				hold.QueueFree();
+				pane.Hold = null;
+			}
+		}
 	}
 
 	/// <summary>How far up what stands in a scroll is drawn from where layout put it.</summary>
@@ -121,20 +204,21 @@ public partial class CUiSurface
 		return by;
 	}
 
-	/// <summary>A notch of the wheel at a point: the innermost scroll there that has more to show takes it.</summary>
-	private void Wheel(Vector2 point, int notches)
+	/// <summary>A notch of the wheel at a point: the innermost scroll there that has more to show takes it; whether one did.</summary>
+	private bool Wheel(Vector2 point, int notches)
 	{
 		if (_hits?.At(point.X, point.Y) is not { } area)
 		{
-			return;
+			return false;
 		}
 		for (CUiTreeNode? node = _tree.Nodes[area.Node]; node is not null; node = node.Parent)
 		{
 			if (node.Kind.Name == "scroll" && _life.TryGetValue(node.Id, out CUiNodeLife? life) && life.Pane is { Scrolls: true } pane)
 			{
 				pane.GlideNotches(notches);
-				return;
+				return true;
 			}
 		}
+		return false;
 	}
 }
