@@ -1,3 +1,4 @@
+using System.Globalization;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
@@ -11,7 +12,8 @@ namespace OpenHOI3.Screens;
 /// <summary>
 /// The window the attach button brings up, <c>attachment_selection_panel</c>: every unit of the country that may take the
 /// selected one, and a click on a row puts it there. It goes with the panel it came from. See
-/// <c>docs/mechanics/attaching.md</c>, section 2.
+/// <c>docs/mechanics/attaching.md</c>, section 2. What declares the window (<c>uilanguage.md</c>) is told by the fact
+/// <c>unit</c> whose commander is chosen, and a row by <c>province</c> and <c>distance</c> where its headquarters is and how far.
 /// </summary>
 public sealed class CAttachmentPanel
 {
@@ -20,6 +22,7 @@ public sealed class CAttachmentPanel
 	private CAttachmentPanel(Node parent, CGuiWindow window, CGuiContext context, CSimulation simulation, CCountry owner, CUnit unit)
 	{
 		_window = window;
+		window.Publish("unit", unit.Name);
 		parent.AddChild(window);
 		if (window.FindButton("back_button") is { } back)
 		{
@@ -30,11 +33,11 @@ public sealed class CAttachmentPanel
 			return;
 		}
 		CGameState state = simulation.State;
-		foreach (CUnit candidate in CAttachText.Candidates(state, owner, unit))
+		CGuiWindow? Row(CUnit candidate)
 		{
 			if (CGuiWindow.CreateEntry(context, CAttachText.RowName) is not { } row)
 			{
-				continue;
+				return null;
 			}
 			Fill(row, context, state, unit, candidate);
 			if (row.TryFindButton("assign") is { } assign)
@@ -45,7 +48,22 @@ public sealed class CAttachmentPanel
 					Hide();
 				};
 			}
-			list.Add(row);
+			return row;
+		}
+
+		// A country may have a hundred headquarters and more: the first row tells how high one is, the rest are made as they come near.
+		float height = 0f;
+		foreach (CUnit candidate in CAttachText.Candidates(state, owner, unit))
+		{
+			if (height > 0f)
+			{
+				list.AddLater(height, () => Row(candidate));
+			}
+			else if (Row(candidate) is { } first)
+			{
+				list.Add(first);
+				height = first.Size.Y;
+			}
 		}
 	}
 
@@ -59,6 +77,8 @@ public sealed class CAttachmentPanel
 		{
 			location.Text = CAttachText.Location(state, unit, candidate);
 		}
+		row.Publish("province", state.Province(candidate.Location).Name);
+		row.Publish("distance", CAttachText.Distance(state, unit, candidate).ToString(CultureInfo.InvariantCulture));
 		row.FindIcon("counter_size")?.SetFrame(COobBrowserText.SizeFrame(candidate));
 		if (candidate.SubUnits.Count == 0)
 		{
@@ -83,12 +103,12 @@ public sealed class CAttachmentPanel
 
 	private void Hide()
 	{
-		_window.Visible = false;
+		_window.HideGoing();
 	}
 
 	/// <summary>Taken away for good, with the strip of buttons it came from or for a new one.</summary>
 	public void Close()
 	{
-		_window.QueueFree();
+		_window.Leave();
 	}
 }

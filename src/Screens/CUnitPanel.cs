@@ -176,7 +176,8 @@ public partial class CUnitPanel : Control
 	private void OpenAttachment(CCountry owner, CUnit unit)
 	{
 		CloseAttachment();
-		_attachment = CAttachmentPanel.Open(this, _context, _simulation, owner, unit);
+		// Over the order of battle browser, as the leader window is: made anew at each press, it comes up in front of what is up.
+		_attachment = CAttachmentPanel.Open(Over.IsInsideTree() ? Over : this, _context, _simulation, owner, unit);
 	}
 
 	private void CloseAttachment()
