@@ -27,11 +27,12 @@ internal sealed class CTypefaceMeasure : IUiTextMeasure
 
 	public double Width(string text, CUiTextStyle style, double size)
 	{
-		string plain = CWindows1252.ToDisplay(CColouredText.Strip(style.Upper ? text.ToUpperInvariant() : text));
-		if (plain.Length == 0)
-		{
-			return 0;
-		}
+		string plain = CWindows1252.ToDisplay(CColouredText.Strip(style.Upper ? CUiTextPictures.Upper(text) : text));
+		return plain.Length == 0 ? 0 : CUiTextPictures.Width(plain, size, style.Spacing, words => Words(words, style, size));
+	}
+
+	private double Words(string plain, CUiTextStyle style, double size)
+	{
 		IUiCheckFace face = _face(style.Font);
 		double widestDigit = style.Tabular ? "0123456789".Max(face.Advance) : 0;
 		double sum = 0;

@@ -607,6 +607,7 @@ The states [engine]:
 | `urgent` | the screen says it needs the player (a diplomatic offer running out: today's `openhoi_urgent`) |
 | `focus` | the keyboard's choice is on it (section 16) |
 | `empty` | a text with no words, a list with no rows |
+| `odd` | the window is the first, the third, the fifth row of its list, those filtered out not counted: its root's style |
 | `open` | a part a controller or an action opened (section 13) |
 
 **A container's `hover`** is the pointer anywhere over its shape, whatever in it takes the pointer: a well of the top bar lit
@@ -650,8 +651,10 @@ on one), `fit`:
 before the next is begun, and what none has room for is cut; without it they are all alike. Each line wraps at the
 column's width. A law's effects.
 
-**The engine's own text keeps its escapes**: colour codes, a country's flag in the line, a sign for a resource
-(`interface.md`, section 6) are drawn as the text box draws them. `codes` says what a colour escape does: `keep` (the
+**The engine's own text keeps its escapes**: colour codes, and the pictures that stand in a line - a country's flag (`@GER`), a
+unit's counter (`£infantry_brigade`), a strength bar. Each picture is as large beside its words as the original has it beside a text
+of 16, larger or smaller with them, in the middle of their capitals; it wraps as a word does, no cut goes through one, and `case =
+upper` leaves its name alone. `codes` says what a colour escape does: `keep` (the
 original's colours), `strip`, or `theme` - each escape letter taken from the theme's `colour.code_R`, `code_G`,
 `code_Y`... where it gives them, so a theme's red is the text's red.
 
@@ -1239,7 +1242,7 @@ A template is a piece of tree with a name, parameters and holes:
     }
 
 - `params` lists the template's parameters; `$name$` in any value of the template is replaced by what the `use`
-  gives. One not given is reported, unless the template gives a default (`params = { index title note = "" }`).
+  gives. One not given is reported, unless the template gives a default, in a block beside them (`params = { index title }  defaults = { note = "" }`).
 - **`block = { name = ... }`** is a hole. A `use` fills it with a block of that name; unfilled, it holds what the
   template wrote inside it (its default), or nothing.
 - A template may `use` templates; one that reaches itself is reported and cut.
@@ -2058,7 +2061,9 @@ A file of `script/openhoi/ui/` answers a table for one window, named by the wind
   2. evaluates every `when` that names a theme, a density or a width; where one changed, replaces that block's
      **parts and containers** - they hold no state - and moves the **elements** it holds to their places in the new
      block; an element the new variant does not place is hidden, one it places that was hidden is shown (section 11.5);
-  3. lays out every window that is made, shown or not, and paints those shown.
+  3. lays out and paints every window shown, in the frame. **One that is hidden is laid out as it is next seen, or before that
+     in a frame that has the time**, three milliseconds of each (`CUiAnimator.Later`); a row's height is known at once, so a list
+     goes by it.
 
   **No element is freed or made**, so what a screen holds is still what is on screen, and **what the player had is
   kept without being carried over**: a list's place, a chosen row, a tab, a text half typed, the chosen nation. A
@@ -3330,3 +3335,38 @@ the text above proved silent or wrong:
   the ring under the pointer, the cabinet scrolled, what a country builds and its research seen, an event over the page (Germany in 1936, the USA in a save
   of 1960). Not tried: the coup, which no run could attempt; the way in and out by eye.
 
+### Found while building Theatres
+
+Stage 2's country screens, the third (2026-12-22): `country_theatres`, the theatre chosen in it, its forces and its rows, in
+BlackICE's `interface/openhoi/ui/theatres.ui` at `default` and `compact`; six scenes and their generator of 675 lines gone. What the
+language had not, and now has, each in its section above: the pictures in a text's line (9.4, which had promised them), and the state
+`odd`. Where the text above proved silent or wrong:
+
+- **A window a screen puts in a window that stands in another** - the forces, in `selected_theatre`, in the page - was not placed: only the
+  window with the surface was watched. Every window the surface lays out is now.
+- **A hole filled with nothing** (`automation = { }`: a page without the automation's steps) was built right, but the check against the
+  `.gui` files still counted what the hole holds by default, and failed the window.
+- **A template's defaults stand in a block of their own**, `defaults = { }`, as stage 0 built them; 12.1 had them among `params`.
+- **A `screen_narrower` in a patch of a row's did not hold**: the row is built before it is in the tree, where the canvas was taken to be
+  1920 wide. It is as wide as the client last saw it.
+- **A live switch laid out every window made, seen or not**: with the fifth screen 370 surfaces, at its budget's edge since
+  Intelligence. What is hidden waits now (section 18).
+- **What the screen says of itself**: `CTheatreView` marks `Chosen` the row of the theatre shown. The scenes compared names over a value
+  kept on the engine.
+- **Measured** on an export, BlackICE, Italy, 1936, 2026-12-22, against 19.2's budgets, milliseconds a frame, median / worst, and
+  whether a collection was in the worst:
+
+  | | paused | clock at the top speed |
+  | --- | --- | --- |
+  | no screen open | 3.1 / 4.8 | 3.3 / 44 |
+  | the first opening | 1.4 / 26, the language 4 | 2.5 / 30 |
+  | open, at rest | 1.3 / 18, a collection; the language 0.00 and 0.0 KB | 2.0 / 17 |
+  | another theatre chosen, and back | 1.4 / 29, a collection; 1.4 / 23 | 1.7 / 27; 1.9 / 44 |
+  | a front's stance stepped | 1.4 / 3.0 | 1.8 / 19 |
+  | the forces scrolled | 1.4 / 4.1 | 1.9 / 32 |
+  | opened again | 1.4 / 25, a collection | 1.7 / 29 |
+  | the switch to compact, and back | 370 surfaces in 19 and 16 of restyling, 34 of them seen | 434 in 51 and 37 |
+
+- **Tried in the game**: theatres chosen, ours and an ally's (whose Build is greyed), a stance stepped, a theatre's needs built, a front's
+  go-to, the wheel, an event over the page and Escape under it, a canvas of 1,368, both densities (Italy and Britain in 1936). Not
+  tried: a theatre with an objective or an invasion, which neither had; the way in and out by eye.

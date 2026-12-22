@@ -32,6 +32,15 @@ public sealed class CTheatreEntry
 		}
 	}
 
+	/// <summary>Says which theatre the screen shows, for a mod's look (<see cref="CGuiButton.Chosen"/>); the original's does not show it.</summary>
+	public void Mark(bool shown)
+	{
+		if (Window.TryFindButton("background_button") is { } background)
+		{
+			background.Chosen = shown;
+		}
+	}
+
 	public CGuiWindow Window { get; }
 
 	public CTheatre Theatre { get; }

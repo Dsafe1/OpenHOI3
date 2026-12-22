@@ -110,12 +110,12 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		return scale > 0 ? scale : 1;
 	}
 
-	/// <summary>The canvas, in units: what the anchor <c>screen</c> is.</summary>
+	/// <summary>The canvas, in units: what the anchor <c>screen</c> is. Before the window is put up, as wide as the client knows it to be.</summary>
 	public CUiRect Screen()
 	{
 		if (!IsInsideTree())
 		{
-			return new CUiRect(0, 0, 1920, 1080);
+			return new CUiRect(0, 0, _client.CanvasWidth, 1080);
 		}
 		Rect2 visible = GetViewport().GetVisibleRect();
 		return new CUiRect(0, 0, visible.Size.X, visible.Size.Y);
@@ -351,20 +351,25 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	}
 
 	/// <summary>Whether the declaration places a window of the files' top level by that name, for whoever makes it to put in.</summary>
-	public bool PutsIn(string window) => _client.Set.PutIn.Contains($"{_type.Name}/{window}");
+	/// <param name="holder">The window it is put in, where that is one laid out by this surface and not its own.</param>
+	public bool PutsIn(string window, string? holder = null) => _client.Set.PutIn.Contains($"{holder ?? _type.Name}/{window}");
+
+	/// <summary>A window laid out by this surface, whose screen may put others in it as it may in the surface's own.</summary>
+	public void Holds(CGuiWindow window, string name) => window.ChildEnteredTree += child => PutIn(child, name);
 
 	/// <summary>
 	/// A window its screen put in this one (section 11.2) that the declaration places: seated as an element is, laid out
 	/// where its node stands and drawn by its own surface - or as its files have it, where nothing declares it.
 	/// </summary>
-	private void PutIn(Node child)
+	private void PutIn(Node child) => PutIn(child, _type.Name);
+
+	private void PutIn(Node child, string holder)
 	{
-		if (child is not CGuiWindow { GuiType: { } type } window || _seatOf.ContainsKey(window)
-			|| !_client.Set.PutIn.Contains($"{_type.Name}/{type.Name}"))
+		if (child is not CGuiWindow { GuiType: { } type } window || _seatOf.ContainsKey(window) || !PutsIn(type.Name, holder))
 		{
 			return;
 		}
-		Adopt(_type.Name, type.Name, window);
+		Adopt(holder, type.Name, window);
 		Callable.From(() =>
 		{
 			// Not while the tree is adding it.
@@ -987,6 +992,43 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		};
 	}
 
+	private bool _odd;
+
+	/// <summary>The states of the window itself, no element of its own: a row's place in its list.</summary>
+	private HashSet<string> OwnStates()
+	{
+		var states = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		if (_odd)
+		{
+			states.Add("odd");
+		}
+		return states;
+	}
+
+	/// <summary>Which row of its list the window is, from nought: the state <c>odd</c> (section 9.3).</summary>
+	public void Row(int index)
+	{
+		bool odd = index % 2 == 0;
+		if (odd == _odd)
+		{
+			return;
+		}
+		_odd = odd;
+		if (_rebuild || _layout is null)
+		{
+			return;                                         // taken as it is built
+		}
+		HashSet<string> states = OwnStates();
+		if (LifeOf(_tree.Root.Id).States.Contains("hover"))
+		{
+			states.Add("hover");                            // told by the pointer (CUiSurfacePlates)
+		}
+		if (Aim(_tree.Root, states))
+		{
+			_client.Animator(this).Want(this);
+		}
+	}
+
 	/// <summary>The window laid out, its elements placed and its list made, now: as it is made, before it is first shown.</summary>
 	public void Lay()
 	{
@@ -1457,7 +1499,34 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		_life.Clear();
 		_active.Clear();
 		_targets.Clear();
+		if (IsInsideTree() && !IsVisibleInTree())
+		{
+			// Hidden: laid out as it is next seen, or in a frame soon that has the time (CUiAnimator.Later) - a switch holds the
+			// frame for what is on the screen alone. A row's size is known without it, and its list goes by it.
+			if (OwnHeight() is { } height && _given is { } width)
+			{
+				Size_(width, height);
+			}
+			_rebuild = true;
+			_client.Animator(this).Later(this);
+			return;
+		}
 		Build(CUiAnimator.Now);
+	}
+
+	/// <summary>A hidden surface restyled and not laid out since: laid out now. False where there is nothing to do.</summary>
+	public bool CatchUp()
+	{
+		if (!_rebuild || !IsInsideTree() || IsVisibleInTree())
+		{
+			return false;                                   // done, gone, or the frame's own
+		}
+		_rebuild = false;
+		_told.Clear();
+		_now = CUiAnimator.Now;
+		Build(_now);
+		_repaint = true;
+		return true;
 	}
 
 	/// <summary>
@@ -1502,6 +1571,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				LifeOf(node.Id).States = StatesOf(seat.Control);
 			}
 		}
+		LifeOf(_tree.Root.Id).States = OwnStates();
 		foreach ((string name, List<CUiTreeNode> followers) in _following)
 		{
 			foreach (CUiTreeNode follower in followers)
@@ -1527,7 +1597,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			Anchors = _anchors,
 			// A window its screen has not put in yet is not there.
 			Shown = node => !node.IsElement || (SeatOf(node) is { } seat ? seat.Control.Visible || seat.HiddenByVariant || node.Props.Get("keeps_room")?.IsTrue == true
-				: !_client.Set.PutIn.Contains($"{_type.Name}/{node.Name}")),
+				: !PutsIn(node.Name, node.Window.Length == 0 ? null : node.Window)),
 		};
 		_root = _layout.Build(_tree);
 		_targets.Clear();                                   // every face computed again in the states it is in

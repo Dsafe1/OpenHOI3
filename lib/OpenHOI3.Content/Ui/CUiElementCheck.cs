@@ -121,9 +121,9 @@ public static class CUiElementCheck
 	/// use gives - each template once along a path.
 	/// </summary>
 	private static IEnumerable<(CUiNode Node, string Name)> Elements(IReadOnlyList<CUiNode> roots, CUiSet set,
-		IReadOnlyDictionary<string, string> parameters, HashSet<CUiTemplate> open)
+		IReadOnlyDictionary<string, string> parameters, HashSet<CUiTemplate> open, IReadOnlySet<string>? filled = null)
 	{
-		foreach (CUiNode node in CUiNode.WalkAll(roots))
+		foreach (CUiNode node in CUiNode.WalkAll(roots, filled))
 		{
 			if (node.IsElement && node.Props.Get("name") is { } name)
 			{
@@ -147,7 +147,9 @@ public static class CUiElementCheck
 				{
 					given[prop.Key] = prop.Value.Form == EUiValueForm.Param ? Substitute(prop.Value.Text, parameters) : prop.Value.Text;
 				}
-				foreach ((CUiNode inner, string innerName) in Elements(template.Content, set, given, open))
+				var fills = new HashSet<string>(node.Props.All.Where(prop => prop.Value.Form == EUiValueForm.Nodes).Select(prop => prop.Key),
+					StringComparer.OrdinalIgnoreCase);
+				foreach ((CUiNode inner, string innerName) in Elements(template.Content, set, given, open, fills))
 				{
 					yield return (inner, innerName);
 				}

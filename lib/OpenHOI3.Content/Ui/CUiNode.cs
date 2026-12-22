@@ -43,12 +43,17 @@ public sealed class CUiNode
 	public string Template => Props.Text("template");
 
 	/// <summary>Every node under this one, this one first, depth first in the order written; a use's fillings with them.</summary>
-	public IEnumerable<CUiNode> Walk()
+	/// <param name="filled">The holes a <c>use</c> fills, whose own default is then not there.</param>
+	public IEnumerable<CUiNode> Walk(IReadOnlySet<string>? filled = null)
 	{
 		yield return this;
+		if (filled is not null && Kind.Family == EUiKindFamily.Hole && filled.Contains(Name))
+		{
+			yield break;
+		}
 		foreach (CUiNode child in Children)
 		{
-			foreach (CUiNode under in child.Walk())
+			foreach (CUiNode under in child.Walk(filled))
 			{
 				yield return under;
 			}
@@ -59,9 +64,9 @@ public sealed class CUiNode
 			{
 				continue;
 			}
-			foreach (CUiNode filled in prop.Value.Nodes)
+			foreach (CUiNode given in prop.Value.Nodes)
 			{
-				foreach (CUiNode under in filled.Walk())
+				foreach (CUiNode under in given.Walk(filled))
 				{
 					yield return under;
 				}
@@ -72,11 +77,11 @@ public sealed class CUiNode
 	public override string ToString() => Name.Length > 0 ? $"{Kind.Name} {Name}" : Kind.Name;
 
 	/// <summary>Every node of these trees, depth first.</summary>
-	public static IEnumerable<CUiNode> WalkAll(IEnumerable<CUiNode> roots)
+	public static IEnumerable<CUiNode> WalkAll(IEnumerable<CUiNode> roots, IReadOnlySet<string>? filled = null)
 	{
 		foreach (CUiNode root in roots)
 		{
-			foreach (CUiNode node in root.Walk())
+			foreach (CUiNode node in root.Walk(filled))
 			{
 				yield return node;
 			}

@@ -20,6 +20,7 @@ public static class CUiStates
 		new CUiEntry("urgent") { Doc = "the screen says it needs the player" },
 		new CUiEntry("focus") { Doc = "the keyboard's choice is on it", Since = CUiVersion.Later },
 		new CUiEntry("empty") { Doc = "a text with no words, a list with no rows" },
+		new CUiEntry("odd") { Doc = "a window that is the first, the third, the fifth row of its list, those filtered out not counted" },
 		new CUiEntry("open") { Doc = "a part a controller or an action opened", Since = CUiVersion.Later },
 	};
 }

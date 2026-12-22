@@ -91,8 +91,8 @@ Stage 0, the framework with no window of the mod's, is built (`built.md`; the sp
 building*). Stage 1 is built and tried in the game (2026-12-22): the confirmation dialogs, the leader window, and Diplomacy at two densities
 switched live, with the `lean` group sketched beside it. Of stage 2 (section 22.2) the events' and the messages' cards and the in-game
 interface - the top bar, the alerts, the offers, the bar at the foot, the log, the outliner, the tooltip - are built (2026-12-22),
-and of the country screens Politics with its choices and Intelligence.
-**Next**: Theatres, Technology and Production, in that order; the other families, the front end and the scenes' removal. **Loose**: `UiCheck` is not clean on Diplomacy (section 24).
+and of the country screens Politics with its choices, Intelligence and Theatres.
+**Next**: Technology and Production, in that order; the other families, the front end and the scenes' removal. **Loose**: `UiCheck` is not clean on Diplomacy (section 24).
 
 **The AI debugger - begun** (`docs/aidebug.md`). Stage 1, the inspector, is built: the window on
 `--aidebug`, Shift and 5 and `debug ai`, what an AI country's agents keep, written on the map. Stage 2, the decision

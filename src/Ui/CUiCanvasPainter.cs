@@ -7,6 +7,7 @@ using OpenHOI3.Gfx;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Interface.Ui;
 using OpenHOI3.Interface.Ui.Draw;
+using OpenHOI3.Interface.Ui.Layout;
 using OpenHOI3.Interface.Ui.Shapes;
 using OpenHOI3.Interface.Ui.Styles;
 using OpenHOI3.Interface.Ui.Tokens;
@@ -396,7 +397,7 @@ public sealed class CUiCanvasPainter
 		Font font = _client.Faces.For(style.Font);
 		int fontSize = CUiGodotMeasure.FontSize(size);
 		CUiGodotMeasure measure = _client.Measure;
-		string text = style.Upper ? command.Text.ToUpperInvariant() : command.Text;
+		string text = style.Upper ? CUiTextPictures.Upper(command.Text) : command.Text;
 		if (style.Codes == "strip")
 		{
 			text = CColouredText.Strip(text);
@@ -461,19 +462,43 @@ public sealed class CUiCanvasPainter
 					written = CUiRgba.Mix(written, command.Over.Colour with { A = written.A }, command.Over.Strength);
 				}
 				Color colour = ToColor(written);
+				if (!CUiTextPictures.Any(run.Text))
+				{
+					Words(run.Text, colour);
+					continue;
+				}
+				foreach (CTextPiece piece in CTextIcons.Split(run.Text))
+				{
+					if (!CUiTextPictures.Is(piece))
+					{
+						Words(piece.Text, colour);
+						continue;
+					}
+					(double wide, double high, double advance) = CUiTextPictures.Of(piece, fontSize);
+					if (_client.Context.TextIcons.Picture(piece) is { } picture)
+					{
+						var dest = new Rect2((float)x, (float)(baseline - fontSize * CUiTextPictures.Middle - high / 2), (float)wide, (float)high);
+						RenderingServer.CanvasItemAddTextureRectRegion(rid, dest, picture.Texture.GetRid(), picture.Source, new Color(1f, 1f, 1f, colour.A), false, true);
+					}
+					x += advance + style.Spacing;
+				}
+			}
+
+			void Words(string words, Color colour)
+			{
 				if (style.Tabular || style.Spacing != 0)
 				{
-					foreach (char c in run.Text)
+					foreach (char c in words)
 					{
 						double advance = style.Tabular && char.IsAsciiDigit(c) ? digit : CUiGodotMeasure.Advance(font, c, fontSize);
 						double inset = style.Tabular && char.IsAsciiDigit(c) ? (advance - CUiGodotMeasure.Advance(font, c, fontSize)) / 2 : 0;
 						font.DrawChar(rid, new Vector2((float)(x + inset), (float)baseline), c, fontSize, colour);
 						x += advance + style.Spacing;
 					}
-					continue;
+					return;
 				}
-				font.DrawString(rid, new Vector2((float)x, (float)baseline), run.Text, HorizontalAlignment.Left, -1f, fontSize, colour);
-				x += font.GetStringSize(run.Text, HorizontalAlignment.Left, -1f, fontSize).X;
+				font.DrawString(rid, new Vector2((float)x, (float)baseline), words, HorizontalAlignment.Left, -1f, fontSize, colour);
+				x += font.GetStringSize(words, HorizontalAlignment.Left, -1f, fontSize).X;
 			}
 		}
 		if (scaled)
@@ -514,7 +539,7 @@ public sealed class CUiCanvasPainter
 		}
 		for (int keep = line.Length - 1; keep > 0; keep--)
 		{
-			string tried = line[..keep].TrimEnd() + Ellipsis;
+			string tried = line[..CUiTextPictures.Cut(line, keep)].TrimEnd() + Ellipsis;
 			if (measure.Width(tried, style, size) <= width + 1e-6)
 			{
 				return tried;
@@ -531,7 +556,7 @@ public sealed class CUiCanvasPainter
 		{
 			keep--;
 		}
-		return line[..keep];
+		return line[..CUiTextPictures.Cut(line, keep)];
 	}
 
 	// ---- conversions -----------------------------------------------------------------------------------------------

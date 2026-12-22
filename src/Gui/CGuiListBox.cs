@@ -821,6 +821,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	private void Settle()
 	{
 		AskRoom();
+		for (int index = 0; index < _entries.Count; index++)
+		{
+			(_entries[index] as CGuiWindow)?.OwnSurface?.Row(index);
+		}
 		if (Glides && !_byHeights)
 		{
 			if (_scrollbar is not null)

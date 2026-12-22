@@ -118,3 +118,6 @@ The rows are made once and kept: a theatre chosen fills as many as it has types,
 made, and filters out the rest (`CGuiListBox.Filter`) rather than freeing them. Made again at each choice, as the
 original makes its lists, a theatre of twenty types took some twenty milliseconds when its rows were a mod's scenes
 (BlackICE's, 2026-12-20); kept, one to three.
+
+**The theatre shown is marked** (2026-12-22): its row's `background_button` is `Chosen`, for a mod's look; the original shows it
+nowhere, and nothing of its look changes with it.

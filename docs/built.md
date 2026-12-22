@@ -1938,3 +1938,6 @@ wrong before the font's own arithmetic was read.
 - **The intelligence screen in the interface language** (2026-12-22): the names of windows put in one page each their own, leaning blocks,
   colours too dark to be seen lightened, the parties' shares as facts; BlackICE's page, its target and its rows, its ten scenes gone
   ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building Intelligence*; [`espionagescreen.md`](mechanics/espionagescreen.md), *Ours*).
+- **The theatres screen in the interface language** (2026-12-22): flags and counters in a text's line, a state for a list's odd rows, windows put in
+  a window inside another, a live switch that leaves what is hidden for later; BlackICE's page, its theatre and its rows, its six scenes gone
+  ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building Theatres*; [`theatresscreen.md`](mechanics/theatresscreen.md), 9).

@@ -332,7 +332,7 @@ public sealed class CUiCrossCheck
 			{
 				yield return (declaration.File, value);
 			}
-			foreach (CUiNode node in Trees(declaration).SelectMany(CUiNode.WalkAll))
+			foreach (CUiNode node in Trees(declaration).SelectMany(nodes => CUiNode.WalkAll(nodes)))
 			{
 				foreach (CUiValue value in CUiValueWalk.Values(node.Props))
 				{

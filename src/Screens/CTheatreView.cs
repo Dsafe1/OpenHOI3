@@ -130,6 +130,10 @@ public sealed partial class CTheatreView : CCountryView
 		{
 			_dirty = false;
 			Fill(found.Theatre, found.Headquarters);
+			foreach (CTheatreEntry row in _ownRows.Concat(_alliedRows))
+			{
+				row.Mark(ReferenceEquals(row.Theatre, found.Theatre));
+			}
 		}
 	}
 

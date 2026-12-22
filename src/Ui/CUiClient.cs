@@ -30,6 +30,10 @@ public sealed class CUiClient
 	private readonly HashSet<string> _notBuilt = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, string> _chosen = new(StringComparer.OrdinalIgnoreCase);
 	private double _canvasWidth = 1920;
+
+	/// <summary>How wide the canvas was last seen to be: what a window not yet put up is built for.</summary>
+	public double CanvasWidth => _canvasWidth;
+
 	private CUiAnimator? _animator;
 
 	private CUiClient(CDirectorySettings directories, CGuiContext context, CUiSet set)
@@ -251,12 +255,14 @@ public sealed class CUiClient
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth);
 		ForgetLook();
+		int seen = 0;
 		foreach (CUiSurface surface in _surfaces.ToList())
 		{
+			seen += surface.IsVisibleInTree() ? 1 : 0;
 			surface.Restyle();
 		}
 		GD.Print($"Interface language: theme '{Look.Theme}', density '{Look.Density}' - {_surfaces.Count} surfaces restyled in "
-			+ $"{clock.ElapsedMilliseconds} ms.");
+			+ $"{clock.ElapsedMilliseconds} ms, {seen} of them seen.");
 	}
 
 	/// <summary>

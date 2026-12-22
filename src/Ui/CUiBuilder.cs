@@ -21,7 +21,7 @@ public static class CUiBuilder
 	/// <summary>Whether the window was built from a declaration: false leaves it to be built from its <c>.gui</c> declaration.</summary>
 	public static bool Build(CGuiWindow window, CGuiWindowType type, CGuiContext context, string? within)
 	{
-		if (window.LaidBy is { } inside && inside.PutsIn(type.Name))
+		if (window.LaidBy is { } inside && inside.PutsIn(type.Name, within))
 		{
 			window.LaidBy = null;                       // it comes and goes by itself: a surface of its own (section 11.2)
 		}
@@ -32,6 +32,7 @@ public static class CUiBuilder
 				return false;
 			}
 			window.IsDeclared = true;
+			outer.Holds(window, type.Name);
 			Make(window, type, context, outer);
 			return true;
 		}

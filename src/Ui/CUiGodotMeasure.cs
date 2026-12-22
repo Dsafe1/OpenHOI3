@@ -50,31 +50,33 @@ public sealed class CUiGodotMeasure : IUiTextMeasure
 		{
 			return known;
 		}
-		string plain = CColouredText.Strip(style.Upper ? text.ToUpperInvariant() : text);
-		double width = 0;
-		if (plain.Length > 0)
-		{
-			Font font = _faces.For(style.Font);
-			if (style.Tabular)
-			{
-				double digit = Digit(font, fontSize);
-				foreach (char c in plain)
-				{
-					width += char.IsAsciiDigit(c) ? digit : Advance(font, c, fontSize);
-				}
-			}
-			else
-			{
-				width = font.GetStringSize(plain, HorizontalAlignment.Left, -1f, fontSize).X;
-			}
-			width += style.Spacing * (plain.Length - 1);
-		}
+		string plain = CColouredText.Strip(style.Upper ? CUiTextPictures.Upper(text) : text);
+		double width = plain.Length == 0 ? 0 : CUiTextPictures.Width(plain, fontSize, style.Spacing, words => Words(words, style, fontSize));
 		if (_widths.Count >= Kept)
 		{
 			_widths.Clear();
 		}
 		_widths[key] = width;
 		return width;
+	}
+
+	private double Words(string plain, CUiTextStyle style, int fontSize)
+	{
+		Font font = _faces.For(style.Font);
+		double width = 0;
+		if (style.Tabular)
+		{
+			double digit = Digit(font, fontSize);
+			foreach (char c in plain)
+			{
+				width += char.IsAsciiDigit(c) ? digit : Advance(font, c, fontSize);
+			}
+		}
+		else
+		{
+			width = font.GetStringSize(plain, HorizontalAlignment.Left, -1f, fontSize).X;
+		}
+		return width + style.Spacing * (plain.Length - 1);
 	}
 
 	/// <summary>The widest digit's advance: what every digit takes in a tabular figure.</summary>

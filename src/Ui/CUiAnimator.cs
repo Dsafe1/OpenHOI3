@@ -39,6 +39,26 @@ public partial class CUiAnimator : Node
 	/// <summary>A surface let go: never resolved again.</summary>
 	public void Drop(IUiMoving surface) => _wanting.Remove(surface);
 
+	/// <summary>The hidden surfaces a switch of look left to lay out, and how long a frame is given to them, in seconds.</summary>
+	private readonly Queue<CUiSurface> _later = new();
+	private const double LaterEachFrame = 0.003;
+
+	/// <summary>A hidden surface to lay out in a frame that has the time.</summary>
+	public void Later(CUiSurface surface) => _later.Enqueue(surface);
+
+	private void CatchUp()
+	{
+		double until = Now + LaterEachFrame;
+		while (_later.Count > 0 && Now < until)
+		{
+			CUiSurface surface = _later.Dequeue();
+			if (IsInstanceValid(surface))
+			{
+				surface.CatchUp();
+			}
+		}
+	}
+
 	/// <summary>How many surfaces it is advancing: nought at rest.</summary>
 	public int Moving => _wanting.Count;
 
@@ -51,11 +71,12 @@ public partial class CUiAnimator : Node
 	/// </summary>
 	public override void _Process(double delta)
 	{
-		if (_wanting.Count == 0)
+		if (_wanting.Count == 0 && _later.Count == 0)
 		{
 			return;
 		}
 		var started = Debug.CFrameSections.Start();
+		CatchUp();
 		double now = Now;
 		_done.Clear();
 		for (int pass = 0; pass < 4; pass++)
