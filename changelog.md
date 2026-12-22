@@ -8,6 +8,10 @@ ones for testing and have no section of their own.
 
 ## [Unreleased]
 
+### Fixed
+
+- A click on a column's icon in the Statistics screen sorts by it.
+
 ## [1.1.1] - 2026-12-21
 
 ### Fixed
