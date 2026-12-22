@@ -3478,7 +3478,7 @@ button's own `text`; an element's `fit` of `none` and `scale_down`. Where the te
   | opened again | 2.0 / 21 | 2.1 / 19 |
   | the switch to compact, and back | 3,197 surfaces in 26 and 25 of restyling, 43 of them seen | 64 and 62 |
   In a save of 1960, the USA's, with hundreds of lines in its queue: opened 2.0 / 23, at rest 2.0 / 8.5 and 16 KB a frame - what it is with no
-  screen open, and 1,121 before its figures waited for a command - the queue scrolled 2.1 / 4.0, opened again 2.1 / 44, a collection.
+  screen open, where Italy's page had 1,121 before the figures waited for a command - the queue scrolled 2.1 / 4.0, opened again 2.1 / 44, a collection.
 - **Tried in the game**: sliders dragged, locked, set to their need; the queue reordered, a line's cancel asked for; a theatre's needs built; the automatic
   deployment switched; a division put together, a template taken, a type picked in each builder, a ship's equipment opened; transports ordered; a convoy's
   goods changed, the ports listed for one's origin and its end; the Sliders AI opened; an event over the page; the page opened after the five other
