@@ -280,6 +280,25 @@ public partial class CGuiScrollbar : CGuiObject
 	public bool MouseOnSlider => _hovered && (_drawnEnds is not null ? HasRange && PartAt(_pointer) == EScrollbarPart.Thumb
 		: _slider is { Visible: true } && _slider.GetRect().HasPoint(_pointer));
 
+	/// <summary>
+	/// A value its screen marks on the bar - lend-lease's limit - or null for none. A declared window's <c>scrollbar</c> draws it
+	/// in its <c>mark</c>'s style (<c>docs/mechanics/uilanguage.md</c>, section 10.3); the bar itself does nothing with it.
+	/// </summary>
+	public CFixedPoint? Mark
+	{
+		get => _mark;
+		set
+		{
+			if (value?.Raw != _mark?.Raw)
+			{
+				_mark = value;
+				Changed?.Invoke();
+			}
+		}
+	}
+
+	private CFixedPoint? _mark;
+
 	/// <summary>How long its parts are where a declared window's styles draw them; null where its pictures do.</summary>
 	private (float Less, float More)? _drawnEnds;
 

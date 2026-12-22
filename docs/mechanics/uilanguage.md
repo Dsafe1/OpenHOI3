@@ -880,7 +880,7 @@ Keys every element takes, beside a child's own of 10.1:
   drawn as its `.gui` declaration has it - its sprite, its frames, the engine's text - inside the rectangle layout gives
   it (the scenes' "shown"); `both`: its own picture over the style's layers. Where no `style` is given, `own`; where
   one is, `face`.
-- **`style`**, and for a picture drawn `own`: `fit` (`stretch`, `contain`, `cover`, `as_declared`) and `material`.
+- **`style`**, and for a picture drawn `own`: `fit` (`stretch`, `contain`, `cover`, `none` - its own size, in the middle -, `scale_down`, or `as_declared`, its own size at its upper left) and `material`.
 - **`keeps_room = yes`** - its place is kept in the layout while its screen hides it: the cabinet's lists, hidden while a minister
   is chosen, come back scrolled where they were.
 - **`hit`** (section 16), and **`states_of = "<element>"`** on any node: its style follows that element's states -
@@ -897,7 +897,8 @@ shows; a `window`'s are a window's (section 11); a `place`'s are a container's, 
 
 **A `scrollbar`** - a slider across or down - is drawn by its pictures, or with a `style` part by part, each eased between its own
 states: `style` its track, `thick` across the bar's middle and `inset` from its end keys; `fill` the style of the track up to the
-middle of what is moved; `thumb`, `less` and `more`, each `{ style width }`, `width` how long it is along the bar. It is pressed and moved
+middle of what is moved; `thumb`, `less` and `more`, each `{ style width }`, `width` how long it is along the bar; and `mark`, the same, drawn where the thumb's middle
+would stand at a value the screen marks on the bar (`CGuiScrollbar.Mark`: lend-lease's limit) while it marks one. It is pressed and moved
 by the parts as they are drawn. The track, its fill and the thumb are lit with the pointer anywhere on the bar, an end key by itself; all
 of it is `disabled` while its screen has it locked or greyed, and so is the element, for whatever asks its state (a padlock beside it).
 
@@ -923,6 +924,8 @@ what is inside it from the declaration instead of the type's own children**. Wha
 - **A name is the asking window's own first.** Two windows put in one page may each have an element of a name - the intelligence
   screen's own figures and its target's both have a `value_active_spies` - and an `of`, a `shows`, a `states_of`, a `flag_of`
   and an `[element:...]` mean the one of the window whose declaration they are written in; then the page's; then another's.
+- **Where it stands is the declaration's alone**: a place its screen gives it in its window (`CGuiObject.PutAt`, a marker beside the column it
+  speaks of) does nothing here; what the place said is published as a fact.
 - **The screen finds it as it always has**, by name, case aside, wherever in the tree it stands: under three
   containers, in a template, in a patch's block. The registry a window answers `Find...` from is by name alone.
   **No screen's code changes for a declared window, and none asks whether a window is declared** - the test of this
@@ -1378,7 +1381,8 @@ A binding may be the whole of a key's value wherever the schema says "bindable":
 with `ramp = { name = threat at = { 0 @colour.dim } at = { 1 @colour.warn } at = { 60 @colour.bad } }` in a theme -
 the nations' threat figure, which the scene coloured in code. **`range:<least>:<most>`** gives a figure's share of the way
 between two, held to nought and one, which is what a `meter` takes: `value =
-"[element:label_relation_value.plain|range:-200:200]"`. **`letters`** sets a text's letters one under another. **`mix:<colour>:<share>`** mixes so much of a theme's colour into a colour bound:
+"[element:label_relation_value.plain|range:-200:200]"`. **`letters`** sets a text's letters one under another. **`before:<sign>`** and **`from:<sign>`** are
+a text's parts by the first of a sign in it - `before:(` a stock without the day's change in brackets, `from:(` the change alone, nothing where it has none. **`mix:<colour>:<share>`** mixes so much of a theme's colour into a colour bound:
 `"[element:legend_color.colour|mix:white:0.45]"`. **`lift:<colour>:<least>`** mixes a colour darker than `least` (0.16 where not given, of
 Rec. 709's lightness) towards a theme's, as far as it is under it, so that a black party shows on a black well; a colour's formats follow one another
 (`|lift:unseen:0.16|mix:white:0.35`). Formats are

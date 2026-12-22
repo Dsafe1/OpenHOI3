@@ -128,7 +128,7 @@ public static class CUiSharedKeys
 	public static IReadOnlyList<CUiKey> ElementKeys { get; } = new[]
 	{
 		CUiKeys.Word("draw", "face", "own", "both"),
-		CUiKeys.Word("fit", "stretch", "contain", "cover", "as_declared"),
+		CUiKeys.Word("fit", "stretch", "contain", "cover", "none", "scale_down", "as_declared"),
 		CUiKeys.Bool("keeps_room") with { Doc = "its place kept in the layout while its screen hides it" },
 		CUiKeys.Name("material"),
 	};

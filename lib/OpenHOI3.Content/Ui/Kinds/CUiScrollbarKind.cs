@@ -20,6 +20,7 @@ public static class CUiScrollbarKind
 			CUiKeys.Block("thumb", _ => Part) with { Doc = "what is moved" },
 			CUiKeys.Block("less", _ => Part) with { Doc = "the key at its least end" },
 			CUiKeys.Block("more", _ => Part) with { Doc = "the key at its most end" },
+			CUiKeys.Block("mark", _ => Part) with { Doc = "a value its screen marks on it, where it marks one: lend-lease's limit" },
 			CUiKeys.Name("fill") with { Doc = "the style of the track from its least end to the middle of the thumb" },
 			CUiKeys.Length("thick") with { Doc = "how thick the track is, in the bar's middle; as the bar where not given" },
 			CUiKeys.Length("inset") with { Doc = "how far short of the end keys the track stops" },

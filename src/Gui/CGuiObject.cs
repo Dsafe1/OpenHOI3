@@ -45,6 +45,18 @@ public partial class CGuiObject : Control
 	public Ui.CUiSurface? Surface { get; set; }
 
 	/// <summary>
+	/// Puts the element where its screen wants it in its window - a marker beside the column it speaks of. In a declared window
+	/// its declaration says where it stands, and this does nothing (<c>docs/mechanics/uilanguage.md</c>, section 11.1).
+	/// </summary>
+	public void PutAt(Vector2 position)
+	{
+		if (Surface is null)
+		{
+			Position = position;
+		}
+	}
+
+	/// <summary>
 	/// Where a button or an icon of a declared window takes the pointer, in its own coordinates: the shape its surface draws and hits
 	/// it by (<c>docs/mechanics/uilanguage.md</c>, section 16), a cut corner too. Null for every other element.
 	/// </summary>

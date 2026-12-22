@@ -16,7 +16,7 @@ public static class CUiPlaceKind
 	{
 		CUiKeys.Name("style"),
 		CUiKeys.Word("draw", "face", "own", "both"),
-		CUiKeys.Word("fit", "stretch", "contain", "cover", "as_declared", "shrink", "ellipsis", "wrap", "clip", "overflow"),
+		CUiKeys.Word("fit", "stretch", "contain", "cover", "none", "scale_down", "as_declared", "shrink", "ellipsis", "wrap", "clip", "overflow"),
 		CUiKeys.Length("width"), CUiKeys.Length("height"),
 		CUiKeys.Number("least", least: 0),
 		CUiKeys.Block("animate", r => r.AnimationSchema) with { Repeats = true },

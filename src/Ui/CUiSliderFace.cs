@@ -15,7 +15,7 @@ namespace OpenHOI3.Ui;
 
 /// <summary>
 /// The face of a declared <c>scrollbar</c> (<c>docs/mechanics/uilanguage.md</c>, section 10.3), over the bar and taking no
-/// pointer: its track, the part of it up to the thumb, the thumb and its two end keys, each in a style of the theme's and in
+/// pointer: its track, the part of it up to the thumb, the thumb, its two end keys and the value its screen marks on it, each in a style of the theme's and in
 /// its own states - the pointer is on it, it is held, the bar is locked or greyed - eased from one to another in the one
 /// animator's turn, and drawn only as something of it changes.
 /// </summary>
@@ -35,9 +35,9 @@ public partial class CUiSliderFace : Control, IUiMoving
 	private readonly CGuiScrollbar _bar;
 	private readonly CUiTreeNode _root;
 	private readonly CUiTree _tree;
-	private readonly Part _track, _fill, _less, _more, _thumb;
+	private readonly Part _track, _fill, _less, _more, _mark, _thumb;
 	private CUiCanvasPainter? _painter;
-	private double _thick, _inset;
+	private double _thick, _inset, _markWidth;
 
 	public CUiSliderFace(CUiClient client, CGuiScrollbar bar)
 	{
@@ -51,6 +51,7 @@ public partial class CUiSliderFace : Control, IUiMoving
 		_fill = Made();
 		_less = Made();
 		_more = Made();
+		_mark = Made();
 		_thumb = Made();
 		_tree = CUiTree.Of("slider", _root);
 		bar.Changed += Follow;
@@ -75,11 +76,12 @@ public partial class CUiSliderFace : Control, IUiMoving
 		(_less.Style, double less) = Part_("less");
 		(_more.Style, double more) = Part_("more");
 		(_thumb.Style, double thumb) = Part_("thumb");
+		(_mark.Style, _markWidth) = Part_("mark");
 		_track.Style = props.Text("style");
 		_fill.Style = props.Text("fill");
 		_thick = props.Get("thick") is { } thick ? _client.Look.NumberOf(thick) : 0;
 		_inset = props.Get("inset") is { } inset ? _client.Look.NumberOf(inset) : 0;
-		foreach (Part part in new[] { _track, _fill, _less, _more, _thumb })
+		foreach (Part part in new[] { _track, _fill, _less, _more, _mark, _thumb })
 		{
 			part.Tween = null;
 		}
@@ -129,6 +131,11 @@ public partial class CUiSliderFace : Control, IUiMoving
 		Lay(_fill, from, Math.Clamp(at + thumb / 2, from, to) - from, thick, EScrollbarPart.None);
 		Lay(_less, 0, less, deep, EScrollbarPart.Less);
 		Lay(_more, along - more, more, deep, EScrollbarPart.More);
+		if (_bar.Mark is { } mark)
+		{
+			// Where the thumb's middle would stand at that value.
+			Lay(_mark, less + _bar.RoomOffset(mark) + (thumb - _markWidth) / 2, _markWidth, deep, EScrollbarPart.None);
+		}
 		Lay(_thumb, at, thumb, deep, EScrollbarPart.Thumb);
 		CUiLayout.Run(root, new CUiLayoutOptions(_client.Measure) { Scale = scale > 0 ? scale : 1 }, Size.X, Size.Y);
 		var drawer = new CUiDrawListBuilder(_tree, root, styles, _client.Look) { Pictures = _client.Pictures };

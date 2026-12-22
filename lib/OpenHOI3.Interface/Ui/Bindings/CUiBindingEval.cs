@@ -103,6 +103,12 @@ public static class CUiBindingEval
 				case "letters":
 					value = Letters(value);
 					break;
+				case "before" when argument.Length > 0:
+					value = value.IndexOf(argument, StringComparison.Ordinal) is var end and >= 0 ? value[..end].TrimEnd() : value;
+					break;
+				case "from" when argument.Length > 0:
+					value = value.IndexOf(argument, StringComparison.Ordinal) is var start and >= 0 ? value[start..] : "";
+					break;
 				case "whole" when TryFigure(value, out double whole):
 					value = Math.Floor(whole + 0.5).ToString(CultureInfo.InvariantCulture);
 					break;

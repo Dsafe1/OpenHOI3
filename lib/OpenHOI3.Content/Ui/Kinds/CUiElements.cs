@@ -19,6 +19,6 @@ internal static class CUiElements
 	/// <summary>A button's and a checkbox's <c>fit</c>: its picture's, drawn <c>own</c>, or its words'.</summary>
 	public static CUiKey[] ButtonFit => new[]
 	{
-		CUiKeys.Word("fit", "stretch", "contain", "cover", "as_declared", "shrink", "ellipsis", "wrap", "clip", "overflow"),
+		CUiKeys.Word("fit", "stretch", "contain", "cover", "none", "scale_down", "as_declared", "shrink", "ellipsis", "wrap", "clip", "overflow"),
 	};
 }

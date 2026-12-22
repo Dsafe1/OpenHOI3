@@ -315,6 +315,14 @@ section 3).
 - ~~**The trade list's and the convoy list's lines, and the AI's needs**, are not read and are empty~~ - built since:
   `trade.md`, `convoywindows.md`, `theatresscreen.md`.
 
+## 9. What the screen says of itself
+
+*Ours*, for a mod's declared window (`uilanguage.md`, section 13.4); nothing of the game is read for it.
+
+- `inactive_on`, under each line of the trade list: `import` or `export`, the column whose side its route's standing still is laid to
+  (`trade.md`, section 13) - in the original's window the marker is put beside that column.
+- A slider's limit is marked on its bar (`CGuiScrollbar.Mark`) beside the `limit` icon's place.
+
 ## What is not established, in one place
 
 1. **Little was seen running.** One thing was confirmed: a

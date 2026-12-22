@@ -13,6 +13,8 @@ public static class CUiFormats
 		new CUiFormat("upper") { Doc = "written in capitals" },
 		new CUiFormat("letters") { Doc = "its letters one under another, a line each: a name down a badge's side" },
 		new CUiFormat("range") { TakesName = true, Doc = "a figure as its share of the way from one to another, nought to one: `range:-200:200`" },
+		new CUiFormat("before") { TakesName = true, Doc = "a text up to the first of a sign in it, all of it where it has none: `before:(`" },
+		new CUiFormat("from") { TakesName = true, Doc = "a text from the first of a sign in it on, nothing where it has none: `from:(`" },
 		new CUiFormat("mix") { TakesName = true, Doc = "a colour with so much of a theme's colour mixed into it: `mix:white:0.45`" },
 		new CUiFormat("lift") { TakesName = true, Doc = "a colour too dark to be seen mixed towards a theme's, as far as it is under that lightness: `lift:unseen:0.16`" },
 		new CUiFormat("ramp") { TakesName = true, Doc = "a number made a colour by a theme's ramp: `ramp:threat`" },

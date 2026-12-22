@@ -2003,7 +2003,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 
 	/// <summary>
 	/// An icon drawn by its own picture fitted to the box layout gives it (section 10.3): <c>contain</c> as large as fits,
-	/// in the middle, its ratio kept; <c>stretch</c> filling it - scaled as a whole, whatever it draws. As its files have it
+	/// in the middle, its ratio kept; <c>none</c> its own size there, <c>scale_down</c> whichever of the two is smaller; <c>stretch</c> filling it - scaled as a whole, whatever it draws. As its files have it
 	/// where no <c>fit</c> is given. Answers the scale.
 	/// </summary>
 	private Vector2 Fit(CGuiIcon icon, CUiProps props, CUiRect rect)
@@ -2022,7 +2022,8 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		var scale = new Vector2((float)rect.W / natural.X, (float)rect.H / natural.Y);
 		if (fit != "stretch")
 		{
-			scale = Vector2.One * Math.Min(scale.X, scale.Y);
+			float contain = Math.Min(scale.X, scale.Y);
+			scale = Vector2.One * (fit switch { "none" => 1f, "scale_down" => Math.Min(1f, contain), _ => contain });
 		}
 		Vector2 drawn = natural * scale;
 		icon.OffsetLeft += ((float)rect.W - drawn.X) / 2f;

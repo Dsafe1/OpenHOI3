@@ -68,7 +68,11 @@ public class UiPlacedItemTests
 	[InlineData("[element:x|range:-200:200]", "1", "350")]
 	[InlineData("[element:x|range:0:100]", "0.25", "\u00a7G25%")]
 	[InlineData("[element:x|letters]", "A\nx", "\u00a7GAx")]
-	public void A_figure_is_its_share_of_a_range_and_a_name_its_letters(string text, string shown, string written)
+	[InlineData("[element:x|before:(]", "16730", "16730 (159)")]
+	[InlineData("[element:x|from:(]", "(159)", "16730 (159)")]
+	[InlineData("[element:x|before:(]", "0.00", "0.00")]
+	[InlineData("[element:x|from:(]", "", "0.00")]
+	public void A_figure_is_its_share_of_a_range_a_name_its_letters_and_a_text_its_part_by_a_sign(string text, string shown, string written)
 	{
 		var files = new UiFiles("window = { name = \"w\" }");
 		Assert.Equal(shown, CUiBindingEval.Text(text, new One(written), files.Look()));
