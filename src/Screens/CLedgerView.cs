@@ -281,6 +281,8 @@ public sealed partial class CLedgerView : Control
 		{
 			var picture = new CGuiIcon();
 			picture.Initialise(type, _context);
+			// An icon takes the mouse itself: left so, a click on it would never reach the header under it.
+			picture.MouseFilter = MouseFilterEnum.Ignore;
 			area.AddChild(picture);
 			picture.Position = Vector2.Zero;
 			after = picture.Size.X;

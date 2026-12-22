@@ -39,7 +39,7 @@ Page 8's `LEDGER_USED_INDUSTRY` ("Used by Industry") is **what a day of the coun
 
 ## 3. Tables
 
-Rows start in the order of their names, compared as bytes. A left click on a header sorts by that column, again the other way, and each page keeps its own; `equal` cells keep the order they stood in. A cell compares as a whole number, a figure or text, in that order. A figure is written to one place and a share as a whole percent.
+Rows start in the order of their names, compared as bytes. A left click on a header, its icon included, sorts by that column, again the other way, and each page keeps its own; `equal` cells keep the order they stood in. A cell compares as a whole number, a figure or text, in that order. A figure is written to one place and a share as a whole percent.
 
 A header is its icon where it has one, and `TableHeaderText` after the icon, as wide as the column; cells are `TableItemText` as wide as the column, cut with three dots. The table starts at (66, 139) in the window: `ledger_UL` from the middle of the screen. The header's row stands at nought and the rows at 35, 30 apart, sixteen of them. `standardlistbox_slider` stands at (1033, 167); a bar that runs up and down has its greatest value at the top. The wheel over the window moves the rows and goes no further.
 
