@@ -58,7 +58,7 @@ public static class CEditLinePlacement
 
 	/// <summary>
 	/// Where the line's top stands in a box laid out by the interface language, whose room is the declaration's and not its
-	/// file's: in the middle of it, the text drawing's unit up taken back (<c>docs/mechanics/uilanguage.md</c>, section 12).
+	/// file's: in the middle of it, the text drawing's unit up taken back (<c>docs/mechanics/uilanguage.md</c>, section 10.3).
 	/// </summary>
 	public static float CentredTop(float height, float lineHeight)
 	{

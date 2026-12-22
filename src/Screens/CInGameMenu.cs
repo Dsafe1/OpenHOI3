@@ -320,36 +320,11 @@ public sealed partial class CInGameMenu : Control
 			return;
 		}
 		HideWindows();
-		if (_games is not null)
+		if (_games is { } games)
 		{
-			_games.Clear();
+			games.Clear();
 			var boxes = new List<CGuiButton>();
-			foreach (string file in CSaveFiles.List(SaveFolders()))
-			{
-				if (CGuiWindow.CreateEntry(_context, SaveRowName) is not { } row || row.TryFindButton("game") is not { } box)
-				{
-					break;
-				}
-				string text = CSaveFiles.RowText(file);
-				box.SetText(text);
-				boxes.Add(box);
-				// A click puts the row's name in the box and unticks the other rows; nothing is saved or loaded by it.
-				box.Pressed += () =>
-				{
-					if (_name is not null)
-					{
-						_name.Text = text;
-					}
-					foreach (CGuiButton other in boxes)
-					{
-						if (!ReferenceEquals(other, box))
-						{
-							other.Checked = false;
-						}
-					}
-				};
-				_games.Add(row);
-			}
+			FillLate(games, CSaveFiles.List(SaveFolders()).ToList(), file => MakeSaveRow(file, boxes));
 		}
 		_save.ShowAgain();
 		if (_name is not null)
@@ -364,6 +339,34 @@ public sealed partial class CInGameMenu : Control
 			// The original's request for the keyboard, granted once the box is shown.
 			_name.TakeKeyboard();
 		}
+	}
+
+	/// <summary>A save's row: a click puts its name in the box and unticks the other rows; nothing is saved or loaded by it.</summary>
+	/// <param name="boxes">The boxes of the rows made so far, this one's added.</param>
+	private CGuiWindow? MakeSaveRow(string file, List<CGuiButton> boxes)
+	{
+		if (CGuiWindow.CreateEntry(_context, SaveRowName) is not { } row || row.TryFindButton("game") is not { } box)
+		{
+			return null;
+		}
+		string text = CSaveFiles.RowText(file);
+		box.SetText(text);
+		boxes.Add(box);
+		box.Pressed += () =>
+		{
+			if (_name is not null)
+			{
+				_name.Text = text;
+			}
+			foreach (CGuiButton other in boxes)
+			{
+				if (!ReferenceEquals(other, box))
+				{
+					other.Checked = false;
+				}
+			}
+		};
+		return row;
 	}
 
 	/// <summary>The player's folder of saves, where a save is written, then the install's, where one is also looked for.</summary>
@@ -467,42 +470,80 @@ public sealed partial class CInGameMenu : Control
 
 	private void List(EMessageCategory? category)
 	{
-		if (_list is null)
+		if (_list is not { } list)
 		{
 			return;
 		}
-		_list.Clear();
-		Func<string, string> localise = _context.Localisation.Localise;
-		foreach (CMessageType type in CMessageSettingsText.Listed(_context.MessageTypes, category))
+		list.Clear();
+		FillLate(list, CMessageSettingsText.Listed(_context.MessageTypes, category)
+			.Select(type => (type, CMessageSettingsText.Boxes.Select(name => CMessageSettingsText.Ticked(type, name)).ToArray())).ToList(),
+			row => MakeMessageRow(row.type, row.Item2));
+	}
+
+	/// <summary>
+	/// A list's rows, all alike, each made once it comes near what the list shows: a row for every type of message made at
+	/// once held the frame a tenth of a second.
+	/// </summary>
+	private static void FillLate<T>(CGuiListBox list, IReadOnlyList<T> rows, Func<T, CGuiWindow?> make)
+	{
+		list.Fill(() =>
 		{
-			if (CGuiWindow.CreateEntry(_context, RowName) is not { } row)
+			float height = 0f;
+			for (int i = 0; i < rows.Count; i++)
 			{
-				return;
-			}
-			if (row.FindTextBox("text") is { } text)
-			{
-				text.Text = CMessageSettingsText.RowText(localise, type);
-			}
-			// The row's own button, under the type's name, is attached to nothing in the original: a click does nothing.
-			var boxes = new List<CGuiButton>();
-			foreach (string name in CMessageSettingsText.Boxes)
-			{
-				if (row.TryFindButton(name) is not { } box)
+				T row = rows[i];
+				if (i > 0)
 				{
-					continue;
+					list.AddLater(height, () => make(row));
 				}
-				box.Checked = CMessageSettingsText.Ticked(type, name);
-				box.Tooltip = () => new CTooltip { Text = CMessageSettingsText.BoxTooltip(localise, type, name) ?? "" };
-				boxes.Add(box);
+				else if (make(row) is { } first)
+				{
+					list.Add(first);
+					height = first.Size.Y;
+				}
+				else
+				{
+					return;
+				}
 			}
-			foreach (CGuiButton box in boxes)
-			{
-				box.Pressed += () => CMessageSettingsText.Apply(type, Ticked(row, type, CMessageSettingsText.PauseBox),
-					Ticked(row, type, CMessageSettingsText.LogBox), Ticked(row, type, CMessageSettingsText.DialogBox),
-					Ticked(row, type, CMessageSettingsText.MapBox));
-			}
-			_list.Add(row);
+		});
+	}
+
+	/// <summary>
+	/// A type's row, its boxes ticked as they stood when the list was filled, whenever it is made: Reset does not fill it
+	/// again (ingamemenu.md, section 4).
+	/// </summary>
+	private CGuiWindow? MakeMessageRow(CMessageType type, bool[] ticked)
+	{
+		if (CGuiWindow.CreateEntry(_context, RowName) is not { } row)
+		{
+			return null;
 		}
+		Func<string, string> localise = _context.Localisation.Localise;
+		if (row.FindTextBox("text") is { } text)
+		{
+			text.Text = CMessageSettingsText.RowText(localise, type);
+		}
+		// The row's own button, under the type's name, is attached to nothing in the original: a click does nothing.
+		var boxes = new List<CGuiButton>();
+		for (int i = 0; i < ticked.Length; i++)
+		{
+			string name = CMessageSettingsText.Boxes[i];
+			if (row.TryFindButton(name) is not { } box)
+			{
+				continue;
+			}
+			box.Checked = ticked[i];
+			box.Tooltip = () => new CTooltip { Text = CMessageSettingsText.BoxTooltip(localise, type, name) ?? "" };
+			boxes.Add(box);
+		}
+		foreach (CGuiButton box in boxes)
+		{
+			box.Pressed += () => CMessageSettingsText.Apply(type, Ticked(row, type, CMessageSettingsText.PauseBox),
+				Ticked(row, type, CMessageSettingsText.LogBox), Ticked(row, type, CMessageSettingsText.DialogBox),
+				Ticked(row, type, CMessageSettingsText.MapBox));
+		}
+		return row;
 	}
 
 	/// <summary>A box of a row as it stands; one a file left out leaves its setting as the type has it.</summary>
