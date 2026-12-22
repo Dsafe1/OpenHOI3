@@ -11,6 +11,7 @@ ones for testing and have no section of their own.
 ### Fixed
 
 - A click on a column's icon in the Statistics screen sorts by it.
+- The keys N, I and U switch a selected unit's priority, reinforcement and upgrades.
 
 ## [1.1.1] - 2026-12-21
 
