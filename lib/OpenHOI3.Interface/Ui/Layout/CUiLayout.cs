@@ -217,7 +217,8 @@ public static class CUiLayout
 						return (wish, Math.Min(least, wish));
 					}
 					double own = (h ? box.IntrinsicWidth : box.IntrinsicHeight) ?? 0;
-					return (own, own);
+					// Told to fill, it gives way to less than its picture is large.
+					return (own, Len(box, h).Kind == EUiLength.Fill ? 0 : own);
 				case EUiBoxKind.Row:
 				case EUiBoxKind.Column:
 					if (children.Count == 0)

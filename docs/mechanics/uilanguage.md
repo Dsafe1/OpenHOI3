@@ -3690,4 +3690,8 @@ lines gone. What the language had not, and now has, each in its section above: a
 - **A window inside another, given back the width it had asked, could never come narrower**: the tools stood where the options, hidden since, had made room. It is given a width only where
   that is another than it asked.
 - **A flag given before its window was laid out stayed the sprite's small shield**: `as = flag` shows it plain as it is turned on.
+- **A picture told to fill its frame would not be smaller than its file**: the tutorial's, whose file is as large as its frame at `default`, lay over its words at `compact`. Of a
+  leaf that `fill`s, its picture's size is what it wishes and no least.
+- **A page's window whose veil covers the screen stands over the offers' icons**, which hang from the top bar and could be pressed through it (`CNativePages.Veiled`); so do the
+  statistics and the strategic warfare. An event's window that comes up over a page still stands over it.
 - **In a `free`, `right` is measured from the right edge inwards**: what hangs out at the left of a card says `right = "100% + 14"`. In a `place` it is the edge itself.

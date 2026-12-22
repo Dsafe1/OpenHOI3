@@ -1572,7 +1572,21 @@ public partial class CSession : Node
 				{
 					if (card is not null)
 					{
-						layer.MoveChild(card, (_events?.OverBar ?? Gui.CHudPlane.Standing(offers)).GetIndex());
+						PutOver(layer, card, Gui.CHudPlane.Standing(offers));
+					}
+				}
+				// A page's window whose veil covers the screen lies over the offers' icons too, which could be pressed through it,
+				// and an event's window that comes up meanwhile over that.
+				if (_nativePages is not null)
+				{
+					var veiled = new Control { Name = "VeiledPages", MouseFilter = Control.MouseFilterEnum.Ignore };
+					veiled.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+					layer.AddChild(veiled);
+					PutOver(layer, veiled, Gui.CHudPlane.Standing(offers));
+					_nativePages.Veiled = veiled;
+					if (_events is not null)
+					{
+						PutOver(layer, _events.OverBar, veiled);
 					}
 				}
 			}
@@ -2538,6 +2552,13 @@ public partial class CSession : Node
 	/// <summary>The battle plan window, whose book the plans between machines go into.</summary>
 	private CBattlePlanWindow? _battlePlans;
 	private CGotoBoxView? _gotoBox;
+
+	/// <summary>One of the HUD's put just over another of it.</summary>
+	private static void PutOver(Node layer, Node what, Node under)
+	{
+		int at = under.GetIndex();
+		layer.MoveChild(what, what.GetIndex() < at ? at : at + 1);
+	}
 
 	/// <summary>Seconds since this machine's changed plans were last sent.</summary>
 	private double _sincePlansSent;

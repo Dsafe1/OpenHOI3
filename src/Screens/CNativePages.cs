@@ -145,7 +145,7 @@ public partial class CNativePages : Control
 		}
 		else
 		{
-			AddChild(window);
+			(window.OwnSurface is { CoversScreen: true } && Veiled is not null ? Veiled : this).AddChild(window);
 			// A page's own window raised as a screen is: an event's window that stood over the screens goes under it.
 			if (Own(page))
 			{
@@ -247,6 +247,9 @@ public partial class CNativePages : Control
 	{
 		return page.Page.Host.Equals(HudHost, StringComparison.OrdinalIgnoreCase) || _hostOpen(page.Page.Host);
 	}
+
+	/// <summary>Where a page's window whose veil covers the screen is put, over what else hangs from the top bar; null for among the rest.</summary>
+	public Control? Veiled { get; set; }
 
 	/// <summary>A page's window that is no part of a screen has come up, over every window there is.</summary>
 	public event Action? WindowRaised;

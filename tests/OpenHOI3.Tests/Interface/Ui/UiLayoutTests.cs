@@ -316,6 +316,16 @@ public class UiLayoutTests
 	}
 
 	[Fact]
+	public void A_picture_that_fills_its_frame_is_no_larger_than_the_frame()
+	{
+		var picture = new CUiBox { IntrinsicWidth = 442, IntrinsicHeight = 236, Width = CUiLength.Fill, Height = CUiLength.Fill };
+		CUiBox frame = Box(EUiBoxKind.Stack, picture);
+		(frame.Width, frame.Height) = (CUiLength.Units(330), CUiLength.Units(176));
+		CUiLayout.Run(frame, Options(), 1000, 1000);
+		Assert.Equal(new CUiRect(0, 0, 330, 176), picture.Exact);
+	}
+
+	[Fact]
 	public void A_flow_that_goes_down_fills_columns_the_first_at_the_right_where_it_is_reversed()
 	{
 		var keys = Enumerable.Range(0, 5).Select(_ => new CUiBox { IntrinsicWidth = 30, IntrinsicHeight = 10 }).ToArray();

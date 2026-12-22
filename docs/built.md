@@ -1961,3 +1961,9 @@ wrong before the font's own arithmetic was read.
   tooltip, and offsets below nought read as such - by which the unit panel and the cards came in from too far; nine scenes and their two generators of 2,374 lines gone, and
   the statistics' pages no longer offered to a scene ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building the orders, the statistics and strategic warfare*;
   [`statistics.md`](mechanics/statistics.md), section 4).
+- **The options, the multiplayer menu, BlackICE's own pages, the battle plans, the Strategic Effects and the go-to box in the interface language** (2026-12-22): a container's
+  content repeated for every entry of a page's data, actions that set a fact or ask the page, a slider of the mod's own, a window over all else in what holds it; keys
+  that stand in columns, a list of uneven rows, the tool in hand said of its key; BlackICE's pages working out in their Lua all they show; and, found on the way, a bar's style
+  drawn twice, lines too thin for a small canvas, a window inside another that could never come narrower, a flag left at the sprite's small shield, a picture that would not
+  be smaller than its file; thirty-six scenes and their three generators of 3,043 lines gone ([`uilanguage.md`](mechanics/uilanguage.md), 24, its last three parts;
+  [`nativepages.md`](mechanics/nativepages.md); [`battleplans.md`](mechanics/battleplans.md), 9; [`strategiceffects.md`](mechanics/strategiceffects.md), 8).
