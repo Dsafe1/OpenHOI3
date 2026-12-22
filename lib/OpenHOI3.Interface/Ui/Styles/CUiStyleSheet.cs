@@ -21,7 +21,7 @@ namespace OpenHOI3.Interface.Ui.Styles;
 /// <list type="number">
 /// <item>the style's chain, its root first: its keys, its layers merged by name (a new name added, a known one's keys
 /// laid over), its <c>text</c> key by key;</item>
-/// <item>the node's own keys: its words' keys, <c>opacity</c>, <c>pad</c>, <c>snap</c>, <c>change</c>;</item>
+/// <item>the node's own keys: its <c>layers</c>' keys, by their names, its words' keys, <c>opacity</c>, <c>pad</c>, <c>snap</c>, <c>change</c>;</item>
 /// <item>every <c>when</c> of the chain that holds, in the order written;</item>
 /// <item>every state the node is in, in the order its block first stands along the chain, each state's blocks of the
 /// whole chain merged root first - and <c>disabled</c> after all.</item>
@@ -251,6 +251,16 @@ public sealed class CUiStyleSheet
 				{
 					Set(key, value, "node");
 				}
+				else if (key == "layers")
+				{
+					foreach (CUiProp layer in value.Block?.All ?? CUiProps.Empty.All)
+					{
+						if (layer.Value.Block is { } keys)
+						{
+							Layer(layer.Key, keys, "node");
+						}
+					}
+				}
 				else if (key == "size" && value.Form != EUiValueForm.List)
 				{
 					Text[key] = value;
@@ -459,7 +469,7 @@ public sealed class CUiStyleSheet
 			Reach = Figure(Key("reach"), 0),
 			Sprite = Key("sprite") is { Form: EUiValueForm.Binding } bound && Sources is not null
 				? CUiBindingEval.Text(bound.Text, Sources, Look) : Key("sprite")?.Text ?? "",
-			File = Key("file")?.Text ?? "",
+			File = Key("file") is { } file ? file.Text.Contains('[') && Sources is not null ? CUiBindingEval.Text(file.Text, Sources, Look) : file.Text : "",
 			Own = Key("source")?.Text == "own",
 			Frame = (int)Figure(Key("frame"), 1), Frames = (int)Figure(Key("frames"), 0),
 			Fit = Key("fit")?.Text ?? "stretch",

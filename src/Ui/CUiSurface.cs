@@ -193,6 +193,19 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	/// <summary>A fact published under the window, or one it stands in (<see cref="CGuiWindow.Publish"/>).</summary>
 	public string? FactOf(string name) => _window.FactOf(name);
 
+	/// <summary>What the window's page last gathered (section 13.3); null for a window of no page, or before it has.</summary>
+	public CUiPageData? Data { get; private set; }
+
+	/// <summary>The page's data handed over, another than before: laid out again in the animator's turn.</summary>
+	public void TakeData(string json)
+	{
+		Data = CUiPageData.Read(json);
+		FactChanged();
+	}
+
+	/// <summary>Whether a condition of the window asks which screens or pages are open.</summary>
+	internal bool AsksWhatIsOpen { get; private set; }
+
 	/// <summary>A fact changed: laid out again in the animator's turn, whatever asks it with it.</summary>
 	public void FactChanged()
 	{
@@ -209,6 +222,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		_watched.Clear();
 		_beside.Clear();
 		_measuresOthers = false;
+		AsksWhatIsOpen = false;
 		_following.Clear();
 		_scrolls.Clear();
 		_animated.Clear();
@@ -232,13 +246,13 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			}
 			foreach (CUiWhen when in node.Whens)
 			{
-				WatchOf(when.Conditions);
+				WatchOf(when.Conditions, node);
 			}
 			foreach (CUiStyle style in StyleChainOf(node))
 			{
 				foreach (CUiWhen when in style.Whens)
 				{
-					WatchOf(when.Conditions);
+					WatchOf(when.Conditions, node);
 				}
 			}
 			foreach (CUiProp prop in node.Props.All)
@@ -293,17 +307,23 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			ElementValue(seat.Name, "country"), string.Join(',', states));
 	}
 
-	private void WatchOf(CUiProps conditions)
+	/// <param name="own">The node the condition stands on, which it asks where it names no other.</param>
+	private void WatchOf(CUiProps conditions, CUiTreeNode own)
 	{
+		AsksWhatIsOpen |= conditions.Has("screen_open") || conditions.Has("page_open");
 		if (conditions.Text("of") is { Length: > 0 } of)
 		{
 			_watched[of] = _watched.GetValueOrDefault(of) || conditions.Text("state") is "hover" or "held";
+		}
+		else if (own.IsElement && (conditions.Has("frame") || conditions.Has("rows") || conditions.Has("rows_over")))
+		{
+			_watched.TryAdd(own.Name, false);               // its states are its style's own to follow
 		}
 		foreach (CUiProp prop in conditions.All)
 		{
 			if (prop.Key == "not" && prop.Value.Block is { } inner)
 			{
-				WatchOf(inner);
+				WatchOf(inner, own);
 			}
 		}
 	}
@@ -891,8 +911,17 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 						MoveInDeck(step.Value.Text == "front");
 					}
 					break;
+				case "open_screen":
+					_window.WhenFree(() => _client.Context.OpenScreen?.Invoke(step.Value.Text) == true);
+					break;
+				case "toggle_screen":
+					_window.WhenFree(() => _client.Context.ToggleScreen?.Invoke(step.Value.Text) == true);
+					break;
+				case "toggle_page":
+					_window.WhenFree(() => _client.Context.TogglePage?.Invoke(step.Value.Text) == true);
+					break;
 				default:
-					_client.NotBuilt("action " + step.Key, "the action " + step.Key + ": only press, sound and deck are done");
+					_client.NotBuilt("action " + step.Key, "the action " + step.Key + ": it does nothing");
 					break;
 			}
 		}
@@ -1090,6 +1119,11 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			{
 				_active.Add(pictured.Id);                   // drawn from its frame or its fill: painted again
 			}
+			if (seat.Control is CGuiListBox { WantedHeight: { } wanted } && wanted != seat.Natural.Y)
+			{
+				seat.Natural = new Vector2(0f, wanted);
+				layout = true;                              // its screen has it higher, or lower
+			}
 			string? words = WordsOf(seat.Control);
 			if (words != seat.Words)
 			{
@@ -1154,7 +1188,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			_drawer.Repaint(_list, node);
 			CUiNodeLife life = _life[node];
 			bool easing = life.Tween is { } tween && !tween.Done(now);
-			bool changing = life.Change is { } change && !change.Frame(now).Ended;
+			bool changing = life.Change is { } change && change.Playing(now);
 			bool playing = life.Play is { } play && now - play.Since < CUiAnimationPlay.Length(play.Spec);
 			if (!easing && !changing && !playing)
 			{
@@ -1507,6 +1541,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		{
 			Pictures = this,
 			Sources = _sources,
+			Conditions = _conditions,
 			Slices = node => SeatOf(node)?.Control is CGuiIcon { Slices: { Count: > 0 } slices }
 				? slices.Select(slice => (slice.Percent / 100.0, new CUiRgba(slice.Colour.R, slice.Colour.G, slice.Colour.B, slice.Colour.A))).ToList() : null,
 			Measure = _client.Measure,
@@ -1738,6 +1773,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			else if (control is CGuiWindow { OwnSurface: { } put })
 			{
 				put.Give(rect.W);
+				control.Position += put._motionDelta;       // coming or going meanwhile, it goes on from where it is
 				seat.PutSize = put.LaidSize;
 				seat.PutKeys = put.OwnKeys;
 			}
@@ -2137,7 +2173,8 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		}
 		Vector2 size = element is CGuiWindow { OwnSurface: { } put } ? put.LaidSize
 			: element is CGuiTextBox { Text.Length: > 0 } written ? new Vector2(seat.DeclaredSize.X, written.DrawnHeight)
-			: element is CGuiIcon { NaturalSize: { X: > 0f } natural } ? natural : seat.DeclaredSize;
+			: element is CGuiIcon { NaturalSize: { X: > 0f } natural } ? natural
+			: element is CGuiListBox { WantedHeight: { } wanted } ? new Vector2(seat.DeclaredSize.X, wanted) : seat.DeclaredSize;
 		return new CUiRect(type.Position.X, type.Position.Y, size.X, size.Y);
 	}
 

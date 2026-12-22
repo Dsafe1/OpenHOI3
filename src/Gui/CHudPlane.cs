@@ -37,20 +37,31 @@ public partial class CHudPlane : Node
 	}
 
 	/// <summary>
-	/// What is added to the interface's layer for some holders that lean as one: a node over them - or the first of them itself,
-	/// with the plane off.
+	/// What is added to the interface's layer for a holder: a node over it that leans - or, with the plane off, itself.
 	/// </summary>
-	public Node Carry(Control holder, params Control[] others)
+	public Node Carry(Control holder) => _motion is null ? holder : Carrier(holder);
+
+	/// <summary>
+	/// Holders that lean as one put in the layer from an index on - a plate and the picture laid in it: what stands after them
+	/// begins at the index answered.
+	/// </summary>
+	public int Stand(Node layer, int index, params Control[] holders)
 	{
-		if (_motion is null)
+		IReadOnlyList<Node> nodes = _motion is null ? holders : new Node[] { Carrier(holders) };
+		foreach (Node node in nodes)
 		{
-			return holder;
+			layer.AddChild(node);
+			layer.MoveChild(node, index++);
 		}
-		var carrier = new Node2D { Name = "Carrier" + holder.GetType().Name };
-		Put(carrier, holder);
-		foreach (Control other in others)
+		return index;
+	}
+
+	private Node2D Carrier(params Control[] holders)
+	{
+		var carrier = new Node2D { Name = "Carrier" + holders[0].GetType().Name };
+		foreach (Control holder in holders)
 		{
-			Put(carrier, other);
+			Put(carrier, holder);
 		}
 		_carriers.Add(carrier);
 		return carrier;

@@ -906,26 +906,19 @@ density, says what it built, laid out, drew and found, and ends the run (`uilang
   into that a mod's scene makes - any Godot `BaseButton`, `Range`, `LineEdit` or `TextEdit` - is one of those too
   (`CGuiWindow.Grips`). Before, a press on such a key inside the window's file-sized box started a drag instead (BlackICE's
   event cards, wider than the original's window: the shuffle key took clicks only on the part outside the box).
-- **What the engine lays beside a scene moves with it.** The minimap is the engine's own, laid over the bar under it
-  (`menubar`), not one of the bar's elements: where a mod's scene draws the bar and moves itself - BlackICE's sways with
-  the map's camera - the minimap is kept at the same offset as the scene's root, following it as it moves.
-- **The panels over the map go with the bar's tilt too.** The province view, the unit panel, a battle's window, the order
-  of battle and the brigade cards are each held by a node that fills the screen and nothing else places; each holder
-  stands under a 2D node of its own (`CSession.Carrier`), and where the bar's scene tilts (`openhoi_tilt`) that node is
-  given the plane's lean at the middle of the windows the panel shows - moved, scaled, turned and slanted as that part of
-  the bar would be, the first-order sum of `CHudTilt.Forward` there (`CSession.CarryPanels`). A click goes through the
-  same sum, so what is pressed is what is seen. A control under a 2D node has no rectangle to anchor to, so the engine
-  sizes each holder to the screen itself. Looked at every frame while the plane moves, every eighth while it stands;
-  without the meta every carrier stands still. **Only where the mod draws windows with scenes** (`scenes.txt` names any):
-  a faithful game's panels stand in the layer as ever, with no carrier (2026-12-21, at the user's word that the base
-  game stay as it was). So too a hidden window is set unprocessed (`CGuiWindow.FollowShown`) only under a mod's scenes,
-  and a battle's sound goes on the world's bus only where the mod declares a hush (section 8.4).
+- ~~**What the engine lays beside a scene moves with it**: the minimap kept at the offset of the scene that draws the bar, and
+  the panels over the map carried by that scene's `openhoi_tilt`.~~ Since 2026-12-22 the in-game interface stands on one plane of
+  the engine's, which a mod tunes in `hud.txt` and its declared windows say they are on (`uilanguage.md`, section 15.3): the
+  minimap and the panels - the province view, the unit panel, a battle's window, the order of battle, the brigade cards - lean
+  with it, a scene's window among them. A faithful game's stand in the layer as ever, with no node over them; so too a hidden
+  window is set unprocessed (`CGuiWindow.FollowShown`) only under a mod's scenes, and a battle's sound goes on the world's bus
+  only where the mod declares a hush (section 8.4).
 - **The tooltip's back as a scene.** A mod's `scenes.txt` may name a scene under the tooltip box's own name, `ToolTip`
   (`window_scene = { window = "ToolTip" scene = ... }`): the box then draws it behind its text in place of its picture,
   laid over the whole box as the box grows and shrinks with its text, taking no mouse, its script told the box by
   `openhoi_ready(box)` (the box offers `ModFile`), and run while the interface is held (`CTooltipBox.MakeBackdrop`). The
-  text, its colours and its tables stay the engine's. BlackICE's (`hud_tooltip.tscn`): iron with a dark edge, a red tick
-  and a soft shadow, the box fading in as it appears.
+  text, its colours and its tables stay the engine's. BlackICE's is now the style `tooltip` of its interface
+  language instead.
 - **A scene moves on while the hours run.** While hours run beside the frame the interface is held (`tick.md`, section
   2): the HUD and its screens are not processed. A scene's own script is: it reads nothing of the game, only what the
   engine has written into its elements (`StateOf`) and the window's methods, so the engine runs its root (`Always`) and
@@ -939,9 +932,8 @@ density, says what it built, laid out, drew and found, and ends the run (`uilang
   only when it is drawn from its declaration, and the outliner adds its foot (`outliner_bottom`) under its list only then
   - a scene draws its own, from where the list ends - and a diplomatic offer drawn by a scene is not blinked: its scene's
   `openhoi_urgent(urgent)` is told when the offer starts and stops running out (from its 120th hour), where the original
-  blinks the button, and the scene shows it as it likes (BlackICE: a smooth red pulse). BlackICE's (`hud_*.tscn`, written by `blackice-art/make_hud_scenes.py`)
-  host every element bare under faces of its own; checked 2026-12-19 by screenshot as Italy, with and without the
-  production screen open.
+  blinks the button, and the scene shows it as it likes (BlackICE: a smooth red pulse). BlackICE's were such scenes until 2026-12-22; they are declared now
+  (`uilanguage.md`, section 24, *Found while building the in-game interface*).
 - **The lobby's major nations.** `shields = no` in the lobby's block of `frontend.txt` [mod] has the engine lay none of
   the original's shields over the map (`CLobbyLook.Shields`); the lobby (`CLobby`, the lobby window's parent) gives a
   scene the start's majors instead - `Majors()`, each its `tag`, `name`, `flag`, the shield's `tip` and whether it is the
@@ -954,11 +946,8 @@ density, says what it built, laid out, drew and found, and ends the run (`uilang
 
 
 **The interface tilting with the map's camera** (the user, 2026-12-20: "the topbar tilting inwards or outwards... to
-give a sense of movement and depth"): a mod's scene may draw its panels as one plane through the screen's middle, turned
-and pushed by the camera's motion - BlackICE's HUD scenes gather their panels in a canvas group drawn through
-`common/hud_tilt.gdshader`. The engine lays the minimap beside the bar's scene and not in it, so where that scene sets
-its meta `openhoi_tilt` (a `Vector3`: pitch, yaw, push) the minimap is carried by the same sum, moved and scaled about
-its picture's middle (`CHudTilt.Forward`, `CSession.CarryMinimap`). Nothing of the game is read for it.
+give a sense of movement and depth") was drawn by the mod's scenes, each from a copy of the screen; it is the engine's
+plane now (`uilanguage.md`, section 15.3).
 - **Where a scene's tooltips stand** (the user, 2026-12-20: the national focus's tooltip "spawns on top of it. It should
   go to the right side ... since the right of the screen is blurred out"): a scene whose root - or any node over what is
   hovered - has the meta `openhoi_tips_at`, an x of its own, has the tooltip of whatever is hovered inside it stand where

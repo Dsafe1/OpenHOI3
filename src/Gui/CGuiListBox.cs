@@ -126,10 +126,31 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	}
 
 	/// <summary>
+	/// The height its screen wants of it, where a declared window lays it out: what it is as high as where the declaration gives
+	/// it none (<c>docs/mechanics/uilanguage.md</c>, section 16); null where its screen has asked none.
+	/// </summary>
+	public float? WantedHeight { get; private set; }
+
+	/// <summary>As high as its screen has it be: told to the declared window that lays it out, where one does, and else at once.</summary>
+	public void SetHeight(float height)
+	{
+		if (Surface is null)
+		{
+			Heighten(height);
+			return;
+		}
+		if (WantedHeight is not { } known || !Mathf.IsEqualApprox(known, height))
+		{
+			WantedHeight = height;
+			TellSurface();
+		}
+	}
+
+	/// <summary>
 	/// The box made this high, rows of the first entry's height counted again into it and its bar made as long: a list
 	/// the code sizes to what is in it, as the outliner's (<c>docs/mechanics/outliner.md</c>, section 1).
 	/// </summary>
-	public void SetHeight(float height)
+	private void Heighten(float height)
 	{
 		if (Mathf.IsEqualApprox(Size.Y, height))
 		{
@@ -289,7 +310,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		Size = new Vector2(size.X, Size.Y);
 		if (!Mathf.IsEqualApprox(Size.Y, size.Y))
 		{
-			SetHeight(size.Y);
+			Heighten(size.Y);
 		}
 		else if (_scrollbar is not null)
 		{
@@ -909,7 +930,8 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			return;
 		}
 		if (@event is not InputEventMouseButton { Pressed: true } wheel
-			|| (_byHeights ? _scrollbar is not { Visible: true } : !Scrolls)
+			// A declared window's list keeps the wheel though all of it shows, as its plate keeps a press: the map is not zoomed under it.
+			|| (_byHeights ? _scrollbar is not { Visible: true } : !Scrolls && !(Glides && Surface is not null))
 			|| wheel.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown)
 			|| !IsVisibleInTree() || !new Rect2(Vector2.Zero, Size).HasPoint(GetGlobalTransformWithCanvas().AffineInverse() * wheel.Position)
 			|| CGuiModalBlocker.IsUnderPointer(GetViewport()))

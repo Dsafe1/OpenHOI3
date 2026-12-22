@@ -34,4 +34,6 @@ public sealed class CUiNodeConditions : IUiConditions
 	public string? Fact(string name) => _window.Fact(name);
 
 	public bool Data(string path) => _window.Data(path);
+
+	public bool IsOpen(string what, string name) => _window.IsOpen(what, name);
 }

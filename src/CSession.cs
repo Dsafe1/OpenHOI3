@@ -79,66 +79,11 @@ public partial class CSession : Node
 	/// <summary>Whether the outliner stands under the backdrop now, a country screen up over it.</summary>
 	private bool _outlinerUnder;
 
-	/// <summary>A mod's scene drawing the bar the minimap is laid beside, or null.</summary>
-	private Control? _barScene;
-
-	/// <summary>How far the minimap is carried from beside the bar by the bar's tilt (<see cref="CarryMinimap"/>).</summary>
-	private Vector2 _minimapCarried;
-
-	private static readonly StringName TiltMeta = "openhoi_tilt";
-
 	/// <summary>The plane the in-game interface stands on, leaning with the map's camera where the mod turns it on.</summary>
 	private readonly Gui.CHudPlane _plane = new();
 
 	private CBrigadeCards? _cards;
 
-	/// <summary>
-	/// Where the bar's scene tilts its panels with the map's camera (its meta <c>openhoi_tilt</c>: pitch, yaw, push), the
-	/// minimap laid beside it carried by the same sum - moved and scaled about its picture's middle as that point of the
-	/// plane moves (<c>frontendlook.md</c>, section 10).
-	/// </summary>
-	private void CarryMinimap()
-	{
-		if (_barScene is null || _minimap is null || _minimap.PictureRect is not { } picture)
-		{
-			return;
-		}
-		Vector3 tilt = _barScene.HasMeta(TiltMeta) ? _barScene.GetMeta(TiltMeta).AsVector3() : Vector3.Zero;
-		Vector2 screen = _minimap.GetViewportRect().Size;
-		Vector2 middle = picture.GetCenter() - _minimapCarried - screen / 2f;
-		var flat = new System.Numerics.Vector2(middle.X, middle.Y);
-		System.Numerics.Vector2 at = Interface.Screens.CHudTilt.Forward(flat, screen.Y, tilt.X, tilt.Y, tilt.Z);
-		System.Numerics.Vector2 across = Interface.Screens.CHudTilt.Forward(flat + new System.Numerics.Vector2(10f, 0f), screen.Y, tilt.X, tilt.Y, tilt.Z);
-		System.Numerics.Vector2 down = Interface.Screens.CHudTilt.Forward(flat + new System.Numerics.Vector2(0f, 10f), screen.Y, tilt.X, tilt.Y, tilt.Z);
-		var carried = new Vector2(at.X - flat.X, at.Y - flat.Y);
-		var scale = new Vector2((across.X - at.X) / 10f, (down.Y - at.Y) / 10f);
-		if (carried.IsEqualApprox(_minimapCarried) && scale.IsEqualApprox(_minimap.Scale))
-		{
-			return;
-		}
-		_minimapCarried = carried;
-		_minimap.PivotOffset = _minimap.PictureMiddle;
-		_minimap.Scale = scale;
-		ShiftMinimap(_barScene.Position + carried);
-	}
-
-	/// <summary>
-	/// The minimap, which covers the screen, moved by its offsets: its anchors kept at the screen's edges, so that it goes on
-	/// filling the screen when the screen changes shape. Setting its position instead fixed its size at what it was then,
-	/// and as the bar's scene moves before the minimap has followed a new size, a wider or narrower window left the
-	/// picture, laid from the minimap's lower right corner, where the old size put it.
-	/// </summary>
-	private void ShiftMinimap(Vector2 by)
-	{
-		if (_minimap is null)
-		{
-			return;
-		}
-		_minimap.OffsetLeft = by.X;
-		_minimap.OffsetRight = by.X;
-		_minimap.OffsetTop = by.Y;
-		_minimap.OffsetBottom = by.Y;
-	}
 	private CWarfareView? _warfare;
 	private CStrategicEffectsView? _strategicEffects;
 	private CVictoryConditionsView? _victoryConditions;
@@ -1546,29 +1491,19 @@ public partial class CSession : Node
 			{
 				messageLog.WikiPage = message => Interface.Wiki.CWikiTargets.Message(State, message);
 			}
-			layer.AddChild(messageLog);
-			layer.MoveChild(messageLog, 0);
 			// The minimap over the bar, and the map modes' buttons on it (docs/mechanics/minimap.md).
 			_minimap = new CMinimapView();
 			_minimap.Setup(gui, _mapView);
-			layer.AddChild(_minimap);
-			layer.MoveChild(_minimap, 1);
+			int under = _plane.Stand(layer, 0, messageLog, _minimap);
 			if (gui.UiLanguage is { } uiLanguage)
 			{
 				uiLanguage.Minimap = () => IsInstanceValid(_minimap) ? _minimap?.RestingRect : null;
-			}
-			// A mod's scene drawing the bar may move itself - sway, slide - and the minimap, laid beside the bar by the
-			// engine, moves with it (frontendlook.md, section 10).
-			if (messageLog.Bar?.Scene is Control barScene)
-			{
-				_barScene = barScene;
-				barScene.ItemRectChanged += () => ShiftMinimap(barScene.Position + _minimapCarried);
 			}
 			// The picture behind a country screen, over the map, the bar and the minimap (countryviews.md, section 6).
 			_menuBackground = new CMenuBackground();
 			_menuBackground.Setup(gui);
 			layer.AddChild(_menuBackground);
-			layer.MoveChild(_menuBackground, 2);
+			layer.MoveChild(_menuBackground, under);
 			// Or, where the mod's map look asks, what lies under the screens blurred: over the log, the minimap and the
 			// picture, under the screens (countryviews.md, section 6).
 			if (gui.MapLook.ScreensBlur > 0f)
@@ -1576,7 +1511,7 @@ public partial class CSession : Node
 				_backdrop = new CScreensBackdrop();
 				_backdrop.Setup(gui.MapLook.ScreensBlur, gui.MapLook.ScreensDark);
 				layer.AddChild(_backdrop);
-				layer.MoveChild(_backdrop, 3);
+				layer.MoveChild(_backdrop, under + 1);
 			}
 			_modeButtons = messageLog;
 			messageLog.ModeButtonPressed += ChooseMapMode;
@@ -2420,7 +2355,30 @@ public partial class CSession : Node
 			_minimap.Visible = !countryView;
 		}
 		StandOutliner(countryView);
-		CarryMinimap();
+		TellWhatIsOpen();
+	}
+
+	private (long Screens, long Pages) _whatIsOpen;
+
+	/// <summary>A declared window that asks which screens or pages are open told as that changes (uilanguage.md, section 13.2).</summary>
+	private void TellWhatIsOpen()
+	{
+		if (_gui?.UiLanguage is not { } language)
+		{
+			return;
+		}
+		long screens = 0;
+		IReadOnlyList<CCountryView?> all = AllScreens;
+		for (int i = 0; i < all.Count; i++)
+		{
+			screens |= all[i]?.IsOpen == true ? 1L << (i & 63) : 0;
+		}
+		(long, long) open = (screens, _nativePages?.OpenBits ?? 0);
+		if (open != _whatIsOpen)
+		{
+			_whatIsOpen = open;
+			language.TellWhatIsOpen();
+		}
 	}
 
 	/// <summary>

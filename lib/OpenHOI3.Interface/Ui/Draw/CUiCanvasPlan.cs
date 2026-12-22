@@ -7,7 +7,7 @@ namespace OpenHOI3.Interface.Ui.Draw;
 /// How a display list is drawn by a renderer's canvas items (<c>docs/mechanics/uilanguage.md</c>, section 19.1), with no
 /// engine: a canvas item has one material and one way of blending, so the list is cut, in its order, into
 /// <list type="bullet">
-/// <item>runs of plain commands - fills, lines, words, pictures laid on by mixing - one item a run;</item>
+/// <item>runs of plain commands - fills, lines, words, pictures laid on by mixing - one item a run, a seam ending one;</item>
 /// <item>an item of its own for each layer drawn through a material, each shadow or glow, and each mask;</item>
 /// <item>a run of one other way of blending, a fill's or a picture's <c>blend</c>;</item>
 /// <item>a group item for each clip, transform and <c>group</c>, holding what is drawn under it.</item>
@@ -24,6 +24,7 @@ public static class CUiCanvasPlan
 		var root = new CUiCanvasItem(EUiCanvasItem.Group);
 		var open = new Stack<(CUiCanvasItem Item, int Node, Type Closes)>();
 		CUiCanvasItem at = root;
+		bool seam = false;
 		foreach (CUiDrawCommand command in commands)
 		{
 			switch (command)
@@ -39,6 +40,9 @@ public static class CUiCanvasPlan
 					break;
 				case CUiDrawClip or CUiDrawTransform or CUiDrawGroup:
 					Close(command);
+					break;
+				case CUiDrawSeam:
+					seam = true;
 					break;
 				case CUiDrawMaterial:
 					Own(EUiCanvasItem.Material, command);
@@ -98,11 +102,12 @@ public static class CUiCanvasPlan
 
 		void Run(EUiCanvasItem kind, string blend, CUiDrawCommand command)
 		{
-			if (at.Children.Count > 0 && at.Children[^1] is { } last && last.Kind == kind && last.Blend == blend)
+			if (!seam && at.Children.Count > 0 && at.Children[^1] is { } last && last.Kind == kind && last.Blend == blend)
 			{
 				last.Commands.Add(command);
 				return;
 			}
+			seam = false;
 			var item = new CUiCanvasItem(kind) { Blend = blend };
 			item.Commands.Add(command);
 			at.Children.Add(item);

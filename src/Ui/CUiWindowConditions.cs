@@ -5,8 +5,7 @@ namespace OpenHOI3.Ui;
 /// <summary>
 /// What a declared window's <c>when</c>s ask, answered from the client (<c>docs/mechanics/uilanguage.md</c>, section 13.2):
 /// the look's theme and density and the canvas's width as the tree is built; the states, frames and rows of the
-/// window's elements as they stand; the facts published under it. A page's data is not built: a condition on it does not
-/// hold.
+/// window's elements as they stand; the facts published under it, its page's data, and which screens and pages are open.
 /// </summary>
 public sealed class CUiWindowConditions : IUiConditions
 {
@@ -29,9 +28,8 @@ public sealed class CUiWindowConditions : IUiConditions
 
 	public string? Fact(string name) => _surface.FactOf(name);
 
-	public bool Data(string path)
-	{
-		_surface.Client.NotBuilt("data", "a page's data behind a declared window: a condition on it does not hold");
-		return false;
-	}
+	public bool Data(string path) => _surface.Data?.Holds(path) == true;
+
+	public bool IsOpen(string what, string name) =>
+		(what == "screen_open" ? _surface.Client.Context.ScreenOpen : _surface.Client.Context.PageOpen)?.Invoke(name) == true;
 }

@@ -1926,3 +1926,8 @@ wrong before the font's own arithmetic was read.
   raised, put back, taken out to stand beside it and put in again, and dragged as one;
   grips; containers that scroll; a window shut into a line as it is answered or opened out of its strip; a node's own
   animation; the mod's own sound files; an event's photograph drawn as a layer. `uilanguage.md`, sections 11.8 and 24.
+- **The in-game interface in the interface language** (2026-12-22): one plane leaning with the map's camera, its windows, the
+  panels and the minimap on it, pressed where they are seen; windows beside a named part of another; a style given its sign or
+  hue by the node; wells lit whatever in them is pointed at; figures rewritten where they stand and rolled at every speed; lights
+  that swell with nothing drawn again; a native page's data, keys that open screens and pages; the tooltip's ground a style.
+  `uilanguage.md`, sections 7, 9.3, 13, 14, 15.3 and 24; `topbar.md`, section 15.

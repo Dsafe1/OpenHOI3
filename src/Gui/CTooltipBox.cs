@@ -23,6 +23,9 @@ public partial class CTooltipBox : Control
 	/// <summary>The name the interface files give the box.</summary>
 	public const string TypeName = "ToolTip";
 
+	/// <summary>The style of a mod's interface language its ground is drawn in, where the mod declares one.</summary>
+	public const string StyleName = "tooltip";
+
 	private CGuiTextBoxType _type = null!;
 	private CGuiFont? _font;
 	private CGuiContext _context = null!;
@@ -65,6 +68,13 @@ public partial class CTooltipBox : Control
 		if (_font is null)
 		{
 			CDiagnostics.Problem(type.File, type.Line, $"interface: '{type.Name}' names the font '{type.Font}', which could not be loaded");
+		}
+
+		// A mod's style of the interface language behind the text in the picture's place (uilanguage.md, section 16).
+		if (context.UiLanguage is { } language && language.Set.Styles.ContainsKey(StyleName))
+		{
+			AddChild(new Ui.CUiPlate(language, StyleName));
+			return;
 		}
 
 		// Its picture, drawn behind the text in nine parts as the original's font draws a textBoxType's (_Draw) - or, where a

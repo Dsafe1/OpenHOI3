@@ -79,12 +79,25 @@ public partial class COutliner : Control
 	/// </summary>
 	private bool Open
 	{
-		get => _window?.Visible == true;
+		get => _window?.IsUp == true;
 		set
 		{
-			if (_window is not null)
+			if (_window is null || value == _window.IsUp)
 			{
-				_window.Visible = value;
+				return;
+			}
+			if (!IsVisibleInTree())
+			{
+				_window.EndGoingInPlace();                  // unseen: at once
+				_window.ShowQuietly(value);
+			}
+			else if (value)
+			{
+				_window.ShowAgain();                        // called back while it went, from where it had got to
+			}
+			else
+			{
+				_window.HideGoing();
 			}
 		}
 	}
@@ -103,8 +116,8 @@ public partial class COutliner : Control
 		AddChild(_window);
 		_window.MouseFilter = MouseFilterEnum.Ignore;
 		_list = _window.FindListBox("outliner_list");
-		// A mod's scene in the window's place draws its own foot under the list (frontendlook.md, section 10).
-		if (!_window.IsScene && _context.Types.Find("outliner_bottom") is CGuiIconType bottom)
+		// A mod's scene or declaration in the window's place draws its own foot under the list (frontendlook.md, section 10).
+		if (!_window.IsScene && !_window.IsDeclared && _context.Types.Find("outliner_bottom") is CGuiIconType bottom)
 		{
 			_bottom = new CGuiIcon();
 			_bottom.Initialise(bottom, _context);

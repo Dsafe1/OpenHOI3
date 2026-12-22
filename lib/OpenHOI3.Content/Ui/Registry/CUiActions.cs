@@ -16,14 +16,14 @@ public static class CUiActions
 	/// The actions the client does (<c>src/Ui</c>, a key's and a veil's press); the rest wait at a later version. Before
 	/// <see cref="All"/>, which reads it as the class is made.
 	/// </summary>
-	private static readonly HashSet<string> Done = new() { "press", "sound", "deck" };
+	private static readonly HashSet<string> Done = new() { "press", "sound", "deck", "open_screen", "toggle_screen", "toggle_page" };
 
 	public static IReadOnlyList<CUiKey> All { get; } = new[]
 	{
 		CUiKeys.Name("press") with { Repeats = true, Doc = "presses an element of the engine's, as a click of it" },
 		CUiKeys.Name("open_screen") with { Repeats = true, Doc = "a country screen, by the names a page's host takes" },
 		CUiKeys.Name("toggle_screen") with { Repeats = true, Doc = "a country screen, by the names a page's host takes" },
-		CUiKeys.Name("toggle_page") with { Repeats = true, Doc = "a native page's window" },
+		CUiKeys.Text("toggle_page") with { Repeats = true, Doc = "a native page's window" },
 		CUiKeys.Block("set", _ => Facts) with { Repeats = true, Doc = "publishes a fact" },
 		CUiKeys.Text("act") with { Repeats = true, Doc = "asks the window's page to act" },
 		CUiKeys.Text("value") with { Capability = "act", Doc = "what `act` hands the page" },

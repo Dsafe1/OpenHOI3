@@ -152,8 +152,10 @@ internal sealed class CUiCheckRun
 			LeastText = look.Number("least_text", 11),
 		};
 		CUiProps? placing = window.Props.Get("place")?.Block;
-		CUiRect place = CUiWindowPlace.Lay(root, options, screen, CUiWindowPlace.SizesHeight(placing),
-			() => CUiWindowPlace.Rect(placing, look, anchors, host, (root.W, root.H)));
+		// A window that is the screen, whatever its file's size, is laid out to it.
+		bool full = type?.FullScreen == true && placing is null;
+		CUiRect place = CUiWindowPlace.Lay(root, options, screen, full || CUiWindowPlace.SizesHeight(placing),
+			() => full ? screen : CUiWindowPlace.Rect(placing, look, anchors, host, (root.W, root.H)));
 		CUiLayout.Run(root, options, place.W, place.H, place.X, place.Y);
 
 		var laid = new CUiLaidWindow(tree, root, builder.Styles, shape.PixelScale);

@@ -44,6 +44,11 @@ public sealed class CUiConditionSet : IUiConditions
 
 	public bool Data(string path) => DataPaths.Contains(path);
 
+	/// <summary>What is open, each as <c>screen_open:diplomacy</c>.</summary>
+	public HashSet<string> Open { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	public bool IsOpen(string what, string name) => Open.Contains(what + ":" + name);
+
 	/// <summary>Sets an element's state on or off.</summary>
 	public CUiConditionSet With(string element, string state, bool on = true)
 	{

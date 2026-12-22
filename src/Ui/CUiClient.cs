@@ -136,6 +136,18 @@ public sealed class CUiClient
 	/// <summary>The declaration a window is built from, for a parent where one is given for it alone; null where none.</summary>
 	public CUiWindow? FindWindow(string window, string? within) => Set.FindWindow(window, within);
 
+	/// <summary>Another country screen or page is open, or none: every window that asks is laid out again.</summary>
+	public void TellWhatIsOpen()
+	{
+		foreach (CUiSurface surface in _surfaces)
+		{
+			if (surface.AsksWhatIsOpen)
+			{
+				surface.FactChanged();
+			}
+		}
+	}
+
 	/// <summary>A window laid out again, by its name: what stands beside a part of it is placed again.</summary>
 	internal event Action<string>? Relaid;
 

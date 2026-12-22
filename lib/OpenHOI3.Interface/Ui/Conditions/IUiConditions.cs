@@ -27,4 +27,7 @@ public interface IUiConditions
 
 	/// <summary>Whether a page's data has something at a path that is not false, empty or nought.</summary>
 	bool Data(string path);
+
+	/// <summary>Whether a country screen (<c>screen_open</c>) or a native page's window (<c>page_open</c>) is up, by its name.</summary>
+	bool IsOpen(string what, string name);
 }

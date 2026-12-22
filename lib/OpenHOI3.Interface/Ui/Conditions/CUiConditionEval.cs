@@ -37,6 +37,7 @@ public static class CUiConditionEval
 				"rows_over" => conditions.Rows(of) > (int)Figure(prop.Value, look),
 				"fact" => Facts(prop.Value, conditions),
 				"data" => conditions.Data(prop.Value.Text),
+				"screen_open" or "page_open" => conditions.IsOpen(prop.Key, prop.Value.Text),
 				"not" => prop.Value.Block is not { } inner || !AnyHolds(inner, conditions, look),
 				_ => true,
 			};

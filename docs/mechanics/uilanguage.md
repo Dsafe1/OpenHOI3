@@ -396,6 +396,9 @@ repetition is an `each` (section 13).
 rectangle the window's `.gui` declaration gives it, where the engine put it), `window` (the declared window's own
 rectangle), `topbar` and `minimap` (the engine's own, empty rectangles at the screen's edge where there is none), and
 `pointer`. A named window's rectangle is `window:<name>`, for a window that stands beside another's.
+**`node:<window>/<name>`** is a named part of another declared window, wherever its layout put it: the alerts stand where the
+bar keeps room for them, at every width and density, `left = "node:topbar/alerts.left + host.left - 16"`. What measures from a
+part is placed again as that window is laid out again; of a window that is not up it is the screen's corner.
 
 ## 8. Tokens, themes and densities
 
@@ -562,7 +565,8 @@ That is the whole of the kit's `_key` (`scene_kit.py`), once.
 
 `shape` is the outline everything of the node is drawn in and hit by: a rectangle with, at each corner by name
 (`upper_left`, `upper_right`, `lower_left`, `lower_right`, or one figure for all), a `cut` (a straight cut of that
-many units) or a `round` (a radius). Where nothing is given, a rectangle. **The hit area is the shape** (section 16),
+many units) or a `round` (a radius); and `notch = { left = 4 }`, a side - `left` or `right` - pushed in to a point at its
+middle: an arrow's tail. Where nothing is given, a rectangle. Cuts, rounds and notches ease with a `transition` as any length does. **The hit area is the shape** (section 16),
 so what is drawn and what is pressed cannot part.
 
 ### 9.2 Layers
@@ -576,8 +580,8 @@ so what is drawn and what is pressed cannot part.
 | `line` | a line along one side or all of the shape | `side` (`top`, `bottom`, `left`, `right`, `all`), `colour`, `width`, `inset`, `length` (a length, or a share drawn from one end - a rule "drawn out") |
 | `shadow` | the shape's shadow | CSS's box shadow (CSS Backgrounds and Borders 3, section 6.1), key for key: `offset`, `blur`, `spread`, `colour`, `inner = yes` (its inset) for a recess's upper edge. **`blur`** is the specification's: the shadow is as a Gaussian blur of **a deviation of half the figure** would make it, each pixel within 5% - so along a straight edge the colour changes over about twice the figure, centred on the edge; two renderers are held to that. **`spread`** moves the shape's straight edges outward (inward, for an inner shadow), the result floored at nought. **On a cut corner** - ours, CSS knowing only round ones: the shape grows outward by the spread **with each cut kept the same length**, so the shadow keeps the plate's silhouette; a round corner's radius grows by the spread as CSS has it. **An outer shadow is not drawn under the shape itself** - it is cut out of it, as CSS's is, which is what shows under a translucent fill - and an inner one is drawn only inside it |
 | `glow` | light from the shape outward or from one side | `side`, `reach`, `colour` |
-| `bar` | a mark: a filled rectangle at one side | `side`, `width`, `inset`, `colour` |
-| `picture` | a sprite or a mask | `sprite`, `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit` is CSS's `object-fit` (CSS Images 3, section 4.5): `stretch` (its `fill`: the ratio not kept), `contain` (the largest that fits inside, ratio kept), `cover` (the smallest that covers, ratio kept, **what runs past cut at the shape**), `none` (the picture's own size), `scale_down` (as `none` or `contain`, whichever is smaller - the one that never enlarges a small texture). **`contain`, `cover`, `none` and `scale_down` are centred** unless `at = { x y }` (shares, 0.5 0.5) says otherwise. Ours beside them: `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5). **`source = own`** in an icon's style draws the picture its screen gave the element - an event's photograph - as a layer like any other: covered, shaded, with the declaration's words over it |
+| `bar` | a mark: a filled rectangle at one side | `side`, `width`, `inset`, `ends` (how far short of the side's ends it stops; its inset where not given), `colour` |
+| `picture` | a sprite or a mask | `sprite`, or `file` (which may hold bindings) with `frames` where it holds several side by side; `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit` is CSS's `object-fit` (CSS Images 3, section 4.5): `stretch` (its `fill`: the ratio not kept), `contain` (the largest that fits inside, ratio kept), `cover` (the smallest that covers, ratio kept, **what runs past cut at the shape**), `none` (the picture's own size), `scale_down` (as `none` or `contain`, whichever is smaller - the one that never enlarges a small texture). **`contain`, `cover`, `none` and `scale_down` are centred** unless `at = { x y }` (shares, 0.5 0.5) says otherwise. Ours beside them: `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5). **`source = own`** in an icon's style draws the picture its screen gave the element - an event's photograph - as a layer like any other: covered, shaded, with the declaration's words over it |
 | `none` | nothing | used by a state to take a layer away |
 
 **`blend`** on a `fill` or a `picture` layer says how it is laid on what the node has drawn under it: `mix` (the
@@ -604,10 +608,15 @@ The states [engine]:
 | `empty` | a text with no words, a list with no rows |
 | `open` | a part a controller or an action opened (section 13) |
 
-Inside a state block a layer is addressed by its name (`foot = { ... }`) and `text`, `pad`, `lift`, `opacity`,
-`scale` and `shape` by their own. Where several states hold, later blocks of the style stand before earlier ones, but
+**A container's `hover`** is the pointer anywhere over its shape, whatever in it takes the pointer: a well of the top bar lit
+while one of its stocks is pointed at. The surface learns of it from the elements' own coming and going, never by asking each frame.
+
+Inside a state block a layer is addressed by its name (`foot = { ... }`) and `text`, `pad`, `lift`, `shift` (`{ x y }`, moved so
+many units), `opacity`, `scale` and `shape` by their own. Where several states hold, later blocks of the style stand before earlier ones, but
 `disabled` stands before all. **`when`** conditions (section 13) may stand in a style as they do in a tree, for a face
 that depends on a frame or a fact.
+
+A face that a `when` changes - a frame, a fact - eases as one a state changes.
 
 `transition` names how a change of state is shown: every colour, length and number that differs is eased from where
 it stands - not from the state's start, so a pointer swept across a row of keys does not flicker. A timed one runs
@@ -658,7 +667,7 @@ design to fix.
 ### 9.5 Change and sound
 
 - **`change`** says how a text or a figure shows that it has changed: section 14.1.
-- `sound` plays on `hover`, `press`, `open`, `close`. A sound is warmed before its first use and never plays from a
+- `sound` plays on `hover`, `press`, `open`, `close`, a file of the mod's at `volume`. A sound is warmed before its first use and never plays from a
   hidden window; `once = <seconds>` holds a repeat off. The game's own sounds are still shaped by
   `interface/openhoi/sounds.txt` (`frontendlook.md`, section 8.5).
 
@@ -667,6 +676,9 @@ design to fix.
 A window's declaration is a tree of nodes. There are three families.
 
 ### 10.1 Containers
+
+**A node may lay keys over its style's layers**: `layers = { sign = { file = "gfx/openhoi/signs/hud/$sign$.png" } }` on any node, by
+the layers' names, before its states and `when`s are laid on. So one style serves every key of a bar, each with its own sign or hue.
 
 A container places its children. Every container takes a `style` - a "plate", a "well", a "card" is a container with
 a style, not a kind of its own - and `pad`, `gap`, `clip` (yes to cut its children at its shape; its cost is section 16's) and `order`.
@@ -908,6 +920,8 @@ what is inside it from the declaration instead of the type's own children**. Wha
   it has none. Its declaration may be given for one parent alone, **`name = "country_espionage/country_info"`**,
   which stands before the bare name - the files give two screens' windows one name (today's `parent/window` in
   `scenes.txt`).
+- **A window inside a window that comes and goes by itself** - its own declaration has an `enter` or a `leave` - keeps a surface of
+  its own, its parent saying only where it stands: the log's drawer in the bar.
 - **A row** is a window like any other, declared by its type's name. Its `height` (and `width`, where it does not fill
   its list) is what the list counts by; where the declaration gives none, the type's. A list lays its rows itself;
   a row's declaration never places itself.
@@ -1306,10 +1320,11 @@ a patch. The conditions [engine]:
 | `density = <name>`, `theme = <name>` | that one is chosen; a theme's children count as it |
 | `screen_narrower = <length>`, `screen_wider = <length>` | the canvas is |
 | `state = <state>` | the node is in that state; with `of = "<element>"`, that element is |
-| `frame = <n>` | the element (or `of`) shows that frame, from one |
+| `frame = <n>`, `frame = { <n> <n> }` | the element (or `of`) shows that frame, from one, or one of those |
 | `rows = <n>`, `rows_over = <n>` | a list has that many |
 | `fact = { <name> = <value> }` | a fact is that (13.4) |
 | `data = "<path>"` | a page's data has something there that is not false, empty or nought (13.3) |
+| `screen_open = <name>`, `page_open = "<page>"` | that country screen is open, or that native page's window is up |
 | `not = { ... }` | none of those inside hold |
 
 `density`, `theme` and the screen's width are resolved as the tree is built or the choice changes; the rest are
@@ -1325,7 +1340,7 @@ A quoted text may hold **bindings** in square brackets, each naming a source of 
 | source | gives | example |
 | --- | --- | --- |
 | `element` | what the engine wrote into a named element of this window: `text` (its words, escapes kept), `plain` (escapes taken out), `value` (a fill or a scroll, nought to one), `frame`, `rows`, `country` (a tag) | `"[element:label_threat_us_value.plain]"` |
-| `data` | what the window's page gathered: the table its `Collect` (or `Show`) answered (section 17) | `"[data.focus.days]"` |
+| `data` | what the window's page gathered: the table its `Collect` (or `Show`) answered (section 17); a list's entries counted from one, as its Lua counts | `"[data.focus.days]"` |
 | `item` | inside an `each`, the row at hand | `"[item.name]"` |
 | `fact` | a fact a screen or a controller published | `"[fact.chosen_country]"` |
 | `loc` | the mod's words for a key built from other bindings | `"[loc:OPENHOI_FOCUS_[item.key]]"` |
@@ -1408,14 +1423,14 @@ The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name
 
 | kind | |
 | --- | --- |
-| `fade` | opacity, `from` and `to` |
+| `fade` | opacity, `from` and `to`; on a node's own, with `layer`, that layer's alpha |
 | `slide`, `drop`, `rise` | moved from or to an offset or an edge (`from = top`: from wholly past the upper edge of its place) |
 | `scale` | about its middle or a named point |
 | `turn` | degrees |
 | `reveal` | uncovered `from` one side, or from the `strip` its deck last showed of it (an event's card opening out of it), what is uncovered under a `colour` that thins as it ends |
 | `sweep` | every `rule` with `sweep = yes` drawn out |
 | `stagger` | the window's children one after another, each with an animation given (`step`, `each = { ... }`) |
-| `pulse` | a key's value between two, looping (an urgent offer's glow) |
+| `pulse` | on a node's own: its opacity, or a `layer`'s, from one figure to another and back each `time`, without end (PAUSED; an urgent offer's glow). **Run by the renderer's own group, whose alpha alone is set: nothing is drawn again for it and nothing made**, so a light that swells is not a cost at rest |
 | `flash` | a colour laid over and let go |
 | `shade` | darkened, by how much `from` and `to` |
 | `shut` | closed onto a line across it - squeezed about the level of `about`, a node's name or a state (the option `chosen`) - the line, `width` high in `colour` with a `glow` of `light` round it, drawn as high however far the window is squeezed |
@@ -1480,7 +1495,7 @@ texts** - it kept the old one - and `Interface/Ui/CUiValueChange` works out the 
 | kind | shows a change as |
 | --- | --- |
 | `none` | at once |
-| `roll` | each character that changed rolls over as a counter's wheel - the old one out, the new one in, upwards for `up` and downwards for `down` - one after another by `stagger`, `from` the `right` or the `left`; characters that did not change stand still. BlackICE's top bar: 0.28 s, 0.045 s apart, from the right, eased out |
+| `roll` | each character that changed rolls over as a counter's wheel - the old one out, the new one in, upwards for `up` and downwards for `down` - one after another by `stagger`, `from` the `right` or the `left`; characters that did not change stand still; each goes six tenths of a line, the old fading as the new comes, and with `light` the new one is lit towards that colour as it lands, whatever colour its text gives it. BlackICE's top bar: 0.28 s, 0.045 s apart, from the right, eased out |
 | `count` | a number runs from the old to the new through the figures between, for `time`; a text with no number changes at once |
 | `fade` | the old words fade out as the new fade in, in place |
 | `slide` | the old words leave and the new arrive, `from` a side |
@@ -1595,7 +1610,7 @@ A material changes how a fill or a picture is drawn. By name, from the engine's 
 | material | is | from the scenes' |
 | --- | --- | --- |
 | `brushed` | a dark metal with fine streaks across or down, darker to its foot, with a lip, a thickness and a hairline that follow the shape's cut outline (through `edge`, 15.4): `grain`, `streak`, `falloff`, `lip`, `hairline` | `hud_iron.gdshader`, `iron_slab.gdshader` |
-| `tone` | a picture brought to one colour's range, its shape kept | `hud_tone.gdshader` |
+| `tone` | a picture brought to one colour's range, its shape kept: `dark`, `light`, `lit` (the same under the pointer), `low`, `high` | `hud_tone.gdshader` |
 | `print` | a photograph as an old print | `hud_print.gdshader` |
 | `embolden` | a picture's light pixels spread | `tech_heads.gdshader` |
 | `wave` | a flag waving | `hud_flag.gdshader` |
@@ -1640,10 +1655,19 @@ A `group` draws its children together through one effect:
 | `sway` | moved a few units against the camera's motion, sprung |
 | `fade` | one opacity for the whole, so overlapping children do not show through each other |
 
-**The HUD's tilt is one setting, not each window's.** `tilt = with_hud` (a window's key) says the window is on the
-HUD's plane: the engine gives it the plane's transform at its place - the first-order lean it gives the panels and the
-minimap today (`CSession.CarryPanels`) - so that clicks stay true and every window leans as one. A mod turns the plane
-on and tunes it once, in `interface/openhoi/hud.txt`, not in each window.
+**The HUD's plane is one setting, not each window's.** A mod turns it on and tunes it once, in `interface/openhoi/hud.txt`:
+
+    plane = { pitch = 0.085  pitch_sway = 0.045  yaw_sway = 0.06  push = 0.012  sway = 7 }
+
+- each at the camera's full speed: the turn about the screen's horizontal line as it comes down, the same as it moves down the map,
+the turn about the vertical line as it moves across, how much nearer the plane comes, and the units it is moved against the camera;
+the player's `interface_sway` takes a share of all of it. **`tilt = with_hud`** (a window's key) says the window is on it. Built so
+(`src/Gui/CHudPlane.cs`; the sums `Interface/Ui/Groups/CUiPlaneMotion.cs`, tested): each part of the interface - a holder that fills
+the screen, with the windows it shows; the bar at the foot and the minimap laid in it are one part - stands under a 2D node, given the
+perspective's lean to the first order at the middle of what the part shows. Over a window as wide as the screen that is within a unit
+of the perspective itself. **The nodes lean**, so what is pressed is what is seen, words stay sharp and nothing is copied from the
+screen. The plane comes nearer by as much as it must to cover the screen as it turns. It follows the camera's own movement, by the
+wall's clock, and is not held while the hours run; once settled it is exactly at rest and sets nothing.
 
 **What a group forbids is checked**: a `glass` material, a veil, or any material whose shader says `reads screen`
 (15.4), inside a `tilt`, `lean` or `fade` group would read the group's own buffer and not the screen (the notes'
@@ -1874,7 +1898,7 @@ material *looks* right is seen in the client.
   `screens_dark`) is the map look's, as now.
 - **Tooltips stay the engine's**: every tooltip of an element is its screen's, chosen by the element's name
   (`tooltips.md`). A part of the mod's carries `tooltip = "<key or bound text>"`, drawn in the engine's box. The box's
-  own ground is the style `tooltip`, where a mod declares one (today a scene under the name `ToolTip`). A window's
+  own ground is the style `tooltip`, where a mod declares one, coming in over its `transition`'s time (`CUiPlate`). A window's
   `tooltips = aside` puts its tooltips where a province's stand.
 - **The keyboard.** A container with `walk = yes` lets the arrows move a choice among its pressable children and
   Enter or Space press the chosen one; the `focus` state shows it; the pointer and the keys share the one choice.
@@ -2346,7 +2370,7 @@ what it would write.
 | `GoInPlace`, `EndGoingInPlace`, `HideGoing`, `ShowAgain`, `SceneGoing`, `Leave` | kept, reading the time from `leave` and not from a script |
 | `CCountryView.DrawUnseen`, `FilledUnseen`, the builders' kept rows, the kept lists | kept: `prepare = at_load` |
 | `CGuiWindow.FollowShown`, `ShowQuietly`, `Grips` | kept (`Grips` gives way to `grip` for declared windows) |
-| `CHudTilt`, `CSession.Carrier`, `CarryPanels`, `CarryMinimap`, `CInterfaceMotion` | kept: the one plane, fed by `hud.txt` and no longer by a scene's meta |
+| `CHudTilt`, `CInterfaceMotion` | kept: the one plane (`CHudPlane`, `CUiPlaneMotion`), fed by `hud.txt` and no longer by a scene's meta - done 2026-12-22 |
 | `CScreensBackdrop`, `Glass.gdshader` | kept: the backdrop, veils, the `glass` material |
 | `CLedgerView.Page()` and its kin, an icon's `Lines`, a pie's `slices`, an icon's `colour`, `picture` | kept as sources: the statistics as `data`, the rest as an `icon`'s `as` |
 | `CLobby.Majors()`, `ChooseMajor`, `LoadingSave`, the loading screen's `openhoi_line` | sources and actions of the lobby's and the loading screen's windows |
@@ -3155,3 +3179,45 @@ sound that is a file of the mod's; the action `deck`; a `key`'s `tooltip`; a pic
   3.6 / 20 and frames up to 31 of its own. `UiCheck` finds nothing on the four but notes.
 - **Not built**: `scroll` across; `animate` of an element drawn by its own picture (its layers move, the picture stands); an
   element drawn `own` inside a `scroll` is moved with it and not cut at its edge.
+
+### Found while building the in-game interface
+
+Stage 2's second family (2026-12-22): the top bar and the Wiki's key beside it, the alerts, the diplomatic offers, the bar at the
+screen's foot with the map modes and the tools, the message log, the outliner and its rows, BlackICE's readouts and its tab, the
+tooltip's ground - in `interface/openhoi/ui/hud.ui` and `bice.ui`, at `default` and `compact`, and on a canvas too narrow for the
+one rail, by a patch. Eighteen scenes and their generator of 1,590 lines gone. What the language had not, and now has: the plane;
+the anchor `node:`; a node's own `layers`; `notch`, `ends`, `shift`, a file's `frames`; a container's `hover`; the state `urgent`;
+`pulse`, and a `fade` of one layer; a roll's `light`; `data`, `screen_open`, `page_open`; the actions `open_screen`,
+`toggle_screen`, `toggle_page`; the material `tone`; the style `tooltip`. Where the text above proved silent or wrong:
+
+- **A figure in a box of fixed width and height is rewritten where it stands** (10.1's boundary, now used): only its own words are
+  fitted and painted again. Every other change of words lays the window out, which for the top bar, whose figures change each day and
+  its date each hour, would have been its cost at speed.
+- **A change is not calmed there** (`calm = 0`): the user wants the figures to roll at the top speed too, each change going on from
+  the characters already landed.
+- **What a condition or a binding watches of an element** is what it could read - frame, words, rows, fill, country, states - not
+  that the element was told of anything: a key others depend on is lit under the pointer with no layout. A condition of a style's own
+  on `frame` or `rows` watches the element it stands on.
+- **The canvas is known once a window is in the tree**: one made before that, for another width, kept its patches for the wrong one.
+  The first window up on another canvas has every surface taken again.
+- **A list as high as its screen makes it**: `CGuiListBox.SetHeight` tells the surface, and a list given no height has that.
+- **A declared key's `tooltip` was never shown**: the window round it, an element too, answered for it and said nothing. The deck's
+  keys with it.
+- **A picture part's keys under a `when`** were laid out and not drawn.
+- **The page behind a readout answers words, not figures to be worded**: `Bice.Words` in the mod's Lua fills its localisation's
+  texts, so the declaration holds no sentence.
+- **`openhoi_tilt`, the scenes' tilt through a copy of the screen, is gone** with the scenes that used it, and the engine's carrying
+  of the minimap and the panels by it.
+- **Words that show their changes stand in a canvas item of their own** (`CUiDrawSeam`): sharing one with the rest of the bar, a
+  figure rolling over had every word of it drawn again each frame.
+- **Measured** on an export, BlackICE, Italy, 1916 x 1076, 2026-12-22 (`--click=` with `perf:`), against 19.2's budgets. **At rest,
+  paused, the declared interface takes 0.00 ms and allocates 0.0 KB a frame**, PAUSED swelling all the while. Opening and shutting
+  the outliner and the log, the pointer over tabs and keys, the camera moving and the plane settling: no frame over 24 ms, 2.6 of it
+  the interface's own as the outliner opens. With the clock at the top speed and the figures rolling, its median is 0.3 ms and some 150 KB
+  a frame (0.5 before the seam); frames up to 41 ms, the collector's 26 in the worst and the borders and the events' cards in the
+  rest. A switch of density restyles 164 surfaces in 72 ms.
+- **`UiCheck`** finds the plates that run past the screen on purpose, rows 16 high at half the interface's scale, and an
+  English date that wraps on a canvas under 1400.
+- **Left out, or to judge by eye**: the stocks' figures no longer lighten a little as the pointer is over their well - the well does;
+  the zoom keys beside the minimap are as wide as the tools over them. Compact is narrower and not lower: the screens still drawn by
+  scenes hang from the bar's present height.

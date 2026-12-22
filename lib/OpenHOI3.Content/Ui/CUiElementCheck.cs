@@ -53,6 +53,10 @@ public static class CUiElementCheck
 						"declaration does not have");
 					continue;
 				}
+				if (node.Kind.Name == "window" && set.FindWindow(name, window.Window) is { } inner && (inner.Props.Has("enter") || inner.Props.Has("leave")))
+				{
+					set.PutIn.Add($"{window.Window}/{name}");       // it comes and goes by itself: drawn by a surface of its own (11.2)
+				}
 				if (!node.Kind.GuiKeywords.Contains(element.Keyword.ToLowerInvariant()))
 				{
 					window.Faults.Add($"line {node.Line}: {name} is a {element.Keyword} in the .gui files, not {CUiValueReader.Article(node.Kind.Name)}" +

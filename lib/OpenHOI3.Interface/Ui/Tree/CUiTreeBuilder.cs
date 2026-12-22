@@ -331,11 +331,27 @@ public sealed class CUiTreeBuilder
 		}
 		if (value.Block is { } block)
 		{
-			var props = block.All.Select(prop => prop with { Value = SubstituteValue(prop.Value, CUiKeys.Any(prop.Key), scope) ?? prop.Value });
+			var props = block.All.Select(prop => prop with { Value = SubstituteValue(prop.Value, Inner(key, prop.Key), scope) ?? prop.Value });
 			return new CUiValue { Form = value.Form, Block = new CUiProps(props.ToList()), Nodes = value.Nodes, Line = value.Line };
 		}
 		return value;
 	}
+
+	/// <summary>A key inside a block, by the block's own schema - a layer's among a node's <c>layers</c> by every layer kind's.</summary>
+	private CUiKey Inner(CUiKey block, string name)
+	{
+		CUiSchema? schema = block.Block?.Invoke(Registry);
+		if (schema?.Find(name) is { } known)
+		{
+			return known;
+		}
+		return ReferenceEquals(schema, Registry.LayersSchema)
+			? CUiKeys.Block(name, _ => _layerKeys ??= new CUiSchema("a layer", Registry.LayerKinds.Values.SelectMany(kind => kind.Schema.Keys)
+				.Concat(Registry.LayerSchema.Keys)))
+			: CUiKeys.Any(name);
+	}
+
+	private CUiSchema? _layerKeys;
 
 	private static bool HasParam(CUiValue value) =>
 		value.Form == EUiValueForm.Param || value.Items.Any(HasParam) || (value.Block?.All.Any(prop => HasParam(prop.Value)) ?? false);

@@ -190,6 +190,21 @@ public partial class CNativePages : Control
 	/// <summary>Whether a page's window is up, by the page's name.</summary>
 	public bool IsOpen(string name) => _shown?.Any(page => page.Page.Name == name && page.Window is not null) == true;
 
+	/// <summary>Which pages' windows are up, a bit each in the pages' order: another figure, and another is open.</summary>
+	public long OpenBits
+	{
+		get
+		{
+			long bits = 0;
+			List<CShown> shown = _shown ?? NoneShown;
+			for (int i = 0; i < shown.Count; i++)
+			{
+				bits |= shown[i].Window is not null ? 1L << (i & 63) : 0;
+			}
+			return bits;
+		}
+	}
+
 	/// <summary>Whether a page's own window - one with neither a host nor a dock - is up: it stands as a screen does.</summary>
 	public bool OwnWindowOpen
 	{
@@ -421,11 +436,18 @@ public partial class CNativePages : Control
 				pages.Collect(_simulation.State, page.Page, _player);
 				page.Gathered = true;
 				page.CollectedAt = Time.GetTicksMsec();
-				// A window drawn by a scene is handed what was gathered, where it changed.
-				if (page.Window.IsScene && pages.SceneData(page.Page, _player) is { } json && json != page.Handed)
+				// A window drawn by a scene, or by its declaration, is handed what was gathered, where it changed.
+				if ((page.Window.IsScene || page.Window.OwnSurface is not null) && pages.SceneData(page.Page, _player) is { } json && json != page.Handed)
 				{
 					page.Handed = json;
-					page.Window.HandPage(json);
+					if (page.Window.OwnSurface is { } surface)
+					{
+						surface.TakeData(json);
+					}
+					else
+					{
+						page.Window.HandPage(json);
+					}
 				}
 			}
 		}

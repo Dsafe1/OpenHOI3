@@ -185,9 +185,9 @@ public sealed partial class CMessageLogView : Control
 		Bar = bar;
 		AddChild(bar);
 		// The bar holds the chat as well, which is not built, so it is not shown; the log, the Strategic Effects button, the
-		// map modes' buttons, the zoom buttons and the minimap's shadow are (minimap.md). A mod's scene in the bar's place
+		// map modes' buttons, the zoom buttons and the minimap's shadow are (minimap.md). A mod's scene or declaration in the bar's place
 		// builds only what it hosts, and its own nodes are not the bar's to hide (frontendlook.md, section 10).
-		foreach (Node child in bar.IsScene ? new Godot.Collections.Array<Node>() : bar.GetChildren())
+		foreach (Node child in bar.IsScene || bar.IsDeclared ? new Godot.Collections.Array<Node>() : bar.GetChildren())
 		{
 			string name = child.Name.ToString();
 			if (child is Control shown && name != "messagelog_window" && name != "OPENbutton" && name != ModifiersButtonName
@@ -318,14 +318,20 @@ public sealed partial class CMessageLogView : Control
 	/// <summary>Ours: the open button shows only while the log is shut, which was not read.</summary>
 	private void SetOpen(bool open)
 	{
-		if (_log is not null)
+		if (open)
 		{
-			_log.Visible = open;
+			_log?.ShowAgain();
+		}
+		else
+		{
+			_log?.HideGoing();                              // by a mod's way out of it, where it declares one
 		}
 		if (_open is not null)
 		{
 			_open.Visible = !open;
 		}
+		// What a mod lays over the button goes and comes with it (uilanguage.md, section 13.4).
+		Bar?.Publish("log_shut", open ? "no" : "yes");
 	}
 
 	private void Refill()

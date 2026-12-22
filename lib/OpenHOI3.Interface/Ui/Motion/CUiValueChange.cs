@@ -35,6 +35,11 @@ public sealed class CUiValueChange
 	private bool _has;
 	private string _to = "";
 	private List<CUiTextUnit> _fromUnits = new();
+
+	/// <summary>The change being shown, read once as it is written: the new text's characters, each set against the old, and how many differ.</summary>
+	private List<CUiTextUnit> _toUnits = new();
+	private List<CUiRollChar> _cells = new();
+	private int _changed;
 	private string _from = "";
 	private double _start = double.NegativeInfinity;
 	private double _last = double.NegativeInfinity;
@@ -99,8 +104,21 @@ public sealed class CUiValueChange
 		_from = onScreen;
 		_fromUnits = CUiValueText.Split(onScreen);
 		_to = text;
+		_toUnits = CUiValueText.Split(text);
+		_cells = Cells(_fromUnits, _toUnits);
+		_changed = _cells.Count(cell => cell.Changed);
 		_start = now;
 		_last = now;
+	}
+
+	/// <summary>Whether anything of it still plays: what asks it to be drawn again, asked without working the frame out.</summary>
+	public bool Playing(double now)
+	{
+		if (_calm)
+		{
+			return !Frame(now).Ended;
+		}
+		return !double.IsNegativeInfinity(_start) && now - _start < Spec(Direction).Length(_changed) - 1e-9;
 	}
 
 	/// <summary>The text on screen now, for a change that restarts from it.</summary>
@@ -141,13 +159,10 @@ public sealed class CUiValueChange
 			return new CUiChangeFrame(_to) { Ended = true };
 		}
 		CUiChangeSpec spec = Spec(Direction);
-		List<CUiTextUnit> toUnits = CUiValueText.Split(_to);
-		List<CUiRollChar> cells = Cells(_fromUnits, toUnits);
-		int changed = cells.Count(cell => cell.Changed);
 		double seconds = now - _start;
 		var frame = new CUiChangeFrame(_to) { Direction = Direction };
-		frame = Apply(spec, seconds, frame, cells, toUnits);
-		return frame with { Ended = seconds >= spec.Length(changed) - 1e-9 };
+		frame = Apply(spec, seconds, frame, _cells, _toUnits);
+		return frame with { Ended = seconds >= spec.Length(_changed) - 1e-9 };
 	}
 
 	/// <summary>The old and new characters set against each other from their ends, as a counter's wheels are.</summary>
@@ -168,7 +183,7 @@ public sealed class CUiValueChange
 
 	private CUiChangeFrame Apply(CUiChangeSpec spec, double seconds, CUiChangeFrame frame, List<CUiRollChar> cells, List<CUiTextUnit> toUnits)
 	{
-		int changed = cells.Count(cell => cell.Changed);
+		int changed = _changed;
 		switch (spec.Kind)
 		{
 			case "sequence":
@@ -199,18 +214,18 @@ public sealed class CUiValueChange
 			case "roll":
 			{
 				bool fromLeft = spec.From == "left";
-				var order = Enumerable.Range(0, cells.Count).Where(i => cells[i].Changed).ToList();
-				if (!fromLeft)
+				var rolled = new List<CUiRollChar>(cells);
+				for (int n = 0, k = 0; n < cells.Count; n++)
 				{
-					order.Reverse();
-				}
-				var rolled = cells.ToList();
-				for (int k = 0; k < order.Count; k++)
-				{
-					int i = order[k];
+					int i = fromLeft ? n : cells.Count - 1 - n;
+					if (!cells[i].Changed)
+					{
+						continue;
+					}
 					double local = at - spec.Stagger * k;
 					double turned = spec.Motion.Time <= 0 ? (local >= 0 ? 1 : 0) : CUiEase.Apply(spec.Motion.Ease, local / spec.Motion.Time);
 					rolled[i] = rolled[i] with { Turned = local < 0 ? 0 : turned };
+					k++;
 				}
 				return frame with { Roll = rolled, RollLight = spec.Light };
 			}

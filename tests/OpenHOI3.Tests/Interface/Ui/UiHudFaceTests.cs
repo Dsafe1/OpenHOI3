@@ -98,4 +98,37 @@ public class UiHudFaceTests
 		Assert.Equal(0.5, cell.Lit, 9);
 		Assert.Equal(0, (cell with { Turned = 1 }).Lit, 9);
 	}
+
+	[Fact]
+	public void A_node_gives_its_styles_layers_keys_of_its_own_a_templates_parameter_in_them()
+	{
+		var files = new UiFiles("""
+			theme = { name = "t" tokens = { colour = { olive = "#8F9E57" } } }
+			style = { name = "hue" layers = { wash = { kind = fill colour = "#000000" alpha = 0.5 } } hover = { wash = { alpha = 1 } } }
+			template = { name = "tab" params = { hue } label = { name = "tab" style = hue width = 10 height = 10
+				layers = { wash = { colour = "alpha($hue$, 0.5)" } } } }
+			window = { name = "w" row = { use = { template = tab hue = @colour.olive } } }
+			""");
+		var conditions = new CUiConditionSet(files.Look());
+		CUiTree tree = CUiTreeBuilder.Build(files.Set, files.Set.Windows["w"], conditions, files.Problems.Add);
+		var sheet = new CUiStyleSheet(files.Look());
+		CUiTreeNode tab = tree.Find("tab")!;
+		CUiComputedLayer rest = sheet.Compute("hue", null, conditions, tab).Layers.Single();
+		Assert.Equal((0x8F / 255.0, 0.5, 0.5), (rest.Colour.R, rest.Colour.A, rest.Alpha));
+		CUiComputedLayer lit = sheet.Compute("hue", new System.Collections.Generic.HashSet<string> { "hover" }, conditions, tab).Layers.Single();
+		Assert.Equal((0x8F / 255.0, 1.0), (lit.Colour.R, lit.Alpha));
+		files.NoProblems();
+	}
+
+	[Fact]
+	public void Words_that_show_their_changes_are_drawn_by_an_item_of_their_own()
+	{
+		var plan = CUiCanvasPlan.Build(new CUiDrawCommand[]
+		{
+			Words(1), new CUiDrawSeam(2), Words(2), Words(2), new CUiDrawSeam(2), Words(3), Words(4),
+		});
+		Assert.Equal(new[] { 1, 2, 2 }, plan.Children.Select(item => item.Commands.Count));
+
+		static CUiDrawText Words(int node) => new(node, "1", new CUiRect(0, 0, 9, 9), CUiTextStyle.Default, 12, 1, CUiRgba.White);
+	}
 }

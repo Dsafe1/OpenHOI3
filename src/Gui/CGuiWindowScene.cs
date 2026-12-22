@@ -153,7 +153,7 @@ public partial class CGuiWindow
 	public static void ForgetHeldCalls() => HeldCalls.Clear();
 
 	/// <summary>The call done now, or kept for the hold's end while the interface is held; answers what it answers now.</summary>
-	private bool WhenFree(Func<bool> call)
+	internal bool WhenFree(Func<bool> call)
 	{
 		if (!_interfaceHeld)
 		{

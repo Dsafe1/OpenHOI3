@@ -4,6 +4,7 @@ using System.Linq;
 using System.Numerics;
 using OpenHOI3.Content.Ui.Values;
 using OpenHOI3.Interface.Ui.Bindings;
+using OpenHOI3.Interface.Ui.Conditions;
 using OpenHOI3.Interface.Ui.Layout;
 using OpenHOI3.Interface.Ui.Motion;
 using OpenHOI3.Interface.Ui.Shapes;
@@ -53,6 +54,9 @@ public sealed class CUiDrawListBuilder
 	public IUiPictures? Pictures { get; init; }
 
 	public IUiSources? Sources { get; init; }
+
+	/// <summary>What a node's <c>when</c>s ask: a picture tinted, a meter coloured by one. The keys written alone where none is given.</summary>
+	public IUiConditions? Conditions { get; init; }
 
 	/// <summary>A pie chart's slices as its screen gave them, each a share of the whole in its colour; null for any other icon.</summary>
 	public Func<CUiTreeNode, IReadOnlyList<(double Share, CUiRgba Colour)>?>? Slices { get; init; }
@@ -126,11 +130,22 @@ public sealed class CUiDrawListBuilder
 			chain.Add(parent);
 		}
 		double alpha = 1;
-		foreach (int ancestor in Enumerable.Reverse(chain))
+		for (int i = chain.Count - 1; i >= 0; i--)
 		{
-			alpha = Own(_boxes[ancestor], alpha).Passed;
+			alpha = Passed(_boxes[chain[i]], alpha);
 		}
 		return alpha;
+	}
+
+	/// <summary>The alpha a node passes to what stands in it, as <see cref="Own"/> has it, none of its commands made.</summary>
+	private double Passed(CUiBox box, double inherited)
+	{
+		CUiTreeNode node = _tree.Nodes[box.Node];
+		if (node.Kind.Name == "group" && node.Props.Text("effect").Length > 0)
+		{
+			return 1;                                       // its one opacity is the group's
+		}
+		return inherited * StyleOf(box.Node).Opacity * (box == _root ? Fade : 1) * (Motion?.Invoke(box.Node)?.Opacity ?? 1);
 	}
 
 	private CUiComputedStyle StyleOf(int node) => Live?.Invoke(node) ?? _styles.GetValueOrDefault(node) ?? CUiComputedStyle.None;
@@ -147,7 +162,7 @@ public sealed class CUiDrawListBuilder
 		CUiRect rect = moving ? box.Exact : box.Rect;
 		double alpha = inherited * style.Opacity * (box == _root ? Fade : 1) * (play?.Opacity ?? 1);
 		CUiChangeFrame? change = Changes?.Invoke(id);
-		double turn = (node.EffectiveProps(null).Get("turn")?.Number ?? 0) + (play?.Turn ?? 0);
+		double turn = (node.EffectiveProps(Conditions).Get("turn")?.Number ?? 0) + (play?.Turn ?? 0);
 		double lift = style.Lift + (change is { ScaleOf: "node" } ? change.Lift : 0);
 		double scale = style.Scale * (change is { ScaleOf: "node" } ? change.Scale : 1) * (play?.Scale ?? 1);
 		(double dx, double dy) = ((play?.Dx ?? 0) + style.Shift.X, (play?.Dy ?? 0) + style.Shift.Y - lift);
@@ -158,7 +173,7 @@ public sealed class CUiDrawListBuilder
 		}
 		double passed = alpha;
 		IReadOnlyList<CUiPulse> pulses = Pulses?.Invoke(id) ?? Array.Empty<CUiPulse>();
-		CUiPulse? whole = pulses.FirstOrDefault(pulse => pulse.Layer.Length == 0);
+		CUiPulse? whole = pulses.Count == 0 ? null : pulses.FirstOrDefault(pulse => pulse.Layer.Length == 0);
 		if (whole is not null)
 		{
 			before.Add(new CUiDrawGroup(id, true, "pulse") { Pulse = whole });
@@ -169,11 +184,6 @@ public sealed class CUiDrawListBuilder
 			before.Add(new CUiDrawGroup(id, true, effect) { Opacity = alpha, Lean = CUiLean.Of(node, box.Rect, _look) });
 			passed = 1;
 		}
-		var flashed = new Dictionary<string, (CUiRgba, double)>(StringComparer.OrdinalIgnoreCase);
-		if (change?.Flash is { } flash && change.FlashOf.Length > 0)
-		{
-			flashed[change.FlashOf] = (flash, change.FlashStrength);
-		}
 		double sweep = node.Kind.Name == "rule" && node.Props.Get("sweep")?.IsTrue == true ? Sweep?.Invoke(id) ?? 1 : 1;
 		if (sweep < 1)
 		{
@@ -182,7 +192,8 @@ public sealed class CUiDrawListBuilder
 		foreach (CUiComputedLayer layer in style.Layers)
 		{
 			CUiRect at = layer.Snap == EUiSnap.None ? box.Exact : rect;
-			CUiComputedLayer shown = flashed.TryGetValue(layer.Name, out var lit) ? layer with { Colour = CUiRgba.Mix(layer.Colour, lit.Item1, lit.Item2) } : layer;
+			CUiComputedLayer shown = change?.Flash is { } flash && change.FlashOf.Equals(layer.Name, StringComparison.OrdinalIgnoreCase)
+				? layer with { Colour = CUiRgba.Mix(layer.Colour, flash, change.FlashStrength) } : layer;
 			if (play is not null && play.SweepOf.Length > 0 && play.SweepOf.Equals(layer.Name, StringComparison.OrdinalIgnoreCase))
 			{
 				shown = shown with { Length = Math.Clamp(play.Sweep, 0, 1), LengthIsShare = true };
@@ -193,7 +204,7 @@ public sealed class CUiDrawListBuilder
 			{
 				continue;                                   // nothing of it to see: nothing drawn
 			}
-			CUiPulse? swelling = pulses.FirstOrDefault(pulse => pulse.Layer.Equals(layer.Name, StringComparison.OrdinalIgnoreCase));
+			CUiPulse? swelling = pulses.Count == 0 ? null : pulses.FirstOrDefault(pulse => pulse.Layer.Equals(layer.Name, StringComparison.OrdinalIgnoreCase));
 			if (swelling is not null)
 			{
 				before.Add(new CUiDrawGroup(id, true, "pulse") { Pulse = swelling });
@@ -204,7 +215,15 @@ public sealed class CUiDrawListBuilder
 				before.Add(new CUiDrawGroup(id, false, "pulse"));
 			}
 		}
+		if (style.Change is not null)
+		{
+			before.Add(new CUiDrawSeam(id));
+		}
 		Content(before, box, node, style, rect, passed, change);
+		if (style.Change is not null)
+		{
+			before.Add(new CUiDrawSeam(id));
+		}
 		if (sweep < 1)
 		{
 			before.Add(new CUiDrawClip(id, false, rect));
@@ -219,7 +238,7 @@ public sealed class CUiDrawListBuilder
 				double down = Scrolled?.Invoke(id) ?? 0;
 				before.Add(new CUiDrawTransform(id, true) { Dy = -down, About = (rect.CentreX, rect.CentreY) });
 				after.Add(new CUiDrawTransform(id, false));
-				Edges(after, id, box, rect, down, node.EffectiveProps(null), passed);
+				Edges(after, id, box, rect, down, node.EffectiveProps(Conditions), passed);
 			}
 			after.Add(new CUiDrawClip(id, false, rect));
 		}
@@ -449,7 +468,7 @@ public sealed class CUiDrawListBuilder
 	private void Content(List<CUiDrawCommand> into, CUiBox box, CUiTreeNode node, CUiComputedStyle style, CUiRect rect, double alpha,
 		CUiChangeFrame? change)
 	{
-		CUiProps props = node.EffectiveProps(null);
+		CUiProps props = node.EffectiveProps(Conditions);
 		switch (node.Kind.Name)
 		{
 			case "picture":
@@ -459,7 +478,7 @@ public sealed class CUiDrawListBuilder
 					: props.Get("at") is { Items.Count: 2 } pair ? (pair.Items[0].Number, pair.Items[1].Number) : (0.5, 0.5);
 				string sprite = props.Get("sprite") is { Form: EUiValueForm.Binding } bound && Sources is not null
 					? CUiBindingEval.Text(bound.Text, Sources, _look) : props.Text("sprite");
-				if (Picture(box.Node, sprite, props.Text("file"), Frame(props.Get("frame")), props.Text("fit", "stretch"), at,
+				if (Picture(box.Node, sprite, props.Text("file") is var file && file.Contains('[') && Sources is not null ? CUiBindingEval.Text(file, Sources, _look) : file, Frame(props.Get("frame")), props.Text("fit", "stretch"), at,
 					props.Get("tint") is { } tint ? Colour(tint) : null, props.Get("tint2") is { } tint2 ? Colour(tint2) : null,
 					rect, style.Shape, alpha, held: (int)Figure(props.Get("frames"), 0)) is { } picture)
 				{

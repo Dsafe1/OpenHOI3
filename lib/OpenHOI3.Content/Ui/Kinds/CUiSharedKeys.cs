@@ -43,6 +43,7 @@ public static class CUiSharedKeys
 	{
 		CUiKeys.Name("name"),
 		CUiKeys.Name("style"),
+		CUiKeys.Block("layers", r => r.LayersSchema) with { Doc = "keys of its own laid over its style's layers, by their names" },
 		new CUiKey("when") { Types = new[] { CUiValueTypes.Block }, Block = r => r.ConditionsSchema, IsWhen = true, Repeats = true },
 		CUiKeys.Block("animate", r => r.AnimationSchema) with { Repeats = true },
 		CUiKeys.Integer("order"),

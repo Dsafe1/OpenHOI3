@@ -29,9 +29,10 @@ public static class CUiConditions
 			with { Doc = "the element shows that frame, from one, or one of those in a list" },
 		CUiKeys.Integer("rows", least: 0) with { Doc = "a list has that many rows" },
 		CUiKeys.Integer("rows_over", least: 0) with { Doc = "a list has more rows than that" },
-		// No screen publishes a fact and no page hands a declared window its data yet: neither is had (src/Ui).
 		CUiKeys.Block("fact", _ => Facts) with { Doc = "a fact is that" },
-		CUiKeys.Text("data") with { Doc = "a page's data has something there that is not false, empty or nought", Since = CUiVersion.Later },
+		CUiKeys.Text("data") with { Doc = "a page's data has something there that is not false, empty or nought" },
+		CUiKeys.Name("screen_open") with { Doc = "that country screen is open, by the names a page's host takes" },
+		CUiKeys.Text("page_open") with { Doc = "that native page's window is up, by the page's name" },
 		new CUiKey("not") { Types = new[] { CUiValueTypes.Block }, Block = r => r.ConditionsSchema, IsWhen = true, Doc = "none of those inside hold" },
 	};
 }

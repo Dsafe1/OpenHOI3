@@ -417,7 +417,8 @@ IC with a minister's and a law's lines, and manpower's delayed half.
   thousands, so its raw figure is the men - as men to three figures, cut down as the original cuts its figures: 2.58M,
   25.8M, 258M, 850K, 9.56K, and men under a thousand (`CTopBarText.ShortManpower`). The original writes the thousands,
   2580; the tooltip is unchanged. Tested by `TopBarTextTests`. The same file's `map_tooltip_offset = { x y }` moves the
-  map's tooltip from over the minimap's corner (`tooltips.md`, section 7).
+  map's tooltip from over the minimap's corner (`tooltips.md`, section 7). Its `plane = { pitch pitch_sway yaw_sway push sway }`
+  leans the in-game interface with the map's camera (`uilanguage.md`, section 15.3).
 - **A mod's window `openhoi_topbar`** (2026-12-17), declared in its own interface files, is made and laid over the bar
   in this engine alone, where it has one: the place for what the original should not show. Its
   `topbarbutton_openhoiwiki` is the Wiki's key when `topbar` has none (`wiki.md`, section 1) - so BlackICE's Wiki key
