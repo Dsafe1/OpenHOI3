@@ -265,6 +265,9 @@ public partial class CFrontEnd : Node
 		}
 	}
 
+	/// <summary>A window of the lobby's options taken into the lobby's own, where the mod's declaration of that places it.</summary>
+	public bool LobbyTakesIn(Gui.CGuiWindow window) => _lobby?.TakesIn(window) == true;
+
 	/// <summary>
 	/// The lobby shown or hidden again behind the loading screen, unopened, so that its first frames - shaders compiled, faces
 	/// laid out - are drawn where nobody sees them (<c>loadingscreen.md</c>, section 3).
@@ -1275,7 +1278,18 @@ public partial class CFrontEnd : Node
 			.FirstOrDefault(argument => argument.StartsWith("--screenshot=", StringComparison.Ordinal));
 		if (clicks is not null)
 		{
-			await new Debug.CClickScript(this).Run(clicks["--click=".Length..]);
+			// As in a game: --perf= measures the frames, by the script's perf: steps, and look: chooses a density or a theme.
+			Debug.CFrameWatch? watch = null;
+			if (CSession.UserArguments().FirstOrDefault(argument => argument.StartsWith("--perf=", StringComparison.Ordinal)) is { } perf
+				&& double.TryParse(perf["--perf=".Length..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double seconds))
+			{
+				AddChild(watch = new Debug.CFrameWatch(seconds));
+			}
+			await new Debug.CClickScript(this, perf: watch is null ? null : watch.Phase, look: look =>
+			{
+				bool theme = look.StartsWith("theme=", StringComparison.Ordinal);
+				_gui.UiLanguage?.Choose(theme ? look["theme=".Length..] : null, theme ? null : look);
+			}).Run(clicks["--click=".Length..]);
 		}
 		if (screenshot is null || !IsInsideTree())
 		{

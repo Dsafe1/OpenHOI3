@@ -225,6 +225,20 @@ public sealed class CUiClient
 		return _animator;
 	}
 
+	/// <summary>What tells the windows with a <c>lean</c> or a <c>sway</c> group how the map's camera moves; null before there was one.</summary>
+	public CUiSwayClock? SwayClock { get; private set; }
+
+	/// <summary>It, made in the tree the first time a surface wants it.</summary>
+	public CUiSwayClock SwayClockIn(Node inTree)
+	{
+		if (SwayClock is null || !GodotObject.IsInstanceValid(SwayClock))
+		{
+			SwayClock = new CUiSwayClock { Name = "UiSwayClock" };
+			inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, SwayClock);
+		}
+		return SwayClock;
+	}
+
 	internal void Made(CUiSurface surface)
 	{
 		_surfaces.Add(surface);

@@ -13,5 +13,8 @@ public static class CUiLeanEffectKind
 		CUiKeys.Number("angle", 0, 85) with { Default = "30", Doc = "degrees leant back" },
 		CUiKeys.Word("about", "bottom", "top", "left", "right") with { Default = "bottom", Doc = "the edge that stays where it is" },
 		CUiKeys.Length("distance") with { Default = "1600", Doc = "the eye's from that edge: the nearer, the more the far edge narrows" },
+		CUiKeys.Number("sway_angle", -45, 45) with { Default = "0", Doc = "degrees it leans further with the map's camera at its full speed across the screen", Capability = "group_sway" },
+		CUiSwayEffectKind.By,
+		CUiKeys.Number("dim", 0, 1) with { Default = "0", Doc = "how much darker its far edge is drawn", Capability = "group_sway" },
 	};
 }

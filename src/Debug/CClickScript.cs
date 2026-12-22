@@ -95,7 +95,7 @@ public sealed class CClickScript
 			if (entry == "who")
 			{
 				await Frames(2);
-				Control? under = _host.GetViewport().GuiGetHoveredControl();
+				Control? under = Ui.CUiLeanPane.Under(_host.GetViewport());
 				GD.Print($"--click who: {(under is null ? "nothing" : $"{under.GetType().Name} {under.GetPath()} at {under.GetGlobalRect()}")}");
 				continue;
 			}

@@ -19,6 +19,8 @@ public static class CUiPlaceKind
 		CUiKeys.Word("fit", "stretch", "contain", "cover", "none", "scale_down", "as_declared", "shrink", "ellipsis", "wrap", "clip", "overflow"),
 		CUiKeys.Length("width"), CUiKeys.Length("height"),
 		CUiKeys.Number("least", least: 0),
+		CUiKeys.Text("text") with { Bindable = true, Doc = "a button's words, in place of its own: `[element:self.country]` is what the element put there shows", Capability = "item_text" },
+		CUiSharedKeys.Verbatim,
 		CUiKeys.Block("animate", r => r.AnimationSchema) with { Repeats = true },
 	});
 

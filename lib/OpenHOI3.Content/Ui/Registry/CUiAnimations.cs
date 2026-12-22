@@ -34,6 +34,7 @@ public static class CUiAnimations
 		CUiKeys.Either(CUiKeys.Bool("loop"), CUiKeys.Integer("loop", least: 1)),
 		CUiKeys.Sound("sound") with { Doc = "played as it begins: a name of the game's, or a file of the mod's" },
 		CUiKeys.Number("volume", 0, 1) with { Default = "1", Doc = "how loud a file of the mod's is, beside the player's volume" },
+		CUiKeys.Bool("stay") with { Doc = "a node's own: what it ended at stays until another plays - what has gone is gone", Capability = "animation_stay" },
 		CUiKeys.Block("then", r => r.AnimationSchema) with { Doc = "what plays after it, each under its kind's name" },
 	};
 
@@ -49,6 +50,8 @@ public static class CUiAnimations
 			CUiKeys.Number("from"), CUiKeys.Number("to"), About,
 		})) { Doc = "about its middle or a named point" },
 		new CUiVariant("turn", new CUiSchema("turn", new[] { CUiKeys.Number("from"), CUiKeys.Number("to") })) { Doc = "degrees" },
+		new CUiVariant("lean", new CUiSchema("lean", new[] { CUiKeys.Number("from", -85, 85), CUiKeys.Number("to", -85, 85) }))
+			{ Doc = "a `lean` group's own: degrees leant further, from and to" },
 		new CUiVariant("reveal", new CUiSchema("reveal", new[]
 		{
 			CUiKeys.Word("from", "top", "bottom", "left", "right", "strip") with { Doc = "a side, or the strip its deck last showed of it" },

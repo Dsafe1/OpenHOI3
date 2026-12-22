@@ -482,6 +482,9 @@ public partial class CGuiWindow : CGuiObject
 	/// </summary>
 	public void ArrangeBeside(IReadOnlyList<Control> elements) => (OwnSurface ?? LaidBy)?.Arrange(elements);
 
+	/// <summary>Whether the window's declaration places a window of the files' top level by that name, which its screen may put in it.</summary>
+	public bool PutsIn(string window) => OwnSurface?.PutsIn(window) == true;
+
 	/// <summary>Whether the window's declaration has a place of that name, for what a screen makes there.</summary>
 	public bool HasPlace(string name) => (OwnSurface ?? LaidBy)?.IsPlace(name) == true;
 

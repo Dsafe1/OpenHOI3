@@ -62,6 +62,9 @@ public sealed class CUiSeat
 	/// <summary>How far from where layout put it an animation of something it stands in has it now.</summary>
 	public Vector2 CarriedBy { get; set; }
 
+	/// <summary>How far from there the camera has it now, in a <c>sway</c> group.</summary>
+	public Vector2 SwayedBy { get; set; }
+
 	/// <summary>Whether it has been made bare - drawn by the style, nothing of its own picture or words drawn.</summary>
 	public bool Bare { get; set; }
 

@@ -22,5 +22,5 @@ public partial class CUiTableLine : Control
 	public int Row { get; set; } = -1;
 
 	public CUiCanvasPainter Painter(CUiClient client) =>
-		_painter ??= new CUiCanvasPainter(client, GetCanvasItem(), () => GetViewport().GetViewportRid());
+		_painter ??= new CUiCanvasPainter(client, GetCanvasItem());
 }

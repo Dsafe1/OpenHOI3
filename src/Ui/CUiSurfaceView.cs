@@ -55,7 +55,7 @@ public partial class CUiSurface
 		}
 	}
 
-	private bool IsKept(Node holder) => _kept.Values.Any(pane => pane.Hold?.Content == holder);
+	private bool IsKept(Node holder) => _kept.Values.Any(pane => pane.Hold?.Content == holder) || _keptLeans.Values.Any(pane => pane.Content == holder);
 
 	/// <summary>Whatever view the window no longer has, its elements placed elsewhere by now, let go.</summary>
 	private void LetGoViews()
@@ -271,6 +271,10 @@ public partial class CUiSurface
 	{
 		for (CUiTreeNode? at = node.Parent; at is not null; at = at.Parent)
 		{
+			if (IsLean(at))
+			{
+				break;                                      // on its own flat plane, where the pointer is brought to
+			}
 			if (at.Kind.Name == "scroll")
 			{
 				point.Y -= (float)ScrolledBy(at.Id);

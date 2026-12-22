@@ -180,6 +180,10 @@ public partial class CUiSurface
 				}
 				return (pane_.Hold.Content, corner);
 			}
+			if (IsLean(at))
+			{
+				return (LeanOf(at, box, first).Content, Vector2.Zero);
+			}
 			if (at.IsElement && at.Kind.Name == "window" && at.Children.Count > 0 && SeatOf(at)?.Control is Gui.CGuiWindow inside)
 			{
 				return (inside, corner);
@@ -228,9 +232,9 @@ public partial class CUiSurface
 	}
 
 	/// <summary>A notch of the wheel at a point: the innermost scroll there that has more to show takes it; whether one did.</summary>
-	private bool Wheel(Vector2 point, int notches)
+	private bool Wheel(Vector2 point, int notches, int group)
 	{
-		if (_hits?.At(point.X, point.Y) is not { } area)
+		if (_hits?.Within(group, point.X, point.Y) is not { } area)
 		{
 			return false;
 		}

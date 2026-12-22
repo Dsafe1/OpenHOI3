@@ -20,6 +20,21 @@ public sealed record CUiLean(CUiRect Rect, double Angle, string About, double Di
 	/// <summary>The steepest a plane may lean: at a right angle nothing of it is seen.</summary>
 	public const double Most = 85;
 
+	/// <summary>How many degrees further it leans with the map's camera at its full speed across the screen, the other way below nought.</summary>
+	public double SwayAngle { get; init; }
+
+	/// <summary>How many units it is moved against the camera at its full speed.</summary>
+	public double Sway { get; init; }
+
+	/// <summary>How much darker the far edge is drawn than the one it leans about, nought to one.</summary>
+	public double Dim { get; init; }
+
+	/// <summary>Leant so many degrees further: the camera's motion, an animation of the group's own.</summary>
+	public CUiLean Further(double degrees) => degrees == 0 ? this : this with { Angle = Math.Clamp(Angle + degrees, 0, Most) };
+
+	/// <summary>How far it goes from the edge it leans about to the other, in its own plane.</summary>
+	public double Deep => About is "left" or "right" ? Rect.W : Rect.H;
+
 	/// <summary>A group node's lean, laid out at a rectangle; null where the node is no such group.</summary>
 	public static CUiLean? Of(CUiTreeNode node, CUiRect rect, CUiLook look)
 	{
@@ -28,7 +43,10 @@ public sealed record CUiLean(CUiRect Rect, double Angle, string About, double Di
 			return null;
 		}
 		double Figure(string key, double without) => node.Props.Get(key) is { } value ? look.NumberOf(value) : without;
-		return new CUiLean(rect, Figure("angle", 30), node.Props.Text("about", "bottom"), Math.Max(1, Figure("distance", 1600)));
+		return new CUiLean(rect, Figure("angle", 30), node.Props.Text("about", "bottom"), Math.Max(1, Figure("distance", 1600)))
+		{
+			SwayAngle = Figure("sway_angle", 0), Sway = Figure("sway", 0), Dim = Math.Clamp(Figure("dim", 0), 0, 1),
+		};
 	}
 
 	private double Sine => Math.Sin(Math.Clamp(Angle, 0, Most) * Math.PI / 180);

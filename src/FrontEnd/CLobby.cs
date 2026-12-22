@@ -61,6 +61,7 @@ public partial class CLobby : Control
 		var still = new Control { Name = "Leaving", MouseFilter = MouseFilterEnum.Stop };
 		still.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		AddChild(still);
+		_window?.Publish("leaving", "yes");
 		if (_window?.Scene is { } scene && scene.HasMethod(LeavingMethod))
 		{
 			scene.Call(LeavingMethod, seconds);
@@ -431,6 +432,28 @@ public partial class CLobby : Control
 	private CGuiWindow? _saveFolder;
 
 	/// <summary>
+	/// A window that stands beside the lobby's put up: in the lobby's own, where its declaration places it (uilanguage.md, section
+	/// 11.2), else in what holds it. Answers false where it is left to its holder.
+	/// </summary>
+	public bool TakesIn(CGuiWindow window)
+	{
+		if (_window is null || window.GuiType is not { } type || !_window.PutsIn(type.Name))
+		{
+			return false;
+		}
+		_window.AddChild(window);
+		return true;
+	}
+
+	private void PutUp(CGuiWindow window)
+	{
+		if (!TakesIn(window))
+		{
+			AddChild(window);
+		}
+	}
+
+	/// <summary>
 	/// The mod's window with the button that opens the player's folder of saves, shown with the Saved Games tab - ours
 	/// (<c>docs/mechanics/frontend.md</c>, section 3). With none declared there is none. The folder is made where it is
 	/// not there yet, as a first save would make it.
@@ -444,7 +467,7 @@ public partial class CLobby : Control
 		}
 		_saveFolder = window;
 		window.Visible = false;
-		AddChild(window);
+		PutUp(window);
 		if (window.TryFindButton(CLobbyText.SaveFolderButtonName) is not { } button)
 		{
 			return;
@@ -588,7 +611,9 @@ public partial class CLobby : Control
 		}
 		Gfx.CGuiFont? font = boxType is null ? null : _context.Fonts.Find(boxType.Font);
 		IEnumerable<string> lines = font is null || boxType is null ? text.Split('\n')
-			: Interface.Text.CTextLayoutLineBreak.Break(font.Shown(text), boxType.MaxWidth - ChatRoomShort,
+			: Interface.Text.CTextLayoutLineBreak.Break(font.Shown(text), 
+				// A mod's lobby may give its chat less room than the files do.
+				(chat.Surface is null || chat.Size.X <= 0f ? boxType.MaxWidth : Math.Min(boxType.MaxWidth, (int)chat.Size.X)) - ChatRoomShort,
 				run => Interface.Text.CTextIcons.Measure(run, font.Width));
 		foreach (string line in lines)
 		{
@@ -643,6 +668,8 @@ public partial class CLobby : Control
 	private void MakeShields()
 	{
 		ClearShields();
+		// A declared lobby lays them out itself, where it has a place for them (uilanguage.md, section 11.4).
+		bool placed = _window?.HasPlace(ShieldPlace) == true;
 		if (_frontEnd.Bookmark is not { } start || _context.Types.Find(ShieldName) is not CGuiButtonType type)
 		{
 			return;
@@ -660,14 +687,22 @@ public partial class CLobby : Control
 			}
 			_majors.Add(country.Tag);
 			// A mod's scene that shows the majors itself has the engine lay no shield of its own (frontendlook.md, section 10).
-			if (_frontEnd.Look.Lobby is { Shields: false })
+			if (!placed && _frontEnd.Look.Lobby is { Shields: false })
 			{
 				continue;
 			}
 			var shield = new CGuiButton();
 			shield.Initialise(type, _context);
 			shield.Name = "shield_" + country.Tag.Value;
-			_shields.AddChild(shield);
+			if (placed)
+			{
+				_window!.AddBeside(shield, ShieldPlace);
+				_laid.Add((shield, country.Tag));
+			}
+			else
+			{
+				_shields.AddChild(shield);
+			}
 			shield.SetCountry(country);
 			shield.SetMeta(ShieldIndex, i);
 			CCountryTag tag = country.Tag;
@@ -682,6 +717,21 @@ public partial class CLobby : Control
 			};
 		}
 		PlaceShields();
+		MarkChosen();
+	}
+
+	private const string ShieldPlace = "shield_position";
+
+	/// <summary>The shields a declared lobby has in its own place, each with its country.</summary>
+	private readonly List<(CGuiButton Shield, CCountryTag Tag)> _laid = new();
+
+	/// <summary>The country chosen marked on its shield, for a declared lobby to show it by.</summary>
+	private void MarkChosen()
+	{
+		foreach ((CGuiButton shield, CCountryTag tag) in _laid)
+		{
+			shield.Chosen = _chosen is { } chosen && chosen.Equals(tag);
+		}
 	}
 
 	/// <summary>The start's major nations, as its shields offer them, in their order; empty with a save chosen.</summary>
@@ -734,6 +784,12 @@ public partial class CLobby : Control
 	private void ClearShields()
 	{
 		_majors.Clear();
+		foreach ((CGuiButton shield, _) in _laid)
+		{
+			shield.GetParent()?.RemoveChild(shield);
+			shield.QueueFree();
+		}
+		_laid.Clear();
 		foreach (Node shield in _shields?.GetChildren() ?? new Godot.Collections.Array<Node>())
 		{
 			_shields!.RemoveChild(shield);
@@ -876,6 +932,8 @@ public partial class CLobby : Control
 		}
 		_loadingSave = path;
 		_loadingBox = box;
+		_window?.Publish("save_name", LoadingSave());
+		_window?.Publish("save_loading", "yes");
 		RefreshPanel();
 		bool loaded;
 		try
@@ -886,6 +944,10 @@ public partial class CLobby : Control
 		{
 			_loadingSave = null;
 			_loadingBox = null;
+			if (IsInstanceValid(this))
+			{
+				_window?.Publish("save_loading", "no");
+			}
 		}
 		if (!IsInstanceValid(this))
 		{
@@ -1078,10 +1140,12 @@ public partial class CLobby : Control
 	private void RefreshPanel()
 	{
 		ChosenChanged?.Invoke();
+		MarkChosen();
+		string name = _frontEnd.SaveLoaded || !_startChosen ? Localise(CLobbyText.SavedGameKey)
+				: _frontEnd.Bookmark is { } start ? Localise(start.Name) : "";
+		_window?.Publish("start", name);
 		if (_window?.FindTextBox("year_label") is { } year)
 		{
-			string name = _frontEnd.SaveLoaded || !_startChosen ? Localise(CLobbyText.SavedGameKey)
-				: _frontEnd.Bookmark is { } start ? Localise(start.Name) : "";
 			year.Text = CLobbyText.YearLabel(Localise, name, World.Date);
 		}
 		if (_panel is null)

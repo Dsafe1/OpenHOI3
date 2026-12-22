@@ -19,5 +19,5 @@ public static class CUiEffects
 		CUiTiltEffectKind.Kind, CUiLeanEffectKind.Kind, CUiSwayEffectKind.Kind, CUiFadeEffectKind.Kind,
 	}
 		// The rest are specified and not drawn.
-		.Select(effect => effect.Name == "lean" ? effect : effect with { Since = CUiVersion.Later }).ToList();
+		.Select(effect => effect.Name is "lean" or "sway" ? effect : effect with { Since = CUiVersion.Later }).ToList();
 }

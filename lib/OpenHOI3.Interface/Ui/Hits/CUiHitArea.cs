@@ -17,6 +17,9 @@ public sealed record CUiHitArea(int Node, string Name, IReadOnlyList<Vector2> Ou
 
 	public bool Over { get; init; }
 
+	/// <summary>The innermost <c>lean</c> group it stands in, whose flat plane its outline is of; -1 where it stands in none.</summary>
+	public int Group { get; init; } = -1;
+
 	/// <summary>Whether <c>hit</c> declares it otherwise than the drawn shape.</summary>
 	public bool Declared { get; init; }
 }

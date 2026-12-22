@@ -199,7 +199,7 @@ public sealed class CUiTreeBuilder
 			var props = new List<CUiProp> { Named("name", item.Name) };
 			if (place.Props.Get("item") is { Block: { } given })
 			{
-				props.AddRange(given.All);
+				props.AddRange(given.All.Select(prop => new CUiProp(prop.Key, OfItem(prop.Value, item.Name), prop.Line)));
 			}
 			else if (place.Props.Text("item") is { Length: > 0 } style)
 			{
@@ -213,6 +213,15 @@ public sealed class CUiTreeBuilder
 
 		CUiProp Named(string key, string text) => new(key, new CUiValue { Form = EUiValueForm.Text, Text = text, Line = place.Line }, place.Line);
 	}
+
+	/// <summary>In a place's <c>item</c>, <c>[element:self.country]</c> is the element put there.</summary>
+	private static CUiValue OfItem(CUiValue value, string name) => value.Text.Contains("[element:self.", StringComparison.OrdinalIgnoreCase)
+		? new CUiValue
+		{
+			Form = value.Form, Line = value.Line, Text = value.Text.Replace("[element:self.", "[element:" + name + ".", StringComparison.OrdinalIgnoreCase),
+			Bindings = value.Bindings.Select(binding => binding.Path.StartsWith("self.", StringComparison.OrdinalIgnoreCase)
+				? binding with { Path = name + binding.Path["self".Length..] } : binding).ToList(),
+		} : value;
 
 	/// <summary>A window inside the window, made from its own declaration where it has one (section 11.2).</summary>
 	private void Inline(CUiTreeNode placed, Scope scope)

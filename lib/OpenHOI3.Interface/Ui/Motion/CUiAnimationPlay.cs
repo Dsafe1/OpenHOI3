@@ -28,7 +28,7 @@ namespace OpenHOI3.Interface.Ui.Motion;
 public static class CUiAnimationPlay
 {
 	private static readonly HashSet<string> Kinds = new(StringComparer.OrdinalIgnoreCase)
-		{ "fade", "slide", "drop", "rise", "scale", "turn", "reveal", "sweep", "stagger", "pulse", "flash", "shade", "shut", "sequence", "together" };
+		{ "fade", "slide", "drop", "rise", "scale", "turn", "lean", "reveal", "sweep", "stagger", "pulse", "flash", "shade", "shut", "sequence", "together" };
 
 	/// <summary>An animation as read: its kind, motion, keys, parts, what plays after it, and its loops (-1 forever).</summary>
 	public sealed record Spec(string Kind, CUiMotionSpec Motion, CUiProps Props, IReadOnlyList<Spec> Parts, Spec? Then, int Loop);
@@ -76,6 +76,9 @@ public static class CUiAnimationPlay
 		Spec? then = props.Get("then") is { } after ? Read(after, look) : null;
 		return new Spec(kind, spec, props, parts, then, loop);
 	}
+
+	/// <summary>Whether what it ends at stays (<c>stay = yes</c>) until another of the node's plays.</summary>
+	public static bool Stays(Spec spec) => spec.Props.Get("stay")?.IsTrue == true;
 
 	/// <summary>How long it plays, its <c>then</c> with it; infinity where it loops forever; for a stagger, over so many children.</summary>
 	public static double Length(Spec spec, int children = 1)
@@ -133,7 +136,12 @@ public static class CUiAnimationPlay
 				double start = 0;
 				foreach (Spec part in spec.Parts)
 				{
-					// A part not yet begun holds where it starts, as one before its delay does.
+					// A part not yet begun holds where it starts, as one before its delay does - but a layer's alpha is one figure, and
+					// is the last begun part's: a flash that flickers.
+					if (part.Kind == "fade" && part.Props.Text("layer").Length > 0 && start > 0 && at < start)
+					{
+						continue;
+					}
 					frame = Apply(part, at - start, place, look, leaving, child, children, frame);
 					start += Length(part, children);
 				}
@@ -192,6 +200,8 @@ public static class CUiAnimationPlay
 			}
 			case "turn":
 				return frame with { Turn = frame.Turn + CUiMotion.Between(Figure("from", 0), Figure("to", 0), share) };
+			case "lean":
+				return frame with { Lean = frame.Lean + CUiMotion.Between(Figure("from", 0), Figure("to", 0), share) };
 			case "reveal":
 				return frame with { Reveal = leaving ? 1 - share : share, RevealFrom = spec.Props.Text("from", "top"),
 					RevealColour = spec.Props.Get("colour") is { } over ? look.ColourOf(over) : CUiRgba.Clear };

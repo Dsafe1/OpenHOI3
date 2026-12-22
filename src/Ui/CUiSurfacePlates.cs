@@ -108,12 +108,12 @@ public partial class CUiSurface
 		{
 			return;
 		}
-		Vector2 at = DrivenPointer is { } driven ? GetGlobalTransformWithCanvas().AffineInverse() * driven : GetLocalMousePosition();
+		Vector2 pointer = DrivenPointer is { } driven ? CUiLeanPane.Local(this, driven) : GetLocalMousePosition();
 		bool here = GetViewport().GuiGetHoveredControl() is { } over && (over == this || _window.IsAncestorOf(over));
 		bool aimed = false;
 		foreach (CUiTreeNode plate in _plates)
 		{
-			bool lit = here && HitBy(plate.Id, at);
+			bool lit = here && PointerOn(plate.Id, pointer) is { } at && HitBy(plate.Id, at);
 			if (lit != LifeOf(plate.Id).States.Contains("hover"))
 			{
 				var states = new HashSet<string>(LifeOf(plate.Id).States, StringComparer.OrdinalIgnoreCase);

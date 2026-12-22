@@ -25,9 +25,26 @@ namespace OpenHOI3.Interface.Ui.Hits;
 /// </summary>
 public sealed class CUiHits
 {
-	private CUiHits(List<CUiHitArea> areas)
+	private readonly IReadOnlyDictionary<int, (CUiLean Lean, int Within)> _leans;
+
+	private CUiHits(List<CUiHitArea> areas, IReadOnlyDictionary<int, (CUiLean, int)> leans)
 	{
 		Areas = areas;
+		_leans = leans;
+	}
+
+	/// <summary>
+	/// A point of the window as it lies on the flat plane of a <c>lean</c> group, as the group is declared to lean; null where
+	/// that has nothing there. -1 is the window itself.
+	/// </summary>
+	private (double X, double Y)? OnPlane(int group, double x, double y)
+	{
+		if (group < 0)
+		{
+			return (x, y);
+		}
+		(CUiLean lean, int within) = _leans[group];
+		return OnPlane(within, x, y) is { } at ? lean.Back(at.X, at.Y) : null;
 	}
 
 	/// <summary>Every area, in the order drawn: a later one over an earlier.</summary>
@@ -47,6 +64,27 @@ public sealed class CUiHits
 		}
 		var boxes = CUiDrawOrder.Walk(root, tree).Where(box => box.Node >= 0).ToDictionary(box => box.Node);
 		int order = 0;
+		var leans = new Dictionary<int, (CUiLean, int)>();
+		foreach (CUiBox box in boxes.Values)
+		{
+			if (CUiLean.Of(tree.Nodes[box.Node], box.Rect, look) is { } lean)
+			{
+				leans[box.Node] = (lean, LeantIn(box.Node));
+			}
+		}
+
+		// The innermost group a node stands in, not itself.
+		int LeantIn(int node)
+		{
+			while (parents.TryGetValue(node, out node) && node >= 0)
+			{
+				if (tree.Nodes[node].Kind.Name == "group" && tree.Nodes[node].Props.Text("effect") == "lean")
+				{
+					return node;
+				}
+			}
+			return -1;
+		}
 		foreach (CUiBox box in CUiDrawOrder.Walk(root, tree))
 		{
 			if (box.Node < 0 || box == root)
@@ -80,7 +118,8 @@ public sealed class CUiHits
 				declared = grow != 0;
 				outline = Placed(style.Shape.Grown(grow).Outline(box.Rect.Inflate(grow)), box.Rect, style, Bindings.CUiBindingEval.Turn(node, node.Props, sources, look));
 			}
-			// Through every lean it stands in, the innermost first: where it is drawn is where it is pressed.
+			// Through every scroll and view it stands in, the innermost first: where it is drawn is where it is pressed. On a lean
+			// group's plane it is flat, as all in the group is: the pointer is brought to the plane, however that leans now.
 			for (int at = box.Node; parents.TryGetValue(at, out int above); at = above)
 			{
 				if (above >= 0 && tree.Nodes[above].Kind.Name == "scroll" && boxes.TryGetValue(above, out CUiBox? view))
@@ -98,10 +137,6 @@ public sealed class CUiHits
 						return new Vector2((float)x, (float)y);
 					}).ToList(), window.Rect);
 				}
-				if (above >= 0 && boxes.TryGetValue(above, out CUiBox? held) && CUiLean.Of(tree.Nodes[above], held.Rect, look) is { } lean)
-				{
-					outline = lean.Forward(outline);
-				}
 			}
 			if (outline.Count < 3)
 			{
@@ -109,10 +144,10 @@ public sealed class CUiHits
 			}
 			areas.Add(new CUiHitArea(box.Node, node.Name, outline, order++)
 			{
-				Presses = presses, Parent = parent, Over = node.Props.Get("over")?.IsTrue == true, Declared = declared,
+				Presses = presses, Parent = parent, Group = LeantIn(box.Node), Over = node.Props.Get("over")?.IsTrue == true, Declared = declared,
 			});
 		}
-		return new CUiHits(areas);
+		return new CUiHits(areas, leans);
 	}
 
 	/// <summary>An outline moved as its node is drawn: raised by its lift, grown by its scale and turned about its middle.</summary>
@@ -135,7 +170,20 @@ public sealed class CUiHits
 	{
 		for (int i = Areas.Count - 1; i >= 0; i--)
 		{
-			if (CUiPolygon.Contains(Areas[i].Outline, x, y))
+			if (OnPlane(Areas[i].Group, x, y) is { } at && CUiPolygon.Contains(Areas[i].Outline, at.X, at.Y))
+			{
+				return Areas[i];
+			}
+		}
+		return null;
+	}
+
+	/// <summary>The uppermost area of a group's under a point of its own flat plane; of the window's outside any group with -1.</summary>
+	public CUiHitArea? Within(int group, double x, double y)
+	{
+		for (int i = Areas.Count - 1; i >= 0; i--)
+		{
+			if (Areas[i].Group == group && CUiPolygon.Contains(Areas[i].Outline, x, y))
 			{
 				return Areas[i];
 			}

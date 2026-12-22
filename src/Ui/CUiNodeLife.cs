@@ -37,4 +37,7 @@ public sealed class CUiNodeLife
 
 	/// <summary>Where a <c>view</c>'s content stands in it; null for any other node.</summary>
 	public CUiViewPane? View { get; set; }
+
+	/// <summary>The plane a <c>lean</c> group stands on; null for any other node.</summary>
+	public CUiLeanPane? Lean { get; set; }
 }

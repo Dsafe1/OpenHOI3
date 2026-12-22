@@ -279,7 +279,7 @@ public partial class CUiSurface
 	private bool GripsAt(Vector2 point)
 	{
 		string grip = _declared.Props.Text("grip");
-		if (grip.Length == 0 || _hits?.At(point.X, point.Y) is not { } area || _tree.Nodes[area.Node].Kind.Name is "key" or "field")
+		if (grip.Length == 0 || _hits?.Within(-1, point.X, point.Y) is not { } area || _tree.Nodes[area.Node].Kind.Name is "key" or "field")
 		{
 			return false;
 		}

@@ -69,6 +69,15 @@ public partial class CLobbyOptions : Control
 		_context = frontEnd.Gui;
 	}
 
+	/// <summary>Each of its windows put in the lobby's, where that declares a place for it, else in this.</summary>
+	private void PutUp(CGuiWindow window)
+	{
+		if (!_frontEnd.LobbyTakesIn(window))
+		{
+			AddChild(window);
+		}
+	}
+
 	private Func<string, string> Localise => _context.Localisation.Localise;
 
 	public override void _Ready()
@@ -82,7 +91,7 @@ public partial class CLobbyOptions : Control
 		{
 			return;
 		}
-		AddChild(_window);
+		PutUp(_window);
 		CGamePlaySettings play = _frontEnd.ChosenPlay;
 		CPlayerAutomation automation = _frontEnd.ChosenAutomation;
 		Bind("difficulty_prev", () => StepDifficulty(-1));
@@ -98,7 +107,7 @@ public partial class CLobbyOptions : Control
 		_replay = _context.Types.FindWindow(ReplayWindowName) is null ? null : CGuiWindow.Create(_context, ReplayWindowName);
 		if (_replay is not null)
 		{
-			AddChild(_replay);
+			PutUp(_replay);
 			if (_replay.TryFindButton(WatchButton) is { } watch)
 			{
 				watch.SetText(CReplayText.Text(Localise, CReplayText.WatchKey, CReplayText.Watch));
@@ -137,7 +146,7 @@ public partial class CLobbyOptions : Control
 		_rules = _context.Types.FindWindow(RulesWindowName) is null ? null : CGuiWindow.Create(_context, RulesWindowName);
 		if (_rules is not null)
 		{
-			AddChild(_rules);
+			PutUp(_rules);
 			if (_rules.TryFindButton(StatisticsButton) is { } statistics)
 			{
 				statistics.Pressed += () =>
@@ -326,7 +335,7 @@ public partial class CLobbyOptions : Control
 				{
 					button.Disabled = value;
 					// The arrows' picture has no greyed frame, so one that does nothing is drawn faint. Ours.
-					button.Modulate = value ? Faint : Colors.White;
+					button.Brighten(value ? Faint : Colors.White);
 				}
 			}
 		}
@@ -412,13 +421,13 @@ public partial class CLobbyOptions : Control
 					{
 						if (element is not null)
 						{
-							element.Position = Home(element) - new Vector2(0, between ? 0f : step);
+							Move(element, Home(element) - new Vector2(0, between ? 0f : step));
 						}
 					}
 				}
 			}
 		}
-		if (background is not null)
+		if (background is CGuiObject { Surface: null })
 		{
 			if (!_home.ContainsKey(background))
 			{
@@ -429,7 +438,7 @@ public partial class CLobbyOptions : Control
 		// The window under the rules follows their foot up.
 		if (_replay is not null)
 		{
-			_replay.Position = Home(_replay) - new Vector2(0, between ? 0f : step);
+			Move(_replay, Home(_replay) - new Vector2(0, between ? 0f : step));
 		}
 		Refresh();
 	}
@@ -510,6 +519,16 @@ public partial class CLobbyOptions : Control
 
 	/// <summary>Replays were taken in: the list of saves has new ones.</summary>
 	public event Action? Imported;
+
+	/// <summary>An element put elsewhere, or a window; in a declared window its declaration says where it stands.</summary>
+	private static void Move(Control element, Vector2 place)
+	{
+		if (element is CGuiObject { Surface: not null } or CGuiWindow { OwnSurface: not null })
+		{
+			return;
+		}
+		element.Position = place;
+	}
 
 	/// <summary>Where an element stood as the window was made.</summary>
 	private Vector2 Home(Control element)

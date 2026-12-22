@@ -42,6 +42,19 @@ public class UiPlacedItemTests
 	}
 
 	[Fact]
+	public void An_items_text_speaks_of_the_element_put_there()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" row = { place = { name = "p" as = row item = { text = "[element:self.country]" width = 16 height = 16 } } } }
+			""");
+		(CUiTree tree, _) = Lay(files, new CUiPlacedItem("w", "p", "p#7", "button"));
+		files.NoProblems();
+		var text = tree.Find("p")!.Children[0].Props.Get("text")!;
+		Assert.Equal("[element:p#7.country]", text.Text);
+		Assert.Equal("p#7.country", Assert.Single(text.Bindings).Path);
+	}
+
+	[Fact]
 	public void A_free_place_measures_a_screens_offset_from_its_origin_by_its_spread()
 	{
 		var files = new UiFiles("""

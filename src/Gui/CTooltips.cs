@@ -184,6 +184,8 @@ public partial class CTooltips : CanvasLayer
 			{
 				hovered = inside;
 			}
+			// A part of a declared window on a leaning plane: what is hovered there (uilanguage.md, section 15.3).
+			hovered = hovered is Ui.CUiLeanPane ? Ui.CUiLeanPane.Under(GetViewport()) ?? hovered : hovered;
 			// A part of a declared window's own, a key with words of the mod's (uilanguage.md, section 16) - before the window it
 			// is drawn in, which is an element too and says nothing.
 			if (hovered is Ui.IUiTips { Tip: { } tip })
@@ -227,7 +229,7 @@ public partial class CTooltips : CanvasLayer
 			{
 				tooltip = CTooltipText.WithShortcut(tooltip, button.ShortcutText, _shortcutLabel);
 			}
-			Vector2 corner = element.GetGlobalRect().Position;
+			Vector2 corner = Ui.CUiLeanPane.Seen(element, Vector2.Zero);
 			return CTooltipPlacement.AtElement(tooltip, (int)corner.X, (int)corner.Y, screenHeight);
 		}
 		CTooltip province = MapTooltip?.Invoke(_mouse) ?? CTooltip.Empty;

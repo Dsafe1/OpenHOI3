@@ -116,7 +116,7 @@ public partial class CUiSliderFace : Control, IUiMoving
 		{
 			return false;                                   // drawn as it is next seen (_Notification)
 		}
-		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem(), () => GetViewport().GetViewportRid());
+		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem());
 		float scale = GetViewport().GetFinalTransform().Scale.X;
 		_painter.Pixel = scale > 0 ? 1 / scale : 1;
 		var sheet = new CUiStyleSheet(_client.Look, null, _client.StyleChains);

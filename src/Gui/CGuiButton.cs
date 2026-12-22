@@ -547,6 +547,7 @@ public partial class CGuiButton : CGuiObject
 		}
 		Tint();
 		TurnShield();
+		TellSurface();
 	}
 
 	/// <summary>

@@ -30,7 +30,7 @@ public sealed partial class CVictorySelectWindow : Control
 		_context = context;
 	}
 
-	public bool IsOpen => _window is { Visible: true };
+	public bool IsOpen => _window is { IsUp: true };
 
 	public override void _Ready()
 	{
@@ -54,7 +54,7 @@ public sealed partial class CVictorySelectWindow : Control
 		}
 		if (_window.TryFindButton("cancel_button") is { } cancel)
 		{
-			cancel.Pressed += () => _window.Visible = false;
+			cancel.Pressed += Shut;
 		}
 		_window.Visible = false;
 	}
@@ -93,15 +93,15 @@ public sealed partial class CVictorySelectWindow : Control
 			_rows.Add((box, condition));
 			_list.Add(row);
 		}
-		_window.Visible = true;
+		_window.ShowAgain();
 		ShowCount();
 	}
 
 	public void Shut()
 	{
-		if (_window is not null)
+		if (IsOpen)
 		{
-			_window.Visible = false;
+			_window!.HideGoing();
 		}
 	}
 
@@ -136,6 +136,6 @@ public sealed partial class CVictorySelectWindow : Control
 		IEnumerable<string> ticked = _rows.Where(row => row.Box.Checked).Select(row => row.Condition.Name);
 		List<string> all = CVictoryWindowText.AllOf(_state, _player.Faction).ConvertAll(condition => condition.Name);
 		CVictoryConditions.SetChosen(_state, _player.Faction, CVictoryWindowText.Fit(ticked, all, CVictoryConditions.Number(_state), random.Next));
-		_window.Visible = false;
+		_window.HideGoing();
 	}
 }

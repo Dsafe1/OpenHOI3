@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenHOI3.Interface.Ui;
 using OpenHOI3.Interface.Ui.Motion;
 using OpenHOI3.Interface.Ui.Styles;
@@ -130,6 +131,30 @@ public class UiMotionTests
 		Assert.Equal(1, tween.At(0.5).Lift, 9);
 		Assert.Equal(0.5, tween.At(1).Lift, 9);
 		Assert.True(tween.Done(1.5));
+	}
+
+	[Fact]
+	public void A_groups_lean_and_a_layers_flicker_are_read_and_what_stays_says_so()
+	{
+		var files = new UiFiles("""
+			window = { name = "w"
+				group = { effect = lean
+					animate = { on = leaving stay = yes together = { lean = { from = 0 to = 66 time = 1 } fade = { from = 1 to = 0 time = 1 } } }
+					animate = { on = strike sequence = { fade = { layer = glare from = 0 to = 0.8 time = 1 } fade = { layer = glare from = 0.8 to = 0.2 time = 1 } } }
+				} }
+			""");
+		files.NoProblems();
+		CUiLook look = files.Look();
+		var place = new CUiRect(0, 0, 100, 100);
+		List<CUiAnimationPlay.Spec> own = files.Set.Windows["w"].Content[0].Props.Every("animate")
+			.Select(animation => CUiAnimationPlay.Read(animation, look)!).ToList();
+		CUiAnimFrame at = CUiAnimationPlay.Sample(own[0], 0.5, place, look);
+		Assert.Equal((33.0, 0.5), (at.Lean, at.Opacity));
+		Assert.Equal(66, CUiAnimationPlay.Sample(own[0], 9, place, look).Lean);
+		Assert.True(CUiAnimationPlay.Stays(own[0]));
+		Assert.False(CUiAnimationPlay.Stays(own[1]));
+		Assert.Equal(0.4, CUiAnimationPlay.Sample(own[1], 0.5, place, look).LayerAlpha, 9);
+		Assert.Equal(0.5, CUiAnimationPlay.Sample(own[1], 1.5, place, look).LayerAlpha, 9);
 	}
 
 	[Fact]

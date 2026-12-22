@@ -23,6 +23,9 @@ public sealed record CUiAnimFrame
 	/// <summary>Degrees, clockwise.</summary>
 	public double Turn { get; init; }
 
+	/// <summary>Degrees a <c>lean</c> group leans further.</summary>
+	public double Lean { get; init; }
+
 	/// <summary>How much is uncovered, nought to one, from <see cref="RevealFrom"/>.</summary>
 	public double Reveal { get; init; } = 1;
 

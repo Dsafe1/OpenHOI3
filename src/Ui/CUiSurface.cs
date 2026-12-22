@@ -106,6 +106,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			return 1;
 		}
+		if (CUiLeanPane.Of(this) is { } plane)
+		{
+			return plane.Scale_;
+		}
 		float scale = GetViewport().GetFinalTransform().Scale.X;
 		return scale > 0 ? scale : 1;
 	}
@@ -117,7 +121,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			return new CUiRect(0, 0, _client.CanvasWidth, 1080);
 		}
-		Rect2 visible = GetViewport().GetVisibleRect();
+		Rect2 visible = CUiLeanPane.Canvas(this).GetVisibleRect();
 		return new CUiRect(0, 0, visible.Size.X, visible.Size.Y);
 	}
 
@@ -255,6 +259,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_tables.Clear();
 		_sliders.Clear();
 		_views.Clear();
+		_groups.Clear();
 		_animated.Clear();
 		foreach (CUiTreeNode node in _tree.Nodes)
 		{
@@ -273,6 +278,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			if (node.Kind.Name == "view")
 			{
 				_views.Add(node);
+			}
+			if (node.Kind.Name == "group" && node.Props.Text("effect") is "lean" or "sway")
+			{
+				_groups.Add(node);
 			}
 			if (node.Props.Has("animate"))
 			{
@@ -1215,11 +1224,12 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 
 	public override void _EnterTree()
 	{
-		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem(), () => GetViewport().GetViewportRid());
+		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem());
 		TellPainter();
 		_client.Made(this);
 		_inView = CUiViewHold.Holds(this);
 		JoinDeck();
+		FollowCamera();
 		_client.Context.DrawnAtChanged += OtherMoved;
 		_client.Relaid += OtherMoved;
 		CUiRect canvas = Screen();
@@ -1245,6 +1255,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	public override void _ExitTree()
 	{
 		_client.Gone(this);
+		_client.SwayClock?.Drop(this);
 		LeaveDeck();
 		_client.Context.DrawnAtChanged -= OtherMoved;
 		_client.Relaid -= OtherMoved;
@@ -1337,7 +1348,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			{
 				layout = true;                              // a window put in this one laid out to another size
 			}
-			if (seat.Control is CGuiIcon && NodeOf(seat) is { } pictured && (pictured.Props.Has("as")
+			if (seat.Control is CGuiIcon or CGuiButton && NodeOf(seat) is { } pictured && ((seat.Control is CGuiIcon && pictured.Props.Has("as"))
 				|| (_layout.Styles.GetValueOrDefault(pictured.Id)?.Layers.Any(layer => layer.Own) == true && _layout.Boxes.ContainsKey(pictured.Id))))
 			{
 				_active.Add(pictured.Id);                   // drawn from its frame or its fill: painted again
@@ -1440,7 +1451,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			bool cooling = life.Heat?.Any(now) == true;
 			if (!easing && !changing && !playing && !cooling)
 			{
-				life.Play = null;                           // at its end it is as it is declared
+				if (life.Play is { } played && !CUiAnimationPlay.Stays(played.Spec))
+				{
+					life.Play = null;                       // at its end it is as it is declared
+				}
 				_active.Remove(node);
 				_drawer.Repaint(_list, node);
 				if (fades)
@@ -1452,6 +1466,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		CarryElements();
 		Paint();
 		PoseViews();
+		PoseGroups();
 		bool moving = EaseInDeck(now) | Advance(now) | (_motion is not null && !_leaving);
 		_painter?.Swell(now);
 		return _active.Count > 0 || moving || gliding || _painter is { Pulses: > 0 };
@@ -1490,7 +1505,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			var by = Vector2.Zero;
 			double alpha = 1;
 			bool moved = false;
-			for (CUiTreeNode? at = node; at is not null; at = at.Parent)
+			for (CUiTreeNode? at = node; at is not null && !IsLean(at); at = at.Parent)
 			{
 				if (at.Kind.Name != "view" && MotionOf(at.Id) is { } motion)
 				{
@@ -1595,6 +1610,42 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		}
 	}
 
+	/// <summary>
+	/// Seen again after it was hidden, or hidden: what a node plays as it is <c>shown</c> it plays each time its window is opened,
+	/// begun in the frame it is, and nothing it ended at stays.
+	/// </summary>
+	private void ShownAgain()
+	{
+		bool seen = IsVisibleInTree();
+		foreach (CUiTreeNode node in _animated)
+		{
+			CUiNodeLife life = LifeOf(node.Id);
+			if (!seen)
+			{
+				if (life.Play is { } played && CUiAnimationPlay.Stays(played.Spec))
+				{
+					life.Play = null;
+					_repose = true;
+				}
+				life.There = false;
+			}
+			else if (!life.There && _layout.Boxes.ContainsKey(node.Id))
+			{
+				life.There = true;
+				PlayOwn(node, "shown", CUiAnimator.Now);
+				_client.Animator(this).Want(this);
+			}
+		}
+		if (seen && _repose)
+		{
+			_repose = false;
+			_rebuild = true;                                // whatever had gone is back where it is declared
+			_client.Animator(this).Want(this);
+		}
+	}
+
+	private bool _repose;
+
 	/// <summary>A node's animation for what happened - <c>shown</c>, or a state it came into - begun, where it has one.</summary>
 	private void PlayOwn(CUiTreeNode node, string on, double now)
 	{
@@ -1655,7 +1706,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 
 	/// <summary>The picture an element's own screen gave it, by its node, for a layer that draws it (<c>source = own</c>).</summary>
 	private Texture2D? OwnPicture(int node) => _tree.Nodes[node] is not { IsElement: true } element || SeatOf(element)?.Control is not { } control
-		|| !IsInstanceValid(control) ? null : control switch { CGuiIcon icon => icon.OwnPicture, CGuiButton button => button.Picture, _ => null };
+		|| !IsInstanceValid(control) ? null : control switch { CGuiIcon icon => icon.OwnPicture, CGuiButton button => button.Picture
+				?? (button.Country is { } country ? _client.Context.Shields.Flag(country) : null), _ => null };
 
 	bool IUiPictures.TryGet(string sprite, out double width, out double height, out int frames)
 	{
@@ -1771,6 +1823,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	{
 		_stale = false;
 		KeepViews();
+		KeepLeans();
+		List<(CUiTreeNode Node, CUiNodeLife? Life)> played = _animated.Select(node => (node, _life.GetValueOrDefault(node.Id))).ToList();
 		_tree = TreeNow();
 		_grown = false;
 		_seatByNode.Clear();
@@ -1782,6 +1836,36 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_life.Clear();
 		_active.Clear();
 		_targets.Clear();
+		GoOnPlaying(played);
+	}
+
+	/// <summary>
+	/// What the window's nodes were playing goes on under another look, and what they had played is not played again: a node that
+	/// was there has not come. Where the look has other nodes that move, those that were there are the first of each name.
+	/// </summary>
+	private void GoOnPlaying(List<(CUiTreeNode Node, CUiNodeLife? Life)> played)
+	{
+		foreach (CUiTreeNode node in _animated)
+		{
+			int at = played.FindIndex(was => was.Node.Kind == node.Kind && was.Node.Name == node.Name && was.Node.Window == node.Window && was.Node.Line == node.Line
+				&& was.Node.Entry == node.Entry);
+			if (at < 0)
+			{
+				continue;
+			}
+			CUiNodeLife? was = played[at].Life;
+			played.RemoveAt(at);
+			if (was is null)
+			{
+				continue;
+			}
+			CUiNodeLife life = LifeOf(node.Id);
+			(life.There, life.Play, life.Pulses) = (was.There, was.Play, was.Pulses);
+			if (life.Play is not null || life.Pulses is not null)
+			{
+				_active.Add(node.Id);
+			}
+		}
 	}
 
 	/// <summary>A hidden surface the look has changed for, not laid out since: laid out now. False where there is nothing to do.</summary>
@@ -1959,6 +2043,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		};
 		LayScrolls();
 		LayViews();
+		LayGroups();
 		LayTables();
 		LaySliders();
 		PlayShown(now);
@@ -1971,7 +2056,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		PlaceWindow(placed);
 		PlaceElements();
 		LetGoViews();
+		LetGoLeans();
 		PoseViews();
+		PoseGroups();
+		SwayElements();
 		DrawnRect = Drawn();
 		HookPlates();
 		_client.TellRelaid(_type.Name);
@@ -1991,6 +2079,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			_painter.OwnPicture = OwnPicture;
 			_painter.Enlarged = Enlarged;
 			_painter.FlagOf = FlagOf;
+			_painter.PaneOf = node => _life.TryGetValue(node, out CUiNodeLife? life) ? life.Lean : null;
+			_painter.SwayOf = SwayOf;
 			_painter.State = (node, state) => _life.TryGetValue(node, out CUiNodeLife? life) && life.Tween is { } tween
 				? tween.State(state, _now) : life?.States.Contains(state) == true ? 1 : 0;
 			_painter.Changed = node => _life.TryGetValue(node, out CUiNodeLife? life) && life.Change is { } change
@@ -2217,7 +2307,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			}
 			CUiRect rect = box.Rect;
 			seat.Rect = rect;
-			seat.CarriedBy = Vector2.Zero;
+			seat.CarriedBy = seat.SwayedBy = Vector2.Zero;
 			Control control = seat.Control;
 			if (control is CGuiWindow { OwnSurface: { StandsByItself: true } alone })
 			{
@@ -2479,7 +2569,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// Where the surface itself takes the pointer: over a <c>key</c> of the mod's, or a plate that swallows it - never over an
 	/// element, which takes it itself, and nowhere else, so the map is clicked through the rest of the window.
 	/// </summary>
-	public override bool _HasPoint(Vector2 point)
+	public override bool _HasPoint(Vector2 point) => TakesAt(-1, point);
+
+	/// <summary>The same on a <c>lean</c> group's flat plane (<see cref="CUiLeanFace"/>); -1 is the window's own.</summary>
+	internal bool TakesAt(int group, Vector2 point)
 	{
 		if (_hits is null || Buried)
 		{
@@ -2488,7 +2581,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		for (int i = _hits.Areas.Count - 1; i >= 0; i--)
 		{
 			CUiHitArea area = _hits.Areas[i];
-			if (_tree.Nodes[area.Node].IsElement || (_declared.IsMarker && !area.Presses) || !CUiPolygon.Contains(area.Outline, point.X, point.Y))
+			if (area.Group != group || _tree.Nodes[area.Node].IsElement || (_declared.IsMarker && !area.Presses) || !CUiPolygon.Contains(area.Outline, point.X, point.Y))
 			{
 				continue;                                   // of a marker its keys alone: the map is pressed through its plate
 			}
@@ -2497,28 +2590,32 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		return false;
 	}
 
-	public override void _GuiInput(InputEvent @event)
+	public override void _GuiInput(InputEvent @event) => Input_(@event, -1, this);
+
+	/// <summary>The pointer over a part of the mod's, on the window itself or on a <c>lean</c> group's flat plane.</summary>
+	/// <param name="over">What the event came to, which takes it.</param>
+	internal void Input_(InputEvent @event, int group, Control over)
 	{
 		switch (@event)
 		{
 			case InputEventMouseMotion motion when _gripped:
 				DragBy(motion.GlobalPosition - _gripAt);
 				_gripAt = motion.GlobalPosition;
-				AcceptEvent();
+				over.AcceptEvent();
 				break;
 			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
-				if (Wheel(wheel.Position, wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1) || !CUiScrollHold.Holds(this))
+				if (Wheel(wheel.Position, wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1, group) || !CUiScrollHold.Holds(this))
 				{
-					AcceptEvent();                          // else it goes up to the scroll this window stands in
+					over.AcceptEvent();                          // else it goes up to the scroll this window stands in
 				}
 				break;
 			case InputEventMouseMotion motion:
-				Hover(PartAt(motion.Position));
+				Hover(PartAt(motion.Position, group));
 				AskPlates();
 				break;
 			case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
-				int at = PartAt(button.Position);
-				_gripped = button.Pressed && at < 0 && GripsAt(button.Position);
+				int at = PartAt(button.Position, group);
+				_gripped = button.Pressed && at < 0 && group < 0 && GripsAt(button.Position);
 				_gripAt = button.GlobalPosition;
 				if (_gripped)
 				{
@@ -2539,19 +2636,29 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 						Press(was);
 					}
 				}
-				AcceptEvent();
+				over.AcceptEvent();
 				break;
 		}
+	}
+
+	/// <summary>The pointer has left the surface, or a plane of its.</summary>
+	internal void PointerGone()
+	{
+		Hover(-1);
+		AskPlates();
 	}
 
 	public override void _Notification(int what)
 	{
 		if (what == NotificationMouseExit)
 		{
-			Hover(-1);
-			AskPlates();
+			PointerGone();
 		}
-		else if (what == NotificationVisibilityChanged && (_rebuild || _repaint || _factChanged || _follow || _grown || _told.Count > 0 || _painter is { Pulses: > 0 })
+		else if (what == NotificationVisibilityChanged && _animated.Count > 0 && IsInsideTree() && _layout is not null)
+		{
+			ShownAgain();
+		}
+		if (what == NotificationVisibilityChanged && (_rebuild || _repaint || _factChanged || _follow || _grown || _told.Count > 0 || _painter is { Pulses: > 0 })
 			&& IsInsideTree() && IsVisibleInTree())
 		{
 			_client.Animator(this).Want(this);
@@ -2559,9 +2666,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	}
 
 	/// <summary>The mod's own pressable part under a point - a <c>key</c> or a <c>field</c> - or -1.</summary>
-	private int PartAt(Vector2 point)
+	private int PartAt(Vector2 point, int group)
 	{
-		CUiHitArea? area = _hits?.At(point.X, point.Y);
+		CUiHitArea? area = _hits?.Within(group, point.X, point.Y);
 		return area is { Presses: true } && !_tree.Nodes[area.Node].IsElement ? area.Node : -1;
 	}
 
@@ -2612,7 +2719,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			{
 				return null;
 			}
-			return (words, GetGlobalTransform() * new Vector2((float)box.Rect.X, (float)box.Rect.Y));
+			var corner = new Vector2((float)box.Rect.X, (float)box.Rect.Y);
+			return (words, LeanOver(_tree.Nodes[_hover]) is { } plane ? CUiLeanPane.Seen(plane.Face, corner) : CUiLeanPane.Seen(this, corner));
 		}
 	}
 
@@ -2740,7 +2848,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		string words = text.Form == EUiValueForm.Binding || text.Text.Contains('[')
 			? CUiBindingEval.Text(text.Text, _sources.Within(node.Window), Look)
 			: text.Text;
-		return _client.Context.Localisation.Localise(words);
+		return node.EffectiveProps(_conditions).Get("verbatim")?.IsTrue == true ? words : _client.Context.Localisation.Localise(words);
 	}
 
 	/// <summary>What a node's <c>change</c> runs through: its words, or a meter's share as a figure.</summary>

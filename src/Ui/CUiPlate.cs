@@ -68,7 +68,7 @@ public partial class CUiPlate : Control, IUiMoving
 		{
 			return false;
 		}
-		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem(), () => GetViewport().GetViewportRid());
+		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem());
 		if (_drawn != Size || !ReferenceEquals(_look, _client.Look))
 		{
 			_drawn = Size;

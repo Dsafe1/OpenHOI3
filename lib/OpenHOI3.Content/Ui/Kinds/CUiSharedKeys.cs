@@ -102,6 +102,12 @@ public static class CUiSharedKeys
 	};
 
 	/// <summary>A text's (section 9.4), and how it shows a change (14.1).</summary>
+	/// <summary>Words that are no key of the localisation though the mod has one of that name: a country's tag.</summary>
+	public static CUiKey Verbatim => CUiKeys.Bool("verbatim") with
+	{
+		Default = "no", Doc = "the words shown as they come, not looked up in the localisation: a country's tag is a key of it too", Capability = "text_verbatim",
+	};
+
 	public static IReadOnlyList<CUiKey> TextKeys { get; } = new[]
 	{
 		CUiKeys.TextStyle("as"),
@@ -124,6 +130,7 @@ public static class CUiSharedKeys
 		CUiKeys.Integer("number", least: 1) with { Default = "1" },
 		CUiKeys.Block("change", r => r.ChangeSchema),
 		CUiKeys.Text("sample"),
+		Verbatim,
 	};
 
 	/// <summary>Every element's (section 10.3).</summary>

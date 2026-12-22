@@ -89,6 +89,44 @@ public class UiLeanTests
 	}
 
 	[Fact]
+	public void What_is_in_it_lies_flat_on_its_own_plane_whatever_the_lean()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" free = { width = 600 height = 400
+				key = { name = "out" left = 0 top = 0 width = 50 height = 50 }
+				group = { effect = lean angle = 60 about = left distance = 1000 left = 100 top = 100 width = 400 height = 100
+					key = { name = "in" width = fill height = fill }
+				}
+			} }
+			""");
+		(CUiTree tree, CUiLayoutBuilder layout, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		files.NoProblems();
+		CUiHits hits = CUiHits.Build(tree, root, layout.Styles, files.Look());
+		int group = tree.Nodes.Single(node => node.Kind.Name == "group").Id;
+		Assert.Equal("in", hits.Within(group, 490, 110)!.Name);
+		Assert.Null(hits.Within(-1, 490, 110));             // the window itself has nothing there
+		Assert.Equal("out", hits.Within(-1, 10, 10)!.Name);
+		Assert.Null(hits.Within(group, 10, 10));
+	}
+
+	[Fact]
+	public void It_leans_further_with_the_camera_and_keeps_the_edge_it_leans_about()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" group = { effect = lean angle = 6 about = right sway_angle = -2 sway = 7 dim = 0.12 width = 400 height = 100 } }
+			""");
+		(CUiTree tree, CUiLayoutBuilder layout, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		files.NoProblems();
+		CUiTreeNode node = tree.Nodes.Single(one => one.Kind.Name == "group");
+		CUiLean lean = CUiLean.Of(node, new CUiRect(0, 0, 400, 100), files.Look())!;
+		Assert.Equal((-2.0, 7.0, 0.12, 400.0), (lean.SwayAngle, lean.Sway, lean.Dim, lean.Deep));
+		CUiLean further = lean.Further(0.5 * lean.SwayAngle);
+		Assert.Equal(5, further.Angle, 9);
+		Assert.Equal((400.0, 0.0), further.Forward(400, 0));
+		Assert.Equal(0, lean.Further(-20).Angle);
+	}
+
+	[Fact]
 	public void Another_effect_of_a_group_is_reported_as_not_had_yet()
 	{
 		var files = new UiFiles("window = { name = \"w\" group = { effect = tilt width = 300 } }");
