@@ -1,0 +1,17 @@
+shade 1
+// The engine's old print (docs/mechanics/uilanguage.md, section 15.2): a photograph with its colour drawn out, warmed a
+// little, its contrast kept. The look of BlackICE's hud_print.
+blend mix;
+
+param color shadow = #0D0D0FFF;      // what its darkest becomes
+param color paper  = #EDE3CCFF;      // what its lightest becomes
+param float low    = 0.04 : 0..1;    // how light counts as dark
+param float high   = 0.92 : 0..1;    // how light counts as light
+param float keep   = 0.12 : 0..1;    // how much of its own colours stays
+
+vec4 surface() {
+	vec4 shown = picture(uv);
+	float level = dot(shown.rgb, vec3(0.299, 0.587, 0.114));
+	vec3 toned = mix(shadow.rgb, paper.rgb, smoothstep(low, high, level));
+	return vec4(mix(toned, shown.rgb, keep), shown.a);
+}

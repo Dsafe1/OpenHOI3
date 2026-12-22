@@ -28,4 +28,7 @@ public sealed class CUiNodeLife
 
 	/// <summary>Where a <c>scroll</c>'s content stands in it; null for any other node.</summary>
 	public CUiScrollPane? Pane { get; set; }
+
+	/// <summary>Where a <c>view</c>'s content stands in it; null for any other node.</summary>
+	public CUiViewPane? View { get; set; }
 }

@@ -34,7 +34,7 @@ public sealed class CUiHits
 	public IReadOnlyList<CUiHitArea> Areas { get; }
 
 	public static CUiHits Build(CUiTree tree, CUiBox root, IReadOnlyDictionary<int, CUiComputedStyle> styles,
-		CUiLook look, Func<int, double>? scrolled = null)
+		CUiLook look, Func<int, double>? scrolled = null, Func<int, Layout.CUiViewed>? viewed = null)
 	{
 		var areas = new List<CUiHitArea>();
 		var parents = new Dictionary<int, int>();
@@ -60,7 +60,7 @@ public sealed class CUiHits
 			bool place = node.Kind.Name == "place";
 			bool presses = (node.IsElement && !place) || node.Kind.Name is "key" or "field";
 			bool swallows = (place || node.Kind.Family == EUiKindFamily.Container)
-				&& (node.Props.Text("style").Length > 0 || node.Kind.Name == "scroll");
+				&& (node.Props.Text("style").Length > 0 || node.Kind.Name is "scroll" or "view");
 			if (hit?.Text == "none" || (!presses && !swallows))
 			{
 				continue;
@@ -88,6 +88,15 @@ public sealed class CUiHits
 					// Moved with what it stands in, and nothing outside the part that shows.
 					float down = (float)(scrolled?.Invoke(above) ?? 0);
 					outline = CUiPolygon.Within(outline.Select(point => point with { Y = point.Y - down }).ToList(), view.Rect);
+				}
+				else if (above >= 0 && tree.Nodes[above].Kind.Name == "view" && boxes.TryGetValue(above, out CUiBox? window))
+				{
+					Layout.CUiViewed shown = viewed?.Invoke(above) ?? new Layout.CUiViewed(0, 0, 1);
+					outline = CUiPolygon.Within(outline.Select(point =>
+					{
+						(double x, double y) = shown.Drawn(window.Rect, point.X, point.Y);
+						return new Vector2((float)x, (float)y);
+					}).ToList(), window.Rect);
 				}
 				if (above >= 0 && boxes.TryGetValue(above, out CUiBox? held) && CUiLean.Of(tree.Nodes[above], held.Rect, look) is { } lean)
 				{

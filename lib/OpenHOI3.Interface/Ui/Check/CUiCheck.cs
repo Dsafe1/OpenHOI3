@@ -128,6 +128,10 @@ public static class CUiCheck
 				findings.Add(Found(EUiFinding.CutOff, window, node, $"{Of(node)} at {box.Rect} runs outside {within}"));
 				return;
 			}
+			if (node.Kind.Name == "view")
+			{
+				return;                                     // larger than it shows, and moved: what it holds is the screen's to put
+			}
 			CUiRect inner = box.ClipX || box.ClipY ? box.Rect : within;
 			if (node.Kind.Name == "scroll")
 			{
@@ -144,7 +148,7 @@ public static class CUiCheck
 	public static List<CUiFinding> Overlaps(CUiLaidWindow window, CUiHits hits)
 	{
 		var findings = new List<CUiFinding>();
-		foreach (CUiBox free in window.Boxes.Values.Where(box => box.Kind == EUiBoxKind.Free))
+		foreach (CUiBox free in window.Boxes.Values.Where(box => box.Kind == EUiBoxKind.Free && window.Node(box).Kind.Name != "view"))
 		{
 			for (int i = 0; i < free.Children.Count; i++)
 			{
@@ -258,7 +262,8 @@ public static class CUiCheck
 				continue;
 			}
 			CUiRect drawn = CUiPolygon.Bounds(area.Outline);
-			// What stands in a scroll is cut at its rectangle, the pointer with it.
+			// What stands in a scroll is cut at its rectangle, the pointer with it; in a view it is enlarged with it.
+			bool viewed = false;
 			for (CUiTreeNode? at = window.Tree.Nodes[area.Node].Parent; at is not null; at = at.Parent)
 			{
 				if (at.Kind.Name == "scroll" && window.Boxes.TryGetValue(at.Id, out CUiBox? view))
@@ -266,8 +271,9 @@ public static class CUiCheck
 					clicks = CUiRect.FromEdges(Math.Max(clicks.Left, view.Rect.Left), Math.Max(clicks.Top, view.Rect.Top),
 						Math.Min(clicks.Right, view.Rect.Right), Math.Min(clicks.Bottom, view.Rect.Bottom));
 				}
+				viewed |= at.Kind.Name == "view";
 			}
-			if (area.Declared)
+			if (area.Declared || viewed)
 			{
 				continue;                                   // the declaration takes it past the shape, or as its parent's
 			}

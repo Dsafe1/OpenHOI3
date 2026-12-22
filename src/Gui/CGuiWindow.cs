@@ -53,6 +53,10 @@ public partial class CGuiWindow : CGuiObject
 	public void ResetView()
 	{
 		_view?.Reset();
+		if ((OwnSurface ?? LaidBy) is { } surface && GuiType is { } type)
+		{
+			surface.ResetScrolls(type.Name);
+		}
 	}
 
 	/// <summary>
@@ -449,7 +453,7 @@ public partial class CGuiWindow : CGuiObject
 			return;
 		}
 		_facts[name] = value;
-		OwnSurface?.FactChanged();
+		OwnSurface?.FactChanged(name);
 	}
 
 	/// <summary>A fact published under this window, or under the nearest window it stands in that has it; null where none has.</summary>

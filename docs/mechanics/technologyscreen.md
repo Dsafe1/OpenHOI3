@@ -274,6 +274,11 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
   choosing a folder makes nothing. Only the open folder's entries are filled each pass, as the original fills its tree.
   BlackICE's tree, its cards scenes of their own, cost some 60-80 ms a folder made as it was opened.
 
+- **What the screen says of itself** to a window a mod declares (`uilanguage.md`, 13.4), nothing of it shown by the original's: each entry of
+  the tree the facts `technology`, its name, and `level`, the level worked towards of how many (`3/12`), the words for one had to its
+  last, or nothing; the screen `tree_folder`, the folder whose tree is up, which stays as a mod's home comes over it, and
+  `leadership`, the figure of the heading alone. Each theory and practical is put at its `<category>_position` (`AddBeside`).
+
 ## 9. Tooltips
 
 Source: `reversing/findings/FINDINGS-techtooltip.md`. Tried with `--click`;

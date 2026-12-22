@@ -1,0 +1,26 @@
+shade 1
+// The engine's emboldened picture (docs/mechanics/uilanguage.md, section 15.2): its thin light parts - words drawn into it -
+// made bolder and brighter so that they read once it is enlarged, all that is darker left as it is. The look of BlackICE's
+// tech_heads.
+blend mix;
+
+param color ink    = #F7F2E6FF;      // what the light parts are drawn in
+param float spread = 0.6 : 0..4;     // how far they are spread, in the picture's own pixels
+param float low    = 0.5 : 0..1;     // how light a part must be to be spread at all
+param float high   = 0.78 : 0..1;    // and to be spread in full
+
+float light_of(vec4 shown) {
+	return smoothstep(low, high, dot(shown.rgb, vec3(0.299, 0.587, 0.114))) * shown.a;
+}
+
+vec4 surface() {
+	vec4 shown = picture(uv);
+	vec2 away = spread * picture_pixel;
+	float inked = 0.0;
+	for (int x = -1; x < 2; x++) {
+		for (int y = -1; y < 2; y++) {
+			inked = max(inked, light_of(picture(uv + vec2(float(x), float(y)) * away)));
+		}
+	}
+	return vec4(mix(shown.rgb, ink.rgb, inked), max(shown.a, inked));
+}

@@ -46,11 +46,12 @@ public sealed class CUiTypefaces
 	}
 
 	/// <summary>The typeface a token names.</summary>
-	public Font For(CUiFontToken token)
+	/// <param name="enlarged">Drawn from distance fields, for words a <c>view</c> enlarges: the mod's own files alone.</param>
+	public Font For(CUiFontToken token, bool enlarged = false)
 	{
 		if (token.File.Length > 0)
 		{
-			return File(token.File) ?? Shipped;
+			return (enlarged ? Fields(token.File) : File(token.File)) ?? Shipped;
 		}
 		if (token.Gui.Length > 0)
 		{
@@ -65,6 +66,35 @@ public sealed class CUiTypefaces
 			}
 		}
 		return Shipped;
+	}
+
+	private readonly Dictionary<string, Font?> _fields = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>The size a letter's distance field is made at, and how far round it the distance runs, in its pixels.</summary>
+	private const int FieldSize = 48, FieldRange = 8;
+
+	/// <summary>
+	/// A mod's typeface as distance fields, its Latin letters made at once: a letter's is made as it is first drawn, some
+	/// thousandths of a second each, which a page of new words would hold a frame by.
+	/// </summary>
+	public Font? Fields(string gameRelative)
+	{
+		if (_fields.TryGetValue(gameRelative, out Font? known))
+		{
+			return known;
+		}
+		FontFile? made = null;
+		if (File(gameRelative) is FontFile plain)
+		{
+			made = new FontFile
+			{
+				Data = plain.Data, AllowSystemFallback = false, MultichannelSignedDistanceField = true, MsdfPixelRange = FieldRange, MsdfSize = FieldSize,
+			};
+			made.RenderRange(0, new Vector2I(FieldSize, 0), 0x20, 0x7E);
+			made.RenderRange(0, new Vector2I(FieldSize, 0), 0xA0, 0xFF);
+		}
+		_fields[gameRelative] = made;
+		return made;
 	}
 
 	private Font? File(string gameRelative)

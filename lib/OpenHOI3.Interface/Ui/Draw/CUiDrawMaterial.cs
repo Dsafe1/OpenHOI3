@@ -19,6 +19,12 @@ public sealed record CUiDrawMaterial(int Node, string Material, CUiRect Rect, CU
 
 	public int Frame { get; init; } = 1;
 
+	/// <summary>How many frames the picture holds side by side; nought where its sprite says.</summary>
+	public int Frames { get; init; }
+
+	/// <summary>What of the frame is drawn, in shares of it: a picture fitted or cropped.</summary>
+	public CUiRect Source { get; init; } = new(0, 0, 1, 1);
+
 	/// <summary>The layer's <c>tint</c>, white where it gives none: what the shader reads as <c>tint</c> (section 15.4).</summary>
 	public CUiRgba Tint { get; init; } = CUiRgba.White;
 

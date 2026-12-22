@@ -1941,3 +1941,6 @@ wrong before the font's own arithmetic was read.
 - **The theatres screen in the interface language** (2026-12-22): flags and counters in a text's line, a state for a list's odd rows, windows put in
   a window inside another, a live switch that leaves what is hidden for later; BlackICE's page, its theatre and its rows, its six scenes gone
   ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building Theatres*; [`theatresscreen.md`](mechanics/theatresscreen.md), 9).
+- **The technology screen in the interface language** (2026-12-22): a view that enlarges and moves what it holds, sliders drawn by styles,
+  pictures cropped and shaded where they are fitted, two of the engine's materials; BlackICE's page with its home, its trees, its queue and its sliders,
+  its nine scenes gone ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building Technology*; [`technologyscreen.md`](mechanics/technologyscreen.md), 8).

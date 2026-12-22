@@ -101,6 +101,10 @@ public sealed class CUiLook
 		}
 	}
 
+	/// <summary>The files of every typeface the look names.</summary>
+	public IEnumerable<string> FontFiles() => _tokens.Keys.Where(key => key.Item1 == "font").Select(key => Font(key.Item2).File)
+		.Where(file => file.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>The context taken on an axis.</summary>
 	public string Chosen(string axis) => _chosen.GetValueOrDefault(axis, "");
 

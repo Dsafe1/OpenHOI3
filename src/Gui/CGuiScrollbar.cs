@@ -277,7 +277,74 @@ public partial class CGuiScrollbar : CGuiObject
 	/// not elsewhere on the bar. Where the mouse is comes of the bar's own mouse events, so that
 	/// a pointer moved by the developer switches counts as one moved by hand.
 	/// </summary>
-	public bool MouseOnSlider => _hovered && _slider is { Visible: true } && _slider.GetRect().HasPoint(_pointer);
+	public bool MouseOnSlider => _hovered && (_drawnEnds is not null ? HasRange && PartAt(_pointer) == EScrollbarPart.Thumb
+		: _slider is { Visible: true } && _slider.GetRect().HasPoint(_pointer));
+
+	/// <summary>How long its parts are where a declared window's styles draw them; null where its pictures do.</summary>
+	private (float Less, float More)? _drawnEnds;
+
+	private float LessLength => _drawnEnds?.Less ?? SizeAlong(_less);
+
+	private float MoreLength => _drawnEnds?.More ?? SizeAlong(_more);
+
+	/// <summary>
+	/// The bar's parts drawn by styles over it (<c>docs/mechanics/uilanguage.md</c>, section 10.3), each so long along it, its
+	/// own pictures and words not: pressed and moved by the parts as they are drawn.
+	/// </summary>
+	public void DrawnByStyle(float less, float slider, float more)
+	{
+		_drawnEnds = (less, more);
+		_sliderLength = slider;
+		foreach (Node child in GetChildren())
+		{
+			if (child is Control part and not Ui.CUiSliderFace)
+			{
+				part.Visible = false;
+			}
+		}
+		PlaceSlider();
+		QueueRedraw();
+	}
+
+	/// <summary>Something of it changed: its value, what the pointer is on, whether it is held, locked or greyed.</summary>
+	public event Action? Changed;
+
+	/// <summary>Whether it runs across, not down.</summary>
+	public bool Across => _horizontal;
+
+	/// <summary>How far the slider's near edge is from the least value's end.</summary>
+	public float ThumbStart => SliderStart();
+
+	public float ThumbLength => _sliderLength;
+
+	/// <summary>Whether there is anything to move between.</summary>
+	public bool HasRange => _maximum > _minimum;
+
+	/// <summary>The part the pointer is on; none where it is not on the bar.</summary>
+	public EScrollbarPart Pointed => _hovered ? _pointed : EScrollbarPart.None;
+
+	private EScrollbarPart _pointed;
+
+	/// <summary>The part a button of the mouse is held on; none for none.</summary>
+	public EScrollbarPart HeldPart => _dragging ? EScrollbarPart.Thumb : _heldEnd < 0 ? EScrollbarPart.Less : _heldEnd > 0 ? EScrollbarPart.More : EScrollbarPart.None;
+
+	private EScrollbarPart PartAt(Vector2 point)
+	{
+		float at = Along(point), start = SliderStart();
+		return at < LessLength ? EScrollbarPart.Less : at >= Length - MoreLength ? EScrollbarPart.More
+			: at >= start && at < start + _sliderLength ? EScrollbarPart.Thumb : EScrollbarPart.Track;
+	}
+
+	private void Point(Vector2 at)
+	{
+		_pointer = at;
+		EScrollbarPart part = PartAt(at);
+		if (part != _pointed)
+		{
+			_pointed = part;
+			Changed?.Invoke();
+		}
+	}
 
 	private float Length => _horizontal ? Size.X : Size.Y;
 
@@ -290,10 +357,13 @@ public partial class CGuiScrollbar : CGuiObject
 	private float Along(Vector2 point) => _horizontal ? point.X : Size.Y - point.Y;
 
 	/// <summary>The room the slider has to move in.</summary>
-	private float Room => Length - SizeAlong(_less) - SizeAlong(_more) - _sliderLength;
+	private float Room => Length - LessLength - MoreLength - _sliderLength;
 
 	/// <summary>The length along the bar of its least value's end button.</summary>
-	public float LessButtonLength => SizeAlong(_less);
+	public float LessButtonLength => LessLength;
+
+	/// <summary>The length along the bar of its most value's end button.</summary>
+	public float MoreButtonLength => MoreLength;
 
 	/// <summary>
 	/// How far into the room the slider moves in a value stands, as the original works a marker's place out: the room times
@@ -311,12 +381,14 @@ public partial class CGuiScrollbar : CGuiObject
 	{
 		long range = _maximum - _minimum;
 		float room = Room;
-		return SizeAlong(_less) + (range <= 0 || room <= 0f ? 0f : room * (_value - _minimum) / range);
+		return LessLength + (range <= 0 || room <= 0f ? 0f : room * (_value - _minimum) / range);
 	}
 
 	private void PlaceSlider()
 	{
-		if (_slider is null)
+		Changed?.Invoke();
+		TellSurface();
+		if (_slider is null || _drawnEnds is not null)
 		{
 			return;
 		}
@@ -348,6 +420,8 @@ public partial class CGuiScrollbar : CGuiObject
 	private void ShowLook()
 	{
 		bool greyed = IsGreyed;
+		Changed?.Invoke();
+		TellSurface();
 		if (_barLook is not null)
 		{
 			_buttonShader?.Set(_barLook, greyed ? EButtonLook.Disabled : EButtonLook.Up);
@@ -363,15 +437,15 @@ public partial class CGuiScrollbar : CGuiObject
 
 	public override void _Draw()
 	{
-		if (HasMeta(BareMeta))
+		if (HasMeta(BareMeta) || _drawnEnds is not null)
 		{
 			return;
 		}
 		// The track runs between the end buttons, as the original lays it, and on under the lines of each that are wholly
 		// transparent on its side: else the top arrow's empty foot leaves a line of whatever is behind the bar between it and
 		// the track or the slider (docs/mechanics/interface.md, section 2).
-		float less = SizeAlong(_less) - _lessClear;
-		float more = SizeAlong(_more) - _moreClear;
+		float less = LessLength - _lessClear;
+		float more = MoreLength - _moreClear;
 		Rect2 track = _horizontal
 			? new Rect2(less, 0f, Mathf.Max(Size.X - less - more, 0f), Size.Y)
 			: new Rect2(0f, more, Size.X, Mathf.Max(Size.Y - less - more, 0f));
@@ -386,11 +460,11 @@ public partial class CGuiScrollbar : CGuiObject
 
 		if (_less is not null)
 		{
-			DrawTexture(_less, _horizontal ? Vector2.Zero : new Vector2(0f, Size.Y - SizeAlong(_less)));
+			DrawTexture(_less, _horizontal ? Vector2.Zero : new Vector2(0f, Size.Y - LessLength));
 		}
 		if (_more is not null)
 		{
-			DrawTexture(_more, _horizontal ? new Vector2(Size.X - SizeAlong(_more), 0f) : Vector2.Zero);
+			DrawTexture(_more, _horizontal ? new Vector2(Size.X - MoreLength, 0f) : Vector2.Zero);
 		}
 	}
 
@@ -430,11 +504,11 @@ public partial class CGuiScrollbar : CGuiObject
 
 			float at = Along(button.Position);
 			float start = SliderStart();
-			if (at < SizeAlong(_less))
+			if (at < LessLength)
 			{
 				Press(-1);
 			}
-			else if (at >= Length - SizeAlong(_more))
+			else if (at >= Length - MoreLength)
 			{
 				Press(1);
 			}
@@ -452,7 +526,7 @@ public partial class CGuiScrollbar : CGuiObject
 
 		if (@event is InputEventMouseMotion moved)
 		{
-			_pointer = moved.Position;
+			Point(moved.Position);
 		}
 		if (@event is InputEventMouseMotion motion && _dragging)
 		{
@@ -467,6 +541,7 @@ public partial class CGuiScrollbar : CGuiObject
 		_heldEnd = direction;
 		_heldFor.Reset();
 		SetProcess(true);
+		Changed?.Invoke();
 		Step(direction);
 	}
 
@@ -515,7 +590,7 @@ public partial class CGuiScrollbar : CGuiObject
 		{
 			return _minimum;
 		}
-		float fraction = Mathf.Clamp((sliderStart - SizeAlong(_less)) / room, 0f, 1f);
+		float fraction = Mathf.Clamp((sliderStart - LessLength) / room, 0f, 1f);
 		long value = _minimum + (long)Math.Round((double)fraction * (_maximum - _minimum));
 		return value / _step * _step;
 	}

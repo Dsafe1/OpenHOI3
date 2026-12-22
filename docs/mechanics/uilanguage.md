@@ -582,7 +582,7 @@ so what is drawn and what is pressed cannot part.
 | `shadow` | the shape's shadow | CSS's box shadow (CSS Backgrounds and Borders 3, section 6.1), key for key: `offset`, `blur`, `spread`, `colour`, `inner = yes` (its inset) for a recess's upper edge. **`blur`** is the specification's: the shadow is as a Gaussian blur of **a deviation of half the figure** would make it, each pixel within 5% - so along a straight edge the colour changes over about twice the figure, centred on the edge; two renderers are held to that. **`spread`** moves the shape's straight edges outward (inward, for an inner shadow), the result floored at nought. **On a cut corner** - ours, CSS knowing only round ones: the shape grows outward by the spread **with each cut kept the same length**, so the shadow keeps the plate's silhouette; a round corner's radius grows by the spread as CSS has it. **An outer shadow is not drawn under the shape itself** - it is cut out of it, as CSS's is, which is what shows under a translucent fill - and an inner one is drawn only inside it |
 | `glow` | light from the shape outward or from one side | `side`, `reach`, `colour` |
 | `bar` | a mark: a filled rectangle at one side | `side`, `width`, `inset`, `ends` (how far short of the side's ends it stops; its inset where not given), `colour` |
-| `picture` | a sprite or a mask | `sprite`, or `file` (which may hold bindings) with `frames` where it holds several side by side; `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit` is CSS's `object-fit` (CSS Images 3, section 4.5): `stretch` (its `fill`: the ratio not kept), `contain` (the largest that fits inside, ratio kept), `cover` (the smallest that covers, ratio kept, **what runs past cut at the shape**), `none` (the picture's own size), `scale_down` (as `none` or `contain`, whichever is smaller - the one that never enlarges a small texture). **`contain`, `cover`, `none` and `scale_down` are centred** unless `at = { x y }` (shares, 0.5 0.5) says otherwise. Ours beside them: `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5). **`source = own`** in an icon's style draws the picture its screen gave the element - an event's photograph - as a layer like any other: covered, shaded, with the declaration's words over it |
+| `picture` | a sprite or a mask | `sprite`, or `file` (which may hold bindings) with `frames` where it holds several side by side; `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit` is CSS's `object-fit` (CSS Images 3, section 4.5): `stretch` (its `fill`: the ratio not kept), `contain` (the largest that fits inside, ratio kept), `cover` (the smallest that covers, ratio kept, **what runs past cut at the shape**), `none` (the picture's own size), `scale_down` (as `none` or `contain`, whichever is smaller - the one that never enlarges a small texture). **`contain`, `cover`, `none` and `scale_down` are centred** unless `at = { x y }` (shares, 0.5 0.5) says otherwise. Ours beside them: `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5). **`crop`** leaves so much of the picture's own edges out before it is fitted, as `edges` are written, in its pixels or in shares of it (`4`, `{ 5% 12% 37% 12% }`): a photograph's frame, the words under a button's sign. **`source = own`** in an icon's style draws the picture its screen gave the element - an event's photograph - as a layer like any other: covered, shaded, with the declaration's words over it |
 | `none` | nothing | used by a state to take a layer away |
 
 **`blend`** on a `fill` or a `picture` layer says how it is laid on what the node has drawn under it: `mix` (the
@@ -702,7 +702,7 @@ a style, not a kind of its own - and `pad`, `gap`, `clip` (yes to cut its childr
 | `stack` | all in the same rectangle, later over earlier | `align`, `valign` |
 | `free` | each where it says | a child's `at`, `from` and `size`, or its `left`, `right`, `top`, `bottom`; `turn` |
 | `scroll` | its children one under another, larger than itself, moved | `axis`, `rail`, `wheel`, `fade`, `fade_colour` (section 16) |
-| `view` | one child, panned and zoomed | `zoom = { least most }`, `drag`, `wheel` - the technology tree's |
+| `view` | its children where a `free` puts them, larger than itself, enlarged and moved | `zoom = { least most }`, `drag`, `wheel`, `rail`, `rail_across` (section 16) - the technology tree's |
 | `group` | its children drawn together through an effect | `effect` (section 15) |
 
 **A child's own keys**, read by its parent: `width`, `height`, `least_width`, `most_width`, `least_height`,
@@ -891,9 +891,15 @@ Kinds' own keys: a `text`'s are section 9.4's; an `icon`'s `as = meter` draws a 
 (`CGuiIcon.ChosenSlice`) stands out of it, lit, and `lift` with `lift_under`, the colour a slice too dark to be seen is mixed towards - each in the colour its screen gave it (what `StateOf` gives a scene today as `value` and `slices`) - the value a
 progress icon's fill, and for any other icon its frame's share of its frames, unless it is given a `value`; a `list`'s are
 `scroll = glide`, `rows` or `none` (as high as all its rows, for a `scroll` it stands in to move), `rail` (a style), `row_height`, `columns`, `fill`; a `box`'s `from` (`left`, `right`,
-`centre`: today's `openhoi_format`) and `axis` (`across`, `down`); an `icon`'s `as = flag` the plain flag of the country it
+`centre`: today's `openhoi_format`) and `axis` (`across`, `down`); a `scrollbar`'s are below; an `icon`'s `as = flag` the plain flag of the country it
 shows; a `window`'s are a window's (section 11); a `place`'s are a container's, for it
 *is* one (section 11.4).
+
+**A `scrollbar`** - a slider across or down - is drawn by its pictures, or with a `style` part by part, each eased between its own
+states: `style` its track, `thick` across the bar's middle and `inset` from its end keys; `fill` the style of the track up to the
+middle of what is moved; `thumb`, `less` and `more`, each `{ style width }`, `width` how long it is along the bar. It is pressed and moved
+by the parts as they are drawn. The track, its fill and the thumb are lit with the pointer anywhere on the bar, an end key by itself; all
+of it is `disabled` while its screen has it locked or greyed, and so is the element, for whatever asks its state (a padlock beside it).
 
 ## 11. A declared window and the original's names
 
@@ -1438,7 +1444,7 @@ Three kinds of motion, none of them a script's:
    it goes, it comes back from where it stands. `change` plays where a screen shows other things in a window that
    stays up (`CGuiWindow.PlayChange`).
 3. **A node's own animation**: `animate = { ... }` on any node, started by `on` (`shown`, `hidden`, a state's name, a
-   fact) and optionally looping.
+   fact's: each time that fact is published with another value) and optionally looping.
 
 The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name>` for a theme's time and ease:
 
@@ -1910,6 +1916,14 @@ material *looks* right is seen in the client.
   anywhere over it, `wheel` units a notch, a `rail` as a list's, and `fade = 24` with `fade_colour` where there is more past
   an edge. What glides is its content's group: nothing in it is drawn again. Rows well outside the view are not drawn.
   A list's place in a window that is rebuilt by its screen is the screen's to keep, as now.
+- **A `view`** shows what is larger than itself both ways: its content is what stands in it and is shown - parts, elements, and
+  whatever a screen has put in a window there - **enlarged to fill the view's width, between the `zoom`'s least and its most**, begun at
+  its pad, in the middle where it is narrower. The wheel sends it down, across with Shift, eased as a `scroll` is; the pointer held on it
+  moves it at once (`drag`, `yes`), over what it holds too: **a press is an element's own until the pointer has gone six pixels with the
+  button down, and then counts for nothing**. `rail` at its right and `rail_across` at its foot are a list's. All it holds goes by
+  one transform and is faded as one, none of it laid out or drawn again; words in it are drawn from distance fields. A screen that
+  shows something else in the window puts it back at its corner (`CGuiWindow.ResetView`), a `scroll`'s place with it. It is
+  kept as it is through a switch of look.
 - **The engine's elements in a `scroll` stand in a hold of its own** (`CUiScrollHold`): cut at its rectangle, pictures, lists and rows
   with them, and moved by one position - gliding, none of them is placed again. The wheel over any of them, a row's own
   surface too, comes up to the scroll.
@@ -3095,9 +3109,9 @@ another, facts, icons as meters and fitted, a box's `from`, windows beside one a
 **Built, stage 2's first family** (*Found while building the events' and the messages' cards*): decks, grips, scrolls, a
 node's own animations and the mod's own sounds.
 
-**Not built**: everything later - a window's `change`; tilt and the other window keys at 1.2.0; an element's
-`on_press` and the other actions, controllers, pages' data and `each`; `view`, the `group` effects but `lean`, `canvas`, `field`; what a screen makes at a `place`; markers; the atmosphere's effects and the
-materials but `brushed`; the settings' `ui_theme` and `ui_density` and the options' rows (section 18).
+**Not built**: everything later - a window's `change`; the window keys at 1.2.0; an element's
+`on_press` and the other actions, controllers and `each`; the `group` effects but `lean`, `canvas`, `field`; markers; the atmosphere's effects and the
+material `glass`; the settings' `ui_theme` and `ui_density` and the options' rows (section 18).
 
 ### Found while building Diplomacy
 
@@ -3370,3 +3384,48 @@ language had not, and now has, each in its section above: the pictures in a text
 - **Tried in the game**: theatres chosen, ours and an ally's (whose Build is greyed), a stance stepped, a theatre's needs built, a front's
   go-to, the wheel, an event over the page and Escape under it, a canvas of 1,368, both densities (Italy and Britain in 1936). Not
   tried: a theatre with an objective or an invasion, which neither had; the way in and out by eye.
+
+### Found while building Technology
+
+Stage 2's country screens, the fourth (2026-12-22): `country_technology`, its home of the folders and the bar over an open one, the tree's
+cards, the theories and practicals, the technology chosen, the queue, the leadership's sliders and the key of BlackICE's Sliders AI, in
+BlackICE's `interface/openhoi/ui/technology.ui` at `default` and `compact`; nine scenes, two shaders and their generator of 1,667
+lines gone. What the language had not, and now has, each in its section above: `view`; a `scrollbar` drawn by styles; a picture's `crop`; the
+materials `print` and `embolden`; an animation begun by a fact. Where the text above proved silent or wrong:
+
+- **A picture drawn through a material was stretched over its node**, whatever its `fit`, and a picture its screen gave an element was
+  not found by a material at all. The material is given where the picture is fitted and what of it shows, and the picture itself.
+- **A button whose sprite has several frames, drawn as `source = own`**, showed all of them.
+- **`shows` of a window on its way out** still held until it had gone: the page changed a quarter of a second late. A window is shown
+  until it begins to go.
+- **What stands in a hold was taken out of it and put back at a switch of look.** Of the tree's seven hundred cards that was 450 ms on an
+  export. A view is the same one under another look, and keeps what it holds; and a hidden surface keeps its old tree until
+  it is next laid out.
+- **A rail eased from its style to itself as it was made**, two thirds of a second of drawing for nothing.
+- **What the screen says of itself** (`technologyscreen.md`, section 8): the name and the level of a card apart, the folder whose tree is
+  up, the country's leadership without the heading's words. The scenes cut the texts up. The theories and practicals are put at the
+  places their files name, so a declaration sets each where it wants it.
+- **What is only there for its tooltip**: the original's heading of the sliders is one text of words and figure; the page writes
+  the two itself and lays the original's over them at `opacity = 0`.
+- **Measured** on an export, BlackICE, Germany, 1936, 2026-12-22, against 19.2's budgets, milliseconds a frame, median / worst; the worst
+  of nearly each is a collection of some 20:
+
+  | | paused | clock at the top speed |
+  | --- | --- | --- |
+  | no screen open | 2.8 / 4.7 | 3.3 / 21 |
+  | the first opening | 2.3 / 25 | 2.7 / 31 |
+  | open, at rest | 1.6 / 26, a collection; the language 0.00 and 0.0 KB | 2.7 / 24 |
+  | a folder opened from the home; another | 1.8 / 24; 1.6 / 25 | 2.9 / 43; 2.2 / 19 |
+  | its tree scrolled; dragged | 1.9 / 24; 1.8 / 20 | 2.2 / 19; 2.3 / 20 |
+  | a technology chosen; its research started | 1.7 / 25; 1.7 / 24 | 2.2 / 23; 2.1 / 23 |
+  | a slider dragged | 1.8 / 27 | 2.1 / 23 |
+  | back to the home | 1.9 / 25 | 2.4 / 21 |
+  | opened again | 1.6 / 25 | 2.0 / 32 |
+  | the switch to compact, and back | 2,921 surfaces in 21 and 20 of restyling, 87 of them seen | 64 and 51 |
+
+- **Tried in the game**: every folder opened, back to the home, a tree dragged and scrolled, research started by the panel's key and
+  stopped by the queue's, the queue reordered, a slider dragged, locked and set to its need, the Sliders AI opened, an event over the page and
+  Escape under it, both densities switched live, a canvas of 1,368. Not tried: a technology started by a double press, which the script's
+  presses do not make; the way in and out by eye.
+- **Left as it was**: the Sliders AI's own window is still the original's look. Some folders' headings are shaved at their foot in the mod's
+  pictures.

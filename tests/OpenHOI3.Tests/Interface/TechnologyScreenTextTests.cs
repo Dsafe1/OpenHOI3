@@ -95,6 +95,14 @@ public class TechnologyScreenTextTests
 	}
 
 	[Fact]
+	public void ADeclaredEntrySetsTheLevelApartFromTheName()
+	{
+		Assert.Equal("3/12", CTechnologyScreenText.EntryLevel(Localise, Many(), 2));
+		Assert.Equal("(Max)", CTechnologyScreenText.EntryLevel(Localise, Many(), 12));
+		Assert.Equal("", CTechnologyScreenText.EntryLevel(Localise, One(), 0));
+	}
+
+	[Fact]
 	public void TheBarIsTheLevelsHadOfThoseThereAre()
 	{
 		Assert.Equal(25, CTechnologyScreenText.Progress(Many(), 3));

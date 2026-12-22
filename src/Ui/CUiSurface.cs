@@ -187,6 +187,10 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				_client.Animator(this).Want(this);
 			}
 		}
+		else if (_stale)
+		{
+			_rebuild = true;                                // laid out with the look taken again, as it is seen
+		}
 		else if (_layout is not null)
 		{
 			Relayout(CUiAnimator.Now, restyled: false);
@@ -209,10 +213,18 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	/// <summary>Whether a condition of the window asks which screens or pages are open.</summary>
 	internal bool AsksWhatIsOpen { get; private set; }
 
+	/// <summary>The facts that changed since the window was last looked at: what a node's own animation may begin on.</summary>
+	private readonly HashSet<string> _changedFacts = new(StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>A fact changed: laid out again in the animator's turn, whatever asks it with it.</summary>
-	public void FactChanged()
+	/// <param name="name">Which, where one was published: a node's <c>animate</c> with <c>on</c> that name plays.</param>
+	public void FactChanged(string name = "")
 	{
 		_factChanged = true;
+		if (name.Length > 0)
+		{
+			_changedFacts.Add(name);
+		}
 		if (IsInsideTree())
 		{
 			_client.Animator(this).Want(this);
@@ -228,12 +240,17 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		AsksWhatIsOpen = false;
 		_following.Clear();
 		_scrolls.Clear();
+		_views.Clear();
 		_animated.Clear();
 		foreach (CUiTreeNode node in _tree.Nodes)
 		{
 			if (node.Kind.Name == "scroll")
 			{
 				_scrolls.Add(node);
+			}
+			if (node.Kind.Name == "view")
+			{
+				_views.Add(node);
 			}
 			if (node.Props.Has("animate"))
 			{
@@ -311,7 +328,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	{
 		IEnumerable<string> states = StatesOf(seat.Control).Where(state => pointer || state is not ("hover" or "held")).Order(StringComparer.Ordinal);
 		return string.Join('\u001f', FrameOf(seat.Control), seat.Control is CGuiListBox list ? list.Count : 0, WordsOf(seat.Control),
-			ValueOf(seat, "value"), ValueOf(seat, "country"), ValueOf(seat, "colour"), seat.Control.Visible || seat.HiddenByVariant ? "" : "hidden", string.Join(',', states));
+			ValueOf(seat, "value"), ValueOf(seat, "country"), ValueOf(seat, "colour"), Shows(seat) ? "" : "hidden", string.Join(',', states));
 	}
 
 	/// <param name="own">The node the condition stands on, which it asks where it names no other.</param>
@@ -1065,6 +1082,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	{
 		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem(), () => GetViewport().GetViewportRid());
 		_client.Made(this);
+		_inView = CUiViewHold.Holds(this);
 		JoinDeck();
 		_client.Context.DrawnAtChanged += OtherMoved;
 		_client.Relaid += OtherMoved;
@@ -1130,12 +1148,16 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			return false;                                   // what it was told is kept until it is seen (_Notification)
 		}
 		if (_painter is { Pulses: > 0 } swelling && !_grown && !_rebuild && !_factChanged && !_follow && !_repaint && _told.Count == 0
-			&& _active.Count == 0 && _motion is null && _deck is null && _scrolls.Count == 0)
+			&& _active.Count == 0 && _motion is null && _deck is null && _scrolls.Count == 0 && _views.Count == 0)
 		{
 			swelling.Swell(now);                            // at rest but for a light that swells: one figure set, nothing made
 			return true;
 		}
 		_deck?.Settle();
+		if (_stale)
+		{
+			TakeLook();
+		}
 		if (_grown)
 		{
 			_grown = false;
@@ -1247,7 +1269,18 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		{
 			TakeHits();
 		}
-		bool gliding = Glide(now);
+		if (_changedFacts.Count > 0)
+		{
+			foreach (CUiTreeNode node in _animated.Where(node => _layout.Boxes.ContainsKey(node.Id)))
+			{
+				foreach (string fact in _changedFacts)
+				{
+					PlayOwn(node, fact, now);
+				}
+			}
+			_changedFacts.Clear();
+		}
+		bool gliding = Glide(now) | GlideViews(now);
 		foreach (int node in _active.ToList())
 		{
 			_drawer.Repaint(_list, node);
@@ -1263,6 +1296,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			}
 		}
 		Paint();
+		PoseViews();
 		bool moving = EaseInDeck(now) | Advance(now) | (_motion is not null && !_leaving);
 		_painter?.Swell(now);
 		return _active.Count > 0 || moving || gliding || _painter is { Pulses: > 0 };
@@ -1323,7 +1357,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		return new Rect2((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H);
 	}
 
-	private void TakeHits() => _hits = CUiHits.Build(_tree, _root, HitStyles(), Look, ScrolledBy);
+	private void TakeHits() => _hits = CUiHits.Build(_tree, _root, HitStyles(), Look, ScrolledBy, ViewedBy);
 
 	/// <summary>The nodes with an animation of their own.</summary>
 	private readonly List<CUiTreeNode> _animated = new();
@@ -1485,9 +1519,37 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 
 	// ---- building, laying out, painting ----------------------------------------------------------------------------
 
+	/// <summary>Hidden as the look changed, and nothing of it taken again since (<see cref="TakeLook"/>).</summary>
+	private bool _stale;
+
 	/// <summary>The tree taken again under the look - its variants, its styles - laid out and painted; nothing made or freed.</summary>
 	public void Restyle()
 	{
+		if (IsInsideTree() && !IsVisibleInTree())
+		{
+			// Hidden: taken again as it is next seen, or in a frame soon that has the time (CUiAnimator.Later) - a switch holds the
+			// frame for what is on the screen alone. A row's size is known without it, and its list goes by it.
+			if (OwnHeight() is { } height && _given is { } width)
+			{
+				Size_(width, height);
+			}
+			_rebuild = true;
+			if (!_stale)
+			{
+				_stale = true;
+				_client.Animator(this).Later(this);
+			}
+			return;
+		}
+		TakeLook();
+		Build(CUiAnimator.Now);
+	}
+
+	/// <summary>The tree under the look as it is now, and everything kept for the old one let go: to be laid out next.</summary>
+	private void TakeLook()
+	{
+		_stale = false;
+		KeepViews();
 		_tree = TreeNow();
 		_grown = false;
 		_seatByNode.Clear();
@@ -1499,27 +1561,18 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		_life.Clear();
 		_active.Clear();
 		_targets.Clear();
-		if (IsInsideTree() && !IsVisibleInTree())
-		{
-			// Hidden: laid out as it is next seen, or in a frame soon that has the time (CUiAnimator.Later) - a switch holds the
-			// frame for what is on the screen alone. A row's size is known without it, and its list goes by it.
-			if (OwnHeight() is { } height && _given is { } width)
-			{
-				Size_(width, height);
-			}
-			_rebuild = true;
-			_client.Animator(this).Later(this);
-			return;
-		}
-		Build(CUiAnimator.Now);
 	}
 
-	/// <summary>A hidden surface restyled and not laid out since: laid out now. False where there is nothing to do.</summary>
+	/// <summary>A hidden surface the look has changed for, not laid out since: laid out now. False where there is nothing to do.</summary>
 	public bool CatchUp()
 	{
 		if (!_rebuild || !IsInsideTree() || IsVisibleInTree())
 		{
 			return false;                                   // done, gone, or the frame's own
+		}
+		if (_stale)
+		{
+			TakeLook();
 		}
 		_rebuild = false;
 		_told.Clear();
@@ -1654,17 +1707,20 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			Sweep = _ => _sweep,
 			Moving = id => _active.Contains(id) && _life.TryGetValue(id, out CUiNodeLife? life) && life.Tween?.Moving(_now) == true,
 			Scrolled = ScrolledBy,
-			Motion = id => _life.TryGetValue(id, out CUiNodeLife? life) && life.Play is { } play
-				? CUiAnimationPlay.Sample(play.Spec, _now - play.Since, _layout.Boxes[id].Rect, look) : null,
+			Viewed = ViewedBy,
+			Motion = MotionOf,
 			Changes = id => _life.TryGetValue(id, out CUiNodeLife? life) && life.Change is { } change ? change.Frame(_now) : null,
 			Pulses = id => _life.GetValueOrDefault(id)?.Pulses,
 		};
 		LayScrolls();
+		LayViews();
 		PlayShown(now);
 		_list = _drawer.Build();
 		TakeHits();
 		PlaceWindow(placed);
 		PlaceElements();
+		LetGoViews();
+		PoseViews();
 		DrawnRect = Drawn();
 		HookPlates();
 		_client.TellRelaid(_type.Name);
@@ -1672,6 +1728,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		{
 			_painter.Pixel = 1 / scale;
 			_painter.OwnPicture = OwnPicture;
+			_painter.Enlarged = Enlarged;
 			_painter.FlagOf = FlagOf;
 			_painter.State = (node, state) => _life.TryGetValue(node, out CUiNodeLife? life) && life.Tween is { } tween
 				? tween.State(state, _now) : life?.States.Contains(state) == true ? 1 : 0;
@@ -1680,6 +1737,10 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		}
 		Paint();
 	}
+
+	/// <summary>What a node's own animation does to it now; null at rest.</summary>
+	private CUiAnimFrame? MotionOf(int id) => _life.TryGetValue(id, out CUiNodeLife? life) && life.Play is { } play && _layout.Boxes.TryGetValue(id, out CUiBox? box)
+		? CUiAnimationPlay.Sample(play.Spec, _now - play.Since, box.Rect, Look) : null;
 
 	/// <summary>A node's face now: easing to the one its states give it, or settled in that one until the window is laid out again.</summary>
 	private CUiComputedStyle? LiveStyle(int node) =>
@@ -1882,7 +1943,24 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			{
 				edit.DrawsPicture = false;                  // its style draws what lies behind the line typed
 			}
-			if (!seat.Bare && props.Text("draw", props.Text("style").Length > 0 || props.Has("as") && props.Text("as") != "flag" ? "face" : "own") == "face"
+			if (control is CGuiScrollbar bar)
+			{
+				if (props.Text("style").Length > 0)
+				{
+					CUiSliderFace? face = null;
+					foreach (Node child in bar.GetChildren())
+					{
+						face ??= child as CUiSliderFace;
+					}
+					if (face is null)
+					{
+						face = new CUiSliderFace(_client, bar);
+						bar.AddChild(face);
+					}
+					face.Style(props);
+				}
+			}
+			else if (!seat.Bare && props.Text("draw", props.Text("style").Length > 0 || props.Has("as") && props.Text("as") != "flag" ? "face" : "own") == "face"
 				&& control is not CGuiWindow and not CGuiListBox)
 			{
 				seat.Bare = true;
@@ -1904,7 +1982,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				int id = node.Id;
 				Vector2 at = new Vector2(control.OffsetLeft, control.OffsetTop) + origin;
 				CUiTreeNode stands = node;
-				element.HitShape = point => HitBy(id, point * fitted + at - new Vector2(0f, (float)ScrolledUp(stands)));
+				element.HitShape = point => HitBy(id, DrawnAt(stands, point * fitted + at));
 			}
 		}
 		_placing = false;
@@ -2333,6 +2411,11 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				Add("disabled", text.IsGreyed);
 				Add("empty", text.Text.Length == 0);
 				break;
+			case CGuiScrollbar bar:
+				Add("hover", bar.Pointed != EScrollbarPart.None || bar.Held);
+				Add("held", bar.HeldPart != EScrollbarPart.None);
+				Add("disabled", bar.Locked || bar.IsGreyed);
+				break;
 			case CGuiListBox list:
 				Add("disabled", list.IsGreyed);
 				Add("empty", list.Count == 0);
@@ -2368,7 +2451,9 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	/// <summary>Whether the window has an element and its screen shows it, whether or not the variant on screen places it.</summary>
 	public bool Shows(string element, string window = "") => SeatNamed(element, window) is { } seat && Shows(seat);
 
-	private static bool Shows(CUiSeat seat) => IsInstanceValid(seat.Control) && (seat.Control.Visible || seat.HiddenByVariant);
+	/// <summary>A window on its way out is still drawn and no longer shown: what asks changes as it begins to go.</summary>
+	private static bool Shows(CUiSeat seat) => IsInstanceValid(seat.Control)
+		&& (seat.HiddenByVariant || (seat.Control is CGuiWindow window ? window.IsUp : seat.Control.Visible));
 
 	/// <summary>The flag of the country an element shows (<c>flag_of</c>); null where it shows none.</summary>
 	private Texture2D? FlagOf((string Element, string Window) asked) => SeatNamed(asked.Element, asked.Window)?.Control switch

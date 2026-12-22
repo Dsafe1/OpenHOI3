@@ -305,6 +305,10 @@ public partial class CGuiWindow
 		{
 			SceneGoing = GoDeclared();
 			GoingInPlace = SceneGoing > 0f;
+			if (GoingInPlace)
+			{
+				TellSurface();                              // the window it stands in, which may show by it
+			}
 			return SceneGoing;
 		}
 		if (Scene is not Control scene || !scene.HasMethod(GoingMethod) || !IsVisibleInTree())

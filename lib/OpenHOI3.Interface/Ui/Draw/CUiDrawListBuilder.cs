@@ -88,6 +88,9 @@ public sealed class CUiDrawListBuilder
 	/// <summary>How far a <c>scroll</c>'s content is moved up in it, in units; nought where not given.</summary>
 	public Func<int, double>? Scrolled { get; set; }
 
+	/// <summary>How a <c>view</c>'s content stands in it; as it was laid out where not given.</summary>
+	public Func<int, CUiViewed>? Viewed { get; set; }
+
 	/// <summary>What a node's own <c>animate</c> does to it now; null at rest.</summary>
 	public Func<int, CUiAnimFrame?>? Motion { get; set; }
 
@@ -144,7 +147,7 @@ public sealed class CUiDrawListBuilder
 	private double Passed(CUiBox box, double inherited)
 	{
 		CUiTreeNode node = _tree.Nodes[box.Node];
-		if (node.Kind.Name == "group" && node.Props.Text("effect").Length > 0)
+		if (node.Kind.Name == "view" || (node.Kind.Name == "group" && node.Props.Text("effect").Length > 0))
 		{
 			return 1;                                       // its one opacity is the group's
 		}
@@ -181,7 +184,8 @@ public sealed class CUiDrawListBuilder
 		{
 			before.Add(new CUiDrawGroup(id, true, "pulse") { Pulse = whole });
 		}
-		string effect = node.Kind.Name == "group" ? node.Props.Text("effect") : "";
+		// A view is faded as one too: what it holds is not made again as it comes and goes.
+		string effect = node.Kind.Name == "group" ? node.Props.Text("effect") : node.Kind.Name == "view" ? "view" : "";
 		if (effect.Length > 0)
 		{
 			before.Add(new CUiDrawGroup(id, true, effect) { Opacity = alpha, Lean = CUiLean.Of(node, box.Rect, _look) });
@@ -242,6 +246,12 @@ public sealed class CUiDrawListBuilder
 				before.Add(new CUiDrawTransform(id, true) { Dy = -down, About = (rect.CentreX, rect.CentreY) });
 				after.Add(new CUiDrawTransform(id, false));
 				Edges(after, id, box, rect, down, node.EffectiveProps(Conditions), passed);
+			}
+			else if (node.Kind.Name == "view")
+			{
+				CUiViewed viewed = Viewed?.Invoke(id) ?? new CUiViewed(0, 0, 1);
+				before.Add(new CUiDrawTransform(id, true) { Dx = viewed.X, Dy = viewed.Y, Scale = viewed.Zoom, About = (rect.X, rect.Y) });
+				after.Add(new CUiDrawTransform(id, false));
 			}
 			after.Add(new CUiDrawClip(id, false, rect));
 		}
@@ -327,14 +337,13 @@ public sealed class CUiDrawListBuilder
 				into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(Bar(rect, layer)), layer.Colour.TimesAlpha(alpha)) { Layer = layer.Name });
 				return;
 			case "picture":
-				if (Picture(id, layer.Own ? CUiOwnPicture.Name(id) : layer.Sprite, layer.File, layer.Frame, layer.Fit, layer.At, layer.Tint, layer.Tint2, rect, shape, alpha, layer.Blend, layer.Frames) is { } picture)
+				if (Picture(id, layer.Own ? CUiOwnPicture.Name(id) : layer.Sprite, layer.File, layer.Frame, layer.Fit, layer.At, layer.Tint, layer.Tint2, rect, shape, alpha, layer.Blend, layer.Frames, layer.Crop) is { } picture)
 				{
 					if (layer.Material.Length > 0)
 					{
-						into.Add(new CUiDrawMaterial(id, layer.Material, rect, shape)
+						into.Add(Through(picture, layer.Material, shape) with
 						{
-							Sprite = layer.Own ? CUiOwnPicture.Name(id) : layer.Sprite, Frame = layer.Frame, Params = layer.Params, Alpha = alpha, Blend = layer.Blend, Layer = layer.Name,
-							Tint = layer.Tint ?? CUiRgba.White,
+							Params = layer.Params, Alpha = alpha, Layer = layer.Name, Tint = layer.Tint ?? CUiRgba.White,
 						});
 						return;
 					}
@@ -343,6 +352,12 @@ public sealed class CUiDrawListBuilder
 				return;
 		}
 	}
+
+	/// <summary>A picture drawn through a material, where it is fitted and of it what shows.</summary>
+	private static CUiDrawMaterial Through(CUiDrawPicture picture, string material, CUiShape shape) => new(picture.Node, material, picture.Dest, shape)
+	{
+		Sprite = picture.Sprite.Length > 0 ? picture.Sprite : picture.File, Frame = picture.Frame, Frames = picture.Frames, Source = picture.Source, Blend = picture.Blend,
+	};
 
 	/// <summary>
 	/// CSS's linear gradient line (CSS Images 3, section 3.1.1): through the middle of the rectangle at the angle - nought up,
@@ -416,8 +431,11 @@ public sealed class CUiDrawListBuilder
 	/// of <c>none</c> and <c>contain</c>. <c>tile</c> and <c>nine</c> fill the rectangle as the renderer repeats or borders.
 	/// Tints only on a mask.
 	/// </summary>
+	/// <param name="crop">How much of the picture's own edges is left out before it is fitted: a photograph's frame, a button's
+	/// words under its sign. In its own pixels, or shares of it.</param>
 	public CUiDrawPicture? Picture(int id, string sprite, string file, int frame, string fit, (double X, double Y) at,
-		CUiRgba? tint, CUiRgba? tint2, CUiRect rect, CUiShape shape, double alpha, string blend = "mix", int held = 0)
+		CUiRgba? tint, CUiRgba? tint2, CUiRect rect, CUiShape shape, double alpha, string blend = "mix", int held = 0,
+		CUiCrop? crop = null)
 	{
 		string name = sprite.Length > 0 ? sprite : file;
 		if (name.Length == 0)
@@ -434,14 +452,26 @@ public sealed class CUiDrawListBuilder
 		{
 			return picture with { Mode = fit };
 		}
-		if (fit == "stretch" || Pictures is null || !Pictures.TryGet(name, out double width, out double height, out int frames))
+		bool own = CUiOwnPicture.NodeOf(name) is not null;
+		if ((fit == "stretch" && crop is null && !own) || Pictures is null || !Pictures.TryGet(name, out double width, out double height, out int frames))
 		{
 			return picture;
+		}
+		if (own && held == 0)
+		{
+			picture = picture with { Frames = frames };     // its sprite is not known where it is drawn: how many it holds goes with it
 		}
 		double pw = width / Math.Max(1, held > 0 ? held : frames), ph = height;
 		if (pw <= 0 || ph <= 0 || rect.W <= 0 || rect.H <= 0)
 		{
 			return picture;
+		}
+		CUiRect kept = crop?.Kept(pw, ph) ?? new CUiRect(0, 0, 1, 1);
+		pw *= kept.W;
+		ph *= kept.H;
+		if (fit == "stretch" || pw <= 0 || ph <= 0)
+		{
+			return picture with { Source = kept };
 		}
 		double contain = Math.Min(rect.W / pw, rect.H / ph);
 		double scale = fit switch
@@ -461,7 +491,8 @@ public sealed class CUiDrawListBuilder
 		var source = new CUiRect((left - full.Left) / dw, (top - full.Top) / dh, dest.W / dw, dest.H / dh);
 		return picture with
 		{
-			Dest = dest, Source = source,
+			Dest = dest,
+			Source = new CUiRect(kept.X + source.X * kept.W, kept.Y + source.Y * kept.H, source.W * kept.W, source.H * kept.H),
 			ClipTo = fit == "cover" && !shape.IsRectangle ? shape.Outline(rect) : null,
 		};
 	}
@@ -487,11 +518,14 @@ public sealed class CUiDrawListBuilder
 					? CUiBindingEval.Text(bound.Text, _from, _look) : props.Text("flag_of") is { Length: > 0 } flagged ? CUiOwnPicture.Flag(flagged, node.Window) : props.Text("sprite");
 				if (Picture(box.Node, sprite, props.Text("file") is var file && file.Contains('[') && _from is not null ? CUiBindingEval.Text(file, _from, _look) : file, Frame(props.Get("frame")), props.Text("fit", "stretch"), at,
 					props.Get("tint") is { } tint ? Colour(tint) : null, props.Get("tint2") is { } tint2 ? Colour(tint2) : null,
-					rect, style.Shape, alpha, held: (int)Figure(props.Get("frames"), 0)) is { } picture)
+					rect, style.Shape, alpha, held: (int)Figure(props.Get("frames"), 0), crop: CUiCrop.Of(props.Get("crop"), _look)) is { } picture)
 				{
 					if (props.Text("material").Length > 0)
 					{
-						into.Add(new CUiDrawMaterial(box.Node, props.Text("material"), rect, style.Shape) { Sprite = sprite, Alpha = alpha });
+						into.Add(Through(picture, props.Text("material"), style.Shape) with
+						{
+							Alpha = alpha, Tint = props.Get("tint") is { } toned ? Colour(toned) : CUiRgba.White,
+						});
 					}
 					else
 					{

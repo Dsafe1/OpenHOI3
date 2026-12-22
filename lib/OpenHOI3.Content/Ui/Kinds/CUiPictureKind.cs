@@ -19,6 +19,7 @@ public static class CUiPictureKind
 		CUiKeys.Integer("frames", least: 1) with { Doc = "how many a `file` holds side by side; a sprite's own say theirs" },
 		CUiKeys.Word("fit", "stretch", "contain", "cover", "none", "scale_down", "tile", "nine") with { Default = "stretch" },
 		CUiKeys.Pair("at") with { Doc = "where a fitted picture is set, as shares: `{ 0.5 0.5 }`" },
+		CUiKeys.Edges("crop") with { Doc = "how much of its own edges is left out before it is fitted: its pixels, or shares of it - `4`, `{ 3% 12% 37% 12% }`" },
 		CUiKeys.Colour("tint") with { Bindable = true, Doc = "a mask's red channel's colour" },
 		CUiKeys.Colour("tint2") with { Bindable = true, Doc = "a mask's green channel's colour" },
 		CUiKeys.Name("material"),

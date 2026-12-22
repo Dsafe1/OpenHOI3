@@ -77,6 +77,9 @@ public sealed class CUiCanvasPainter
 	/// <summary>The flag of the country a named element shows, for a picture that draws it (<c>flag_of</c>).</summary>
 	public Func<(string Element, string Window), Texture2D?> FlagOf { get; set; } = _ => null;
 
+	/// <summary>Whether a node's words are drawn enlarged, in a view: from distance fields, which stay sharp (section 8.1).</summary>
+	public Func<int, bool> Enlarged { get; set; } = _ => false;
+
 	/// <summary>How many units one pixel of the screen is.</summary>
 	public double Pixel { get; set; } = 1;
 
@@ -187,7 +190,7 @@ public sealed class CUiCanvasPainter
 			{
 				buffer.Lean(lean, 1 / Pixel);
 			}
-			else if (item.Effect is { Effect: var effect } && effect.Length > 0)
+			else if (item.Effect is { Effect: var effect } && effect.Length > 0 && effect != "view")
 			{
 				_client.NotBuilt("group " + effect, $"a group's {effect} is not drawn: its children are drawn as they are, at its opacity");
 			}
@@ -237,7 +240,12 @@ public sealed class CUiCanvasPainter
 				Shadow(rid, shadow);
 				break;
 			case CUiDrawMaterial material:
-				if (!_client.Materials.Draw(rid, material, state => State(material.Node, state), Pixel, Changed(material.Node)))
+				Texture2D? own = null;
+				if (CUiOwnPicture.NodeOf(material.Sprite) is { } given && (own = OwnPicture(given)) is null)
+				{
+					break;                                  // its screen has given it none
+				}
+				if (!_client.Materials.Draw(rid, material, state => State(material.Node, state), Pixel, Changed(material.Node), own))
 				{
 					RenderingServer.CanvasItemSetMaterial(rid, new Rid());
 					Polygon(rid, material.Shape.Outline(material.Rect), _client.Materials.Fallback(material.Material).TimesAlpha(material.Alpha),
@@ -394,7 +402,7 @@ public sealed class CUiCanvasPainter
 	{
 		CUiTextStyle style = command.Style;
 		double size = command.Size;
-		Font font = _client.Faces.For(style.Font);
+		Font font = _client.Faces.For(style.Font, enlarged: Enlarged(command.Node));
 		int fontSize = CUiGodotMeasure.FontSize(size);
 		CUiGodotMeasure measure = _client.Measure;
 		string text = style.Upper ? CUiTextPictures.Upper(command.Text) : command.Text;

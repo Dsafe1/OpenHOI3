@@ -96,6 +96,8 @@ public partial class CUiSurface
 		foreach (CUiNodeLife life in _life.Values)
 		{
 			life.Pane?.Rail?.QueueFree();
+			life.View?.RailDown?.QueueFree();
+			life.View?.RailAcross?.QueueFree();
 		}
 	}
 
@@ -152,6 +154,23 @@ public partial class CUiSurface
 				}
 				return (pane.Hold.Content, corner);
 			}
+			if (at.Kind.Name == "view")
+			{
+				CUiViewPane pane_ = PaneOf(at);
+				if (pane_.Hold is null)
+				{
+					(Control into, _) = StandsIn(at, null);
+					pane_.Hold = new CUiViewHold(pane_, this);
+					into.AddChild(pane_.Hold);
+					if (first is not null && first.GetParent() == into)
+					{
+						into.MoveChild(pane_.Hold, first.GetIndex());
+					}
+					UnderLaterWindows(pane_.Hold, at);
+					CoverHold(at, box, pane_);
+				}
+				return (pane_.Hold.Content, corner);
+			}
 			if (at.IsElement && at.Kind.Name == "window" && at.Children.Count > 0 && SeatOf(at)?.Control is Gui.CGuiWindow inside)
 			{
 				return (inside, corner);
@@ -172,7 +191,8 @@ public partial class CUiSurface
 	{
 		foreach (CUiSeat seat in _seats)
 		{
-			if (IsInstanceValid(seat.Control) && seat.Home is { } home && IsInstanceValid(home) && seat.Control.GetParent() is { } parent && parent != home)
+			if (IsInstanceValid(seat.Control) && seat.Home is { } home && IsInstanceValid(home) && seat.Control.GetParent() is { } parent && parent != home
+				&& !IsKept(parent))
 			{
 				_placing = true;
 				seat.Control.Reparent(home, false);
@@ -190,18 +210,12 @@ public partial class CUiSurface
 				hold.QueueFree();
 				pane.Hold = null;
 			}
+			if (life.View is { Hold: { } held } view)
+			{
+				held.QueueFree();
+				view.Hold = null;
+			}
 		}
-	}
-
-	/// <summary>How far up what stands in a scroll is drawn from where layout put it.</summary>
-	private double ScrolledUp(CUiTreeNode node)
-	{
-		double by = 0;
-		for (CUiTreeNode? at = node.Parent; at is not null; at = at.Parent)
-		{
-			by += at.Kind.Name == "scroll" ? ScrolledBy(at.Id) : 0;
-		}
-		return by;
 	}
 
 	/// <summary>A notch of the wheel at a point: the innermost scroll there that has more to show takes it; whether one did.</summary>

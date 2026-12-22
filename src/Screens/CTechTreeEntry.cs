@@ -30,6 +30,11 @@ public sealed class CTechTreeEntry
 	private readonly CGuiTextBox? _year;
 	private readonly string _localisedName;
 
+	/// <summary>What a declared window may set apart of the entry's one text (technologyscreen.md, section 8): the name, and the level.</summary>
+	private const string NameFact = "technology", LevelFact = "level";
+
+	private int _levelSaid = -1;
+
 	/// <summary>Raised when the entry is clicked, and when it is clicked twice.</summary>
 	public event Action? Pressed;
 	public event Action? DoublePressed;
@@ -58,6 +63,7 @@ public sealed class CTechTreeEntry
 		_difficulty = window.FindTextBox("difficulty");
 		_year = window.FindTextBox("year");
 
+		window.Publish(NameFact, _localisedName);
 		CTechCategoryIcons.ShowFinishType(window, technology, small: true);
 		CTechCategoryIcons.Fill(context, window.FindBox("input_box"), technology, small: true);
 	}
@@ -90,6 +96,11 @@ public sealed class CTechTreeEntry
 			_researching.Visible = country.ResearchQueue.Contains(Technology.Name);
 		}
 		_progress?.SetProgress(CTechnologyScreenText.Progress(Technology, level));
+		if (level != _levelSaid)
+		{
+			_levelSaid = level;
+			Window.Publish(LevelFact, CTechnologyScreenText.EntryLevel(localise, Technology, level));
+		}
 		if (_name is not null)
 		{
 			_name.Text = CTechnologyScreenText.EntryName(localise, _localisedName, Technology, level);

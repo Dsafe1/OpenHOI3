@@ -59,6 +59,13 @@ public partial class CUiRail : Control, IUiMoving
 		};
 	}
 
+	/// <summary>Whether it runs across, at the foot of a <c>view</c>, not down.</summary>
+	public bool Across { get; init; }
+
+	private float Along => Across ? Size.X : Size.Y;
+
+	private float Of(Vector2 point) => Across ? point.X : point.Y;
+
 	/// <summary>The styles it is drawn in, taken again under the look: the track's and the thumb's.</summary>
 	public void Style(string track, string thumb)
 	{
@@ -70,8 +77,8 @@ public partial class CUiRail : Control, IUiMoving
 	/// <summary>Where the thumb stands down the rail, and how long it is.</summary>
 	private (float Top, float Length) Thumb()
 	{
-		float length = Math.Min(Size.Y, Math.Max(LeastThumb, Size.Y * _list.ViewShare));
-		return ((Size.Y - length) * _list.ScrollShare, length);
+		float length = Math.Min(Along, Math.Max(LeastThumb, Along * _list.ViewShare));
+		return ((Along - length) * _list.ScrollShare, length);
 	}
 
 	/// <summary>The list moved, or is longer or shorter: drawn again.</summary>
@@ -97,9 +104,16 @@ public partial class CUiRail : Control, IUiMoving
 		IReadOnlySet<string> states = States();
 		if (_tween is null || !_aimed.SetEquals(states))
 		{
-			// Aimed once for each change of state: aimed again each frame it would never arrive.
-			_tween ??= new CUiStyleTween(sheet.Compute(_thumbStyle, NoStates, null, _thumb));
-			_tween.Aim(sheet.Compute(_thumbStyle, states, null, _thumb), states, now);
+			// Aimed once for each change of state: aimed again each frame it would never arrive. The first face it has is there at once.
+			CUiComputedStyle face = sheet.Compute(_thumbStyle, states, null, _thumb);
+			if (_tween is null)
+			{
+				_tween = new CUiStyleTween(face);
+			}
+			else
+			{
+				_tween.Aim(face, states, now);
+			}
 			_aimed = states;
 		}
 		var styles = new Dictionary<int, CUiComputedStyle>
@@ -113,7 +127,8 @@ public partial class CUiRail : Control, IUiMoving
 		{
 			root.Children.Add(new CUiBox
 			{
-				Node = _thumb.Id, At = (0, top), Width = CUiLength.Units(Size.X), Height = CUiLength.Units(length),
+				Node = _thumb.Id, At = Across ? (top, 0) : (0, top), Width = CUiLength.Units(Across ? length : Size.X),
+				Height = CUiLength.Units(Across ? Size.Y : length),
 				Snap = EUiSnap.None,
 			});
 		}
@@ -159,9 +174,10 @@ public partial class CUiRail : Control, IUiMoving
 				if (button.Pressed)
 				{
 					(float top, float length) = Thumb();
-					bool taken = button.Position.Y >= top && button.Position.Y <= top + length;
-					_grab = taken ? button.Position.Y - top : length / 2f;
-					Drag(button.Position.Y);
+					float at = Of(button.Position);
+					bool taken = at >= top && at <= top + length;
+					_grab = taken ? at - top : length / 2f;
+					Drag(at);
 				}
 				Follow();
 				AcceptEvent();
@@ -171,19 +187,19 @@ public partial class CUiRail : Control, IUiMoving
 				AcceptEvent();
 				break;
 			case InputEventMouseMotion motion when _held:
-				Drag(motion.Position.Y);
+				Drag(Of(motion.Position));
 				AcceptEvent();
 				break;
 		}
 	}
 
-	private void Drag(float y)
+	private void Drag(float at)
 	{
 		(_, float length) = Thumb();
-		float room = Size.Y - length;
+		float room = Along - length;
 		if (room > 0f)
 		{
-			_list.GlideTo((y - _grab) / room, eased: false);
+			_list.GlideTo((at - _grab) / room, eased: false);
 		}
 	}
 }

@@ -61,6 +61,9 @@ public sealed record CUiComputedLayer(string Name, string Kind)
 	/// <summary>Where a fitted picture is set, as shares; the middle where not given.</summary>
 	public (double X, double Y) At { get; init; } = (0.5, 0.5);
 
+	/// <summary>How much of a picture's own edges is left out; null for none.</summary>
+	public CUiCrop? Crop { get; init; }
+
 	public CUiRgba? Tint { get; init; }
 
 	public CUiRgba? Tint2 { get; init; }

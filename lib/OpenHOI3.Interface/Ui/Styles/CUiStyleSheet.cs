@@ -483,6 +483,7 @@ public sealed class CUiStyleSheet
 			Frame = (int)Figure(Key("frame"), 1), Frames = (int)Figure(Key("frames"), 0),
 			Fit = Key("fit")?.Text ?? "stretch",
 			At = Pair(Key("at"), (0.5, 0.5)),
+			Crop = CUiCrop.Of(Key("crop"), Look),
 			Tint = Key("tint") is { } tint ? Colour(tint) : null,
 			Tint2 = Key("tint2") is { } tint2 ? Colour(tint2) : null,
 			Material = Key("material")?.Text ?? "",

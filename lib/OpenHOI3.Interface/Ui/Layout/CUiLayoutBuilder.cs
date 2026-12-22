@@ -119,6 +119,10 @@ public sealed class CUiLayoutBuilder
 			box.ClipX |= axis is "across" or "both";
 			box.ClipY |= axis is "down" or "both";
 		}
+		else if (node.Kind.Name == "view")
+		{
+			box.ClipX = box.ClipY = true;
+		}
 		if (props.Get("align") is { } align)
 		{
 			if (box.Kind != EUiBoxKind.Leaf)
@@ -177,13 +181,13 @@ public sealed class CUiLayoutBuilder
 			case "flow":
 				return EUiBoxKind.Flow;
 			case "free":
+			case "view":
 				return EUiBoxKind.Free;
 			case "scroll":
 				return props.Text("axis", "down") switch { "across" => EUiBoxKind.Row, "both" => EUiBoxKind.Stack, _ => EUiBoxKind.Column };
 			case "stack":
 			case "group":
 			case "deck":
-			case "view":
 				return EUiBoxKind.Stack;
 			case "window":
 				return node.Children.Count > 0 ? EUiBoxKind.Stack : EUiBoxKind.Leaf;

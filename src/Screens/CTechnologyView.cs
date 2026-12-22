@@ -79,6 +79,12 @@ public partial class CTechnologyView : CCountryView
 	/// <summary>A folder's name a mod gives it for its home's bar, before the game's own - the folder's key, <c>nation_folder</c>.</summary>
 	public const string FolderNamePrefix = "openhoi_techfolder_";
 
+	/// <summary>The folder whose tree stands on the screen, for a declared window: it stays as the home comes up over it.</summary>
+	private const string TreeFact = "tree_folder";
+
+	/// <summary>The country's leadership alone, of the heading's words and figure.</summary>
+	private const string LeadershipFact = "leadership";
+
 	private CGuiWindow? _home;
 	private CGuiWindow? _bar;
 	private CGuiTextBox? _folderTitle;
@@ -228,10 +234,24 @@ public partial class CTechnologyView : CCountryView
 			return;
 		}
 		_homeShown = home;
-		_home.Visible = home;
+		if (home)
+		{
+			_home.ShowAgain();                              // called back while it went, from where it had got to
+		}
+		else
+		{
+			_home.HideGoing();                              // by a mod's way out of it, where it declares one
+		}
 		if (_bar is not null)
 		{
-			_bar.Visible = !home;
+			if (home)
+			{
+				_bar.HideGoing();
+			}
+			else
+			{
+				_bar.ShowAgain();
+			}
 		}
 		if (!home && _folderTitle is not null)
 		{
@@ -254,7 +274,7 @@ public partial class CTechnologyView : CCountryView
 				return;
 			}
 			Place(entry.Window, category.Name);
-			_skillsWindow.AddChild(entry.Window);
+			_skillsWindow.AddBeside(entry.Window, category.Name + PositionSuffix);
 			entry.Window.SetTooltips(_ => new CTooltip
 			{
 				Text = CTechnologyTooltips.Skill(Context.Localisation.Localise, category),
@@ -288,6 +308,7 @@ public partial class CTechnologyView : CCountryView
 			Window?.ResetView();
 		}
 		_treeFolder = _folder;
+		Window?.Publish(TreeFact, _folder);
 		foreach (CTechTreeEntry old in _tree)
 		{
 			old.Window.Visible = false;
@@ -368,6 +389,7 @@ public partial class CTechnologyView : CCountryView
 
 		ShowSliders(country);
 		Set(_leadership, CTechnologyScreenText.LeadershipLabel(localise, country));
+		Window?.Publish(LeadershipFact, CTechnologyScreenText.Leadership(country));
 		CFixedPoint research = _sliders?.Group[(int)ELeadershipCategory.Research] ?? CFixedPoint.Zero;
 		Set(_projects, CTechnologyScreenText.ProjectsLabel(localise, country.ResearchQueue.Count, research));
 

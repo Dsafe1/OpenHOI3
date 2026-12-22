@@ -302,7 +302,7 @@ public partial class CNativePages : Control
 				}
 				else if (!hostOpen && page.Opener is not null)
 				{
-					page.Opener.QueueFree();
+					page.Opener.Leave();                    // by a mod's way out of it, where it declares one
 					page.Opener = null;
 				}
 				// The opener is drawn over the host screen, so over the screen's own windows too: while one of those is

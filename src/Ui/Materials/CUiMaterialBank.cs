@@ -69,18 +69,27 @@ public sealed class CUiMaterialBank
 	/// Draws a layer through its material on a canvas item of its own; false where the material cannot be used, the
 	/// caller then filling the layer with <see cref="Fallback"/>.
 	/// </summary>
-	public bool Draw(Rid item, CUiDrawMaterial command, Func<string, double> state, double pixel, double changed)
+	/// <param name="own">The picture an element's screen gave it, where the layer draws that and no sprite names it.</param>
+	public bool Draw(Rid item, CUiDrawMaterial command, Func<string, double> state, double pixel, double changed, Texture2D? own = null)
 	{
 		Compiled? compiled = Find(command);
 		if (compiled is null)
 		{
 			return false;
 		}
-		string picture = compiled.Written.ReadsPicture ? command.Sprite : "";
-		if (!compiled.ByPicture.TryGetValue(picture, out ShaderMaterial? material))
+		ShaderMaterial? material;
+		if (own is not null)
 		{
-			material = Make(compiled, picture);
-			compiled.ByPicture[picture] = material;
+			material = ByTexture(compiled, own);
+		}
+		else
+		{
+			string picture = compiled.Written.ReadsPicture ? command.Sprite : "";
+			if (!compiled.ByPicture.TryGetValue(picture, out material))
+			{
+				material = Make(compiled, picture);
+				compiled.ByPicture[picture] = material;
+			}
 		}
 		RenderingServer.CanvasItemSetMaterial(item, material.GetRid());
 		SetInstance(item, compiled.Written, command, state, pixel, changed);
@@ -107,6 +116,13 @@ public sealed class CUiMaterialBank
 		{
 			return;
 		}
+		node.Material = ByTexture(compiled, picture);
+		SetInstance(node.GetCanvasItem(), compiled.Written, command, _ => 0, pixel, 0);
+	}
+
+	/// <summary>The material for a picture no sprite names, by the picture itself.</summary>
+	private ShaderMaterial ByTexture(Compiled compiled, Texture2D picture)
+	{
 		string key = "texture:" + picture.GetInstanceId();
 		if (!compiled.ByPicture.TryGetValue(key, out ShaderMaterial? made))
 		{
@@ -114,8 +130,7 @@ public sealed class CUiMaterialBank
 			made.SetShaderParameter(PictureUniform, picture);
 			compiled.ByPicture[key] = made;
 		}
-		node.Material = made;
-		SetInstance(node.GetCanvasItem(), compiled.Written, command, _ => 0, pixel, 0);
+		return made;
 	}
 
 	/// <summary>The colour a layer is filled with where its material cannot be used: its <c>fallback</c>, else magenta.</summary>
@@ -305,9 +320,10 @@ public sealed class CUiMaterialBank
 
 	private double[] Frame(CUiDrawMaterial command)
 	{
-		int frames = _pictures.Find(command.Sprite).Sprite?.FrameCount ?? 1;
+		int frames = command.Frames > 0 ? command.Frames : _pictures.Find(command.Sprite).Sprite?.FrameCount ?? 1;
 		Vector4 frame = FrameOf(command.Frame, frames);
-		return new double[] { frame.X, frame.Y, frame.Z, frame.W };
+		CUiRect source = command.Source;
+		return new[] { frame.X + source.X * frame.Z, source.Y, source.W * frame.Z, source.H };
 	}
 
 	/// <summary>A number of the node's own, nought to one, the same every frame: so two rows do not shimmer alike.</summary>
