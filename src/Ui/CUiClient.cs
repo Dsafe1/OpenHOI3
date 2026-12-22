@@ -136,6 +136,24 @@ public sealed class CUiClient
 	/// <summary>The declaration a window is built from, for a parent where one is given for it alone; null where none.</summary>
 	public CUiWindow? FindWindow(string window, string? within) => Set.FindWindow(window, within);
 
+	/// <summary>A window laid out again, by its name: what stands beside a part of it is placed again.</summary>
+	internal event Action<string>? Relaid;
+
+	internal void TellRelaid(string window) => Relaid?.Invoke(window);
+
+	/// <summary>Where a named part of a declared window on the screen stands, on the canvas; null where there is none.</summary>
+	internal Interface.Ui.CUiRect? PartOf(string window, string part)
+	{
+		foreach (CUiSurface surface in _surfaces)
+		{
+			if (surface.WindowName.Equals(window, StringComparison.OrdinalIgnoreCase) && surface.PartRect(part) is { } rect)
+			{
+				return rect;
+			}
+		}
+		return null;
+	}
+
 	/// <summary>The theme and the density chosen, empty for the default and <c>auto</c>.</summary>
 	public string ChosenTheme => _chosen.GetValueOrDefault("theme", "");
 
@@ -167,9 +185,10 @@ public sealed class CUiClient
 		double width = surface.CanvasWidth();
 		if (Math.Abs(width - _canvasWidth) > 0.5)
 		{
+			// The canvas is known once a window is in the tree: what was made for another width - this window too, its patches
+			// taken before it was put up - is taken again.
 			_canvasWidth = width;
-			Look = CUiLook.Resolve(Set, _chosen, _canvasWidth);
-		ForgetLook();
+			Restyle();
 		}
 	}
 

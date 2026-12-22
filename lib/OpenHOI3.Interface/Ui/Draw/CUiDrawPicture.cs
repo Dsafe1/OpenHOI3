@@ -15,6 +15,9 @@ public sealed record CUiDrawPicture(int Node, string Sprite, int Frame, CUiRect 
 {
 	public string File { get; init; } = "";
 
+	/// <summary>How many frames the file holds side by side; nought for what its sprite says.</summary>
+	public int Frames { get; init; }
+
 	/// <summary><c>tile</c>, <c>nine</c>, or empty for a plain picture.</summary>
 	public string Mode { get; init; } = "";
 

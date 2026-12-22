@@ -25,7 +25,8 @@ public static class CUiConditions
 			Doc = "the node, or `of`, is in that state",
 		},
 		CUiKeys.Name("of") with { Capability = "state", Doc = "the element `state` and `frame` are asked of" },
-		CUiKeys.Integer("frame", least: 1) with { Doc = "the element shows that frame, from one" },
+		CUiKeys.Either(CUiKeys.Integer("frame", least: 1), CUiKeys.List("frame", CUiValueTypes.Number))
+			with { Doc = "the element shows that frame, from one, or one of those in a list" },
 		CUiKeys.Integer("rows", least: 0) with { Doc = "a list has that many rows" },
 		CUiKeys.Integer("rows_over", least: 0) with { Doc = "a list has more rows than that" },
 		// No screen publishes a fact and no page hands a declared window its data yet: neither is had (src/Ui).

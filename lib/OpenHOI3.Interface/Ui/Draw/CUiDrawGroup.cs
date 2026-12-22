@@ -13,4 +13,7 @@ public sealed record CUiDrawGroup(int Node, bool Push, string Effect) : CUiDrawC
 
 	/// <summary>A <c>lean</c>'s mapping; null for any other effect.</summary>
 	public CUiLean? Lean { get; init; }
+
+	/// <summary>What the renderer's group swells and ebbs by; null for any other group.</summary>
+	public Motion.CUiPulse? Pulse { get; init; }
 }

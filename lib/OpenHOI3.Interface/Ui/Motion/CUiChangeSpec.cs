@@ -34,6 +34,9 @@ public sealed record CUiChangeSpec(string Kind, CUiMotionSpec Motion)
 
 	public CUiRgba Colour { get; init; } = CUiRgba.White;
 
+	/// <summary>What a roll's new characters are lit towards as they land; clear for not at all.</summary>
+	public CUiRgba Light { get; init; } = CUiRgba.Clear;
+
 	public IReadOnlyList<CUiChangeSpec> Parts { get; init; } = Array.Empty<CUiChangeSpec>();
 
 	/// <summary>The change as it plays for a direction.</summary>
@@ -84,6 +87,7 @@ public sealed record CUiChangeSpec(string Kind, CUiMotionSpec Motion)
 			Scale = props.Get("scale") is { } scale ? look.NumberOf(scale) : 1.1,
 			By = props.Get("by") is { } by ? look.NumberOf(by) : 2,
 			Colour = props.Get("colour") is { } colour ? look.ColourOf(colour) : CUiRgba.White,
+			Light = props.Get("light") is { } light ? look.ColourOf(light) : CUiRgba.Clear,
 		};
 		if (spec.Kind is "sequence" or "together")
 		{

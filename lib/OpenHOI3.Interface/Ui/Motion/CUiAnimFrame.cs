@@ -53,7 +53,12 @@ public sealed record CUiAnimFrame
 
 	public double FlashStrength { get; init; }
 
-	/// <summary>A pulse's key and its share between its two values.</summary>
+	/// <summary>The layer of a node's style a <c>fade</c> is of, and the alpha it gives it; empty for the whole.</summary>
+	public string LayerOf { get; init; } = "";
+
+	public double LayerAlpha { get; init; } = 1;
+
+	/// <summary>What a pulse is of - a layer, or the opacity - and its share between its two values.</summary>
 	public string PulseKey { get; init; } = "";
 
 	public double Pulse { get; init; }

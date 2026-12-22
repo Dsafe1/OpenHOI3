@@ -31,6 +31,7 @@ public static class CUiChangeKinds
 		new CUiVariant("roll", new CUiSchema("roll", new[]
 		{
 			CUiKeys.Time("stagger"), CUiKeys.Word("from", "right", "left") with { Default = "right" },
+			CUiKeys.Colour("light") with { Doc = "what a new character is lit towards as it lands" },
 		})) { Doc = "each character that changed rolls over as a counter's wheel" },
 		new CUiVariant("count", new CUiSchema("count", System.Array.Empty<CUiKey>())) { Doc = "a number runs through the figures between" },
 		new CUiVariant("fade", new CUiSchema("fade", System.Array.Empty<CUiKey>())) { Doc = "the old words fade out as the new fade in" },

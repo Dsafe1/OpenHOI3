@@ -116,7 +116,7 @@ public sealed class CUiHits
 		{
 			double x = (point.X - cx) * style.Scale, y = (point.Y - cy) * style.Scale;
 			double turnedX = x * cos - y * sin, turnedY = x * sin + y * cos;
-			placed.Add(new Vector2((float)(cx + turnedX), (float)(cy + turnedY - style.Lift)));
+			placed.Add(new Vector2((float)(cx + turnedX + style.Shift.X), (float)(cy + turnedY + style.Shift.Y - style.Lift)));
 		}
 		return placed;
 	}

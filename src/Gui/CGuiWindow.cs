@@ -419,6 +419,13 @@ public partial class CGuiWindow : CGuiObject
 	public bool IsDeclared { get; internal set; }
 
 	/// <summary>
+	/// What the window draws, in its own coordinates, where it leans with the in-game interface's plane
+	/// (<see cref="CHudPlane"/>): a declared window that says so (<c>tilt = with_hud</c>), or one its files or a scene draw;
+	/// null for a declared one that does not.
+	/// </summary>
+	public Rect2? OnPlane => OwnSurface is { } surface ? surface.LeansWithHud ? surface.DrawnRect : null : new Rect2(Vector2.Zero, Size);
+
+	/// <summary>
 	/// The size a declared window's layout gives it, in place of its file's - never the file's where the two differ
 	/// (uilanguage.md, section 11.3): what a list counts a declared row by. Null for any other window.
 	/// </summary>

@@ -56,6 +56,25 @@ public partial class CGuiObject : Control
 		Surface?.ElementChanged(this);
 	}
 
+	private bool _urgent;
+
+	/// <summary>
+	/// Whether the element needs the player - a diplomatic offer about to lapse: the state <c>urgent</c> of a declared window's
+	/// style (<c>docs/mechanics/uilanguage.md</c>, section 9.3). Its screen says so; nothing of the original's look changes with it.
+	/// </summary>
+	public bool Urgent
+	{
+		get => _urgent;
+		set
+		{
+			if (_urgent != value)
+			{
+				_urgent = value;
+				TellSurface();
+			}
+		}
+	}
+
 	private Func<CTooltip>? _tooltip;
 
 	/// <summary>

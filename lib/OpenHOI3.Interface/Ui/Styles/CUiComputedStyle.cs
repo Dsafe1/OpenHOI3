@@ -31,6 +31,9 @@ public sealed class CUiComputedStyle
 	/// <summary>Units the node is raised by: drawn higher, laid out where it was.</summary>
 	public double Lift { get; init; }
 
+	/// <summary>Units it is moved, across and down: as a lift is, drawn and pressed there, laid out where it was.</summary>
+	public (double X, double Y) Shift { get; init; }
+
 	public double Opacity { get; init; } = 1;
 
 	public double Scale { get; init; } = 1;
@@ -47,6 +50,26 @@ public sealed class CUiComputedStyle
 
 	/// <summary><c>moving = snapped</c>: kept on pixels while it moves.</summary>
 	public bool MovingSnapped { get; init; }
+
+	/// <summary>Whether another face is drawn as this one is: by what eases between two (<see cref="CUiStyleTween"/>).</summary>
+	public bool LooksAs(CUiComputedStyle other)
+	{
+		if (Lift != other.Lift || Shift != other.Shift || Opacity != other.Opacity || Scale != other.Scale || Shape != other.Shape || Text.Size != other.Text.Size
+			|| Text.Colour != other.Text.Colour || Layers.Count != other.Layers.Count)
+		{
+			return false;
+		}
+		for (int i = 0; i < Layers.Count; i++)
+		{
+			CUiComputedLayer a = Layers[i], b = other.Layers[i];
+			if (a.Name != b.Name || a.Kind != b.Kind || a.Colour != b.Colour || a.Tint != b.Tint || a.Side != b.Side || a.Width != b.Width || a.Inset != b.Inset || a.Length != b.Length || a.Gradient != b.Gradient
+				|| a.Offset != b.Offset || a.Blur != b.Blur || a.Spread != b.Spread || a.Reach != b.Reach || a.Alpha != b.Alpha)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
 
 	/// <summary>Where each key came from: <c>style key</c>, <c>style key, hover</c>, <c>node</c>...</summary>
 	public IReadOnlyDictionary<string, string> From { get; init; } = new Dictionary<string, string>();

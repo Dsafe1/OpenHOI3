@@ -16,7 +16,7 @@ public static class CUiMaterials
 			Parameters = new[] { "grain", "streak", "falloff", "lip", "hairline" }, ParametersListed = true,
 			Doc = "a dark metal with fine streaks, darker to its foot, with a lip, a thickness and a hairline",
 		},
-		new CUiEngineMaterial("tone") { Since = CUiVersion.Later, Doc = "a picture brought to one colour's range, its shape kept" },
+		new CUiEngineMaterial("tone") { Parameters = new[] { "dark", "light", "lit", "low", "high" }, ParametersListed = true, Doc = "a picture brought to one colour's range, its shape kept" },
 		new CUiEngineMaterial("print") { Since = CUiVersion.Later, Doc = "a photograph as an old print" },
 		new CUiEngineMaterial("embolden") { Since = CUiVersion.Later, Doc = "a picture's light pixels spread" },
 		new CUiEngineMaterial("wave")

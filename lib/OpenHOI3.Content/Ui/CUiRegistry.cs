@@ -240,15 +240,19 @@ public sealed class CUiRegistry
 		CUiKeys.Length("upper_left"), CUiKeys.Length("upper_right"), CUiKeys.Length("lower_left"), CUiKeys.Length("lower_right"),
 	});
 
+	public static readonly CUiSchema Notches = new("a shape's notches", new[] { CUiKeys.Length("left"), CUiKeys.Length("right") });
+
 	public static readonly CUiSchema Shape = new("a shape", new[]
 	{
 		CUiKeys.Either(CUiKeys.Length("cut"), CUiKeys.Block("cut", _ => Corners)) with { Doc = "a straight cut at each corner, or one for all" },
 		CUiKeys.Either(CUiKeys.Length("round"), CUiKeys.Block("round", _ => Corners)) with { Doc = "a radius at each corner, or one for all" },
+		CUiKeys.Block("notch", _ => Notches) with { Doc = "a side pushed in to a point at its middle, so far: an arrow's tail" },
 	});
 
 	public static readonly CUiSchema Sounds = new("a style's sounds", new[]
 	{
 		CUiKeys.Sound("hover"), CUiKeys.Sound("press"),
+		CUiKeys.Number("volume", 0, 1) with { Default = "1", Doc = "how loud a file of the mod's is, beside the player's volume" },
 		// A window coming and going plays nothing yet, nor is a repeat held off (src/Ui).
 		CUiKeys.Sound("open") with { Since = CUiVersion.Later }, CUiKeys.Sound("close") with { Since = CUiVersion.Later },
 		CUiKeys.Time("once") with { Doc = "a repeat held off this long", Since = CUiVersion.Later },
@@ -262,7 +266,7 @@ public sealed class CUiRegistry
 	{
 		CUiKeys.Block("text", _ => TextBlock),
 		CUiKeys.Edges("pad"),
-		CUiKeys.Number("lift"),
+		CUiKeys.Number("lift"), CUiKeys.Point("shift") with { Doc = "moved so many units, across and down" },
 		CUiKeys.Number("opacity", 0, 1),
 		CUiKeys.Number("scale", least: 0),
 		CUiKeys.Block("shape", _ => Shape),
@@ -278,7 +282,7 @@ public sealed class CUiRegistry
 		CUiKeys.Block("layers", r => r.LayersSchema),
 		CUiKeys.Block("text", _ => TextBlock),
 		CUiKeys.Edges("pad"),
-		CUiKeys.Number("lift"),
+		CUiKeys.Number("lift"), CUiKeys.Point("shift") with { Doc = "moved so many units, across and down" },
 		CUiKeys.Number("opacity", 0, 1),
 		CUiKeys.Number("scale", least: 0),
 		CUiKeys.Motion("transition"),

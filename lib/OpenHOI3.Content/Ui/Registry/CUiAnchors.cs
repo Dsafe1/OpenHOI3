@@ -16,6 +16,8 @@ public static class CUiAnchors
 		new CUiAnchor("parent") { Edges = Edges, Doc = "the node's parent's inner rectangle" },
 		new CUiAnchor("host") { Edges = Edges, Doc = "the rectangle the window's .gui declaration gives it, where the engine put it" },
 		new CUiAnchor("window") { Edges = Edges, TakesName = true, Doc = "the declared window's own rectangle; `window:<name>` another's" },
+		new CUiAnchor("node") { Edges = Edges, TakesName = true, NeedsName = true,
+			Doc = "a named part of another declared window, where it stands: `node:<window>/<name>`" },
 		new CUiAnchor("topbar") { Edges = Edges, Doc = "the engine's top bar, an empty rectangle at the screen's edge where there is none" },
 		new CUiAnchor("minimap") { Edges = Edges, Doc = "the engine's minimap, an empty rectangle at the screen's edge where there is none" },
 		new CUiAnchor("pointer") { Edges = new[] { "left", "top", "x", "y" }, Doc = "the pointer" },

@@ -325,6 +325,7 @@ public sealed class CUiStyleSheet
 			Text = Text(merge.Text, change),
 			Pad = merge.Keys.TryGetValue("pad", out CUiValue? pad) ? Edges(pad) : null,
 			Lift = Figure(merge.Keys.GetValueOrDefault("lift"), 0),
+			Shift = merge.Keys.GetValueOrDefault("shift") is { Items.Count: 2 } shift ? (Look.NumberOf(shift.Items[0]), Look.NumberOf(shift.Items[1])) : (0, 0),
 			Opacity = Math.Clamp(Figure(merge.Keys.GetValueOrDefault("opacity"), 1), 0, 1),
 			Scale = Figure(merge.Keys.GetValueOrDefault("scale"), 1),
 			Transition = merge.Keys.TryGetValue("transition", out CUiValue? transition) ? Look.MotionOf(transition) : CUiMotionSpec.Instant,
@@ -389,6 +390,7 @@ public sealed class CUiStyleSheet
 		{
 			CutUpperLeft = cut[0], CutUpperRight = cut[1], CutLowerRight = cut[2], CutLowerLeft = cut[3],
 			RoundUpperLeft = round[0], RoundUpperRight = round[1], RoundLowerRight = round[2], RoundLowerLeft = round[3],
+			NotchLeft = Figure(shape.Get("notch")?.Block?.Get("left"), 0), NotchRight = Figure(shape.Get("notch")?.Block?.Get("right"), 0),
 		};
 
 		double[] Corners(CUiValue? value)
@@ -412,7 +414,7 @@ public sealed class CUiStyleSheet
 		var sounds = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 		foreach (CUiProp prop in block?.All ?? CUiProps.Empty.All)
 		{
-			sounds[prop.Key] = prop.Key == "once" ? Look.NumberOf(prop.Value).ToString(System.Globalization.CultureInfo.InvariantCulture)
+			sounds[prop.Key] = prop.Key is "once" or "volume" ? Look.NumberOf(prop.Value).ToString(System.Globalization.CultureInfo.InvariantCulture)
 				: Look.SoundOf(prop.Value);
 		}
 		return sounds;
@@ -447,6 +449,7 @@ public sealed class CUiStyleSheet
 			Side = Key("side")?.Text ?? (layer.Kind == "bar" ? "left" : "all"),
 			Width = Key("width") is { } width ? Look.NumberOf(width) : layer.Kind == "bar" ? 2 : 1,
 			Inset = Figure(Key("inset"), 0),
+			Ends = Key("ends") is { } ends ? Look.NumberOf(ends) : null,
 			Length = length is null ? null : length.Form == EUiValueForm.Percent ? length.Number / 100 : Look.NumberOf(length),
 			LengthIsShare = length?.Form == EUiValueForm.Percent,
 			Offset = Pair(Key("offset"), (0, 0)),
@@ -458,7 +461,7 @@ public sealed class CUiStyleSheet
 				? CUiBindingEval.Text(bound.Text, Sources, Look) : Key("sprite")?.Text ?? "",
 			File = Key("file")?.Text ?? "",
 			Own = Key("source")?.Text == "own",
-			Frame = (int)Figure(Key("frame"), 1),
+			Frame = (int)Figure(Key("frame"), 1), Frames = (int)Figure(Key("frames"), 0),
 			Fit = Key("fit")?.Text ?? "stretch",
 			At = Pair(Key("at"), (0.5, 0.5)),
 			Tint = Key("tint") is { } tint ? Colour(tint) : null,

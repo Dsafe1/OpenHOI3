@@ -160,7 +160,7 @@ public class UiMotionTests
 				name = "w"
 				enter = { kind = sequence fade = { time = 1 } slide = { from = { 10 0 } time = 1 } then = { use = seal } }
 				change = { kind = stagger step = 0.1 each = { kind = fade as = @motion.quick } }
-				leave = { kind = pulse key = glow time = 2 }
+				leave = { kind = pulse layer = glow time = 2 }
 				label = { text = "x" }
 			}
 			""");

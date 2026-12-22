@@ -25,6 +25,9 @@ public sealed record CUiChangeFrame(string Shown)
 	/// <summary>A roll's characters, from the text's start; null where no roll plays.</summary>
 	public IReadOnlyList<CUiRollChar>? Roll { get; init; }
 
+	/// <summary>What the roll's new characters are lit towards as they land; clear for not at all.</summary>
+	public CUiRgba RollLight { get; init; } = CUiRgba.Clear;
+
 	public EUiDirection Direction { get; init; }
 
 	/// <summary>Units the node is raised by: up where above nought.</summary>

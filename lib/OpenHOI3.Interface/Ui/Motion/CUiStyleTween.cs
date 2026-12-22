@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Interface.Ui.Shapes;
 using OpenHOI3.Interface.Ui.Styles;
 using OpenHOI3.Interface.Ui.Tokens;
 
@@ -9,7 +10,7 @@ namespace OpenHOI3.Interface.Ui.Motion;
 /// <summary>
 /// A node's face easing between the faces its states give it (<c>docs/mechanics/uilanguage.md</c>, section 9.3): every
 /// colour, length and figure that differs - each layer's colour, width, inset, offset, blur, spread, reach and alpha, the
-/// words' colour and size, the lift, opacity and scale - eased **from where it stands** by the transition of the face it
+/// words' colour and size, the shape's cuts, rounds and notches, the lift, opacity and scale - eased **from where it stands** by the transition of the face it
 /// is going to, and each state's share nought to one beside it, for a shader's <c>hover</c>... (15.4). A layer the new
 /// face takes away goes at once, and one it adds comes at once: what eases is what both have. Pure but for the aim kept:
 /// <see cref="At"/> is a function of the time.
@@ -58,14 +59,40 @@ public sealed class CUiStyleTween
 			_colours[key] = !jump && _colours.TryGetValue(key, out CUiTween? tween) ? tween.RetargetColour(to, now, motion) : CUiTween.StillColour(to);
 		}
 		Figure("lift", face.Lift);
+		Figure("shift.x", face.Shift.X);
+		Figure("shift.y", face.Shift.Y);
 		Figure("opacity", face.Opacity);
 		Figure("scale", face.Scale);
 		Figure("text.size", face.Text.Size);
+		CUiShape shape = face.Shape;
+		Figure("cut.ul", shape.CutUpperLeft);
+		Figure("cut.ur", shape.CutUpperRight);
+		Figure("cut.lr", shape.CutLowerRight);
+		Figure("cut.ll", shape.CutLowerLeft);
+		Figure("round.ul", shape.RoundUpperLeft);
+		Figure("round.ur", shape.RoundUpperRight);
+		Figure("round.lr", shape.RoundLowerRight);
+		Figure("round.ll", shape.RoundLowerLeft);
+		Figure("notch.l", shape.NotchLeft);
+		Figure("notch.r", shape.NotchRight);
 		Colour("text.colour", face.Text.Colour);
 		foreach (CUiComputedLayer layer in face.Layers)
 		{
 			string at = "layer." + layer.Name + ".";
 			Colour(at + "colour", layer.Colour);
+			if (layer.Length is { } length)
+			{
+				Figure(at + "length", length);
+			}
+			if (layer.Gradient is { } gradient)
+			{
+				Colour(at + "from", gradient.From);
+				Colour(at + "to", gradient.To);
+			}
+			if (layer.Tint is { } tint)
+			{
+				Colour(at + "tint", tint);
+			}
 			Figure(at + "width", layer.Width);
 			Figure(at + "inset", layer.Inset);
 			Figure(at + "x", layer.Offset.X);
@@ -85,16 +112,25 @@ public sealed class CUiStyleTween
 		CUiComputedStyle target = Target;
 		return new CUiComputedStyle
 		{
-			Name = target.Name, Shape = target.Shape, Pad = target.Pad, Transition = target.Transition, Sounds = target.Sounds,
+			Name = target.Name,
+			Shape = new CUiShape
+			{
+				CutUpperLeft = F("cut.ul"), CutUpperRight = F("cut.ur"), CutLowerRight = F("cut.lr"), CutLowerLeft = F("cut.ll"),
+				RoundUpperLeft = F("round.ul"), RoundUpperRight = F("round.ur"), RoundLowerRight = F("round.lr"), RoundLowerLeft = F("round.ll"),
+				NotchLeft = F("notch.l"), NotchRight = F("notch.r"),
+			},
+			Pad = target.Pad, Transition = target.Transition, Sounds = target.Sounds,
 			Change = target.Change, Snap = target.Snap, MovingSnapped = target.MovingSnapped, From = target.From,
-			Lift = F("lift"), Opacity = F("opacity"), Scale = F("scale"),
+			Lift = F("lift"), Shift = (F("shift.x"), F("shift.y")), Opacity = F("opacity"), Scale = F("scale"),
 			Text = target.Text with { Size = F("text.size"), Colour = C("text.colour") },
 			Layers = target.Layers.Select(layer =>
 			{
 				string at = "layer." + layer.Name + ".";
 				return layer with
 				{
-					Colour = C(at + "colour"), Width = F(at + "width"), Inset = F(at + "inset"), Offset = (F(at + "x"), F(at + "y")),
+					Colour = C(at + "colour"), Tint = layer.Tint is null ? null : C(at + "tint"),
+					Length = layer.Length is null ? null : F(at + "length"),
+					Gradient = layer.Gradient is { } gradient ? (C(at + "from"), C(at + "to"), gradient.Angle) : null, Width = F(at + "width"), Inset = F(at + "inset"), Offset = (F(at + "x"), F(at + "y")),
 					Blur = F(at + "blur"), Spread = F(at + "spread"), Reach = F(at + "reach"), Alpha = F(at + "alpha"),
 				};
 			}).ToList(),
@@ -110,5 +146,5 @@ public sealed class CUiStyleTween
 
 	/// <summary>Whether its edges move at a time - a lift or a scale easing - for <c>snap</c>: a node drawn where its motion puts it.</summary>
 	public bool Moving(double now) =>
-		!(_figures["lift"].Done(now) && _figures["scale"].Done(now));
+		!(_figures["lift"].Done(now) && _figures["shift.x"].Done(now) && _figures["shift.y"].Done(now) && _figures["scale"].Done(now));
 }

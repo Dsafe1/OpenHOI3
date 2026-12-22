@@ -7,7 +7,7 @@ namespace OpenHOI3.Ui;
 /// <summary>
 /// The engine's named rectangles a declared window's expressions measure from (<c>docs/mechanics/uilanguage.md</c>,
 /// section 7), in canvas units: <c>screen</c>, the canvas; <c>host</c>, where the <c>.gui</c> file and the screen put the
-/// window; <c>pointer</c>; another declared window's, <c>window:name</c>, as it was last placed; <c>minimap</c>, the game's
+/// window; <c>pointer</c>; another declared window's, <c>window:name</c>, as it was last placed, or a named part of it, <c>node:window/part</c>; <c>minimap</c>, the game's
 /// where it rests, and the empty rectangle at the screen's corner where there is no game. <c>topbar</c> is still the empty
 /// rectangle at the screen's top: the engine's own is not yet handed in. Layout answers <c>parent</c> and <c>window</c> itself.
 /// </summary>
@@ -43,6 +43,13 @@ public sealed class CUiWindowAnchors : IUiAnchors
 				Godot.Vector2 at = _surface.GetGlobalMousePosition();
 				rect = new CUiRect(at.X, at.Y, 0, 0);
 				return true;
+		}
+		if (rectangle.StartsWith("node:", StringComparison.OrdinalIgnoreCase))
+		{
+			// A named part of another window, where it stands (section 7); of one not up yet, nowhere: the screen's corner.
+			int slash = rectangle.LastIndexOf('/');
+			rect = _surface.Client.PartOf(rectangle["node:".Length..slash], rectangle[(slash + 1)..]) ?? new CUiRect(screen.X, screen.Y, 0, 0);
+			return true;
 		}
 		if (rectangle.StartsWith("window:", StringComparison.OrdinalIgnoreCase))
 		{

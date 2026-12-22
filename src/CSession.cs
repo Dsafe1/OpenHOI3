@@ -87,132 +87,10 @@ public partial class CSession : Node
 
 	private static readonly StringName TiltMeta = "openhoi_tilt";
 
-	/// <summary>The brigade cards, the last of the panels carried by the bar's tilt (<see cref="CarryPanels"/>).</summary>
+	/// <summary>The plane the in-game interface stands on, leaning with the map's camera where the mod turns it on.</summary>
+	private readonly Gui.CHudPlane _plane = new();
+
 	private CBrigadeCards? _cards;
-
-	private Vector3 _panelsTilt;
-	private int _panelsLooked;
-
-	/// <summary>
-	/// A panel's holder - a node that fills the screen and is placed by nothing else - put under a 2D node of its own,
-	/// which <see cref="CarryPanels"/> leans with the bar (a control cannot be slanted; a node above it can, and the holder,
-	/// with no control over it, still fills the screen).
-	/// </summary>
-	private Node Carrier(Control holder)
-	{
-		// Only where a mod draws windows with scenes of its own, whose bar may lean: a faithful game's panels stand in the
-		// layer as they always have.
-		if (_gui is not { WindowScenes.Count: > 0 })
-		{
-			return holder;
-		}
-		var carrier = new Node2D { Name = "Carrier" + holder.GetType().Name };
-		carrier.AddChild(holder);
-		// Sized to the screen once it is in the tree, and again each frame (CarryPanels): its own full-rect anchors
-		// have no rectangle to take under a 2D node.
-		// Its anchors put at its corner first: a control anchored across its parent may not be sized, and said so in the log.
-		holder.Ready += () =>
-		{
-			holder.SetAnchorsPreset(Control.LayoutPreset.TopLeft);
-			holder.Size = holder.GetViewportRect().Size;
-		};
-		_carriers.Add(carrier);
-		return carrier;
-	}
-
-	private readonly List<Node2D> _carriers = new();
-
-	/// <summary>
-	/// The panels that stand over the map beside the bar - the province view, the unit panel, a battle's window, the order
-	/// of battle and the brigade cards - leant with the bar's tilt as the bar is: each panel's carrier given the plane's
-	/// own lean at the middle of the windows it shows - moved, scaled, turned and slanted as that part of the bar would
-	/// be (the first-order sum of <see cref="Interface.Screens.CHudTilt.Forward"/> there). A click goes through the same
-	/// sum, so what is pressed is what is seen (frontendlook.md, section 10).
-	/// </summary>
-	private void CarryPanels()
-	{
-		if (_carriers.Count == 0)
-		{
-			return;
-		}
-		// A control under a 2D node has nothing to be anchored to: each holder is given the screen's size itself.
-		foreach (Node2D carrier in _carriers)
-		{
-			if (IsInstanceValid(carrier) && carrier.GetChildCount() > 0 && carrier.GetChild(0) is Control held)
-			{
-				Vector2 whole = held.GetViewportRect().Size;
-				if (held.Size != whole || held.Position != Vector2.Zero)
-				{
-					held.Position = Vector2.Zero;
-					held.Size = whole;
-				}
-			}
-		}
-		Vector3 tilt = _barScene is not null && _barScene.HasMeta(TiltMeta) ? _barScene.GetMeta(TiltMeta).AsVector3() : Vector3.Zero;
-		// While the plane stands still, looked at again only now and then - for a panel come up or gone.
-		_panelsLooked++;
-		if (tilt == _panelsTilt && _panelsLooked % 8 != 0)
-		{
-			return;
-		}
-		_panelsTilt = tilt;
-		foreach (Node2D carrier in _carriers)
-		{
-			if (!IsInstanceValid(carrier) || !carrier.IsInsideTree() || carrier.GetChildCount() == 0
-				|| carrier.GetChild(0) is not Control { Visible: true } holder)
-			{
-				continue;
-			}
-			// What the holder shows - its windows, and those of a holder of its own inside it - where it stands unmoved.
-			Rect2? shown = null;
-			Transform2D back = carrier.GetGlobalTransform().AffineInverse();
-			// By index, no array of children made: this runs every frame the plane moves.
-			for (int i = 0, count = holder.GetChildCount(); i < count; i++)
-			{
-				Node child = holder.GetChild(i);
-				if (child is CGuiWindow)
-				{
-					shown = Shown(child, back, shown);
-					continue;
-				}
-				for (int j = 0, parts = child.GetChildCount(); j < parts; j++)
-				{
-					shown = Shown(child.GetChild(j), back, shown);
-				}
-			}
-			if (shown is not { } rect || tilt == Vector3.Zero)
-			{
-				if (carrier.Transform != Transform2D.Identity)
-				{
-					carrier.Transform = Transform2D.Identity;
-				}
-				continue;
-			}
-			Vector2 screen = holder.GetViewportRect().Size;
-			Vector2 centre = rect.GetCenter();
-			var flat = new System.Numerics.Vector2(centre.X - screen.X / 2f, centre.Y - screen.Y / 2f);
-			System.Numerics.Vector2 at = Interface.Screens.CHudTilt.Forward(flat, screen.Y, tilt.X, tilt.Y, tilt.Z);
-			System.Numerics.Vector2 across = Interface.Screens.CHudTilt.Forward(flat + new System.Numerics.Vector2(10f, 0f), screen.Y, tilt.X, tilt.Y, tilt.Z);
-			System.Numerics.Vector2 down = Interface.Screens.CHudTilt.Forward(flat + new System.Numerics.Vector2(0f, 10f), screen.Y, tilt.X, tilt.Y, tilt.Z);
-			var xAxis = new Vector2((across.X - at.X) / 10f, (across.Y - at.Y) / 10f);
-			var yAxis = new Vector2((down.X - at.X) / 10f, (down.Y - at.Y) / 10f);
-			var moved = new Vector2(at.X + screen.X / 2f, at.Y + screen.Y / 2f);
-			// p' = moved + J (p - centre): the carrier's transform, its origin where the screen's corner goes.
-			var lean = new Transform2D(xAxis, yAxis, Vector2.Zero);
-			carrier.Transform = new Transform2D(xAxis, yAxis, moved - lean * centre);
-		}
-	}
-
-	/// <summary>What a carried panel shows, with a window of it where that is shown, in its carrier's own place.</summary>
-	private static Rect2? Shown(Node part, Transform2D back, Rect2? shown)
-	{
-		if (part is not CGuiWindow window || !window.IsVisibleInTree() || window.Size.X <= 0f)
-		{
-			return shown;
-		}
-		Rect2 here = back * window.GetGlobalRect();
-		return shown is { } union ? union.Merge(here) : here;
-	}
 
 	/// <summary>
 	/// Where the bar's scene tilts its panels with the map's camera (its meta <c>openhoi_tilt</c>: pitch, yaw, push), the
@@ -1263,6 +1141,12 @@ public partial class CSession : Node
 		AddChild(layer);
 		_hud = layer;
 		_gui = gui;
+		// Before anything is put on it; the layer may be made again, the plane is the session's.
+		_plane.Setup(gui.HudLook.Plane);
+		if (!_plane.IsInsideTree())
+		{
+			AddChild(_plane);
+		}
 		_mapView.Sounds = gui.Sounds;
 		_gameWasFinished = State.GameFinished;
 		bool looksOn = !_simulation.TakesCommands;
@@ -1385,7 +1269,7 @@ public partial class CSession : Node
 		// something selects nothing for it (provinceview.md, section 1).
 		_provinceView = new CProvinceView();
 		_provinceView.Setup(gui, _simulation, Player);
-		layer.AddChild(Carrier(_provinceView));
+		layer.AddChild(_plane.Carry(_provinceView));
 		_mapView.ProvinceSelected += ShowProvinceView;
 		_provinceView.CloseRequested += () => _mapView.ClearSelection();
 		_provinceView.FlagPressed += FlagPressed;
@@ -1394,7 +1278,7 @@ public partial class CSession : Node
 		{
 			_alerts = new CAlerts { Multiplayer = Net is not null };
 			_alerts.Setup(gui, Player, _simulation);
-			layer.AddChild(_alerts);
+			layer.AddChild(_plane.Carry(_alerts));
 			_alerts.Pressed += AlertPressed;
 		}
 
@@ -1403,7 +1287,7 @@ public partial class CSession : Node
 		// the original's does.
 		_unitPanel = new CUnitPanel();
 		_unitPanel.Setup(gui, _simulation, actor);
-		layer.AddChild(Carrier(_unitPanel));
+		layer.AddChild(_plane.Carry(_unitPanel));
 		_unitPanel.UnitChosen += ChooseUnit;
 		_unitPanel.ProvinceWanted += province => _mapView.CentreOn(province);
 		_unitPanel.Ordered += () => _ordered = true;
@@ -1453,7 +1337,7 @@ public partial class CSession : Node
 		// battle is selected in a unit's place: so the unit is let go.
 		_combat = new CCombatWindow();
 		_combat.Setup(gui, _simulation, actor);
-		layer.AddChild(Carrier(_combat));
+		layer.AddChild(_plane.Carry(_combat));
 		_combat.Toggled += () => ShowProvince(_shownProvince);
 		// A battle is selected as a unit is, and its window is up only while it is: a province selected in its place,
 		// or everything let go - which a country screen's opening and closing, the in-game menu, Escape, a click on the
@@ -1479,7 +1363,7 @@ public partial class CSession : Node
 			// The order of battle browser, with the unit panel moved aside for it (docs/mechanics/oobbrowser.md).
 			var browser = new COobBrowser { Selection = () => _mapView.Units.Units };
 			browser.Setup(gui, _simulation, Player);
-			layer.AddChild(Carrier(browser));
+			layer.AddChild(_plane.Carry(browser));
 			browser.UnitChosen += unit => ChooseUnit(unit);
 			browser.CountryViewsClosing += CloseCountryViews;
 			browser.WidthChanged += _ => LayOutLeftColumn();
@@ -1493,7 +1377,7 @@ public partial class CSession : Node
 			// does, and the original's window, made anew at each press, is in front of it (leaders.md, section 12).
 			layer.AddChild(_unitPanel.Over);
 			_cards = cards;
-			layer.AddChild(Carrier(cards));
+			layer.AddChild(_plane.Carry(cards));
 		}
 		else
 		{
@@ -1505,13 +1389,13 @@ public partial class CSession : Node
 		_topBar = new CTopBar();
 		_topBar.Setup(gui, _simulation, Player);
 		_topBar.SkinCountry = _enteredAs;
-		layer.AddChild(_topBar);
+		layer.AddChild(_plane.Carry(_topBar));
 		// The alert icons stand from 63 down, inside the top bar's window, which is 100 high: over the bar, or their upper
 		// halves would not take a click. Only the icons take one; the rest of the row lets the mouse through.
 		if (_alerts is not null)
 		{
 			// The alerts stand before the bar, so the bar's own place is the one just after it once the alerts are taken out.
-			layer.MoveChild(_alerts, _topBar.GetIndex());
+			layer.MoveChild(Gui.CHudPlane.Standing(_alerts), Gui.CHudPlane.Standing(_topBar).GetIndex());
 		}
 		_topBar.ProductionPressed += () => Toggle(_production);
 		_topBar.TechnologyPressed += () => Toggle(_technology);
@@ -1544,7 +1428,7 @@ public partial class CSession : Node
 			_outliner.Setup(gui, _simulation, Player, Settings.Outliner);
 			layer.AddChild(_outliner);
 			// Under the top bar, whose button for it stands over the outliner's top strip and has to keep its clicks.
-			layer.MoveChild(_outliner, _topBar.GetIndex());
+			layer.MoveChild(Gui.CHudPlane.Standing(_outliner), Gui.CHudPlane.Standing(_topBar).GetIndex());
 			COutliner outliner = _outliner;
 			CTopBar topBar = _topBar;
 			_topBar.OutlinerPressed += outliner.Toggle;
@@ -1580,7 +1464,7 @@ public partial class CSession : Node
 			// since the icons reach up into its window.
 			offers = new CDiploOffers();
 			offers.Setup(gui, _simulation, Player.Tag);
-			layer.AddChild(offers);
+			layer.AddChild(_plane.Carry(offers));
 
 			// An event's window comes up over everything, an open country screen with it, and a screen opened afterwards
 			// goes over it: the original draws its windows in the order each was last raised (docs/mechanics/countryviews.md,
@@ -1592,9 +1476,9 @@ public partial class CSession : Node
 			layer.AddChild(_events);
 			layer.MoveChild(_events, _production!.GetIndex());
 			layer.AddChild(_events.OverScreens);
-			layer.MoveChild(_events.OverScreens, (_alerts ?? (Node?)_outliner ?? _topBar).GetIndex());
+			layer.MoveChild(_events.OverScreens, Gui.CHudPlane.Standing(_alerts ?? (Node?)_outliner ?? _topBar).GetIndex());
 			layer.AddChild(_events.OverBar);
-			layer.MoveChild(_events.OverBar, offers.GetIndex());
+			layer.MoveChild(_events.OverBar, Gui.CHudPlane.Standing(offers).GetIndex());
 			CEventWindows events = _events;
 			if (_statistics is not null)
 			{
@@ -1731,7 +1615,7 @@ public partial class CSession : Node
 				// over the screen, whose place is just under the offers'.
 				if (offers is not null)
 				{
-					layer.MoveChild(_nativePages, (_events?.OverBar ?? (Node)offers).GetIndex());
+					layer.MoveChild(_nativePages, (_events?.OverBar ?? Gui.CHudPlane.Standing(offers)).GetIndex());
 				}
 			}
 			// Ours, for a mod's scene (frontendlook.md, section 10): the Statistics and the strategic warfare drawn by a scene
@@ -1744,7 +1628,7 @@ public partial class CSession : Node
 				{
 					if (card is not null)
 					{
-						layer.MoveChild(card, (_events?.OverBar ?? (Node)offers).GetIndex());
+						layer.MoveChild(card, (_events?.OverBar ?? Gui.CHudPlane.Standing(offers)).GetIndex());
 					}
 				}
 			}
@@ -2537,7 +2421,6 @@ public partial class CSession : Node
 		}
 		StandOutliner(countryView);
 		CarryMinimap();
-		CarryPanels();
 	}
 
 	/// <summary>
@@ -2558,7 +2441,7 @@ public partial class CSession : Node
 		_outlinerUnder = under;
 		// Just under the one or the other: moved down, it goes in at the backdrop's place and the backdrop one up; moved up,
 		// taken out first, the top bar comes one down, and it goes in just under it.
-		_hud.MoveChild(_outliner, under ? _backdrop.GetIndex() : _topBar.GetIndex() - 1);
+		_hud.MoveChild(Gui.CHudPlane.Standing(_outliner), under ? _backdrop.GetIndex() : Gui.CHudPlane.Standing(_topBar).GetIndex() - 1);
 	}
 
 	/// <summary>
@@ -3325,7 +3208,7 @@ public partial class CSession : Node
 	private Control? DockIn(string host, string dock, string window)
 	{
 		return host.Equals(CNativePages.HudHost, System.StringComparison.OrdinalIgnoreCase)
-			? _topBar?.SceneControl(dock)
+			? _topBar?.DockFor(dock, window)
 			: ScreenNamed(host)?.DockFor(dock, window);
 	}
 
@@ -5710,6 +5593,16 @@ public partial class CSession : Node
 		string[] parts = written.Split(':');
 		int province = 0;
 		CCountryTag whose = Player.Tag;
+		if (parts is ["offer", var from] && CCountryTag.TryParse(from.ToUpperInvariant(), out CCountryTag proposer))
+		{
+			_simulation.Post(new Sim.Commands.COfferCommand(new Sim.Agreements.COffer(Sim.Agreements.EOfferKind.NonAggressionPact, proposer,
+				Player.Tag, Sim.Agreements.EOfferStage.Proposed, true, State.TotalHours)));
+			if (!GameBusy)
+			{
+				_simulation.Pump();
+			}
+			return;
+		}
 		if (int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
 			&& (parts.Length < 2
 				|| int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out province)

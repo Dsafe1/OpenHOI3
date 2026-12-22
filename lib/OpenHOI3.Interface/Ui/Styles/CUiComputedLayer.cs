@@ -25,6 +25,9 @@ public sealed record CUiComputedLayer(string Name, string Kind)
 
 	public double Inset { get; init; }
 
+	/// <summary>How far short of its side's ends a bar stops; its inset where null.</summary>
+	public double? Ends { get; init; }
+
 	/// <summary>A line's length: so many units, or - where <see cref="LengthIsShare"/> - a share drawn from one end; null for the whole side.</summary>
 	public double? Length { get; init; }
 
@@ -48,6 +51,9 @@ public sealed record CUiComputedLayer(string Name, string Kind)
 	public bool Own { get; init; }
 
 	public int Frame { get; init; } = 1;
+
+	/// <summary>How many frames a <c>file</c> holds; nought where not said.</summary>
+	public int Frames { get; init; }
 
 	/// <summary>A picture's fit: <c>stretch</c>, <c>contain</c>, <c>cover</c>, <c>none</c>, <c>scale_down</c>, <c>tile</c>, <c>nine</c>.</summary>
 	public string Fit { get; init; } = "stretch";

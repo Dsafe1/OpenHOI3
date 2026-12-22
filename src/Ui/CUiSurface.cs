@@ -155,7 +155,9 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	private double? _given;
 	private bool _factChanged;
 	private bool _follow;
-	private readonly HashSet<string> _watched = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>The elements a condition's <c>of</c> or a binding reads, and whether one asks where the pointer is.</summary>
+	private readonly Dictionary<string, bool> _watched = new(StringComparer.OrdinalIgnoreCase);
 	private readonly HashSet<string> _beside = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>The nodes whose face follows an element's states (<c>states_of</c>, section 9.4), by that element's name.</summary>
@@ -206,6 +208,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	{
 		_watched.Clear();
 		_beside.Clear();
+		_measuresOthers = false;
 		_following.Clear();
 		_scrolls.Clear();
 		_animated.Clear();
@@ -231,32 +234,70 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			{
 				WatchOf(when.Conditions);
 			}
+			foreach (CUiStyle style in StyleChainOf(node))
+			{
+				foreach (CUiWhen when in style.Whens)
+				{
+					WatchOf(when.Conditions);
+				}
+			}
 			foreach (CUiProp prop in node.Props.All)
 			{
+				if (prop.Value.Text.Contains(':') && Beside(prop.Value.Text))
+				{
+					_measuresOthers = true;
+				}
 				foreach (CUiBinding binding in prop.Value.Bindings)
 				{
 					if (binding.Source == "element")
 					{
 						int dot = binding.Path.LastIndexOf('.');
-						_watched.Add(dot < 0 ? binding.Path : binding.Path[..dot]);
+						_watched.TryAdd(dot < 0 ? binding.Path : binding.Path[..dot], false);
 					}
 				}
 			}
 		}
+		FindPlates();
 		foreach (CUiProp prop in _declared.Props.Get("place")?.Block?.All ?? CUiProps.Empty.All)
 		{
-			foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(prop.Value.Text, @"window:([\w/]+)"))
-			{
-				_beside.Add(match.Groups[1].Value);
-			}
+			Beside(prop.Value.Text);
 		}
+	}
+
+	/// <summary>Whether something in the window, not only its place, measures from another window.</summary>
+	private bool _measuresOthers;
+
+	/// <summary>The windows an expression measures from, kept; whether it does from any.</summary>
+	private bool Beside(string expression)
+	{
+		bool any = false;
+		foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(expression, @"\bwindow:([\w/]+)|\bnode:(\w+)/"))
+		{
+			_beside.Add(match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value);
+			any = true;
+		}
+		return any;
+	}
+
+	private IReadOnlyList<CUiStyle> StyleChainOf(CUiTreeNode node) => node.Props.Text("style") is { Length: > 0 } name
+		? new CUiStyleSheet(Look, _sources, _client.StyleChains).Chain(name) : Array.Empty<CUiStyle>();
+
+	/// <summary>
+	/// What a condition or a binding could read of an element, as one text: another, and the window is laid out again. The
+	/// pointer's coming and going is left out where none asks it, so that a key others depend on is lit without a layout.
+	/// </summary>
+	private string ReadOf(CUiSeat seat, bool pointer)
+	{
+		IEnumerable<string> states = StatesOf(seat.Control).Where(state => pointer || state is not ("hover" or "held")).Order(StringComparer.Ordinal);
+		return string.Join('\u001f', FrameOf(seat.Name), RowsOf(seat.Name), WordsOf(seat.Control), ElementValue(seat.Name, "value"),
+			ElementValue(seat.Name, "country"), string.Join(',', states));
 	}
 
 	private void WatchOf(CUiProps conditions)
 	{
 		if (conditions.Text("of") is { Length: > 0 } of)
 		{
-			_watched.Add(of);
+			_watched[of] = _watched.GetValueOrDefault(of) || conditions.Text("state") is "hover" or "held";
 		}
 		foreach (CUiProp prop in conditions.All)
 		{
@@ -273,6 +314,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		if (_beside.Contains(name) && IsInsideTree())
 		{
 			_follow = true;
+			_factChanged |= _measuresOthers;
 			_client.Animator(this).Want(this);
 		}
 	}
@@ -935,6 +977,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		_client.Made(this);
 		JoinDeck();
 		_client.Context.DrawnAtChanged += OtherMoved;
+		_client.Relaid += OtherMoved;
 		CUiRect canvas = Screen();
 		_rebuild |= _list is null || _laidFor != (canvas.W, canvas.H, PixelScale());
 		_repaint = true;
@@ -960,6 +1003,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		_client.Gone(this);
 		LeaveDeck();
 		_client.Context.DrawnAtChanged -= OtherMoved;
+		_client.Relaid -= OtherMoved;
 		_painter?.Free();
 		_painter = null;
 	}
@@ -995,6 +1039,12 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		{
 			return false;                                   // what it was told is kept until it is seen (_Notification)
 		}
+		if (_painter is { Pulses: > 0 } swelling && !_grown && !_rebuild && !_factChanged && !_follow && !_repaint && _told.Count == 0
+			&& _active.Count == 0 && _motion is null && _deck is null && _scrolls.Count == 0)
+		{
+			swelling.Swell(now);                            // at rest but for a light that swells: one figure set, nothing made
+			return true;
+		}
 		_deck?.Settle();
 		if (_grown)
 		{
@@ -1022,7 +1072,11 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			{
 				continue;
 			}
-			layout |= _watched.Contains(seat.Name);
+			if (_watched.TryGetValue(seat.Name, out bool pointer) && ReadOf(seat, pointer) is var read && read != seat.Read)
+			{
+				seat.Read = read;
+				layout = true;
+			}
 			if (seat.Control is CGuiIcon or CGuiButton && ((CGuiObject)seat.Control).NaturalSize is var natural && natural != seat.Natural)
 			{
 				layout = true;                              // another picture, of another size
@@ -1040,7 +1094,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			if (words != seat.Words)
 			{
 				seat.Words = words;
-				layout = true;
+				layout |= !Rewrite(seat, words);
 				if (NodeOf(seat) is { } node && _life.TryGetValue(node.Id, out CUiNodeLife? life) && life.Change is { } change)
 				{
 					change.Write(words ?? "", now, atOnce: !seat.Control.IsVisibleInTree());
@@ -1056,7 +1110,12 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			HashSet<string>? states = null;
 			if (NodeOf(seat) is { } stated && !stated.Props.Has("states_of"))
 			{
-				aimed |= Aim(stated, states = StatesOf(seat.Control));
+				states = StatesOf(seat.Control);
+				if (_plates.Contains(stated) && LifeOf(stated.Id).States.Contains("hover"))
+				{
+					states.Add("hover");                    // told by the pointer, not by the element (CUiSurfacePlates)
+				}
+				aimed |= Aim(stated, states);
 			}
 			if (_following.TryGetValue(seat.Name, out List<CUiTreeNode>? following))
 			{
@@ -1106,7 +1165,63 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		}
 		Paint();
 		bool moving = EaseInDeck(now) | Advance(now) | (_motion is not null && !_leaving);
-		return _active.Count > 0 || moving || gliding;
+		_painter?.Swell(now);
+		return _active.Count > 0 || moving || gliding || _painter is { Pulses: > 0 };
+	}
+
+	/// <summary>
+	/// Other words in a box of a fixed width and height (section 10.1's boundary): fitted to it again and drawn again by
+	/// themselves, nothing else in the window laid out - a figure of the top bar, changing every hour. False where the
+	/// window has to be.
+	/// </summary>
+	private bool Rewrite(CUiSeat seat, string? words)
+	{
+		if (string.IsNullOrEmpty(words) || !seat.Bare || NodeOf(seat) is not { } node || !_layout.Boxes.TryGetValue(node.Id, out CUiBox? box)
+			|| box.Text is null || !CUiLayout.IsBoundary(box) || _options is null)
+		{
+			return false;
+		}
+		box.Text = box.TextStyle.Upper ? words.ToUpperInvariant() : words;
+		CUiLayout.Relayout(box, _options);
+		LifeOf(node.Id);
+		_active.Add(node.Id);
+		return true;
+	}
+
+	private CUiLayoutOptions? _options;
+
+	/// <summary>Where a part of the window by its name stands on the canvas; null where it is not there.</summary>
+	internal CUiRect? PartRect(string part)
+	{
+		foreach (CUiTreeNode node in _tree.Nodes)
+		{
+			if (node.Answers(part) && _layout is not null && _layout.Boxes.TryGetValue(node.Id, out CUiBox? box) && _laidFor.Scale > 0)
+			{
+				return box.Rect with { X = box.Rect.X + Placed.X, Y = box.Rect.Y + Placed.Y };
+			}
+		}
+		return null;
+	}
+
+	/// <summary>Whether the window leans with the in-game interface's plane (<c>tilt = with_hud</c>, section 15.3).</summary>
+	public bool LeansWithHud => _declared.Props.Text("tilt") == "with_hud";
+
+	/// <summary>What the window's styles draw of it, in its own coordinates: less than the window, where that is the screen.</summary>
+	public Rect2 DrawnRect { get; private set; }
+
+	private Rect2 Drawn()
+	{
+		CUiRect? drawn = null;
+		foreach ((int id, CUiBox box) in _layout.Boxes)
+		{
+			if (box.Rect.W > 0 && _layout.Styles.GetValueOrDefault(id) is { Layers.Count: > 0 })
+			{
+				drawn = drawn is not { } all ? box.Rect : CUiRect.FromEdges(Math.Min(all.Left, box.Rect.Left), Math.Min(all.Top, box.Rect.Top),
+					Math.Max(all.Right, box.Rect.Right), Math.Max(all.Bottom, box.Rect.Bottom));
+			}
+		}
+		CUiRect rect = drawn ?? new CUiRect(0, 0, Placed.W, Placed.H);
+		return new Rect2((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H);
 	}
 
 	private void TakeHits() => _hits = CUiHits.Build(_tree, _root, HitStyles(), Look, ScrolledBy);
@@ -1142,7 +1257,15 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			{
 				_client.NotBuilt("animate own", "the animation of an element drawn by its own picture: its style's layers move, the picture stands");
 			}
-			LifeOf(node.Id).Play = (spec, now);
+			CUiNodeLife life = LifeOf(node.Id);
+			if (CUiPulse.Of(spec, now, Look) is { Count: > 0 } pulses)
+			{
+				life.Pulses = pulses;
+			}
+			if (spec.Kind != "pulse")
+			{
+				life.Play = (spec with { Parts = spec.Parts.Where(part => part.Kind != "pulse").ToList() }, now);
+			}
 			_active.Add(node.Id);
 			Sound(spec);
 		}
@@ -1180,8 +1303,8 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	// ---- a picture its screen gave an element ----------------------------------------------------------------------
 
 	/// <summary>The picture an element's own screen gave it, by its node, for a layer that draws it (<c>source = own</c>).</summary>
-	private Texture2D? OwnPicture(int node) =>
-		_tree.Nodes[node] is { IsElement: true } element && SeatOf(element)?.Control is CGuiIcon icon && IsInstanceValid(icon) ? icon.OwnPicture : null;
+	private Texture2D? OwnPicture(int node) => _tree.Nodes[node] is not { IsElement: true } element || SeatOf(element)?.Control is not { } control
+		|| !IsInstanceValid(control) ? null : control switch { CGuiIcon icon => icon.OwnPicture, CGuiButton button => button.Picture, _ => null };
 
 	bool IUiPictures.TryGet(string sprite, out double width, out double height, out int frames)
 	{
@@ -1192,7 +1315,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		Texture2D? own = OwnPicture(node);
 		width = own?.GetWidth() ?? 0;
 		height = own?.GetHeight() ?? 0;
-		frames = 1;
+		frames = SeatOf(_tree.Nodes[node])?.Control is CGuiButton { FrameCount: > 1 } button ? button.FrameCount : 1;
 		return own is not null;
 	}
 
@@ -1226,10 +1349,14 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		}
 		if (states.Contains("hover") && target.Sounds.TryGetValue("hover", out string? sound))
 		{
-			Play(sound);
+			Play(sound, Loudness(target));
 		}
 		return true;
 	}
+
+	/// <summary>How loud a style's sounds are, those that are the mod's own files.</summary>
+	private static float Loudness(CUiComputedStyle style) => style.Sounds.TryGetValue("volume", out string? volume)
+		&& float.TryParse(volume, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float loud) ? loud : 1f;
 
 	private CUiNodeLife LifeOf(int node)
 	{
@@ -1322,6 +1449,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 
 	private void Relayout(double now, bool restyled)
 	{
+		IReadOnlyDictionary<int, CUiComputedStyle>? before = restyled || _layout is null ? null : _layout.Styles;
 		CUiLook look = Look;
 		double scale = PixelScale();
 		var sheet = new CUiStyleSheet(look, _sources, _client.StyleChains);
@@ -1344,7 +1472,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			_given ??= given;
 			_root.Width = CUiLength.Units(given);
 		}
-		var options = new CUiLayoutOptions(_client.Measure) { Scale = scale, LeastText = look.Number("least_text", 11) };
+		CUiLayoutOptions options = _options = new CUiLayoutOptions(_client.Measure) { Scale = scale, LeastText = look.Number("least_text", 11) };
 		CUiRect screen = Screen();
 		_laidFor = (screen.W, screen.H, scale);
 		bool sized = Under || _type.FullScreen || CUiWindowPlace.SizesHeight(_declared.Props.Get("place")?.Block);
@@ -1365,6 +1493,14 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			{
 				life.Tween = null;
 			}
+			// A face that a condition changed - a frame, a fact - eases as one a state changed does.
+			if (before is not null && style.Transition != CUiMotionSpec.Instant && before.TryGetValue(id, out CUiComputedStyle? was) && !was.LooksAs(style))
+			{
+				life ??= LifeOf(id);
+				life.Tween ??= new CUiStyleTween(was);
+				life.Tween.Aim(style, life.States, now);
+				_active.Add(id);
+			}
 		}
 		TakeOwnKeys();
 		_drawer = new CUiDrawListBuilder(_tree, _root, _layout.Styles, look)
@@ -1381,6 +1517,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			Motion = id => _life.TryGetValue(id, out CUiNodeLife? life) && life.Play is { } play
 				? CUiAnimationPlay.Sample(play.Spec, _now - play.Since, _layout.Boxes[id].Rect, look) : null,
 			Changes = id => _life.TryGetValue(id, out CUiNodeLife? life) && life.Change is { } change ? change.Frame(_now) : null,
+			Pulses = id => _life.GetValueOrDefault(id)?.Pulses,
 		};
 		LayScrolls();
 		PlayShown(now);
@@ -1388,6 +1525,9 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		TakeHits();
 		PlaceWindow(placed);
 		PlaceElements();
+		DrawnRect = Drawn();
+		HookPlates();
+		_client.TellRelaid(_type.Name);
 		if (_painter is not null)
 		{
 			_painter.Pixel = 1 / scale;
@@ -1789,6 +1929,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				break;
 			case InputEventMouseMotion motion:
 				Hover(PartAt(motion.Position));
+				AskPlates();
 				break;
 			case InputEventMouseButton { ButtonIndex: MouseButton.Left } button:
 				int at = PartAt(button.Position);
@@ -1823,8 +1964,9 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		if (what == NotificationMouseExit)
 		{
 			Hover(-1);
+			AskPlates();
 		}
-		else if (what == NotificationVisibilityChanged && (_rebuild || _repaint || _factChanged || _follow || _grown || _told.Count > 0)
+		else if (what == NotificationVisibilityChanged && (_rebuild || _repaint || _factChanged || _follow || _grown || _told.Count > 0 || _painter is { Pulses: > 0 })
 			&& IsInsideTree() && IsVisibleInTree())
 		{
 			_client.Animator(this).Want(this);
@@ -1897,7 +2039,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		CUiTreeNode part = _tree.Nodes[node];
 		if (_targets.GetValueOrDefault(node) is { } style && style.Sounds.TryGetValue("press", out string? sound))
 		{
-			Play(sound);
+			Play(sound, Loudness(style));
 		}
 		CUiProps props = part.EffectiveProps(_conditions);
 		if ((props.Get("press") ?? props.Get("on_press")) is { } action)
@@ -2003,6 +2145,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	public static HashSet<string> StatesOf(Control control)
 	{
 		var states = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		Add("urgent", control is CGuiObject { Urgent: true });
 		switch (control)
 		{
 			case CGuiButton button:

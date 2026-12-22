@@ -74,6 +74,10 @@ public static class CUiValueText
 		return text.ToString();
 	}
 
+	/// <summary>One character with the escape that colours it: drawn by itself, it keeps the colour it has in its text.</summary>
+	public static string Coloured(CUiTextUnit unit) =>
+		unit.Colour == CColouredText.NoColour ? unit.Text : $"{CColouredText.Escape}{unit.Colour}{unit.Text}";
+
 	private static bool Digit(IReadOnlyList<CUiTextUnit> units, int i) => i < units.Count && units[i].Text.Length == 1 && char.IsAsciiDigit(units[i].Text[0]);
 
 	private static char Char(IReadOnlyList<CUiTextUnit> units, int i) => i < units.Count && units[i].Text.Length == 1 ? units[i].Text[0] : '\0';

@@ -22,8 +22,12 @@ public partial class CTopBar : Control
 	private CSimulation _simulation = null!;
 	private CGuiWindow? _window;
 
-	/// <summary>A control of the bar's scene by its name, for a docked page's window; null with no scene or none so named.</summary>
-	public Control? SceneControl(string name) => _window?.FindSceneControl(name);
+	/// <summary>
+	/// Where a docked page's window is put in the bar (<c>nativepages.md</c>, section 7): the declared bar itself, where its
+	/// declaration places the window by its name; the control its scene names; null for neither.
+	/// </summary>
+	public Control? DockFor(string dock, string window) => _window is { OwnSurface: { } surface } declared
+		? surface.PutsIn(window) ? declared : null : _window?.FindSceneControl(dock);
 
 	private CGuiTextBox? _energy;
 	private CGuiTextBox? _metal;

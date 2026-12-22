@@ -15,6 +15,7 @@ public static class CUiPictureKind
 		CUiKeys.Text("file") with { Doc = "a picture file of the mod's" },
 		CUiKeys.Word("source", "own") with { Doc = "in an icon's style: the picture its screen gave it" },
 		CUiKeys.Integer("frame", least: 1) with { Bindable = true, Default = "1" },
+		CUiKeys.Integer("frames", least: 1) with { Doc = "how many a `file` holds side by side; a sprite's own say theirs" },
 		CUiKeys.Word("fit", "stretch", "contain", "cover", "none", "scale_down", "tile", "nine") with { Default = "stretch" },
 		CUiKeys.Pair("at") with { Doc = "where a fitted picture is set, as shares: `{ 0.5 0.5 }`" },
 		CUiKeys.Colour("tint") with { Bindable = true, Doc = "a mask's red channel's colour" },

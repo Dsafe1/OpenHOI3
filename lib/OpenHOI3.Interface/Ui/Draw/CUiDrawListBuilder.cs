@@ -84,6 +84,9 @@ public sealed class CUiDrawListBuilder
 	/// <summary>What a node's own <c>animate</c> does to it now; null at rest.</summary>
 	public Func<int, CUiAnimFrame?>? Motion { get; set; }
 
+	/// <summary>The pulses of a node, each its own opacity's or a layer's; null or empty for none.</summary>
+	public Func<int, IReadOnlyList<CUiPulse>?>? Pulses { get; set; }
+
 	public CUiDrawList Build()
 	{
 		var list = new CUiDrawList();
@@ -147,13 +150,19 @@ public sealed class CUiDrawListBuilder
 		double turn = (node.EffectiveProps(null).Get("turn")?.Number ?? 0) + (play?.Turn ?? 0);
 		double lift = style.Lift + (change is { ScaleOf: "node" } ? change.Lift : 0);
 		double scale = style.Scale * (change is { ScaleOf: "node" } ? change.Scale : 1) * (play?.Scale ?? 1);
-		(double dx, double dy) = (play?.Dx ?? 0, (play?.Dy ?? 0) - lift);
+		(double dx, double dy) = ((play?.Dx ?? 0) + style.Shift.X, (play?.Dy ?? 0) + style.Shift.Y - lift);
 		bool transformed = dx != 0 || dy != 0 || scale != 1 || turn != 0;
 		if (transformed)
 		{
 			before.Add(new CUiDrawTransform(id, true) { Dx = dx, Dy = dy, Scale = scale, Turn = turn, About = (rect.CentreX, rect.CentreY) });
 		}
 		double passed = alpha;
+		IReadOnlyList<CUiPulse> pulses = Pulses?.Invoke(id) ?? Array.Empty<CUiPulse>();
+		CUiPulse? whole = pulses.FirstOrDefault(pulse => pulse.Layer.Length == 0);
+		if (whole is not null)
+		{
+			before.Add(new CUiDrawGroup(id, true, "pulse") { Pulse = whole });
+		}
 		string effect = node.Kind.Name == "group" ? node.Props.Text("effect") : "";
 		if (effect.Length > 0)
 		{
@@ -178,7 +187,22 @@ public sealed class CUiDrawListBuilder
 			{
 				shown = shown with { Length = Math.Clamp(play.Sweep, 0, 1), LengthIsShare = true };
 			}
-			Layer(before, id, shown, at, style.Shape, passed * layer.Alpha);
+			double own = play is not null && play.LayerOf.Length > 0 && play.LayerOf.Equals(layer.Name, StringComparison.OrdinalIgnoreCase)
+				? play.LayerAlpha : layer.Alpha;
+			if (own <= 0)
+			{
+				continue;                                   // nothing of it to see: nothing drawn
+			}
+			CUiPulse? swelling = pulses.FirstOrDefault(pulse => pulse.Layer.Equals(layer.Name, StringComparison.OrdinalIgnoreCase));
+			if (swelling is not null)
+			{
+				before.Add(new CUiDrawGroup(id, true, "pulse") { Pulse = swelling });
+			}
+			Layer(before, id, shown, at, style.Shape, passed * own);
+			if (swelling is not null)
+			{
+				before.Add(new CUiDrawGroup(id, false, "pulse"));
+			}
 		}
 		Content(before, box, node, style, rect, passed, change);
 		if (sweep < 1)
@@ -202,6 +226,10 @@ public sealed class CUiDrawListBuilder
 		if (effect.Length > 0)
 		{
 			after.Add(new CUiDrawGroup(id, false, effect));
+		}
+		if (whole is not null)
+		{
+			after.Add(new CUiDrawGroup(id, false, "pulse"));
 		}
 		if (transformed)
 		{
@@ -277,7 +305,7 @@ public sealed class CUiDrawListBuilder
 				into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(Bar(rect, layer)), layer.Colour.TimesAlpha(alpha)) { Layer = layer.Name });
 				return;
 			case "picture":
-				if (Picture(id, layer.Own ? CUiOwnPicture.Name(id) : layer.Sprite, layer.File, layer.Frame, layer.Fit, layer.At, layer.Tint, layer.Tint2, rect, shape, alpha, layer.Blend) is { } picture)
+				if (Picture(id, layer.Own ? CUiOwnPicture.Name(id) : layer.Sprite, layer.File, layer.Frame, layer.Fit, layer.At, layer.Tint, layer.Tint2, rect, shape, alpha, layer.Blend, layer.Frames) is { } picture)
 				{
 					if (layer.Material.Length > 0)
 					{
@@ -349,13 +377,13 @@ public sealed class CUiDrawListBuilder
 
 	private static CUiRect Bar(CUiRect rect, CUiComputedLayer layer)
 	{
-		double i = layer.Inset, w = layer.Width;
+		double i = layer.Inset, w = layer.Width, e = layer.Ends ?? i;
 		return layer.Side switch
 		{
-			"right" => new CUiRect(rect.Right - i - w, rect.Top + i, w, Math.Max(0, rect.H - 2 * i)),
-			"top" => new CUiRect(rect.Left + i, rect.Top + i, Math.Max(0, rect.W - 2 * i), w),
-			"bottom" => new CUiRect(rect.Left + i, rect.Bottom - i - w, Math.Max(0, rect.W - 2 * i), w),
-			_ => new CUiRect(rect.Left + i, rect.Top + i, w, Math.Max(0, rect.H - 2 * i)),
+			"right" => new CUiRect(rect.Right - i - w, rect.Top + e, w, Math.Max(0, rect.H - 2 * e)),
+			"top" => new CUiRect(rect.Left + e, rect.Top + i, Math.Max(0, rect.W - 2 * e), w),
+			"bottom" => new CUiRect(rect.Left + e, rect.Bottom - i - w, Math.Max(0, rect.W - 2 * e), w),
+			_ => new CUiRect(rect.Left + i, rect.Top + e, w, Math.Max(0, rect.H - 2 * e)),
 		};
 	}
 
@@ -367,7 +395,7 @@ public sealed class CUiDrawListBuilder
 	/// Tints only on a mask.
 	/// </summary>
 	public CUiDrawPicture? Picture(int id, string sprite, string file, int frame, string fit, (double X, double Y) at,
-		CUiRgba? tint, CUiRgba? tint2, CUiRect rect, CUiShape shape, double alpha, string blend = "mix")
+		CUiRgba? tint, CUiRgba? tint2, CUiRect rect, CUiShape shape, double alpha, string blend = "mix", int held = 0)
 	{
 		string name = sprite.Length > 0 ? sprite : file;
 		if (name.Length == 0)
@@ -378,7 +406,7 @@ public sealed class CUiDrawListBuilder
 		var picture = new CUiDrawPicture(id, sprite, frame, rect, new CUiRect(0, 0, 1, 1))
 		{
 			File = file, Mask = mask, Tint = mask ? tint : null, Tint2 = mask ? tint2 : null,
-			Modulate = CUiRgba.White.TimesAlpha(alpha), Blend = blend,
+			Modulate = CUiRgba.White.TimesAlpha(alpha), Blend = blend, Frames = held,
 		};
 		if (fit is "tile" or "nine")
 		{
@@ -388,7 +416,7 @@ public sealed class CUiDrawListBuilder
 		{
 			return picture;
 		}
-		double pw = width / Math.Max(1, frames), ph = height;
+		double pw = width / Math.Max(1, held > 0 ? held : frames), ph = height;
 		if (pw <= 0 || ph <= 0 || rect.W <= 0 || rect.H <= 0)
 		{
 			return picture;
@@ -431,9 +459,9 @@ public sealed class CUiDrawListBuilder
 					: props.Get("at") is { Items.Count: 2 } pair ? (pair.Items[0].Number, pair.Items[1].Number) : (0.5, 0.5);
 				string sprite = props.Get("sprite") is { Form: EUiValueForm.Binding } bound && Sources is not null
 					? CUiBindingEval.Text(bound.Text, Sources, _look) : props.Text("sprite");
-				if (Picture(box.Node, sprite, props.Text("file"), (int)Figure(props.Get("frame"), 1), props.Text("fit", "stretch"), at,
+				if (Picture(box.Node, sprite, props.Text("file"), Frame(props.Get("frame")), props.Text("fit", "stretch"), at,
 					props.Get("tint") is { } tint ? Colour(tint) : null, props.Get("tint2") is { } tint2 ? Colour(tint2) : null,
-					rect, style.Shape, alpha) is { } picture)
+					rect, style.Shape, alpha, held: (int)Figure(props.Get("frames"), 0)) is { } picture)
 				{
 					if (props.Text("material").Length > 0)
 					{
@@ -469,10 +497,7 @@ public sealed class CUiDrawListBuilder
 		}
 		CUiRect inner = rect.Inside(style.Pad ?? CUiEdges.None);
 		CUiRgba colour = style.Text.Colour;
-		if (change?.Flash is { } flash && change.FlashOf.Length == 0)
-		{
-			colour = CUiRgba.Mix(colour, flash, change.FlashStrength);
-		}
+		(CUiRgba Colour, double Strength) over = change?.Flash is { } flash && change.FlashOf.Length == 0 ? (flash, change.FlashStrength) : default;
 		double size = box.TextSize > 0 ? box.TextSize : style.Text.Size;
 		double wordsScale = change is { ScaleOf: "words" } ? change.Scale : 1;
 		if (change?.Roll is { } roll && Measure is not null)
@@ -486,16 +511,18 @@ public sealed class CUiDrawListBuilder
 				var cellBox = new CUiRect(inner.X + x, inner.Y, advance, inner.H);
 				if (cell.Changed && cell.Turned < 1 && cell.Old.Text.Length > 0)
 				{
-					into.Add(new CUiDrawText(box.Node, cell.Old.Text, cellBox, text, size, 1, colour.TimesAlpha(alpha))
+					into.Add(new CUiDrawText(box.Node, CUiValueText.Coloured(cell.Old), cellBox, text, size, 1, colour.TimesAlpha(alpha * (1 - cell.Turned)))
 					{
-						Offset = (0, cell.OldOffset(change.Direction)),
+						Offset = (0, cell.OldOffset(change.Direction)), Over = over,
 					});
 				}
 				if (cell.New.Text.Length > 0)
 				{
-					into.Add(new CUiDrawText(box.Node, cell.New.Text, cellBox, text, size, 1, colour.TimesAlpha(alpha))
+					into.Add(new CUiDrawText(box.Node, CUiValueText.Coloured(cell.New), cellBox, text, size, 1,
+						colour.TimesAlpha(cell.Changed ? alpha * cell.Turned : alpha))
 					{
 						Offset = cell.Changed ? (0, cell.NewOffset(change.Direction)) : (0, 0),
+						Over = cell.Lit > 0 && change.RollLight.A > 0 ? (change.RollLight with { A = 1 }, change.RollLight.A * cell.Lit) : over,
 					});
 				}
 				x += advance + text.Spacing;
@@ -506,13 +533,13 @@ public sealed class CUiDrawListBuilder
 		{
 			into.Add(new CUiDrawText(box.Node, leaving, inner, style.Text, size, box.Lines, colour.TimesAlpha(alpha * change.LeavingAlpha))
 			{
-				Offset = change.LeavingOffset, Cut = box.TextCut, Scale = wordsScale,
+				Offset = change.LeavingOffset, Cut = box.TextCut, Scale = wordsScale, Over = over,
 			});
 		}
 		string shown = change?.Shown ?? box.Text;
 		into.Add(new CUiDrawText(box.Node, shown, inner, style.Text, size, box.Lines, colour.TimesAlpha(alpha * (change?.ShownAlpha ?? 1)))
 		{
-			Cut = box.TextCut, Offset = change?.ShownOffset ?? (0, 0), Scale = wordsScale, Room = Math.Max(0, box.W - box.Pad.Across),
+			Cut = box.TextCut, Offset = change?.ShownOffset ?? (0, 0), Scale = wordsScale, Over = over, Room = Math.Max(0, box.W - box.Pad.Across),
 		});
 	}
 
@@ -633,6 +660,10 @@ public sealed class CUiDrawListBuilder
 	private CUiRgba Colour(CUiValue value) =>
 		value.Form == EUiValueForm.Binding ? (Sources is null ? CUiRgba.Clear : CUiBindingEval.Colour(value, Sources, _look) ?? CUiRgba.Clear)
 		: _look.ColourOf(value);
+
+	/// <summary>A picture's frame, from one: a figure, or an element's as it stands (<c>[element:x.frame]</c>).</summary>
+	private int Frame(CUiValue? value) => value is { Form: EUiValueForm.Binding }
+		? Sources is null ? 1 : (int)(CUiBindingEval.Number(value, Sources, _look) ?? 1) : (int)Figure(value, 1);
 
 	private double Figure(CUiValue? value, double fallback) => value is null ? fallback : _look.NumberOf(value);
 }

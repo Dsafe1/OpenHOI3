@@ -97,8 +97,8 @@ public class UiValueChangeTests
 		Assert.Equal(0.5, roll[3].Turned, 9);              // the rightmost first: 0.14 of 0.28
 		Assert.Equal(0.04 / 0.28, roll[2].Turned, 9);      // the next 0.1 later
 		Assert.Equal(0, roll[1].Turned, 9);
-		Assert.Equal(-0.5, roll[3].OldOffset(EUiDirection.Up), 9);
-		Assert.Equal(0.5, roll[3].NewOffset(EUiDirection.Up), 9);
+		Assert.Equal(-0.3, roll[3].OldOffset(EUiDirection.Up), 9);
+		Assert.Equal(0.3, roll[3].NewOffset(EUiDirection.Up), 9);
 		Assert.Equal("1305", frame.Shown);
 		Assert.True(change.Frame(10.48).Ended);             // 0.28 and two staggers
 	}

@@ -83,6 +83,12 @@ public sealed class CClickScript
 				_event?.Invoke(entry["event:".Length..]);
 				continue;
 			}
+			// offer:GER has that country offer the player a non-aggression pact: an icon waiting under the top bar.
+			if (entry.StartsWith("offer:", System.StringComparison.Ordinal))
+			{
+				_event?.Invoke(entry);
+				continue;
+			}
 			// h48 is not a click: it lets that many hours go by, so that what a click set
 			// going can be seen further on.
 			if (entry.StartsWith('h') && int.TryParse(entry[1..], NumberStyles.Integer, CultureInfo.InvariantCulture, out int hours))

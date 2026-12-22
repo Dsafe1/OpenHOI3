@@ -212,7 +212,7 @@ public sealed class CUiValueChange
 					double turned = spec.Motion.Time <= 0 ? (local >= 0 ? 1 : 0) : CUiEase.Apply(spec.Motion.Ease, local / spec.Motion.Time);
 					rolled[i] = rolled[i] with { Turned = local < 0 ? 0 : turned };
 				}
-				return frame with { Roll = rolled };
+				return frame with { Roll = rolled, RollLight = spec.Light };
 			}
 			case "count":
 			{

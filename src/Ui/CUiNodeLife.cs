@@ -20,6 +20,9 @@ public sealed class CUiNodeLife
 	/// <summary>Its own animation playing (<c>animate</c>), and since when; null where none is.</summary>
 	public (CUiAnimationPlay.Spec Spec, double Since)? Play { get; set; }
 
+	/// <summary>The lights of it that swell and ebb: the whole of it, or a layer; null for none.</summary>
+	public IReadOnlyList<CUiPulse>? Pulses { get; set; }
+
 	/// <summary>Whether it is there: one that comes back plays its <c>on = shown</c> again.</summary>
 	public bool There { get; set; }
 

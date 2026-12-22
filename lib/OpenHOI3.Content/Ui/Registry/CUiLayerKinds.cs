@@ -68,6 +68,7 @@ public static class CUiLayerKinds
 			CUiKeys.Word("side", Sides),
 			CUiKeys.Length("width"),
 			CUiKeys.Length("inset"),
+			CUiKeys.Length("ends") with { Doc = "how far short of the side's ends it stops; its inset where not given" },
 			CUiKeys.Colour("colour") with { Bindable = true },
 		})) { Doc = "a mark: a filled rectangle at one side" },
 		new CUiVariant("picture", new CUiSchema("picture", CUiPictureKind.Own)

@@ -197,6 +197,13 @@ public sealed partial class CDiploOffers : Control
 					scene.Call(UrgentMethod, blinks);
 				}
 			}
+			else if (icon.Window.IsDeclared)
+			{
+				if (icon.Button is { } declared)
+				{
+					declared.Urgent = blinks;               // its style shows it (uilanguage.md, section 9.3)
+				}
+			}
 			else if (icon.Button is { } button)
 			{
 				button.Modulate = new Color(1f, 1f, 1f, blinks ? COfferAskText.BlinkAlpha(_clock) : 1f);

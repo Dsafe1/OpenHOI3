@@ -19,6 +19,9 @@ public sealed record CUiDrawText(int Node, string Text, CUiRect Box, CUiTextStyl
 
 	public double Scale { get; init; } = 1;
 
+	/// <summary>A colour laid over the words, an escape's own colour too, and how strongly: a flash, a digit's light as it lands.</summary>
+	public (CUiRgba Colour, double Strength) Over { get; init; }
+
 	/// <summary>The width its lines were counted at, before its box's edges were rounded outward: broken anywhere else it might take another number.</summary>
 	public double? Room { get; init; }
 }

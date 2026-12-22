@@ -56,6 +56,21 @@ public static class CHudLookReader
 			ShortManpower = block.Bool("short_manpower", false),
 			MapTooltipOffset = block.Pair("map_tooltip_offset", System.Numerics.Vector2.Zero, -2000f, 2000f),
 		};
+		if (block.Block("plane") is { } plane)
+		{
+			look = look with
+			{
+				Plane = new CHudPlaneLook
+				{
+					Pitch = plane.Float("pitch", 0f, -0.5f, 0.5f),
+					PitchSway = plane.Float("pitch_sway", 0f, -0.5f, 0.5f),
+					YawSway = plane.Float("yaw_sway", 0f, -0.5f, 0.5f),
+					Push = plane.Float("push", 0f, 0f, 0.5f),
+					Sway = plane.Float("sway", 0f, 0f, 100f),
+				},
+			};
+			plane.Done();
+		}
 		block.Done();
 		return look;
 	}

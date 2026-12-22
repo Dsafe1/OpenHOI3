@@ -30,7 +30,9 @@ public static class CUiConditionEval
 				"screen_narrower" => conditions.CanvasWidth < Figure(prop.Value, look),
 				"screen_wider" => conditions.CanvasWidth > Figure(prop.Value, look),
 				"state" => conditions.InState(of, prop.Value.Text),
-				"frame" => conditions.Frame(of) == (int)Figure(prop.Value, look),
+				"frame" => prop.Value.Form == EUiValueForm.List
+					? prop.Value.Items.Any(item => conditions.Frame(of) == (int)Figure(item, look))
+					: conditions.Frame(of) == (int)Figure(prop.Value, look),
 				"rows" => conditions.Rows(of) == (int)Figure(prop.Value, look),
 				"rows_over" => conditions.Rows(of) > (int)Figure(prop.Value, look),
 				"fact" => Facts(prop.Value, conditions),

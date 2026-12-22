@@ -30,6 +30,9 @@ public sealed class CUiSeat
 	/// <summary>The words it was last laid out with; null before it was.</summary>
 	public string? Words { get; set; }
 
+	/// <summary>What a condition or a binding could read of it, as the window was last laid out by it.</summary>
+	public string? Read { get; set; }
+
 	/// <summary>Whether its screen showed it when it was last laid out.</summary>
 	public bool Shown { get; set; } = true;
 

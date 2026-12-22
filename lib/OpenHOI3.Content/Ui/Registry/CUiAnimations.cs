@@ -18,6 +18,8 @@ public static class CUiAnimations
 	private static readonly CUiKey About = CUiKeys.Name("about") with
 		{ Doc = "the level it closes on: a node's name, or a state - the element in it; its middle where not given" };
 
+	private static readonly CUiKey OfLayer = CUiKeys.Name("layer") with { Doc = "on a node's own: the layer of its style it is of, not the whole" };
+
 	/// <summary>Every animation's.</summary>
 	public static IReadOnlyList<CUiKey> Common { get; } = new[]
 	{
@@ -36,8 +38,8 @@ public static class CUiAnimations
 
 	public static IReadOnlyList<CUiVariant> All { get; } = new[]
 	{
-		new CUiVariant("fade", new CUiSchema("fade", new[] { CUiKeys.Number("from", 0, 1), CUiKeys.Number("to", 0, 1) }))
-			{ Doc = "opacity, from and to" },
+		new CUiVariant("fade", new CUiSchema("fade", new[] { CUiKeys.Number("from", 0, 1), CUiKeys.Number("to", 0, 1), OfLayer }))
+			{ Doc = "opacity, from and to; on a node's own, with `layer`, that layer's alpha" },
 		new CUiVariant("slide", Moved("slide")) { Doc = "moved from or to an offset or an edge" },
 		new CUiVariant("drop", Moved("drop")) { Doc = "moved from or to an offset or an edge" },
 		new CUiVariant("rise", Moved("rise")) { Doc = "moved from or to an offset or an edge" },
@@ -68,8 +70,8 @@ public static class CUiAnimations
 		})) { Doc = "the window's children one after another, each with an animation given" },
 		new CUiVariant("pulse", new CUiSchema("pulse", new[]
 		{
-			CUiKeys.Name("key") with { Doc = "the key whose value goes between two" }, CUiKeys.Any("from"), CUiKeys.Any("to"),
-		})) { Doc = "a key's value between two, looping" },
+			CUiKeys.Number("from", 0, 1), CUiKeys.Number("to", 0, 1), OfLayer,
+		})) { Doc = "a node's opacity, or a layer's, between two and back each `time`, looping; run by the renderer, nothing drawn again" },
 		new CUiVariant("flash", new CUiSchema("flash", new[] { CUiKeys.Colour("colour") })) { Doc = "a colour laid over and let go" },
 		new CUiVariant("sequence", new CUiSchema("sequence", System.Array.Empty<CUiKey>()))
 			{ Doc = "others, one after another" },

@@ -27,9 +27,13 @@ public sealed record CUiShape
 	public double RoundLowerRight { get; init; }
 	public double RoundLowerLeft { get; init; }
 
-	/// <summary>Whether it is a plain rectangle: no corner cut or rounded.</summary>
+	/// <summary>How far its left side and its right are pushed in to a point at their middle.</summary>
+	public double NotchLeft { get; init; }
+	public double NotchRight { get; init; }
+
+	/// <summary>Whether it is a plain rectangle: no corner cut or rounded, no side notched.</summary>
 	public bool IsRectangle =>
-		CutUpperLeft <= 0 && CutUpperRight <= 0 && CutLowerRight <= 0 && CutLowerLeft <= 0
+		NotchLeft <= 0 && NotchRight <= 0 && CutUpperLeft <= 0 && CutUpperRight <= 0 && CutLowerRight <= 0 && CutLowerLeft <= 0
 		&& RoundUpperLeft <= 0 && RoundUpperRight <= 0 && RoundLowerRight <= 0 && RoundLowerLeft <= 0;
 
 	/// <summary>
@@ -52,8 +56,16 @@ public sealed record CUiShape
 		double limit = Math.Min(rect.W, rect.H) / 2;
 		Corner(rect.Left, rect.Top, 1, 1, CutUpperLeft, RoundUpperLeft, 180);
 		Corner(rect.Right, rect.Top, -1, 1, CutUpperRight, RoundUpperRight, 270);
+		if (NotchRight > 0)
+		{
+			points.Add(new Vector2((float)(rect.Right - Math.Min(NotchRight, rect.W)), (float)rect.CentreY));
+		}
 		Corner(rect.Right, rect.Bottom, -1, -1, CutLowerRight, RoundLowerRight, 0);
 		Corner(rect.Left, rect.Bottom, 1, -1, CutLowerLeft, RoundLowerLeft, 90);
+		if (NotchLeft > 0)
+		{
+			points.Add(new Vector2((float)(rect.Left + Math.Min(NotchLeft, rect.W)), (float)rect.CentreY));
+		}
 		return points;
 
 		// A corner at (x, y), the rectangle lying towards (dx, dy); the arc of a round from its start angle, clockwise.

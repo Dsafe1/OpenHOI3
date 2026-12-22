@@ -156,6 +156,10 @@ public static class CUiAnimationPlay
 			case "fade":
 			{
 				double from = Figure("from", leaving ? 1 : 0), to = Figure("to", leaving ? 0 : 1);
+				if (spec.Props.Text("layer") is { Length: > 0 } faded)
+				{
+					return frame with { LayerOf = faded, LayerAlpha = CUiMotion.Between(from, to, share) };
+				}
 				return frame with { Opacity = frame.Opacity * CUiMotion.Between(from, to, share) };
 			}
 			case "slide":
@@ -203,7 +207,7 @@ public static class CUiAnimationPlay
 			{
 				double period = Math.Max(spec.Motion.Time, 1e-6);
 				double phase = Math.Max(0, at) / period;
-				return frame with { PulseKey = spec.Props.Text("key"), Pulse = 0.5 - 0.5 * Math.Cos(2 * Math.PI * phase) };
+				return frame with { PulseKey = spec.Props.Text("layer", "opacity"), Pulse = 0.5 - 0.5 * Math.Cos(2 * Math.PI * phase) };
 			}
 			default:
 				return frame;

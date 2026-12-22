@@ -193,7 +193,11 @@ public sealed class CUiExpressionParser
 		}
 		if (colon >= 0 && (!anchor.TakesName || colon == rectangle.Length - 1))
 		{
-			throw new FormatException($"'{rectangle}': only 'window:' takes a name");
+			throw new FormatException($"'{rectangle}': only 'window:' and 'node:' take a name");
+		}
+		if (anchor.NeedsName && (colon < 0 || rectangle.IndexOf('/', colon) is var slash && (slash <= colon + 1 || slash == rectangle.Length - 1)))
+		{
+			throw new FormatException($"'{rectangle}' names no part of a window, as 'node:topbar/alerts.left' does");
 		}
 		if (!System.Linq.Enumerable.Contains(anchor.Edges, edge))
 		{
@@ -259,7 +263,10 @@ public sealed class CUiExpressionParser
 		{
 			_at++;
 		}
-		while (_at < _text.Length && (char.IsLetterOrDigit(_text[_at]) || _text[_at] is '_' or '.' or ':'))
+		// A part of a window has one stroke in its name, `node:topbar/alerts.left`; anywhere else it divides.
+		bool Part() => _text[_at] == '/' && _text.AsSpan(start, _at - start) is var said && said.StartsWith("node:", StringComparison.OrdinalIgnoreCase)
+			&& !said.Contains('/');
+		while (_at < _text.Length && (char.IsLetterOrDigit(_text[_at]) || _text[_at] is '_' or '.' or ':' || Part()))
 		{
 			_at++;
 		}

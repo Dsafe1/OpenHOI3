@@ -39,6 +39,21 @@ public sealed class CUiCanvasPainter
 	/// <summary>The buffers of the groups drawn through one, by their items.</summary>
 	private readonly Dictionary<Rid, CUiLeanBuffer> _buffers = new();
 
+	/// <summary>The groups that swell and ebb, by their items: their alpha alone is set as they do (<see cref="Swell"/>).</summary>
+	private readonly Dictionary<Rid, Interface.Ui.Motion.CUiPulse> _pulses = new();
+
+	/// <summary>How many of them there are: nought, and nothing is asked of a surface at rest.</summary>
+	public int Pulses => _pulses.Count;
+
+	/// <summary>Every pulse where it has got to: one call to the renderer each, nothing drawn again and nothing made.</summary>
+	public void Swell(double now)
+	{
+		foreach ((Rid rid, Interface.Ui.Motion.CUiPulse pulse) in _pulses)
+		{
+			RenderingServer.CanvasItemSetModulate(rid, new Color(1f, 1f, 1f, (float)pulse.At(now)));
+		}
+	}
+
 	/// <summary>The viewport the surface is drawn in: a group's buffer is drawn before it.</summary>
 	private readonly Func<Rid> _viewport;
 
@@ -112,6 +127,7 @@ public sealed class CUiCanvasPainter
 			buffer.Free();
 		}
 		_buffers.Clear();
+		_pulses.Clear();
 		_rids.Clear();
 		_plan = null;
 	}
@@ -155,6 +171,13 @@ public sealed class CUiCanvasPainter
 				_client.NotBuilt("clip = shape", "a container clipped at its shape is cut at its bounding rectangle");
 			}
 			RenderingServer.CanvasItemSetTransform(rid, item.Transform is { } transform ? Transform(transform) : Transform2D.Identity);
+			if (item.Effect?.Pulse is { } pulse)
+			{
+				_pulses[rid] = pulse;
+				RenderingServer.CanvasItemSetModulate(rid, new Color(1f, 1f, 1f, (float)pulse.At(CUiAnimator.Now)));
+				return;
+			}
+			_pulses.Remove(rid);
 			RenderingServer.CanvasItemSetModulate(rid, new Color(1f, 1f, 1f, (float)(item.Effect?.Opacity ?? 1)));
 			if (item.Effect?.Lean is { } lean && _buffers.TryGetValue(rid, out CUiLeanBuffer? buffer))
 			{
@@ -351,7 +374,7 @@ public sealed class CUiCanvasPainter
 					RenderingServer.NinePatchAxisMode.Tile, RenderingServer.NinePatchAxisMode.Tile, true, modulate);
 				return;
 		}
-		int frames = Math.Max(1, sprite?.FrameCount ?? 1);
+		int frames = Math.Max(1, picture.Frames > 0 ? picture.Frames : sprite?.FrameCount ?? 1);
 		float frameWidth = texture.GetWidth() / (float)frames;
 		int frame = Math.Clamp(picture.Frame, 1, frames) - 1;
 		CUiRect share = picture.Source;
@@ -422,7 +445,12 @@ public sealed class CUiCanvasPainter
 			double baseline = top + i * lineHeight + ascent;
 			foreach (CTextRun run in CColouredText.Parse(line))
 			{
-				Color colour = ToColor(RunColour(run.Colour, command.Colour, style.Codes == "theme"));
+				CUiRgba written = RunColour(run.Colour, command.Colour, style.Codes == "theme");
+				if (command.Over.Strength > 0)
+				{
+					written = CUiRgba.Mix(written, command.Over.Colour with { A = written.A }, command.Over.Strength);
+				}
+				Color colour = ToColor(written);
 				if (style.Tabular || style.Spacing != 0)
 				{
 					foreach (char c in run.Text)

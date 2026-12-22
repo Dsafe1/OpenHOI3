@@ -15,4 +15,7 @@ public sealed record CUiAnchor(string Name) : CUiEntry(Name)
 
 	/// <summary>Whether it is written with a window's name after a colon, <c>window:unitpanel</c>, as well as alone.</summary>
 	public bool TakesName { get; init; }
+
+	/// <summary>Whether it means nothing without one: a part of a window, <c>node:topbar/alerts</c>.</summary>
+	public bool NeedsName { get; init; }
 }

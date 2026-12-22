@@ -16,8 +16,8 @@ public static class CUiStates
 		new CUiEntry("disabled") { Doc = "the element is greyed: the screen's doing" },
 		new CUiEntry("chosen") { Doc = "the screen marked the element chosen" },
 		new CUiEntry("checked") { Doc = "a checkbox is ticked" },
-		// Raised by nothing yet: no screen says a declared element is urgent, no keyboard walk, no action opens a part (src/Ui).
-		new CUiEntry("urgent") { Doc = "the screen says it needs the player", Since = CUiVersion.Later },
+		// The focus and open states are raised by nothing yet: no keyboard walk, no action opens a part (src/Ui).
+		new CUiEntry("urgent") { Doc = "the screen says it needs the player" },
 		new CUiEntry("focus") { Doc = "the keyboard's choice is on it", Since = CUiVersion.Later },
 		new CUiEntry("empty") { Doc = "a text with no words, a list with no rows" },
 		new CUiEntry("open") { Doc = "a part a controller or an action opened", Since = CUiVersion.Later },
