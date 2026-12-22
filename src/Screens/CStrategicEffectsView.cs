@@ -25,7 +25,11 @@ public sealed partial class CStrategicEffectsView : Control
 	private CCountry _player = null!;
 	private CGuiWindow? _window;
 	private CGuiListBox? _list;
-	private readonly List<CStrategicEffectsEntry> _rows = new();
+	/// <summary>The list's rows, each null until it is made: only what comes near the view is.</summary>
+	private readonly List<CStrategicEffectsEntry?> _rows = new();
+
+	/// <summary>What fills a row with what stands at its place, as the list was last filled.</summary>
+	private Action<CStrategicEffectsEntry, int> _show = (_, _) => { };
 	private CDate? _filledOn;
 
 	/// <summary>The two tabs, where the mod declares them in an enhanced game.</summary>
@@ -237,13 +241,7 @@ public sealed partial class CStrategicEffectsView : Control
 				given.RemoveAll(one => !CModifierSearch.Passes(_search, CEventEffectsText.Name(localise, one),
 					CEventEffectsText.Effect(localise, one)));
 			}
-			if (MakeRows(given.Count, true))
-			{
-				for (int i = 0; i < given.Count; i++)
-				{
-					_rows[i].ShowTimed(state, given[i]);
-				}
-			}
+			ShowRows(given.Count, true, (row, i) => row.ShowTimed(state, given[i]));
 			return;
 		}
 		List<CStrategicEffectRow> rows = CStrategicEffectsText.Rows(state, _player);
@@ -252,38 +250,60 @@ public sealed partial class CStrategicEffectsView : Control
 			rows.RemoveAll(row => !CModifierSearch.Passes(_search, CStrategicEffectsText.Name(localise, row.Entry),
 				CStrategicEffectsText.Effect(localise, row.Entry)));
 		}
-		if (MakeRows(rows.Count, false))
-		{
-			for (int i = 0; i < rows.Count; i++)
-			{
-				_rows[i].Show(rows[i]);
-			}
-		}
+		ShowRows(rows.Count, false, (row, i) => row.Show(rows[i]));
 	}
 
 	/// <summary>
 	/// The list's rows, made again only where their number has changed - or the view has, so that no row keeps what the
-	/// other view set on it. Answers false where a row could not be made.
+	/// other view set on it -, each as it comes near what the list shows; those there are filled again.
 	/// </summary>
-	private bool MakeRows(int count, bool events)
+	private void ShowRows(int count, bool events, Action<CStrategicEffectsEntry, int> show)
 	{
+		_show = show;
 		if (count == _rows.Count && events == _rowsForEvents)
 		{
-			return true;
+			for (int i = 0; i < count; i++)
+			{
+				if (_rows[i] is { } there)
+				{
+					show(there, i);
+				}
+			}
+			return;
 		}
 		_list!.Clear();
 		_rows.Clear();
 		_rowsForEvents = events;
+		float height = 0f;
 		for (int i = 0; i < count; i++)
 		{
-			if (CStrategicEffectsEntry.Create(_context, Words, _player, _simulation.State.Rules.Enhanced) is not { } row)
+			int at = i;
+			_rows.Add(null);
+			if (i > 0)
 			{
-				return false;
+				_list.AddLater(height, () => MakeRow(at));
 			}
-			_rows.Add(row);
-			_list.Add(row.Window);
+			else if (MakeRow(0) is { } first)
+			{
+				_list.Add(first);
+				height = first.Size.Y;
+			}
+			else
+			{
+				return;
+			}
 		}
-		return true;
+	}
+
+	private CGuiWindow? MakeRow(int at)
+	{
+		if (CStrategicEffectsEntry.Create(_context, Words, _player, _simulation.State.Rules.Enhanced) is not { } row)
+		{
+			return null;
+		}
+		_rows[at] = row;
+		_show(row, at);
+		return row.Window;
 	}
 
 	private CScriptWords Words() => new(_context.Localisation.Localise, _simulation.State, _player.Tag);

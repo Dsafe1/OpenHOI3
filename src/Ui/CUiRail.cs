@@ -193,6 +193,13 @@ public partial class CUiRail : Control, IUiMoving
 		}
 	}
 
+	/// <summary>How far to either side of it the rail takes the pointer: drawn thin, it is still easily caught.</summary>
+	private const float Reach = 4f;
+
+	public override bool _HasPoint(Vector2 point) => Across
+		? point.X >= 0f && point.X <= Size.X && point.Y >= -Reach && point.Y <= Size.Y + Reach
+		: point.Y >= 0f && point.Y <= Size.Y && point.X >= -Reach && point.X <= Size.X + Reach;
+
 	public override void _GuiInput(InputEvent @event)
 	{
 		switch (@event)

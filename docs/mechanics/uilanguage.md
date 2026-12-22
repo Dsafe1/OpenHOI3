@@ -1947,11 +1947,11 @@ material *looks* right is seen in the client.
 - **Scrolling.** A `list` with `scroll = glide` scrolls by the pixel, eased, a notch of the wheel 72 units, its rows
   cut at the box's top and foot (`CGuiListBox.Glides`, built for the scenes); `scroll = rows` a row at a time, as the
   original's. `rail` names the style its rail is drawn in; the engine lays the rail at the list's edge, sizes its thumb
-  by the share in view, and drags it. A list of rows of different heights scrolls by their heights
+  by the share in view, and drags it; the rail takes the pointer 4 units to either side of what is drawn. A list of rows of different heights scrolls by their heights
   (`ScrollFrom("")`); **`pin = "<a row's window>"`** keeps the rows over the first of that window in view and scrolls it and all
   under it together, each row as high as it is, the rail beside those alone (`ScrollFrom("window")`: the unit panel's; **`uneven = yes`** where none stay) - the list as
   high as all it holds, no higher than its window lets it be. A list in such a row takes `scroll = none`: there is one scroll. Its
-  rows well outside the view are hidden, and where its screen says so (`CGuiListBox.AddLater`) not made until they come near it. A `scroll` container does the same for the mod's own content (down; `axis` `across` and `both` are not built): the wheel
+  rows well outside the view are hidden, and where its screen says so (`CGuiListBox.AddLater`) not made until they come near it - of a list of `uneven` rows too, a row not made reckoned as high as the first. A `scroll` container does the same for the mod's own content (down; `axis` `across` and `both` are not built): the wheel
   anywhere over it, `wheel` units a notch, a `rail` as a list's, and `fade = 24` with `fade_colour` where there is more past
   an edge, and `restart = "[fact.topic]"` for what it shows: once that is another it stands at its top again. What glides is its content's group: nothing in it is drawn again. Rows well outside the view are not drawn.
   A list's place in a window that is rebuilt by its screen is the screen's to keep, as now.
@@ -3695,3 +3695,23 @@ lines gone. What the language had not, and now has, each in its section above: a
 - **A page's window whose veil covers the screen stands over the offers' icons**, which hang from the top bar and could be pressed through it (`CNativePages.Veiled`); so do the
   statistics and the strategic warfare. An event's window that comes up over a page still stands over it.
 - **In a `free`, `right` is measured from the right edge inwards**: what hangs out at the left of a card says `right = "100% + 14"`. In a `place` it is the edge itself.
+- **A row made as it comes near keeps the view where it is**: one above it that comes out taller than was reckoned moves the offset by as much. Every row of the Strategic Effects made at once, the
+  window opened in a frame of 98 ms, changed its tab in one of 94 and narrowed to a letter typed in one of 104; made as they come near, 12, 11 and 21.
+- **Measured** on an export, BlackICE, Italy, 1936, 2026-12-22, against 19.2's budgets, milliseconds a frame, median / worst; the frames over 25 have a collection in them, or with the clock
+  running an hour's gathering: with no window up, a frame's worst is 15 there, and up to 50 as the days turn:
+
+  | | paused | the clock at the top speed |
+  | --- | --- | --- |
+  | the game menu's options opened; again; a tab; a slider dragged; at rest | 1.4 / 24; 1.2 / 9; 1.3 / 3; 1.4 / 24; 1.1 / 24 | they hold the game |
+  | the BICE screen opened; again; its trade; its help; at rest | 1.7 / 22; 1.3 / 31; 1.7 / 4; 1.8 / 7; 1.8 / 3 | 2.2 / 50; 2.4 / 23; 2.2 / 27; 2.1 / 30; 2.0 / 24 |
+  | the tutorial opened; again; a topic; at rest | 1.3 / 7; 1.2 / 27; 1.1 / 4; 1.1 / 3 | 2.3 / 22; 1.7 / 21; 1.7 / 23; 1.7 / 17 |
+  | the battle plans opened; again; a plan made; a tool's options; the pen drawing; at rest | 1.6 / 22; 1.3 / 6; 1.7 / 4; 2.4 / 6; 2.0 / 41; 1.2 / 3 | 2.1 / 50; 2.5 / 15; 2.1 / 35; 2.8 / 26; 2.3 / 30; 2.3 / 32 |
+  | the Strategic Effects opened; again; scrolled; the other tab; back; searched; at rest | 1.3 / 12; 1.3 / 34; 1.4 / 4; 1.2 / 31; 1.3 / 11; 1.3 / 21; 1.2 / 10 | 1.7 / 26; 1.6 / 16; 1.7 / 19; 1.7 / 30; 1.9 / 22; 1.9 / 26; 1.9 / 23 |
+  | the go-to box opened; typed into; at rest | 1.2 / 26; 1.2 / 22; 1.1 / 3 | 1.5 / 20; 1.5 / 24; 1.5 / 17 |
+  | the switch to compact, and back: the BICE screen up; the battle plans up | the worst frame 34 and 44; 38 and 36 | 58 and 37; 39 and 43 |
+
+  At rest a frame allocates 8 KB with the BICE screen, the tutorial or the options up, as with none; 16 with the battle plans, whose strokes their screen gathers each frame, the Strategic Effects or the go-to box.
+- **Tried in the game**: a plan made, named, saved, hidden and shared, a historical one taken over, the delete's question, every tool, an option, the words' prompt, the pen, the card dragged by its head;
+  the effects' two tabs, their search, a condition's tooltip, their list dragged to its end and through a switch of density; a province typed and gone to; the player's name and an address typed, the log of a
+  connection nobody answers; the USA's trades in 1960; the tutorial at `compact`; a canvas of 1,368 by 771 with an event over them. Not tried: a found game's row; the front end's windows are not measured,
+  `--perf` being the session's; the ways in and out by eye.

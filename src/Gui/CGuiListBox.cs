@@ -302,11 +302,14 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 				return;
 			}
 			_rowWidth = value;
-			foreach (Control entry in _entries)
+			// Laid out once at the end: a row that comes out another height would have it laid out, and others made, on the way.
+			Fill(() =>
 			{
-				Widen(entry);
-			}
-			Settle();
+				foreach (Control entry in _entries)
+				{
+					Widen(entry);
+				}
+			});
 		}
 	}
 
@@ -562,7 +565,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			}
 			else
 			{
-				Hold(entry, held);
+				if (entry is not CGuiListSlot)
+				{
+					Hold(entry, held);
+				}
 				entry.Position = new Vector2(border, below);
 				below += entry.Size.Y;
 			}
@@ -663,6 +669,11 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 		float from = ScrolledOffset - ScrolledRoom * 0.5f;
 		float to = ScrolledOffset + ScrolledRoom * 1.5f;
+		if (MakeNear(from, to))
+		{
+			Settle();                                       // laid out again with their own heights, and what those bring near made too
+			return;
+		}
 		foreach (Node node in _scrolledEntries.GetChildren())
 		{
 			if (node is Control entry)
@@ -679,6 +690,42 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			CullInner(inner);
 		}
 	}
+
+	/// <summary>
+	/// The rows of a list scrolled whole by their heights that are not made yet and lie near what it shows, made. What stands
+	/// above the view keeps its place there: one made taller than was reckoned moves the offset with it.
+	/// </summary>
+	private bool MakeNear(float from, float to)
+	{
+		if (_slots == 0 || !ScrollsWhole)
+		{
+			return false;
+		}
+		bool made = false;
+		float above = 0f;
+		for (int index = 0; index < _entries.Count && _slots > 0; index++)
+		{
+			if (_entries[index] is not CGuiListSlot slot || slot.Position.Y + slot.Size.Y < from || slot.Position.Y > to)
+			{
+				continue;
+			}
+			(float foot, float reckoned) = (slot.Position.Y + slot.Size.Y, slot.Size.Y);
+			Control row = Made(index);
+			if (row is CGuiListSlot)
+			{
+				continue;                                   // it cannot be made, and stays empty
+			}
+			row.Resized += EntryResized;
+			above += foot <= ScrolledOffset ? row.Size.Y - reckoned : 0f;
+			made = true;
+		}
+		ScrolledOffset += above;
+		_scrollTarget += above;
+		return made;
+	}
+
+	/// <summary>Whether every entry scrolls, each by its own height (<see cref="ScrollFrom"/> of no window).</summary>
+	private bool ScrollsWhole => InPart && _scrollFrom!.Length == 0;
 
 	/// <summary>
 	/// Ours, for a mod's scene (frontendlook.md, section 10): the part scrolled (<see cref="ScrollFrom"/>) sent to an offset
@@ -791,11 +838,12 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// <summary>
 	/// A row put at the end of the list and made only once it comes near what the list shows: a theatre with hundreds of units
 	/// under it made every one's row as it was chosen, a third of a second. For a list of rows alike, the first of them made
-	/// and added as ever. A list of entries' own heights makes it at once.
+	/// and added as ever. A list scrolled whole by its rows' own heights takes the height as a reckoning until the row is
+	/// made; any other list of entries' own heights makes it at once.
 	/// </summary>
 	public void AddLater(float height, Func<Control?> make)
 	{
-		if (_byHeights)
+		if (_byHeights && !ScrollsWhole)
 		{
 			if (make() is { } entry)
 			{
@@ -846,7 +894,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		_slots--;
 		Widen(entry);
 		_entries[index] = entry;
-		_content.AddChild(entry);
+		(ScrollsWhole ? _scrolledEntries! : _content).AddChild(entry);
 		slot.Free();
 		(entry as CGuiWindow)?.OwnSurface?.Row(index);
 		return entry;
@@ -857,6 +905,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// <summary>The list filled by what is done in it, and laid out once at the end, not at every row.</summary>
 	public void Fill(Action fill)
 	{
+		bool within = _filling;
 		_filling = true;
 		try
 		{
@@ -864,7 +913,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 		finally
 		{
-			_filling = false;
+			_filling = within;
 			Settle();
 		}
 	}
