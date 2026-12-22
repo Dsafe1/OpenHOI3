@@ -34,6 +34,9 @@ Over a black backdrop (*Ours*: the original's device is cleared; the screen's pi
 | `<f>_vp` | `END_VICTORY_POINTS`, its progress in whole points |
 | `<f>_progress` | a bar, its points x 100 over the three factions' sum, cut; the bare points x 100 where they have none between them |
 
+For a mod's declared screen (`uilanguage.md`, section 13.4) it also publishes whose victory it is, `winner` - the faction's tag, `none` for a
+stalemate -, and each faction's points, `allies_points` and so on. BlackICE declares it (`interface/openhoi/ui/endscreen.ui`).
+
 `factions` is declared and nothing fills it, and `loser_background` stands under everything, untouched [exe]. **The screen has no tooltips.**
 
 **The result** [exe], for each faction with `met` the count of its chosen conditions met today and `vp` its points, against the other two:

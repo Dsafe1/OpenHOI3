@@ -55,6 +55,8 @@ public sealed partial class CEndGameScreen : Control
 		Set(window, "country_value", _player.Name);
 		Set(window, "result", CEndGameText.ResultText(localise, _state, _player));
 		(int winner, _) = CEndGameText.Result(_state);
+		// For a mod's declared screen: whose victory it is, its tag, or `none` (uilanguage.md, section 13.4).
+		window.Publish("winner", winner >= 0 && winner < CEndGameText.Factions.Count ? CEndGameText.Factions[winner] : "none");
 		for (int index = 0; index < CEndGameText.Factions.Count; index++)
 		{
 			string faction = CEndGameText.Factions[index];
@@ -108,6 +110,7 @@ public sealed partial class CEndGameScreen : Control
 		Set(window, faction + "_label", localise(faction));
 		Set(window, faction + "_vc", CEndGameText.ConditionsLine(localise, _state, faction));
 		Set(window, faction + "_vp", CEndGameText.PointsLine(localise, _state, faction));
+		window.Publish(faction + "_points", CEndGameText.Points(_state, faction).ToString(System.Globalization.CultureInfo.InvariantCulture));
 		window.TryFindIcon(faction + "_progress")?.SetProgress(CEndGameText.Bar(_state, faction));
 		if (window.FindBox(faction + "_members") is { } members)
 		{
