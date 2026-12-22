@@ -2364,15 +2364,17 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			_client.NotBuilt("icon cover", "an icon's own picture fitted `cover`: it is fitted `contain`");
 		}
-		var scale = new Vector2((float)rect.W / natural.X, (float)rect.H / natural.Y);
-		if (fit != "stretch")
+		// A picture its files turn in its place - the end screen's shield, a quarter round - takes the room it does as it is turned.
+		Rect2 turned = new Transform2D(icon.Rotation, Vector2.Zero) * new Rect2(Vector2.Zero, natural);
+		var scale = new Vector2((float)rect.W / turned.Size.X, (float)rect.H / turned.Size.Y);
+		if (fit != "stretch" || icon.Rotation != 0f)
 		{
 			float contain = Math.Min(scale.X, scale.Y);
 			scale = Vector2.One * (fit switch { "none" => 1f, "scale_down" => Math.Min(1f, contain), _ => contain });
 		}
-		Vector2 drawn = natural * scale;
-		icon.OffsetLeft += ((float)rect.W - drawn.X) / 2f;
-		icon.OffsetTop += ((float)rect.H - drawn.Y) / 2f;
+		Vector2 drawn = turned.Size * scale;
+		icon.OffsetLeft += ((float)rect.W - drawn.X) / 2f - turned.Position.X * scale.X;
+		icon.OffsetTop += ((float)rect.H - drawn.Y) / 2f - turned.Position.Y * scale.Y;
 		icon.OffsetRight = icon.OffsetLeft + natural.X;
 		icon.OffsetBottom = icon.OffsetTop + natural.Y;
 		icon.PivotOffset = Vector2.Zero;

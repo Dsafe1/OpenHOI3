@@ -3779,6 +3779,7 @@ lines gone. What the language had not, and now has, each in its section above: t
 - **It is made once and comes once**: brought back into the view it is there, though a window shown again plays its `enter`.
 - **A node's animation moved what the surface paints and left the elements in it where they were**, and a fade reached no colour under it but its own: the columns of the end screen hold lists, flags and buttons. Now
   all that stands in a node goes with it (`CUiSurface.CarryElements`, `RepaintUnder`); a `view` and a `group` have their own way, as before.
+- **An icon its files turn in its place** - the end screen's shield, a quarter round - was fitted by its size unturned, and stood beside its box: it is fitted by the room it takes as it is turned.
 - **A part's words bound to a fact never played their `change`**: only an element told its surface that its words were others.
 - **A meter's blocks remember when they were lit** (`CUiBlockHeat`): how hot one is cannot be worked out from the old value and the new, as a change comes before the last has cooled.
 - **The loading screen's files are read twice**, once by themselves beside the load and once with the game's, some 100 ms of a worker's time: the game's own reading is checked against the `.gui` files, which are not read yet.
