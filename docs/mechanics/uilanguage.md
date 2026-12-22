@@ -3612,3 +3612,19 @@ New: the kind `table`; an icon's `as = lines`; a ring's `palette`. And:
 - **A `grid` whose cells are to fill it says `rows = { fill fill }`**; with columns alone its rows are as high as what they hold, which of cells that `fill` is nothing.
 - **An element stands in one place**, and a title two cards share is a `label` bound to it: `"[element:header_our.plain]"`.
 - **The windows went behind the loading screen by `DrawUnseen` still** (`CLedgerView.OverAll`): a table and a pie page, and each kind of the warfare, drawn once.
+- **Measured** on an export, BlackICE, 2026-12-22, against 19.2's budgets, milliseconds a frame, median / worst; the frames over 25 have a collection in them; the 103 is the 13,549 brigades of the USA, 58 of it the page made by its screen:
+
+  | | Italy, 1936, paused | the clock at the top speed | the USA, 1960, paused |
+  | --- | --- | --- | --- |
+  | an air unit's orders opened; at rest | 2.3 / 20; 2.4 / 3.7 | | |
+  | a mission, the map colouring its area; a slider dragged; the window dragged | 2.5 / 26; 2.6 / 25; 2.6 / 3.8 | | |
+  | the statistics opened; again | 1.8 / 22; 1.4 / 30 | 2.2 / 22; 1.8 / 46 | 1.5 / 22; 1.6 / 52 |
+  | a page of brigades; scrolled; sorted | 2.0 / 7; 1.4 / 2.7; 1.2 / 3.8 | 2.0 / 7; 2.1 / 4.3; 2.1 / 4.6 | 1.6 / 103; 1.4 / 4.7; 1.3 / 29 |
+  | the pies | 1.4 / 8 | 1.5 / 56 | 1.5 / 45 |
+  | the strategic warfare opened; a kind of it | 1.3 / 29; 1.3 / 4 | 1.8 / 25; 1.9 / 22 | 1.5 / 5; 1.3 / 29 |
+  | at rest, either sheet up, the language | 0.01 and 0.1 KB | | |
+  | the switch to compact, and back, the statistics up | the worst frame 40 and 35 | 37 and 44 | 37 and 57 |
+- **Tried in the game**: the three orders windows, a mission, a shape, a slider, the steppers, the hours and a date set, dragged and the next one up where it was left, an order
+  given and one put away, moved with the unit's panel as the order of battle opens; tables sorted both ways and scrolled, a leader's row choosing his fleet, a pie's slice
+  under the pointer, the veil pressed; the warfare's three kinds and a period; both densities switched live, a canvas of 1,368 by 771; an enemy ticked off and all ticked on again; day turning to night with the date.
+  Not tried: a synchronised arrival (no unit at hand could be given a plain move), a cell's tooltip, a war that is over in the enemies' list, the ways in and out by eye.
