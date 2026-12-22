@@ -106,7 +106,7 @@ public sealed class CUiValueChange
 		_to = text;
 		_toUnits = CUiValueText.Split(text);
 		_cells = Cells(_fromUnits, _toUnits);
-		_changed = _cells.Count(cell => cell.Changed);
+		_changed = Spec(Direction).Types ? _toUnits.Count : _cells.Count(cell => cell.Changed);
 		_start = now;
 		_last = now;
 	}
@@ -251,12 +251,23 @@ public sealed class CUiValueChange
 					_ => (0, -1),
 				};
 				double p = Math.Clamp(share, 0, 1);
+				double far = spec.Far;
 				return frame with
 				{
-					Leaving = _from, LeavingAlpha = 1,
-					LeavingOffset = (-side.X * p, -side.Y * p),
-					ShownOffset = (side.X * (1 - p), side.Y * (1 - p)),
+					Leaving = _from, LeavingAlpha = spec.Fades ? 1 - p : 1, ShownAlpha = spec.Fades ? p : 1,
+					LeavingOffset = (-side.X * p * far, -side.Y * p * far),
+					ShownOffset = (side.X * (1 - p) * far, side.Y * (1 - p) * far),
 				};
+			}
+			case "type":
+			{
+				int letters = (int)Math.Clamp(Math.Floor(at * spec.Rate), 0, toUnits.Count);
+				if (letters < toUnits.Count)
+				{
+					return frame with { Shown = CUiValueText.Join(toUnits.GetRange(0, letters)), Cursor = spec.Cursor };
+				}
+				int ticked = spec.Wait.Length == 0 ? 0 : (int)Math.Floor((at - toUnits.Count / spec.Rate) * spec.WaitRate) % (spec.Wait.Length + 1);
+				return frame with { Shown = _to + spec.Wait[..ticked] };
 			}
 			case "pulse":
 				return frame with { Scale = 1 + (spec.Scale - 1) * bell, ScaleOf = spec.Of.Length > 0 ? spec.Of : "words" };

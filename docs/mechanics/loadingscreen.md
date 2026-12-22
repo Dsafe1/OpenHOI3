@@ -124,7 +124,7 @@ largest, costs some 80 ms at its first opening. With both, from Play on a new ga
 
 ## 5. Developer switch
 
-`--loadingshot=path.png` saves the first loading screen with a line on it, as that line is drawn, to look at; nothing else
+`--loadingshot=path.png` saves the first loading screen with a line on it, a second and a half after that line, to look at - with a `*` in the path one every second and a half while it is up, numbered; nothing else
 can, the other switches coming after it.
 
 ## 6. The notices over a game

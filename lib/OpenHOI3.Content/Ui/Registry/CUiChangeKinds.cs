@@ -19,6 +19,7 @@ public static class CUiChangeKinds
 		CUiKeys.Time("delay"),
 		CUiKeys.Motion("as"),
 		CUiKeys.Number("calm", least: 0) with { Default = "0.5", Doc = "changes closer than this are shown at once" },
+		CUiKeys.Bool("first") with { Doc = "the first value a node has comes so too, from nothing" },
 		CUiKeys.Integer("number", least: 1) with { Doc = "which figure of the text directs it, from one" },
 		CUiKeys.Block("up", r => r.ChangeSchema) with { Doc = "for a larger number" },
 		CUiKeys.Block("down", r => r.ChangeSchema) with { Doc = "for a smaller number" },
@@ -35,8 +36,20 @@ public static class CUiChangeKinds
 		})) { Doc = "each character that changed rolls over as a counter's wheel" },
 		new CUiVariant("count", new CUiSchema("count", System.Array.Empty<CUiKey>())) { Doc = "a number runs through the figures between" },
 		new CUiVariant("fade", new CUiSchema("fade", System.Array.Empty<CUiKey>())) { Doc = "the old words fade out as the new fade in" },
-		new CUiVariant("slide", new CUiSchema("slide", new[] { CUiKeys.Word("from", "top", "bottom", "left", "right") }))
+		new CUiVariant("slide", new CUiSchema("slide", new[]
+		{
+			CUiKeys.Word("from", "top", "bottom", "left", "right"),
+			CUiKeys.Number("by", least: 0) with { Default = "1", Doc = "how far, as a share of a line down or of the words across" },
+			CUiKeys.Bool("fading") with { Doc = "the old fading as they leave and the new coming in" },
+		}))
 			{ Doc = "the old words leave and the new arrive" },
+		new CUiVariant("type", new CUiSchema("type", new[]
+		{
+			CUiKeys.Number("rate", least: 1) with { Default = "60", Doc = "letters a second" },
+			CUiKeys.Colour("cursor") with { Doc = "a block standing after the last letter while they come; none where not given" },
+			CUiKeys.Text("wait") with { Doc = "what ticks after the words once they are in, a letter at a time and over again, until others come: `...`" },
+			CUiKeys.Number("wait_rate", least: 0.1) with { Default = "2.6", Doc = "its letters a second" },
+		})) { Doc = "the new words typed in, a letter after another" },
 		new CUiVariant("pulse", new CUiSchema("pulse", new[] { CUiKeys.Word("of", "words", "node"), CUiKeys.Number("scale", least: 0) }))
 			{ Doc = "the words, or the node, grow and settle" },
 		new CUiVariant("lift", new CUiSchema("lift", new[] { CUiKeys.Word("of", "words", "node"), CUiKeys.Number("by") }))

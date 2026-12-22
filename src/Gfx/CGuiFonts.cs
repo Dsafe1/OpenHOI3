@@ -79,6 +79,9 @@ public sealed class CGuiFonts
 		return text.AsSpan().IndexOfAnyExceptInRange('\0', 'ÿ') >= 0 ? text : Content.Charsets.CGbkText.Decode(text);
 	}
 
+	/// <summary>None of the files' fonts: for what is drawn before they are read.</summary>
+	public static CGuiFonts None(CDirectorySettings directories) => new(directories);
+
 	public static CGuiFonts Load(CDirectorySettings directories)
 	{
 		var registry = new CGuiFonts(directories);

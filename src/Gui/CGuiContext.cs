@@ -96,7 +96,7 @@ public sealed class CGuiContext
 	/// A mod's windows declared in the interface language, <c>interface/openhoi/ui/**/*.ui</c>, in an enhanced game
 	/// (<c>docs/mechanics/uilanguage.md</c>); null where no layer has the folder, and every window is built as declared.
 	/// </summary>
-	public Ui.CUiClient? UiLanguage { get; private set; }
+	public Ui.CUiClient? UiLanguage { get; internal set; }
 
 	/// <summary>Where windows are drawn on the screen, by their names, as their scenes and their surfaces told (<see cref="TellDrawnAt"/>).</summary>
 	public System.Collections.Generic.Dictionary<string, Rect2> DrawnAt { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -184,6 +184,29 @@ public sealed class CGuiContext
 
 	/// <summary>The flags and counters a text draws in its line.</summary>
 	public CTextIconTextures TextIcons => _textIcons ??= new CTextIconTextures(Textures, Sprites);
+
+	/// <summary>
+	/// A context with nothing of the install's in it but its files at hand: for the loading screen, which is up before any of it
+	/// is read (<see cref="Ui.CUiEarly"/>). No window of the <c>.gui</c> files, no sprite, no font of theirs, no words.
+	/// </summary>
+	public static CGuiContext Early(CDirectorySettings directories)
+	{
+		var textures = new CTextureManager(directories);
+		var effects = new CEffectShaders(directories);
+		return new CGuiContext
+		{
+			MessageTypesPath = "",
+			Localisation = new CLocalisation(),
+			Types = CGuiTypes.Parse(""),
+			Sprites = new CSpriteTypes(),
+			Textures = textures,
+			Fonts = CGuiFonts.None(directories),
+			Shields = new CShields(textures, effects),
+			MessageTypes = CMessageTypes.Read(Content.Clausewitz.ClausewitzParser.Parse("")),
+			Effects = effects,
+			Directories = directories,
+		};
+	}
 
 	public static CGuiContext Load(CDirectorySettings directories, CLocalisation localisation)
 	{

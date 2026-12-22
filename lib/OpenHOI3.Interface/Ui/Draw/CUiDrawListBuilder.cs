@@ -85,6 +85,9 @@ public sealed class CUiDrawListBuilder
 	/// <summary>A node's value's change as it plays now.</summary>
 	public Func<int, CUiChangeFrame?>? Changes { get; set; }
 
+	/// <summary>How hot each of a meter's lit blocks still is, given how many are lit and over how long one cools; none where not given.</summary>
+	public Func<int, int, double, Func<int, double>>? Heat { get; set; }
+
 	/// <summary>How far a rule with <c>sweep = yes</c> is drawn out, nought to one.</summary>
 	public Func<int, double>? Sweep { get; set; }
 
@@ -558,7 +561,9 @@ public sealed class CUiDrawListBuilder
 				return;
 			}
 			case "meter":
-				Meter(into, box.Node, props, rect, style, alpha, null);
+				// Its value on its way to a new one, where it has a `change`.
+				Meter(into, box.Node, props, rect, style, alpha, change is { Ended: false } && double.TryParse(change.Shown,
+					System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double between) ? between : null);
 				return;
 			case "icon" when props.Text("as") == "lines":
 				Chart(into, box.Node, props, rect.Inside(style.Pad ?? CUiEdges.None), Lines?.Invoke(node), alpha);
@@ -640,6 +645,12 @@ public sealed class CUiDrawListBuilder
 		{
 			Cut = box.TextCut, Offset = change?.ShownOffset ?? (0, 0), Scale = wordsScale, Over = over, Room = Math.Max(0, box.W - box.Pad.Across),
 		});
+		if (change?.Cursor is { A: > 0 } cursor && Measure is not null)
+		{
+			double typed = shown.Length == 0 ? 0 : Measure.Measure(shown, style.Text, size, 0, EUiMeasureMode.Unbounded).Width + 3;
+			into.Add(new CUiDrawPolygon(box.Node, CUiShape.Rectangle.Outline(new CUiRect(inner.X + typed, inner.CentreY - size * 0.47, size * 0.5, size * 0.94)),
+				cursor.TimesAlpha(alpha)));
+		}
 	}
 
 	/// <summary>Whether the list writes a node's words: a part's always; an element's where it is drawn <c>face</c>.</summary>
@@ -678,16 +689,31 @@ public sealed class CUiDrawListBuilder
 				bool partial = props.Get("partial")?.IsTrue == true;
 				double share = value * count;
 				int whole = partial ? (int)Math.Floor(share + 1e-9) : (int)Math.Floor(share + 0.5);
+				Func<int, double>? heat = props.Get("hot") is not null ? Heat?.Invoke(id, whole, Figure(props.Get("cool"), 0.5)) : null;
+				CUiRgba hot = props.Get("hot") is { } glowing ? Colour(glowing).TimesAlpha(alpha) : lit;
+				CUiRgba? glow = props.Get("glow") is { } lightOf ? Colour(lightOf) : null;
 				for (int i = 0; i < count; i++)
 				{
 					var block = new CUiRect(rect.X + i * (each + gap), rect.Y, each, rect.H);
 					List<Vector2> outline = style.Shape.Outline(block);
 					if (i < whole)
 					{
-						into.Add(new CUiDrawPolygon(id, outline, lit));
+						double warm = heat?.Invoke(i) ?? 0;
+						if (glow is { } light)
+						{
+							into.Add(new CUiDrawPolygon(id, style.Shape.Outline(block.Inflate(2)), light.TimesAlpha(alpha * (1 + 2.5 * warm))));
+						}
+						into.Add(new CUiDrawPolygon(id, outline, warm > 0 ? CUiRgba.Mix(lit, hot, warm) : lit));
 						continue;
 					}
 					into.Add(new CUiDrawPolygon(id, outline, unlit));
+					if (i == whole && props.Get("next") is { } next)
+					{
+						// Swelling by the renderer's group: nothing is drawn again for it.
+						into.Add(new CUiDrawGroup(id, true, "pulse") { Pulse = NextPulse });
+						into.Add(new CUiDrawPolygon(id, outline, Colour(next).TimesAlpha(alpha)));
+						into.Add(new CUiDrawGroup(id, false, "pulse"));
+					}
 					if (edge.A > 0)
 					{
 						into.Add(new CUiDrawLine(id, outline, 1, edge, true));
@@ -778,6 +804,9 @@ public sealed class CUiDrawListBuilder
 			into.Add(new CUiDrawLine(id, points, thick, colour, false));
 		}
 	}
+
+	/// <summary>How the block after the last lit swells: about once a second.</summary>
+	private static readonly CUiPulse NextPulse = new("", 0.25, 0.6, 1.05, 0);
 
 	/// <summary>How strong the light round a chart's line is.</summary>
 	private const double GlowAlpha = 0.18;

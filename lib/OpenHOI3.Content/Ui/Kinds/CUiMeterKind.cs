@@ -14,6 +14,9 @@ public static class CUiMeterKind
 {
 	public const string BlocksCapability = "meter_blocks";
 
+	/// <summary>How blocks come to be lit: hot, cooling, a light round them, the next one swelling.</summary>
+	public const string HeatCapability = "meter_heat";
+
 	/// <summary>The keys a <c>meter</c> and an <c>icon</c> drawn <c>as = meter</c> share.</summary>
 	internal static CUiKey[] Own => new[]
 	{
@@ -24,6 +27,10 @@ public static class CUiMeterKind
 		},
 		CUiKeys.Integer("count", 1, 64) with { Default = "10", Capability = BlocksCapability },
 		CUiKeys.Length("gap") with { Default = "2", Capability = BlocksCapability },
+		CUiKeys.Colour("hot") with { Capability = HeatCapability, Doc = "a block just lit comes in this colour and cools to its own, over `cool` seconds" },
+		CUiKeys.Time("cool") with { Default = "0.5", Capability = HeatCapability },
+		CUiKeys.Colour("glow") with { Capability = HeatCapability, Doc = "a light two units round each lit block, stronger while it is hot" },
+		CUiKeys.Colour("next") with { Capability = HeatCapability, Doc = "the block after the last lit swells in this colour while there is one" },
 		CUiKeys.Bool("partial") with { Default = "no", Capability = BlocksCapability },
 		CUiKeys.Number("hole", 0, 0.95) with { Default = "0.67", Doc = "a ring's hole, as a share of its breadth" },
 		CUiKeys.Bool("sweep") with { Doc = "drawn out as its window arrives, as a rule's is" },

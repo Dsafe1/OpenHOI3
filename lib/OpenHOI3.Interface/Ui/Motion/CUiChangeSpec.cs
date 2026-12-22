@@ -18,7 +18,7 @@ public sealed record CUiChangeSpec(string Kind, CUiMotionSpec Motion)
 	public const double DefaultTime = 0.25;
 
 	private static readonly HashSet<string> Kinds = new(StringComparer.OrdinalIgnoreCase)
-		{ "none", "roll", "count", "fade", "slide", "pulse", "lift", "flash", "sequence", "together" };
+		{ "none", "roll", "count", "fade", "slide", "type", "pulse", "lift", "flash", "sequence", "together" };
 
 	public double Stagger { get; init; }
 
@@ -31,6 +31,20 @@ public sealed record CUiChangeSpec(string Kind, CUiMotionSpec Motion)
 	public double Scale { get; init; } = 1.1;
 
 	public double By { get; init; } = 2;
+
+	/// <summary>How far a slide goes, as a share of a line or of the words' width; and whether what leaves and comes fades.</summary>
+	public double Far { get; init; } = 1;
+
+	public bool Fades { get; init; }
+
+	/// <summary>A <c>type</c>'s letters a second, its cursor, and what ticks after the words, so many letters a second.</summary>
+	public double Rate { get; init; } = 60;
+
+	public CUiRgba Cursor { get; init; } = CUiRgba.Clear;
+
+	public string Wait { get; init; } = "";
+
+	public double WaitRate { get; init; } = 2.6;
 
 	public CUiRgba Colour { get; init; } = CUiRgba.White;
 
@@ -86,6 +100,12 @@ public sealed record CUiChangeSpec(string Kind, CUiMotionSpec Motion)
 			Of = props.Text("of"),
 			Scale = props.Get("scale") is { } scale ? look.NumberOf(scale) : 1.1,
 			By = props.Get("by") is { } by ? look.NumberOf(by) : 2,
+			Far = kind.Equals("slide", StringComparison.OrdinalIgnoreCase) && props.Get("by") is { } far ? look.NumberOf(far) : 1,
+			Fades = props.Get("fading")?.IsTrue == true,
+			Rate = props.Get("rate") is { } rate ? look.NumberOf(rate) : 60,
+			Cursor = props.Get("cursor") is { } cursor ? look.ColourOf(cursor) : CUiRgba.Clear,
+			Wait = props.Text("wait"),
+			WaitRate = props.Get("wait_rate") is { } waits ? look.NumberOf(waits) : 2.6,
 			Colour = props.Get("colour") is { } colour ? look.ColourOf(colour) : CUiRgba.White,
 			Light = props.Get("light") is { } light ? look.ColourOf(light) : CUiRgba.Clear,
 		};
@@ -99,12 +119,16 @@ public sealed record CUiChangeSpec(string Kind, CUiMotionSpec Motion)
 	/// <summary>How long it plays, given how many characters a roll turns.</summary>
 	public double Length(int changed) => Kind switch
 	{
+		"type" => Wait.Length > 0 ? double.PositiveInfinity : Motion.Delay + changed / Rate,
 		"sequence" => Parts.Sum(part => part.Length(changed)),
 		"together" => Parts.Count == 0 ? 0 : Parts.Max(part => part.Length(changed)),
 		"none" => 0,
 		"roll" => Motion.Delay + Motion.Time + Stagger * Math.Max(0, changed - 1),
 		_ => Motion.Delay + Motion.Time,
 	};
+
+	/// <summary>Whether it types its words in: every one of them comes, whatever stood there.</summary>
+	public bool Types => Kind == "type" || Parts.Any(part => part.Types);
 
 	/// <summary>Its flash, the first found: what a calm node holds lit.</summary>
 	public CUiChangeSpec? Flash => Kind == "flash" ? this : Parts.Select(part => part.Flash).FirstOrDefault(found => found is not null);

@@ -36,6 +36,7 @@ public sealed class CUiRegistry
 		Anchors = Table(CUiAnchors.All, anchor => anchor.Name);
 		Axes = Table(CUiAxes.All, axis => axis.Name);
 		MarkerKinds = Table(CUiMarkerKinds.All, marker => marker.Name);
+		OwnWindows = Table(CUiOwnWindows.All, window => window.Name);
 		ValueTypes = CUiValueTypes.All;
 		Eases = new HashSet<string>(CUiEases.Names, StringComparer.OrdinalIgnoreCase);
 		ShadeBuiltIns = Table(CShadeBuiltIns.All.Select(ShadeEntry), entry => entry.Name);
@@ -166,6 +167,9 @@ public sealed class CUiRegistry
 	public IReadOnlyDictionary<string, CUiAnchor> Anchors { get; }
 	public IReadOnlyDictionary<string, CUiAxis> Axes { get; }
 	public IReadOnlyDictionary<string, CUiMarkerKind> MarkerKinds { get; }
+
+	/// <summary>The engine's own windows, which no <c>.gui</c> file declares.</summary>
+	public IReadOnlyDictionary<string, CUiOwnWindow> OwnWindows { get; }
 	public IReadOnlyList<CUiValueType> ValueTypes { get; }
 	public IReadOnlySet<string> Eases { get; }
 
@@ -356,7 +360,7 @@ public sealed class CUiRegistry
 		}
 		IEnumerable<CUiEntry> rows = Materials.Values.Cast<CUiEntry>().Concat(TokenGroups.Values).Concat(States.Values)
 			.Concat(Sources.Values).Concat(Formats.Values).Concat(Functions.Values).Concat(Anchors.Values).Concat(Axes.Values)
-			.Concat(MarkerKinds.Values).Concat(ValueTypes).Concat(TopLevel.Values).Concat(ConditionsSchema.Keys)
+			.Concat(MarkerKinds.Values).Concat(OwnWindows.Values).Concat(ValueTypes).Concat(TopLevel.Values).Concat(ConditionsSchema.Keys)
 			.Concat(ActionsSchema.Keys).Concat(ShadeBuiltIns.Values);
 		foreach (CUiEntry row in rows)
 		{
@@ -421,7 +425,7 @@ public sealed class CUiRegistry
 		}
 		foreach (CUiEntry row in Materials.Values.Cast<CUiEntry>().Concat(TokenGroups.Values).Concat(States.Values)
 			.Concat(Sources.Values).Concat(Formats.Values).Concat(Functions.Values).Concat(Anchors.Values).Concat(Axes.Values)
-			.Concat(MarkerKinds.Values).Concat(TopLevel.Values).Concat(ConditionsSchema.Keys).Concat(ActionsSchema.Keys)
+			.Concat(MarkerKinds.Values).Concat(OwnWindows.Values).Concat(TopLevel.Values).Concat(ConditionsSchema.Keys).Concat(ActionsSchema.Keys)
 			.Concat(ShadeBuiltIns.Values))
 		{
 			Add(row.CapabilityName, row.Since);

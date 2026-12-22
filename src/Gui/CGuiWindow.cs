@@ -154,6 +154,21 @@ public partial class CGuiWindow : CGuiObject
 	}
 
 	/// <summary>
+	/// Makes a window of the engine's own that no <c>.gui</c> file declares, as large as the screen, from the mod's declaration
+	/// (<c>uilanguage.md</c>, section 11.9); null where the mod declares none, or its declaration failed.
+	/// </summary>
+	public static CGuiWindow? CreateOwn(CGuiContext context, string name)
+	{
+		if (context.UiLanguage?.FindWindow(name, null) is null)
+		{
+			return null;
+		}
+		var window = new CGuiWindow();
+		window.Initialise(new CGuiWindowType { Name = name, FullScreen = true }, context);
+		return window;
+	}
+
+	/// <summary>
 	/// Makes a window that is one of many of its type - a line of a list, an entry of
 	/// the technology tree - with its upper left corner where its owner will put it.
 	/// </summary>

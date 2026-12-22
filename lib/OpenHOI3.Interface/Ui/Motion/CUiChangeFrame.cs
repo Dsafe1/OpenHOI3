@@ -38,6 +38,9 @@ public sealed record CUiChangeFrame(string Shown)
 	/// <summary><c>words</c> or <c>node</c>: what a pulse or a lift moves.</summary>
 	public string ScaleOf { get; init; } = "words";
 
+	/// <summary>The block standing after the words shown while they are typed; clear for none.</summary>
+	public CUiRgba Cursor { get; init; } = CUiRgba.Clear;
+
 	public CUiRgba? Flash { get; init; }
 
 	public double FlashStrength { get; init; }

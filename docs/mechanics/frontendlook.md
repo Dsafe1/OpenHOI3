@@ -66,6 +66,9 @@ menu - shows the folder's pictures one after another by the clock, in place of t
   first. `fade` is held to `hold`; `hold` is at least 0.25. A fade is moved on by each frame's time, a frame counted
   at no more than 0.05 s, so that a frame that comes late stops it and never jumps it; a picture's hold goes by the clock,
   a long frame counted whole, so that the next is due on time.
+- **A window over the pictures**: a mod that declares `openhoi_loading` in the interface language (`uilanguage.md`, section
+  11.9) has it drawn over the pictures and under the black, before a scene or the `line` block below; BlackICE does. Until
+  its files are read, some tenth of a second into the first loading screen, the pictures stand alone.
 - **A scene over the pictures** (`scene = "interface/openhoi/scenes/loading.tscn"`, 2026-12-20; the user: "The loading
   doesn't match our new style. It doesn't even feel like it is a tscn"): a Godot scene of the mod's, laid over the
   pictures and under the black the screen fades to, draws the line itself, the `line` block's plate, steps and words left

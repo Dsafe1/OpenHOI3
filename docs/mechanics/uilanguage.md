@@ -854,7 +854,7 @@ A part is the mod's own: it draws and binds nothing of the original's.
 | `key` | a button of the mod's own, with an action | `text`, `style`, `press` (section 13), `tooltip`, `shortcut`; `point = { <fact> = <value> }`, facts that hold while the pointer is on it and are nothing once it has left: which tile's detail is shown |
 | `slider` | a figure of the mod's own, set by hand | `value`, `least`, `most` (each may be bound), `step`; drawn part by part as a `scrollbar`: `style`, `fill`, `thumb`, `thick`, `inset`; **where it stands is the fact of its `name`**, told as it is dragged, and `press` is done as it is let go: `press = { act = investment value = "[fact.payback]" }`. What a hand set stands until its `value` says something else |
 | `field` | a box typed into, of the mod's own | `name`, `style`, `hint`; read by a controller |
-| `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `axis` (`across`, `up`: a bar filled from its foot), `tip` (a colour: a line across a bar's end of what is lit, standing `tip_past` past either side, 3 where not given), `colours` (`{ lit unlit edge }`, bindable each; `edge` a line round an unlit block; the blocks in the shape of the node's `style`), `hole` (a ring's, a share of its breadth; two thirds), `sweep = yes` (drawn out as its window arrives) |
+| `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `axis` (`across`, `up`: a bar filled from its foot), `tip` (a colour: a line across a bar's end of what is lit, standing `tip_past` past either side, 3 where not given), `colours` (`{ lit unlit edge }`, bindable each; `edge` a line round an unlit block; the blocks in the shape of the node's `style`), `hot` (a block just lit comes in that colour and cools over `cool` seconds), `glow` (a light round each lit block, stronger while it is hot), `next` (the block after the last lit swells in that colour), `hole` (a ring's, a share of its breadth; two thirds), `sweep = yes` (drawn out as its window arrives) |
 | `table` | rows and columns its screen gives under its `name` (`CGuiWindow.ShowTable`): **the columns stand by what they hold** - figures as wide as they need and to the right, the words sharing the rest, in a smaller type where it is crowded -, a press of a head sorts, a press of a row does what its screen says, the rows in view alone are drawn, each once | `row` and `head`, their heights; the styles `head_style` (`chosen` where sorted by it, the fact `sort_reversed`), `row_style` (`odd`, `hover`, `chosen` where its screen marks it), `press_style` for a row that a press does something with, and for the words by the row's states `names` (the first column), `words`, `figures`; `dense`, how much smaller; `cell_pad`, `picture`, `least_names`, `least_words`; `rail`, as a list's; `enter`, how a table newly given comes in |
 | `canvas` | a picture a controller paints | `paint`, `inputs` (section 17.3) |
 | `effect` | an effect of section 15 filling its rectangle | `kind` or `use`, its keys |
@@ -1257,6 +1257,22 @@ of a window, and every declared window up that names the deck is a card of it.**
   the back. A card that goes (`leave`) is no card from the moment it begins to: those under it close up behind it.
 - **It is dragged as one**, by its top card's `grip`; where it was put is forgotten with its last card.
 
+### 11.9 A window of the engine's own
+
+What the engine draws by itself, where no `.gui` file has a window for it, a mod may declare by the engine's name for it: a
+`window` like any other, as large as the screen, that holds none of the original's elements and is **told what it shows as
+facts** (13.4). The names are the registry's [engine], each with its facts; one a mod does not declare is drawn as it was.
+
+| window | is | facts |
+| --- | --- | --- |
+| `openhoi_loading` | the loading screen, over its slideshow's pictures and under the black it fades to (`frontendlook.md`, section 2) | `number`, the step's, two figures, `--` before the first; `line`, its words without the points they end in; `share`, of the load's lines passed, nought to one, and `percent`; `finished`, `yes` once the load is over; `picture`, how many have come |
+
+**The loading screen is up before anything of the install is read**: the `.ui` files are read for it by themselves, on a
+thread of their own from the program's start, beside the load (`CUiEarly`), and its window is made as they are - a moment
+after the first screen of a run is up, at once on every later one. So what it is drawn with is **the theme's own**: typefaces and pictures by their files, never
+a sprite or a font of the `.gfx` files, and words as they are written, no key of the localisation, which is read under it.
+What is wrong with the files is said once, by the game's own reading of them.
+
 ## 12. Templates, blocks and patches
 
 ### 12.1 A template
@@ -1562,7 +1578,8 @@ texts** - it kept the old one - and `Interface/Ui/CUiValueChange` works out the 
   number are the screen's words and are shown as written. A `count` (below) writes the figures between in the *new*
   text's own form - its decimals, its separator, its sign's place, its suffix - and ends on the screen's text, to the
   character.
-- A `meter`'s old and new value are its shares.
+- A `meter`'s old and new value are its shares: with `kind = count` it runs through those between.
+- **A part's words bound to a fact or the page's data** change as an element's do, and play the same `change`.
 
 **The kinds** [engine], each with `time`, `ease`, `delay`, or `as = @motion.<name>`:
 
@@ -1572,7 +1589,8 @@ texts** - it kept the old one - and `Interface/Ui/CUiValueChange` works out the 
 | `roll` | each character that changed rolls over as a counter's wheel - the old one out, the new one in, upwards for `up` and downwards for `down` - one after another by `stagger`, `from` the `right` or the `left`; characters that did not change stand still; each goes six tenths of a line, the old fading as the new comes, and with `light` the new one is lit towards that colour as it lands, whatever colour its text gives it. BlackICE's top bar: 0.28 s, 0.045 s apart, from the right, eased out |
 | `count` | a number runs from the old to the new through the figures between, for `time`; a text with no number changes at once |
 | `fade` | the old words fade out as the new fade in, in place |
-| `slide` | the old words leave and the new arrive, `from` a side |
+| `slide` | the old words leave and the new arrive, `from` a side, `by` a share of a line down or of the words across (all of it), the one `fading` out and the other in where asked |
+| `type` | the new words typed in, `rate` letters a second, a block of `cursor` standing after the last while they come; then `wait` (`"..."`) ticks after them, a letter at a time, `wait_rate` a second and over again, until others come |
 | `pulse` | the words, or the node with `of = node`, grow by `scale` and settle |
 | `lift` | the node rises by `by` units and settles |
 | `flash` | the words' colour, or with `of = <layer>` a layer's, goes to `colour` and back to its own - alpha with it |
@@ -1607,7 +1625,8 @@ crawled at speed 5 until scenes were run outside the hold - made a property of t
 - **Nothing is queued**: no animation is ever owed, so nothing is ever behind.
 
 **The first value** a node is given, and one written while its window is hidden or coming in, is shown at once: a
-window does not open with every figure rolling up from nought.
+window does not open with every figure rolling up from nought. `first = yes` has it play from nothing all the same: the loading screen's
+line is typed in from the first.
 
 **It costs nothing at rest.** A node is in the animator's list while its change plays and leaves it after; a figure
 that did not change is one comparison of two texts in the frame its screen wrote it.

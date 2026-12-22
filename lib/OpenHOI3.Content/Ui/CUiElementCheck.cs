@@ -20,6 +20,15 @@ public static class CUiElementCheck
 		foreach (CUiWindow window in set.Windows.Values)
 		{
 			CGuiWindowType? type = TypeOf(gui, window);
+			if (type is null && set.Registry.OwnWindows.ContainsKey(window.Name))
+			{
+				// The engine's own (11.9): of no file, and with no element of one.
+				foreach ((CUiNode node, string name) in Elements(window.Content, set, NoParams, new HashSet<CUiTemplate>()))
+				{
+					window.Faults.Add($"line {node.Line}: {CUiValueReader.Article(node.Kind.Name)} called {name}: {window.Name} is the engine's own and holds no element");
+				}
+				continue;
+			}
 			if (type is null)
 			{
 				window.Faults.Add($"no window of the .gui files is called {window.Window}" +

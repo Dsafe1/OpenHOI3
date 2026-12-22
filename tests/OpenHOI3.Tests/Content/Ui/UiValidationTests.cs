@@ -296,6 +296,18 @@ public class UiValidationTests
 	}
 
 	[Fact]
+	public void The_engines_own_window_needs_no_gui_declaration_and_may_hold_no_element()
+	{
+		var fixture = new UiFixture();
+		CUiSet set = fixture.Load("""window = { name = "openhoi_loading" row = { label = { text = "[fact.line]" } } }""");
+		CUiElementCheck.Check(set, OpenHOI3.Content.Gui.CGuiTypes.Parse(""), _ => { });
+		Assert.NotNull(set.FindWindow("openhoi_loading"));
+		set = new UiFixture().Load("""window = { name = "openhoi_loading" row = { icon = { name = "x" } } }""");
+		CUiElementCheck.Check(set, OpenHOI3.Content.Gui.CGuiTypes.Parse(""), _ => { });
+		Assert.Contains("holds no element", Assert.Single(set.Windows["openhoi_loading"].Faults));
+	}
+
+	[Fact]
 	public void A_marker_reading_what_it_is_not_handed_is_reported()
 	{
 		var fixture = new UiFixture();

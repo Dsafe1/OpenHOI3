@@ -346,6 +346,10 @@ public partial class Main : Control
 		AddChild(_music);
 		// What the mod declares of the front end's look: its slideshow, its title music, its main menu (frontendlook.md).
 		_look = Content.Frontend.CFrontEndLookReader.Read(directories);
+		if (_look.Slideshow is not null)
+		{
+			Ui.CUiEarly.Begin(directories);                 // for the loading screen, read by the time it is up
+		}
 		_music.SetTitle(_look.TitleMusic);
 		_music.SetGameStart(_look.GameStart);
 		// The sound effects, by the same settings (docs/mechanics/sound.md); every screen's files are given them.

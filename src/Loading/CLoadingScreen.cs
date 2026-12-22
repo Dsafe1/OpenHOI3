@@ -108,7 +108,8 @@ public partial class CLoadingScreen : CanvasLayer
 
 	/// <summary>
 	/// <c>--loadingshot=path.png</c>: the first loading screen with a line on it saved as a picture, a second and a half after -
-	/// a look at the screen, which no other switch can take since the game's own come after it.
+	/// a look at the screen, which no other switch can take since the game's own come after it. With a <c>*</c> in the path one
+	/// is saved every second and a half for as long as the screen is up, numbered in its place.
 	/// </summary>
 	private static string? ShotPath()
 	{
@@ -131,14 +132,22 @@ public partial class CLoadingScreen : CanvasLayer
 
 	private async void TakeShot(string path)
 	{
-		// A second and a half after the first line, so that what comes in with it is in.
-		ulong until = Time.GetTicksMsec() + 1500;
-		while (Time.GetTicksMsec() < until)
+		for (int number = 1; number == 1 || path.Contains('*'); number++)
 		{
-			await Drawn();
+			// A second and a half after the first line, so that what comes in with it is in.
+			ulong until = Time.GetTicksMsec() + 1500;
+			while (Time.GetTicksMsec() < until)
+			{
+				await Drawn();
+				if (!IsInstanceValid(this) || !IsInsideTree())
+				{
+					return;
+				}
+			}
+			string to = path.Replace("*", number.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			Error saved = GetViewport().GetTexture().GetImage().SavePng(to);
+			GD.Print($"--loadingshot: {to} {(saved == Error.Ok ? "saved" : "not saved: " + saved)}.");
 		}
-		Error saved = GetViewport().GetTexture().GetImage().SavePng(path);
-		GD.Print($"--loadingshot: {path} {(saved == Error.Ok ? "saved" : "not saved: " + saved)}.");
 	}
 
 	/// <summary>A step whose work touches no engine object: its line shown, then the work run on a thread of its own.</summary>

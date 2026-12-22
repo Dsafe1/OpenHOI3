@@ -69,6 +69,30 @@ public sealed class CUiClient
 		return client;
 	}
 
+	/// <summary>
+	/// The interface language of what is drawn before a game's own is read: the set read already (<see cref="CUiEarly"/>), under
+	/// the player's theme and density.
+	/// </summary>
+	internal static CUiClient Early(CDirectorySettings directories, CGuiContext context, CUiSet set)
+	{
+		var client = new CUiClient(directories, context, set) { _inspected = false };
+		client.TakeChoice();
+		return client;
+	}
+
+	/// <summary>The theme and the density as the player's settings have them now.</summary>
+	internal void TakeChoice()
+	{
+		CEnhancedSettings own = CEnhancedSettingsFile.Read(CEnhancedSettingsFile.DefaultPath(_directories), _ => { });
+		if (own.UiTheme != ChosenTheme || own.UiDensity != ChosenDensity)
+		{
+			Choose(own.UiTheme, own.UiDensity);
+		}
+	}
+
+	/// <summary>Whether the inspector and the watch on the files are this client's: the game's own, not the loading screen's.</summary>
+	private bool _inspected = true;
+
 	public CUiSet Set { get; private set; }
 
 	public CUiLook Look { get; private set; }
@@ -185,12 +209,15 @@ public sealed class CUiClient
 		{
 			_animator = new CUiAnimator { Name = "UiAnimator" };
 			inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, _animator);
-			var inspector = new CUiInspector(this) { Name = "UiInspector" };
-			inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, inspector);
+			if (_inspected)
+			{
+				var inspector = new CUiInspector(this) { Name = "UiInspector" };
+				inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, inspector);
+			}
 			// A window resized or the interface's scale moved: the width's conditions and an `auto` density taken again (18).
 			Window root = inTree.GetTree().Root;
 			root.SizeChanged += () => CanvasResized(root.GetVisibleRect().Size.X);
-			if (CSession.UserArguments().Contains("--uiwatch"))
+			if (_inspected && CSession.UserArguments().Contains("--uiwatch"))
 			{
 				CUiWatch.Start(this, _directories);
 			}

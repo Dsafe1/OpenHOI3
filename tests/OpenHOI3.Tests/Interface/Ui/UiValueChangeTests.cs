@@ -28,6 +28,50 @@ public class UiValueChangeTests
 		return (new CUiValueChange(files.Set.Styles["f"].Props.Get("change")!.Block, look), look);
 	}
 
+	[Fact]
+	public void Words_are_typed_in_a_letter_at_a_time_with_a_cursor_and_then_what_waits_ticks_after_them()
+	{
+		(CUiValueChange change, _) = Make("""{ kind = type rate = 10 cursor = "#FF0000" wait = "..." wait_rate = 2 calm = 0 }""");
+		change.Write("", 0);
+		change.Write("ready", 1);
+		Assert.Equal("re", change.Frame(1.25).Shown);
+		Assert.True(change.Frame(1.25).Cursor.A > 0);
+		Assert.Equal("ready", change.Frame(1.6).Shown);
+		Assert.Equal(0, change.Frame(1.6).Cursor.A);
+		Assert.Equal("ready..", change.Frame(2.6).Shown);
+		Assert.Equal("ready", change.Frame(3.6).Shown);
+		Assert.True(change.Playing(100));
+		change.Write("done", 4);
+		Assert.Equal("d", change.Frame(4.15).Shown);
+	}
+
+	[Fact]
+	public void A_slide_goes_as_far_as_it_says_fading_where_asked()
+	{
+		(CUiValueChange change, _) = Make("{ kind = slide from = bottom by = 0.4 fading = yes time = 1 ease = linear calm = 0 }");
+		change.Write("01", 0);
+		change.Write("02", 1);
+		CUiChangeFrame half = change.Frame(1.5);
+		Assert.Equal("01", half.Leaving);
+		Assert.Equal(0.5, half.LeavingAlpha, 9);
+		Assert.Equal(0.5, half.ShownAlpha, 9);
+		Assert.Equal(-0.2, half.LeavingOffset.Y, 9);
+		Assert.Equal(0.2, half.ShownOffset.Y, 9);
+	}
+
+	[Fact]
+	public void A_block_comes_hot_as_it_is_lit_and_cools_and_those_lit_before_it_was_seen_are_cold()
+	{
+		var heat = new CUiBlockHeat();
+		heat.Take(2, 10, 0.5);
+		Assert.False(heat.Any(10));
+		heat.Take(4, 20, 0.5);
+		Assert.Equal(0, heat.Of(1, 20));
+		Assert.Equal(1, heat.Of(3, 20), 9);
+		Assert.Equal(0.5, heat.Of(2, 20.25), 9);
+		Assert.False(heat.Any(20.5));
+	}
+
 	[Theory]
 	[InlineData("46968", 46968)]
 	[InlineData("2.5M", 2_500_000)]

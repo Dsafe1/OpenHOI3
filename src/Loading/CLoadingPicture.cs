@@ -7,6 +7,9 @@ using OpenHOI3.Content;
 using OpenHOI3.Content.Gui;
 using OpenHOI3.Gfx;
 using OpenHOI3.Interface.Loading;
+using OpenHOI3.Content.Ui.Registry;
+using OpenHOI3.Gui;
+using OpenHOI3.Ui;
 
 namespace OpenHOI3.Loading;
 
@@ -195,21 +198,12 @@ public partial class CLoadingPicture : Control
 				_slideTextures[first] = CTextureManager.DecodeFile(_slides[first]) is { } image ? ImageTexture.CreateFromImage(image) : null;
 			}
 		}
-		if (_slideshowLook?.Scene is { } scenePath && _slideshow is not null)
+		if (_slideshow is not null)
 		{
-			MakeScene(scenePath);
-		}
-		if (_scene is not null || (_slideshowLook?.Line is { } line && _slideshow is not null))
-		{
-			if (_scene is null && _slideshowLook?.Line is { } own)
-			{
-				_lineLook = own;
-				_plate = own.Plate is { } plate ? _textures.LoadFromGamePath(plate) : null;
-			}
-			_front = new Control { Name = "Front", MouseFilter = MouseFilterEnum.Ignore };
-			_front.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-			_front.Draw += DrawFront;
-			AddChild(_front);
+			_front = MakeFront();
+			_awaited = true;
+			CUiEarly.Begin(_directories);
+			MakeWindow();
 		}
 		SetProcess(_slideshow is not null);
 	}
@@ -254,11 +248,92 @@ public partial class CLoadingPicture : Control
 	/// <summary>The line as it stands told to the mod's scene.</summary>
 	private void TellScene()
 	{
+		TellWindow();
 		if (_scene is not null && _scene.HasMethod(SceneLine))
 		{
-			float share = _finished ? 1f : _order is { Length: > 0 } order ? (float)_passed / order.Length : 0f;
-			_scene.Call(SceneLine, _steps, _line, share, _finished);
+			_scene.Call(SceneLine, _steps, _line, Share(), _finished);
 		}
+	}
+
+	/// <summary>
+	/// The mod's own window over the pictures, declared in the interface language (<c>uilanguage.md</c>, section 11.9), which
+	/// stands before its scene and its line: made once the files are read, a moment after the first loading screen of the run
+	/// is up and at once on every later one, and told what it shows as facts.
+	/// </summary>
+	private CGuiWindow? _window;
+
+	/// <summary>Whether the files that may declare it are still being read: nothing else is drawn in its place meanwhile.</summary>
+	private bool _awaited;
+
+	private void MakeWindow()
+	{
+		if (!CUiEarly.Read)
+		{
+			return;
+		}
+		_awaited = false;
+		if (CUiEarly.Context is not { } context || CGuiWindow.CreateOwn(context, CUiOwnWindows.Loading) is not { } window)
+		{
+			MakeOlder();
+			return;
+		}
+		_window = window;
+		TellWindow();
+		AddChild(window);
+		_front ??= MakeFront();
+		MoveChild(_front, -1);
+	}
+
+	/// <summary>The scene or the line of a mod that declares no window.</summary>
+	private void MakeOlder()
+	{
+		if (_slideshowLook?.Scene is { } scenePath && _slideshow is not null)
+		{
+			MakeScene(scenePath);
+			TellScene();
+		}
+		if (_scene is null && _slideshowLook?.Line is { } own && _slideshow is not null)
+		{
+			_lineLook = own;
+			_plate = own.Plate is { } plate ? _textures.LoadFromGamePath(plate) : null;
+		}
+		if (_scene is not null || _lineLook is not null)
+		{
+			_front ??= MakeFront();
+			MoveChild(_front, -1);
+			return;
+		}
+		// The pictures alone: the original's strip and line under them, drawn here with the black.
+		_front?.QueueFree();
+		_front = null;
+	}
+
+	private Control MakeFront()
+	{
+		var front = new Control { Name = "Front", MouseFilter = MouseFilterEnum.Ignore };
+		front.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		front.Draw += DrawFront;
+		AddChild(front);
+		return front;
+	}
+
+	/// <summary>The share of the load's lines passed, all of them once it is over.</summary>
+	private float Share() => _finished ? 1f : _order is { Length: > 0 } order ? (float)_passed / order.Length : 0f;
+
+	/// <summary>The line as it stands told to the mod's window, which is laid out again only where something of it changed.</summary>
+	private void TellWindow()
+	{
+		if (_window is null)
+		{
+			return;
+		}
+		var written = System.Globalization.CultureInfo.InvariantCulture;
+		_window.Publish("number", _steps > 0 ? _steps.ToString("00", written) : "--");
+		_window.Publish("line", _line.TrimEnd('.', ' '));
+		_window.Publish("share", Share().ToString("0.0000", written));
+		_window.Publish("percent", Mathf.RoundToInt(Share() * 100f).ToString(written));
+		_window.Publish("finished", _finished ? "yes" : "no");
+		_window.Publish("picture", _slideCount.ToString(written));
 	}
 
 	/// <summary>For the mod's scene: a file of the game by its path relative to a layer, the mod's own first, on disk.</summary>
@@ -391,6 +466,10 @@ public partial class CLoadingPicture : Control
 
 	public override void _Process(double delta)
 	{
+		if (_awaited)
+		{
+			MakeWindow();
+		}
 		if (_slideshow is not null)
 		{
 			// The next picture may only come in once it is read: until then the one shown holds on. It is made a texture while
@@ -405,6 +484,7 @@ public partial class CLoadingPicture : Control
 			{
 				_lastShown = _slideshow.Current.Shown;
 				_slideCount++;
+				TellWindow();
 			}
 		}
 		QueueRedraw();

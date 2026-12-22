@@ -17,6 +17,9 @@ public sealed class CUiNodeLife
 
 	public CUiValueChange? Change { get; set; }
 
+	/// <summary>When each of a meter's blocks was lit; null for any other node.</summary>
+	public CUiBlockHeat? Heat { get; set; }
+
 	/// <summary>Its own animation playing (<c>animate</c>), and since when; null where none is.</summary>
 	public (CUiAnimationPlay.Spec Spec, double Since)? Play { get; set; }
 

@@ -1429,7 +1429,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			bool easing = life.Tween is { } tween && !tween.Done(now);
 			bool changing = life.Change is { } change && change.Playing(now);
 			bool playing = life.Play is { } play && now - play.Since < CUiAnimationPlay.Length(play.Spec);
-			if (!easing && !changing && !playing)
+			bool cooling = life.Heat?.Any(now) == true;
+			if (!easing && !changing && !playing && !cooling)
 			{
 				life.Play = null;                           // at its end it is as it is declared
 				_active.Remove(node);
@@ -1888,8 +1889,23 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				life ??= LifeOf(id);
 				if (life.Change is null || restyled)
 				{
+					bool first = life.Change is null && style.Change.Get("first")?.IsTrue == true;
 					life.Change = new CUiValueChange(style.Change, look);
-					life.Change.Write(TextOf(id) ?? "", now, atOnce: true);
+					life.Change.Write(first ? "" : TextOf(id) ?? "", now, atOnce: true);
+					if (first && TextOf(id) is { Length: > 0 } begun)
+					{
+						life.Change.Write(begun, now);
+						_active.Add(id);
+					}
+				}
+				else if (_tree.Nodes[id] is { IsElement: false })
+				{
+					// A part's words or its share, bound to what changed: an element's are told by the element.
+					life.Change.Write(TextOf(id) ?? "", now, atOnce: !IsVisibleInTree());
+					if (life.Change.Playing(now))
+					{
+						_active.Add(id);
+					}
 				}
 			}
 			if (life is not null && restyled)
@@ -1926,6 +1942,12 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			Motion = MotionOf,
 			Changes = id => _life.TryGetValue(id, out CUiNodeLife? life) && life.Change is { } change ? change.Frame(_now) : null,
 			Pulses = id => _life.GetValueOrDefault(id)?.Pulses,
+			Heat = (id, lit, cool) =>
+			{
+				CUiBlockHeat heat = LifeOf(id).Heat ??= new CUiBlockHeat();
+				heat.Take(lit, _now, cool);
+				return block => heat.Of(block, _now);
+			},
 		};
 		LayScrolls();
 		LayViews();
@@ -2711,7 +2733,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		return _client.Context.Localisation.Localise(words);
 	}
 
-	private string? TextOf(int node) => _tree.Nodes[node] is { } tree ? WordsFor(tree) : null;
+	/// <summary>What a node's <c>change</c> runs through: its words, or a meter's share as a figure.</summary>
+	private string? TextOf(int node) => _tree.Nodes[node] is not { } tree ? null : tree.Kind.Name != "meter" ? WordsFor(tree)
+		: tree.EffectiveProps(_conditions).Get("value") is { Form: EUiValueForm.Binding } bound
+			? CUiBindingEval.Text(bound.Text, _sources.Within(tree.Window), Look) : null;
 
 	private static string? WordsOf(Control control) => control switch
 	{
