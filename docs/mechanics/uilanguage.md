@@ -872,10 +872,10 @@ declaration has, or the window fails:
 | kind | the `.gui` kind (`interface.md`, section 2) | the class a screen holds |
 | --- | --- | --- |
 | `button` | `guiButtonType` | `CGuiButton`; with a `text` it shows the mod's words in place of its own |
-| `checkbox` | `checkboxType` | `CGuiButton` |
+| `checkbox` | `checkboxType` | `CGuiButton`; with a `text` as a button |
 | `icon` | `iconType` | `CGuiIcon` |
 | `text` | `instantTextBoxType`, `textBoxType` | `CGuiTextBox` |
-| `edit` | `editBoxType` | `CGuiTextBox` |
+| `edit` | `editBoxType` | `CGuiTextBox`; its line stands in the middle of the room the declaration gives it, the caret on it - not by the original's arithmetic of the file's height and border (`interface.md`, section 8), which is a `.gui` window's |
 | `list` | `listboxType` | `CGuiListBox` |
 | `box` | `OverlappingElementsBoxType` | `CGuiOverlappingBox` |
 | `scrollbar` | `scrollbarType` | `CGuiScrollbar` |
@@ -1500,7 +1500,8 @@ Three kinds of motion, none of them a script's:
        leave = { kind = drop to = top time = 0.24 ease = in_cubic }
 
    The window itself moves, live and still drawing: **no picture of the screen is taken**, the user's rule for the
-   scenes kept. As a window is hidden the engine holds it up for its `leave`'s length, taking no mouse, then puts it
+   scenes kept. As a window is hidden the engine holds it up for its `leave`'s length, taking no mouse and
+   answering no shortcut, then puts it
    away - what `openhoi_going` and `GoInPlace` do today, with the length read from the declaration. Shown again while
    it goes, it comes back from where it stands. `change` plays where a screen shows other things in a window that
    stays up (`CGuiWindow.PlayChange`).
@@ -3838,3 +3839,20 @@ elements and moves, `dim`, `sway`, the animation `lean`, `stay`, an item's `text
 - **Tried in the game**: countries by the flags and on the map, the start, the saves and the folder's key seen, a save and the 1960 save chosen, the options and the rules pressed, a help's tooltip, the victory conditions opened, Play into its
   lightning, Back and in again, a game hosted with its rule on other files and its chat, both densities, a canvas of 1371 units, the density switched with the lobby up. **Not tried**: a second player - the kick and
   ban keys, a client's greyed lobby -, the replay keys pressed, the thunder heard.
+
+### Found while building the game menu
+
+`menu`, `menu_panel`, `menu_save` and `menu_message_settings` with their rows `save_game_entry` and `message_entry` (2026-12-22), in BlackICE's `gamemenu.ui`: never scenes, but `.gui` windows with baked pictures and
+`window_motion`s, now a family with the options and the multiplayer menu - three pages on the options' slab over one veil. Where the text above proved silent or wrong:
+
+- **A shortcut fired in a window on its way out**: Escape pressed again within the menu's `leave` went to its Close and nothing came of it. A button in a window that is going answers no key (`CGuiButton.IsGoing`).
+- **An edit's line stood by its file's box** in every declared field - low, with the caret above it: the original takes the border twice for the line and once for the caret. In a declared window it is centred (10.3).
+- **A checkbox had no `text`**, where a button had: the message settings' tabs draw a bar as wide as their word, whose words are another element of the file.
+- **The menu stays up as one of its pages goes back to the buttons** (`ingamemenu.md`, section 2), and says by the fact `paused` whether the game stands still under it: in a game of several players nothing does.
+- **A page checked by itself has no height**, its menu giving it one: `UiCheck` finds a list that fills it with nothing to take. A `least_height` on the list says what it needs.
+- **The message settings' rows are made as they come near view** (`CGuiListBox.AddLater`), their boxes as the settings stood when the list was filled, so that Reset still leaves them as they were.
+- **Measured** on an export, BlackICE, 2026-12-22, 1788 x 1076, milliseconds a frame, median / worst: the menu opened 1.6 / 18, again 1.3 / 40 (a collection in it), at rest 1.1 / 1.5 with 8 KB a frame, less than the game with no menu
+  over it; the save dialog 1.6 / 5; the message settings 1.9 / 14 and a kind of message chosen 1.4 / 14, where making every row at once took 113 and 67; scrolled 2.0 / 4; the density switched in 44 and 42, with a collection in each. The menu opened
+  with the clock at its top speed: 2.1 / 24.
+- **Tried in the game**: a game saved, saved over with its question, a save's row pressed, a name typed; Resign's and Quit's questions; the options; each switch of a message, a kind chosen, the list scrolled, Reset and Close; Escape from
+  each page and out, twice in a hurry; both densities, a canvas of 1371 units. **Not tried**: a game of several players, Resign and Quit agreed to, a folder of many saves, the music heard hushed.

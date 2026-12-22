@@ -49,6 +49,8 @@ which are not buttons, are held too; whether the original's are was not said.
 menu's own windows - the save dialog, the message settings - or the game options screen is up:
 
 - **if one is**, the menu is hidden and opened again as in section 1 - **back on the six buttons**, not on the map;
+  *Ours*: the menu stays up through it, nothing of the original's hiding being seen there, and only the window left goes out and
+  the buttons come in, by a mod's ways where it gives any;
 - **if none is**, the clock is started again only where it is stopped and the menu stopped it - that is, where it was
   running when the menu opened - and the menu is hidden.
 

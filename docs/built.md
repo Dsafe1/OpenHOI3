@@ -1977,3 +1977,6 @@ wrong before the font's own arithmetic was read.
 - **The lobby in the interface language** (2026-12-22), stage 3's first half: its two slabs leant towards the player with all that stands on them - the lists, the chat typed into, the options' windows - pressed where they
   are drawn and swaying with the map's camera, for which a leaning group became a plane of its own; its coming in and its going under the lightning declared beside it. Its scenes and the last of the scripts that wrote scenes are gone
   ([`uilanguage.md`](mechanics/uilanguage.md), 14, 15.3 and 24, its last part; [`frontendlook.md`](mechanics/frontendlook.md), 3 and 7).
+- **The game menu in the interface language** (2026-12-22): its five entries, the save dialog and the message settings, three pages on the options' slab over a veil that covers the whole screen, coming and going by their own
+  declared ways; its baked pictures' place taken by text. With it, for every declared window: a typed line in the middle of its field, a checkbox's own words, and no shortcut answered by a window on its way out
+  ([`uilanguage.md`](mechanics/uilanguage.md), 10.3, 14 and 24, its last part; [`ingamemenu.md`](mechanics/ingamemenu.md), 2).
