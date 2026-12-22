@@ -43,6 +43,16 @@ public sealed record CUiTextStyle
 
 	public double ColumnGap { get; init; } = 12;
 
+	/// <summary>The sign each line is parted at, what follows it set at the line's right; empty for lines written as they are.</summary>
+	public string Pairs { get; init; } = "";
+
+	/// <summary>A line's two parts by <see cref="Pairs"/>; the second null where the line has no such sign.</summary>
+	public (string What, string? Which) Parted(string line)
+	{
+		int at = Pairs.Length == 0 ? -1 : line.IndexOf(Pairs, System.StringComparison.Ordinal);
+		return at < 0 ? (line, null) : (line[..at], line[(at + Pairs.Length)..]);
+	}
+
 	/// <summary>How wide a column is in so much room.</summary>
 	public double ColumnWidth(double room) => Columns <= 1 ? room : Math.Max(0, (room - ColumnGap * (Columns - 1)) / Columns);
 

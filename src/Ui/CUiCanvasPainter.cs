@@ -453,42 +453,55 @@ public sealed class CUiCanvasPainter
 		double digit = style.Tabular ? CUiGodotMeasure.Digit(font, fontSize) : 0;
 		for (int i = 0; i < lines.Count; i++)
 		{
-			string line = lines[i];
+			(string line, string? which) = style.Parted(lines[i]);
+			double column = shift + i / Math.Max(1, deep) * (box.W + style.ColumnGap);
+			double x, baseline = top + i % Math.Max(1, deep) * lineHeight + ascent;
+			if (which is not null)
+			{
+				double room = measure.Width(which, style, size);
+				x = box.Right - room + column;
+				Line(which);
+				line = Shortened(line, style, size, Math.Max(0, box.W - room - size / 2));
+			}
 			double width = measure.Width(line, style, size);
-			double x = style.Align switch
+			x = style.Align switch
 			{
-				EUiTextAlign.Centre => box.X + (box.W - width) / 2,
-				EUiTextAlign.Right => box.Right - width,
+				EUiTextAlign.Centre when which is null => box.X + (box.W - width) / 2,
+				EUiTextAlign.Right when which is null => box.Right - width,
 				_ => box.X,
-			} + shift + i / Math.Max(1, deep) * (box.W + style.ColumnGap);
-			double baseline = top + i % Math.Max(1, deep) * lineHeight + ascent;
-			foreach (CTextRun run in CColouredText.Parse(line))
+			} + column;
+			Line(line);
+
+			void Line(string written)
 			{
-				CUiRgba written = RunColour(run.Colour, command.Colour, style.Codes == "theme");
-				if (command.Over.Strength > 0)
+				foreach (CTextRun run in CColouredText.Parse(written))
 				{
-					written = CUiRgba.Mix(written, command.Over.Colour with { A = written.A }, command.Over.Strength);
-				}
-				Color colour = ToColor(written);
-				if (!CUiTextPictures.Any(run.Text))
-				{
-					Words(run.Text, colour);
-					continue;
-				}
-				foreach (CTextPiece piece in CTextIcons.Split(run.Text))
-				{
-					if (!CUiTextPictures.Is(piece))
+					CUiRgba tone = RunColour(run.Colour, command.Colour, style.Codes == "theme");
+					if (command.Over.Strength > 0)
 					{
-						Words(piece.Text, colour);
+						tone = CUiRgba.Mix(tone, command.Over.Colour with { A = tone.A }, command.Over.Strength);
+					}
+					Color colour = ToColor(tone);
+					if (!CUiTextPictures.Any(run.Text))
+					{
+						Words(run.Text, colour);
 						continue;
 					}
-					(double wide, double high, double advance) = CUiTextPictures.Of(piece, fontSize);
-					if (_client.Context.TextIcons.Picture(piece) is { } picture)
+					foreach (CTextPiece piece in CTextIcons.Split(run.Text))
 					{
-						var dest = new Rect2((float)x, (float)(baseline - fontSize * CUiTextPictures.Middle - high / 2), (float)wide, (float)high);
-						RenderingServer.CanvasItemAddTextureRectRegion(rid, dest, picture.Texture.GetRid(), picture.Source, new Color(1f, 1f, 1f, colour.A), false, true);
+						if (!CUiTextPictures.Is(piece))
+						{
+							Words(piece.Text, colour);
+							continue;
+						}
+						(double wide, double high, double advance) = CUiTextPictures.Of(piece, fontSize);
+						if (_client.Context.TextIcons.Picture(piece) is { } picture)
+						{
+							var dest = new Rect2((float)x, (float)(baseline - fontSize * CUiTextPictures.Middle - high / 2), (float)wide, (float)high);
+							RenderingServer.CanvasItemAddTextureRectRegion(rid, dest, picture.Texture.GetRid(), picture.Source, new Color(1f, 1f, 1f, colour.A), false, true);
+						}
+						x += advance + style.Spacing;
 					}
-					x += advance + style.Spacing;
 				}
 			}
 

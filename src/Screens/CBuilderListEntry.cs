@@ -86,6 +86,15 @@ public sealed class CBuilderListEntry
 		}
 	}
 
+	/// <summary>Whether this is the type picked, its line's button marked for it (a declared window's <c>chosen</c>).</summary>
+	public void Mark(bool picked)
+	{
+		if (Window.FindButton("select") is { } select)
+		{
+			select.Chosen = picked;
+		}
+	}
+
 	/// <summary>
 	/// Colours the line by its type's combined arms group: its button takes the sprite
 	/// of that name with the group's number after it, when there is one.

@@ -53,6 +53,11 @@ public partial class CDivisionDesignerView : CBuilderWindow
 
 	protected override string WindowName => "division_designer";
 
+	protected override IEnumerable<CGuiWindow> Windows() => _picker is null ? base.Windows() : base.Windows().Append(_picker);
+
+	/// <summary>The fact each template's key is told by, whether it holds a design (builders.md, section 5).</summary>
+	private static readonly string[] TemplateFacts = Enumerable.Range(1, MostTemplates).Select(slot => "template_" + slot.ToString(CultureInfo.InvariantCulture)).ToArray();
+
 	protected override void Build(CGuiWindow window)
 	{
 		_picker = CGuiWindow.Create(Context, PickerWindow);
@@ -258,6 +263,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		for (int index = 0; index < _templates.Count; index++)
 		{
 			_templates[index]?.SetFrame(index == _template ? 2 : 1);
+			Window?.Publish(TemplateFacts[index], index < Player.Templates.Count && Player.Templates[index].Brigades.Count > 0 ? "design" : "empty");
 		}
 		ShowDesign();
 

@@ -95,7 +95,11 @@ public sealed class CUiLayoutBuilder
 		Lengths(box, node, props);
 		if (props.Get("margin") is { } margin)
 		{
-			box.Margin = _sheet.Edges(margin);
+			box.Margin = Edges(margin);
+		}
+		if (props.Get("pad") is { } pad)
+		{
+			box.Pad = Edges(pad);                       // the node's own, which may know the screen; a style's has been taken
 		}
 		box.Grow = Figure(props.Get("grow"), 1);
 		box.Gap = Figure(props.Get("gap"), 0);
@@ -328,5 +332,9 @@ public sealed class CUiLayoutBuilder
 	};
 
 	/// <summary>A length or a count, measured from the screen and the windows about it as every length of the layout may be.</summary>
+	/// <summary>Four lengths, each measured as every other: against the screen too.</summary>
+	private CUiEdges Edges(CUiValue value) => value.Edges() is { } four
+		? new CUiEdges(Figure(four[0], 0), Figure(four[1], 0), Figure(four[2], 0), Figure(four[3], 0)) : CUiEdges.None;
+
 	private double Figure(CUiValue? value, double fallback) => value is null ? fallback : Look.NumberOf(value, new CUiEvalScope(0, Anchors));
 }

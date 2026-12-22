@@ -651,6 +651,9 @@ on one), `fit`:
 before the next is begun, and what none has room for is cut; without it they are all alike. Each line wraps at the
 column's width. A law's effects.
 
+**`text_pairs = " : "`** parts each line at the first of that sign: what stands before it is written from the left, cut where it must be, and
+what follows it at the line's right - a brigade's equipment, a name and its level.
+
 **The engine's own text keeps its escapes**: colour codes, and the pictures that stand in a line - a country's flag (`@GER`), a
 unit's counter (`£infantry_brigade`), a strength bar. Each picture is as large beside its words as the original has it beside a text
 of 16, larger or smaller with them, in the middle of their capitals; it wraps as a word does, no cut goes through one, and `case =
@@ -861,7 +864,7 @@ declaration has, or the window fails:
 
 | kind | the `.gui` kind (`interface.md`, section 2) | the class a screen holds |
 | --- | --- | --- |
-| `button` | `guiButtonType` | `CGuiButton` |
+| `button` | `guiButtonType` | `CGuiButton`; with a `text` it shows the mod's words in place of its own |
 | `checkbox` | `checkboxType` | `CGuiButton` |
 | `icon` | `iconType` | `CGuiIcon` |
 | `text` | `instantTextBoxType`, `textBoxType` | `CGuiTextBox` |

@@ -816,7 +816,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	protected override void Closing()
 	{
 		Send(_sliders?.Flush());
-		_lendLease.Visible = false;
+		_lendLease.Close();
 		_convoyDialogs?.HideAll();
 		foreach (CBuilderWindow builder in _builders)
 		{

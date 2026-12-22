@@ -65,3 +65,9 @@ While `convoy_settings` is up nothing on the production screen speaks; while `co
 - every province by number, skipping names of five letters or more that start `PROV`, whose lower-cased name begins with the text gets a row; a name equal to the text lets `goto` be pressed.
 
 `goto` or Enter goes: to the number typed, whatever province that is, or the first by number whose name begins with the text. **A row's button goes at once**, by its exact name. Going centres the map and selects nothing; the text is emptied, the list cleared and the box put away. `cancel` only hides it, leaving the text.
+
+## 9. A search over the ports
+
+*Ours*, and only where a mod declares it (`docs/enhanced-features.md`): a window `openhoi_port_search` with an edit box `search_text`, which the engine
+puts into `convoy_creation_window`. The list holds the ports whose name has what is typed in it, without case; it is emptied as the
+window is opened and as the origin has been chosen. What may be chosen is not changed by it.

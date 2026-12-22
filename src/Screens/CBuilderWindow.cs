@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
@@ -136,17 +137,36 @@ public abstract partial class CBuilderWindow : Control
 			label.Text = Context.Localisation.Localise("PW_IC_COST");
 		}
 		Build(Window);
+		foreach (CGuiWindow part in Windows())
+		{
+			part.ShowQuietly(false);
+		}
 	}
 
-	public bool IsOpen => Visible;
+	/// <summary>Whether it is up, and not on its way out.</summary>
+	public bool IsOpen { get; private set; }
+
+	/// <summary>The windows it is made of, which come and go together, each by its own motion where a mod declares one.</summary>
+	protected virtual IEnumerable<CGuiWindow> Windows()
+	{
+		if (Window is not null)
+		{
+			yield return Window;
+		}
+	}
 
 	public void Open()
 	{
-		if (Window is null || Visible)
+		if (Window is null || IsOpen)
 		{
 			return;
 		}
+		IsOpen = true;
 		Visible = true;
+		foreach (CGuiWindow part in Windows())
+		{
+			part.ShowAgain();
+		}
 		Opened();
 		Refresh();
 	}
@@ -157,7 +177,7 @@ public abstract partial class CBuilderWindow : Control
 	/// </summary>
 	public void FillUnseen()
 	{
-		if (Window is null || Visible)
+		if (Window is null || IsOpen)
 		{
 			return;
 		}
@@ -167,11 +187,15 @@ public abstract partial class CBuilderWindow : Control
 
 	public void Close()
 	{
-		if (!Visible)
+		if (!IsOpen)
 		{
 			return;
 		}
-		Visible = false;
+		IsOpen = false;
+		foreach (CGuiWindow part in Windows())
+		{
+			part.HideGoing();
+		}
 		_repeating = null;
 		Closed?.Invoke();
 	}
@@ -182,7 +206,7 @@ public abstract partial class CBuilderWindow : Control
 	/// </summary>
 	public bool Accept()
 	{
-		if (!Visible || Window is null)
+		if (!IsOpen || Window is null)
 		{
 			return false;
 		}
@@ -199,7 +223,7 @@ public abstract partial class CBuilderWindow : Control
 	/// <summary>Every frame while it is up, as the original does.</summary>
 	public override void _Process(double delta)
 	{
-		if (!Visible || Window is null)
+		if (!IsOpen || Window is null)
 		{
 			return;
 		}

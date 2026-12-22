@@ -2353,10 +2353,10 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		return null;
 	}
 
-	/// <summary>What a node writes: an element's words as its screen wrote them; a part's in the mod's words, bound.</summary>
+	/// <summary>What a node writes: an element's words as its screen wrote them; a part's, and a button's given a <c>text</c>, in the mod's words, bound.</summary>
 	private string? WordsFor(CUiTreeNode node)
 	{
-		if (node.IsElement)
+		if (node.IsElement && !(node.Kind.Name == "button" && node.EffectiveProps(_conditions).Has("text")))
 		{
 			return SeatOf(node) is { } seat && IsInstanceValid(seat.Control) ? WordsOf(seat.Control) : null;
 		}

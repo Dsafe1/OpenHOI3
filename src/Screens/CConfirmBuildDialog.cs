@@ -86,7 +86,9 @@ public sealed class CConfirmBuildDialog
 		return window is null ? null : new CConfirmBuildDialog(parent, window, context, simulation, player, null, escorts);
 	}
 
-	public bool IsOpen => GodotObject.IsInstanceValid(_window) && !_window.IsQueuedForDeletion();
+	private bool _closed;
+
+	public bool IsOpen => !_closed && GodotObject.IsInstanceValid(_window) && !_window.IsQueuedForDeletion();
 
 	/// <summary>Whether an element is the dialog's own.</summary>
 	public bool Holds(Node element) => IsOpen && (element == _window || _window.IsAncestorOf(element));
@@ -95,7 +97,8 @@ public sealed class CConfirmBuildDialog
 	{
 		if (IsOpen)
 		{
-			_window.QueueFree();
+			_closed = true;
+			CGuiWindow.FreeGoing(_window, _window);          // by its own way out, where a mod declares one
 		}
 	}
 

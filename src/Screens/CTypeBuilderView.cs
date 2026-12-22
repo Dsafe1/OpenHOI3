@@ -155,6 +155,15 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 			CSubUnitType type = entry.Type;
 			entry.Selected += () => Pick(type);
 		}
+		MarkPicked();
+	}
+
+	private void MarkPicked()
+	{
+		foreach (CBuilderListEntry entry in _lines ?? new List<CBuilderListEntry>())
+		{
+			entry.Mark(entry.Type == Picked);
+		}
 	}
 
 	/// <summary>Picks a type by its key, as clicking its line would, if the country may build it.</summary>
@@ -172,6 +181,7 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 		Picked = type;
 		Picking(type);
 		_panelIsStale = true;
+		MarkPicked();
 	}
 
 	/// <summary>Has what is shown of the type picked made again on the next frame.</summary>
@@ -227,6 +237,7 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 			{
 				line.ColourByGroup(Simulation.State, sprite);
 			}
+			line.Mark(true);
 			_statistics.Add(line.Window);
 		}
 		ShowPicked(Picked);

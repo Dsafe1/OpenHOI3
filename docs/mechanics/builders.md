@@ -138,6 +138,10 @@ name - `GFX_divdesigner_listbutton` in the designer's picker, `GFX_brigade_listb
 the brigade builder, five of each in the base game. A ship's and a wing's lines are all one
 colour. `confirmed`
 
+*Ours*: the line of the type picked is marked (`CBuilderListEntry.Mark`, the state `chosen` of its key in a declared window), the pinned one with
+it; a window comes and goes by its own `enter` and `leave` where a mod declares them, open to its screen from the press on and shut to it from
+the next; and the designer publishes `template_1` to `template_12`, `design` or `empty`, for its keys.
+
 ## 4. The division designer
 
 **The picker is drawn over the designer.** They are two windows, shown and hidden together,

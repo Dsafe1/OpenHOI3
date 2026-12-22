@@ -66,17 +66,20 @@ public sealed partial class CLendLeaseWindow : Control
 		_list = _window.FindListBox("country_list");
 		if (_window.FindButton("close") is { } close)
 		{
-			close.Pressed += () => Visible = false;
+			close.Pressed += Close;
 		}
-		Visible = false;
+		_window.ShowQuietly(false);
 	}
 
 	/// <summary>"Distribute": the window shown, its rows made again, the locked ones locked again.</summary>
 	public void Open()
 	{
-		Visible = true;
+		_window?.ShowAgain();
 		Rebuild();
 	}
+
+	/// <summary>Put away, by its own way out where a mod declares one.</summary>
+	public void Close() => _window?.HideGoing();
 
 	private void Rebuild()
 	{
@@ -143,7 +146,7 @@ public sealed partial class CLendLeaseWindow : Control
 	/// </summary>
 	public override void _Process(double delta)
 	{
-		if (!Visible)
+		if (_window is not { IsUp: true })
 		{
 			return;
 		}
