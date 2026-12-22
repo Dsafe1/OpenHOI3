@@ -3715,3 +3715,27 @@ lines gone. What the language had not, and now has, each in its section above: a
   the effects' two tabs, their search, a condition's tooltip, their list dragged to its end and through a switch of density; a province typed and gone to; the player's name and an address typed, the log of a
   connection nobody answers; the USA's trades in 1960; the tutorial at `compact`; a canvas of 1,368 by 771 with an event over them. Not tried: a found game's row; the front end's windows are not measured,
   `--perf` being the session's; the ways in and out by eye.
+
+### Found while building the headquarters a unit is put under and the victory conditions
+
+Stage 2 (2026-12-22): `attachment_selection_panel` and its row, `vc_window` and its row (`aims.ui`), at `default` and `compact`; they were the last windows of the game itself on the `.gui` files'
+look, and never had a scene. The language needed nothing new:
+
+- **What a text says in one piece is two facts of the row's**, `province` and `distance` of the commander's `location`: an element left out (`omit`) is not made, and a binding to it shows nothing.
+- **A window as high as its rows**, up to the screen's foot, is a list with `uneven = yes` and a `most_height` in a window of no height with a `keep`; a country in no faction has the
+  victory conditions' tallies and one line under them, and the window is no higher than that.
+- **A window freed by its screen as another is rebuilt** goes through `CGuiWindow.Leave`: hidden already it is freed at once, on its way out after that.
+- **The victory conditions were made again every frame for a country in no faction**: the screen compared the faction with the one it had last made rows for, and had made none.
+- **Measured** on an export, BlackICE, Germany, 1936, 2026-12-22, milliseconds a frame, median / worst; with no window up a frame's worst is 2 there, and 32 with the clock running:
+
+  | | paused | the clock at the top speed |
+  | --- | --- | --- |
+  | the victory conditions opened; again; at rest | 2.0 / 19; 1.3 / 31; 1.3 / 4 | 2.3 / 70; 2.2 / 42; 2.3 / 24 |
+  | the headquarters opened; again; scrolled; at rest | 1.4 / 10; 1.4 / 12; 1.6 / 28; 1.4 / 2 | 1.8 / 23; 1.9 / 27; 1.8 / 20; 1.8 / 19 |
+  | the switch to compact, and back: the victory conditions up; the headquarters up | the worst frame 51 and 45; 52 and 33 | 36 and 45; 34 and 34 |
+
+  At rest a frame allocates 16 KB with either up, as with none. **Over the budget of 25 for a frame**: the first opening of the victory conditions with the clock running, one frame of 70 in one run, whose
+  collections fell in the same phase; not taken apart further.
+- **Tried in the game**: a division detached and put under another corps, which its panel then showed over it; the list scrolled, with the order of battle opened beside it, at `compact` and on a canvas of 1,368 by
+  771; the victory conditions as Germany, as Italy in no faction and as the USA in 1960 with eleven met, at both densities and on that canvas, a condition's tooltip, an event over them, the
+  Strategic Effects opened in their place. Not tried: a fleet or an air unit attached; the list opened over the leaders' window; the victory conditions' own close key; the ways in and out by eye.

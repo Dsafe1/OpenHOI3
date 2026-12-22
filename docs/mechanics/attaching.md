@@ -22,7 +22,9 @@ One of `create_corps`, `create_army`, `create_armygroup`, `create_theatre` shows
 
 So land is shown lowest ranks and nearest first, and anything else highest ranks and nearest first, roughly: the second test runs even where the ranks say the other way, so **it is not a sort, and is built as written**.
 
-A row: `name`; `location`, the province, ` (`, the distance whole, `km)`, not localised; `counter_type` the first brigade's where its sprite exists; `counter_size` by level; `unit_pride_star` for a first brigade that is a pride. `assign` posts `CAttachUnitCommand` and hides the window. Neither window nor row has a tooltip. The command raises `ATTACHEDUNIT` for the player where the unit has a name, and that also goes for one made by the new-unit button only once it is named.
+A row: `name`; `location`, the province, ` (`, the distance whole, `km)`, not localised; `counter_type` the first brigade's where its sprite exists; `counter_size` by level; `unit_pride_star` for a first brigade that is a pride. `assign` posts `CAttachUnitCommand` and hides the window. Neither window nor row has a tooltip. **What declares the window** (`uilanguage.md`) is told by the fact `unit` whose commander is chosen, and a row by `province` and `distance` what `location` says in one text; the
+window then goes its way out as it is hidden, and is freed after it. Its rows are made as they come near the view, the first telling how high one is. It is made in the layer the leader window
+stands in, over the order of battle browser. The command raises `ATTACHEDUNIT` for the player where the unit has a name, and that also goes for one made by the new-unit button only once it is named.
 
 ## 3. Detaching
 

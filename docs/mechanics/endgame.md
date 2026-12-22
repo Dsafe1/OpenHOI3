@@ -102,6 +102,9 @@ Each frame the picture of the player's faction is shown by its exact tag - `vc_b
 
 The rows `vc_entry` are the player's faction's chosen conditions. `vc_entry_bg` is frame 2 where met and 1 where not, and nothing else changes; the date is not shown. Any element of a row answers with the condition's trigger, written out with no country in scope (`scripttext.md`).
 
+**What declares the window** (`uilanguage.md`) is told by facts what the original's does not show: `vc_faction`, whose conditions these are, `none` where the player's faction has none;
+`vc_to_win`, how many win; and of a row `met_on`, the day its condition was met, as the end screen writes it (nothing where it is not). The `.gui` file's own window shows neither, as ever.
+
 ## 6. Alert 14
 
 Up while a faction but the player's has met at least three quarters of what wins - 9 of 12 - asked every three seconds with the other alerts (`alerts.md`). The tooltip is `VC_ALERT`, and its delayed half `VC_DANGER` with the faction and its count, **each faction writing over the last, so that only the last is named** [exe]. A click opens the window where it is shut and does nothing where it is open.

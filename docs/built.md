@@ -1967,3 +1967,6 @@ wrong before the font's own arithmetic was read.
   drawn twice, lines too thin for a small canvas, a window inside another that could never come narrower, a flag left at the sprite's small shield, a picture that would not
   be smaller than its file; thirty-six scenes and their three generators of 3,043 lines gone ([`uilanguage.md`](mechanics/uilanguage.md), 24, its last three parts;
   [`nativepages.md`](mechanics/nativepages.md); [`battleplans.md`](mechanics/battleplans.md), 9; [`strategiceffects.md`](mechanics/strategiceffects.md), 8).
+- **The attach list and the victory conditions in the interface language** (2026-12-22), the last windows of the game itself on the `.gui` files' look: each headquarters with its rank,
+  its province and how far it is, its rows made as they come near; the three factions' tallies with how many win, and the day a condition was met
+  ([`uilanguage.md`](mechanics/uilanguage.md), 24, its last part; [`attaching.md`](mechanics/attaching.md), 2; [`endgame.md`](mechanics/endgame.md), 5).
