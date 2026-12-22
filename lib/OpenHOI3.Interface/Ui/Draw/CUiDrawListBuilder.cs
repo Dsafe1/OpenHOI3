@@ -97,6 +97,9 @@ public sealed class CUiDrawListBuilder
 	/// <summary>The pulses of a node, each its own opacity's or a layer's; null or empty for none.</summary>
 	public Func<int, IReadOnlyList<CUiPulse>?>? Pulses { get; set; }
 
+	/// <summary>Whether a node laid out is not to be seen: an element its screen hides whose place is kept (<c>keeps_room</c>).</summary>
+	public Func<CUiTreeNode, bool>? Unseen { get; init; }
+
 	public CUiDrawList Build()
 	{
 		var list = new CUiDrawList();
@@ -162,6 +165,10 @@ public sealed class CUiDrawListBuilder
 		var after = new List<CUiDrawCommand>();
 		int id = box.Node;
 		CUiTreeNode node = _tree.Nodes[id];
+		if (Unseen?.Invoke(node) == true)
+		{
+			return (before, after, inherited);
+		}
 		CUiComputedStyle style = StyleOf(id);
 		bool moving = Moving?.Invoke(id) == true && !style.MovingSnapped;
 		CUiAnimFrame? play = Motion?.Invoke(id);
@@ -337,6 +344,10 @@ public sealed class CUiDrawListBuilder
 				into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(Bar(rect, layer)), layer.Colour.TimesAlpha(alpha)) { Layer = layer.Name });
 				return;
 			case "picture":
+				if (layer.Pad is { } room)
+				{
+					rect = CUiRect.FromEdges(rect.Left + room.Left, rect.Top + room.Top, rect.Right - room.Right, rect.Bottom - room.Bottom);
+				}
 				if (Picture(id, layer.Own ? CUiOwnPicture.Name(id) : layer.Sprite, layer.File, layer.Frame, layer.Fit, layer.At, layer.Tint, layer.Tint2, rect, shape, alpha, layer.Blend, layer.Frames, layer.Crop) is { } picture)
 				{
 					if (layer.Material.Length > 0)
@@ -683,7 +694,14 @@ public sealed class CUiDrawListBuilder
 				into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(rect), unlit));
 				if (value > 0)
 				{
-					into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(rect with { W = rect.W * value }), lit));
+					into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(props.Text("axis") == "up"
+						? rect with { Y = rect.Y + rect.H * (1 - value), H = rect.H * value } : rect with { W = rect.W * value }), lit));
+				}
+				if (props.Get("tip") is { } tip)
+				{
+					CUiRect line = props.Text("axis") == "up" ? new CUiRect(rect.X - TipPast, rect.Y + rect.H * (1 - value) - 1, rect.W + 2 * TipPast, 2)
+						: new CUiRect(rect.X + rect.W * value - 1, rect.Y - TipPast, 2, rect.H + 2 * TipPast);
+					into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(line), Colour(tip).TimesAlpha(alpha)));
 				}
 				return;
 		}
@@ -714,6 +732,9 @@ public sealed class CUiDrawListBuilder
 			into.Add(new CUiDrawPolygon(id, Band(rect, i == chosen ? radius + raise : radius, inner, 0.25 - to + gap, to - from - 2 * gap), lit.TimesAlpha(alpha)));
 		}
 	}
+
+	/// <summary>How far a bar's <c>tip</c> stands past either of its sides.</summary>
+	private const double TipPast = 3;
 
 	/// <summary>How much white is mixed into the slice its screen chose.</summary>
 	private const double ChosenLight = 0.15;

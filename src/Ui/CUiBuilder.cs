@@ -57,7 +57,8 @@ public static class CUiBuilder
 	{
 		foreach (CGuiType child in type.Children)
 		{
-			if (child.Name.Length == 0 || !surface.Places(child.Name))
+			// An icon that says where a screen puts something is a place in the declaration: nothing of its own to make.
+			if (child.Name.Length == 0 || !surface.Places(child.Name) || surface.IsPlace(child.Name))
 			{
 				continue;
 			}

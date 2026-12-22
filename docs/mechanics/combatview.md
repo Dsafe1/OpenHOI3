@@ -92,6 +92,9 @@ The window is `combat` of `interface/combat.gui`. `confirmed` unless marked.
   (`CFallBackCommand`); before that a land unit was only halted, which broke an attack off and
   left a defender standing.
 
+*Ours*, for a mod that declares the window (`uilanguage.md`): the kind of battle is the fact `battle` (`land`, `sea`, `air`), each side's window
+has the fact `side` (`attacker`, `defender`) and hangs at the place `left_pos` or `right_pos`. BlackICE's is `interface/openhoi/ui/battle.ui`.
+
 ## 3. Every frame
 
 `confirmed`, in this order:

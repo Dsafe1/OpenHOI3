@@ -89,10 +89,10 @@ scenes to go - their code duplicated window by window and tied to Godot - so a m
 files of the original's syntax, with materials in a shading language of its own (`.shade`), and drawn by the engine.
 Stage 0, the framework with no window of the mod's, is built (`built.md`; the spec's section 24, *Found while
 building*). Stage 1 is built and tried in the game (2026-12-22): the confirmation dialogs, the leader window, and Diplomacy at two densities
-switched live, with the `lean` group sketched beside it. Of stage 2 (section 22.2) the events' and the messages' cards and the in-game
+switched live, with the `lean` group sketched beside it. Of stage 2 (section 22.2) the province view, the battle window and BlackICE's automatons, the events' and the messages' cards and the in-game
 interface - the top bar, the alerts, the offers, the bar at the foot, the log, the outliner, the tooltip - are built (2026-12-22),
 and all six country screens, Production the last.
-**Next**: the other families - the province view and the battle window, the unit panel and the order of battle, the orders, the statistics -, the front end and the scenes' removal. **Loose**: `UiCheck` is not clean on Diplomacy (section 24).
+**Next**: the other families - the unit panel and the order of battle, the orders, the statistics -, the front end and the scenes' removal. **Loose**: `UiCheck` is not clean on Diplomacy (section 24).
 
 **The AI debugger - begun** (`docs/aidebug.md`). Stage 1, the inspector, is built: the window on
 `--aidebug`, Shift and 5 and `debug ai`, what an AI country's agents keep, written on the map. Stage 2, the decision

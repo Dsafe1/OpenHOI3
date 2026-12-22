@@ -175,6 +175,26 @@ public sealed partial class CProvinceView : Control
 		UpdateFrame();
 	}
 
+	/// <summary>
+	/// Ours, where a mod's declaration of the view says <c>prepare = at_load</c> (uilanguage.md, section 11.3): the view made,
+	/// filled with a province and drawn once behind the loading screen, or put away again - its building rows are half a
+	/// hundred windows, which held the frame of the first province chosen. Nothing is told that it was up.
+	/// </summary>
+	public bool Prepared => _window is not null && _context.UiLanguage?.FindWindow(WindowName, null) is { } declared
+		&& declared.Props.Text("prepare") == "at_load";
+
+	public void DrawUnseen(bool shown, CProvince? province)
+	{
+		if (!shown || province is null)
+		{
+			_window?.ShowQuietly(false);
+			_province = null;
+			return;
+		}
+		_window?.ShowQuietly(true);
+		Show(province, new[] { province });
+	}
+
 	/// <summary>Puts the view's window away; the node itself stays.</summary>
 	public new void Hide()
 	{

@@ -257,6 +257,9 @@ it blends by are taken to be the map's objects' (`billboard.fx`'s, SRCALPHA and 
 draw does not set (*inferred*). Checked with `--click`: Britain asking France and Iraq to take Calais
 put France's flag in frame 1 at Calais; the run before the ticking, the control, had none there.
 
+*Ours*, for a mod that declares the view (`uilanguage.md`): with `prepare = at_load` it is made and drawn once, on the player's capital, behind the
+loading screen. BlackICE's is `interface/openhoi/ui/province.ui`.
+
 ## 7. The other tooltips
 
 | element | main | under it |

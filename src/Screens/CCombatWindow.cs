@@ -123,6 +123,7 @@ public partial class CCombatWindow : Control
 				terrain.SetPictureSprite(sprite);
 			}
 		}
+		window.Publish("battle", isNaval ? "sea" : isAir ? "air" : "land");
 		// The window serves every kind of battle and has a background for each.
 		string shown = isNaval ? "combat_naval_bg" : isAir ? "combat_air_bg" : "combat_bg";
 		foreach (string each in new[] { "combat_bg", "combat_naval_bg", "combat_air_bg" })
@@ -170,11 +171,13 @@ public partial class CCombatWindow : Control
 			: CCombatSideView.Create(_context, state, combat.Defender, _player?.Tag);
 		if (_attacker is not null)
 		{
-			window.AddChild(_attacker.Window);
+			_attacker.Window.Publish("side", "attacker");
+			window.AddBeside(_attacker.Window, "left_pos");
 		}
 		if (_defender is not null)
 		{
-			window.AddChild(_defender.Window);
+			_defender.Window.Publish("side", "defender");
+			window.AddBeside(_defender.Window, "right_pos");
 		}
 		_shown = new List<string>();
 		Refresh();
@@ -194,7 +197,11 @@ public partial class CCombatWindow : Control
 		}
 		// With a mod's motion, or a scene that goes by itself, the window plays its way out and is freed after it; the battle
 		// is let go at once.
-		if (_window is { Visible: true } going && (going.HasMotion || going.SceneGoes) && IsInsideTree())
+		if (_window is { IsDeclared: true } declared)
+		{
+			CGuiWindow.FreeGoing(declared, declared);
+		}
+		else if (_window is { Visible: true } going && (going.HasMotion || going.SceneGoes) && IsInsideTree())
 		{
 			going.Visible = false;
 			float seconds = going.HasMotion ? going.MotionOut : going.SceneGoing;

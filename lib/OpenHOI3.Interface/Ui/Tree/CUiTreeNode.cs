@@ -91,6 +91,10 @@ public sealed class CUiTreeNode
 		return true;
 	}
 
+	/// <summary>Whether it takes a place at all under these conditions: present, and not said to be away (<c>shown = no</c>, its own or a <c>when</c>'s).</summary>
+	public bool IsPlacedNow(IUiConditions conditions) =>
+		IsPresent(conditions) && EffectiveProps(conditions).Get("shown") is not { Form: EUiValueForm.Bool, Number: 0 };
+
 	/// <summary>Its keys under these conditions: each <c>when</c> that holds and sets keys laid over them, in the order written.</summary>
 	public CUiProps EffectiveProps(IUiConditions? conditions, IReadOnlySet<string>? states = null)
 	{

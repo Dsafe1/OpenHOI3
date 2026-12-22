@@ -111,6 +111,11 @@ under the sliders' one on the production screen, the two together in the middle 
 for money, the stockpile it sells above and the one it stops buying above. Tried with `--click`: opened from its
 button, Apply answered "Applied". With it none of the mod's three AI settings pages is in its own windows' menu.
 
+**All three are declared in the interface language** (2026-12-22; `interface/openhoi/ui/automatons.ui`, `uilanguage.md`, 24, *Found while
+building the panels at the screen's side*): each a plate beside the key that opens it, coming and going by itself, at every density. A tick is
+a `checkboxType` set with `SetChecked`; what became of the last Apply is told by a mark on Apply and by the words, in the colour of the
+words' own escape; a priority two categories share is written in red.
+
 **A window a unit is ordered from counts as the production screen shut**: while one of the builder windows is up, a page hosted on the production screen has its opener and its window taken down, as when the screen is closed (`CProductionView.BuilderOpen`, `CSession.HostScreenOpen`). The opener comes back with the screen; the window stays shut until it is opened again.
 
 **An opener is put up hidden and then shown** (2026-12-17), so that a `window_motion` a mod gives it plays as the host

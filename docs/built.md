@@ -1948,3 +1948,7 @@ wrong before the font's own arithmetic was read.
   mod's words on a button; BlackICE's page, its four build windows with their tables, its dialogs and a search over the ports, thirty-two scenes gone; the
   screen's figures asked again only as the game moves ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building Production*;
   [`productionscreen.md`](mechanics/productionscreen.md), 9).
+- **The province view, the battle window and BlackICE's three automatons in the interface language** (2026-12-22): one layout for both sides of a battle on
+  land, at sea and in the air, a building's sign lifted off its picture by a material of the mod's, the Sliders AI and Trade AI out of the original's khaki;
+  seventeen scenes gone; a province with no picture of its own no longer shows the last one's
+  ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building the panels at the screen's side*).

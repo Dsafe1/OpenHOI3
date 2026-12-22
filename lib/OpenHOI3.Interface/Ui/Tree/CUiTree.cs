@@ -59,7 +59,7 @@ public sealed class CUiTree
 
 		void Visit(CUiTreeNode node)
 		{
-			if (node != Root && !node.IsPresent(conditions))
+			if (node != Root && !node.IsPlacedNow(conditions))
 			{
 				return;
 			}

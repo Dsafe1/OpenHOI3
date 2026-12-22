@@ -92,6 +92,16 @@ public partial class CGuiIcon : CGuiObject
 		Rotation = -type.Rotation;
 	}
 
+	/// <summary>
+	/// Upright in its box, in a declared window that draws its face or its plain flag: the rotation is the bar's or the
+	/// shield's of its sprite, which is not drawn.
+	/// </summary>
+	internal void StandUpright()
+	{
+		Rotation = 0f;
+		PivotOffset = Vector2.Zero;
+	}
+
 	/// <summary>In a declared window where its hit area is (uilanguage.md, section 16) - grown, or nowhere; else its rectangle.</summary>
 	public override bool _HasPoint(Vector2 point) => HitShape is { } shape ? shape(point) : new Rect2(Vector2.Zero, Size).HasPoint(point);
 
@@ -230,6 +240,12 @@ public partial class CGuiIcon : CGuiObject
 		{
 			Use(sprite, name);
 		}
+		else if (_given is not null)
+		{
+			// The same sprite again after a picture a screen showed in its shape: a province with none of its own after one with.
+			ShowSprite();
+			TellSurface();
+		}
 		if (raise && GetParent() is { } parent && GetIndex() != parent.GetChildCount() - 1)
 		{
 			parent.MoveChild(this, -1);
@@ -319,6 +335,7 @@ public partial class CGuiIcon : CGuiObject
 	{
 		FillBox();
 		_pictured = false;
+		_given = null;
 		_sprite = sprite;
 		if (sprite is null && name.Length > 0)
 		{

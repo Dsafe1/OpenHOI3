@@ -582,7 +582,7 @@ so what is drawn and what is pressed cannot part.
 | `shadow` | the shape's shadow | CSS's box shadow (CSS Backgrounds and Borders 3, section 6.1), key for key: `offset`, `blur`, `spread`, `colour`, `inner = yes` (its inset) for a recess's upper edge. **`blur`** is the specification's: the shadow is as a Gaussian blur of **a deviation of half the figure** would make it, each pixel within 5% - so along a straight edge the colour changes over about twice the figure, centred on the edge; two renderers are held to that. **`spread`** moves the shape's straight edges outward (inward, for an inner shadow), the result floored at nought. **On a cut corner** - ours, CSS knowing only round ones: the shape grows outward by the spread **with each cut kept the same length**, so the shadow keeps the plate's silhouette; a round corner's radius grows by the spread as CSS has it. **An outer shadow is not drawn under the shape itself** - it is cut out of it, as CSS's is, which is what shows under a translucent fill - and an inner one is drawn only inside it |
 | `glow` | light from the shape outward or from one side | `side`, `reach`, `colour` |
 | `bar` | a mark: a filled rectangle at one side | `side`, `width`, `inset`, `ends` (how far short of the side's ends it stops; its inset where not given), `colour` |
-| `picture` | a sprite or a mask | `sprite`, or `file` (which may hold bindings) with `frames` where it holds several side by side; `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit` is CSS's `object-fit` (CSS Images 3, section 4.5): `stretch` (its `fill`: the ratio not kept), `contain` (the largest that fits inside, ratio kept), `cover` (the smallest that covers, ratio kept, **what runs past cut at the shape**), `none` (the picture's own size), `scale_down` (as `none` or `contain`, whichever is smaller - the one that never enlarges a small texture). **`contain`, `cover`, `none` and `scale_down` are centred** unless `at = { x y }` (shares, 0.5 0.5) says otherwise. Ours beside them: `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5). **`crop`** leaves so much of the picture's own edges out before it is fitted, as `edges` are written, in its pixels or in shares of it (`4`, `{ 5% 12% 37% 12% }`): a photograph's frame, the words under a button's sign. **`source = own`** in an icon's style draws the picture its screen gave the element - an event's photograph - as a layer like any other: covered, shaded, with the declaration's words over it |
+| `picture` | a sprite or a mask | `sprite`, or `file` (which may hold bindings) with `frames` where it holds several side by side; `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit` is CSS's `object-fit` (CSS Images 3, section 4.5): `stretch` (its `fill`: the ratio not kept), `contain` (the largest that fits inside, ratio kept), `cover` (the smallest that covers, ratio kept, **what runs past cut at the shape**), `none` (the picture's own size), `scale_down` (as `none` or `contain`, whichever is smaller - the one that never enlarges a small texture). **`contain`, `cover`, `none` and `scale_down` are centred** unless `at = { x y }` (shares, 0.5 0.5) says otherwise. Ours beside them: `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5). **`crop`** leaves so much of the picture's own edges out before it is fitted, as `edges` are written, in its pixels or in shares of it (`4`, `{ 5% 12% 37% 12% }`): a photograph's frame, the words under a button's sign. **`pad`** fits it so far in from the node's edges (`{ 4 8 }`): a sign standing in its key. **`source = own`** in an icon's style draws the picture its screen gave the element - an event's photograph - as a layer like any other: covered, shaded, with the declaration's words over it |
 | `none` | nothing | used by a state to take a layer away |
 
 **`blend`** on a `fill` or a `picture` layer says how it is laid on what the node has drawn under it: `mix` (the
@@ -850,7 +850,7 @@ A part is the mod's own: it draws and binds nothing of the original's.
 | `spacer` | room | `width`, `height`, `grow` |
 | `key` | a button of the mod's own, with an action | `text`, `style`, `press` (section 13), `tooltip`, `shortcut` |
 | `field` | a box typed into, of the mod's own | `name`, `style`, `hint`; read by a controller |
-| `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `colours` (`{ lit unlit edge }`, bindable each; `edge` a line round an unlit block; the blocks in the shape of the node's `style`), `hole` (a ring's, a share of its breadth; two thirds), `sweep = yes` (drawn out as its window arrives) |
+| `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `axis` (`across`, `up`: a bar filled from its foot), `tip` (a colour: a line across a bar's end of what is lit, standing 3 past either side), `colours` (`{ lit unlit edge }`, bindable each; `edge` a line round an unlit block; the blocks in the shape of the node's `style`), `hole` (a ring's, a share of its breadth; two thirds), `sweep = yes` (drawn out as its window arrives) |
 | `canvas` | a picture a controller paints | `paint`, `inputs` (section 17.3) |
 | `effect` | an effect of section 15 filling its rectangle | `kind` or `use`, its keys |
 | `use` | a template, here | `template`, its parameters and blocks (section 12) |
@@ -992,6 +992,9 @@ window **a `place` of that name is a container, and what the screen makes there 
               item = { style = chip width = fill height = @size.chip } }
     place = { name = "alignment_origo" as = free origin = { @size.origo_x @size.origo_y } spread = @number.origo_spread
               item = { style = marker draw = both width = 20 height = 20 } }
+
+**A place may also be an icon of the window's own** that is there only to say where: the battle window's `left_pos` and `right_pos`,
+where each side's window hangs, whichever kind of battle's it is. The icon itself is not made.
 
 `as` is any container kind. **`item`** is the style every such child is given, or a block of the keys it is given:
 `style`, `draw`, `fit`, `least`, `width`, `height` - never a template: a window made there is drawn by its own type's
@@ -3485,3 +3488,39 @@ button's own `text`; an element's `fit` of `none` and `scale_down`. Where the te
   screens; both densities switched live, a canvas of 1,368; trades, lend-lease and its limit in the save of 1960. Not tried: a unit ordered by Start
   production, typing in the ports' search, a trade's or a gift's cancel looked at, a route standing still, the way in and out by eye, the builders on a
   canvas of 1,368.
+### Found while building the panels at the screen's side
+
+Stage 2 (2026-12-22): BlackICE's three automatons - Sliders AI, LS Sliders AI, Trade AI - in `automatons.ui`, native pages that had only the
+original's khaki; the province view with the windows in it and its rows in `province.ui`; the battle window, its sides and its rows in `battle.ui`;
+at `default` and `compact`. Seventeen scenes and their two generators of 1,273 lines gone. What the language had not, and now has, each in its
+section above: a picture layer's `pad`; a `meter`'s `axis` and `tip`; a `place` where an icon of the window's own says where. Where the text above
+proved silent or wrong:
+
+- **An element whose place is kept while its screen hides it was still drawn** (`keeps_room`): every level of every building stood lit. It takes its
+  room and draws nothing.
+- **What stands in a container put away by a `when` with `shown = no`** was left where its file puts it, drawn by itself over the rest: the
+  frontage of a battle in the air. It is hidden, as one a variant does not place is.
+- **An element drawn by itself is a control over all its window draws**: a flag drawn by the window lay under the province's picture. The picture is a
+  layer of the style's, `source = own`, and the flags after it.
+- **An icon turned by its type's `rotation`** - the battle's bars, its shields - stood turned where its face or its plain flag is drawn: upright now.
+- **A picture given by its screen outlived the next one's sprite** where the two are of one sprite: a province with no picture of its own showed the
+  last one's. An old fault of the engine's, of any window.
+- **One window made twice** - each side of a battle in the air is an `air_combat_side` - has one declaration; the screen says which it is by a fact
+  (`side`), and what kind of battle by another (`battle`). `reverse = yes` turns a row about and leaves it at the start: with it goes `justify = end`.
+- **A template's parameter may not be called as a key of the node that uses it** (`width`, `style`): the key is taken for the placed node's own.
+- **A panel hung from the screen's foot at a fixed height** ran under the tabs on a low canvas, its close key with it - the scenes too. Its top is
+  `max(@size.under_tabs, screen.bottom - @size.bt_h)`, and what it holds gives way.
+- **The first province chosen held a frame 72 ms**, half a hundred rows made in it: `prepare = at_load` stands for the province view too
+  (`CProvinceView.DrawUnseen`), and it is 13.
+- **Measured** on an export, BlackICE, Italy, 1936, 2026-12-22, against 19.2's budgets, milliseconds a frame, median / worst:
+
+  | | paused | clock at the top speed |
+  | --- | --- | --- |
+  | the first province; another | 2.4 / 13; 2.2 / 21 | 1.7 / 40; 2.0 / 35 |
+  | the battle opened; again | 1.8 / 11; 1.3 / 8 | 2.0 / 39; 2.6 / 28 |
+  | the battle at rest | 1.9 / 7; the language 0.00 and 0.0 KB | 2.1 / 26 |
+  | the Sliders AI opened; at rest | 2.0 / 31, a collection; 1.9 / 26, its language 0.06 and 7 KB | 2.8 / 27; 2.9 / 24 |
+  | the switch to compact, and back | 3,167 surfaces in 12 and 11 of restyling, 18 of them seen; the unseen over the next second | 61 and 56 the worst frame |
+- **Tried in the game**: the automatons' priority, mode, tick and typed amount, Apply and Enable; a building ordered and its level shown; the allies' and the covert
+  missions' lists; a battle on land and a bombing, closed and opened again; both densities switched live, a canvas of 1,368 by 771. Not tried: a battle at sea (no save has
+  one), the underground's strip, Retreat, a covert mission sent, an ally ticked, the way in and out by eye.

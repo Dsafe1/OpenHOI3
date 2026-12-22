@@ -133,6 +133,53 @@ public class UiViewTests
 	}
 
 	[Fact]
+	public void A_picture_layer_is_fitted_so_far_in_from_the_nodes_edges()
+	{
+		var files = new UiFiles("""
+			style = { name = "sign" layers = { sign = { kind = picture sprite = GFX_sign pad = { 4 8 } } } }
+			window = { name = "w" rule = { style = sign width = 50 height = 26 } }
+			""");
+		var pictures = new UiLayoutBuilderTests.Pictures { ["GFX_sign"] = (64, 32, 1) };
+		(CUiTree tree, CUiLayoutBuilder builder, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w", pictures: pictures);
+		files.NoProblems();
+		CUiDrawPicture picture = new CUiDrawListBuilder(tree, root, builder.Styles, files.Look()) { Pictures = pictures }.Build()
+			.Commands.OfType<CUiDrawPicture>().Single();
+		Assert.Equal(new CUiRect(8, 4, 34, 18), picture.Dest);
+	}
+
+	[Fact]
+	public void A_bar_is_filled_from_its_foot_and_marked_where_what_is_lit_ends()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" row = {
+				meter = { value = 0.25 axis = up width = 5 height = 40 colours = { "#FF0000" "#000000" } }
+				meter = { value = 0.25 width = 40 height = 6 colours = { "#FF0000" "#000000" } tip = "#FFFFFF" }
+			} }
+			""");
+		(CUiTree tree, CUiLayoutBuilder builder, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		files.NoProblems();
+		CUiDrawPolygon[] drawn = new CUiDrawListBuilder(tree, root, builder.Styles, files.Look()).Build().Commands.OfType<CUiDrawPolygon>().ToArray();
+		Assert.Equal(5, drawn.Length);
+		Assert.Equal((30f, 40f), (drawn[1].Points.Min(point => point.Y), drawn[1].Points.Max(point => point.Y)));
+		Assert.Equal((14f, 16f), (drawn[4].Points.Min(point => point.X), drawn[4].Points.Max(point => point.X)));     // at 5 + 10
+		Assert.Equal((-3f, 9f), (drawn[4].Points.Min(point => point.Y), drawn[4].Points.Max(point => point.Y)));
+	}
+
+	[Fact]
+	public void An_element_its_screen_hides_keeps_its_room_and_draws_nothing()
+	{
+		var files = new UiFiles("""
+			style = { name = "level" layers = { body = { kind = fill colour = "#FF0000" } } }
+			window = { name = "w" row = { rule = { name = "a" style = level width = 10 height = 10 } rule = { name = "b" style = level width = 10 height = 10 } } }
+			""");
+		(CUiTree tree, CUiLayoutBuilder builder, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		files.NoProblems();
+		CUiDrawPolygon drawn = new CUiDrawListBuilder(tree, root, builder.Styles, files.Look()) { Unseen = node => node.Name == "a" }.Build()
+			.Commands.OfType<CUiDrawPolygon>().Single();
+		Assert.Equal("b", tree.Nodes[drawn.Node].Name);
+	}
+
+	[Fact]
 	public void A_material_shades_a_picture_where_it_is_fitted_and_only_what_shows_of_it()
 	{
 		var files = new UiFiles("""

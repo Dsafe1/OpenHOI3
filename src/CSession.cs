@@ -390,6 +390,14 @@ public partial class CSession : Node
 			}
 			GD.Print($"Screens made and drawn once: {unseen.Count} in {screens.ElapsedMilliseconds} ms.");
 		}
+		if (_provinceView is { Prepared: true } province && (Player?.Capital ?? 0) is > 0 and int capital)
+		{
+			province.DrawUnseen(true, State.Province(capital));
+			await screen.Drawn();
+			await screen.Drawn();
+			province.DrawUnseen(false, null);
+			await screen.Breathe();
+		}
 		// And one of each window declared in the interface language (CUiClient.ShowUnseen).
 		if (_gui?.UiLanguage is { } language)
 		{
@@ -4535,7 +4543,7 @@ public partial class CSession : Node
 	/// the pointer there without clicking, alt+ holds Alt down until alt- lets it go, d700,310>900,500 drags from the one point to the
 	/// other - sd with shift held as it lets go, D holding on at the end - ck1 presses Ctrl and 1, esc presses Escape,
 	/// type:Text types the text into the edit box that has the keyboard, bs, del, left, right, home, end and enter press
-	/// those keys, look:compact puts a density of the declared interface's in force and look:theme=name a theme - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
+	/// those keys, battle:land brings up the first battle of that kind as <c>--combat=</c> does, look:compact puts a density of the declared interface's in force and look:theme=name a theme - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
 	/// <c>memory</c> writes a memory report at that place in the script (docs/mechanics/logs.md, section 7),
 	/// and w2 waits two seconds of real time, which is
 	/// what a tooltip's second half waits on - once everything else is done,
@@ -5187,25 +5195,9 @@ public partial class CSession : Node
 			}
 		}
 
-		// The first battle of a kind, its window up: land, naval or air (a battle with a side in the air).
 		if (combatKind is not null)
 		{
-			CCombat? battle = State.Combats.FirstOrDefault(each => combatKind switch
-			{
-				"naval" => each.Kind == ECombatKind.Naval,
-				"air" => CAirCombatText.HasAirSide(each),
-				_ => each.Kind == ECombatKind.Land && !CAirCombatText.HasAirSide(each),
-			});
-			if (battle is not null)
-			{
-				GD.Print($"--combat: the {combatKind} battle in province {battle.Province}; every battle: "
-					+ string.Join(", ", State.Combats.Select(each => $"{each.Kind} {each.Province}")));
-				ShowCombat(battle);
-			}
-			else
-			{
-				GD.Print($"--combat: no {combatKind} battle in the game.");
-			}
+			ShowBattleBySwitch(combatKind);
 		}
 
 		// A unit of the player's by its name, for one that no click can reach - an air
@@ -5540,6 +5532,25 @@ public partial class CSession : Node
 		}, FireBySwitch).Run(points);
 	}
 
+	/// <summary>The first battle of a kind, its window up: <c>land</c>, <c>naval</c> or <c>air</c> (a battle with a side in the air).</summary>
+	private void ShowBattleBySwitch(string kind)
+	{
+		CCombat? battle = State.Combats.FirstOrDefault(each => kind switch
+		{
+			"naval" => each.Kind == ECombatKind.Naval,
+			"air" => CAirCombatText.HasAirSide(each),
+			_ => each.Kind == ECombatKind.Land && !CAirCombatText.HasAirSide(each),
+		});
+		if (battle is null)
+		{
+			GD.Print($"--combat: no {kind} battle in the game.");
+			return;
+		}
+		GD.Print($"--combat: the {kind} battle in province {battle.Province}; every battle: "
+			+ string.Join(", ", State.Combats.Select(each => $"{each.Kind} {each.Province}")));
+		ShowCombat(battle);
+	}
+
 	/// <summary>
 	/// Fires an event for the player, its trigger not asked: <c>--event=2602</c>, or with a province of his for a province's
 	/// window, <c>--event=2602:1861</c>, or for another country, which answers it as the AI does, <c>--event=2001:SPR</c>.
@@ -5553,6 +5564,11 @@ public partial class CSession : Node
 		string[] parts = written.Split(':');
 		int province = 0;
 		CCountryTag whose = Player.Tag;
+		if (parts is ["battle", var kind])
+		{
+			ShowBattleBySwitch(kind);
+			return;
+		}
 		if (parts is ["offer", var from] && CCountryTag.TryParse(from.ToUpperInvariant(), out CCountryTag proposer))
 		{
 			_simulation.Post(new Sim.Commands.COfferCommand(new Sim.Agreements.COffer(Sim.Agreements.EOfferKind.NonAggressionPact, proposer,

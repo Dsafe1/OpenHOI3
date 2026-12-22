@@ -27,6 +27,8 @@ public static class CUiMeterKind
 		CUiKeys.Bool("partial") with { Default = "no", Capability = BlocksCapability },
 		CUiKeys.Number("hole", 0, 0.95) with { Default = "0.67", Doc = "a ring's hole, as a share of its breadth" },
 		CUiKeys.Bool("sweep") with { Doc = "drawn out as its window arrives, as a rule's is" },
+		CUiKeys.Word("axis", "across", "up") with { Default = "across", Doc = "which way a bar is filled: from its left, or from its foot" },
+		CUiKeys.Colour("tip") with { Doc = "a line across a bar's end of what is lit, standing a little past either side: where two sides' shares meet" },
 		CUiKeys.List("colours", CUiValueTypes.Colour) with { Bindable = true, Doc = "`{ lit unlit edge }`: the last a line round each unlit block" },
 		CUiKeys.Block("change", r => r.ChangeSchema),
 	};

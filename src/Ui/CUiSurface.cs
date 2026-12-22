@@ -985,6 +985,9 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	/// <summary>Whether the declaration places an element of a window's by that name, in any variant.</summary>
 	public bool Places(string element) => _tree.Elements.Contains(element);
 
+	/// <summary>Whether the declaration has a <c>place</c> of that name, where its screen puts what it makes (section 11.4).</summary>
+	public bool IsPlace(string name) => _tree.Nodes.Any(node => node.Kind.Name == "place" && node.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+
 	/// <summary>Whether a window placed in this one is laid out from the declaration: its node holds what is in it.</summary>
 	public bool LaysOut(string window) => _tree.Nodes.Any(node => node.IsElement && node.Kind.Name == "window"
 		&& node.Name.Equals(window, StringComparison.OrdinalIgnoreCase) && node.Children.Count > 0);
@@ -1702,6 +1705,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			Slices = node => SeatOf(node)?.Control is CGuiIcon { Slices: { Count: > 0 } slices }
 				? slices.Select(slice => (slice.Percent / 100.0, new CUiRgba(slice.Colour.R, slice.Colour.G, slice.Colour.B, slice.Colour.A))).ToList() : null,
 			ChosenSlice = node => (SeatOf(node)?.Control as CGuiIcon)?.ChosenSlice ?? -1,
+			Unseen = node => node.IsElement && node.Props.Get("keeps_room")?.IsTrue == true && SeatOf(node) is { } kept && !Shows(kept),
 			Measure = _client.Measure,
 			Live = LiveStyle,
 			Sweep = _ => _sweep,
@@ -1967,10 +1971,12 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				control.Modulate = new Color(1f, 1f, 1f, 0f);
 				CGuiObject.MarkBare(control);
 				(control as CGuiButton)?.TurnShield();      // upright: what turned it is not drawn
+				(control as CGuiIcon)?.StandUpright();
 			}
 			if (control is CGuiIcon flag && props.Text("as") == "flag")
 			{
 				flag.PlainFlag = true;
+				flag.StandUpright();
 				if (props.Text("material") is { Length: > 0 } cloth)
 				{
 					(double w, double h, double pixel) = (rect.W, rect.H, 1 / PixelScale());
@@ -1993,7 +1999,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	{
 		for (CUiTreeNode? at = node; at is not null; at = at.Parent)
 		{
-			if (!at.IsPresent(_conditions))
+			if (!at.IsPlacedNow(_conditions))
 			{
 				return false;
 			}

@@ -144,6 +144,23 @@ public class UiTreeTests
 	}
 
 	[Fact]
+	public void What_stands_in_a_container_a_when_puts_away_is_not_placed()
+	{
+		var files = new UiFiles("""
+			window = {
+				name = "w"
+				column = { when = { not = { fact = { battle = land } } shown = no }  text = { name = "combat_width" } }
+			}
+			""");
+		var conditions = new CUiConditionSet();
+		CUiTree tree = Build(files, "w", conditions);
+		conditions.Facts["battle"] = "air";
+		Assert.Empty(tree.Placed(conditions));
+		conditions.Facts["battle"] = "land";
+		Assert.Equal(new HashSet<string> { "combat_width" }, tree.Placed(conditions));
+	}
+
+	[Fact]
 	public void A_when_of_conditions_alone_gates_the_node_and_one_with_keys_sets_them_and_leaves_it()
 	{
 		var files = new UiFiles(UiFiles.Later, """

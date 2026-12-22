@@ -84,7 +84,8 @@ public sealed class CClickScript
 				continue;
 			}
 			// offer:GER has that country offer the player a non-aggression pact: an icon waiting under the top bar.
-			if (entry.StartsWith("offer:", System.StringComparison.Ordinal))
+			// battle:land brings up the first battle of that kind.
+			if (entry.StartsWith("offer:", System.StringComparison.Ordinal) || entry.StartsWith("battle:", System.StringComparison.Ordinal))
 			{
 				_event?.Invoke(entry);
 				continue;

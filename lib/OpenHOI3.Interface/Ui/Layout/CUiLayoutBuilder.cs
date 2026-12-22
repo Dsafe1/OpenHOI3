@@ -162,7 +162,7 @@ public sealed class CUiLayoutBuilder
 		}
 		foreach (CUiTreeNode child in node.Laid())
 		{
-			if (child.IsPresent(_conditions) && child.EffectiveProps(_conditions).Get("shown") is not { Form: EUiValueForm.Bool, Number: 0 }
+			if (child.IsPlacedNow(_conditions)
 				&& Shown?.Invoke(child) != false)
 			{
 				box.Children.Add(Make(child, box.Snap, box));

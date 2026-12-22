@@ -72,7 +72,8 @@ public static class CUiLayerKinds
 			CUiKeys.Colour("colour") with { Bindable = true },
 		})) { Doc = "a mark: a filled rectangle at one side" },
 		new CUiVariant("picture", new CUiSchema("picture", CUiPictureKind.Own)
-			.With(CUiKeys.Word("blend", Blends) with { Default = "mix", WordSince = BlendsLater })) { Doc = "a sprite or a mask" },
+			.With(CUiKeys.Word("blend", Blends) with { Default = "mix", WordSince = BlendsLater },
+				CUiKeys.Edges("pad") with { Doc = "how far in from the node's edges it is fitted" })) { Doc = "a sprite or a mask" },
 		new CUiVariant("none", new CUiSchema("none", System.Array.Empty<CUiKey>())) { Doc = "nothing: a state taking a layer away" },
 	};
 }

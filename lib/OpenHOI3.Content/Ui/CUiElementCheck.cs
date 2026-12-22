@@ -35,9 +35,10 @@ public static class CUiElementCheck
 				// A screen's place is a positionType, which the files declare at the top level and not in a window.
 				if (node.Kind.GuiKeywords.Contains("positiontype"))
 				{
-					if (gui.FindPosition(name) is null)
+					// Or an icon of the window's own that is there only to say where: the battle window's left_pos.
+					if (gui.FindPosition(name) is null && type.Find<CGuiType>(name) is not CGuiIconType)
 					{
-						window.Faults.Add($"line {node.Line}: a place called {name}, which no positionType of the .gui files is");
+						window.Faults.Add($"line {node.Line}: a place called {name}, which no positionType of the .gui files is, nor an iconType of the window's");
 					}
 					continue;
 				}

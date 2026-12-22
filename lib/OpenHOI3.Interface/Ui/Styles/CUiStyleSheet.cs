@@ -484,6 +484,7 @@ public sealed class CUiStyleSheet
 			Fit = Key("fit")?.Text ?? "stretch",
 			At = Pair(Key("at"), (0.5, 0.5)),
 			Crop = CUiCrop.Of(Key("crop"), Look),
+			Pad = Key("pad")?.Edges() is { } pad ? (Look.NumberOf(pad[0]), Look.NumberOf(pad[1]), Look.NumberOf(pad[2]), Look.NumberOf(pad[3])) : null,
 			Tint = Key("tint") is { } tint ? Colour(tint) : null,
 			Tint2 = Key("tint2") is { } tint2 ? Colour(tint2) : null,
 			Material = Key("material")?.Text ?? "",
