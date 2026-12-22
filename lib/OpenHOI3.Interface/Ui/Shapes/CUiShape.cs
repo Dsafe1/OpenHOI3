@@ -31,9 +31,12 @@ public sealed record CUiShape
 	public double NotchLeft { get; init; }
 	public double NotchRight { get; init; }
 
-	/// <summary>Whether it is a plain rectangle: no corner cut or rounded, no side notched.</summary>
+	/// <summary>How far its head stands to the right of its foot, both within the rectangle; to the left where under nought.</summary>
+	public double Slant { get; init; }
+
+	/// <summary>Whether it is a plain rectangle: no corner cut or rounded, no side notched, not slanted.</summary>
 	public bool IsRectangle =>
-		NotchLeft <= 0 && NotchRight <= 0 && CutUpperLeft <= 0 && CutUpperRight <= 0 && CutLowerRight <= 0 && CutLowerLeft <= 0
+		Slant == 0 && NotchLeft <= 0 && NotchRight <= 0 && CutUpperLeft <= 0 && CutUpperRight <= 0 && CutLowerRight <= 0 && CutLowerLeft <= 0
 		&& RoundUpperLeft <= 0 && RoundUpperRight <= 0 && RoundLowerRight <= 0 && RoundLowerLeft <= 0;
 
 	/// <summary>
@@ -65,6 +68,15 @@ public sealed record CUiShape
 		if (NotchLeft > 0)
 		{
 			points.Add(new Vector2((float)(rect.Left + Math.Min(NotchLeft, rect.W)), (float)rect.CentreY));
+		}
+		if (Slant != 0 && rect.W > 0 && rect.H > 0)
+		{
+			double by = Math.Min(Math.Abs(Slant), rect.W), narrowed = (rect.W - by) / rect.W;
+			for (int i = 0; i < points.Count; i++)
+			{
+				double down = (points[i].Y - rect.Top) / rect.H, across = Slant > 0 ? 1 - down : down;
+				points[i] = new Vector2((float)(rect.Left + (points[i].X - rect.Left) * narrowed + by * across), points[i].Y);
+			}
 		}
 		return points;
 

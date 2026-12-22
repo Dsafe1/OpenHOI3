@@ -254,9 +254,10 @@ public sealed class CUiLayoutBuilder
 	private void Grid(CUiBox box, CUiProps props)
 	{
 		CUiValue? columns = props.Get("columns");
-		if (columns is { Form: EUiValueForm.Number })
+		if (columns is { Form: EUiValueForm.Number or EUiValueForm.Token or EUiValueForm.Expression })
 		{
-			box.Columns = Enumerable.Range(0, Math.Max(1, (int)columns.Number)).Select(_ => new CUiTrack(CUiLength.Fill)).ToList();
+			// A count, a density's own among them.
+			box.Columns = Enumerable.Range(0, Math.Max(1, (int)Look.NumberOf(columns))).Select(_ => new CUiTrack(CUiLength.Fill)).ToList();
 		}
 		else if (columns is { Form: EUiValueForm.List })
 		{
@@ -322,5 +323,6 @@ public sealed class CUiLayoutBuilder
 		_ => EUiAlign.Start,
 	};
 
-	private double Figure(CUiValue? value, double fallback) => value is null ? fallback : Look.NumberOf(value);
+	/// <summary>A length or a count, measured from the screen and the windows about it as every length of the layout may be.</summary>
+	private double Figure(CUiValue? value, double fallback) => value is null ? fallback : Look.NumberOf(value, new CUiEvalScope(0, Anchors));
 }

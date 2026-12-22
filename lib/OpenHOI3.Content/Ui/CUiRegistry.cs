@@ -247,6 +247,7 @@ public sealed class CUiRegistry
 		CUiKeys.Either(CUiKeys.Length("cut"), CUiKeys.Block("cut", _ => Corners)) with { Doc = "a straight cut at each corner, or one for all" },
 		CUiKeys.Either(CUiKeys.Length("round"), CUiKeys.Block("round", _ => Corners)) with { Doc = "a radius at each corner, or one for all" },
 		CUiKeys.Block("notch", _ => Notches) with { Doc = "a side pushed in to a point at its middle, so far: an arrow's tail" },
+		CUiKeys.Number("slant") with { Default = "0", Doc = "its head so far to the right of its foot, or to the left where under nought; no shadow's" },
 	});
 
 	public static readonly CUiSchema Sounds = new("a style's sounds", new[]

@@ -156,7 +156,7 @@ public class UiCountryPageTests
 		(CUiTree tree, CUiLayoutBuilder layout, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
 		files.NoProblems();
 		CUiDrawPicture picture = new CUiDrawListBuilder(tree, root, layout.Styles, files.Look()).Build().Before(tree.Find("flag")!.Id).OfType<CUiDrawPicture>().Single();
-		Assert.Equal("country_icon", CUiOwnPicture.FlagOf(picture.Sprite));
+		Assert.Equal(("country_icon", "w"), CUiOwnPicture.FlagOf(picture.Sprite));
 		Assert.Null(CUiOwnPicture.NodeOf(picture.Sprite));
 		Assert.Null(CUiOwnPicture.FlagOf("GFX_flag"));
 	}

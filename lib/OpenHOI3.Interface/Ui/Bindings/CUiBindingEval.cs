@@ -14,7 +14,7 @@ namespace OpenHOI3.Interface.Ui.Bindings;
 /// replaced by what its source answers, the bindings nested in a path first (<c>[loc:OPENHOI_FOCUS_[item.key]]</c>), the
 /// formats applied in the order written - <c>signed</c> (a sign before a figure above nought), <c>percent</c> (a share
 /// as a whole percentage, a half going up), <c>whole</c> (rounded, a half going up), <c>upper</c>, <c>letters</c>, <c>range</c> (a
-/// figure's share of the way between two), <c>mix</c> (a colour with a theme's mixed into it) - and a <c>ramp</c> made a
+/// figure's share of the way between two), <c>mix</c> (a colour with a theme's mixed into it), <c>lift</c> (one too dark to be seen, lightened) - and a <c>ramp</c> made a
 /// colour by a theme's stops, mixed premultiplied between two. **A path that leads nowhere shows as nothing and is
 /// reported once.** A figure is read from the text with its colour escapes taken out.
 /// </summary>
@@ -115,9 +115,13 @@ public static class CUiBindingEval
 				case "range" when TryFigure(value, out double figure):
 					value = Range(argument, figure)?.ToString(CultureInfo.InvariantCulture) ?? value;
 					break;
-				case "mix" when CUiColour.TryParseHex(value.Trim(), out CUiColour mixed):
+				case "mix" when (colour ?? Hex(value)) is { } mixed:            // what a format before it made of the colour, where one did
 					string[] into = argument.Split(':');
-					colour = CUiRgba.Mix(CUiRgba.From(mixed), look.Colour(into[0]), into.Length > 1 && TryFigure(into[1], out double much) ? Math.Clamp(much, 0, 1) : 0.5);
+					colour = CUiRgba.Mix(mixed, look.Colour(into[0]), into.Length > 1 && TryFigure(into[1], out double much) ? Math.Clamp(much, 0, 1) : 0.5);
+					break;
+				case "lift" when (colour ?? Hex(value)) is { } dark:
+					string[] towards = argument.Split(':');
+					colour = dark.Lifted(look.Colour(towards[0]), towards.Length > 1 && TryFigure(towards[1], out double least) ? least : CUiRgba.SeenFrom);
 					break;
 				case "ramp" when TryFigure(value, out double at):
 					colour = Ramp(look.Ramp(argument), at, look);
@@ -126,6 +130,8 @@ public static class CUiBindingEval
 		}
 		return value;
 	}
+
+	private static CUiRgba? Hex(string value) => CUiColour.TryParseHex(value.Trim(), out CUiColour colour) ? CUiRgba.From(colour) : null;
 
 	/// <summary>A figure's share of the way between the two of <c>least:most</c>, held to nought and one; null where they are not two figures apart.</summary>
 	private static double? Range(string between, double figure)

@@ -7,6 +7,12 @@ namespace OpenHOI3.Interface.Ui.Conditions;
 /// </summary>
 public interface IUiConditions
 {
+	/// <summary>
+	/// The same asked from inside a window put in this one: a name is its own element's before one of a window round it
+	/// (section 11.2). Whoever knows one window alone answers as it stands.
+	/// </summary>
+	IUiConditions Within(string window) => this;
+
 	/// <summary>Whether a context is chosen on an axis - <c>theme</c>, <c>density</c> - a theme's children counting as it.</summary>
 	bool Is(string axis, string name);
 

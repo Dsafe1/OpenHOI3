@@ -8,6 +8,9 @@ namespace OpenHOI3.Interface.Ui.Bindings;
 /// </summary>
 public interface IUiSources
 {
+	/// <summary>The same read from inside a window put in this one: a name is its own element's first (section 11.2).</summary>
+	IUiSources Within(string window) => this;
+
 	/// <summary>The value at a source's path as text, or null where the path leads nowhere.</summary>
 	string? Value(string source, string path);
 }

@@ -16,11 +16,23 @@ public static class CUiOwnPicture
 
 	private const string FlagMark = "flag:";
 
-	/// <summary>The flag of the country an element shows, by the element's name (<c>flag_of</c>, section 10.2).</summary>
-	public static string Flag(string element) => FlagMark + element;
+	/// <summary>
+	/// The flag of the country an element shows, by the element's name (<c>flag_of</c>, section 10.2) and the window that asks,
+	/// whose own element of the name is meant before another's.
+	/// </summary>
+	public static string Flag(string element, string window = "") => FlagMark + (window.Length > 0 ? window + "/" : "") + element;
 
-	/// <summary>The element whose country's flag a name is; null for any other picture's.</summary>
-	public static string? FlagOf(string name) => name.StartsWith(FlagMark, StringComparison.Ordinal) ? name[FlagMark.Length..] : null;
+	/// <summary>The element whose country's flag a name is, and the window that asks; null for any other picture's.</summary>
+	public static (string Element, string Window)? FlagOf(string name)
+	{
+		if (!name.StartsWith(FlagMark, StringComparison.Ordinal))
+		{
+			return null;
+		}
+		string rest = name[FlagMark.Length..];
+		int slash = rest.IndexOf('/');
+		return slash < 0 ? (rest, "") : (rest[(slash + 1)..], rest[..slash]);
+	}
 
 	/// <summary>The node whose own picture a name is; null for any other picture's.</summary>
 	public static int? NodeOf(string name) =>

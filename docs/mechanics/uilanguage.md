@@ -559,7 +559,8 @@ with its state, what it sounds like. Declared once, used by name (`style = key`)
         sound = { hover = @sound.lift press = @sound.press }
     }
 
-That is the whole of the kit's `_key` (`scene_kit.py`), once.
+That is the whole of the kit's `_key` (`scene_kit.py`), once. A `shape` has `cut`, `round`, `notch` and `slant`: its head so far to the right of its
+foot, both within its rectangle (to the left where under nought) - a priority's leaning blocks. A shadow does not lean.
 
 ### 9.1 Shape
 
@@ -693,7 +694,7 @@ a style, not a kind of its own - and `pad`, `gap`, `clip` (yes to cut its childr
 | kind | places its children | keys |
 | --- | --- | --- |
 | `row`, `column` | one after another, across or down | `gap`, `align` (across the direction: `start`, `centre`, `end`, `stretch`), `justify` (along it: `start`, `centre`, `end`, `between`), `reverse` |
-| `grid` | in cells | `columns` (a count, a list of lengths, or a `columns` set's name), `rows`, `gap`; a child's `span` |
+| `grid` | in cells | `columns` (a count - a density's own token among them -, a list of lengths, or a `columns` set's name), `rows`, `gap`; a child's `span` |
 | `flow` | across, onto further lines as they fill | `gap`, `line_gap`, `per_line` |
 | `stack` | all in the same rectangle, later over earlier | `align`, `valign` |
 | `free` | each where it says | a child's `at`, `from` and `size`, or its `left`, `right`, `top`, `bottom`; `turn` |
@@ -843,7 +844,7 @@ A part is the mod's own: it draws and binds nothing of the original's.
 | `spacer` | room | `width`, `height`, `grow` |
 | `key` | a button of the mod's own, with an action | `text`, `style`, `press` (section 13), `tooltip`, `shortcut` |
 | `field` | a box typed into, of the mod's own | `name`, `style`, `hint`; read by a controller |
-| `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `colours` (bindable each), `hole` (a ring's, a share of its breadth; two thirds), `sweep = yes` (drawn out as its window arrives) |
+| `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `colours` (`{ lit unlit edge }`, bindable each; `edge` a line round an unlit block; the blocks in the shape of the node's `style`), `hole` (a ring's, a share of its breadth; two thirds), `sweep = yes` (drawn out as its window arrives) |
 | `canvas` | a picture a controller paints | `paint`, `inputs` (section 17.3) |
 | `effect` | an effect of section 15 filling its rectangle | `kind` or `use`, its keys |
 | `use` | a template, here | `template`, its parameters and blocks (section 12) |
@@ -884,8 +885,8 @@ Keys every element takes, beside a child's own of 10.1:
 
 Kinds' own keys: a `text`'s are section 9.4's; an `icon`'s `as = meter` draws a progress icon's fill as a `meter` and
 `as = ring` a pie's slices as a ring - with a `meter`'s `hole` and `sweep`, and `raise = 6`, how far the slice its screen chose
-(`CGuiIcon.ChosenSlice`) stands out of it, lit - each in the colour its screen gave it (what `StateOf` gives a scene today as `value` and `slices`) - the value a
-progress icon's fill, and for any other icon its frame's share of its frames; a `list`'s are
+(`CGuiIcon.ChosenSlice`) stands out of it, lit, and `lift` with `lift_under`, the colour a slice too dark to be seen is mixed towards - each in the colour its screen gave it (what `StateOf` gives a scene today as `value` and `slices`) - the value a
+progress icon's fill, and for any other icon its frame's share of its frames, unless it is given a `value`; a `list`'s are
 `scroll = glide`, `rows` or `none` (as high as all its rows, for a `scroll` it stands in to move), `rail` (a style), `row_height`, `columns`, `fill`; a `box`'s `from` (`left`, `right`,
 `centre`: today's `openhoi_format`) and `axis` (`across`, `down`); an `icon`'s `as = flag` the plain flag of the country it
 shows; a `window`'s are a window's (section 11); a `place`'s are a container's, for it
@@ -910,6 +911,9 @@ what is inside it from the declaration instead of the type's own children**. Wha
   tooltip's key, a list's `spacing`, a text's `maxWidth` where layout gives no width. The `.gui` file stays the
   element's birth certificate; the `.ui` file is its place and its face. So a mod never restates what the original
   declares, and a submod's change to the `.gui` element still reaches it.
+- **A name is the asking window's own first.** Two windows put in one page may each have an element of a name - the intelligence
+  screen's own figures and its target's both have a `value_active_spies` - and an `of`, a `shows`, a `states_of`, a `flag_of`
+  and an `[element:...]` mean the one of the window whose declaration they are written in; then the page's; then another's.
 - **The screen finds it as it always has**, by name, case aside, wherever in the tree it stands: under three
   containers, in a template, in a patch's block. The registry a window answers `Find...` from is by name alone.
   **No screen's code changes for a declared window, and none asks whether a window is declared** - the test of this
@@ -1350,7 +1354,7 @@ A quoted text may hold **bindings** in square brackets, each naming a source of 
 
 | source | gives | example |
 | --- | --- | --- |
-| `element` | what the engine wrote into a named element of this window: `text` (its words, escapes kept), `plain` (escapes taken out), `value` (a fill or a scroll, nought to one), `frame`, `rows`, `country` (a tag), `colour` (an icon's tint or a bar's own colour, `#RRGGBB`; nothing while it is hidden) | `"[element:label_threat_us_value.plain]"` |
+| `element` | what the engine wrote into a named element of this window: `text` (its words, escapes kept), `plain` (escapes taken out), `value` (a fill or a scroll, nought to one), `frame`, `rows`, `country` (a tag), `colour` (an icon's tint, a bar's own colour, or the theme's `code_X` of the first escape in a text, `#RRGGBB`; nothing while it is hidden) | `"[element:label_threat_us_value.plain]"` |
 | `data` | what the window's page gathered: the table its `Collect` (or `Show`) answered (section 17); a list's entries counted from one, as its Lua counts | `"[data.focus.days]"` |
 | `item` | inside an `each`, the row at hand | `"[item.name]"` |
 | `fact` | a fact a screen or a controller published | `"[fact.chosen_country]"` |
@@ -1366,7 +1370,9 @@ with `ramp = { name = threat at = { 0 @colour.dim } at = { 1 @colour.warn } at =
 the nations' threat figure, which the scene coloured in code. **`range:<least>:<most>`** gives a figure's share of the way
 between two, held to nought and one, which is what a `meter` takes: `value =
 "[element:label_relation_value.plain|range:-200:200]"`. **`letters`** sets a text's letters one under another. **`mix:<colour>:<share>`** mixes so much of a theme's colour into a colour bound:
-`"[element:legend_color.colour|mix:white:0.45]"`. Formats are
+`"[element:legend_color.colour|mix:white:0.45]"`. **`lift:<colour>:<least>`** mixes a colour darker than `least` (0.16 where not given, of
+Rec. 709's lightness) towards a theme's, as far as it is under it, so that a black party shows on a black well; a colour's formats follow one another
+(`|lift:unseen:0.16|mix:white:0.35`). Formats are
 registered kinds; they never read the game.
 
 **`each`** repeats a container's content for every entry of a list in `data`:
@@ -3282,3 +3288,45 @@ window, and that window's height given by its node. Where the text above proved 
 
 - **Tried in the game**: a law enacted, a minister replaced, a country liberated and an occupation policy applied (Britain in a save of
   1960), the puppets' list; a page docked in a host drawn unseen is filled once the host is laid out, or it is drawn nought by nought.
+
+### Found while building Intelligence
+
+Stage 2's country screens, the second (2026-12-22): `country_espionage`, the windows in it and its rows, in BlackICE's
+`interface/openhoi/ui/intelligence.ui` at `default` and `compact`; ten scenes and their generator of 1,243 lines gone. What the
+language had not, and now has, each in its section above: a name meant by the window that asks, `slant`, blocks in their style's shape
+with an `edge`, an icon's own `value`, a text's `colour`, `lift` as a format and a ring's key, and a grid's count by a token. Where
+the text above proved silent or wrong:
+
+- **One window's declaration took another's.** `country_info` is a window of the diplomacy screen's and of this one's; declared by its bare
+  name for diplomacy, it was built here too, over a page still drawn by scenes - a declaration by the bare name stands before a scene
+  for `parent/window`. Both say their parent now (`country_diplomacy/country_info`): **a window whose name two screens
+  share is declared for its parent**, patches too.
+- **Names met across windows put in one page** (11.1): they were looked up over the whole surface, the first of the name answering.
+- **The party shares beside the ring** the scene worked out from the pie's slices. The original has no list there; the screen
+  publishes them as facts, the largest first (`espionagescreen.md`, *Ours*), and ten lines of the declaration show them.
+- **A figure whose whole tile answers with its tooltip** is a text with `hit = parent`, in the row beside its words: the words then give way to the
+  figure's true width, where the scene kept a fixed room for it.
+- **Columns that must fit a narrow canvas** are `min(token, share of the screen)`: four columns side by side each keep the least of what they hold, and
+  the page ran past its own edge on a canvas of 1,368.
+- **A `gap`, a `least_width` and a grid's count did not know the screen**: `gap = "min(4, screen.right * 0.003)"` came to nought. They are measured as every other length is.
+- **A label bound to a long key** (`[loc:X_[element:y.frame]]`) is measured by `UiCheck` as written, unbound: give such a label a width.
+- **Measured** on an export, BlackICE, Germany, 1936, 2026-12-22, against 19.2's budgets, milliseconds a frame, median / worst, and
+  whether a collection was in the worst:
+
+  | | paused | clock at the top speed |
+  | --- | --- | --- |
+  | no screen open | 3.0 / 4.7 | 3.3 / 28 |
+  | the first opening | 2.1 / 25 | 2.8 / 32 |
+  | open, at rest | 1.9 / 19; the language 0.00 and 0.0 KB | 2.6 / 30, the borders' refresh in it |
+  | the nations scrolled | 2.1 / 3.6 | 2.3 / 24 |
+  | a nation chosen | 2.1 / 9.4 | 2.4 / 34 |
+  | the list filled again: the majors, all | 1.8 / 9.3, 2.0 / 37 of which most a collection | 2.2 / 30, 2.6 / 29 |
+  | sorted | 2.1 / 5.2 | 2.6 / 29 |
+  | a priority stepped | 2.3 / 25, a collection | 2.6 / 33 |
+  | opened again | 2.1 / 31, a collection | 2.7 / 60 |
+  | the switch to compact, and back | 311 surfaces in 99 and 90 of restyling, at the budget's edge: every row the list keeps is one | |
+
+- **Tried in the game**: filters, a faction, a sort, our priority at home, at the target and on a mission by the left and the right button,
+  the ring under the pointer, the cabinet scrolled, what a country builds and its research seen, an event over the page (Germany in 1936, the USA in a save
+  of 1960). Not tried: the coup, which no run could attempt; the way in and out by eye.
+

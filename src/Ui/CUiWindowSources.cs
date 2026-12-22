@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Globalization;
 using OpenHOI3.Interface.Ui.Bindings;
 
@@ -13,10 +15,28 @@ namespace OpenHOI3.Ui;
 public sealed class CUiWindowSources : IUiSources
 {
 	private readonly CUiSurface _surface;
+	private readonly string _window;
+	private Dictionary<string, CUiWindowSources>? _within;
 
-	public CUiWindowSources(CUiSurface surface)
+	/// <param name="window">The window put in the surface's that reads; empty for the surface's own.</param>
+	public CUiWindowSources(CUiSurface surface, string window = "")
 	{
 		_surface = surface;
+		_window = window;
+	}
+
+	public IUiSources Within(string window)
+	{
+		if (window.Equals(_window, StringComparison.OrdinalIgnoreCase))
+		{
+			return this;
+		}
+		_within ??= new Dictionary<string, CUiWindowSources>(StringComparer.OrdinalIgnoreCase);
+		if (!_within.TryGetValue(window, out CUiWindowSources? made))
+		{
+			_within[window] = made = new CUiWindowSources(_surface, window);
+		}
+		return made;
 	}
 
 	public string? Value(string source, string path)
@@ -25,7 +45,7 @@ public sealed class CUiWindowSources : IUiSources
 		{
 			case "element":
 				int dot = path.LastIndexOf('.');
-				return dot < 0 ? _surface.ElementValue(path, "text") : _surface.ElementValue(path[..dot], path[(dot + 1)..]);
+				return dot < 0 ? _surface.ElementValue(path, "text", _window) : _surface.ElementValue(path[..dot], path[(dot + 1)..], _window);
 			case "fact":
 				return _surface.FactOf(path);
 			case "data":

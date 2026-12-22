@@ -59,6 +59,16 @@ public readonly record struct CUiRgba(double R, double G, double B, double A)
 	/// <summary><c>darken(a, t)</c>, ours: red, green and blue the share of the way to black, the alpha kept.</summary>
 	public CUiRgba Darken(double t) => Mix(this with { A = 1 }, Black, t) with { A = A };
 
+	/// <summary>How light a colour must be to be seen on a dark ground, where nothing else is said.</summary>
+	public const double SeenFrom = 0.16;
+
+	/// <summary>How light it looks, nought to one: Rec. 709's weights over the encoded components, as the renderer's own.</summary>
+	public double Lightness => 0.2126 * R + 0.7152 * G + 0.0722 * B;
+
+	/// <summary>A colour darker than <paramref name="least"/> mixed towards another as far as it is under it, black all the way; any other as it is.</summary>
+	public CUiRgba Lifted(CUiRgba towards, double least = SeenFrom) =>
+		least > 0 && Lightness < least ? Mix(this with { A = 1 }, towards with { A = 1 }, (least - Lightness) / least) with { A = A } : this;
+
 	/// <summary>Whether two colours are one to within a margin on each component.</summary>
 	public bool Near(CUiRgba other, double margin = 1e-9) =>
 		Math.Abs(R - other.R) <= margin && Math.Abs(G - other.G) <= margin && Math.Abs(B - other.B) <= margin

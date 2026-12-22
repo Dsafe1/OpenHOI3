@@ -74,7 +74,7 @@ public sealed class CUiCanvasPainter
 	public Func<int, Texture2D?> OwnPicture { get; set; } = _ => null;
 
 	/// <summary>The flag of the country a named element shows, for a picture that draws it (<c>flag_of</c>).</summary>
-	public Func<string, Texture2D?> FlagOf { get; set; } = _ => null;
+	public Func<(string Element, string Window), Texture2D?> FlagOf { get; set; } = _ => null;
 
 	/// <summary>How many units one pixel of the screen is.</summary>
 	public double Pixel { get; set; } = 1;

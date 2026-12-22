@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using OpenHOI3.Interface.Ui.Conditions;
 
 namespace OpenHOI3.Ui;
@@ -10,23 +12,41 @@ namespace OpenHOI3.Ui;
 public sealed class CUiWindowConditions : IUiConditions
 {
 	private readonly CUiSurface _surface;
+	private readonly string _window;
+	private Dictionary<string, CUiWindowConditions>? _within;
 
-	public CUiWindowConditions(CUiSurface surface)
+	/// <param name="window">The window put in the surface's that asks; empty for the surface's own.</param>
+	public CUiWindowConditions(CUiSurface surface, string window = "")
 	{
 		_surface = surface;
+		_window = window;
+	}
+
+	public IUiConditions Within(string window)
+	{
+		if (window.Equals(_window, StringComparison.OrdinalIgnoreCase))
+		{
+			return this;
+		}
+		_within ??= new Dictionary<string, CUiWindowConditions>(StringComparer.OrdinalIgnoreCase);
+		if (!_within.TryGetValue(window, out CUiWindowConditions? made))
+		{
+			_within[window] = made = new CUiWindowConditions(_surface, window);
+		}
+		return made;
 	}
 
 	public double CanvasWidth => _surface.CanvasWidth();
 
 	public bool Is(string axis, string name) => _surface.Look.Is(axis, name);
 
-	public bool InState(string element, string state) => _surface.StatesOf(element).Contains(state);
+	public bool InState(string element, string state) => _surface.StatesOf(element, _window).Contains(state);
 
-	public int Frame(string element) => _surface.FrameOf(element);
+	public int Frame(string element) => _surface.FrameOf(element, _window);
 
-	public int Rows(string element) => _surface.RowsOf(element);
+	public int Rows(string element) => _surface.RowsOf(element, _window);
 
-	public bool Shows(string element) => _surface.Shows(element);
+	public bool Shows(string element) => _surface.Shows(element, _window);
 
 	public string? Fact(string name) => _surface.FactOf(name);
 

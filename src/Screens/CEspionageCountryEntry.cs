@@ -126,6 +126,15 @@ public sealed class CEspionageCountryEntry
 		}
 	}
 
+	/// <summary>Ours, for a mod's look: whether the row's country is the one the screen shows.</summary>
+	public void Mark(bool chosen)
+	{
+		if (_box is not null)
+		{
+			_box.Chosen = chosen;
+		}
+	}
+
 	private void Step(bool up)
 	{
 		_frame = CEspionageScreenText.NextFrame(_frame, up);

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Godot;
 using OpenHOI3.Content;
@@ -145,8 +146,28 @@ public sealed partial class CEspionageView : CCountryView
 	{
 		if (window.FindButton(name) is { } button)
 		{
+			Lists(button);
 			button.Pressed += () => Fill(fill);
 		}
+	}
+
+	/// <summary>The buttons that each fill the country list with countries of their own: a tab, a continent, a faction's.</summary>
+	private readonly List<CGuiButton> _listers = new();
+
+	/// <summary>
+	/// Ours: the button the list was last filled by marked the chosen one of them, as the diplomacy screen's. Nothing of the
+	/// original's shows it; a mod's look may (<see cref="CGuiButton.Chosen"/>).
+	/// </summary>
+	private void Lists(CGuiButton lister)
+	{
+		_listers.Add(lister);
+		lister.Pressed += () =>
+		{
+			foreach (CGuiButton button in _listers)
+			{
+				button.Chosen = button == lister;
+			}
+		};
 	}
 
 	/// <summary>A faction's button for each faction, listing its members by name.</summary>
@@ -168,6 +189,7 @@ public sealed partial class CEspionageView : CCountryView
 				string faction = group.Faction;
 				button.SetSprite("GFX_sort_" + faction);
 				button.SetText(Localise(faction));
+				Lists(button);
 				button.Pressed += () => Fill(() => CEspionageLists.FactionMembers(State, Player, faction));
 			}
 		}
@@ -195,6 +217,7 @@ public sealed partial class CEspionageView : CCountryView
 			PutAt(button, places[i].X, places[i].Y);
 			string continent = continents[i];
 			button.SetText(Localise(continent));
+			Lists(button);
 			button.Pressed += () => Fill(() => CEspionageLists.OnContinent(State, Player, continent));
 		}
 	}
@@ -329,6 +352,10 @@ public sealed partial class CEspionageView : CCountryView
 	protected override void Refresh()
 	{
 		RefreshOwn();
+		if (PartyPointed() is var pointed && pointed != _pointed)
+		{
+			TellParties(pointed);
+		}
 		if (_chosen is null)
 		{
 			return;
@@ -453,6 +480,7 @@ public sealed partial class CEspionageView : CCountryView
 				windows.Add(row.Window);
 			}
 		}
+		MarkRows();
 		_countryList.Arrange(windows);
 		_countryList.ScrollTo(0);
 		_countryList.Relayout();
@@ -466,7 +494,16 @@ public sealed partial class CEspionageView : CCountryView
 			return;
 		}
 		_chosen = country;
+		MarkRows();
 		ShowChosen();
+	}
+
+	private void MarkRows()
+	{
+		foreach (CEspionageCountryEntry row in _rows)
+		{
+			row.Mark(row.Country == _chosen);
+		}
 	}
 
 	private void ShowChosen()
@@ -572,6 +609,43 @@ public sealed partial class CEspionageView : CCountryView
 		}
 		_slices = CPoliticsScreenText.PieSlices(State, _chosen);
 		_pie?.SetSlices(_slices.Select(slice => (slice.Percent, slice.Colour.ToGodot())).ToList());
+		TellParties(-1);
+	}
+
+	/// <summary>The slice the pointer was last on, by its place in the pie; -1 for none.</summary>
+	private int _pointed = -1;
+
+	private int PartyPointed() =>
+		_pie is not null && GetViewport()?.GuiGetHoveredControl() == _pie ? _pie.SliceAt(_pie.MouseAt) : -1;
+
+	/// <summary>
+	/// Ours, for a mod's look (<c>docs/mechanics/espionagescreen.md</c>, section 4): the pie's shares as facts, largest first -
+	/// <c>party_1_share</c>, <c>party_1_colour</c> and on, nothing for a party without any - the place among them the pointer is
+	/// on, and its share and colour, the largest's where it is on none.
+	/// </summary>
+	private void TellParties(int pointed)
+	{
+		_pointed = pointed;
+		if (_pie is not null)
+		{
+			_pie.ChosenSlice = pointed;
+		}
+		if (Window is null)
+		{
+			return;
+		}
+		List<int> order = Enumerable.Range(0, _slices.Count).Where(i => _slices[i].Percent > 0).OrderByDescending(i => _slices[i].Percent).ToList();
+		string Share(int slice) => _slices[slice].Percent.ToString(CultureInfo.InvariantCulture) + "%";
+		string Colour(int slice) => "#" + _slices[slice].Colour.ToGodot().ToHtml(false);
+		for (int place = 0; place < _slices.Count; place++)
+		{
+			Window.Publish($"party_{place + 1}_share", place < order.Count ? Share(order[place]) : "");
+			Window.Publish($"party_{place + 1}_colour", place < order.Count ? Colour(order[place]) : "");
+		}
+		Window.Publish("party_pointed", pointed >= 0 ? $"place_{order.IndexOf(pointed) + 1}" : "none");
+		int shown = pointed >= 0 ? pointed : order.Count > 0 ? order[0] : -1;
+		Window.Publish("party_share", shown >= 0 ? Share(shown) : "");
+		Window.Publish("party_colour", shown >= 0 ? Colour(shown) : "");
 	}
 
 	/// <summary>The slice under the mouse: slice i is ideology i + 1.</summary>

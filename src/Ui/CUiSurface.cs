@@ -310,8 +310,8 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	private string ReadOf(CUiSeat seat, bool pointer)
 	{
 		IEnumerable<string> states = StatesOf(seat.Control).Where(state => pointer || state is not ("hover" or "held")).Order(StringComparer.Ordinal);
-		return string.Join('\u001f', FrameOf(seat.Name), RowsOf(seat.Name), WordsOf(seat.Control), ElementValue(seat.Name, "value"),
-			ElementValue(seat.Name, "country"), ElementValue(seat.Name, "colour"), seat.Control.Visible || seat.HiddenByVariant ? "" : "hidden", string.Join(',', states));
+		return string.Join('\u001f', FrameOf(seat.Control), seat.Control is CGuiListBox list ? list.Count : 0, WordsOf(seat.Control),
+			ValueOf(seat, "value"), ValueOf(seat, "country"), ValueOf(seat, "colour"), seat.Control.Visible || seat.HiddenByVariant ? "" : "hidden", string.Join(',', states));
 	}
 
 	/// <param name="own">The node the condition stands on, which it asks where it names no other.</param>
@@ -1174,6 +1174,10 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			{
 				foreach (CUiTreeNode follower in following)
 				{
+					if (SeatNamed(seat.Name, follower.Window) != seat)
+					{
+						continue;                           // another window's element of the name
+					}
 					aimed |= Aim(follower, new HashSet<string>(states ?? StatesOf(seat.Control), StringComparer.OrdinalIgnoreCase));
 				}
 			}
@@ -1502,7 +1506,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		{
 			foreach (CUiTreeNode follower in followers)
 			{
-				LifeOf(follower.Id).States = new HashSet<string>(StatesOf(name), StringComparer.OrdinalIgnoreCase);
+				LifeOf(follower.Id).States = new HashSet<string>(StatesOf(name, follower.Window), StringComparer.OrdinalIgnoreCase);
 			}
 		}
 	}
@@ -2086,7 +2090,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			{
 				return null;
 			}
-			string text = words.Contains('[') ? CUiBindingEval.Text(words, _sources, Look) : words;
+			string text = words.Contains('[') ? CUiBindingEval.Text(words, _sources.Within(_tree.Nodes[_hover].Window), Look) : words;
 			return (_client.Context.Localisation.Localise(text), GetGlobalTransform() * new Vector2((float)box.Rect.X, (float)box.Rect.Y));
 		}
 	}
@@ -2152,8 +2156,30 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		return null;
 	}
 
-	private CUiSeat? SeatNamed(string name) =>
-		_seats.FirstOrDefault(seat => seat.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+	/// <summary>
+	/// The element of a name, as a window asks for it: its own before the surface's window's, and that before one of another
+	/// window put in it - the intelligence screen's two panels both hold a <c>value_active_spies</c>.
+	/// </summary>
+	private CUiSeat? SeatNamed(string name, string window = "")
+	{
+		CUiSeat? found = null;
+		foreach (CUiSeat seat in _seats)
+		{
+			if (!seat.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+			{
+				continue;
+			}
+			if (seat.Window.Equals(window.Length > 0 ? window : _type.Name, StringComparison.OrdinalIgnoreCase))
+			{
+				return seat;
+			}
+			if (found is null || (!found.Window.Equals(_type.Name, StringComparison.OrdinalIgnoreCase) && seat.Window.Equals(_type.Name, StringComparison.OrdinalIgnoreCase)))
+			{
+				found = seat;
+			}
+		}
+		return found;
+	}
 
 	private CUiTreeNode? NodeOf(CUiSeat seat)
 	{
@@ -2191,7 +2217,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			return null;
 		}
 		string words = text.Form == EUiValueForm.Binding || text.Text.Contains('[')
-			? CUiBindingEval.Text(text.Text, _sources, Look)
+			? CUiBindingEval.Text(text.Text, _sources.Within(node.Window), Look)
 			: text.Text;
 		return _client.Context.Localisation.Localise(words);
 	}
@@ -2257,10 +2283,12 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	}
 
 	/// <summary>A named element's states, for a condition; none where the window has no such element.</summary>
-	public IReadOnlySet<string> StatesOf(string element) =>
-		SeatNamed(element) is { } seat && IsInstanceValid(seat.Control) ? StatesOf(seat.Control) : NoStates;
+	public IReadOnlySet<string> StatesOf(string element, string window = "") =>
+		SeatNamed(element, window) is { } seat && IsInstanceValid(seat.Control) ? StatesOf(seat.Control) : NoStates;
 
-	public int FrameOf(string element) => SeatNamed(element)?.Control switch
+	public int FrameOf(string element, string window = "") => FrameOf(SeatNamed(element, window)?.Control);
+
+	private static int FrameOf(Control? control) => control switch
 	{
 		CGuiButton button => button.Frame,
 		CGuiIcon icon => icon.Frame,
@@ -2268,32 +2296,40 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 	};
 
 	/// <summary>Whether the window has an element and its screen shows it, whether or not the variant on screen places it.</summary>
-	public bool Shows(string element) => SeatNamed(element) is { } seat && IsInstanceValid(seat.Control) && (seat.Control.Visible || seat.HiddenByVariant);
+	public bool Shows(string element, string window = "") => SeatNamed(element, window) is { } seat && Shows(seat);
+
+	private static bool Shows(CUiSeat seat) => IsInstanceValid(seat.Control) && (seat.Control.Visible || seat.HiddenByVariant);
 
 	/// <summary>The flag of the country an element shows (<c>flag_of</c>); null where it shows none.</summary>
-	private Texture2D? FlagOf(string element) => SeatNamed(element)?.Control switch
+	private Texture2D? FlagOf((string Element, string Window) asked) => SeatNamed(asked.Element, asked.Window)?.Control switch
 	{
 		CGuiButton { Country: { } country } => _client.Context.Shields.Flag(country),
 		CGuiIcon { Country: { } country } => _client.Context.Shields.Flag(country),
 		_ => null,
 	};
 
-	public int RowsOf(string element) => SeatNamed(element)?.Control is CGuiListBox list ? list.Count : 0;
+	public int RowsOf(string element, string window = "") => SeatNamed(element, window)?.Control is CGuiListBox list ? list.Count : 0;
 
 	/// <summary>What the engine wrote into a named element, for a binding (section 13.3); null where the path leads nowhere.</summary>
-	public string? ElementValue(string name, string field)
+	public string? ElementValue(string name, string field, string window = "") =>
+		SeatNamed(name, window) is { } seat && IsInstanceValid(seat.Control) ? ValueOf(seat, field) : null;
+
+	/// <summary>The colour of the first escape in a text, as the theme draws its letter (<c>colour.code_X</c>); nothing where it has none.</summary>
+	private string CodeColour(string? words)
 	{
-		if (SeatNamed(name) is not { } seat || !IsInstanceValid(seat.Control))
-		{
-			return null;
-		}
+		int at = words?.IndexOf(CColouredText.Escape) ?? -1;
+		return at >= 0 && at + 1 < words!.Length && Look.Has("colour", "code_" + words[at + 1]) ? Look.Colour("code_" + words[at + 1]).ToString() : "";
+	}
+
+	private string? ValueOf(CUiSeat seat, string field)
+	{
 		Control control = seat.Control;
 		return field switch
 		{
 			"text" => WordsOf(control),
 			"plain" => WordsOf(control) is { } words ? CColouredText.Strip(words) : null,
-			"frame" => FrameOf(name).ToString(System.Globalization.CultureInfo.InvariantCulture),
-			"rows" => RowsOf(name).ToString(System.Globalization.CultureInfo.InvariantCulture),
+			"frame" => FrameOf(control).ToString(System.Globalization.CultureInfo.InvariantCulture),
+			"rows" => (control is CGuiListBox rows ? rows.Count : 0).ToString(System.Globalization.CultureInfo.InvariantCulture),
 			"value" => control switch
 			{
 				CGuiIcon { Progress: { } progress } => (progress / 100.0).ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -2302,8 +2338,9 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 				CGuiScrollbar bar => bar.Share.ToString(System.Globalization.CultureInfo.InvariantCulture),
 				_ => null,
 			},
-			// Its tint, or a bar's own colour; nothing while its screen hides it.
-			"colour" => control is CGuiIcon tinted ? !Shows(name) ? "" : (tinted.BarColour ?? tinted.Tinted) is { } colour ? "#" + colour.ToHtml(false) : "" : null,
+			// Its tint, or a bar's own colour; a text's, the first its words are given; nothing while its screen hides it.
+			"colour" => control is CGuiTextBox written ? Shows(seat) ? CodeColour(written.Text) : ""
+				: control is CGuiIcon tinted ? !Shows(seat) ? "" : (tinted.BarColour ?? tinted.Tinted) is { } colour ? "#" + colour.ToHtml(false) : "" : null,
 			"country" => control switch
 			{
 				CGuiButton { Country: { } country } => country.Tag.ToString(),

@@ -49,12 +49,18 @@ public sealed class CUiStyleSheet
 	{
 		Look = look;
 		Sources = sources;
+		_from = sources;
 		_chains = chains ?? new Dictionary<string, List<CUiStyle>>(StringComparer.OrdinalIgnoreCase);
 	}
 
 	public CUiLook Look { get; }
 
 	public IUiSources? Sources { get; }
+
+	/// <summary>The sources as the node being computed reads them: from inside the window its declaration belongs to.</summary>
+	private IUiSources? _from;
+
+	private CUiTreeNode? _node;
 
 	private CUiSet Set => Look.Set;
 
@@ -112,6 +118,8 @@ public sealed class CUiStyleSheet
 		CUiTreeNode? node = null)
 	{
 		states ??= CUiTreeNode.EmptyStates;
+		_node = node;
+		_from = node is { Window.Length: > 0 } ? Sources?.Within(node.Window) : Sources;
 		IReadOnlyList<CUiStyle> chain = string.IsNullOrEmpty(styleName) ? Array.Empty<CUiStyle>() : Chain(styleName);
 		var merge = new Merge();
 		foreach (CUiStyle style in chain)
@@ -122,7 +130,7 @@ public sealed class CUiStyleSheet
 		{
 			merge.Node(node.EffectiveProps(conditions, states), node.Kind.Schema.Find("as")?.Types.Any(type => type.Type == EUiType.TextStyle) == true);
 		}
-		IUiConditions? asked = conditions is null ? null : new CUiNodeConditions(conditions, states, node?.Name ?? "");
+		IUiConditions? asked = conditions is null ? null : new CUiNodeConditions(conditions, states, node?.Name ?? "", node?.Window ?? "");
 		if (asked is not null)
 		{
 			foreach (CUiStyle style in chain)
@@ -355,7 +363,7 @@ public sealed class CUiStyleSheet
 		}
 		if (value.Form == EUiValueForm.Binding)
 		{
-			return Sources is null ? fallback : CUiBindingEval.Number(value, Sources, Look) ?? fallback;
+			return _from is null ? fallback : CUiBindingEval.Number(value, _from, Look) ?? fallback;
 		}
 		return Look.NumberOf(value);
 	}
@@ -365,7 +373,7 @@ public sealed class CUiStyleSheet
 	{
 		if (value.Form == EUiValueForm.Binding)
 		{
-			return Sources is null ? CUiRgba.Clear : CUiBindingEval.Colour(value, Sources, Look) ?? CUiRgba.Clear;
+			return _from is null ? CUiRgba.Clear : CUiBindingEval.Colour(value, _from, Look) ?? CUiRgba.Clear;
 		}
 		return Look.ColourOf(value);
 	}
@@ -400,6 +408,7 @@ public sealed class CUiStyleSheet
 		{
 			CutUpperLeft = cut[0], CutUpperRight = cut[1], CutLowerRight = cut[2], CutLowerLeft = cut[3],
 			RoundUpperLeft = round[0], RoundUpperRight = round[1], RoundLowerRight = round[2], RoundLowerLeft = round[3],
+			Slant = Figure(shape.Get("slant"), 0),
 			NotchLeft = Figure(shape.Get("notch")?.Block?.Get("left"), 0), NotchRight = Figure(shape.Get("notch")?.Block?.Get("right"), 0),
 		};
 
@@ -467,9 +476,9 @@ public sealed class CUiStyleSheet
 			Spread = Figure(Key("spread"), 0),
 			Inner = Key("inner")?.IsTrue == true,
 			Reach = Figure(Key("reach"), 0),
-			Sprite = Key("sprite") is { Form: EUiValueForm.Binding } bound && Sources is not null
-				? CUiBindingEval.Text(bound.Text, Sources, Look) : Key("flag_of") is { } flagged ? Draw.CUiOwnPicture.Flag(flagged.Text) : Key("sprite")?.Text ?? "",
-			File = Key("file") is { } file ? file.Text.Contains('[') && Sources is not null ? CUiBindingEval.Text(file.Text, Sources, Look) : file.Text : "",
+			Sprite = Key("sprite") is { Form: EUiValueForm.Binding } bound && _from is not null
+				? CUiBindingEval.Text(bound.Text, _from, Look) : Key("flag_of") is { } flagged ? Draw.CUiOwnPicture.Flag(flagged.Text, _node?.Window ?? "") : Key("sprite")?.Text ?? "",
+			File = Key("file") is { } file ? file.Text.Contains('[') && _from is not null ? CUiBindingEval.Text(file.Text, _from, Look) : file.Text : "",
 			Own = Key("source")?.Text == "own",
 			Frame = (int)Figure(Key("frame"), 1), Frames = (int)Figure(Key("frames"), 0),
 			Fit = Key("fit")?.Text ?? "stretch",

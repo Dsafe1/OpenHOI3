@@ -83,7 +83,7 @@ public sealed class CUiTreeNode
 		}
 		foreach (CUiWhen when in Whens)
 		{
-			if (when.Sets.Count == 0 && !CUiConditionEval.Holds(when, new CUiNodeConditions(conditions, EmptyStates, Name)))
+			if (when.Sets.Count == 0 && !CUiConditionEval.Holds(when, new CUiNodeConditions(conditions, EmptyStates, Name, Window)))
 			{
 				return false;
 			}
@@ -101,7 +101,7 @@ public sealed class CUiTreeNode
 		var props = Props.All.Where(prop => prop.Key != "when").ToList();
 		foreach (CUiWhen when in Whens)
 		{
-			if (when.Sets.Count > 0 && CUiConditionEval.Holds(when, new CUiNodeConditions(conditions, states ?? EmptyStates, Name)))
+			if (when.Sets.Count > 0 && CUiConditionEval.Holds(when, new CUiNodeConditions(conditions, states ?? EmptyStates, Name, Window)))
 			{
 				foreach (CUiProp set in when.Sets.All)
 				{

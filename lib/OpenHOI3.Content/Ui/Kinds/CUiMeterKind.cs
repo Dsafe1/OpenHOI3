@@ -8,7 +8,7 @@ namespace OpenHOI3.Content.Ui.Kinds;
 /// <c>meter</c>: a share shown, as a bar, as blocks or as a ring (<c>docs/mechanics/uilanguage.md</c>, section 10.2).
 /// <c>form = blocks</c> and its keys are the capability <c>meter_blocks</c>, the worked example of section 21.3:
 /// <c>count</c> blocks (1 to 64; 10) with <c>gap</c> between, each lit where its index is under the value times the
-/// count, rounded to the nearest; with <c>partial</c> the block the value ends in lit in part.
+/// count, rounded to the nearest, in its style's shape; with <c>partial</c> the block the value ends in lit in part.
 /// </summary>
 public static class CUiMeterKind
 {
@@ -27,7 +27,7 @@ public static class CUiMeterKind
 		CUiKeys.Bool("partial") with { Default = "no", Capability = BlocksCapability },
 		CUiKeys.Number("hole", 0, 0.95) with { Default = "0.67", Doc = "a ring's hole, as a share of its breadth" },
 		CUiKeys.Bool("sweep") with { Doc = "drawn out as its window arrives, as a rule's is" },
-		CUiKeys.List("colours", CUiValueTypes.Colour) with { Bindable = true, Doc = "`{ lit unlit }`" },
+		CUiKeys.List("colours", CUiValueTypes.Colour) with { Bindable = true, Doc = "`{ lit unlit edge }`: the last a line round each unlit block" },
 		CUiKeys.Block("change", r => r.ChangeSchema),
 	};
 

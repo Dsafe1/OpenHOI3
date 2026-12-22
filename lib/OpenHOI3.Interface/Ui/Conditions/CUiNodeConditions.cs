@@ -5,7 +5,7 @@ namespace OpenHOI3.Interface.Ui.Conditions;
 
 /// <summary>
 /// The conditions as one node asks them: its own states answer a <c>state</c> with no <c>of</c>; everything else is the
-/// window's (<c>docs/mechanics/uilanguage.md</c>, section 13.2).
+/// window's its declaration belongs to (<c>docs/mechanics/uilanguage.md</c>, section 13.2).
 /// </summary>
 public sealed class CUiNodeConditions : IUiConditions
 {
@@ -13,9 +13,9 @@ public sealed class CUiNodeConditions : IUiConditions
 	private readonly IReadOnlySet<string> _own;
 	private readonly string _name;
 
-	public CUiNodeConditions(IUiConditions window, IReadOnlySet<string> own, string name = "")
+	public CUiNodeConditions(IUiConditions conditions, IReadOnlySet<string> own, string name = "", string window = "")
 	{
-		_window = window;
+		_window = window.Length > 0 ? conditions.Within(window) : conditions;
 		_own = own;
 		_name = name;
 	}

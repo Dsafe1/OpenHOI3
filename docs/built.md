@@ -1935,3 +1935,6 @@ wrong before the font's own arithmetic was read.
   as their rows, text in columns, a colour and a flag taken from an element, a ring that answers the pointer, a veil and a height
   for a window inside a window; what the country screens share in one file. `uilanguage.md`, sections 9.4, 10.2, 10.3, 13, 16 and
   24; `politics.md`, section 11.
+- **The intelligence screen in the interface language** (2026-12-22): the names of windows put in one page each their own, leaning blocks,
+  colours too dark to be seen lightened, the parties' shares as facts; BlackICE's page, its target and its rows, its ten scenes gone
+  ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building Intelligence*; [`espionagescreen.md`](mechanics/espionagescreen.md), *Ours*).

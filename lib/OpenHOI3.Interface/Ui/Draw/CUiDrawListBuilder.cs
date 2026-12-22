@@ -468,10 +468,14 @@ public sealed class CUiDrawListBuilder
 
 	// ---- content ---------------------------------------------------------------------------------------------------
 
+	/// <summary>The sources as the node being drawn reads them: from inside the window its declaration belongs to.</summary>
+	private IUiSources? _from;
+
 	private void Content(List<CUiDrawCommand> into, CUiBox box, CUiTreeNode node, CUiComputedStyle style, CUiRect rect, double alpha,
 		CUiChangeFrame? change)
 	{
 		CUiProps props = node.EffectiveProps(Conditions);
+		_from = node.Window.Length > 0 ? Sources?.Within(node.Window) : Sources;
 		switch (node.Kind.Name)
 		{
 			case "picture":
@@ -479,9 +483,9 @@ public sealed class CUiDrawListBuilder
 				(double, double) at = _parents.TryGetValue(box.Node, out int parent) && _boxes[parent].Kind == EUiBoxKind.Free
 					? (0.5, 0.5)
 					: props.Get("at") is { Items.Count: 2 } pair ? (pair.Items[0].Number, pair.Items[1].Number) : (0.5, 0.5);
-				string sprite = props.Get("sprite") is { Form: EUiValueForm.Binding } bound && Sources is not null
-					? CUiBindingEval.Text(bound.Text, Sources, _look) : props.Text("flag_of") is { Length: > 0 } flagged ? CUiOwnPicture.Flag(flagged) : props.Text("sprite");
-				if (Picture(box.Node, sprite, props.Text("file") is var file && file.Contains('[') && Sources is not null ? CUiBindingEval.Text(file, Sources, _look) : file, Frame(props.Get("frame")), props.Text("fit", "stretch"), at,
+				string sprite = props.Get("sprite") is { Form: EUiValueForm.Binding } bound && _from is not null
+					? CUiBindingEval.Text(bound.Text, _from, _look) : props.Text("flag_of") is { Length: > 0 } flagged ? CUiOwnPicture.Flag(flagged, node.Window) : props.Text("sprite");
+				if (Picture(box.Node, sprite, props.Text("file") is var file && file.Contains('[') && _from is not null ? CUiBindingEval.Text(file, _from, _look) : file, Frame(props.Get("frame")), props.Text("fit", "stretch"), at,
 					props.Get("tint") is { } tint ? Colour(tint) : null, props.Get("tint2") is { } tint2 ? Colour(tint2) : null,
 					rect, style.Shape, alpha, held: (int)Figure(props.Get("frames"), 0)) is { } picture)
 				{
@@ -504,11 +508,17 @@ public sealed class CUiDrawListBuilder
 				if (props.Text("as") == "ring" && Slices?.Invoke(node) is { Count: > 0 } slices)
 				{
 					double raise = Figure(props.Get("raise"), 0);
+					if (props.Get("lift") is { } lift)
+					{
+						CUiRgba towards = Colour(lift);
+						double least = Figure(props.Get("lift_under"), CUiRgba.SeenFrom);
+						slices = slices.Select(slice => (slice.Share, slice.Colour.Lifted(towards, least))).ToList();
+					}
 					Pie(into, box.Node, rect, slices, alpha, Hole(props), SweepOf(box.Node, props), raise, raise > 0 ? ChosenSlice?.Invoke(node) ?? -1 : -1);
 					return;
 				}
-				// A progress icon's fill, or its frame's share of its frames, as a meter or a ring (section 10.3).
-				double share = double.TryParse(Sources?.Value("element", node.Name + ".value"), System.Globalization.NumberStyles.Float,
+				// The value it is given, else a progress icon's fill, or its frame's share of its frames (section 10.3).
+				double? share = props.Has("value") ? null : double.TryParse(_from?.Value("element", node.Name + ".value"), System.Globalization.NumberStyles.Float,
 					System.Globalization.CultureInfo.InvariantCulture, out double read) ? read : 0;
 				Meter(into, box.Node, props, rect, style, alpha, share);
 				return;
@@ -580,17 +590,18 @@ public sealed class CUiDrawListBuilder
 	/// <summary>
 	/// A meter (<c>docs/mechanics/uilanguage.md</c>, sections 10.2 and 21.3): a bar lit to its share; or <c>count</c> blocks
 	/// <c>gap</c> apart, each lit where its index is under the share times the count rounded to the nearest, a half going
-	/// up - with <c>partial</c>, the whole ones lit and the one the share ends in lit in part, by a clip; or a ring.
-	/// <c>colours = { lit unlit }</c>; lit in the words' colour and unlit clear where none is given.
+	/// up, in the shape of the node's style - with <c>partial</c>, the whole ones lit and the one the share ends in lit in part, by a clip; or a ring.
+	/// <c>colours = { lit unlit edge }</c>, the last a line round an unlit block; lit in the words' colour and unlit clear where none is given.
 	/// </summary>
 	private void Meter(List<CUiDrawCommand> into, int id, CUiProps props, CUiRect rect, CUiComputedStyle style, double alpha, double? given)
 	{
-		double value = Math.Clamp(given ?? (props.Get("value") is { Form: EUiValueForm.Binding } bound && Sources is not null
-			? CUiBindingEval.Number(bound, Sources, _look) ?? 0 : Figure(props.Get("value"), 0)), 0, 1);
+		double value = Math.Clamp(given ?? (props.Get("value") is { Form: EUiValueForm.Binding } bound && _from is not null
+			? CUiBindingEval.Number(bound, _from, _look) ?? 0 : Figure(props.Get("value"), 0)), 0, 1);
 		value *= SweepOf(id, props);
 		IReadOnlyList<CUiValue> colours = props.Get("colours")?.Items ?? Array.Empty<CUiValue>();
 		CUiRgba lit = (colours.Count > 0 ? Colour(colours[0]) : style.Text.Colour).TimesAlpha(alpha);
 		CUiRgba unlit = (colours.Count > 1 ? Colour(colours[1]) : CUiRgba.Clear).TimesAlpha(alpha);
+		CUiRgba edge = (colours.Count > 2 ? Colour(colours[2]) : CUiRgba.Clear).TimesAlpha(alpha);
 		switch (props.Text("as") == "ring" ? "ring" : props.Text("form", "bar"))
 		{
 			case "blocks":
@@ -604,13 +615,17 @@ public sealed class CUiDrawListBuilder
 				for (int i = 0; i < count; i++)
 				{
 					var block = new CUiRect(rect.X + i * (each + gap), rect.Y, each, rect.H);
-					List<Vector2> outline = CUiShape.Rectangle.Outline(block);
+					List<Vector2> outline = style.Shape.Outline(block);
 					if (i < whole)
 					{
 						into.Add(new CUiDrawPolygon(id, outline, lit));
 						continue;
 					}
 					into.Add(new CUiDrawPolygon(id, outline, unlit));
+					if (edge.A > 0)
+					{
+						into.Add(new CUiDrawLine(id, outline, 1, edge, true));
+					}
 					if (partial && i == whole && share - whole > 1e-9)
 					{
 						into.Add(new CUiDrawClip(id, true, block with { W = each * (share - whole) }));
@@ -697,12 +712,12 @@ public sealed class CUiDrawListBuilder
 	}
 
 	private CUiRgba Colour(CUiValue value) =>
-		value.Form == EUiValueForm.Binding ? (Sources is null ? CUiRgba.Clear : CUiBindingEval.Colour(value, Sources, _look) ?? CUiRgba.Clear)
+		value.Form == EUiValueForm.Binding ? (_from is null ? CUiRgba.Clear : CUiBindingEval.Colour(value, _from, _look) ?? CUiRgba.Clear)
 		: _look.ColourOf(value);
 
 	/// <summary>A picture's frame, from one: a figure, or an element's as it stands (<c>[element:x.frame]</c>).</summary>
 	private int Frame(CUiValue? value) => value is { Form: EUiValueForm.Binding }
-		? Sources is null ? 1 : (int)(CUiBindingEval.Number(value, Sources, _look) ?? 1) : (int)Figure(value, 1);
+		? _from is null ? 1 : (int)(CUiBindingEval.Number(value, _from, _look) ?? 1) : (int)Figure(value, 1);
 
 	private double Figure(CUiValue? value, double fallback) => value is null ? fallback : _look.NumberOf(value);
 }
