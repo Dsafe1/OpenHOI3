@@ -677,6 +677,11 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
     section 11.4). A unit in a battle keeps the battle's. The battle's own pass was made to work out a unit's terms
     without touching it for this, a faithful game playing the same hash for hash before and after.
 
+- ✅ **`ai_odds_as_battle`**, by the user's word: the AI's odds of an attack count hits by the battle's two chances to avoid
+  one, and by its terms multiplied, each a hundredth at the least, where the original adds them up (`CAttackOdds`, `mechanics/moving.md`, section 11.4). The first piece of a
+  "Phony War" for BlackICE, whose AI stormed the Maginot Line and the Westwall on odds of 50 to 1 that the formula made of
+  figures past a hundred. A name a mod may go without; both arms tested.
+
 - ✅ **`allied_objective_withdraw`**, by the user's word: taking back an allied objective strikes the asked
   country's record once no one is left in it, as the asker's own side does, where the original strikes it while
   others are still in it and keeps it, empty, once none are (`mechanics/provinceview.md`, section 6;
@@ -1609,6 +1614,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
   it - the draws and numbers alone cost up to a fifth of the gain, the reads more - and a missed read would make the game come apart only now and then.
   `docs/performance.md`, section 2.
 - ✅ **The AI odds read a unit last battle figures.** **Mended by the fix `ai_odds_fresh_defence`.** The defence in `CAttackOdds` is the product its last battle left, nought for a unit that has never fought, so a fresh unit counts no toughness at all and a veteran is judged by a battle long over. `moving.md`, 11.4 and 18. *Oversight.* Risk: AI attacks.
+- ✅ **The AI odds have no floor.** **Mended by the fix `ai_odds_as_battle`.** Mean toughness is taken as a per cent off the damage and a unit's penalties are added up, neither held above nought, so a mod with figures of a hundred and more has an AI that sees no danger. `moving.md`, 11.4 and 18. *Oversight.* Risk: AI attacks, everywhere.
 - ✅ **The terrain figure's neighbour term re-reads the province's own terrain.** **Mended by the fix `ai_terrain_neighbour`.** `moving.md`, 18. *Bug.* Risk: AI attacks.
 - ✅ **The AI's air sunset ignores longitude.** **Mended by the fix `ai_air_local_sunset`.** `moving.md`, 17.4 and 18. *Oversight.* Risk: small.
 - ✅ **Multi-role wings alone fly nothing.** **Mended by the fix `multi_role_intercepts`**: such a group

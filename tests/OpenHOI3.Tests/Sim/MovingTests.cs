@@ -658,6 +658,7 @@ public class MovingTests
 		// Neither has fought. Three brigades' toughness of 3, which a unit counts twice, cuts their damage by 18 in a
 		// hundred, three brigades' defensiveness of 5 ours by 15: 850 to 820.
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.Set(OpenHOI3.Sim.Rules.EFix.AiOddsAsBattle, false);
 		Assert.Equal(1_036, CAttackOdds.Of(state, attackers, defenders, target));
 
 		// What an old battle left on a unit is not read: the product is made for the battle weighed.
@@ -673,6 +674,99 @@ public class MovingTests
 		// Without the fix the unit that has not fought counts none, and the other its old battle's.
 		state.Rules.Set(OpenHOI3.Sim.Rules.EFix.AiOddsFreshDefence, false);
 		Assert.True(CAttackOdds.Of(state, attackers, defenders, target, followCombats: false) > 1_000);
+	}
+
+	/// <summary>An enhanced game's rules, with the fix ai_odds_as_battle or without it, and the battle's two chances to avoid a hit.</summary>
+	private static void OddsRules(CGameState state, bool asBattle)
+	{
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Rules.Set(OpenHOI3.Sim.Rules.EFix.AiOddsAsBattle, asBattle);
+		state.Defines.Set(OpenHOI3.Sim.Economy.CManpower.MilitarySection, CLandFire.ChanceToAvoid, CFixedPoint.FromInt(88));
+		state.Defines.Set(OpenHOI3.Sim.Economy.CManpower.MilitarySection, CLandFire.ChanceToAvoidUndefended, CFixedPoint.FromInt(70));
+	}
+
+	[Fact]
+	public void Toughness_past_a_hundred_reads_as_no_danger_in_the_original_and_as_the_battles_better_chance_under_the_fix()
+	{
+		CGameState state = World();
+		CUnit ours = Division(state, Ger, 12, "infantry_brigade");
+		CUnit theirs = Division(state, Pol, 21, "infantry_brigade");
+		foreach (CSubUnit brigade in ours.SubUnits)
+		{
+			brigade.Stats.Values.Set(CSubUnitStats.Toughness, CFixedPoint.FromInt(30));
+		}
+		var attackers = new List<CUnit> { ours };
+		var defenders = new List<CUnit> { theirs };
+
+		// Three brigades' 30, counted twice: 180 off a hundred, so no damage of theirs and the odds of no damage.
+		OddsRules(state, asBattle: false);
+		Assert.Equal(50_000, CAttackOdds.Of(state, attackers, defenders, state.Province(21)));
+
+		// Every shot of either side is met and lands at 12 in a hundred: like against like.
+		OddsRules(state, asBattle: true);
+		Assert.Equal(1_000, CAttackOdds.Of(state, attackers, defenders, state.Province(21)));
+
+		// With no defensiveness every shot of ours lands at 30.
+		foreach (CSubUnit brigade in theirs.SubUnits)
+		{
+			brigade.Stats.Values.Set(CUnitTotals.Defensiveness, CFixedPoint.Zero);
+		}
+		Assert.Equal(2_500, CAttackOdds.Of(state, attackers, defenders, state.Province(21)));
+	}
+
+	[Fact]
+	public void A_fort_that_takes_the_attack_below_nought_makes_good_odds_in_the_original_and_bad_ones_under_the_fix()
+	{
+		CGameState state = World();
+		CUnit theirs = Division(state, Pol, 21, "infantry_brigade");
+		foreach (CSubUnit brigade in theirs.SubUnits)
+		{
+			brigade.Stats.Values.Set(CUnitTotals.Defensiveness, CFixedPoint.FromInt(80));
+		}
+		CProvince target = state.Province(21);
+		target.Modifier.Set(CCombatModifiers.FortLevel, CFixedPoint.FromInt(11));
+		state.Defines.Set(OpenHOI3.Sim.Economy.CManpower.MilitarySection, CCombatModifiers.FortPenalty, CFixedPoint.Parse("-0.23"));
+		var defenders = new List<CUnit> { theirs };
+		var attackers = new List<CUnit> { Division(state, Ger, 12, "infantry_brigade") };
+
+		OddsRules(state, asBattle: false);
+		long one = CAttackOdds.Of(state, attackers, defenders, target);
+		OddsRules(state, asBattle: true);
+		long oneMended = CAttackOdds.Of(state, attackers, defenders, target);
+		for (int more = 0; more < 5; more++)
+		{
+			attackers.Add(Division(state, Ger, 12, "infantry_brigade"));
+		}
+		long sixMended = CAttackOdds.Of(state, attackers, defenders, target);
+		OddsRules(state, asBattle: false);
+		long six = CAttackOdds.Of(state, attackers, defenders, target);
+
+		Assert.True(one > 1_500, $"one division: {one}");                      // two minuses make a plus
+		Assert.True(six > one, $"six divisions: {six} against {one}");
+		Assert.InRange(oneMended, 0, 20);                                      // a hundredth of an attack
+		Assert.InRange(sixMended, 0, 200);
+	}
+
+	[Fact]
+	public void Bonuses_outweigh_a_fort_in_the_original_and_only_multiply_what_it_leaves_under_the_fix()
+	{
+		CGameState state = World();
+		CProvince target = state.Province(21);
+		target.Modifier.Set(CCombatModifiers.FortLevel, CFixedPoint.FromInt(11));
+		state.Defines.Set(OpenHOI3.Sim.Economy.CManpower.MilitarySection, CCombatModifiers.FortPenalty, CFixedPoint.Parse("-0.23"));
+		CUnit ours = Division(state, Ger, 12, "infantry_brigade");
+		var attackers = new List<CUnit> { ours };
+		var defenders = new List<CUnit> { Division(state, Pol, 21, "infantry_brigade") };
+		OddsRules(state, asBattle: true);
+		long green = CAttackOdds.Of(state, attackers, defenders, target);
+		// The province's ground made worth +300% to the attack: more than the fort's -253% takes.
+		target.Terrain = new CTerrain("parade_ground", isWater: false, default) { Attack = CFixedPoint.FromInt(3) };
+		long helped = CAttackOdds.Of(state, attackers, defenders, target);
+		OddsRules(state, asBattle: false);
+		long added = CAttackOdds.Of(state, attackers, defenders, target);
+
+		Assert.True(added > 1_000, $"added up: {added}");
+		Assert.InRange(helped, green, 80);                                     // four times a hundredth
 	}
 
 	[Fact]

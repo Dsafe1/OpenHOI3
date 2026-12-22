@@ -402,4 +402,16 @@ public enum EFix
 	/// that is months old (docs/mechanics/buildqueue.md, section 2).
 	/// </summary>
 	QueuePricesCurrent,
+
+	/// <summary>
+	/// The AI's odds of an attack count hits as a battle does: the shots the other side's defence meets land at
+	/// <c>BASE_CHANCE_TO_AVOID_HIT</c>, those past it at <c>CHANCE_TO_AVOID_HIT_AT_NO_DEF</c>, and what a unit's
+	/// attack is worth is the battle's own terms multiplied, each leaving a hundredth at the least, where the original adds
+	/// them up and a tank division's bonuses outweigh a fort. The original takes the mean toughness as a per cent off the damage
+	/// with nothing holding it: at a hundred the AI reads no damage at all and odds of 50, and over it, with a fort that takes
+	/// the attack below nought, two minuses make a plus and every unit more reads better. BlackICE's figures, some nine
+	/// times the base game's, are past a hundred: a million men lost at the Maginot Line in seven months
+	/// (docs/mechanics/moving.md, section 11.4).
+	/// </summary>
+	AiOddsAsBattle,
 }

@@ -141,13 +141,27 @@ public static class CCombatModifiers
 	/// </summary>
 	public static long DefenceProduct(CGameState state, CProvince province, CUnit unit, bool isAttacker, Setting setting)
 	{
+		return Products(state, province, unit, isAttacker, setting)?.Defence ?? CFixedPoint.Scale;
+	}
+
+	/// <summary>
+	/// The attack product of the same hour, likewise with nothing of the unit touched. For the AI's odds under an enhanced
+	/// game's fix <c>ai_odds_as_battle</c>.
+	/// </summary>
+	public static long AttackProduct(CGameState state, CProvince province, CUnit unit, bool isAttacker, Setting setting)
+	{
+		return Products(state, province, unit, isAttacker, setting)?.Attack ?? CFixedPoint.Scale;
+	}
+
+	private static CTerms? Products(CGameState state, CProvince province, CUnit unit, bool isAttacker, Setting setting)
+	{
 		if (state.Country(unit.FiguresOwner) is not { } owner)
 		{
-			return CFixedPoint.Scale;
+			return null;
 		}
 		var terms = new CTerms(null);
 		Terms(state, province, unit, owner, isAttacker, setting, terms);
-		return terms.Defence;
+		return terms;
 	}
 
 	/// <summary>Whether any of the units stands at sea: an attack from there meets the coastal fort.</summary>

@@ -12,6 +12,7 @@ ones for testing and have no section of their own.
 
 - A click on a column's icon in the Statistics screen sorts by it.
 - Checkbox buttons now flip when their hotkey is pressed.
+- In enhanced games, the AI no longer storms fortress lines at hopeless odds.
 
 ## [1.1.1] - 2026-12-21
 

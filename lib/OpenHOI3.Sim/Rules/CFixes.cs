@@ -52,6 +52,7 @@ public static class CFixes
 		(EFix.GarrisonRating, "garrison_rating"),
 		(EFix.PlanePassengerMarch, "plane_passenger_march"),
 		(EFix.AiOddsFreshDefence, "ai_odds_fresh_defence"),
+		(EFix.AiOddsAsBattle, "ai_odds_as_battle"),
 		(EFix.AlliedObjectiveWithdraw, "allied_objective_withdraw"),
 		(EFix.TagsSpelledLikeWords, "tags_spelled_like_words"),
 		(EFix.BuildingContributions, "building_contributions"),
