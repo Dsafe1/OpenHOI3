@@ -371,6 +371,8 @@ public sealed class CUiCrossCheck
 		foreach (CUiMarker marker in _set.Markers.Values)
 		{
 			CheckTree(marker.Content, marker.Faults, ownStates);
+			CheckWindowAnimations(marker.Props, marker.File);
+			CheckFields(marker);
 		}
 		foreach (CUiPatch patch in _set.Patches)
 		{
@@ -381,6 +383,25 @@ public sealed class CUiCrossCheck
 			if (patch.When is { } when)
 			{
 				CheckWhen(when.Conditions, patch.File, ownStates);
+			}
+		}
+	}
+
+	private static readonly System.Text.RegularExpressions.Regex DataPath = new(@"\[data\.([A-Za-z0-9_]+)");
+
+	/// <summary>What a marker reads of its <c>data</c> is something the engine hands for what it marks.</summary>
+	private void CheckFields(CUiMarker marker)
+	{
+		IReadOnlyList<string> fields = _set.Registry.MarkerKinds[marker.Name].Fields;
+		foreach (CUiNode node in CUiNode.WalkAll(marker.Content))
+		{
+			foreach (System.Text.RegularExpressions.Match read in CUiValueWalk.Values(node.Props).SelectMany(value => DataPath.Matches(value.Text ?? "")))
+			{
+				string field = read.Groups[1].Value;
+				if (!fields.Contains(field))
+				{
+					Report(node.File, node.Line, $"`{marker.Name}` is handed no `{field}`; its data are {string.Join(", ", fields)}" + CUiNearest.Suggest(field, fields));
+				}
 			}
 		}
 	}

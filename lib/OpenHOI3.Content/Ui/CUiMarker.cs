@@ -24,4 +24,9 @@ public sealed class CUiMarker : CUiDeclaration
 	public List<string> Faults { get; }
 
 	public bool Failed => Faults.Count > 0;
+
+	private CUiWindow? _window;
+
+	/// <summary>The marker as the tree, the layout and the surface take one: a window of its content with no place, which the engine puts on the map.</summary>
+	public CUiWindow Window => _window ??= new CUiWindow(Name, Props, Content, Faults, File, Line, Layer) { IsMarker = true };
 }

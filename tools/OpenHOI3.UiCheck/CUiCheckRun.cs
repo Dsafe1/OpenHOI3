@@ -74,7 +74,7 @@ internal sealed class CUiCheckRun
 				}
 			}
 		}
-		foreach (CUiWindow window in Set.Windows.Values.Where(window => !window.Failed).OrderBy(window => window.File, StringComparer.Ordinal)
+		foreach (CUiWindow window in Set.Windows.Values.Concat(Set.Markers.Values.Select(marker => marker.Window)).Where(window => !window.Failed).OrderBy(window => window.File, StringComparer.Ordinal)
 			.ThenBy(window => window.Line))
 		{
 			if (_options.Windows.Count > 0 && !_options.Windows.Contains(window.Name) && !_options.Windows.Contains(window.Window))
@@ -120,7 +120,8 @@ internal sealed class CUiCheckRun
 
 		CGuiWindowType? type = _inputs.Gui is null ? null : CUiElementCheck.TypeOf(_inputs.Gui, window);
 		// What holds a row or a window put in another says where it stands: it is laid out by itself, at the corner.
-		CUiRect host = window.Props.Has("sample_width") ? new CUiRect(0, 0, 0, 0) : Host(type, screen);
+		// A marker stands on the map, which has no edges to be cut at: in the middle.
+		CUiRect host = window.IsMarker ? new CUiRect(screen.CentreX, screen.CentreY, 0, 0) : window.Props.Has("sample_width") ? new CUiRect(0, 0, 0, 0) : Host(type, screen);
 		var anchors = new CUiCheckAnchors(screen, host);
 		CUiTree tree = CUiTreeBuilder.Build(Set, window, conditions, Problem, look);
 		CUiLayoutBuilder? builder = null;

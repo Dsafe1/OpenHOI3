@@ -71,6 +71,20 @@ public static class CUiBindingEval
 		return value is not null && TryFigure(value, out double figure) ? figure : null;
 	}
 
+	/// <summary>How far a node is turned, in degrees clockwise: its <c>turn</c>, a figure or a binding; nought where it has none.</summary>
+	public static double Turn(Tree.CUiTreeNode node, CUiProps props, IUiSources? sources, CUiLook look)
+	{
+		if (props.Get("turn") is not { } turn)
+		{
+			return 0;
+		}
+		if (turn.Form != EUiValueForm.Binding)
+		{
+			return turn.Number;
+		}
+		return sources is null ? 0 : Number(turn, node.Window.Length > 0 ? sources.Within(node.Window) : sources, look) ?? 0;
+	}
+
 	private static string? One(string inner, IUiSources sources, CUiLook look, out CUiRgba? colour)
 	{
 		colour = null;

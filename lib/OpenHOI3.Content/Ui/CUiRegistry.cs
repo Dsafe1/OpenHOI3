@@ -123,8 +123,10 @@ public sealed class CUiRegistry
 		MarkerSchema = new CUiSchema("a marker", new[]
 		{
 			CUiKeys.Name("name"), CUiKeys.Name("style"),
-			CUiKeys.Length("reach") with { Doc = "how far from what it marks it may stand" },
-			CUiKeys.Pair("offset"),
+			CUiKeys.Length("reach") with { Default = "24", Doc = "how far from its place a click on the map is a click on what it marks" },
+			CUiKeys.Pair("offset") with { Doc = "how far from its place its middle stands: `{ 0 -30 }`, over it" },
+			CUiWindowKind.Animation("enter") with { Doc = "how it comes, the first time it is there to be seen" },
+			CUiWindowKind.Animation("leave") with { Doc = "how it goes, as what it marks is over" },
 		}) { TakesNodes = true };
 
 		TopLevel = Table(new[]
@@ -140,7 +142,7 @@ public sealed class CUiRegistry
 			CUiKeys.Block("material", r => r.MaterialSchema) with { Repeats = true },
 			CUiKeys.Block("effect", r => r.EffectSchema) with { Repeats = true, Since = CUiVersion.Later },
 			CUiKeys.Block("animation", r => r.NamedAnimationSchema) with { Repeats = true },
-			CUiKeys.Block("marker", r => r.MarkerSchema) with { Repeats = true, Since = CUiVersion.Later },
+			CUiKeys.Block("marker", r => r.MarkerSchema) with { Repeats = true },
 			CUiKeys.List("masks", CUiValueTypes.Name) with { Repeats = true, Doc = "sprites that are masks, to be tinted" },
 		}, key => key.Name);
 

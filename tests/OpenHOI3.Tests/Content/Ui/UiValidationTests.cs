@@ -296,6 +296,16 @@ public class UiValidationTests
 	}
 
 	[Fact]
+	public void A_marker_reading_what_it_is_not_handed_is_reported()
+	{
+		var fixture = new UiFixture();
+		CUiSet set = fixture.Load("""marker = { name = openhoi_battle_marker row = { label = { text = "[data.percent]%" } label = { text = "[data.sharee]" } } }""");
+		Assert.Single(set.Markers);
+		Assert.Contains("`openhoi_battle_marker` is handed no `sharee`", fixture.Single("is handed no"));
+		Assert.True(set.FindMarker("openhoi_battle_marker")!.IsMarker);
+	}
+
+	[Fact]
 	public void A_marker_of_something_the_engine_does_not_mark_is_left_out()
 	{
 		var fixture = new UiFixture();

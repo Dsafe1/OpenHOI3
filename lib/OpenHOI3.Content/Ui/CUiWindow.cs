@@ -22,7 +22,10 @@ public sealed class CUiWindow : CUiDeclaration
 		Window = slash < 0 ? name : name[(slash + 1)..];
 	}
 
-	public override string Keyword => "window";
+	public override string Keyword => IsMarker ? "marker" : "window";
+
+	/// <summary>Whether it is a <c>marker</c>'s (section 11.7): no window of the files, and only a <c>key</c> in it takes the pointer.</summary>
+	public bool IsMarker { get; init; }
 
 	/// <summary>What is inside it: one container, or several nodes, which are a <c>stack</c>.</summary>
 	public IReadOnlyList<CUiNode> Content { get; }

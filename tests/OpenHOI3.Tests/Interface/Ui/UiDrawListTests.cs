@@ -76,6 +76,47 @@ public class UiDrawListTests
 		Assert.Equal(Points((20, 0), (36, 0), (36, 8), (20, 8)), blocks[1].Points);
 	}
 
+	private sealed class Handed : OpenHOI3.Interface.Ui.Bindings.IUiSources
+	{
+		public string? Value(string source, string path) => source == "data" && path == "turn" ? "90" : null;
+	}
+
+	[Fact]
+	public void A_turn_may_be_bound_and_a_bars_tip_stands_as_far_past_it_as_it_says()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" column = {
+				spacer = { name = "way" turn = "[data.turn]" width = 10 height = 10 }
+				meter = { name = "course" value = 0.5 tip = "#FFFFFF" tip_past = 1 width = 20 height = 4 colours = { "#FFFFFF" "#000000" } }
+			} }
+			""");
+		(CUiTree tree, CUiLayoutBuilder layout, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		files.NoProblems();
+		CUiDrawList list = new CUiDrawListBuilder(tree, root, layout.Styles, files.Look()) { Sources = new Handed() }.Build();
+		Assert.Equal(90, list.Before(tree.Find("way")!.Id).OfType<CUiDrawTransform>().Single().Turn);
+		Assert.Equal(Points((9, 9), (11, 9), (11, 15), (9, 15)), list.Before(tree.Find("course")!.Id).Cast<CUiDrawPolygon>().Last().Points);
+	}
+
+	[Fact]
+	public void A_sweep_of_a_nodes_own_fills_its_meter_and_runs_its_number_up_in_its_own_form()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" column = {
+				label = { name = "points" text = "1,204 won" size = 20 }
+				meter = { name = "course" value = 0.5 width = 20 height = 4 colours = { "#FFFFFF" "#000000" } }
+			} }
+			""");
+		(CUiTree tree, CUiLayoutBuilder layout, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		files.NoProblems();
+		CUiDrawList list = new CUiDrawListBuilder(tree, root, layout.Styles, files.Look())
+		{
+			Words = node => node.Name == "points" ? "1,204 won" : null,
+			Motion = _ => new OpenHOI3.Interface.Ui.Motion.CUiAnimFrame { Sweep = 0.5 },
+		}.Build();
+		Assert.Equal("602 won", list.Before(tree.Find("points")!.Id).OfType<CUiDrawText>().Single().Text);
+		Assert.Equal(5, list.Before(tree.Find("course")!.Id).Cast<CUiDrawPolygon>().Last().Points[1].X);
+	}
+
 	[Fact]
 	public void A_plate_with_a_cut_corner_a_key_and_a_text_are_drawn_command_by_command()
 	{

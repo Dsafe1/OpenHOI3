@@ -59,6 +59,9 @@ public sealed class CUiSeat
 	/// <summary>The keys that window declared for where it stands, when it was last placed.</summary>
 	public Content.Ui.Values.CUiProps? PutKeys { get; set; }
 
+	/// <summary>How far from where layout put it an animation of something it stands in has it now.</summary>
+	public Vector2 CarriedBy { get; set; }
+
 	/// <summary>Whether it has been made bare - drawn by the style, nothing of its own picture or words drawn.</summary>
 	public bool Bare { get; set; }
 

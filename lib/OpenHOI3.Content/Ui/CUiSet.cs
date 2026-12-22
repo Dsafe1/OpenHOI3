@@ -72,6 +72,9 @@ public sealed class CUiSet
 		return found is { Failed: false } ? found : null;
 	}
 
+	/// <summary>The marker of a name, as a window is built from it; null where none is declared, or it failed.</summary>
+	public CUiWindow? FindMarker(string name) => Markers.TryGetValue(name, out CUiMarker? found) && !found.Failed ? found.Window : null;
+
 	/// <summary>
 	/// A style by its name under a theme's chain, nearest the chosen theme first, before the top level's (section 8.2);
 	/// the top level's where no theme is given.

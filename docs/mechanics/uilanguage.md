@@ -854,7 +854,7 @@ A part is the mod's own: it draws and binds nothing of the original's.
 | `key` | a button of the mod's own, with an action | `text`, `style`, `press` (section 13), `tooltip`, `shortcut`; `point = { <fact> = <value> }`, facts that hold while the pointer is on it and are nothing once it has left: which tile's detail is shown |
 | `slider` | a figure of the mod's own, set by hand | `value`, `least`, `most` (each may be bound), `step`; drawn part by part as a `scrollbar`: `style`, `fill`, `thumb`, `thick`, `inset`; **where it stands is the fact of its `name`**, told as it is dragged, and `press` is done as it is let go: `press = { act = investment value = "[fact.payback]" }`. What a hand set stands until its `value` says something else |
 | `field` | a box typed into, of the mod's own | `name`, `style`, `hint`; read by a controller |
-| `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `axis` (`across`, `up`: a bar filled from its foot), `tip` (a colour: a line across a bar's end of what is lit, standing 3 past either side), `colours` (`{ lit unlit edge }`, bindable each; `edge` a line round an unlit block; the blocks in the shape of the node's `style`), `hole` (a ring's, a share of its breadth; two thirds), `sweep = yes` (drawn out as its window arrives) |
+| `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `axis` (`across`, `up`: a bar filled from its foot), `tip` (a colour: a line across a bar's end of what is lit, standing `tip_past` past either side, 3 where not given), `colours` (`{ lit unlit edge }`, bindable each; `edge` a line round an unlit block; the blocks in the shape of the node's `style`), `hole` (a ring's, a share of its breadth; two thirds), `sweep = yes` (drawn out as its window arrives) |
 | `table` | rows and columns its screen gives under its `name` (`CGuiWindow.ShowTable`): **the columns stand by what they hold** - figures as wide as they need and to the right, the words sharing the rest, in a smaller type where it is crowded -, a press of a head sorts, a press of a row does what its screen says, the rows in view alone are drawn, each once | `row` and `head`, their heights; the styles `head_style` (`chosen` where sorted by it, the fact `sort_reversed`), `row_style` (`odd`, `hover`, `chosen` where its screen marks it), `press_style` for a row that a press does something with, and for the words by the row's states `names` (the first column), `words`, `figures`; `dense`, how much smaller; `cell_pad`, `picture`, `least_names`, `least_words`; `rail`, as a list's; `enter`, how a table newly given comes in |
 | `canvas` | a picture a controller paints | `paint`, `inputs` (section 17.3) |
 | `effect` | an effect of section 15 filling its rectangle | `kind` or `use`, its keys |
@@ -1198,27 +1198,35 @@ A row (`leader_entry_land`) is declared as the nation's row above is.
 
 ### 11.7 What stands on the map: a battle's marker
 
-Decided (section 24): the battle markers get a kind of their own. They are no window of the files - the engine makes
-one for each battle and stands it over the battle's province - and today a mod's scene draws them
-(`openhoi_battle_marker`; `combatview.md`, section 8).
+The battle markers are a kind of their own (section 24). They are no window of the files: the engine makes one for each battle
+and stands it over the battle's province (`openhoi_battle_marker`; `combatview.md`, section 8).
 
     marker = {
         name = "openhoi_battle_marker"
-        reach = 220                                   # how far from a battle its marker may stand, in units
-        row = { style = marker_card  gap = 4  align = centre
-            picture = { sprite = "[data.attacker_flag]" width = 27 height = 18 }
-            meter   = { value = "[data.share]" form = bar width = 60 colours = { @colour.good @colour.bad } }
-            picture = { sprite = "[data.defender_flag]" width = 27 height = 18 }
+        reach = 30                                    # how far from its place a click on the map is a click on the battle, in units
+        enter = { scale = { from = 0.6 to = 1 time = 0.35 ease = out_cubic } }
+        free = { width = 92  height = 34
+            picture = { style = way at = { 12 -17 } size = { 68 68 } turn = "[data.turn]" }
+            row = { style = marker_card  at = { 0 0 } size = { 92 34 } gap = 4  align = centre  when = { data = "bad" style = marker_alarm }
+                picture = { file = "[data.attacker_flag]" width = 24 height = 16 }
+                meter   = { value = "[data.share]" form = bar width = 30 height = 3 colours = { @colour.good @colour.bad } }
+                picture = { file = "[data.defender_flag]" width = 24 height = 16 }
+            }
         }
     }
 
-- A `marker`'s content is a tree as a window's is, made once and instantiated for each thing marked; its `data` is
-  what the engine hands for that one - for a battle what the scene is handed today: the two sides' flags, the share,
-  how it goes, whether the player is in it - published by the engine as it collects the hours, never read by the mod.
-- **The engine places it**, on whole pixels of the map, after the camera has moved in the frame (both learnt from the
-  scene: a marker placed between map pixels stepped, and one placed before the camera jittered). A marker has no
-  `place`; `reach` and `offset` are its own keys.
-- A marker takes a press only where it holds a `key`; the map is clicked through the rest of it.
+- A `marker`'s content is a tree as a window's is, made once and instantiated for each thing marked; its `data` (13.3) is
+  what the engine hands for that one as it collects the hours, never read by the mod. **For a battle**: `attacker` and `defender`,
+  the two sides' tags, `attacker_flag` and `defender_flag`, their flags' files; `share`, the attacker's, nought to one, and `percent`, the
+  number written; which of `good`, `even` and `bad` it goes for the player, and `defends`, whether he does - only a battle he has a part
+  in has a marker -; and `turn`, the way of the attack in degrees clockwise from north. A name it is not handed is reported at load.
+- **The engine places it** with its middle on the place, or `offset` from it, as large on the screen at any zoom, after the camera has moved
+  in the frame. What stands on the map is a node and no control: Godot snaps a control to whole units of its parent's, the map's,
+  each many of the screen's pixels close in, which had the scene's markers step. A marker has no `place`; `reach`, `offset`, `enter` and
+  `leave` are its own keys. It comes once: brought back into the view with the map, it is there. Out of the view it is hidden and costs nothing.
+- **`turn` may be bound** on any node, and is of what is drawn and pressed alike.
+- A marker takes a press only where it holds a `key`; the map is clicked through the rest of it, and a click within `reach` of
+  the place is the engine's own: the battle's window.
 - The kind is registered like a node kind, with the names of what may be marked (`openhoi_battle_marker` the first);
   another thing on the map - a port's sign, a plan's label - is section 21's procedure, not a new mechanism.
 
@@ -1493,7 +1501,7 @@ The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name
 | `sweep` | every `rule` with `sweep = yes` drawn out |
 | `stagger` | the window's children one after another, each with an animation given (`step`, `each = { ... }`) |
 | `pulse` | on a node's own: its opacity, or a `layer`'s, from one figure to another and back each `time`, without end (PAUSED; an urgent offer's glow). **Run by the renderer's own group, whose alpha alone is set: nothing is drawn again for it and nothing made**, so a light that swells is not a cost at rest |
-| `flash` | a colour laid over and let go |
+| `flash` | a colour laid over and let go; on a node's own, over its words |
 | `shade` | darkened, by how much `from` and `to` |
 | `shut` | closed onto a line across it - squeezed about the level of `about`, a node's name or a state (the option `chosen`) - the line, `width` high in `colour` with a `glow` of `light` round it, drawn as high however far the window is squeezed |
 | `sequence`, `together` | others, one after another or at once |
@@ -1504,7 +1512,9 @@ The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name
 
 An animation's `sound`, at a `volume` where it is a file of the mod's, plays as it begins. **A node's `animate`** is started
 by `on = shown` - the node come to be there, its window opened or a variant that has it - or by a state it comes into; at its
-end the node is as it is declared. There `sweep = { layer = <name> }` draws a line of its style out: an option's line
+end the node is as it is declared. **What stands in it goes with it**, moved and faded: the parts painted there and the elements,
+drawn by their own pictures or not, and where they are pressed. **A `sweep` that names no layer** fills the node's own meter, draws out its
+rule, or runs its number up from nought in the form it is written: the end screen's points and their bars, a column after another by `delay`. There `sweep = { layer = <name> }` draws a line of its style out: an option's line
 filling for the second it cannot be pressed.
 
 A named `animation = { name = seal ... }` at the top level is used by name. **Everything that moves runs by the clock

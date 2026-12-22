@@ -63,7 +63,7 @@ public static class CUiAnimations
 			CUiKeys.Colour("colour"), CUiKeys.Colour("light") with { Doc = "the light's colour; the line's own, faint, where not given" },
 		})) { Doc = "closed onto a line across it, which stands as it shuts" },
 		new CUiVariant("sweep", new CUiSchema("sweep", new[] { CUiKeys.Name("rules"),
-			CUiKeys.Name("layer") with { Doc = "on a node's own: the line of its style drawn out" } }))
+			CUiKeys.Name("layer") with { Doc = "on a node's own: the line of its style drawn out; with none its rule, its meter filled, or its number run up from nought" } }))
 			{ Doc = "every rule with `sweep = yes` drawn out, or a node's own line" },
 		new CUiVariant("stagger", new CUiSchema("stagger", new[]
 		{

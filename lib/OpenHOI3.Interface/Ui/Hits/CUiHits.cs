@@ -34,7 +34,7 @@ public sealed class CUiHits
 	public IReadOnlyList<CUiHitArea> Areas { get; }
 
 	public static CUiHits Build(CUiTree tree, CUiBox root, IReadOnlyDictionary<int, CUiComputedStyle> styles,
-		CUiLook look, Func<int, double>? scrolled = null, Func<int, Layout.CUiViewed>? viewed = null)
+		CUiLook look, Func<int, double>? scrolled = null, Func<int, Layout.CUiViewed>? viewed = null, Bindings.IUiSources? sources = null)
 	{
 		var areas = new List<CUiHitArea>();
 		var parents = new Dictionary<int, int>();
@@ -78,7 +78,7 @@ public sealed class CUiHits
 			{
 				double grow = hit?.Block?.Get("grow") is { } by ? by.Number : 0;
 				declared = grow != 0;
-				outline = Placed(style.Shape.Grown(grow).Outline(box.Rect.Inflate(grow)), box.Rect, style, node.Props.Get("turn")?.Number ?? 0);
+				outline = Placed(style.Shape.Grown(grow).Outline(box.Rect.Inflate(grow)), box.Rect, style, Bindings.CUiBindingEval.Turn(node, node.Props, sources, look));
 			}
 			// Through every lean it stands in, the innermost first: where it is drawn is where it is pressed.
 			for (int at = box.Node; parents.TryGetValue(at, out int above); at = above)

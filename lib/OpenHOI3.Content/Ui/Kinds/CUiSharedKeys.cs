@@ -77,7 +77,7 @@ public static class CUiSharedKeys
 		CUiKeys.Length("right"),
 		CUiKeys.Length("top"),
 		CUiKeys.Length("bottom"),
-		CUiKeys.Number("turn"),
+		CUiKeys.Number("turn") with { Bindable = true, Doc = "turned about its middle, in degrees clockwise" },
 		CUiKeys.Integer("span", least: 1) with { Default = "1" },
 		CUiKeys.Name("col"),
 	};

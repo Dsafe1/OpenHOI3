@@ -105,7 +105,7 @@ public class UiLayeringTests
 	[Fact]
 	public void A_capability_specified_and_not_yet_built_is_lacking_until_the_engine_that_builds_it()
 	{
-		// A row whose computing or drawing is not built waits for a later version (section 24): `glass` and `marker` are read
+		// A row whose computing or drawing is not built waits for a later version (section 24): `glass` and `snow` are read
 		// and checked, and a file that cannot do without them keeps the original's windows on this engine.
 		var fixture = new UiFixture();
 		CUiSet set = fixture.Load("requires = { glass snow }\nstyle = { name = key }");

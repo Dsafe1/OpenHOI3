@@ -36,7 +36,7 @@ public static class CUiBuilder
 			Make(window, type, context, outer);
 			return true;
 		}
-		if (context.UiLanguage is not { } client || client.FindWindow(type.Name, within) is not { } declared)
+		if (context.UiLanguage is not { } client || (client.FindWindow(type.Name, within) ?? client.Set.FindMarker(type.Name)) is not { } declared)
 		{
 			return false;
 		}

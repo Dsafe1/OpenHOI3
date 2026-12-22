@@ -1425,6 +1425,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			_drawer.Repaint(_list, node);
 			CUiNodeLife life = _life[node];
+			bool fades = life.Play is not null && _tree.Nodes[node].Kind.Name is not ("view" or "group") && RepaintUnder(node);
 			bool easing = life.Tween is { } tween && !tween.Done(now);
 			bool changing = life.Change is { } change && change.Playing(now);
 			bool playing = life.Play is { } play && now - play.Since < CUiAnimationPlay.Length(play.Spec);
@@ -1433,13 +1434,81 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				life.Play = null;                           // at its end it is as it is declared
 				_active.Remove(node);
 				_drawer.Repaint(_list, node);
+				if (fades)
+				{
+					RepaintUnder(node);
+				}
 			}
 		}
+		CarryElements();
 		Paint();
 		PoseViews();
 		bool moving = EaseInDeck(now) | Advance(now) | (_motion is not null && !_leaving);
 		_painter?.Swell(now);
 		return _active.Count > 0 || moving || gliding || _painter is { Pulses: > 0 };
+	}
+
+	/// <summary>What stands in a node painted again: a node's own fade is in every colour under it. False where nothing does.</summary>
+	private bool RepaintUnder(int node)
+	{
+		List<CUiTreeNode> children = _tree.Nodes[node].Children;
+		foreach (CUiTreeNode child in children)
+		{
+			_drawer.Repaint(_list!, child.Id);
+			RepaintUnder(child.Id);
+		}
+		return children.Count > 0;
+	}
+
+	private readonly HashSet<CUiSeat> _carried = new();
+
+	/// <summary>
+	/// The elements that stand in a node whose own animation moves or fades it go with it, as what the surface draws there
+	/// does: a list, a flag, a key and where it is pressed.
+	/// </summary>
+	private void CarryElements()
+	{
+		if (_carried.Count == 0 && !_active.Any(node => _life[node].Play is not null))
+		{
+			return;
+		}
+		foreach (CUiSeat seat in _seats)
+		{
+			if (!IsInstanceValid(seat.Control) || NodeOf(seat) is not { } node)
+			{
+				continue;
+			}
+			var by = Vector2.Zero;
+			double alpha = 1;
+			bool moved = false;
+			for (CUiTreeNode? at = node; at is not null; at = at.Parent)
+			{
+				if (at.Kind.Name != "view" && MotionOf(at.Id) is { } motion)
+				{
+					by += new Vector2((float)motion.Dx, (float)motion.Dy);
+					alpha *= motion.Opacity;
+					moved = true;
+				}
+			}
+			if (!moved && !_carried.Contains(seat))
+			{
+				continue;
+			}
+			seat.Control.Position += by - seat.CarriedBy;
+			seat.CarriedBy = by;
+			if (!seat.Bare)
+			{
+				seat.Control.Modulate = seat.Control.Modulate with { A = (float)Math.Clamp(alpha, 0, 1) };
+			}
+			if (moved)
+			{
+				_carried.Add(seat);
+			}
+			else
+			{
+				_carried.Remove(seat);
+			}
+		}
 	}
 
 	/// <summary>
@@ -1497,7 +1566,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		return new Rect2((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H);
 	}
 
-	private void TakeHits() => _hits = CUiHits.Build(_tree, _root, HitStyles(), Look, ScrolledBy, ViewedBy);
+	private void TakeHits() => _hits = CUiHits.Build(_tree, _root, HitStyles(), Look, ScrolledBy, ViewedBy, _sources);
 
 	/// <summary>The nodes with an animation of their own.</summary>
 	private readonly List<CUiTreeNode> _animated = new();
@@ -1526,9 +1595,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			{
 				continue;
 			}
-			if (node.IsElement && SeatOf(node) is { Bare: false } && spec.Props.Text("layer").Length == 0)
+			if (node.IsElement && SeatOf(node) is { Bare: false } && spec.Props.Text("layer").Length == 0 && spec.Kind is "scale" or "turn")
 			{
-				_client.NotBuilt("animate own", "the animation of an element drawn by its own picture: its style's layers move, the picture stands");
+				_client.NotBuilt("animate own", "an element drawn by its own picture grown or turned: its style's layers are, the picture stands");
 			}
 			CUiNodeLife life = LifeOf(node.Id);
 			if (CUiPulse.Of(spec, now, Look) is { Count: > 0 } pulses)
@@ -1732,7 +1801,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// </summary>
 	public bool TakeDeclaration(CUiSet set)
 	{
-		CUiWindow? fresh = set.FindWindow(_type.Name, _within);
+		CUiWindow? fresh = _declared.IsMarker ? set.FindMarker(_type.Name) : set.FindWindow(_type.Name, _within);
 		if (fresh is null)
 		{
 			CDiagnostics.Problem($"interface language: window {_type.Name} is kept as it was on screen: its declaration read again is not there or fails");
@@ -2118,6 +2187,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			}
 			CUiRect rect = box.Rect;
 			seat.Rect = rect;
+			seat.CarriedBy = Vector2.Zero;
 			Control control = seat.Control;
 			if (control is CGuiWindow { OwnSurface: { StandsByItself: true } alone })
 			{
@@ -2386,9 +2456,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		for (int i = _hits.Areas.Count - 1; i >= 0; i--)
 		{
 			CUiHitArea area = _hits.Areas[i];
-			if (_tree.Nodes[area.Node].IsElement || !CUiPolygon.Contains(area.Outline, point.X, point.Y))
+			if (_tree.Nodes[area.Node].IsElement || (_declared.IsMarker && !area.Presses) || !CUiPolygon.Contains(area.Outline, point.X, point.Y))
 			{
-				continue;
+				continue;                                   // of a marker its keys alone: the map is pressed through its plate
 			}
 			return true;
 		}

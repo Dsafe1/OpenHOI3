@@ -327,6 +327,14 @@ public sealed class CUiClient
 			window.OwnSurface?.LoadSounds();
 			shown++;
 		}
+		foreach (CUiMarker declared in Set.Markers.Values.Where(marker => !marker.Failed))
+		{
+			CUiMarkerSeat seat = CUiMarkerSeat.Make(_context, declared.Name)!;
+			seat.Seen = true;
+			place.AddChild(seat);
+			seat.Stand(new Vector2(200f, 200f), 1f);
+			shown++;
+		}
 		return shown;
 	}
 

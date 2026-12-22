@@ -212,6 +212,10 @@ both of its sides have a country and a unit.
 
 `confirmed` unless marked.
 
+*Ours*, where a mod declares the `marker` `openhoi_battle_marker` in the interface language (`uilanguage.md`, section 11.7), as BlackICE
+does: its declaration is drawn in the billboard's place, handed what the scene below is, and a click within its `reach` is the
+battle's. It stands before a scene.
+
 *Ours*, where a mod declares a scene for `openhoi_battle_marker` in `interface/openhoi/scenes.txt` (the user,
 2026-12-20: "It could be replaced by a godot scene thing to look better"): the scene draws the markers in place of the
 billboard. It is laid in the markers' own layer over the part of the map in view (a control is drawn only where its
@@ -227,7 +231,7 @@ screen pixels to a map pixel. A click on one is still the engine's, as far from 
 by the scene.
 
 Found then: with BlackICE's interface the billboard draws nothing on screen though its markers are made and placed;
-why is not established (BlackICE now draws them by its scene).
+why is not established (BlackICE draws them by its own marker).
 
 - **Only for a battle the player has a part in.** Nobody else's battle has a marker.
 - **Only for a battle on land, and not before its fourth hour.** The original refreshes the

@@ -178,7 +178,7 @@ public sealed class CUiDrawListBuilder
 		CUiRect rect = moving ? box.Exact : box.Rect;
 		double alpha = inherited * style.Opacity * (box == _root ? Fade : 1) * (play?.Opacity ?? 1);
 		CUiChangeFrame? change = Changes?.Invoke(id);
-		double turn = (node.EffectiveProps(Conditions).Get("turn")?.Number ?? 0) + (play?.Turn ?? 0);
+		double turn = CUiBindingEval.Turn(node, node.EffectiveProps(Conditions), Sources, _look) + (play?.Turn ?? 0);
 		double lift = style.Lift + (change is { ScaleOf: "node" } ? change.Lift : 0);
 		double scale = style.Scale * (change is { ScaleOf: "node" } ? change.Scale : 1) * (play?.Scale ?? 1);
 		(double dx, double dy) = ((play?.Dx ?? 0) + style.Shift.X, (play?.Dy ?? 0) + style.Shift.Y - lift);
@@ -202,6 +202,10 @@ public sealed class CUiDrawListBuilder
 			passed = 1;
 		}
 		double sweep = node.Kind.Name == "rule" && node.Props.Get("sweep")?.IsTrue == true ? Sweep?.Invoke(id) ?? 1 : 1;
+		if (node.Kind.Name == "rule")
+		{
+			sweep *= OwnSweep(id);
+		}
 		if (sweep < 1)
 		{
 			before.Add(new CUiDrawClip(id, true, rect with { W = rect.W * Math.Clamp(sweep, 0, 1) }));
@@ -590,7 +594,9 @@ public sealed class CUiDrawListBuilder
 		}
 		CUiRect inner = rect.Inside(style.Pad ?? CUiEdges.None);
 		CUiRgba colour = style.Text.Colour;
-		(CUiRgba Colour, double Strength) over = change?.Flash is { } flash && change.FlashOf.Length == 0 ? (flash, change.FlashStrength) : default;
+		// A change's flash, or that of an animation of the node's own.
+		(CUiRgba Colour, double Strength) over = change?.Flash is { } flash && change.FlashOf.Length == 0 ? (flash, change.FlashStrength)
+			: Motion?.Invoke(box.Node) is { Flash: { } own } lit ? (own, lit.FlashStrength) : default;
 		double size = box.TextSize > 0 ? box.TextSize : style.Text.Size;
 		double wordsScale = change is { ScaleOf: "words" } ? change.Scale : 1;
 		if (change?.Roll is { } roll && Measure is not null)
@@ -629,7 +635,7 @@ public sealed class CUiDrawListBuilder
 				Offset = change.LeavingOffset, Cut = box.TextCut, Scale = wordsScale, Over = over,
 			});
 		}
-		string shown = change?.Shown ?? box.Text;
+		string shown = change?.Shown ?? RunUp(box.Node, box.Text);
 		into.Add(new CUiDrawText(box.Node, shown, inner, style.Text, size, box.Lines, colour.TimesAlpha(alpha * (change?.ShownAlpha ?? 1)))
 		{
 			Cut = box.TextCut, Offset = change?.ShownOffset ?? (0, 0), Scale = wordsScale, Over = over, Room = Math.Max(0, box.W - box.Pad.Across),
@@ -714,8 +720,9 @@ public sealed class CUiDrawListBuilder
 				}
 				if (props.Get("tip") is { } tip)
 				{
-					CUiRect line = props.Text("axis") == "up" ? new CUiRect(rect.X - TipPast, rect.Y + rect.H * (1 - value) - 1, rect.W + 2 * TipPast, 2)
-						: new CUiRect(rect.X + rect.W * value - 1, rect.Y - TipPast, 2, rect.H + 2 * TipPast);
+					double past = Figure(props.Get("tip_past"), TipPast);
+					CUiRect line = props.Text("axis") == "up" ? new CUiRect(rect.X - past, rect.Y + rect.H * (1 - value) - 1, rect.W + 2 * past, 2)
+						: new CUiRect(rect.X + rect.W * value - 1, rect.Y - past, 2, rect.H + 2 * past);
 					into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(line), Colour(tip).TimesAlpha(alpha)));
 				}
 				return;
@@ -775,7 +782,7 @@ public sealed class CUiDrawListBuilder
 	/// <summary>How strong the light round a chart's line is.</summary>
 	private const double GlowAlpha = 0.18;
 
-	/// <summary>How far a bar's <c>tip</c> stands past either of its sides.</summary>
+	/// <summary>How far a bar's <c>tip</c> stands past either of its sides, where no <c>tip_past</c> says.</summary>
 	private const double TipPast = 3;
 
 	/// <summary>How much white is mixed into the slice its screen chose.</summary>
@@ -785,7 +792,22 @@ public sealed class CUiDrawListBuilder
 	private double Hole(CUiProps props) => Math.Clamp(Figure(props.Get("hole"), 2.0 / 3), 0, 0.95);
 
 	/// <summary>How far a part with <c>sweep = yes</c> is drawn out by its window's motion; all of it for any other.</summary>
-	private double SweepOf(int id, CUiProps props) => props.Get("sweep")?.IsTrue == true ? Math.Clamp(Sweep?.Invoke(id) ?? 1, 0, 1) : 1;
+	private double SweepOf(int id, CUiProps props) => (props.Get("sweep")?.IsTrue == true ? Math.Clamp(Sweep?.Invoke(id) ?? 1, 0, 1) : 1) * OwnSweep(id);
+
+	/// <summary>How far a node is drawn out by a <c>sweep</c> of its own <c>animate</c> that names no layer; all of it where it has none.</summary>
+	private double OwnSweep(int id) => Motion?.Invoke(id) is { SweepOf.Length: 0 } play ? Math.Clamp(play.Sweep, 0, 1) : 1;
+
+	/// <summary>A text whose number is being run up from nought, as far as it has got, in its own form.</summary>
+	private string RunUp(int id, string text)
+	{
+		double share = OwnSweep(id);
+		if (share >= 1)
+		{
+			return text;
+		}
+		List<CUiTextUnit> units = CUiValueText.Split(text);
+		return CUiValueText.Figure(units) is { } figure ? CUiValueText.WriteLike(figure.Value * share, units, figure) : text;
+	}
 
 	/// <summary>A band of a ring from the top, clockwise, so much of the way round.</summary>
 	private static List<Vector2> Arc(CUiRect rect, double outer, double inner, double share) => Band(rect, outer, inner, 0, share);
