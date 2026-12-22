@@ -121,6 +121,12 @@ public sealed class CUiValueChange
 		return !double.IsNegativeInfinity(_start) && now - _start < Spec(Direction).Length(_changed) - 1e-9;
 	}
 
+	/// <summary>
+	/// What is shown now where words are typed in, or wait: the same until another letter comes, some frames later, so that
+	/// nothing need be drawn again before it is. Null for any other change, whose every frame is its own.
+	/// </summary>
+	public string? Standing(double now) => !_calm && !double.IsNegativeInfinity(_start) && Spec(Direction).Kind == "type" ? Frame(now).Shown : null;
+
 	/// <summary>The text on screen now, for a change that restarts from it.</summary>
 	private string OnScreen(double now)
 	{

@@ -17,6 +17,9 @@ public sealed class CUiNodeLife
 
 	public CUiValueChange? Change { get; set; }
 
+	/// <summary>The words it was last painted with while they are typed in (<see cref="CUiValueChange.Standing"/>); null for any other.</summary>
+	public string? Standing { get; set; }
+
 	/// <summary>When each of a meter's blocks was lit; null for any other node.</summary>
 	public CUiBlockHeat? Heat { get; set; }
 

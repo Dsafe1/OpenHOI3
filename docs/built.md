@@ -1970,3 +1970,7 @@ wrong before the font's own arithmetic was read.
 - **The attach list and the victory conditions in the interface language** (2026-12-22), the last windows of the game itself on the `.gui` files' look: each headquarters with its rank,
   its province and how far it is, its rows made as they come near; the three factions' tallies with how many win, and the day a condition was met
   ([`uilanguage.md`](mechanics/uilanguage.md), 24, its last part; [`attaching.md`](mechanics/attaching.md), 2; [`endgame.md`](mechanics/endgame.md), 5).
+- **The battles' markers, the end screen and the loading screen in the interface language** (2026-12-22), the last of stage 2: a `marker`, made for each battle and kept on its place
+  by the engine whatever the map does; a screen whose columns rise with everything in them, its points run up and its bars filled; a window of the engine's own, up before anything of
+  the install is read, its line typed in and its blocks lit hot. Their scenes and their two scripts are gone; what is left of the scenes is the front end's
+  ([`uilanguage.md`](mechanics/uilanguage.md), 11.7, 11.9, 14.1 and 24, its last part; [`combatview.md`](mechanics/combatview.md), 8; [`endgame.md`](mechanics/endgame.md), 3; [`frontendlook.md`](mechanics/frontendlook.md), 2).

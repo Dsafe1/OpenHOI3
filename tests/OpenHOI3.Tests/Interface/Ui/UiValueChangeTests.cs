@@ -41,6 +41,7 @@ public class UiValueChangeTests
 		Assert.Equal("ready..", change.Frame(2.6).Shown);
 		Assert.Equal("ready", change.Frame(3.6).Shown);
 		Assert.True(change.Playing(100));
+		Assert.Equal(change.Standing(2.6), change.Standing(2.61));
 		change.Write("done", 4);
 		Assert.Equal("d", change.Frame(4.15).Shown);
 	}
@@ -52,6 +53,7 @@ public class UiValueChangeTests
 		change.Write("01", 0);
 		change.Write("02", 1);
 		CUiChangeFrame half = change.Frame(1.5);
+		Assert.Null(change.Standing(1.5));
 		Assert.Equal("01", half.Leaving);
 		Assert.Equal(0.5, half.LeavingAlpha, 9);
 		Assert.Equal(0.5, half.ShownAlpha, 9);

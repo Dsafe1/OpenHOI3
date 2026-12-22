@@ -1423,8 +1423,16 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		bool gliding = Glide(now) | GlideViews(now);
 		foreach (int node in _active.ToList())
 		{
-			_drawer.Repaint(_list, node);
 			CUiNodeLife life = _life[node];
+			if (life.Change?.Standing(now) is { } standing && life.Tween is null && life.Play is null)
+			{
+				if (standing == life.Standing && life.Change.Playing(now))
+				{
+					continue;                               // the same letters as last frame: nothing to paint
+				}
+				life.Standing = standing;
+			}
+			_drawer.Repaint(_list, node);
 			bool fades = life.Play is not null && _tree.Nodes[node].Kind.Name is not ("view" or "group") && RepaintUnder(node);
 			bool easing = life.Tween is { } tween && !tween.Done(now);
 			bool changing = life.Change is { } change && change.Playing(now);

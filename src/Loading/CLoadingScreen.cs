@@ -99,9 +99,10 @@ public partial class CLoadingScreen : CanvasLayer
 		}
 		_picture.Key = key;
 		_picture.Line = _localisation is null ? "" : text ?? _localisation.Localise(key);
-		if (_picture.Line.Length > 0 && ShotPath() is { } path)
+		if (_picture.Line.Length > 0 && !_shooting && ShotPath() is { } path)
 		{
-			_shotTaken = true;
+			_shotTaken = _shooting = true;
+			_everyShot = path.Contains('*');
 			TakeShot(path);
 		}
 	}
@@ -109,11 +110,11 @@ public partial class CLoadingScreen : CanvasLayer
 	/// <summary>
 	/// <c>--loadingshot=path.png</c>: the first loading screen with a line on it saved as a picture, a second and a half after -
 	/// a look at the screen, which no other switch can take since the game's own come after it. With a <c>*</c> in the path one
-	/// is saved every second and a half for as long as the screen is up, numbered in its place.
+	/// is saved every second and a half for as long as the screen is up, and of every later loading screen, numbered in its place.
 	/// </summary>
 	private static string? ShotPath()
 	{
-		if (_shotTaken)
+		if (_shotTaken && !_everyShot)
 		{
 			return null;
 		}
@@ -129,10 +130,13 @@ public partial class CLoadingScreen : CanvasLayer
 
 	private const string ShotSwitch = "--loadingshot=";
 	private static bool _shotTaken;
+	private static bool _everyShot;
+	private static int _shotsTaken;
+	private bool _shooting;
 
 	private async void TakeShot(string path)
 	{
-		for (int number = 1; number == 1 || path.Contains('*'); number++)
+		do
 		{
 			// A second and a half after the first line, so that what comes in with it is in.
 			ulong until = Time.GetTicksMsec() + 1500;
@@ -144,10 +148,11 @@ public partial class CLoadingScreen : CanvasLayer
 					return;
 				}
 			}
-			string to = path.Replace("*", number.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			string to = path.Replace("*", (++_shotsTaken).ToString(System.Globalization.CultureInfo.InvariantCulture));
 			Error saved = GetViewport().GetTexture().GetImage().SavePng(to);
 			GD.Print($"--loadingshot: {to} {(saved == Error.Ok ? "saved" : "not saved: " + saved)}.");
 		}
+		while (_everyShot);
 	}
 
 	/// <summary>A step whose work touches no engine object: its line shown, then the work run on a thread of its own.</summary>

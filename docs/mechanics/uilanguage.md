@@ -813,8 +813,8 @@ Every node has, on each axis, a **wish** and a **least**.
   the way, for a hairline that must never soften. Opacity and colour never move an edge. **Inside a `tilt` or `lean`
   group** the children are snapped in the group's own flat plane before it is drawn through its mapping; what the
   mapping then does to an edge is not snapped - a leant plate's edge is not on pixels and cannot be - and with the
-  plane at rest and unturned the group is drawn exactly as if there were no group. A marker on the map is snapped
-  to the map's pixels by the engine (11.7), not by this key.
+  plane at rest and unturned the group is drawn exactly as if there were no group. A marker on the map stands on
+  no pixel of the map's but where the camera has it (11.7).
 - A node whose width and height are both fixed is a **layout boundary**: a change inside it runs the six steps on
   what is inside it alone.
 - A `grid`'s tracks, and a `columns` set's, are the familiar grid of fixed, `fit` and `fill` (star) tracks:
@@ -2668,8 +2668,7 @@ specifications read, confirming items 25 and 28 and correcting them where this s
 
 ### Still open
 
-- **What a `marker` is handed for a battle**: taken to be what the scene is handed today (`combatview.md`, section
-  8); its fields' names are to be fixed when it is built.
+Nothing.
 
 ### Found while building stage 0
 
@@ -3178,7 +3177,7 @@ another, facts, icons as meters and fitted, a box's `from`, windows beside one a
 node's own animations and the mod's own sounds.
 
 **Not built**: everything later - a window's `change`; the window keys at 1.2.0; an element's
-`on_press` and the other actions, controllers and `each`; the `group` effects but `lean`, `canvas`, `field`; markers; the atmosphere's effects and the
+`on_press` and the other actions, controllers and `each`; the `group` effects but `lean`, `canvas`, `field`; the atmosphere's effects and the
 material `glass`; the settings' `ui_theme` and `ui_density` and the options' rows (section 18).
 
 ### Found while building Diplomacy
@@ -3768,3 +3767,38 @@ look, and never had a scene. The language needed nothing new:
 - **Tried in the game**: a division detached and put under another corps, which its panel then showed over it; the list scrolled, with the order of battle opened beside it, at `compact` and on a canvas of 1,368 by
   771; the victory conditions as Germany, as Italy in no faction and as the USA in 1960 with eleven met, at both densities and on that canvas, a condition's tooltip, an event over them, the
   Strategic Effects opened in their place. Not tried: a fleet or an air unit attached; the list opened over the leaders' window; the victory conditions' own close key; the ways in and out by eye.
+
+### Found while building the battles' markers, the end screen and the loading screen
+
+Stage 2, its last three (2026-12-22): `openhoi_battle_marker` (`markers.ui`), `back_end` with its two rows (`endscreen.ui`), `openhoi_loading` (`loading.ui`); four scenes and two generators of 750
+lines gone. What the language had not, and now has, each in its section above: the kind `marker` drawn; a `turn` bound; a meter's `tip_past`, `hot`, `cool`, `glow` and `next`; the change `type`, a slide's `by` and
+`fading`, `first`; a node's `sweep` of its own meter or number; a window of the engine's own. Where the text above proved silent or wrong:
+
+- **What stands on the map is a node, not a control.** The text had a marker stand on whole pixels of the map, as the scene did: a control's place is snapped to whole units of its parent's. Under a node of its own, scaled
+  against the camera, it stands exactly where the camera has the map, and a unit in it is one of the interface's.
+- **It is made once and comes once**: brought back into the view it is there, though a window shown again plays its `enter`.
+- **A node's animation moved what the surface paints and left the elements in it where they were**, and a fade reached no colour under it but its own: the columns of the end screen hold lists, flags and buttons. Now
+  all that stands in a node goes with it (`CUiSurface.CarryElements`, `RepaintUnder`); a `view` and a `group` have their own way, as before.
+- **A part's words bound to a fact never played their `change`**: only an element told its surface that its words were others.
+- **A meter's blocks remember when they were lit** (`CUiBlockHeat`): how hot one is cannot be worked out from the old value and the new, as a change comes before the last has cooled.
+- **The loading screen's files are read twice**, once by themselves beside the load and once with the game's, some 100 ms of a worker's time: the game's own reading is checked against the `.gui` files, which are not read yet.
+- **A straight start has no share of its load to show** (`--country=`, `--load=`): the order its lines come in is none the loading screen knows (`CLoadingSteps.Orders`), and its blocks stay dark; so they did.
+- **Only a land battle the player has a part in has a marker**, as the original's: none for a battle at sea, in the air or a bombing.
+- **Words that wait are painted as a letter comes**, not each frame (`CUiValueChange.Standing`): the loading line's points tick for as long as a step takes.
+- **Measured** on an export, BlackICE, 1936, 2026-12-22, milliseconds a frame, median / worst, a land battle's marker on the screen:
+
+  | | paused | the clock at the top speed |
+  | --- | --- | --- |
+  | Italy, close by: at rest; the map moved; zoomed | 1.8 / 25; 2.0 / 3; 2.1 / 11 | 2.2 / 59; 2.3 / 24; 2.5 / 25 |
+  | Poland at war with Germany, from further off: the same | 2.0 / 26; 2.3 / 10; 2.4 / 3 | 2.3 / 41; 2.5 / 40; 2.7 / 45 |
+  | the switch to compact, and back | the worst frame 69 and 56; 80 and 57 | 60 and 67; 56 and 71 |
+
+  Paused, the interface language allocates nothing and lays nothing out as the map moves or is zoomed with a marker up; the worst frames at rest hold a collection of the run's own start, or with the clock running the turn of a day.
+  The 1960 save has no land battle, so many markers at once are not measured.
+- **The time a load takes**: on an export, a new game as Germany, from the start to the memory given back at its end, with the scene and with the window in turns, three times each: 17.3, 17.5 and 17.4 s; 17.7, 18.1 and 18.2. Some half
+  a second more, in the reading of the world on sixteen threads, whatever the window goes on to do - with nothing in it moving it is the same. It is the runtime's compiling as it runs, by one thread and in turn: with
+  `DOTNET_TieredPGO=0`, which leaves the measuring of hot methods out, that stage takes 5.7 s with the scene and 5.8 with the window, where it takes 6.8 to 7.3 as shipped, and twenty days of play
+  after it 11.8 and 11.7 s where they take 12.3 and 12.1. Not changed here: it is the whole engine's.
+- **Tried in the game**: a battle's marker for the attacked and the attacker, going well and badly, its battle opened by a click, the map moved and zoomed under it, the clock at top speed, at both densities and on a narrow canvas;
+  the end screen as Germany defeated and as Britain victorious, its columns rising, its way out pressed; the loading screen from the program's start to the main menu, from the lobby's Play into a game and back from the end screen; the six
+  country screens, BICE's and the victory conditions after it all. Not tried: a stalemate; a Wiki key on the end screen, of which BlackICE declares none.
