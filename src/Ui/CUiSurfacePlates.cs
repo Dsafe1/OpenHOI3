@@ -11,13 +11,20 @@ namespace OpenHOI3.Ui;
 /// <summary>
 /// The hover of a container, and of an element that is no button (<c>docs/mechanics/uilanguage.md</c>, section 9.3): a well, a plate whose style has a face for
 /// it is lit while the pointer is anywhere over its shape, whatever element in it takes the pointer. Asked as the pointer
-/// comes over an element of the window or leaves one, or moves over the plate itself - never each frame.
+/// comes over an element of the window or leaves one, or moves over the plate itself - never each frame. What says
+/// <c>states_of</c> such a container by its name is lit with it: a row's words, wherever on the row the pointer is.
 /// </summary>
 public partial class CUiSurface
 {
 	private readonly List<CUiTreeNode> _plates = new();
 	private readonly HashSet<Control> _plateHooks = new();
 	private bool _platesAsked;
+
+	/// <summary>
+	/// Where a run a script drives has its pointer, on the canvas: a pushed event moves no pointer of the system's, which is
+	/// what is asked otherwise (<c>Debug/CClickScript.cs</c>). Null in play.
+	/// </summary>
+	public static Vector2? DrivenPointer { get; set; }
 
 	/// <summary>The containers with a face under the pointer, found as the tree is.</summary>
 	private void FindPlates()
@@ -28,11 +35,25 @@ public partial class CUiSurface
 			// An icon that is pressed, a figure with a tooltip: the engine tells of the pointer over a button alone.
 			bool quiet = node.IsElement && node.Kind.Name is not ("button" or "checkbox" or "list" or "window" or "place");
 			if ((node.Kind.Family == EUiKindFamily.Container || quiet) && !node.Props.Has("states_of")
-				&& StyleChainOf(node).Any(style => style.States.Any(block => block.State.Equals("hover", StringComparison.OrdinalIgnoreCase))))
+				&& (IsFollowed(node) || StyleChainOf(node).Any(style => style.States.Any(block => block.State.Equals("hover", StringComparison.OrdinalIgnoreCase)))))
 			{
 				_plates.Add(node);
 			}
 		}
+	}
+
+	/// <summary>Whether it is a container others take their states from by its name (<c>states_of</c>).</summary>
+	private bool IsFollowed(CUiTreeNode node) => !node.IsElement && node.Name.Length > 0 && _following.ContainsKey(node.Name);
+
+	/// <summary>The states a node that follows another is in: an element's as its screen has it, a container's as the pointer does.</summary>
+	private HashSet<string> FollowedStates(string name, string window)
+	{
+		if (SeatNamed(name, window) is null
+			&& _plates.Find(plate => !plate.IsElement && plate.Name.Equals(name, StringComparison.OrdinalIgnoreCase) && plate.Window == window) is { } plate)
+		{
+			return new HashSet<string>(LifeOf(plate.Id).States, StringComparer.OrdinalIgnoreCase);
+		}
+		return new HashSet<string>(StatesOf(name, window), StringComparer.OrdinalIgnoreCase);
 	}
 
 	/// <summary>The elements that tell of the pointer over a plate listened to, once each.</summary>
@@ -69,7 +90,7 @@ public partial class CUiSurface
 		{
 			return;
 		}
-		Vector2 at = GetLocalMousePosition();
+		Vector2 at = DrivenPointer is { } driven ? GetGlobalTransformWithCanvas().AffineInverse() * driven : GetLocalMousePosition();
 		bool here = GetViewport().GuiGetHoveredControl() is { } over && (over == this || _window.IsAncestorOf(over));
 		bool aimed = false;
 		foreach (CUiTreeNode plate in _plates)
@@ -83,6 +104,13 @@ public partial class CUiSurface
 					states.Add("hover");
 				}
 				aimed |= Aim(plate, states);
+				if (IsFollowed(plate))
+				{
+					foreach (CUiTreeNode follower in _following[plate.Name].Where(follower => follower.Window == plate.Window))
+					{
+						aimed |= Aim(follower, new HashSet<string>(states, StringComparer.OrdinalIgnoreCase));
+					}
+				}
 			}
 		}
 		if (aimed)

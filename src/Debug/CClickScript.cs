@@ -258,6 +258,7 @@ public sealed class CClickScript
 					var from = new Vector2(ax, ay);
 					var to = new Vector2(bx, by);
 					await Frames(3);
+					Ui.CUiSurface.DrivenPointer = from;
 					_host.GetViewport().PushInput(new InputEventMouseMotion { Position = from, GlobalPosition = from }, true);
 					await Frames(1);
 					_host.GetViewport().PushInput(new InputEventMouseButton
@@ -268,6 +269,7 @@ public sealed class CClickScript
 					{
 						await Frames(1);
 						Vector2 there = from.Lerp(to, step / 10f);
+						Ui.CUiSurface.DrivenPointer = there;
 						_host.GetViewport().PushInput(new InputEventMouseMotion { Position = there, GlobalPosition = there, ButtonMask = MouseButtonMask.Left }, true);
 					}
 					await Frames(1);
@@ -305,6 +307,7 @@ public sealed class CClickScript
 				{
 					var where = new Vector2(zx, zy);
 					await Frames(3);
+					Ui.CUiSurface.DrivenPointer = where;
 					_host.GetViewport().PushInput(new InputEventMouseMotion { Position = where, GlobalPosition = where }, true);
 					for (int notch = 0; notch < notches; notch++)
 					{
@@ -339,6 +342,7 @@ public sealed class CClickScript
 					&& float.TryParse(to[1], NumberStyles.Float, CultureInfo.InvariantCulture, out float my))
 				{
 					await Frames(3);
+					Ui.CUiSurface.DrivenPointer = new Vector2(mx, my);
 					_host.GetViewport().PushInput(new InputEventMouseMotion { Position = new Vector2(mx, my), GlobalPosition = new Vector2(mx, my) }, true);
 					await Frames(2);
 				}
@@ -386,6 +390,7 @@ public sealed class CClickScript
 			{
 				Input.ParseInputEvent(new InputEventKey { Keycode = Key.Alt, PhysicalKeycode = Key.Alt, Pressed = true });
 			}
+			Ui.CUiSurface.DrivenPointer = at;
 			_host.GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
 			await Frames(1);
 			_host.GetViewport().PushInput(new InputEventMouseButton

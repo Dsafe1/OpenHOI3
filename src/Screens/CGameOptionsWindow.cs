@@ -288,7 +288,7 @@ public sealed partial class CGameOptionsWindow : Control
 	/// <summary>The gamma slider moved: the screen's brightness at once, before Apply (<see cref="CGameOptions.Brightness"/>).</summary>
 	public event Action<float>? GammaPreviewed;
 
-	public bool IsShown => _window is { Visible: true };
+	public bool IsShown => _window is { IsUp: true };
 
 	/// <summary>
 	/// The resolutions offered, ours: the size and rate the settings name, the screen's rate beside it where the screen is
@@ -584,23 +584,17 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			return;
 		}
-		_window.Visible = true;
 		HideTabs();
-		if (_current is not null)
-		{
-			_current.Visible = true;
-		}
+		_window.ShowAgain();
+		_current?.ShowAgain();
 		MarkTab();
 		Refresh();
 	}
 
 	public void HideWindow()
 	{
-		if (_window is not null)
-		{
-			_window.Visible = false;
-		}
-		HideTabs();
+		// By a mod's way out of it, where it declares one, with the tab it shows: the tabs are put away as it opens again.
+		_window?.HideGoing();
 		// A scale tried and not applied goes with the window, by whatever way it is left - Back, Escape, the menu shut.
 		if (_scaleBefore is { } before && IsInsideTree())
 		{
@@ -622,6 +616,7 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			if (tab is not null)
 			{
+				tab.EndGoingInPlace();
 				tab.Visible = false;
 			}
 		}
@@ -629,14 +624,14 @@ public sealed partial class CGameOptionsWindow : Control
 
 	private void ShowTab(CGuiWindow? tab)
 	{
-		if (_current is not null)
+		if (!ReferenceEquals(tab, _current))
 		{
-			_current.Visible = false;
+			_current?.HideGoing();                          // by a mod's way out of it, where it declares one
+			_current = tab;
 		}
-		_current = tab;
-		if (tab is not null)
+		if (tab is { IsUp: false })
 		{
-			tab.Visible = true;
+			tab.ShowAgain();
 		}
 		MarkTab();
 	}
@@ -857,8 +852,10 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			foreach (string row in CEnhancedOptions.Rows)
 			{
+				_enhancedWindow.Publish(row, CEnhancedOptionsText.Fact(row, _enhanced));
 				string valueName = CEnhancedOptionRows.ValueName(row);
-				CGuiTextBox? value = Array.IndexOf(CEnhancedOptions.OptionalRows, row) >= 0
+				// A mod's declaration may draw a row of two values as a box to tick, with no words for its value.
+				CGuiTextBox? value = _enhancedWindow.IsDeclared || Array.IndexOf(CEnhancedOptions.OptionalRows, row) >= 0
 					? _enhancedWindow.TryFindElement(valueName) as CGuiTextBox : _enhancedWindow.FindTextBox(valueName);
 				if (value is not null)
 				{

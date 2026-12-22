@@ -49,7 +49,7 @@ public static class CUiSharedKeys
 		CUiKeys.Integer("order"),
 		Hit,
 		CUiKeys.Bool("over"),
-		CUiKeys.Name("states_of") with { Doc = "an element of the window's whose states its face follows" },
+		CUiKeys.Name("states_of") with { Doc = "an element of the window's, or a named container, whose states its face follows" },
 		CUiKeys.Number("opacity", 0, 1) with { Default = "1", Bindable = true },
 		CUiKeys.Text("tooltip") with { Since = CUiVersion.Later },
 		CUiKeys.Word("snap", "pixel", "unit", "none") with { Default = "pixel" },

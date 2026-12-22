@@ -88,6 +88,19 @@ public class UiTreeTests
 	}
 
 	[Fact]
+	public void A_parameter_may_stand_for_a_key_a_facts_name()
+	{
+		var files = new UiFiles("""
+			template = { name = "box" params = { of } rule = { name = "mark" when = { fact = { $of$ = on } width = 7 } } }
+			window = { name = "w" use = { template = box of = edge } }
+			""");
+		CUiTree tree = Build(files, "w");
+		files.NoProblems();
+		CUiProps fact = tree.Find("mark")!.Whens.Single().Conditions.Get("fact")!.Block!;
+		Assert.Equal("on", fact.Text("edge"));
+	}
+
+	[Fact]
 	public void Patches_replace_add_set_and_hide_the_rearmost_layers_first()
 	{
 		string window = """

@@ -152,7 +152,7 @@ public class UiReaderTests
 				enter = { kind = drop from = top as = @motion.drop then = { sweep = rules } }
 				leave = seal
 				veil = { covers = screen dark = 0.45 blur = 12 press = "cancel_button" }
-				tooltips = aside  prepare = at_load  layer = over_bar  tilt = with_hud  grip = head  controller = spies
+				tooltips = aside  prepare = at_load  layer = top  tilt = with_hud  grip = head  controller = spies
 				omit = { bg old_frame }
 				column = {
 					row = { block = header text = { name = "headline" } button = { name = "close_button" style = key } }

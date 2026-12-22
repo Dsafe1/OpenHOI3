@@ -325,7 +325,10 @@ public sealed class CUiCanvasPainter
 		{
 			slanted |= Math.Abs(points[i].X - points[i + 1].X) > 1e-3f && Math.Abs(points[i].Y - points[i + 1].Y) > 1e-3f;
 		}
-		RenderingServer.CanvasItemAddPolyline(rid, points.ToArray(), new[] { ToColor(line.Colour) }, (float)line.Width, slanted);
+		// A line across or down is never thinner than a pixel of the screen: on a canvas drawn a little smaller, one a unit wide
+		// would lie between two pixels' middles here and there, and not be drawn at all.
+		double width = slanted ? line.Width : Math.Max(line.Width, Pixel);
+		RenderingServer.CanvasItemAddPolyline(rid, points.ToArray(), new[] { ToColor(line.Colour) }, (float)width, slanted);
 	}
 
 	private void Shadow(Rid rid, CUiDrawShadow shadow)

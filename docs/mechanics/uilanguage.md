@@ -892,7 +892,8 @@ Keys every element takes, beside a child's own of 10.1:
   is chosen, come back scrolled where they were.
 - **`tooltip`** - words of the mod's for an element whose screen says nothing of it: the land orders' missions. Where its screen answers, that is what is said.
 - **`hit`** (section 16), and **`states_of = "<element>"`** on any node: its style follows that element's states -
-  a row lit as its button is.
+  a row lit as its button is. **It may name a container of the window** that has a `name`: the words of a row, lit wherever on the
+  row the pointer is.
 
 Kinds' own keys: a `text`'s are section 9.4's; an `icon`'s `as = meter` draws a progress icon's fill as a `meter` and
 `as = ring` a pie's slices as a ring - with a `meter`'s `hole` and `sweep`, and `raise = 6`, how far the slice its screen chose
@@ -975,7 +976,7 @@ what is inside it from the declaration instead of the type's own children**. Wha
 | `name` | above |
 | `style` | its ground: a page, a card, nothing |
 | `place` | where it stands: `left`, `right`, `top`, `bottom`, `width`, `height`, `centre` - lengths, anchors, expressions; and `keep = { top right bottom left }`, kept on the screen so far in from its edges: moved in, and laid out no larger than that leaves, what scrolls in it giving way. Where not given, its `host` rectangle: where the `.gui` file and the screen put it |
-| `layer` | `as_made` (where the engine draws it today), `over_bar`, `top` |
+| `layer` | `as_made` (where the engine draws it today) or `top`: over all else in what holds it from when it is shown, for the eye and the pointer alike - the multiplayer menu over the main menu's panel, which its file has after it. Over the whole interface a window is put by a `veil` that covers the screen |
 | `omit` | 11.1 |
 | `enter`, `leave`, `change` | how it comes, goes, and shows new contents (section 14); a `when` of the window's may give another - an order given goes another way than one put away |
 | `veil` | what lies under it while it is up (section 16) |
@@ -1273,7 +1274,7 @@ A template is a piece of tree with a name, parameters and holes:
     }
 
 - `params` lists the template's parameters; `$name$` in any value of the template is replaced by what the `use`
-  gives. One not given is reported, unless the template gives a default, in a block beside them (`params = { index title }  defaults = { note = "" }`).
+  gives, and in a key inside a block too - the name of a fact: `when = { fact = { $of$ = on } }`. One not given is reported, unless the template gives a default, in a block beside them (`params = { index title }  defaults = { note = "" }`).
 - **`block = { name = ... }`** is a hole. A `use` fills it with a block of that name; unfilled, it holds what the
   template wrote inside it (its default), or nothing.
 - A template may `use` templates; one that reaches itself is reported and cut.
@@ -3628,3 +3629,22 @@ New: the kind `table`; an icon's `as = lines`; a ring's `palette`. And:
   given and one put away, moved with the unit's panel as the order of battle opens; tables sorted both ways and scrolled, a leader's row choosing his fleet, a pie's slice
   under the pointer, the veil pressed; the warfare's three kinds and a period; both densities switched live, a canvas of 1,368 by 771; an enemy ticked off and all ticked on again; day turning to night with the date.
   Not tried: a synchronised arrival (no unit at hand could be given a plain move), a cell's tooltip, a war that is over in the enemies' list, the ways in and out by eye.
+
+### Found while building the options and the multiplayer menu
+
+Stage 2 (2026-12-22): `menu_settings` and `menu_settings_ingame` with their four tabs and the four windows of rows OpenHOI3 puts in them (`options.ui`);
+`multiplayer_menu`, `multiplayer_connect_menu`, `naming_window` and their rows (`multiplayer.ui`), at `default` and `compact`; twelve scenes and their generator of 531
+lines gone. What the language had not, and now has, each in its section above: `states_of` a named container; a window's `layer = top`; a template's parameter where a
+key stands. Where the text above proved silent or wrong:
+
+- **A row of two values, on and off, is a box to tick by a fact**: the options publish each enhanced row's choice under its name (`CEnhancedOptionsText.Fact`), where the
+  scene compared the value's words with the mod's word for On. The box is a face; what is pressed is the row's own next key, over the whole of it.
+- **Rows of two windows among each other** - the display and the scale stand between the original's rows - are two columns in one `stack`, each leaving the other's a row's
+  room by the one token.
+- **A bar's style was drawn twice**: as thick as it says by the bar, and over the whole of its element by the window under it, a dark band behind every slider. The bar's alone.
+- **A line a unit wide was not drawn here and there** on a canvas a little smaller than the screen's 1080: thinner than a pixel, it could lie between two pixels' middles.
+  A line across or down is a pixel wide at the least.
+- **A share is written bare**, `length = 35%`: in quotes it is an expression, and of a line's length that comes to nothing.
+- **A window shown and hidden by its screen's `Visible`** goes at once, whatever `leave` it declares: the screen says `HideGoing` and `ShowAgain`. The hush of the music
+  ends as the window begins to go.
+- **A scripted run's pointer is told to the containers** (`CUiSurface.DrivenPointer`): a pushed event moves no pointer of the system's.

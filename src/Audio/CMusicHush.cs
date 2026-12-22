@@ -18,7 +18,7 @@ public static class CMusicHush
 		Windows.Add((window, look));
 	}
 
-	/// <summary>The hush of a window on screen that has one; null where none is shown. Windows let go are forgotten.</summary>
+	/// <summary>The hush of a window on screen that has one, not one on its way out; null where none is shown. Windows let go are forgotten.</summary>
 	public static CWindowHushLook? Shown()
 	{
 		CWindowHushLook? shown = null;
@@ -30,7 +30,7 @@ public static class CMusicHush
 				Windows.RemoveAt(i);
 				continue;
 			}
-			if (shown is null && window.IsInsideTree() && window.IsVisibleInTree())
+			if (shown is null && window.IsInsideTree() && window.IsVisibleInTree() && window.IsUp)
 			{
 				shown = look;
 			}

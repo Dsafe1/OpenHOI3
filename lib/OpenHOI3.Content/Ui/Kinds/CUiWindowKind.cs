@@ -45,7 +45,7 @@ public static class CUiWindowKind
 	public static IReadOnlyList<CUiKey> WindowKeys { get; } = new[]
 	{
 		CUiKeys.Block("place", _ => Place) with { Doc = "where it stands; where not given, its host rectangle" },
-		CUiKeys.Word("layer", "as_made", "over_bar", "top") with { Default = "as_made", Since = CUiVersion.Later },
+		CUiKeys.Word("layer", "as_made", "top") with { Default = "as_made", Doc = "`top`: over all else in what holds it, from when it is shown" },
 		CUiKeys.List("omit", CUiValueTypes.Name) with { Doc = "names of the type's left out on purpose" },
 		// Computed (CUiAnimationPlay) and played by the window's surface as it is shown and as it goes (src/Ui); a window's
 		// change - as its screen shows other things in it - is not yet played.

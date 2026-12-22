@@ -372,6 +372,8 @@ original would draw, its contents never hidden.
   any missing window is. The first shape of it, the engine copying the tab's autosave row, lasted an hour. The same
   window holds the port's row (section 3), which any game shows; a game that is not enhanced makes
   the window where a file declares it, these five rows' elements put away.
+- In a window declared in the interface language each row's choice is a fact under the row's name (`uilanguage.md`, section 13.4): `edge` and `legacy` `on` or `off`,
+  `premonth`, `timed`, `event` likewise by the end of their value's key (`event_left`).
 - **A mod keeps such files in `interface/openhoi/`**, a folder of its own, read after `interface/*.gui` and only in an
   enhanced game (`CGuiTypes.EnhancedDirectory`). They are not in `settings.gui` because the original reads that and
   draws what it finds in a window it makes - every child a window declares is built, shown and drawn with it, asked

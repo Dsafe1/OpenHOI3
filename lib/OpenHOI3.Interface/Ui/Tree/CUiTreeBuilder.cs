@@ -331,7 +331,9 @@ public sealed class CUiTreeBuilder
 		}
 		if (value.Block is { } block)
 		{
-			var props = block.All.Select(prop => prop with { Value = SubstituteValue(prop.Value, Inner(key, prop.Key), scope) ?? prop.Value });
+			// A name written where a key stands is a parameter's too: `when = { fact = { $fact$ = on } }`.
+			var props = block.All.Select(prop => (Prop: prop, Key: prop.Key.Contains('$') ? Replace(prop.Key, scope) : prop.Key))
+				.Select(one => one.Prop with { Key = one.Key, Value = SubstituteValue(one.Prop.Value, Inner(key, one.Key), scope) ?? one.Prop.Value });
 			return new CUiValue { Form = value.Form, Block = new CUiProps(props.ToList()), Nodes = value.Nodes, Line = value.Line };
 		}
 		return value;
@@ -354,7 +356,7 @@ public sealed class CUiTreeBuilder
 	private CUiSchema? _layerKeys;
 
 	private static bool HasParam(CUiValue value) =>
-		value.Form == EUiValueForm.Param || value.Items.Any(HasParam) || (value.Block?.All.Any(prop => HasParam(prop.Value)) ?? false);
+		value.Form == EUiValueForm.Param || value.Items.Any(HasParam) || (value.Block?.All.Any(prop => prop.Key.Contains('$') || HasParam(prop.Value)) ?? false);
 
 	private IReadOnlyList<CUiWhen> WhensOf(CUiProps props) => props.Every("when").Select(when => CUiWhen.Of(when, Registry)).ToList();
 

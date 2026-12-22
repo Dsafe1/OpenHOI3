@@ -46,6 +46,13 @@ public static class CEnhancedOptionsText
 		_ => EventDefault,
 	};
 
+	/// <summary>
+	/// The same as a declared window's fact (<c>uilanguage.md</c>, section 13.4), the row's name its name: <c>on</c>, <c>off</c>,
+	/// <c>event_left</c> - so that a mod may draw a row of two values as a box to tick.
+	/// </summary>
+	public static string Fact(string row, CEnhancedOptions options) =>
+		ValueKey(row, options) is { Length: > 0 } key ? key["OPENHOI_OPT_".Length..].ToLowerInvariant() : "";
+
 	/// <summary>What a row shows: its key's text with the figures put in.</summary>
 	public static string Value(string row, CEnhancedOptions options, Func<string, string> localise)
 	{

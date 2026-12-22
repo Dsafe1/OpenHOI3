@@ -206,7 +206,8 @@ public sealed class CUiDrawListBuilder
 		{
 			before.Add(new CUiDrawClip(id, true, rect with { W = rect.W * Math.Clamp(sweep, 0, 1) }));
 		}
-		foreach (CUiComputedLayer layer in style.Layers)
+		// A scrollbar's style is its track's, drawn by the bar itself between its keys and as thick as it says (section 10.3).
+		foreach (CUiComputedLayer layer in node.Kind.Name == "scrollbar" ? Array.Empty<CUiComputedLayer>() : style.Layers)
 		{
 			CUiRect at = layer.Snap == EUiSnap.None ? box.Exact : rect;
 			CUiComputedLayer shown = change?.Flash is { } flash && change.FlashOf.Equals(layer.Name, StringComparison.OrdinalIgnoreCase)

@@ -652,6 +652,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			_shift = Vector2.Zero;
 		}
 		TellPlace();
+		PutOnTop();
 		if (!IsInsideTree() || _leaving)
 		{
 			return;
@@ -664,6 +665,19 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			_motion = null;
 			ApplyMotion(CUiAnimFrame.Rest);
+		}
+	}
+
+	/// <summary>
+	/// A window that says <c>layer = top</c> comes over all else in what holds it as it is shown - drawn over it and first
+	/// for the pointer -, wherever the files have it among them: the multiplayer menu over the main menu's panel.
+	/// </summary>
+	private void PutOnTop()
+	{
+		if (_window.Visible && _declared.Props.Text("layer") == "top" && _window.GetParent() is { } holder && holder.IsNodeReady()
+			&& _window.GetIndex() < holder.GetChildCount() - 1)
+		{
+			holder.MoveChild(_window, -1);
 		}
 	}
 
@@ -1694,7 +1708,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			foreach (CUiTreeNode follower in followers)
 			{
-				LifeOf(follower.Id).States = new HashSet<string>(StatesOf(name, follower.Window), StringComparer.OrdinalIgnoreCase);
+				LifeOf(follower.Id).States = FollowedStates(name, follower.Window);
 			}
 		}
 	}
