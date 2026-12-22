@@ -157,8 +157,18 @@ public partial class CSoundEffects : Node
 		player.Play();
 	}
 
-	/// <summary>A mod's file read before it is first played, so that the frame it is played in does not read it.</summary>
-	public void LoadFile(string path) => FilePlayer(path);
+	/// <summary>
+	/// A mod's file read before it is first played, and played once unheard, so that the frame it is first heard in neither reads it
+	/// nor sets its playing up with the audio driver, which held a frame of the main menu.
+	/// </summary>
+	public void LoadFile(string path)
+	{
+		if (!_files.ContainsKey(path) && FilePlayer(path) is { } player && player.IsInsideTree())
+		{
+			player.VolumeDb = -80f;
+			player.Play();
+		}
+	}
 
 	private AudioStreamPlayer? FilePlayer(string path)
 	{

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using OpenHOI3.Interface.Ui;
 using OpenHOI3.Interface.Ui.Groups;
@@ -18,6 +19,63 @@ public partial class CUiSurface
 {
 	/// <summary>The tree's groups that lean or sway: those of the tree on screen, taken again with it.</summary>
 	private readonly List<CUiTreeNode> _groups = new();
+
+	/// <summary>The nodes a style may stand up off a leaning plane, and the group each is in.</summary>
+	private readonly List<(CUiTreeNode Node, CUiTreeNode Group)> _raisers = new();
+
+	/// <summary>Kept as the tree is taken: a node in a <c>lean</c> group one of whose faces is <c>raise</c>d.</summary>
+	private void FindRaiser(CUiTreeNode node)
+	{
+		for (CUiTreeNode? at = node.Parent; at is not null; at = at.Parent)
+		{
+			if (IsLean(at))
+			{
+				if (StyleChainOf(node).Any(style => style.Props.Has("raise") || style.States.Any(block => block.Props.Has("raise"))))
+				{
+					_raisers.Add((node, at));
+				}
+				return;
+			}
+		}
+	}
+
+	/// <summary>Every plate that stands up now as far as its face has it, and those that lie down again let go.</summary>
+	private void RaisePlates()
+	{
+		if (_raisers.Count == 0)
+		{
+			return;
+		}
+		foreach ((CUiTreeNode node, CUiTreeNode group) in _raisers)
+		{
+			if (!_layout.Boxes.TryGetValue(node.Id, out CUiBox? box) || !_life.TryGetValue(group.Id, out CUiNodeLife? life) || life.Lean is not { } pane
+				|| (LiveStyle(node.Id) ?? _layout.Styles.GetValueOrDefault(node.Id)) is not { Raise: > 0.001 } style)
+			{
+				continue;
+			}
+			double Figure(string key, double without) => group.Props.Get(key) is { } value ? Look.NumberOf(value) : without;
+			Color Tone(string key) => group.Props.Get(key) is { } value && Look.ColourOf(value) is var tone
+				? new Color((float)tone.R, (float)tone.G, (float)tone.B, (float)tone.A) : Colors.Transparent;
+			pane.Raise(node.Id, new CUiRaise(new CUiLean(box.Rect, 0, "bottom", 1), box.Rect, style.Raise)
+			{
+				By = Figure("raise_by", 18), Turn = Figure("raise_turn", 0.5), Near = Figure("raise_near", 0.05),
+			}, style.Shape, Tone("raise_edge"), Tone("raise_lip"));
+		}
+		foreach (CUiTreeNode group in _groups)
+		{
+			if (_life.TryGetValue(group.Id, out CUiNodeLife? life) && life.Lean is { } pane)
+			{
+				pane.Raised();
+			}
+		}
+	}
+
+	/// <summary>How the front end's scene stands now, in the window's own coordinates (a <c>with_scene</c> group's).</summary>
+	private Transform2D ScenePose()
+	{
+		Transform2D own = GetGlobalTransformWithCanvas();
+		return own.AffineInverse() * CUiFrontScene.Pose * own;
+	}
 
 	private static bool IsLean(CUiTreeNode node) => node.Kind.Name == "group" && node.Props.Text("effect") == "lean";
 
@@ -204,6 +262,7 @@ public partial class CUiSurface
 			(_, Vector2 origin) = StandsIn(node, null);
 			pane.Pose(lean.Further(further), carried, origin, SwayOf(node.Id), opacity, takes: !_leaving);
 		}
+		RaisePlates();
 	}
 
 	/// <summary>The elements in a <c>sway</c> group moved with what the surface draws of it.</summary>

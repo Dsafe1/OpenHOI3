@@ -62,6 +62,20 @@ public class UiLayoutBuilderTests
 	}
 
 	[Fact]
+	public void What_is_hung_out_past_both_edges_of_a_free_asks_no_more_room_of_it_than_lies_between_them()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" stack = { width = 1920 height = 1080 free = { name = "held" width = fill height = fill
+				row = { name = "bar" left = -140 right = -140 bottom = 0 height = 40
+					stack = { width = 2150 height = 10 } } } } }
+			""");
+		(CUiTree tree, CUiLayoutBuilder builder, CUiBox _) = Lay(files, "w");
+		files.NoProblems();
+		Assert.Equal(new CUiRect(-140, 1040, 2200, 40), builder.Boxes[tree.Find("bar")!.Id].Rect);
+		Assert.Equal(1920, builder.Boxes[tree.Find("held")!.Id].W);
+	}
+
+	[Fact]
 	public void An_elements_files_size_is_its_size_only_where_layout_gives_it_none()
 	{
 		var files = new UiFiles("""

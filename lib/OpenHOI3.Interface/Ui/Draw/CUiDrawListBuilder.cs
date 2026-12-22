@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using OpenHOI3.Content.Ui;
 using OpenHOI3.Content.Ui.Values;
 using OpenHOI3.Interface.Ui.Bindings;
 using OpenHOI3.Interface.Ui.Conditions;
@@ -560,6 +561,15 @@ public sealed class CUiDrawListBuilder
 				}
 				return;
 			}
+			case "effect":
+				// Its own keys over those of the named effect it uses.
+				CUiProps named = _look.Set.Effects.TryGetValue(props.Text("use"), out CUiEffect? used) ? used.Props : CUiProps.Empty;
+				into.Add(new CUiDrawEffect(box.Node, props.Text("kind", named.Text("kind")), rect)
+				{
+					Keys = new CUiProps(props.All.Concat(named.All.Where(prop => !props.Has(prop.Key))).ToList()), Alpha = alpha,
+					Within = _parents.TryGetValue(box.Node, out int holder) ? _boxes[holder].Exact : rect,
+				});
+				return;
 			case "meter":
 				// Its value on its way to a new one, where it has a `change`.
 				Meter(into, box.Node, props, rect, style, alpha, change is { Ended: false } && double.TryParse(change.Shown,

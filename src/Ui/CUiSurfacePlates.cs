@@ -92,7 +92,7 @@ public partial class CUiSurface
 	}
 
 	/// <summary>Once for all an event brings: the pointer leaves one element and comes over the next in one move.</summary>
-	private void AskPlates()
+	internal void AskPlates()
 	{
 		if (_plates.Count > 0 && !_platesAsked && IsInsideTree())
 		{
@@ -113,13 +113,18 @@ public partial class CUiSurface
 		bool aimed = false;
 		foreach (CUiTreeNode plate in _plates)
 		{
-			bool lit = here && PointerOn(plate.Id, pointer) is { } at && HitBy(plate.Id, at);
-			if (lit != LifeOf(plate.Id).States.Contains("hover"))
+			// While the keyboard has its choice in a container, a plate there is lit by that alone: the one it stands on.
+			bool walks = _walked is { } walked && IsUnder(plate, walked.In);
+			bool lit = !walks && here && PointerOn(plate.Id, pointer) is { } at && HitBy(plate.Id, at);
+			bool chosen = walks && IsUnder(_walked!.Value.Node, plate);
+			if (lit != LifeOf(plate.Id).States.Contains("hover") || chosen != LifeOf(plate.Id).States.Contains("focus"))
 			{
 				var states = new HashSet<string>(LifeOf(plate.Id).States, StringComparer.OrdinalIgnoreCase);
-				if (!states.Remove("hover"))
+				states.Remove("hover");
+				states.Remove("focus");
+				if (lit || chosen)
 				{
-					states.Add("hover");
+					states.Add(lit ? "hover" : "focus");
 				}
 				aimed |= Aim(plate, states);
 				aimed |= AimFollowers(plate, states);

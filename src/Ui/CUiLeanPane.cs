@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Interface.Ui;
 using OpenHOI3.Interface.Ui.Groups;
@@ -24,6 +25,8 @@ public partial class CUiLeanPane : Control
 	private readonly CUiSurface _surface;
 	private readonly ShaderMaterial _material = new() { Shader = CUiEngineShaders.Lean };
 	private CUiLean _lean = new(new CUiRect(0, 0, 1, 1), 0, "bottom", 1);
+	private readonly Dictionary<int, CUiLeanPlate> _plates = new();
+	private readonly List<int> _gone = new();
 	private CUiRect _flat;
 	private double _scale = 1;
 	private Rid _shown;
@@ -108,8 +111,22 @@ public partial class CUiLeanPane : Control
 		return hovered;
 	}
 
-	/// <summary>The point of the flat plane seen at a point of this; null where nothing of it is.</summary>
-	private Vector2? Flat(Vector2 point) => _lean.Back(point.X, point.Y) is { } at ? new Vector2((float)at.X, (float)at.Y) : null;
+	/// <summary>The point of the flat plane seen at a point of this, on a plate that stands up before what the plane has there; null where nothing of it is.</summary>
+	private Vector2? Flat(Vector2 point)
+	{
+		CUiLeanPlate? on = null;
+		(double X, double Y) there = default;
+		foreach (CUiLeanPlate plate in _plates.Values)
+		{
+			if (plate.Raise.Back(point.X, point.Y) is { } at && (on is null || plate.Raise.Share >= on.Raise.Share))
+			{
+				(on, there) = (plate, at);
+			}
+		}
+		return on is null ? OnPlane(point) : new Vector2((float)there.X, (float)there.Y);
+	}
+
+	private Vector2? OnPlane(Vector2 point) => _lean.Back(point.X, point.Y) is { } at ? new Vector2((float)at.X, (float)at.Y) : null;
 
 	/// <summary>The same, for what asks of a point on this.</summary>
 	public Vector2? FlatAt(Vector2 point) => Flat(point);
@@ -119,6 +136,10 @@ public partial class CUiLeanPane : Control
 	{
 		_shown = item;
 		RenderingServer.CanvasItemSetMaterial(item, _material.GetRid());
+		foreach (CUiLeanPlate plate in _plates.Values)
+		{
+			plate.StandOn(item);
+		}
 		Show_();
 	}
 
@@ -127,6 +148,10 @@ public partial class CUiLeanPane : Control
 		if (_shown == item)
 		{
 			_shown = default;
+			foreach (CUiLeanPlate plate in _plates.Values)
+			{
+				plate.StandOn(default);
+			}
 		}
 	}
 
@@ -192,6 +217,46 @@ public partial class CUiLeanPane : Control
 		}
 	}
 
+	/// <summary>A plate of the group's stood up so far off its plane, in this frame; those not named in it lie down (<see cref="Raised"/>).</summary>
+	public void Raise(int node, CUiRaise raise, Interface.Ui.Shapes.CUiShape shape, Color edge, Color lip)
+	{
+		if (!_plates.TryGetValue(node, out CUiLeanPlate? plate))
+		{
+			_plates[node] = plate = new CUiLeanPlate();
+			plate.StandOn(_shown);
+		}
+		plate.Named = true;
+		plate.Set(raise with { Lean = _lean }, shape, edge, lip, _flat, _scale, _moved, _view.GetTexture());
+	}
+
+	/// <summary>The plates no longer up let go.</summary>
+	public void Raised()
+	{
+		_gone.Clear();
+		foreach ((int node, CUiLeanPlate plate) in _plates)
+		{
+			if (!plate.Named)
+			{
+				_gone.Add(node);
+			}
+			plate.Named = false;
+		}
+		foreach (int node in _gone)
+		{
+			_plates[node].Free();
+			_plates.Remove(node);
+		}
+	}
+
+	public override void _ExitTree()
+	{
+		foreach (CUiLeanPlate plate in _plates.Values)
+		{
+			plate.Free();
+		}
+		_plates.Clear();
+	}
+
 	private void Turn(CUiLean lean)
 	{
 		_lean = lean;
@@ -225,6 +290,12 @@ public partial class CUiLeanPane : Control
 	{
 		if (@event is InputEventMouse mouse && Flat(mouse.Position) is { } at)
 		{
+			// A window put in the group has a surface of its own, which tells this one nothing of the pointer.
+			_surface.AskPlates();
+			if (@event is InputEventMouseButton { Pressed: true })
+			{
+				_surface.Touched();
+			}
 			var onto = (InputEventMouse)mouse.Duplicate();
 			onto.Position = onto.GlobalPosition = _view.CanvasTransform * at;
 			_view.PushInput(onto, true);
@@ -270,6 +341,7 @@ public partial class CUiLeanPane : Control
 			// Gone from the group: nothing on the plane stays lit.
 			var away = new InputEventMouseMotion { Position = new Vector2(-1e4f, -1e4f), GlobalPosition = new Vector2(-1e4f, -1e4f) };
 			_view.PushInput(away, true);
+			_surface.AskPlates();
 		}
 		else if (what is (int)NotificationVisibilityChanged or (int)NotificationEnterTree)
 		{

@@ -68,6 +68,19 @@ public static class CUiShadeCompiler
 		_flashAdded = true;
 		// Nothing else adds it, and asking the renderer for its list is for the editor alone: it says so as an error.
 		RenderingServer.GlobalShaderParameterAdd(CShadeGodotShader.FlashUniform, RenderingServer.GlobalShaderParameterType.Float, 0f);
+		RenderingServer.GlobalShaderParameterAdd(CShadeGodotShader.LitForUniform, RenderingServer.GlobalShaderParameterType.Float, NoScene);
+	}
+
+	/// <summary>How long the scene has been lit where there is none: past anything a shader does as it comes on.</summary>
+	private const float NoScene = 1e6f;
+
+	/// <summary>Sets how many seconds the front end's scene has been lit; null where none is seen.</summary>
+	public static void SetLitFor(float? seconds)
+	{
+		if (_flashAdded)
+		{
+			RenderingServer.GlobalShaderParameterSet(CShadeGodotShader.LitForUniform, seconds ?? NoScene);
+		}
 	}
 
 	/// <summary>Sets the lightning's brightness this frame.</summary>

@@ -56,6 +56,25 @@ public partial class CMainMenu : Control
 		ShowPanel(_panelShown);
 	}
 
+	// ---- what a declared panel is told (docs/mechanics/uilanguage.md, section 13.4; frontendlook.md, section 10) ------
+
+	/// <summary><c>yes</c> once the menu has come on, on its first strike.</summary>
+	private const string EnteredFact = "entered";
+
+	/// <summary><c>yes</c> while something is opened over the menu - the options, the multiplayer menu - and it stays under that.</summary>
+	private const string DimmedFact = "dimmed";
+
+	/// <summary><c>yes</c> once Continue was pressed and the menu is on its way out.</summary>
+	private const string LeavingFact = "leaving";
+
+	/// <summary><c>yes</c> while there is a save to continue.</summary>
+	private const string ContinuableFact = "continuable";
+
+	private CGuiWindow? Panel => _window?.FindWindow(PanelName);
+
+	/// <summary>Whether the panel's declaration has a word for being under something: then it stays there, and is not hidden.</summary>
+	private static bool StaysUnder(CGuiWindow panel) => panel.OwnSurface is not null && panel.FactOf(DimmedFact) is not null;
+
 	/// <summary>The panels of the window other than the main menu, which the original shows as other views.</summary>
 	private static readonly string[] OtherPanels =
 	{
@@ -159,7 +178,8 @@ public partial class CMainMenu : Control
 		{
 			Godot.Collections.Array<Node> found = _window.FindChildren(name, "", true, false);
 			// A mod's scene in place of the menu's panel draws what it likes: an element it leaves out is no problem.
-			if (found.Count == 0 && _window.FindWindow(PanelName) is not { IsScene: true })
+			// Nor one a declared panel leaves out by its <c>omit</c>.
+			if (found.Count == 0 && Panel is not ({ IsScene: true } or { OwnSurface: not null }))
 			{
 				Content.CDiagnostics.Problem(Content.Frontend.CFrontEndLookReader.FileName, 0, $"the main menu has no element '{name}'");
 			}
@@ -185,6 +205,7 @@ public partial class CMainMenu : Control
 		{
 			_scene = new CMenuScene();
 			_scene.Setup(scene, look.Entrance, _directories, _settings);
+			_scene.Lies = rect => _context.TellDrawnAt(Ui.CUiFrontScene.Name, rect);
 			// In the backdrop's place, which it hides: over the map, under every panel.
 			if (_window.FindChild(BackdropName, true, false) is Control backdrop)
 			{
@@ -242,6 +263,7 @@ public partial class CMainMenu : Control
 		{
 			panel.Call(LeavingMethod, seconds);
 		}
+		Panel?.Publish(LeavingFact, "yes");
 		_scene?.Leave(seconds);
 	}
 
@@ -254,6 +276,7 @@ public partial class CMainMenu : Control
 	public void Enter()
 	{
 		_scene?.Enter();
+		Panel?.Publish(EnteredFact, "yes");
 		if (_look?.Entrance is { } entrance && _entering.Count > 0)
 		{
 			// A run a script drives presses at once: its elements are there from the start.
@@ -347,7 +370,7 @@ public partial class CMainMenu : Control
 		_continue = CGuiWindow.CreateDeclared(_context, ContinueName);
 		if (_continue is not null)
 		{
-			_window.AddChild(_continue);
+			PutUp(_continue, menuPanel);
 			Bind(_continue, "continue_button", () => ContinuePressed?.Invoke());
 			Bind(_continue, "continue_flag", () => ContinuePressed?.Invoke());
 		}
@@ -359,7 +382,7 @@ public partial class CMainMenu : Control
 		_creditsSide = CGuiWindow.CreateDeclared(_context, CreditsSideName);
 		if (_creditsSide is not null)
 		{
-			_window.AddChild(_creditsSide);
+			PutUp(_creditsSide, menuPanel);
 			Bind(_creditsSide, "credits_key", ToggleCredits);
 		}
 		else if (menuPanel.FindSceneNode(CreditsSideName) is not null)
@@ -407,6 +430,8 @@ public partial class CMainMenu : Control
 			store.Tooltip = () => new CTooltip { Text = CLobbyText.StoreNotOffered };
 		}
 		ApplyLook();
+		// Its keys' sounds are read behind the loading screen, not as the first is pointed at.
+		Panel?.OwnSurface?.LoadSounds();
 		SetProcess(false);
 	}
 
@@ -491,12 +516,15 @@ public partial class CMainMenu : Control
 		bool dims = false;
 		if (_window?.FindWindow(PanelName) is { } panel)
 		{
-			dims = !QuickShown && panel.Scene is { } scene && scene.HasMethod(DimmedMethod);
+			bool scene = panel.Scene is { } drawn && drawn.HasMethod(DimmedMethod);
+			dims = !QuickShown && (scene || StaysUnder(panel));
 			panel.Visible = (shown || dims) && !QuickShown;
-			if (dims)
+			if (dims && scene)
 			{
 				panel.Scene!.Call(DimmedMethod, !shown);
 			}
+			panel.Publish(DimmedFact, shown ? "no" : "yes");
+			panel.Publish(ContinuableFact, _continuable ? "yes" : "no");
 		}
 		// Its sections stay with it, dimmed as it is.
 		bool sections = shown || dims;
@@ -506,12 +534,12 @@ public partial class CMainMenu : Control
 		}
 		if (_continue is not null)
 		{
-			_continue.Visible = shown && !QuickShown && _continuable;
+			_continue.Visible = sections && !QuickShown && _continuable;
 		}
 		_continueIn?.SetShown(ContinueName, sections && !QuickShown && _continuable);
 		if (_creditsSide is not null)
 		{
-			_creditsSide.Visible = shown && !QuickShown;
+			_creditsSide.Visible = sections && !QuickShown;
 		}
 		_creditsIn?.SetShown(CreditsSideName, sections && !QuickShown);
 		if (!shown && (_creditsSide ?? _creditsIn) is not null)
@@ -560,6 +588,19 @@ public partial class CMainMenu : Control
 		if (_creditsWords is { } words && (_creditsSide ?? _creditsIn) is { } side)
 		{
 			side.SetText("credits_key", words);
+		}
+	}
+
+	/// <summary>A section made beside the entries: in the panel where its declaration places it (uilanguage.md, section 11.2), else in the menu's window.</summary>
+	private void PutUp(CGuiWindow section, CGuiWindow panel)
+	{
+		if (section.GuiType is { } type && panel.PutsIn(type.Name))
+		{
+			panel.AddChild(section);
+		}
+		else
+		{
+			_window!.AddChild(section);
 		}
 	}
 

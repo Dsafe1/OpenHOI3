@@ -236,7 +236,7 @@ public sealed class CUiMaterialBank
 				(Texture2D? texture, CSpriteType? sprite) = _pictures.Find(value.Text);
 				if (texture is not null)
 				{
-					material.SetShaderParameter(uniform.Uniform, texture);
+					material.SetShaderParameter(uniform.Uniform, compiled.Written.ReadsBlurred ? Halved(texture) : texture);
 					material.SetShaderParameter(uniform.Frame!, FrameOf(1, sprite?.FrameCount ?? 1));
 				}
 				continue;
@@ -252,10 +252,28 @@ public sealed class CUiMaterialBank
 		}
 		if (compiled.Written.ReadsPicture && picture.Length > 0 && _pictures.Find(picture).Texture is { } shown)
 		{
-			material.SetShaderParameter(PictureUniform, shown);
+			material.SetShaderParameter(PictureUniform, compiled.Written.ReadsBlurred ? Halved(shown) : shown);
 		}
 		return material;
 	}
+
+	/// <summary>A picture with its halvings, which a blurred read of it is made from: itself where its file has them.</summary>
+	private Texture2D Halved(Texture2D texture)
+	{
+		if (_halved.TryGetValue(texture, out Texture2D? made))
+		{
+			return made;
+		}
+		made = texture;
+		if (texture.GetImage() is { } image && !image.HasMipmaps() && (!image.IsCompressed() || image.Decompress() == Error.Ok))
+		{
+			image.GenerateMipmaps();
+			made = ImageTexture.CreateFromImage(image);
+		}
+		return _halved[texture] = made;
+	}
+
+	private readonly Dictionary<Texture2D, Texture2D> _halved = new();
 
 	private static Vector4 FrameOf(int frame, int frames)
 	{

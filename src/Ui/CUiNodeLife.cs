@@ -29,6 +29,9 @@ public sealed class CUiNodeLife
 	/// <summary>The lights of it that swell and ebb: the whole of it, or a layer; null for none.</summary>
 	public IReadOnlyList<CUiPulse>? Pulses { get; set; }
 
+	/// <summary>The effect of the atmosphere an <c>effect</c> part shows, which goes on through the window being painted again; null for any other.</summary>
+	public Effects.CUiLightsPlayer? Effect { get; set; }
+
 	/// <summary>Whether it is there: one that comes back plays its <c>on = shown</c> again.</summary>
 	public bool There { get; set; }
 

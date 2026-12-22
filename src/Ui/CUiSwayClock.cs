@@ -47,7 +47,8 @@ public partial class CUiSwayClock : Node
 			(Vector2 centre, float zoom) = map.View;
 			camera = new System.Numerics.Vector3(centre.X, centre.Y, zoom);
 		}
-		if (!Sway.Advance(camera, delta, Gui.CInterfaceMotion.Sway))
+		// And the front end's scene, that a `with_scene` group stays on.
+		if (!(Sway.Advance(camera, delta, Gui.CInterfaceMotion.Sway) | CUiFrontScene.Moved()))
 		{
 			return;
 		}

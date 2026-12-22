@@ -343,6 +343,7 @@ public sealed class CUiStyleSheet
 			Text = Text(merge.Text, change),
 			Pad = merge.Keys.TryGetValue("pad", out CUiValue? pad) ? Edges(pad) : null,
 			Lift = Figure(merge.Keys.GetValueOrDefault("lift"), 0),
+			Raise = Math.Clamp(Figure(merge.Keys.GetValueOrDefault("raise"), 0), 0, 1),
 			Shift = merge.Keys.GetValueOrDefault("shift") is { Items.Count: 2 } shift ? (Look.NumberOf(shift.Items[0]), Look.NumberOf(shift.Items[1])) : (0, 0),
 			Opacity = Math.Clamp(Figure(merge.Keys.GetValueOrDefault("opacity"), 1), 0, 1),
 			Scale = Figure(merge.Keys.GetValueOrDefault("scale"), 1),

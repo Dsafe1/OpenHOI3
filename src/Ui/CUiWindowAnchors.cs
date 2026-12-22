@@ -75,6 +75,12 @@ public sealed class CUiWindowAnchors : IUiAnchors
 			rect = new CUiRect(told.Position.X, told.Position.Y, told.Size.X, told.Size.Y);
 			return true;
 		}
+		// The front end's scene before it has told where its picture lies: the canvas.
+		if (rectangle.Equals("window:" + CUiFrontScene.Name, StringComparison.OrdinalIgnoreCase))
+		{
+			rect = screen;
+			return true;
+		}
 		rect = CUiRect.Empty;
 		return false;
 	}

@@ -16,8 +16,8 @@ public static class CUiEffects
 		CUiEmbersEffectKind.Kind, CUiSearchlightsEffectKind.Kind, CUiFlakEffectKind.Kind, CUiTracersEffectKind.Kind,
 		CUiHorizonFlashesEffectKind.Kind, CUiSnowEffectKind.Kind, CUiSmokeEffectKind.Kind, CUiLightningEffectKind.Kind,
 		CUiVignetteEffectKind.Kind, CUiScanlinesEffectKind.Kind, CUiGrainEffectKind.Kind,
-		CUiTiltEffectKind.Kind, CUiLeanEffectKind.Kind, CUiSwayEffectKind.Kind, CUiFadeEffectKind.Kind,
+		CUiTiltEffectKind.Kind, CUiLeanEffectKind.Kind, CUiSwayEffectKind.Kind, CUiWithSceneEffectKind.Kind, CUiFadeEffectKind.Kind,
 	}
 		// The rest are specified and not drawn.
-		.Select(effect => effect.Name is "lean" or "sway" ? effect : effect with { Since = CUiVersion.Later }).ToList();
+		.Select(effect => effect.Name is "lean" or "sway" or "with_scene" or "flak" or "tracers" or "horizon_flashes" ? effect : effect with { Since = CUiVersion.Later }).ToList();
 }

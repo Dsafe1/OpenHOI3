@@ -13,12 +13,20 @@ public static class CUiConditions
 	/// <summary>A fact's name and the value asked for: any.</summary>
 	public static readonly CUiSchema Facts = new("a fact", Enumerable.Empty<CUiKey>()) { Open = true };
 
+	/// <summary>Two days of a year, each a month and a day; the second may be in the next year.</summary>
+	public static readonly CUiSchema Season = new("a season", new[]
+	{
+		CUiKeys.List("from", CUiValueTypes.Number) with { Doc = "a month and a day: { 12 1 }" },
+		CUiKeys.List("to", CUiValueTypes.Number),
+	});
+
 	public static IReadOnlyList<CUiKey> All { get; } = new[]
 	{
 		CUiKeys.Name("density") with { Doc = "that density is chosen" },
 		CUiKeys.Name("theme") with { Doc = "that theme is chosen; a theme's children count as it" },
 		CUiKeys.Length("screen_narrower") with { Doc = "the canvas is narrower" },
 		CUiKeys.Length("screen_wider") with { Doc = "the canvas is wider" },
+		CUiKeys.Block("season", _ => Season) with { Doc = "today, by the player's own clock, is from the one day of the year to the other, both counted", Capability = "season" },
 		new CUiKey("state")
 		{
 			Types = new[] { CUiValueTypes.Name },

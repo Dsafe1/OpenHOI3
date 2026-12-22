@@ -56,20 +56,39 @@ public sealed class CUiCanvasPainter
 		{
 			RenderingServer.CanvasItemSetTransform(rid, new Transform2D(0f, SwayOf(node)));
 		}
+		foreach (Rid rid in _withScene)
+		{
+			RenderingServer.CanvasItemSetTransform(rid, ScenePose());
+		}
 	}
+
+	/// <summary>The <c>with_scene</c> groups' items, moved as the front end's scene creeps (<see cref="Sway"/>), and how that stands now.</summary>
+	private readonly HashSet<Rid> _withScene = new();
+
+	public Func<Transform2D> ScenePose { get; set; } = () => Transform2D.Identity;
+
+	/// <summary>The effects of the atmosphere, by their items: each drawn again every frame (<see cref="Swell"/>).</summary>
+	private readonly Dictionary<Rid, Effects.CUiLightsPlayer> _effects = new();
+
+	/// <summary>What shows an <c>effect</c> part, kept by its node; null for a kind that is not built.</summary>
+	public Func<CUiDrawEffect, Effects.CUiLightsPlayer?> EffectOf { get; set; } = _ => null;
 
 	/// <summary>The groups that swell and ebb, by their items: their alpha alone is set as they do (<see cref="Swell"/>).</summary>
 	private readonly Dictionary<Rid, Interface.Ui.Motion.CUiPulse> _pulses = new();
 
-	/// <summary>How many of them there are: nought, and nothing is asked of a surface at rest.</summary>
-	public int Pulses => _pulses.Count;
+	/// <summary>How many lights that swell and effects there are: nought, and nothing is asked of a surface at rest.</summary>
+	public int Alive => _pulses.Count + _effects.Count;
 
-	/// <summary>Every pulse where it has got to: one call to the renderer each, nothing drawn again and nothing made.</summary>
+	/// <summary>Every pulse where it has got to, one call to the renderer each, and every effect drawn on: nothing else drawn again and nothing made.</summary>
 	public void Swell(double now)
 	{
 		foreach ((Rid rid, Interface.Ui.Motion.CUiPulse pulse) in _pulses)
 		{
 			RenderingServer.CanvasItemSetModulate(rid, new Color(1f, 1f, 1f, (float)pulse.At(now)));
+		}
+		foreach (Effects.CUiLightsPlayer effect in _effects.Values)
+		{
+			effect.Play(now);
 		}
 	}
 
@@ -144,6 +163,8 @@ public sealed class CUiCanvasPainter
 		}
 		_panes.Clear();
 		_swaying.Clear();
+		_withScene.Clear();
+		_effects.Clear();
 		foreach (Rid rid in _rids.Values)
 		{
 			RenderingServer.FreeRid(rid);
@@ -207,6 +228,11 @@ public sealed class CUiCanvasPainter
 				_swaying[rid] = sways.Node;
 				RenderingServer.CanvasItemSetTransform(rid, new Transform2D(0f, SwayOf(sways.Node)));
 			}
+			else if (item.Effect is { Effect: "with_scene" })
+			{
+				_withScene.Add(rid);
+				RenderingServer.CanvasItemSetTransform(rid, ScenePose());
+			}
 			else if (item.Effect is { Lean: null, Effect: var effect } && effect.Length > 0 && effect != "view")
 			{
 				_client.NotBuilt("group " + effect, $"a group's {effect} is not drawn: its children are drawn as they are, at its opacity");
@@ -255,6 +281,17 @@ public sealed class CUiCanvasPainter
 				break;
 			case CUiDrawShadow shadow:
 				Shadow(rid, shadow);
+				break;
+			case CUiDrawEffect effect:
+				if (EffectOf(effect) is { } player)
+				{
+					_effects[rid] = player;
+					player.Set(rid, effect, _client.Look, effect.Keys.Text("behind") is { Length: > 0 } before ? _client.Pictures.Find(before).Texture : null);
+				}
+				else
+				{
+					_client.NotBuilt("effect " + effect.Kind, $"the effect {effect.Kind}: nothing is drawn for it");
+				}
 				break;
 			case CUiDrawMaterial material:
 				Texture2D? own = null;

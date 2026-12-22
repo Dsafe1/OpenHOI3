@@ -19,6 +19,14 @@ public static class CUiEngineShaders
 	public static ShaderMaterial Mask => _mask ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://src/Ui/UiMask.gdshader") };
 
 	private static Shader? _lean;
+	private static Shader? _raise;
+	private static Shader? _lights;
+
+	/// <summary>A plate standing up off a lean group's plane, each its own material of it.</summary>
+	public static Shader Raise => _raise ??= GD.Load<Shader>("res://src/Ui/UiRaise.gdshader");
+
+	/// <summary>An effect's lights, what stands before them holding them back: each effect's own material.</summary>
+	public static Shader Lights => _lights ??= GD.Load<Shader>("res://src/Ui/Effects/UiLights.gdshader");
 
 	/// <summary>A lean group's: its material is each group's own, its buffer and its mapping being so.</summary>
 	public static Shader Lean => _lean ??= GD.Load<Shader>("res://src/Ui/UiLean.gdshader");

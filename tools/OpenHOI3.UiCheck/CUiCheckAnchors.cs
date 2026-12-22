@@ -33,6 +33,9 @@ internal sealed class CUiCheckAnchors : IUiAnchors
 			case "host":
 				rect = Host;
 				return true;
+			case "window:openhoi_menu_scene":
+				rect = Screen;                              // the front end's scene covers it
+				return true;
 			case var other when other.StartsWith("window:", StringComparison.OrdinalIgnoreCase):
 				rect = new CUiRect(0, 0, 440, Screen.H);
 				return true;

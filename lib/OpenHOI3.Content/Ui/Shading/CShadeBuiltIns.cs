@@ -55,6 +55,7 @@ public static class CShadeBuiltIns
 		Input("tint", EShadeType.Vec4, "shade_tint", "the layer's tint, white where it has none"),
 		Input("picture_pixel", EShadeType.Vec2, "shade_picture", "one pixel of the layer's picture, in uv"),
 		Input("flash", EShadeType.Float, "shade_flash", "how bright the front end's lightning is this frame"),
+		Input("lit_for", EShadeType.Float, "shade_lit_for", "seconds since the front end's scene was first lit up; a great many where there is none"),
 		Input("screen_uv", EShadeType.Vec2, "shade_screen", "where the pixel is on the screen, nought to one", screen: true),
 
 		Function("picture", "shade_picture",

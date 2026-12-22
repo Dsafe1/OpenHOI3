@@ -19,6 +19,9 @@ public interface IUiConditions
 	/// <summary>The canvas's width, in units, after the player's interface scale.</summary>
 	double CanvasWidth { get; }
 
+	/// <summary>Today's month and day by the player's own clock, for a <c>season</c>.</summary>
+	(int Month, int Day) Today => (System.DateTime.Now.Month, System.DateTime.Now.Day);
+
 	/// <summary>Whether a named element, or the node itself where the name is empty, is in a state.</summary>
 	bool InState(string element, string state);
 

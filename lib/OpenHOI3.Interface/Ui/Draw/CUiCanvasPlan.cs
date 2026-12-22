@@ -8,7 +8,7 @@ namespace OpenHOI3.Interface.Ui.Draw;
 /// engine: a canvas item has one material and one way of blending, so the list is cut, in its order, into
 /// <list type="bullet">
 /// <item>runs of plain commands - fills, lines, words, pictures laid on by mixing - one item a run, a seam ending one;</item>
-/// <item>an item of its own for each layer drawn through a material, each shadow or glow, and each mask;</item>
+/// <item>an item of its own for each layer drawn through a material, each shadow or glow, each mask, and each effect;</item>
 /// <item>a run of one other way of blending, a fill's or a picture's <c>blend</c>;</item>
 /// <item>a group item for each clip, transform and <c>group</c>, holding what is drawn under it.</item>
 /// </list>
@@ -46,6 +46,9 @@ public static class CUiCanvasPlan
 					break;
 				case CUiDrawMaterial:
 					Own(EUiCanvasItem.Material, command);
+					break;
+				case CUiDrawEffect:
+					Own(EUiCanvasItem.Effect, command);
 					break;
 				case CUiDrawShadow:
 					Own(EUiCanvasItem.Shadow, command);

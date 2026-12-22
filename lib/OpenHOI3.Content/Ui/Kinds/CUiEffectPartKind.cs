@@ -15,6 +15,5 @@ public static class CUiEffectPartKind
 	}.With(CUiKeys.Name("kind"), CUiKeys.Name("use") with { Doc = "a named effect" }))
 	{
 		Doc = "an effect filling its rectangle",
-		Since = CUiVersion.Later,
 	};
 }

@@ -237,8 +237,8 @@ public static class CUiLayout
 					{
 						return (0, 0);
 					}
-					return (children.Max(c => FreeStart(c, h) + Wish(c, h) + MarginSum(c, h)),
-						clips ? 0 : children.Max(c => FreeStart(c, h) + Least(c, h) + MarginSum(c, h)));
+					return (children.Max(c => FreeStart(c, h) + Wish(c, h) + MarginSum(c, h) - PastEnd(c, h)),
+						clips ? 0 : children.Max(c => FreeStart(c, h) + Least(c, h) + MarginSum(c, h) - PastEnd(c, h)));
 				case EUiBoxKind.Grid:
 					return h ? GridColumnsUp(box) : GridRowsUp(box);
 				case EUiBoxKind.Flow:
@@ -289,6 +289,13 @@ public static class CUiLayout
 			}
 			return 0;
 		}
+
+		/// <summary>
+		/// How far past a <c>free</c>'s far edge a child pinned at both edges is hung out on purpose, room the <c>free</c> need not
+		/// have: a bar whose ends are never to be seen.
+		/// </summary>
+		private static double PastEnd(CUiBox child, bool h) =>
+			(h ? child.Left : child.Top) is not null && (h ? child.Right : child.Bottom) is { Kind: EUiLength.Fixed, Value: < 0 } end ? -end.Value : 0;
 
 		// ---- passes 2 and 5: root down ---------------------------------------------------------------------------
 

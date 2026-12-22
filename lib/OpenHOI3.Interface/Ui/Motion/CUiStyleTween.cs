@@ -59,6 +59,7 @@ public sealed class CUiStyleTween
 			_colours[key] = !jump && _colours.TryGetValue(key, out CUiTween? tween) ? tween.RetargetColour(to, now, motion) : CUiTween.StillColour(to);
 		}
 		Figure("lift", face.Lift);
+		Figure("raise", face.Raise);
 		Figure("shift.x", face.Shift.X);
 		Figure("shift.y", face.Shift.Y);
 		Figure("opacity", face.Opacity);
@@ -121,7 +122,7 @@ public sealed class CUiStyleTween
 			},
 			Pad = target.Pad, Transition = target.Transition, Sounds = target.Sounds,
 			Change = target.Change, Snap = target.Snap, MovingSnapped = target.MovingSnapped, From = target.From,
-			Lift = F("lift"), Shift = (F("shift.x"), F("shift.y")), Opacity = F("opacity"), Scale = F("scale"),
+			Lift = F("lift"), Raise = F("raise"), Shift = (F("shift.x"), F("shift.y")), Opacity = F("opacity"), Scale = F("scale"),
 			Text = target.Text with { Size = F("text.size"), Colour = C("text.colour") },
 			Layers = target.Layers.Select(layer =>
 			{

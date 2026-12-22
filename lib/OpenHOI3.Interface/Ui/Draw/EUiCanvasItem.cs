@@ -21,6 +21,9 @@ public enum EUiCanvasItem
 	/// <summary>A fill or a picture laid on otherwise than by mixing: a run of one way of blending.</summary>
 	Blend,
 
+	/// <summary>An effect of the atmosphere: an item of its own, drawn again each frame while it is seen.</summary>
+	Effect,
+
 	/// <summary>A mask: a picture drawn by its channels, tinted - an item of its own, its tints its per-instance uniforms.</summary>
 	Mask,
 }

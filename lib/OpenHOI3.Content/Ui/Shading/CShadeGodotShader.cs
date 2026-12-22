@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace OpenHOI3.Content.Ui.Shading;
@@ -18,6 +19,9 @@ public sealed class CShadeGodotShader
 
 	/// <summary>The global uniform of the lightning's brightness, added once by the engine before any shader is compiled.</summary>
 	public const string FlashUniform = "ui_flash";
+
+	/// <summary>The global uniform of how long the front end's scene has been lit, added with it.</summary>
+	public const string LitForUniform = "ui_lit_for";
 
 	/// <summary>The prefix of the per-instance uniforms, numbered from nought.</summary>
 	public const string InstancePrefix = "ui_node";
@@ -51,6 +55,9 @@ public sealed class CShadeGodotShader
 	public bool ReadsScreen { get; }
 
 	public bool UsesFlash { get; }
+
+	/// <summary>Whether a picture is read blurred, which its halvings are needed for.</summary>
+	public bool ReadsBlurred => Code.Contains("ui_fn_read_blurred(", StringComparison.Ordinal);
 
 	public EShadeBlend Blend { get; }
 

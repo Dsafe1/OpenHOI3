@@ -15,7 +15,7 @@ namespace OpenHOI3.Interface.Ui.Conditions;
 public static class CUiConditionEval
 {
 	/// <summary>Axes the look resolves as a tree is built, beside the canvas's width: a when of these alone never changes while a tree stands.</summary>
-	private static readonly string[] AtBuild = { "density", "theme", "screen_narrower", "screen_wider" };
+	private static readonly string[] AtBuild = { "density", "theme", "screen_narrower", "screen_wider", "season" };
 
 	public static bool Holds(CUiWhen when, IUiConditions conditions, CUiLook? look = null) => Holds(when.Conditions, conditions, look);
 
@@ -29,6 +29,7 @@ public static class CUiConditionEval
 				"density" or "theme" => conditions.Is(prop.Key, prop.Value.Text),
 				"screen_narrower" => conditions.CanvasWidth < Figure(prop.Value, look),
 				"screen_wider" => conditions.CanvasWidth > Figure(prop.Value, look),
+				"season" => InSeason(prop.Value.Block, conditions.Today, look),
 				"state" => conditions.InState(of, prop.Value.Text),
 				"frame" => prop.Value.Form == EUiValueForm.List
 					? prop.Value.Items.Any(item => conditions.Frame(of) == (int)Figure(item, look))
@@ -72,6 +73,15 @@ public static class CUiConditionEval
 			}
 		}
 		return false;
+	}
+
+	/// <summary>Whether a day is from one of the year to another, both counted; past the year's end where the second is the earlier.</summary>
+	private static bool InSeason(CUiProps? season, (int Month, int Day) today, CUiLook? look)
+	{
+		int Day(string key, int without) => season?.Get(key) is { Items.Count: 2 } day
+			? (int)Figure(day.Items[0], look) * 100 + (int)Figure(day.Items[1], look) : without;
+		int from = Day("from", 101), to = Day("to", 1231), now = today.Month * 100 + today.Day;
+		return from <= to ? now >= from && now <= to : now >= from || now <= to;
 	}
 
 	private static bool Facts(CUiValue value, IUiConditions conditions)

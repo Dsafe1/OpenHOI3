@@ -56,6 +56,9 @@ public partial class CMenuScene : Control
 	/// </summary>
 	public static float CurrentFlash { get; private set; }
 
+	/// <summary>Told where its first picture lies on the canvas at rest, the slow push left out, as often as the screen changes.</summary>
+	public Action<Rect2>? Lies { get; set; }
+
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CMenuSceneLook look, CEntranceLook? entrance, CDirectorySettings directories, Func<CUserSettings> settings)
 	{
@@ -71,6 +74,7 @@ public partial class CMenuScene : Control
 		if (_shown == this)
 		{
 			_shown = null;
+			Ui.Materials.CUiShadeCompiler.SetLitFor(null);
 		}
 	}
 
@@ -229,6 +233,8 @@ public partial class CMenuScene : Control
 			Ui.Materials.CUiShadeCompiler.SetFlash(flash);
 		}
 		CurrentFlash = flash;
+		// Nought until its first strike, and counted from it: what a material reads as `lit_for`.
+		Ui.Materials.CUiShadeCompiler.SetLitFor((float)now);
 		float push = CMenuPush.Scale(_look.Push, _look.PushTime, Time.GetTicksMsec() / 1000d);
 		_stage.PivotOffset = _stage.Size / 2f;
 		_stage.Scale = new Vector2(push, push);
@@ -236,6 +242,7 @@ public partial class CMenuScene : Control
 		float rise = -_look.Rise * Size.Y;
 		_stage.OffsetTop = rise;
 		_stage.OffsetBottom = rise;
+		TellPlace(push, rise);
 		if (_overlay is not null)
 		{
 			float shown = _entering is null ? (_entrance is null || _started ? 1f : 0f) : Math.Max(_entering.Revealed(now), flash);
@@ -250,6 +257,25 @@ public partial class CMenuScene : Control
 			Vector2I window = DisplayServer.WindowGetSize();
 			_overlay.SetShaderParameter(ShaderNamesMenuScene.N_size, new Vector2(Math.Max(window.X, 1), Math.Max(window.Y, 1)));
 		}
+	}
+
+	/// <summary>
+	/// Where its first picture lies at rest told, and how far it has crept, for what the interface language lays on it
+	/// (<c>docs/mechanics/uilanguage.md</c>, section 15.3).
+	/// </summary>
+	private void TellPlace(float push, float rise)
+	{
+		if (_layers.Count == 0)
+		{
+			return;
+		}
+		Transform2D toCanvas = GetGlobalTransformWithCanvas();
+		var stage = new Vector2(0f, rise);
+		Ui.CUiFrontScene.Tell(toCanvas * (stage + Size / 2f), push);
+		(System.Numerics.Vector2 at, System.Numerics.Vector2 size) = _layers[0].Lies(Size);
+		Vector2 from = toCanvas * (stage + new Vector2(at.X, at.Y));
+		Vector2 to = toCanvas * (stage + new Vector2(at.X + size.X, at.Y + size.Y));
+		Lies?.Invoke(new Rect2(from, to - from));
 	}
 
 	/// <summary>The scene's rectangle made the screen's, in its parent's own units.</summary>

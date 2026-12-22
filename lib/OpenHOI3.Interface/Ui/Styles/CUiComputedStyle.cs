@@ -31,6 +31,9 @@ public sealed class CUiComputedStyle
 	/// <summary>Units the node is raised by: drawn higher, laid out where it was.</summary>
 	public double Lift { get; init; }
 
+	/// <summary>How far it stands up off the plane of the <c>lean</c> group it is in, nought to one.</summary>
+	public double Raise { get; init; }
+
 	/// <summary>Units it is moved, across and down: as a lift is, drawn and pressed there, laid out where it was.</summary>
 	public (double X, double Y) Shift { get; init; }
 
@@ -54,7 +57,7 @@ public sealed class CUiComputedStyle
 	/// <summary>Whether another face is drawn as this one is: by what eases between two (<see cref="CUiStyleTween"/>).</summary>
 	public bool LooksAs(CUiComputedStyle other)
 	{
-		if (Lift != other.Lift || Shift != other.Shift || Opacity != other.Opacity || Scale != other.Scale || Shape != other.Shape || Text.Size != other.Text.Size
+		if (Lift != other.Lift || Raise != other.Raise || Shift != other.Shift || Opacity != other.Opacity || Scale != other.Scale || Shape != other.Shape || Text.Size != other.Text.Size
 			|| Text.Colour != other.Text.Colour || Layers.Count != other.Layers.Count)
 		{
 			return false;

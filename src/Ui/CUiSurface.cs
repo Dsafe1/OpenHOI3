@@ -260,6 +260,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_sliders.Clear();
 		_views.Clear();
 		_groups.Clear();
+		_raisers.Clear();
+		_walks.Clear();
+		_walked = null;
 		_animated.Clear();
 		foreach (CUiTreeNode node in _tree.Nodes)
 		{
@@ -279,9 +282,14 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			{
 				_views.Add(node);
 			}
-			if (node.Kind.Name == "group" && node.Props.Text("effect") is "lean" or "sway")
+			if (node.Kind.Name == "group" && node.Props.Text("effect") is "lean" or "sway" or "with_scene")
 			{
 				_groups.Add(node);
+			}
+			FindRaiser(node);
+			if (node.Props.Get("walk")?.IsTrue == true)
+			{
+				_walks.Add(node);
 			}
 			if (node.Props.Has("animate"))
 			{
@@ -327,6 +335,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			}
 		}
 		FindPlates();
+		HearKeys();
 		foreach (CUiProp prop in _declared.Props.Get("place")?.Block?.All ?? CUiProps.Empty.All)
 		{
 			Beside(prop.Value.Text);
@@ -1294,7 +1303,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			return false;                                   // what it was told is kept until it is seen (_Notification)
 		}
-		if (_painter is { Pulses: > 0 } swelling && !_grown && !_rebuild && !_factChanged && !_follow && !_repaint && _told.Count == 0
+		if (_painter is { Alive: > 0 } swelling && !_grown && !_rebuild && !_factChanged && !_follow && !_repaint && _told.Count == 0
 			&& _active.Count == 0 && _motion is null && _deck is null && _scrolls.Count == 0 && _views.Count == 0)
 		{
 			swelling.Swell(now);                            // at rest but for a light that swells: one figure set, nothing made
@@ -1378,7 +1387,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			HashSet<string>? states = null;
 			if (NodeOf(seat) is { } stated && !stated.Props.Has("states_of"))
 			{
-				states = StatesOf(seat.Control);
+				states = StatesNow(seat, stated);
 				if (_plates.Contains(stated) && LifeOf(stated.Id).States.Contains("hover"))
 				{
 					states.Add("hover");                    // told by the pointer, not by the element (CUiSurfacePlates)
@@ -1393,7 +1402,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 					{
 						continue;                           // another window's element of the name
 					}
-					aimed |= Aim(follower, new HashSet<string>(states ?? StatesOf(seat.Control), StringComparer.OrdinalIgnoreCase));
+					aimed |= Aim(follower, new HashSet<string>(states ?? StatesNow(seat, NodeOf(seat)), StringComparer.OrdinalIgnoreCase));
 				}
 			}
 		}
@@ -1469,7 +1478,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		PoseGroups();
 		bool moving = EaseInDeck(now) | Advance(now) | (_motion is not null && !_leaving);
 		_painter?.Swell(now);
-		return _active.Count > 0 || moving || gliding || _painter is { Pulses: > 0 };
+		return _active.Count > 0 || moving || gliding || _painter is { Alive: > 0 };
 	}
 
 	/// <summary>What stands in a node painted again: a node's own fade is in every colour under it. False where nothing does.</summary>
@@ -1698,6 +1707,17 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				}
 			}
 		}
+		// And those of its styles, asked of them and not of a layout there may not be yet.
+		foreach (CUiStyle style in _tree.Nodes.SelectMany(StyleChainOf).Distinct())
+		{
+			foreach (CUiProp heard in style.Props.Get("sound")?.Block?.All ?? CUiProps.Empty.All)
+			{
+				if (heard.Key != "volume" && Look.SoundOf(heard.Value) is var file && IsFile(file))
+				{
+					_client.Context.Sounds?.LoadFile(file);
+				}
+			}
+		}
 	}
 
 	private static bool IsFile(string sound) => sound.Contains('/') || sound.Contains('.');
@@ -1759,12 +1779,31 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				PlayOwn(node, state, _now);
 			}
 		}
-		if (states.Contains("hover") && target.Sounds.TryGetValue("hover", out string? sound))
+		// Lit by the pointer or by the keyboard's choice, and lit no longer: a press takes the player somewhere, and what it leaves is not heard.
+		bool lit = states.Contains("hover") || states.Contains("focus"), wasLit = was.Contains("hover") || was.Contains("focus");
+		if (states.Contains("held"))
+		{
+			_heldAt = CUiAnimator.Now;
+		}
+		if (lit && !wasLit && target.Sounds.TryGetValue("hover", out string? sound))
 		{
 			Play(sound, Loudness(target));
 		}
+		else if (wasLit && !lit && CUiAnimator.Now - _heldAt > AfterPress && !_leaving && target.Sounds.TryGetValue("leave", out string? left))
+		{
+			Play(left, Loudness(target));
+		}
 		return true;
 	}
+
+	/// <summary>How long after a press a node lit no longer is not heard, in seconds.</summary>
+	private const double AfterPress = 1.5;
+
+	/// <summary>When something of the window was last held down.</summary>
+	private double _heldAt = double.NegativeInfinity;
+
+	/// <summary>Something of a leaning group's pressed, whoever's surface it is on.</summary>
+	internal void Touched() => _heldAt = CUiAnimator.Now;
 
 	/// <summary>How loud a style's sounds are, those that are the mod's own files.</summary>
 	private static float Loudness(CUiComputedStyle style) => style.Sounds.TryGetValue("volume", out string? volume)
@@ -1860,7 +1899,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				continue;
 			}
 			CUiNodeLife life = LifeOf(node.Id);
-			(life.There, life.Play, life.Pulses) = (was.There, was.Play, was.Pulses);
+			(life.There, life.Play, life.Pulses, life.Effect) = (was.There, was.Play, was.Pulses, was.Effect);
 			if (life.Play is not null || life.Pulses is not null)
 			{
 				_active.Add(node.Id);
@@ -2081,6 +2120,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			_painter.FlagOf = FlagOf;
 			_painter.PaneOf = node => _life.TryGetValue(node, out CUiNodeLife? life) ? life.Lean : null;
 			_painter.SwayOf = SwayOf;
+			_painter.ScenePose = ScenePose;
+			_painter.EffectOf = effect => effect.Kind is not ("flak" or "tracers" or "horizon_flashes") ? null
+				: LifeOf(effect.Node).Effect is { } going && going.Kind == effect.Kind ? going : LifeOf(effect.Node).Effect = new Effects.CUiLightsPlayer(effect);
 			_painter.State = (node, state) => _life.TryGetValue(node, out CUiNodeLife? life) && life.Tween is { } tween
 				? tween.State(state, _now) : life?.States.Contains(state) == true ? 1 : 0;
 			_painter.Changed = node => _life.TryGetValue(node, out CUiNodeLife? life) && life.Change is { } change
@@ -2659,7 +2701,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			ShownAgain();
 		}
-		if (what == NotificationVisibilityChanged && (_rebuild || _repaint || _factChanged || _follow || _grown || _told.Count > 0 || _painter is { Pulses: > 0 })
+		if (what == NotificationVisibilityChanged && (_rebuild || _repaint || _factChanged || _follow || _grown || _told.Count > 0 || _painter is { Alive: > 0 })
 			&& IsInsideTree() && IsVisibleInTree())
 		{
 			_client.Animator(this).Want(this);
@@ -2737,6 +2779,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			states.Add("held");
 		}
+		Walked(node, states);
 		if (Aim(_tree.Nodes[node], states) | AimFollowers(_tree.Nodes[node], states))
 		{
 			TakeHits();
@@ -2925,7 +2968,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 
 	/// <summary>A named element's states, for a condition; none where the window has no such element.</summary>
 	public IReadOnlySet<string> StatesOf(string element, string window = "") =>
-		SeatNamed(element, window) is { } seat && IsInstanceValid(seat.Control) ? StatesOf(seat.Control) : NoStates;
+		SeatNamed(element, window) is { } seat && IsInstanceValid(seat.Control) ? StatesNow(seat, NodeOf(seat)) : NoStates;
 
 	public int FrameOf(string element, string window = "") => FrameOf(SeatNamed(element, window)?.Control);
 

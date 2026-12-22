@@ -96,10 +96,16 @@ public partial class CMenuSceneLayer : Control
 		_material.SetShaderParameter(ShaderNamesMenuSceneLayer.N_flash, flash);
 	}
 
-	public override void _Draw()
+	/// <summary>Where its picture lies in a rectangle of a size, covering it.</summary>
+	public (System.Numerics.Vector2 At, System.Numerics.Vector2 Size) Lies(Vector2 room)
 	{
 		Vector2 own = _picture.GetSize();
-		(System.Numerics.Vector2 at, System.Numerics.Vector2 size) = CLoadingLayout.Cover(Size.X, Size.Y, own.X, own.Y);
+		return CLoadingLayout.Cover(room.X, room.Y, own.X, own.Y);
+	}
+
+	public override void _Draw()
+	{
+		(System.Numerics.Vector2 at, System.Numerics.Vector2 size) = Lies(Size);
 		DrawTextureRect(_picture, new Rect2(at.X, at.Y, size.X, size.Y), tile: false);
 	}
 }

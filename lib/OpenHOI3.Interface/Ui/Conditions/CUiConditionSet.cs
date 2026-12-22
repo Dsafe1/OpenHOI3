@@ -21,6 +21,8 @@ public sealed class CUiConditionSet : IUiConditions
 
 	public double CanvasWidth { get; set; }
 
+	public (int Month, int Day) Today { get; set; } = (System.DateTime.Now.Month, System.DateTime.Now.Day);
+
 	/// <summary>Each element's states, by its name; the node's own under the empty name.</summary>
 	public Dictionary<string, HashSet<string>> States { get; } = new(StringComparer.OrdinalIgnoreCase);
 

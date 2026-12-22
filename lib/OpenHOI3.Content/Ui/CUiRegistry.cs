@@ -141,7 +141,7 @@ public sealed class CUiRegistry
 			CUiKeys.Block("window", r => r.WindowSchema) with { Repeats = true },
 			CUiKeys.Block("patch", r => r.PatchSchema) with { Repeats = true },
 			CUiKeys.Block("material", r => r.MaterialSchema) with { Repeats = true },
-			CUiKeys.Block("effect", r => r.EffectSchema) with { Repeats = true, Since = CUiVersion.Later },
+			CUiKeys.Block("effect", r => r.EffectSchema) with { Repeats = true },
 			CUiKeys.Block("animation", r => r.NamedAnimationSchema) with { Repeats = true },
 			CUiKeys.Block("marker", r => r.MarkerSchema) with { Repeats = true },
 			CUiKeys.List("masks", CUiValueTypes.Name) with { Repeats = true, Doc = "sprites that are masks, to be tinted" },
@@ -259,6 +259,7 @@ public sealed class CUiRegistry
 	public static readonly CUiSchema Sounds = new("a style's sounds", new[]
 	{
 		CUiKeys.Sound("hover"), CUiKeys.Sound("press"),
+		CUiKeys.Sound("leave") with { Doc = "as the pointer or the keyboard's choice leaves it, but after a press of it", Capability = "sound_leave" },
 		CUiKeys.Number("volume", 0, 1) with { Default = "1", Doc = "how loud a file of the mod's is, beside the player's volume" },
 		// A window coming and going plays nothing yet, nor is a repeat held off (src/Ui).
 		CUiKeys.Sound("open") with { Since = CUiVersion.Later }, CUiKeys.Sound("close") with { Since = CUiVersion.Later },
@@ -273,6 +274,7 @@ public sealed class CUiRegistry
 	{
 		CUiKeys.Block("text", _ => TextBlock),
 		CUiKeys.Edges("pad"),
+		CUiKeys.Number("raise", 0, 1) with { Doc = "in a `lean` group: how far it stands up off the plane, by the group's `raise_` keys", Capability = "raise" },
 		CUiKeys.Number("lift"), CUiKeys.Point("shift") with { Doc = "moved so many units, across and down" },
 		CUiKeys.Number("opacity", 0, 1),
 		CUiKeys.Number("scale", least: 0),
@@ -289,6 +291,7 @@ public sealed class CUiRegistry
 		CUiKeys.Block("layers", r => r.LayersSchema),
 		CUiKeys.Block("text", _ => TextBlock),
 		CUiKeys.Edges("pad"),
+		CUiKeys.Number("raise", 0, 1) with { Doc = "in a `lean` group: how far it stands up off the plane, by the group's `raise_` keys", Capability = "raise" },
 		CUiKeys.Number("lift"), CUiKeys.Point("shift") with { Doc = "moved so many units, across and down" },
 		CUiKeys.Number("opacity", 0, 1),
 		CUiKeys.Number("scale", least: 0),

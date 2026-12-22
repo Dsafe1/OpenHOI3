@@ -22,6 +22,8 @@ public sealed class CUiNodeConditions : IUiConditions
 
 	public double CanvasWidth => _window.CanvasWidth;
 
+	public (int Month, int Day) Today => _window.Today;
+
 	public bool Is(string axis, string name) => _window.Is(axis, name);
 
 	public bool InState(string element, string state) =>
