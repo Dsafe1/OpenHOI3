@@ -130,6 +130,7 @@ public static class CAiDebugJournalText
 	{
 		EJournalDrop.NotWorth => "dropped: nothing of a country that exists to attack it from",
 		EJournalDrop.DeadEnd => "dropped: a dead end another front province covers",
+		EJournalDrop.QuietFront => "dropped: a quiet front, which the mod keeps the AI from attacking",
 		_ => "",
 	};
 

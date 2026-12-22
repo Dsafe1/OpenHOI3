@@ -175,6 +175,12 @@ public sealed class CGameState
 	/// <summary>The triggered modifiers of <c>common/triggered_modifiers.txt</c>, in its order (<c>modifiers.md</c>, section 5).</summary>
 	public List<CTriggeredModifier> TriggeredModifiers { get; } = new();
 
+	/// <summary>
+	/// The quiet fronts of a mod's <c>common/openhoi_quiet_fronts.txt</c>, in its order; none in a faithful game
+	/// (<c>moving.md</c>, section 11.7). Read from the mod's files with the game and never saved.
+	/// </summary>
+	public List<Agents.CQuietFront> QuietFronts { get; } = new();
+
 	public long TotalHours => _hours;
 
 	public CDate Date => CDate.FromDayNumber((int)(_hours / HoursPerDay));

@@ -94,6 +94,10 @@ public static class CParadropPlanner
 			{
 				break;
 			}
+			if (CQuietFronts.IsBarred(country, id))
+			{
+				continue;
+			}
 			CProvince target = state.Province(id);
 			int nearest = FirstNearest;
 			int found = 0;

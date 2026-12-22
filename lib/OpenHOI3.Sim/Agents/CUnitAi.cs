@@ -54,4 +54,10 @@ public sealed class CUnitAi
 	/// at (<c>CWeakEnemyPorts</c>). Not saved, as the original's is not.
 	/// </summary>
 	public List<(int Province, float Score)> WeakEnemyPorts { get; } = new();
+
+	/// <summary>
+	/// The enemy-held provinces its land units are kept out of this hour (<see cref="CQuietFronts"/>): made again every
+	/// hour before the passes, and never saved.
+	/// </summary>
+	public HashSet<int> BarredProvinces { get; } = new();
 }

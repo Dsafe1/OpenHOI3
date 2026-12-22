@@ -1159,6 +1159,20 @@ the same three saves to 2 October 1940:
 The Soviet Union holds 2,309 provinces on 1 January 1942. The same hashes: 7 of 7 midnights of BlackICE with `inturn`, 7 of 7
 `without=ai_odds_as_battle` beside the build before, 14 of 14 of the base game from 1 September 1939 beside it.
 
+*With BlackICE's quiet fronts* (`moving.md`, 11.7), the same three saves to 2 October 1940, `userdir=` naming the mod's
+working copy. No land battle in a barred province while its front was quiet, and all of France held until late May:
+
+| from | the Low Countries invaded | first battle in the Maginot Line | Paris fell | France surrendered |
+| --- | --- | --- | --- | --- |
+| 1 July 1939 | 2 May | 11 June, Metz, after Verdun on 7 June | 9 July | 12 July |
+| 31 August 1939 | 3 May | 3 July, Schirmeck, the day Paris fell | 3 July | 1 August |
+| 1 October 1939 | 2 May | 26 June, Metz, after Verdun on 17 June | 7 August | 10 August |
+
+41 to 59 divisions stood in the line's eleven provinces from October to April, so BlackICE's ten is a line stripped to
+under a quarter. The game from 21 June 1941 is the same as without the file, whose dates are past. Hashes: 8 of 8 midnights
+from 31 August 1939 the same with `inturn`, and other than without the file; without it 7 of 7 the build before's; the base
+game 14 of 14.
+
 **`load=FILE` plays the game of a save on**, nobody playing, where a new game would be made: a headless run's own
 save of an earlier day taken further, by whatever rules the build has now. The save of its first day is the file
 itself and is not written again; `from=` beside it is refused. On 2026-12-02 the 1 January 1941 save of a BlackICE

@@ -26,7 +26,7 @@ public static class CAiMoves
 
 	/// <summary>
 	/// Sends the unit; whether a command was posted. Ours: nothing is posted, and the answer is no, where the unit has no
-	/// way there (<c>docs/mechanics/moving.md</c>, section 19).
+	/// way there (<c>docs/mechanics/moving.md</c>, section 19), or one through a quiet front (section 11.7).
 	/// </summary>
 	/// <param name="bind">
 	/// Whether the pass marks the unit bound at once, as the original's MoveUnit does. Not for another country's unit:
@@ -64,7 +64,7 @@ public static class CAiMoves
 			return false;
 		}
 		ERouteSafety safety = safe ? ERouteSafety.VerySafe : ERouteSafety.Plain;
-		if (!CanReach(state, country, unit, province, safety))
+		if (!CanReach(state, country, unit, province, safety) || CQuietFronts.Bars(state, country, unit, province, safety))
 		{
 			return false;
 		}

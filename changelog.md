@@ -8,6 +8,10 @@ ones for testing and have no section of their own.
 
 ## [Unreleased]
 
+### Added
+
+- In enhanced games, a mod can keep the AI from attacking stretches of front.
+
 ### Fixed
 
 - A click on a column's icon in the Statistics screen sorts by it.

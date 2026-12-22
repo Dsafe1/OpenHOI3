@@ -862,6 +862,32 @@ province, stood down where every friendly neighbour of where it is bound lies in
 attacker holds more than half the strength, stood down, falling back or not; on a support attack where every attacker of its
 battle has an order that is neither a plain move nor none, stood down (`FINDINGS-liveread.md`, section 20).
 
+### 11.7 Quiet fronts (ours, an enhanced game's)
+
+A mod keeps the AI from attacking into a stretch of front for a time with `common/openhoi_quiet_fronts.txt` `[mod]`,
+which the original never opens and a faithful game does not read (`CQuietFrontReader`, `CQuietFronts`). No odds can do it:
+a province nobody holds is worth any attack. An entry is a block of any name:
+
+    maginot_line = {
+        no_attack_into = france_alsace     # a region of map/region.txt or a land province's id, a line each
+        no_attack_into = 2684
+        trigger = { faction = axis }       # asked in the scope of the country that would attack; none always holds
+        unless_defenders_below = 10        # optional
+    }
+
+- **Before the hour's passes** each country the AI runs that is at war is given its barred provinces: those of every
+  entry whose trigger holds for it, where an enemy of its holds the province at that hour. A country a person plays has
+  none, its theatres handed to the AI neither.
+- **`unless_defenders_below`**: the entry bars nothing while fewer enemy divisions than this stand in its enemy-held
+  provinces, counted together. So a line a person strips is open.
+- **A barred province is kept clear by land units**: it is no target of the attack (11.1) and of a paradrop (9.1); no
+  move is posted to it or by a way through it (10); and a land unit already on its way in, or supporting an attack on
+  it, is stood down at the start of its country's pass, unless it is falling back.
+- **Not held back**: a person's units, ships and aircraft - bombers still fly over the line - and a landing from the sea,
+  which is planned by areas (16).
+- What is barred is worked out afresh every hour from the mod's file, so nothing of it is saved. A region or a province
+  nobody has, a key misspelt and an entry of no province are reported in the log.
+
 ## 12. The sea targets (`CEU3AI_AssignSeaTargetsToAgents`, `FINDINGS-moving.md` D.1)
 
 Once a day, at the country's hour (its number % 24), for the played country too, with **no sighting asked**:

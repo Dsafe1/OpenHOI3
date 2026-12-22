@@ -9,4 +9,6 @@ public enum EJournalDrop
 	NotWorth,
 	/// <summary>A dead end off the routes another front province covers, dropped below stance 3 or with fewer than two ways on.</summary>
 	DeadEnd,
+	/// <summary>A mod's quiet front keeps the country out of it (section 11.7).</summary>
+	QuietFront,
 }

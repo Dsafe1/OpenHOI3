@@ -682,6 +682,12 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   "Phony War" for BlackICE, whose AI stormed the Maginot Line and the Westwall on odds of 50 to 1 that the formula made of
   figures past a hundred. A name a mod may go without; both arms tested.
 
+- ✅ **Quiet fronts**, by the user's word: the second piece of it. A mod names provinces the AI does not attack into while a
+  condition holds, in a file of its own, `common/openhoi_quiet_fronts.txt` (`mechanics/moving.md`, section 11.7;
+  `CQuietFronts`). A file and not a choice, since where and until when is the mod's. BlackICE's: the Allies keep out of
+  the Westwall until Germany goes for the Low Countries, Germany out of the Maginot Line until Verdun or Paris falls,
+  neither past 1 September 1940.
+
 - ✅ **`allied_objective_withdraw`**, by the user's word: taking back an allied objective strikes the asked
   country's record once no one is left in it, as the asker's own side does, where the original strikes it while
   others are still in it and keeps it, empty, once none are (`mechanics/provinceview.md`, section 6;
