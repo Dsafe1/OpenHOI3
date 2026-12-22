@@ -866,7 +866,7 @@ public partial class CGuiButton : CGuiObject
 	{
 		if (_shortcut.IsNone || Off || !IsVisibleInTree()
 			|| @event is not InputEventKey { Pressed: true } key || !IsShortcut(key, _shortcut)
-			|| (key.Echo && (IsCheckbox || !_shortcut.Repeats)))
+			|| (key.Echo && (IsCheckbox || !_shortcut.Repeats)) || IsGoing())
 		{
 			return;
 		}
@@ -878,6 +878,22 @@ public partial class CGuiButton : CGuiObject
 		}
 		LastPressCtrl = key.CtrlPressed;
 		Pressed?.Invoke();
+	}
+
+	/// <summary>
+	/// Whether a window it stands in is on its way out, held up only to be seen going: hidden for the game, it answers to no
+	/// key, as it takes no mouse (uilanguage.md, section 14).
+	/// </summary>
+	private bool IsGoing()
+	{
+		for (Node? node = GetParent(); node is not null; node = node.GetParent())
+		{
+			if (node is CGuiWindow { GoingInPlace: true })
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/// <summary>

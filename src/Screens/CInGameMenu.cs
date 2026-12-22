@@ -52,7 +52,7 @@ public sealed partial class CInGameMenu : Control
 	/// <summary>Raised as the menu opens: the side menus and a country view are to shut and the selection go.</summary>
 	public event Action? Opening;
 
-	public bool IsOpen => _window is { Visible: true };
+	public bool IsOpen => _window is { IsUp: true };
 
 	/// <summary>Resign agreed to: the game is to end, nothing saved, and the front end come back.</summary>
 	public event Action? Resigned;
@@ -163,9 +163,9 @@ public sealed partial class CInGameMenu : Control
 
 	/// <summary>
 	/// The opening; <paramref name="back"/> where it is the way back from one of the menu's windows to its buttons, which
-	/// the original makes by hiding the menu and opening it again: where a mod gives the menu's windows motions, the menu
-	/// itself is then hidden and shown quietly, so that only the window left goes out and the buttons come in
-	/// (frontendlook.md, section 8). A first opening puts the windows away quietly, so none goes out as the menu comes up.
+	/// the original makes by hiding the menu and opening it again, nothing of that seen: the menu itself stays up here, so
+	/// that only the window left goes out and the buttons come in, by the ways a mod gives them (ingamemenu.md, section 2).
+	/// A first opening puts the windows away quietly, so none goes out as the menu comes up.
 	/// </summary>
 	private void Open(bool back)
 	{
@@ -182,20 +182,15 @@ public sealed partial class CInGameMenu : Control
 			_pausedBefore = !_simulation.Pace.PauseByItself();
 		}
 		_up = true;
-		if (back)
+		if (!back)
 		{
-			_window.ShowQuietly(true);
+			_window.ShowAgain();
 		}
-		else
-		{
-			_window.Visible = true;
-		}
+		// Whether the game stands still under the menu, for a declared one to say.
+		_window.Publish("paused", _simulation.Pace.Paused ? "yes" : "no");
 		SetBlocking(true);
 		HideWindows(quietly: !back);
-		if (_panel is not null)
-		{
-			_panel.Visible = true;
-		}
+		_panel?.ShowAgain();
 		Opening?.Invoke();
 	}
 
@@ -206,13 +201,12 @@ public sealed partial class CInGameMenu : Control
 	/// </summary>
 	public void Close()
 	{
-		if (_window is not { Visible: true })
+		if (_window is not { IsUp: true })
 		{
 			return;
 		}
-		if (_save is { Visible: true } || _settings is { Visible: true } || _options is { IsShown: true })
+		if (_save is { IsUp: true } || _settings is { IsUp: true } || _options is { IsShown: true })
 		{
-			_window.ShowQuietly(false);
 			_options?.HideWindow();
 			Open(back: true);
 			return;
@@ -221,7 +215,7 @@ public sealed partial class CInGameMenu : Control
 		_simulation.Pace.ResumeAfter(!_pausedBefore);
 		_pausedBefore = true;
 		_up = false;
-		_window.Visible = false;
+		_window.HideGoing();
 		SetBlocking(false);
 	}
 
@@ -262,11 +256,12 @@ public sealed partial class CInGameMenu : Control
 			}
 			if (quietly)
 			{
+				window.EndGoingInPlace();
 				window.ShowQuietly(false);
 			}
 			else
 			{
-				window.Visible = false;
+				window.HideGoing();
 			}
 		}
 	}
@@ -311,7 +306,7 @@ public sealed partial class CInGameMenu : Control
 		}
 		HideWindows();
 		List(null);
-		_settings.Visible = true;
+		_settings.ShowAgain();
 	}
 
 	/// <summary>
@@ -356,7 +351,7 @@ public sealed partial class CInGameMenu : Control
 				_games.Add(row);
 			}
 		}
-		_save.Visible = true;
+		_save.ShowAgain();
 		if (_name is not null)
 		{
 			string offered = CSaveFiles.OfferedName(_player?.Name ?? "", _simulation.State.TotalHours);

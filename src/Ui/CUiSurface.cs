@@ -2324,6 +2324,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			if (control is CGuiTextBox text)
 			{
 				text.LaidOutWidth = (float)rect.W;
+				text.CentresLine = text.GuiType is CGuiTextBoxType { IsEdit: true };
 			}
 			control.OffsetLeft = (float)rect.X - origin.X;
 			control.OffsetTop = (float)rect.Y - origin.Y;
@@ -2836,7 +2837,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// <summary>What a node writes: an element's words as its screen wrote them; a part's, and a button's given a <c>text</c>, in the mod's words, bound.</summary>
 	private string? WordsFor(CUiTreeNode node)
 	{
-		if (node.IsElement && !(node.Kind.Name == "button" && node.EffectiveProps(_conditions).Has("text")))
+		if (node.IsElement && !(node.Kind.Name is "button" or "checkbox" && node.EffectiveProps(_conditions).Has("text")))
 		{
 			return SeatOf(node) is { } seat && IsInstanceValid(seat.Control) ? WordsOf(seat.Control) : null;
 		}

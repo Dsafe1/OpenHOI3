@@ -52,6 +52,20 @@ public class UiElementCheckTests
 	}
 
 	[Fact]
+	public void A_checkbox_may_show_the_mods_words_in_place_of_its_own_as_a_button_may()
+	{
+		var fixture = new UiFixture();
+		CGuiTypes gui = CGuiTypes.Parse("""
+			guiTypes = { windowType = { name = "kinds" checkboxType = { name = "kind_all" } } }
+			""", _ => { });
+		CUiSet set = fixture.Load(gui, null, """
+			window = { name = kinds checkbox = { name = "kind_all" text = "KIND_ALL" } }
+			""");
+		fixture.NoProblems();
+		Assert.NotNull(set.FindWindow("kinds"));
+	}
+
+	[Fact]
 	public void A_window_of_the_top_level_a_screen_puts_in_another_is_placed_and_keeps_its_own_tree()
 	{
 		var fixture = new UiFixture();

@@ -513,6 +513,25 @@ public partial class CGuiTextBox : CGuiObject
 	private float? _laidOutWidth;
 
 	/// <summary>
+	/// Whether an edit box's line stands in the middle of the room the box has, its caret on it, and not by the original's
+	/// arithmetic of its file's height and border: one the interface language lays out.
+	/// </summary>
+	public bool CentresLine
+	{
+		get => _centresLine;
+		set
+		{
+			if (_centresLine != value)
+			{
+				_centresLine = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	private bool _centresLine;
+
+	/// <summary>
 	/// A textBoxType's width and height as its font takes them: its file's, or the screen's width, with a box of fixed
 	/// size given its picture's where it gives nought (<see cref="CTextBoxPlacement.Size"/>).
 	/// </summary>
@@ -736,7 +755,8 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			bool hasPicture = _picture is not null;
 			float left = CEditLinePlacement.Left(type.BorderSize.X);
-			float top = _font.TrueType ? CEditLinePlacement.TrueTypeTop(type.BorderSize.Y)
+			float top = CentresLine ? CEditLinePlacement.CentredTop(Size.Y, _font.LineHeight)
+				: _font.TrueType ? CEditLinePlacement.TrueTypeTop(type.BorderSize.Y)
 				: CEditLinePlacement.Top(type.MaxWidth, type.MaxHeight, type.BorderSize.Y, _font.LineHeight, hasPicture);
 
 			// A box that takes typing shows the line its caret is on and only that, and the caret while it has the
@@ -767,6 +787,11 @@ public partial class CGuiTextBox : CGuiObject
 				{
 					float across = type.BorderSize.X + LineWidth(CColouredText.Parse(_font.Shown(shown[..Editor.CaretColumn]))) + 3f;
 					float down = CEditLinePlacement.CaretTop(type.BorderSize.Y, _font.LineHeight, Editor.CaretRow, hasPicture);
+					if (CentresLine)
+					{
+						across += left - type.BorderSize.X - 2f;
+						down = top + Mathf.Floor((_font.LineHeight - caret.GetHeight()) / 2f);
+					}
 					DrawTexture(caret, new Vector2(across, down));
 				}
 				return;
