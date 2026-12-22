@@ -128,7 +128,8 @@ with an engine at run time (`CLaunchContract`). It starts the engine's program i
     OpenHOI3.exe -- --install=<the install> --mod=mod/<file>.mod --mod=...
 
 and closes, as the original's launcher does. Everything is after `--`, where the engine's own switches are, so no value
-is cut at a '-' as the original's reading of its line cuts it: a mod whose file name holds one can be chosen here.
+is cut at a '-' as the original's reading of its line cuts it: a mod whose file name holds one can be chosen here. Only
+Godot's own switches for what the engine draws through go before it (below).
 
 - **`--install=`** names the install, which the engine checks as a player's choice is and plays wherever it stands - read
   before anything else, ahead of the install the engine stands in (`Main.FindInstall`, `CDirectorySettings.Named`).
@@ -138,6 +139,25 @@ is cut at a '-' as the original's reading of its line cuts it: a mod whose file 
   *Map editor* beside *Play* (*Inspect map* until the editor was built). It is sent only to an engine whose `engine.txt` says `mapinspector = yes`; for any other the
   button is greyed and its tooltip says why. **Checked** with the window drawn off the screen and
   a stand-in for the engine, which was started with the line above and `--mapinspector`; with one that does not say it, greyed.
+
+- **Godot's own switches for the graphics driver**, before the `--`, as the list *Graphics driver* says (`CGraphicsDrivers`):
+
+  | in the list | what is sent | offered on |
+  | --- | --- | --- |
+  | Automatic | nothing: Direct3D 12 on Windows (`project.godot`), Vulkan elsewhere, and the next where a machine has it not (`mechanics/shaders.md`) | all |
+  | Direct3D 12 | `--rendering-driver d3d12` | Windows |
+  | Vulkan | `--rendering-driver vulkan` | all |
+  | Direct3D 11 (compatibility) | `--rendering-method gl_compatibility --rendering-driver opengl3_angle`: OpenGL put into Direct3D 11 by ANGLE | Windows |
+  | OpenGL (compatibility) | `--rendering-method gl_compatibility --rendering-driver opengl3` | all |
+
+  Built after a player with Intel Iris Xe graphics lost the graphics device on Direct3D 12 as a new game loaded -
+  `CreateResource failed with error 0x887a0005` in the log, and then a frozen loading screen - and played on Vulkan; why
+  the device was lost was not found. Godot falls back by itself only where a driver cannot be started, not where one
+  fails later. The switches are Godot's, so every engine given out takes them, and they are no part of the contract's
+  version. The log's `Graphics:` line says what was used (`mechanics/logs.md`, section 6). **Checked** with BlackICE 16.0.2, a
+  new game as Germany loaded and run at the top speed on each of the four, on one NVIDIA card: no error on any; 345 frames a
+  second on Direct3D 12, 365 on Vulkan, 186 on OpenGL and 94 on Direct3D 11, two games running at once. The two compatibility ones draw the map's province borders
+  darker, the rest the same to the eye.
 
 **`CLaunchContract.Version` is 1**, and is raised whenever a switch changes its meaning or the engine gains one it must
 not ignore; `engine.txt` states it and the launcher matches it exactly. **Raising it makes every launcher given out refuse
@@ -159,7 +179,9 @@ Linux - (`CLauncherSettingsFile`) - in the
 player's application data, as the launcher's own folder may not be writable - when an install is chosen and when Play is
 pressed. A remembered mod whose descriptor is gone is dropped, and the dependencies of the rest ticked again. **And
 whether the choice is played on the launcher's own engine** (section 4), `own_engine = yes`, written as the box is
-clicked and left out while it is not ticked; a shortcut does not name it.
+clicked and left out while it is not ticked; a shortcut does not name it. **The graphics driver** (section 5)
+is kept the same way, `graphics_driver = vulkan`, by Godot's word for it, written as it is chosen and left out for Automatic; a
+word not known, or one of a driver the system has not, is Automatic.
 
 **A shortcut may name what it comes up on** (`CLauncherArguments`, for the shortcut BlackICE's
 installer makes; `blackice.md`): `--install=<folder>` the install, in place of the one remembered, and
@@ -310,7 +332,8 @@ says, so nobody names an engine for a test build and a release cannot ship one b
 
 - **Updates** (decided): the launcher starts what is there and says which engine is missing. Fetching engines,
   or updating itself, may come later.
-- **Settings**: none in the launcher; the game options window writes `settings.txt`.
+- **Settings**: none of the game's in the launcher, which has only what must be known before an engine starts (section 5's
+  graphics driver); the game options window writes `settings.txt`.
 - **Steam**: Steam starts the install's own `launcher.exe`, which is the original's, and is left alone. A player adds
   the launcher to Steam as a non-Steam game.
 - **Other systems**: the launcher is built and checked for Windows. Avalonia runs elsewhere; the engine's export and the

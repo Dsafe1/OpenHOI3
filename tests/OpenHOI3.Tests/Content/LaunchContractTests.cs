@@ -25,6 +25,25 @@ public sealed class LaunchContractTests : IDisposable
 		Assert.Equal(new[] { "--", @"--install=C:\Games\Hearts of Iron 3", "--mod=mod/A.mod", "--mod=mod/B.mod" }, arguments);
 	}
 
+	[Theory]
+	[InlineData(EGraphicsDriver.Automatic, "")]
+	[InlineData(EGraphicsDriver.Direct3D12, "--rendering-driver d3d12 ")]
+	[InlineData(EGraphicsDriver.Vulkan, "--rendering-driver vulkan ")]
+	[InlineData(EGraphicsDriver.Direct3D11, "--rendering-method gl_compatibility --rendering-driver opengl3_angle ")]
+	[InlineData(EGraphicsDriver.OpenGl, "--rendering-method gl_compatibility --rendering-driver opengl3 ")]
+	public void AGraphicsDriverIsAskedForBeforeTheDoubleDashWhereGodotTakesIt(EGraphicsDriver driver, string asked)
+	{
+		List<string> arguments = CLaunchContract.Arguments(@"C:\HOI3", new[] { "mod/A.mod" }, driver: driver);
+		Assert.Equal(asked + @"-- --install=C:\HOI3 --mod=mod/A.mod", string.Join(" ", arguments));
+	}
+
+	[Fact]
+	public void Direct3DIsOfferedOnWindowsAlone()
+	{
+		Assert.Equal(Enum.GetValues<EGraphicsDriver>().Length, CGraphicsDrivers.Offered(windows: true).Distinct().Count());
+		Assert.Equal(new[] { EGraphicsDriver.Automatic, EGraphicsDriver.Vulkan, EGraphicsDriver.OpenGl }, CGraphicsDrivers.Offered(windows: false));
+	}
+
 	[Fact]
 	public void TheEngineReadsBackTheInstallAndTheMods()
 	{
