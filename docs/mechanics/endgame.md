@@ -116,7 +116,7 @@ The alerts stand in the order they came up, the first at `alerticon_startpositio
 
 ## 7. The lobby's window
 
-`victory_conditions_window` [mod: `interface/victory_conditions.gui`], from `victoryconditions_button`, which is enabled only with no save loaded and a country that is **its faction's first member** [exe] (the scenarios' "or anyone" has no use here), and while greyed says `VC_BUTTON_DISABLED_SAVE` or `VC_BUTTON_DISABLED_INVALID`. Play cannot be pressed while it is up.
+`victory_conditions_window` [mod: `interface/victory_conditions.gui`], from `victoryconditions_button`, which is enabled only with no save loaded and a country that is **its faction's first member** [exe] (the scenarios' "or anyone" has no use here), and while greyed says `VC_BUTTON_DISABLED_SAVE` or `VC_BUTTON_DISABLED_INVALID`. Play cannot be pressed while it is up. BlackICE declares it in the interface language (`lobby.ui`), a drawer out of the lobby's right slab.
 
 A row `condition_entry` for every condition of the faction in the file's order, `active` ticked where chosen, `name`, and the trigger as its tooltip; the header `VC_FACTION_HEADER`. A click toggles the box, **with no limit** [exe]; `info` is ticked and the number, the ticked in red where they differ. `accept_button` is never greyed, its tooltip `VC_ACCEPT_DISABLED` only while they differ. Accept fits the ticks to the number - too many lose some at random, too few take random others of the faction's - and the window goes; Cancel only hides it, and the next opening ticks from what is chosen.
 

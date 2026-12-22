@@ -180,7 +180,7 @@ volume is nought nothing starts, as with the original's theme.
 
 **The lobby's going (ours, 2026-12-19).** `leave` in `game_start` [mod] gives the lobby that many seconds to go once Play
 is pressed, before the loading screen comes up (`CFrontEnd.Leave`): the start's sound plays as before; nothing in the
-lobby answers the mouse any more and a second press starts nothing; the lobby's scene, where it has
+lobby answers the mouse any more and a second press starts nothing; a declared lobby has the fact `leaving` (`uilanguage.md`, section 24, *Found while building the lobby*), the lobby's scene, where it has
 `openhoi_leaving(seconds)`, is told; and the map goes down into blur and then black, so that the loading screen comes up
 out of the dark, over 1.2 seconds (`CLoadingScreen.FadeFromBlack`), the load going on under it. Nought or missing, the loading screen comes up at once, as before. BlackICE gives 1.4 seconds: lightning
 strikes over the lobby with its thunder, PLAY slams down white-hot, and the slabs turn away and slide off, the hung
@@ -460,7 +460,7 @@ lean was their choice of two. **Single Player opens the lobby as before** - on i
   otherwise the map is sharp from the first frame.
 - **Each group's elements come in** as the main menu's entrance's do: moved from `from` and from clear to solid. An
   element is found by name among the lobby's windows and the Options panel's - `Shields`, the row of the start's flags,
-  among them - and one no window has is reported. A run a script drives has none of it unless given `--animate`.
+  among them - and one no window has is reported. A lobby declared in the interface language brings its parts in itself and names no group here, as BlackICE's since 2026-12-22. A run a script drives has none of it unless given `--animate`.
 - **Nothing is pressed until it is over**: a pane over the screen takes the mouse. Back, or anything that shows the
   menu, puts everything where it ends first. **The map makes none of its ways of drawing while it plays** (section
   4.4). As it ends, the log has its frames and the longest of them.
@@ -792,7 +792,7 @@ density, says what it built, laid out, drew and found, and ends the run (`uilang
   front end allocate 16 MB a second and the collector stop the frames every two or three seconds (0.24 MB a second on
   the main menu now). A shader parameter set every frame is given a `StringName` made once, for the same reason. A declared element the scene does not host is not built. A row the engine makes from a row's
   type (a list's entries, `CGuiWindow.CreateEntry`) is a window like any other, drawn with its own scene where the mod
-  lists that type. BlackICE's single-player lobby is drawn so (`interface/openhoi/scenes/lobby.tscn`, its rows
+  lists that type. BlackICE's single-player lobby was drawn so until 2026-12-22 (`interface/openhoi/scenes/lobby.tscn`, its rows
   `lobby_start.tscn` and `lobby_save.tscn`): its lists, chat and chosen nation hosted as declared, its tabs, header
   words and keys hosted bare under faces of its own; checked 2026-12-19 by screenshot with no nation, with Italy chosen
   and the pointer on Play (its tooltip the engine's), and on the saves tab.
@@ -933,7 +933,7 @@ density, says what it built, laid out, drew and found, and ends the run (`uilang
   the original's shields over the map (`CLobbyLook.Shields`); the lobby (`CLobby`, the lobby window's parent) gives a
   scene the start's majors instead - `Majors()`, each its `tag`, `name`, `flag`, the shield's `tip` and whether it is the
   one `chosen`, empty with a save chosen - and `ChooseMajor(tag)` chooses one as a press of its shield does, the map put
-  over its capital. BlackICE's lobby shows them as plates of its own, only the chosen nation's flag waving.
+  over its capital. BlackICE's lobby did so until 2026-12-22; it is declared now, and the engine's shields stand in its place `shield_position`.
 - **Not built yet:** a means for a script to read the game. The main menu's keys are the first window
   drawn this way (BlackICE, `interface/openhoi/scenes/mainmenu.tscn`): its bar and four keys drawn with Godot styles,
   no picture, the stencil face loaded by its script, a glow under the mouse and a light along the bar; checked

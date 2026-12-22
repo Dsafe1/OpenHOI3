@@ -681,6 +681,8 @@ not fit, it wraps onto another line and its row grows** (decided, section 24) - 
 are worked out after widths and a text narrows to its widest word before anything overflows (10.1) - and the check reports it for the shapes it tries: a figure that has to wrap is a
 design to fix.
 
+**`verbatim = yes`**: the words are shown as they come and not looked up in the localisation - a country's tag, of which that has a key too.
+
 ### 9.5 Change and sound
 
 - **`change`** says how a text or a figure shows that it has changed: section 14.1.
@@ -1016,7 +1018,7 @@ window **a `place` of that name is a container, and what the screen makes there 
 where each side's window hangs, whichever kind of battle's it is. The icon itself is not made.
 
 `as` is any container kind. **`item`** is the style every such child is given, or a block of the keys it is given:
-`style`, `draw`, `fit`, `least`, `width`, `height` - never a template: a window made there is drawn by its own type's
+`style`, `draw`, `fit`, `least`, `width`, `height`, `text` - a button's words, where **`[element:self.country]`** is what the element put there shows - and `verbatim`, never a template: a window made there is drawn by its own type's
 declaration, and an element is one element. A `place` the declaration omits leaves what the screen makes where the files
 put it.
 
@@ -1513,6 +1515,7 @@ The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name
 | `slide`, `drop`, `rise` | moved from or to an offset or an edge (`from = top`: from wholly past the upper edge of its place); a figure is so many units, across for a `slide` and down for the others, **the other way below nought**: `slide = { from = -60 }` comes from sixty at its left |
 | `scale` | about its middle or a named point |
 | `turn` | degrees |
+| `lean` | a `lean` group's own: degrees leant further, `from` and `to` |
 | `reveal` | uncovered `from` one side, or from the `strip` its deck last showed of it (an event's card opening out of it), what is uncovered under a `colour` that thins as it ends |
 | `sweep` | every `rule` with `sweep = yes` drawn out |
 | `stagger` | the window's children one after another, each with an animation given (`step`, `each = { ... }`) |
@@ -1532,6 +1535,9 @@ end the node is as it is declared. **What stands in it goes with it**, moved and
 drawn by their own pictures or not, and where they are pressed. **A `sweep` that names no layer** fills the node's own meter, draws out its
 rule, or runs its number up from nought in the form it is written: the end screen's points and their bars, a column after another by `delay`. There `sweep = { layer = <name> }` draws a line of its style out: an option's line
 filling for the second it cannot be pressed.
+
+**`stay = yes`** on a node's own: what it ended at stays until another of the node's plays - a slab that has gone is gone. **`on = shown` plays each time the window is opened**, and goes on
+through a switch of look, which is no opening. In a `sequence`, a layer's alpha is the last begun part's: a flash that flickers.
 
 A named `animation = { name = seal ... }` at the top level is used by name. **Everything that moves runs by the clock
 on the wall and is not held with the interface** (as `CWindowMotion.Unheld`): a motion reads nothing of the game.
@@ -1744,8 +1750,8 @@ A `group` draws its children together through one effect:
 | effect | is |
 | --- | --- |
 | `tilt` | one plane turned and pushed by the map camera's motion (`CHudTilt.Forward`; the player's `interface_sway`, `gameoptions.md`) - the HUD's |
-| `lean` | a plane leant back about an edge, in perspective, with its input passed through the same mapping - the lobby's slabs, the main menu's bar: `angle` (degrees, 0 to 85), `about` (`bottom`, `top`, `left`, `right`: the edge that stays) and `distance` (the eye's, from that edge) |
-| `sway` | moved a few units against the camera's motion, sprung |
+| `lean` | a plane leant back about an edge, in perspective, with its input passed through the same mapping - the lobby's slabs, the main menu's bar: `angle` (degrees, 0 to 85), `about` (`bottom`, `top`, `left`, `right`: the edge that stays) and `distance` (the eye's, from that edge), `dim` (how much darker the far edge is); with the map's camera at its full speed `sway_angle` more degrees and `sway` units against it. **Everything in it leans**: what the surface draws, the engine's elements, whole windows a screen puts there |
+| `sway` | moved `sway` units against the camera's motion, sprung, the elements in it too; it holds no `key` of the mod's, whose place would not follow |
 | `fade` | one opacity for the whole, so overlapping children do not show through each other |
 
 **The HUD's plane is one setting, not each window's.** A mod turns it on and tunes it once, in `interface/openhoi/hud.txt`:
@@ -1766,6 +1772,13 @@ wall's clock, and is not held while the hours run; once settled it is exactly at
 (15.4), inside a `tilt`, `lean` or `fade` group would read the group's own buffer and not the screen (the notes'
 section 22b), so it is reported at load and drawn without what it reads. Children's hit areas go through the group's
 mapping, by the engine.
+
+**A `lean` group stands on a plane of its own** (`src/Ui/CUiLeanPane.cs`, `CUiSurfaceGroups.cs`): a viewport that holds the group flat, in the window's coordinates and the screen's
+pixels - the surface's painting of it, and over that the elements it holds. The group's item of the surface shows it through the mapping, so what the file puts after the group lies over it. A
+control that draws nothing stands where the group is seen and hands the pointer on **brought back to the flat plane**, so a list is scrolled, a line is typed into and a key is pressed where it is
+drawn, however the plane leans in that frame; the keyboard goes to what has it there. The hit table is of the flat plane and says of each area which group it is of (`CUiHits.Within`). The lean may
+therefore move every frame - with the camera (`CUiSway`, told by `CUiSwayClock`), by an animation of kind `lean` - with nothing laid out, painted or hit-tested again. It is drawn while it is seen, and
+kept through a switch of look.
 
 ### 15.4 The shading language
 
@@ -3177,7 +3190,7 @@ another, facts, icons as meters and fitted, a box's `from`, windows beside one a
 node's own animations and the mod's own sounds.
 
 **Not built**: everything later - a window's `change`; the window keys at 1.2.0; an element's
-`on_press` and the other actions, controllers and `each`; the `group` effects but `lean`, `canvas`, `field`; the atmosphere's effects and the
+`on_press` and the other actions, controllers and `each`; the `group` effects but `lean` and `sway`, `canvas`, `field`; the atmosphere's effects and the
 material `glass`; the settings' `ui_theme` and `ui_density` and the options' rows (section 18).
 
 ### Found while building Diplomacy
@@ -3803,3 +3816,25 @@ lines gone. What the language had not, and now has, each in its section above: t
 - **Tried in the game**: a battle's marker for the attacked and the attacker, going well and badly, its battle opened by a click, the map moved and zoomed under it, the clock at top speed, at both densities and on a narrow canvas;
   the end screen as Germany defeated and as Britain victorious, its columns rising, its way out pressed; the loading screen from the program's start to the main menu, from the lobby's Play into a game and back from the end screen; the six
   country screens, BICE's and the victory conditions after it all. Not tried: a stalemate; a Wiki key on the end screen, of which BlackICE declares none.
+
+### Found while building the lobby
+
+Stage 3, its first half (2026-12-22): `lobby` with its rows, `singleplayer`, `option_window`, `openhoi_lobby_rules`, `openhoi_lobby_replay`, `openhoi_lobby_save_folder` and the lobby's `victory_conditions_window`, all in
+BlackICE's `lobby.ui`; seven scenes, two shaders and four scripts gone, and with them the last generator: one scene is left, the main menu's. What the language had not, and now has, each in its section above: a `lean` group that holds
+elements and moves, `dim`, `sway`, the animation `lean`, `stay`, an item's `text` and `self`, `verbatim`. Where the text above proved silent or wrong:
+
+- **"The hit areas need no reading back" (the lean sketch) held for the surface's own keys alone.** The lobby's slabs hold lists, flags, a chat to type into and four windows of their own surfaces: the plane is a
+  viewport now and the pointer is read back to it, once, for all of them.
+- **The lobby tells by facts**: `start`, the chosen start's name; `save_loading` and `save_name` while a save is read; `leaving` once Play is pressed. Its shields go to the place `shield_position` where the declaration has one, the chosen
+  one marked; the windows made beside the lobby are put in it where it places them (`CLobby.TakesIn`).
+- **Its coming and going are its own**: `frontend.txt`'s `lobby` block keeps the menu's fade, the camera and the focus, and its groups are gone; `leave` in `game_start` still says how long the lobby has.
+- **A switch of look took every node for one come anew**, and the lobby vanished and slid in again: what a node played goes on (`CUiSurface.GoOnPlaying`).
+- **The chat's lines are broken by the room the declaration gives it** where that is less than the files' (`CLobby.Say`): the rows themselves are the files'.
+- **`--perf=`, `perf:` and `look:` work in the front end too** (`Debug/CFrameWatch`).
+- **Measured** on an export, BlackICE, 2026-12-22, 1788 x 1076, milliseconds a frame, median / worst: the lobby opened the first time 1.5 / 22, again 1.5 / 28 (a collection of 24 in it); at rest 1.3 / 1.7, nothing allocated,
+  nothing laid out; a country chosen 1.4 / 42 the first time (15 MB of the map's colours and a collection) and 1.4 / 20 after; the options 1.2 / 19; the chat scrolled 1.2 / 1.7; the victory conditions opened 1.5 / 13, scrolled
+  1.6 / 21; compact and back 26 and 7. The 1960 save read in the lobby: 1.1 a frame throughout, collections of up to 37, the worst frame 124 as its world is put on the map. A new game's load to the memory given back: 18.2 and 17.8 s
+  with the scenes, 18.5 and 18.2 with this.
+- **Tried in the game**: countries by the flags and on the map, the start, the saves and the folder's key seen, a save and the 1960 save chosen, the options and the rules pressed, a help's tooltip, the victory conditions opened, Play into its
+  lightning, Back and in again, a game hosted with its rule on other files and its chat, both densities, a canvas of 1371 units, the density switched with the lobby up. **Not tried**: a second player - the kick and
+  ban keys, a client's greyed lobby -, the replay keys pressed, the thunder heard.

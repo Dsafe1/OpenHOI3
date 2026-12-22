@@ -232,23 +232,36 @@ public partial class CUiLeanPane : Control
 		}
 	}
 
+	/// <summary>
+	/// What goes to no point of the plane but to something in it: the keyboard, while a line on the plane is typed into; and a press
+	/// anywhere else on the screen, by which such a line knows that it has the keyboard no longer.
+	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
-		if (!IsVisibleInTree() || _view.GuiGetFocusOwner() is null)
+		if (!IsVisibleInTree() || !Typed())
 		{
 			return;
 		}
 		if (@event is InputEventKey)
 		{
-			// The keyboard goes to what is typed into on the plane.
 			_view.PushInput(@event, true);
-			GetViewport().SetInputAsHandled();
+			if (_view.IsInputHandled())
+			{
+				GetViewport().SetInputAsHandled();
+			}
 		}
 		else if (@event is InputEventMouseButton { Pressed: true } press && !_HasPoint(GetGlobalTransformWithCanvas().AffineInverse() * press.Position))
 		{
+			var away = (InputEventMouseButton)press.Duplicate();
+			away.Position = away.GlobalPosition = new Vector2(-1e4f, -1e4f);
+			_view.PushInput(away, true);
 			_view.GuiReleaseFocus();
 		}
 	}
+
+	/// <summary>Whether something on the plane has the keyboard: a box of the engine's, or a control of the renderer's own.</summary>
+	private bool Typed() => _view.GuiGetFocusOwner() is not null
+		|| (_surface.Client.Context.KeyboardFocus is { HasKeyboard: true } typing && _view.IsAncestorOf(typing));
 
 	public override void _Notification(int what)
 	{

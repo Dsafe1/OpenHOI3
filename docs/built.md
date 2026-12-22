@@ -1974,3 +1974,6 @@ wrong before the font's own arithmetic was read.
   by the engine whatever the map does; a screen whose columns rise with everything in them, its points run up and its bars filled; a window of the engine's own, up before anything of
   the install is read, its line typed in and its blocks lit hot. Their scenes and their two scripts are gone; what is left of the scenes is the front end's
   ([`uilanguage.md`](mechanics/uilanguage.md), 11.7, 11.9, 14.1 and 24, its last part; [`combatview.md`](mechanics/combatview.md), 8; [`endgame.md`](mechanics/endgame.md), 3; [`frontendlook.md`](mechanics/frontendlook.md), 2).
+- **The lobby in the interface language** (2026-12-22), stage 3's first half: its two slabs leant towards the player with all that stands on them - the lists, the chat typed into, the options' windows - pressed where they
+  are drawn and swaying with the map's camera, for which a leaning group became a plane of its own; its coming in and its going under the lightning declared beside it. Its scenes and the last of the scripts that wrote scenes are gone
+  ([`uilanguage.md`](mechanics/uilanguage.md), 14, 15.3 and 24, its last part; [`frontendlook.md`](mechanics/frontendlook.md), 3 and 7).
