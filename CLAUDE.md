@@ -411,6 +411,15 @@ these ways, each looking like a result until a control showed the test was dead:
   later play hangs on - a figure kept, a countdown, a list, a generator's place - has to be
   in the save or made again from it the same. Where it cannot be, because the save keeps the
   original's keys, say so in the spec and add it to that entry in `docs/enhanced.md`.
+- **Check what a change costs in speed before reporting it done** (the user's word), whenever it touches what runs in an
+  hour, a day or a frame, or a load. For the simulation: `OpenHOI3.SaveCheck profile <install> 3 warm=1 save=FILE hash`,
+  built in Release, the build before the change beside the build with it, **one run at a time and the two in turn, three
+  runs of each at the least** - a run beside another measures the other. Take a save where the changed code works hardest
+  and one of a late, large war; set side by side the day, the ordinary hour, the hour that turns a day, the garbage made and
+  the changed step's own line. Where the change alters how the game plays, also time it switched off, with the hash the
+  same as before, or the difference is the other game's and not the code's. For a frame, measure on an export. **A slowdown
+  beyond the spread of the runs is mended, or told to the user with its figure and left to them**; the figures go in
+  `docs/performance.md`.
 - **Check against the savegame.** `tools/OpenHOI3.SaveCheck` sets what the libraries compute
   beside saves the original wrote; a rule that reproduces a save to the thousandth is worth
   more than one that reads well. **After touching a loader, a formula or a pass, run the
