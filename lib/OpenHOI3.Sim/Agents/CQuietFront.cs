@@ -28,4 +28,10 @@ public sealed class CQuietFront
 	/// together; nought for never.
 	/// </summary>
 	public int UnlessDefendersBelow { get; set; }
+
+	/// <summary>
+	/// The most divisions the country lines up in a province of its side that faces nothing but the quiet front, the rest
+	/// going to its reserve; nought for no limit of the mod's.
+	/// </summary>
+	public int MaxDivisions { get; set; }
 }

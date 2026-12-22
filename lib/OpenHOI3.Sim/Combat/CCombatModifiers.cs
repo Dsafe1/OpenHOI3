@@ -145,12 +145,14 @@ public static class CCombatModifiers
 	}
 
 	/// <summary>
-	/// The attack product of the same hour, likewise with nothing of the unit touched. For the AI's odds under an enhanced
-	/// game's fix <c>ai_odds_as_battle</c>.
+	/// Both products of the same hour by day, likewise with nothing of the unit touched: the terms are worked out once for
+	/// the two, and the defence is the night's as well, which is against a unit's attack alone. For the AI's odds under an
+	/// enhanced game's fix <c>ai_odds_as_battle</c>.
 	/// </summary>
-	public static long AttackProduct(CGameState state, CProvince province, CUnit unit, bool isAttacker, Setting setting)
+	public static (long Attack, long Defence) DayProducts(CGameState state, CProvince province, CUnit unit, bool isAttacker, Setting setting)
 	{
-		return Products(state, province, unit, isAttacker, setting)?.Attack ?? CFixedPoint.Scale;
+		return Products(state, province, unit, isAttacker, setting with { IsNight = false }) is { } terms
+			? (terms.Attack, terms.Defence) : (CFixedPoint.Scale, CFixedPoint.Scale);
 	}
 
 	private static CTerms? Products(CGameState state, CProvince province, CUnit unit, bool isAttacker, Setting setting)

@@ -1173,6 +1173,22 @@ under a quarter. The game from 21 June 1941 is the same as without the file, who
 from 31 August 1939 the same with `inturn`, and other than without the file; without it 7 of 7 the build before's; the base
 game 14 of 14.
 
+*With a limit of 4 on Germany's side* (`max_divisions`, `moving.md`, 11.7), the same three saves to 2 October 1940:
+
+| from | Germany's divisions in the Westwall's regions on 1 April 1940 | Verdun fell | first battle in the Maginot Line after it | Paris fell | France surrendered |
+| --- | --- | --- | --- | --- | --- |
+| 1 July 1939 | 42 | 12 June, no battle | 23 June, Schirmeck | 12 July | 14 July |
+| 31 August 1939 | 38 | 6 June | 9 June, Metz | 1 July | 6 July |
+| 1 October 1939 | 42 | 27 June | 28 June, Metz | 27 July | 28 July |
+
+The regions held 73 to 82 without the limit. The divisions freed stand in the provinces behind (Mannheim, Stuttgart, Balingen,
+the Ruhr). No battle on the line while it was quiet, no error of the Lua's. **Whether the thinner line holds** was tried from
+31 August 1939 to 2 April 1940 with the Westwall's own entry taken out of the file and `without=ai_odds_as_battle`, so that
+France attacks: with the limit and without it 38 and 41 battles were fought in the line, and on the last day Germany held
+every province of it in both. In battle the limit is lifted, and 73 divisions stood there with it, 87 without. One game each.
+Hashes: 7 of 7 midnights the same with `inturn`; with the file but no limit in it 14 of 14 the build before's; the base
+game 14 of 14.
+
 **`load=FILE` plays the game of a save on**, nobody playing, where a new game would be made: a headless run's own
 save of an earlier day taken further, by whatever rules the build has now. The save of its first day is the file
 itself and is not written again; `from=` beside it is refused. On 2026-12-02 the 1 January 1941 save of a BlackICE

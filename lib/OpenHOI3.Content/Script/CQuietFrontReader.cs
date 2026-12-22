@@ -17,6 +17,7 @@ namespace OpenHOI3.Content.Script;
 ///     no_attack_into = 2684
 ///     trigger = { faction = axis }       # asked of the country that would attack
 ///     unless_defenders_below = 10        # open while fewer enemy divisions stand there
+///     max_divisions = 4                  # the most the country lines up in a province facing it, the rest in reserve
 /// }
 /// </code>
 /// Anything else is reported.
@@ -34,6 +35,9 @@ public static class CQuietFrontReader
 
 	/// <summary>The enemy divisions under which the front is open all the same.</summary>
 	public const string UnlessKey = "unless_defenders_below";
+
+	/// <summary>The most divisions lined up in a province that faces the front.</summary>
+	public const string MostKey = "max_divisions";
 
 	public static List<CQuietFront> Read(CDirectorySettings directories, CGameState state, CScriptContext context)
 	{
@@ -92,6 +96,13 @@ public static class CQuietFrontReader
 				if (CEventReader.Text(child, context) is { } figure)
 				{
 					front.UnlessDefendersBelow = CArgumentReader.Whole(child, figure, context.Problems);
+				}
+			}
+			else if (child.KeyIs(MostKey))
+			{
+				if (CEventReader.Text(child, context) is { } most)
+				{
+					front.MaxDivisions = CArgumentReader.Whole(child, most, context.Problems);
 				}
 			}
 			else

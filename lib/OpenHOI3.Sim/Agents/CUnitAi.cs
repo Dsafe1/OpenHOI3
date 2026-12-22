@@ -60,4 +60,7 @@ public sealed class CUnitAi
 	/// hour before the passes, and never saved.
 	/// </summary>
 	public HashSet<int> BarredProvinces { get; } = new();
+
+	/// <summary>Of those, the ones whose entry limits the divisions lined up against them, with the limit; made and dropped with them.</summary>
+	public Dictionary<int, int> QuietLimits { get; } = new();
 }

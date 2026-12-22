@@ -70,6 +70,10 @@ public static class CLineFill
 				continue;
 			}
 			position.Cap = CPositionCap.Of(state, country, agent, province, stack);
+			// No more than a mod's quiet front lets the country line up there (moving.md, section 11.7).
+			int limit = CQuietFronts.LimitAt(state, country, province);
+			position.IsLimited = limit < position.Cap;
+			position.Cap = System.Math.Min(position.Cap, limit);
 			if (position.Score < Whole && agent.PositionSum >= Whole || agent.PositionSum <= 0)
 			{
 				position.Want = 0;
@@ -216,10 +220,16 @@ public static class CLineFill
 	{
 		CPosition? least = null;
 		long key = long.MaxValue;
+		// With a quiet front's limit in the line, what is over every cap waits in the reserve and is not piled on the rest.
+		bool limited = agent.LinePositions.Exists(position => position.IsLimited);
 		foreach (CPosition position in agent.LinePositions)
 		{
 			// A position scoring under 1, where the scores come to 1 or more, is given none of the rest either (FINDINGS-liveread.md, section 16).
 			if (position.Want == ShutOut || (position.Score < Whole && agent.PositionSum >= Whole))
+			{
+				continue;
+			}
+			if (limited && position.Want >= position.Cap)
 			{
 				continue;
 			}
@@ -263,7 +273,7 @@ public static class CLineFill
 				{
 					bool first = position.Score >= Whole;
 					if (spare <= 0 || (round == 0) != first || position.Want == ShutOut
-						|| position.Want >= (int)(position.Cap * SupplyCut / Whole))
+						|| position.Want >= (position.IsLimited ? position.Cap : (int)(position.Cap * SupplyCut / Whole)))
 					{
 						continue;
 					}

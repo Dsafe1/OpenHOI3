@@ -173,7 +173,20 @@ public static class CCommitment
 		}
 		journal?.Write(new CJournalReserve(state.TotalHours, headquarters.Id, agent.Committed.Count, agent.Area.Count, surplus,
 			agent.HeldBack.Count, factor));
-		while (agent.HeldBack.Count > surplus + 2 && Recall(state, agent, journal, headquarters.Id))
+		// A quiet front's limits (moving.md, section 11.7): what the line has no room for is held back too, off the fullest of
+		// the limited provinces.
+		int quiet = CQuietFronts.Surplus(state, country, agent);
+		while (agent.HeldBack.Count < quiet && CQuietFronts.NextOverLimit(state, country, agent) is { } spare)
+		{
+			agent.Committed.Remove(spare);
+			spare.IsHeldBack = true;
+			agent.HeldBack.Add(spare);
+			counted[spare.Location] = counted.GetValueOrDefault(spare.Location) + 1;
+			journal?.Write(new CJournalCommitment(state.TotalHours, headquarters.Id, spare.Id, EJournalCommit.QuietSurplus, 0, 0, 0, 0));
+		}
+		// A surplus under nought recalls every division; only a limit that holds some back may raise it.
+		int kept = quiet > 0 ? System.Math.Max(surplus, quiet) : surplus;
+		while (agent.HeldBack.Count > kept + 2 && Recall(state, agent, journal, headquarters.Id))
 		{
 		}
 		while (agent.HeldBack.Count < surplus && Detach(state, country, agent, headquarters, theatre, largest, network, counted, journal))

@@ -2068,3 +2068,29 @@ the interface drawn the same to the eye. The first memory report of a new game o
 shows where that stands: 45 allocations of 64 MB, 2.9 GB of the process's own 4.6 GB, against a collector's heap of
 0.4 GB. Whether those are the engine's own blocks or the driver's was not read, and nothing was changed for it:
 `project.godot` asks for Direct3D 12 on Windows as before.
+
+## 34. What the AI's odds and the quiet fronts cost
+
+The fix `ai_odds_as_battle` and the quiet fronts with their limit (`mechanics/moving.md`, 11.4 and 11.7), the build before the
+first of them beside the build with all of it. Measured 2026-12-22, headless, `OpenHOI3.SaveCheck profile <install> 3 warm=1
+save=FILE hash` in Release (.NET 8), BlackICE, one run at a time and the two builds in turn; the median of four runs, of five
+in the winter and the last line, in ms:
+
+| the game | a day, before | after | an ordinary hour | the unit AI, three days | its attack step, three days |
+| --- | --- | --- | --- | --- | --- |
+| January 1940, both lines quiet | 1,776 | 1,621 | 59.9; 52.1 | 735; 882 | 323; 358 |
+| July 1940, the campaign in France | 2,038 | 1,894 | 70.3; 63.7 | 1,239; 1,196 | 467; 527 |
+| January 1945 | 2,697 | 2,557 | 95.8; 89.9 | 1,865; 1,896 | 383; 501 |
+| January 1940, all of it switched off, the same game by the hash | 1,863 | 1,886 | 62.9; 63.1 | 847; 922 | 289; 314 |
+
+A day is no slower. It is quicker in the first three because another game is played, not because the code is: the last line is
+the code's own cost, 1 per cent, within the spread of the runs.
+
+**One thing was mended for it.** The odds asked for a unit's terms twice, once for its attack by day and once for its defence.
+The night is against the attack alone, so one working out gives both (`CCombatModifiers.DayProducts`). Before that the attack
+step of the three games took 527, 753 and 680 ms, against 373, 502 and 451 of the build before beside it. The hash is
+the same with and without the mend.
+
+**What spoiled runs on the way**: a mod's file edited between two of them, and the install's copy of the mod written to while one
+loaded, whose AI then ran without its scripts. A mod's Lua is read from the install, so a run is
+compared only where nothing writes to either, and a hash that differs is explained before a figure is used.

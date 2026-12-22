@@ -10,7 +10,7 @@ ones for testing and have no section of their own.
 
 ### Added
 
-- In enhanced games, a mod can keep the AI from attacking stretches of front.
+- In enhanced games, a mod can keep the AI from attacking or massing on stretches of front.
 - The launcher has a choice of graphics driver: Direct3D 12, Vulkan, Direct3D 11 or OpenGL.
 
 ### Fixed

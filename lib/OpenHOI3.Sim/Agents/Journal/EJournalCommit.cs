@@ -23,4 +23,6 @@ public enum EJournalCommit
 	Recalled,
 	/// <summary>The reserve's detach: the committed division with the highest score, held back.</summary>
 	Detached,
+	/// <summary>Held back for a quiet front's limit: the line has no room for it (<c>moving.md</c>, section 11.7).</summary>
+	QuietSurplus,
 }

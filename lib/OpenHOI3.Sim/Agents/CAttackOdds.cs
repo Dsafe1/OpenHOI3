@@ -137,12 +137,13 @@ public static class CAttackOdds
 				model = 0;
 			}
 			long worth = engagement + model;
+			long defence = 0;
 			if (asBattle)
 			{
 				setting ??= CAiCombatModel.Setting(state, units, attacking, target, crowd, enemyProvinces,
 					!attacking && CCombatModifiers.FromTheSea(state, attackers));
 				// By day: the odds are of a battle of days, where the original's terms leave the night out too.
-				long product = CCombatModifiers.AttackProduct(state, target, unit, attacking, setting.Value with { IsNight = false });
+				(long product, defence) = CCombatModifiers.DayProducts(state, target, unit, attacking, setting.Value);
 				worth = System.Math.Max(engagement * product / Scale, LeastWeight);
 			}
 			met += asBattle ? CLandFire.ChanceToAvoidMet(state, unit) : 0;
@@ -158,10 +159,13 @@ public static class CAttackOdds
 			string kind = attacking ? CSubUnitStats.Toughness : CUnitTotals.Defensiveness;
 			if (fresh && !(unit.HasCombatProducts && unit.Combats.Count > 0))
 			{
-				setting ??= CAiCombatModel.Setting(state, units, attacking, target, crowd, enemyProvinces,
-					!attacking && CCombatModifiers.FromTheSea(state, attackers));
-				long product = CCombatModifiers.DefenceProduct(state, target, unit, attacking, setting.Value);
-				tough += CUnitTotals.Sum(unit, kind).Raw * product / Scale * unit.LandingDefence.Raw / Scale;
+				if (!asBattle)
+				{
+					setting ??= CAiCombatModel.Setting(state, units, attacking, target, crowd, enemyProvinces,
+						!attacking && CCombatModifiers.FromTheSea(state, attackers));
+					defence = CCombatModifiers.DefenceProduct(state, target, unit, attacking, setting.Value);
+				}
+				tough += CUnitTotals.Sum(unit, kind).Raw * defence / Scale * unit.LandingDefence.Raw / Scale;
 			}
 			else if (unit.HasCombatProducts)
 			{

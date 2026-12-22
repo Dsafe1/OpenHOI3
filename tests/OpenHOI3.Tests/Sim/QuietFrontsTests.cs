@@ -147,6 +147,92 @@ public sealed class QuietFrontsTests
 		Assert.Equal(new[] { 2 }, elsewhere.Path);
 	}
 
+	private static CAgent Agent(CGameState state)
+	{
+		// The agent of a line at 3, facing 4.
+		var headquarters = new CUnit(EUnitKind.Theatre, ScriptWorld.Ger) { Id = ++_nextId, Location = 1 };
+		var agent = new CAgent(ScriptWorld.Ger, 1) { Unit = headquarters };
+		agent.Area.Add(3);
+		agent.FrontProvinces.Add(4);
+		agent.Positions.Add(new CPosition(3, 10_000));
+		return agent;
+	}
+
+	[Fact]
+	public void The_line_facing_a_limited_front_takes_the_limit_and_the_rest_is_surplus()
+	{
+		CGameState state = World("always = yes");
+		CCountry germany = state.Country(ScriptWorld.Ger)!;
+		CAgent agent = Agent(state);
+		for (int count = 0; count < 5; count++)
+		{
+			agent.Committed.Add(Division(state, ScriptWorld.Ger, 3));
+			// As many enemies, or the line would put no more there of itself.
+			Division(state, ScriptWorld.Pol, 4);
+		}
+		// The control: a quiet front of no limit.
+		CQuietFronts.Refresh(state);
+		Assert.Equal(CQuietFronts.NoLimit, CQuietFronts.LimitAt(state, germany, state.Province(3)));
+		Assert.Equal(0, CQuietFronts.Surplus(state, germany, agent));
+		Assert.Null(CQuietFronts.NextOverLimit(state, germany, agent));
+
+		state.QuietFronts[0].MaxDivisions = 2;
+		CQuietFronts.Refresh(state);
+		Assert.Equal(2, CQuietFronts.LimitAt(state, germany, state.Province(3)));
+		Assert.Equal(3, CQuietFronts.Surplus(state, germany, agent));
+		// The most worn goes first, and one held back is surplus still, so that it is not called up again.
+		agent.Committed[3].SubUnits[0].Organisation = CFixedPoint.FromInt(5);
+		CUnit worn = agent.Committed[3];
+		Assert.Same(worn, CQuietFronts.NextOverLimit(state, germany, agent));
+		agent.Committed.Remove(worn);
+		agent.HeldBack.Add(worn);
+		worn.IsHeldBack = true;
+		Assert.Equal(3, CQuietFronts.Surplus(state, germany, agent));
+		Assert.True(CQuietFronts.IsHeldWithout(state, germany, worn));
+	}
+
+	[Fact]
+	public void A_front_of_no_limit_leaves_the_reserve_as_it_is_without_the_file()
+	{
+		// A theatre of a few divisions keeps no reserve: one held back and fit again is called up. A limit keeps it.
+		foreach (int most in new[] { 0, 1 })
+		{
+			CGameState state = World("always = yes");
+			state.QuietFronts[0].MaxDivisions = most;
+			CCountry germany = state.Country(ScriptWorld.Ger)!;
+			CAgent agent = Agent(state);
+			agent.FrontierAtWar = true;
+			for (int count = 0; count < 2; count++)
+			{
+				agent.Land.Add(Division(state, ScriptWorld.Ger, 3));
+				Division(state, ScriptWorld.Pol, 4);
+			}
+			agent.Land[1].IsHeldBack = true;
+			CQuietFronts.Refresh(state);
+			CCommitment.Run(state, germany, agent);
+			Assert.Equal(most, agent.HeldBack.Count);
+		}
+	}
+
+	[Fact]
+	public void The_limit_is_lifted_by_a_battle_and_by_a_front_that_is_not_quiet()
+	{
+		CGameState state = World("always = yes");
+		state.QuietFronts[0].MaxDivisions = 2;
+		CCountry germany = state.Country(ScriptWorld.Ger)!;
+		CQuietFronts.Refresh(state);
+		var battle = new OpenHOI3.Sim.Combat.CCombat(3);
+		state.Combats.Add(battle);
+		Assert.Equal(CQuietFronts.NoLimit, CQuietFronts.LimitAt(state, germany, state.Province(3)));
+		state.Combats.Remove(battle);
+		Assert.Equal(2, CQuietFronts.LimitAt(state, germany, state.Province(3)));
+		// A neutral beside it leaves the limit; an enemy no entry names lifts it.
+		state.Province(2).Controller = null;
+		Assert.Equal(2, CQuietFronts.LimitAt(state, germany, state.Province(3)));
+		state.Province(2).Controller = ScriptWorld.Pol;
+		Assert.Equal(CQuietFronts.NoLimit, CQuietFronts.LimitAt(state, germany, state.Province(3)));
+	}
+
 	[Fact]
 	public void The_file_reads_regions_and_provinces_and_reports_the_rest()
 	{
@@ -159,6 +245,7 @@ public sealed class QuietFrontsTests
 				no_attack_into = 2
 				trigger = { faction = axis }
 				unless_defenders_below = 10
+				max_divisions = 4
 			}
 			wrong = {
 				no_attack_into = nowhere
@@ -169,6 +256,7 @@ public sealed class QuietFrontsTests
 		Assert.Equal(new[] { 1, 2, 4 }, line.Provinces);
 		Assert.Single(line.Trigger.Children);
 		Assert.Equal(10, line.UnlessDefendersBelow);
+		Assert.Equal(4, line.MaxDivisions);
 		// A region nobody has, a sea, a key misspelt - and so an entry of no province.
 		Assert.Equal(2, ScriptFixture.Of(context, EScriptProblem.UnknownName).Length);
 		Assert.Single(ScriptFixture.Of(context, EScriptProblem.UnknownKey));

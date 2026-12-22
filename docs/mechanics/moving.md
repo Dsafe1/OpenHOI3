@@ -873,6 +873,7 @@ a province nobody holds is worth any attack. An entry is a block of any name:
         no_attack_into = 2684
         trigger = { faction = axis }       # asked in the scope of the country that would attack; none always holds
         unless_defenders_below = 10        # optional
+        max_divisions = 4                  # optional
     }
 
 - **Before the hour's passes** each country the AI runs that is at war is given its barred provinces: those of every
@@ -885,6 +886,18 @@ a province nobody holds is worth any attack. An entry is a block of any name:
   it, is stood down at the start of its country's pass, unless it is falling back.
 - **Not held back**: a person's units, ships and aircraft - bombers still fly over the line - and a landing from the sea,
   which is planned by areas (16).
+- **`max_divisions`**: the most divisions each country it binds lines up in a province that faces the quiet front, the
+  rest its reserve. Without it an AI at rest puts its whole army on the line: 8 or 9 divisions in each of the Westwall's
+  provinces. Where every enemy-held province beside a position has a limit - the highest of them counts - it is the most
+  the position takes (7.3, step 2), and with a limited position in the line no position is given more than its cap
+  (step 4). What the line then has no room for - the divisions that are no garrison, committed or held back, over the caps
+  together - is **held back** (section 2) beside what the original's rule holds back, whichever is more: off the limited
+  province most over its limit, the most worn first, none that fights or falls back. They stand on the second ring
+  behind the line (7.5), and one held back in a limited province leaves it, strong place or outnumbered, where as many as
+  the limit stand there without it. **Lifted** where a battle is fought in the province or beside it, and where an enemy
+  no entry names holds a province beside it: the line has room again, and the reserve is called up by section 2's
+  recall. A neutral beside it does not lift it - counting the front's neutrals put 39 divisions in Saarlouis, which
+  borders Luxembourg.
 - What is barred is worked out afresh every hour from the mod's file, so nothing of it is saved. A region or a province
   nobody has, a key misspelt and an entry of no province are reported in the log.
 

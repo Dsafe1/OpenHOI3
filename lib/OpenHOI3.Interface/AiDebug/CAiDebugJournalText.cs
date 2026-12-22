@@ -184,6 +184,7 @@ public static class CAiDebugJournalText
 			EJournalCommit.ReservedForTransport => "passed over by the commitment: reserved for a sealift",
 			EJournalCommit.AirborneWithTransports => "passed over by the commitment: airborne, with air transports about",
 			EJournalCommit.Recalled => "recalled from the reserve: the fittest held back" + score,
+			EJournalCommit.QuietSurplus => "held back: more than the mod's limit for a quiet front",
 			EJournalCommit.Detached => "detached to the reserve: the highest score of the committed" + score,
 			_ => entry.Kind.ToString(),
 		};
