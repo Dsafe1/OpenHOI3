@@ -13,7 +13,7 @@ public static class CUiKinds
 		CUiRowKind.Kind, CUiColumnKind.Kind, CUiGridKind.Kind, CUiFlowKind.Kind, CUiStackKind.Kind, CUiFreeKind.Kind,
 		CUiScrollKind.Kind, CUiViewKind.Kind, CUiGroupKind.Kind,
 		CUiLabelKind.Kind, CUiRuleKind.Kind, CUiPictureKind.Kind, CUiSpacerKind.Kind, CUiKeyKind.Kind, CUiFieldKind.Kind,
-		CUiMeterKind.Kind, CUiCanvasKind.Kind, CUiEffectPartKind.Kind, CUiUseKind.Kind,
+		CUiMeterKind.Kind, CUiTableKind.Kind, CUiCanvasKind.Kind, CUiEffectPartKind.Kind, CUiUseKind.Kind,
 		CUiButtonKind.Kind, CUiCheckboxKind.Kind, CUiIconKind.Kind, CUiTextKind.Kind, CUiEditKind.Kind, CUiListKind.Kind,
 		CUiBoxKind.Kind, CUiScrollbarKind.Kind, CUiShieldKind.Kind, CUiWindowKind.Kind, CUiPlaceKind.Kind,
 		CUiBlockKind.Kind,

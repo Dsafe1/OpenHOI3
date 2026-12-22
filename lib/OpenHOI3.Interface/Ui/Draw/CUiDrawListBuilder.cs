@@ -64,6 +64,9 @@ public sealed class CUiDrawListBuilder
 	/// <summary>The slice of a pie its screen chose, by its place among them; -1 for none.</summary>
 	public Func<CUiTreeNode, int>? ChosenSlice { get; init; }
 
+	/// <summary>A chart icon's lines as its screen gave them, each its heights as shares of the box; null for any other element.</summary>
+	public Func<CUiTreeNode, IReadOnlyList<(IReadOnlyList<double> Heights, CUiRgba Colour)>?>? Lines { get; init; }
+
 	/// <summary>What a node writes, as for layout: a label's words in the mod's language, what a screen wrote into a text.</summary>
 	public Func<CUiTreeNode, string?>? Words { get; init; }
 
@@ -548,11 +551,18 @@ public sealed class CUiDrawListBuilder
 			case "meter":
 				Meter(into, box.Node, props, rect, style, alpha, null);
 				return;
+			case "icon" when props.Text("as") == "lines":
+				Chart(into, box.Node, props, rect.Inside(style.Pad ?? CUiEdges.None), Lines?.Invoke(node), alpha);
+				return;
 			case "icon" when props.Text("as") is "meter" or "ring":
 			{
 				if (props.Text("as") == "ring" && Slices?.Invoke(node) is { Count: > 0 } slices)
 				{
 					double raise = Figure(props.Get("raise"), 0);
+					if (props.Get("palette")?.Items is { Count: > 0 } palette)
+					{
+						slices = slices.Select((slice, i) => (slice.Share, Colour(palette[i % palette.Count]))).ToList();
+					}
 					if (props.Get("lift") is { } lift)
 					{
 						CUiRgba towards = Colour(lift);
@@ -732,6 +742,33 @@ public sealed class CUiDrawListBuilder
 			into.Add(new CUiDrawPolygon(id, Band(rect, i == chosen ? radius + raise : radius, inner, 0.25 - to + gap, to - from - 2 * gap), lit.TimesAlpha(alpha)));
 		}
 	}
+
+	/// <summary>
+	/// A chart's lines from its box's left to its right, each point as high as its share of the box: the light round a line first,
+	/// so wide (<c>glow</c>), then the line. One that never leaves nought is drawn in <c>flat</c>.
+	/// </summary>
+	private void Chart(List<CUiDrawCommand> into, int id, CUiProps props, CUiRect rect, IReadOnlyList<(IReadOnlyList<double> Heights, CUiRgba Colour)>? lines, double alpha)
+	{
+		double thick = Figure(props.Get("thick"), 2), glow = Figure(props.Get("glow"), 0);
+		foreach ((IReadOnlyList<double> heights, CUiRgba given) in lines ?? Array.Empty<(IReadOnlyList<double>, CUiRgba)>())
+		{
+			if (heights.Count < 2)
+			{
+				continue;
+			}
+			CUiRgba colour = (props.Get("flat") is { } flat && heights.All(height => height <= 0.001) ? Colour(flat) : given).TimesAlpha(alpha);
+			List<Vector2> points = heights.Select((height, i) => new Vector2((float)(rect.X + rect.W * i / (heights.Count - 1)),
+				(float)(rect.Bottom - rect.H * Math.Clamp(height, 0, 1)))).ToList();
+			if (glow > 0)
+			{
+				into.Add(new CUiDrawLine(id, points, glow, colour.TimesAlpha(GlowAlpha), false));
+			}
+			into.Add(new CUiDrawLine(id, points, thick, colour, false));
+		}
+	}
+
+	/// <summary>How strong the light round a chart's line is.</summary>
+	private const double GlowAlpha = 0.18;
 
 	/// <summary>How far a bar's <c>tip</c> stands past either of its sides.</summary>
 	private const double TipPast = 3;

@@ -111,16 +111,16 @@ public sealed partial class CWarfareView : Control
 	/// <summary>A chart for each <c>linechart_</c> element of a tab, standing in its place, its tooltip its own.</summary>
 	private void MakeCharts(CGuiWindow sub)
 	{
-		// In a window drawn by a scene the icons stand in the scene's nodes, not straight in the window.
-		foreach (Node child in sub.IsScene ? sub.FindChildren("linechart_*", "", true, false) : sub.GetChildren())
+		// In a declared window the icons stand where its declaration has them, not straight in the window.
+		foreach (Node child in sub.IsDeclared ? sub.FindChildren("linechart_*", "", true, false) : sub.GetChildren())
 		{
 			if (child is not CGuiIcon icon || !icon.Name.ToString().StartsWith("linechart_", StringComparison.Ordinal))
 			{
 				continue;
 			}
 			string name = icon.Name;
-			// A window drawn by a mod's scene draws its charts itself from the icon's lines (frontendlook.md, section 10).
-			if (sub.IsScene)
+			// A declared window draws its charts itself from the icon's lines (uilanguage.md, section 10.3, `as = lines`).
+			if (sub.IsDeclared)
 			{
 				_lineIcons[name] = icon;
 				icon.Tooltip = () => CWarfareText.Tooltip(_context.Localisation.Localise, name);
@@ -410,27 +410,18 @@ public sealed partial class CWarfareView : Control
 		Frame("comparator_man", CWarfareText.LandMenFrame(mu, mt));
 	}
 
-	/// <summary>For a mod's scene: the window shut, as its close key shuts it.</summary>
-	public void Close()
-	{
-		if (_window is not null)
-		{
-			_window.Visible = false;
-		}
-	}
-
-	/// <summary>Whether a mod's scene draws the window (made here, where it was not yet).</summary>
-	public bool DrawnByScene
+	/// <summary>Whether a mod declares the window as a card over the whole screen (made here, where it was not yet); see <see cref="CLedgerView.OverAll"/>.</summary>
+	public bool OverAll
 	{
 		get
 		{
 			Make();
-			return _window is { IsScene: true };
+			return _window?.OwnSurface is { CoversScreen: true };
 		}
 	}
 
 	/// <summary>
-	/// The window shown at a kind, quietly, behind the loading screen, so that its scenes lay themselves out and draw once
+	/// The window shown at a kind, quietly, behind the loading screen, so that its kinds lay themselves out and draw once
 	/// before the player first opens it - each kind's first showing stalled a frame for a fifth of a second
 	/// (<c>CSession.PrepareMapModes</c>); and hidden again, at the kind it is opened on.
 	/// </summary>

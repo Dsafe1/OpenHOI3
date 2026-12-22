@@ -412,7 +412,7 @@ public partial class CSession : Node
 			GD.Print($"Declared windows drawn once: {shown} in {declared.ElapsedMilliseconds} ms.");
 		}
 		// So too the statistics' pages - a table and the pies - and every kind of strategic warfare.
-		if (_statistics is { DrawnByScene: true } ledger)
+		if (_statistics is { OverAll: true } ledger)
 		{
 			foreach (int page in new[] { 0, 22 })
 			{
@@ -422,7 +422,7 @@ public partial class CSession : Node
 			}
 			ledger.DrawUnseen(false);
 		}
-		if (_warfare is { DrawnByScene: true } warfare)
+		if (_warfare is { OverAll: true } warfare)
 		{
 			for (int tab = 0; tab < 3; tab++)
 			{
@@ -1563,13 +1563,12 @@ public partial class CSession : Node
 					layer.MoveChild(_nativePages, (_events?.OverBar ?? Gui.CHudPlane.Standing(offers)).GetIndex());
 				}
 			}
-			// Ours, for a mod's scene (frontendlook.md, section 10): the Statistics and the strategic warfare drawn by a scene
-			// are a card over the whole screen, its veil holding the pointer, so they stand over the top bar as a page's own
-			// window does. Drawn by the original's files they stay under it.
+			// Ours (uilanguage.md, section 16): the Statistics and the strategic warfare declared by a mod as a card over the
+			// whole screen, its veil holding the pointer, stand over the top bar as a page's own window does. Drawn by the original's files they stay under it.
 			if (offers is not null)
 			{
-				foreach (Control? card in new Control?[] { _statistics is { DrawnByScene: true } ? _statistics : null,
-					_warfare is { DrawnByScene: true } ? _warfare : null })
+				foreach (Control? card in new Control?[] { _statistics is { OverAll: true } ? _statistics : null,
+					_warfare is { OverAll: true } ? _warfare : null })
 				{
 					if (card is not null)
 					{

@@ -186,7 +186,7 @@ public partial class CTooltips : CanvasLayer
 			}
 			// A part of a declared window's own, a key with words of the mod's (uilanguage.md, section 16) - before the window it
 			// is drawn in, which is an element too and says nothing.
-			if (hovered is Ui.CUiSurface { Tip: { } tip })
+			if (hovered is Ui.IUiTips { Tip: { } tip })
 			{
 				return CTooltipPlacement.AtElement(new CTooltip { Text = tip.Text }, (int)tip.At.X, (int)tip.At.Y, screenHeight);
 			}

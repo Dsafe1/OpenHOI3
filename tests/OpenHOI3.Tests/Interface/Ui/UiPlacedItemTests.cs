@@ -6,6 +6,7 @@ using OpenHOI3.Interface.Ui.Conditions;
 using OpenHOI3.Interface.Ui.Layout;
 using OpenHOI3.Interface.Ui.Styles;
 using OpenHOI3.Interface.Ui.Tree;
+using OpenHOI3.Interface.Ui.Tables;
 
 namespace OpenHOI3.Tests.Interface.Ui;
 
@@ -79,6 +80,26 @@ public class UiPlacedItemTests
 	{
 		var files = new UiFiles("window = { name = \"w\" }");
 		Assert.Equal(shown, CUiBindingEval.Text(text, new One(written), files.Look()));
+	}
+
+	[Fact]
+	public void A_tables_columns_stand_by_what_they_hold_and_never_past_its_edge()
+	{
+		CUiTableWants Words(double wide) => new(false, wide, wide * 0.9, 40);
+		CUiTableWants Figures(double wide) => new(true, wide, wide * 0.8, 30);
+		// Room for all: figures as wide as they need, what is spare to the words evenly.
+		var (spans, dense) = CUiTableColumns.Lay(new[] { Words(200), Words(100), Figures(60) }, 500, 170, 96);
+		Assert.False(dense);
+		Assert.Equal(new[] { (0.0, 270.0), (270.0, 440.0), (440.0, 500.0) }, spans);
+		// Crowded: the smaller type, the words about their least - all narrowed in measure by the little that runs over.
+		(spans, dense) = CUiTableColumns.Lay(new[] { Words(400), Words(300), Figures(100), Figures(100) }, 440, 170, 96);
+		Assert.True(dense);
+		Assert.True(spans[0].Right - spans[0].Left >= 165 && spans[1].Right - spans[1].Left >= 96);
+		Assert.Equal(440, spans[^1].Right, 6);
+		// More than it can hold: every column in measure, none past the edge.
+		(spans, _) = CUiTableColumns.Lay(new[] { Words(400), Figures(100), Figures(100), Figures(100) }, 200, 170, 96);
+		Assert.Equal(200, spans[^1].Right, 6);
+		Assert.Empty(CUiTableColumns.Lay(System.Array.Empty<CUiTableWants>(), 200, 170, 96).Spans);
 	}
 
 	private sealed class One : IUiSources

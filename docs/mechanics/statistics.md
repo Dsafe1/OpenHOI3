@@ -93,7 +93,7 @@ Not built: whether a slice has a tooltip - the original's pie can say which slic
 - **A legend longer than about eleven lines runs into the heading of the pie under it**: the pies are 240 apart and a label is 16 high. BlackICE has that many land types.
 - **A colour's two ends are both at `pie_line_offset_two`'s height**; `pie_line_offset`'s is read and not used.
 
-*Ours*, in a mod that draws the window with a scene (`frontendlook.md`, section 10): the screen makes none of its own nodes for the pages and hands each page to the scene as data; what is shown and what each key does are unchanged.
+*Ours*, in a mod that declares the window with a `table` called `openhoi_ledger_table` ([`uilanguage.md`](uilanguage.md), section 10.2; `CLedgerPagesView`): the screen makes none of its own nodes for the pages. It gives the table the page's columns and rows, puts a window `openhoi_ledger_pie` for each pie at the place `openhoi_ledger_pies` (`heading`, `pie`, the list `legend` of `openhoi_ledger_slice` rows with `label` and `share`) and an index of every page at the place `openhoi_ledger_pages` (`openhoi_ledger_page` rows, a key `page` and a text `title`, each group begun by an `openhoi_ledger_group`), and publishes the facts `page`, `page_count`, `page_title`, `page_kind` (`table`, `pies`) and `rows`; a page's row `number` and `chosen`; a group's `group` (`overview`, `economy`, `misc`, `military`, `charts`); a pie's `slices` and `pointed`, the share of the slice under the pointer; a slice's `slice`, counted from one, and `pointed`. These windows are the mod's own (`interface/openhoi/`). What is shown and what each key does are unchanged; a table scrolls by the pixel, and its columns stand by what they hold and not at the file's spans.
 
 ## 5. What is saved
 

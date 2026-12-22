@@ -38,10 +38,13 @@ public sealed class CUiScrolling
 	}
 
 	/// <summary>Laid out again: its room taken, its place kept as far as there is still room for it.</summary>
-	public void Laid(CUiBox box)
+	public void Laid(CUiBox box) => Laid(box.H, box.H + Most(box));
+
+	/// <summary>The same for what is no box: how much of it shows, and how long it is.</summary>
+	public void Laid(double shows, double holds)
 	{
-		Room = Most(box);
-		Share = box.H + Room <= 0 ? 1 : box.H / (box.H + Room);
+		Room = Math.Max(0, holds - shows);
+		Share = shows + Room <= 0 ? 1 : shows / (shows + Room);
 		Aim = Math.Clamp(Aim, 0, Room);
 		At = Math.Clamp(At, 0, Room);
 	}

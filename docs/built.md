@@ -1956,3 +1956,8 @@ wrong before the font's own arithmetic was read.
   windows that go to a new place or come up beside a row, rows made as they come into view - a theatre of 566 units chosen without a held frame -, their figures asked
   again only as the game moves; thirty-three scenes gone ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building the unit panel and the order of battle*;
   [`unitpanel.md`](mechanics/unitpanel.md) and [`oobbrowser.md`](mechanics/oobbrowser.md), *Ours*).
+- **The orders windows, the statistics and the strategic warfare in the interface language** (2026-12-22): a window dragged by its head whose next one comes up where it was
+  left, a `table` whose columns stand by what they hold and which draws the rows in view alone, a chart's lines and a ring's palette, words of the mod's for an element's
+  tooltip, and offsets below nought read as such - by which the unit panel and the cards came in from too far; nine scenes and their two generators of 2,374 lines gone, and
+  the statistics' pages no longer offered to a scene ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building the orders, the statistics and strategic warfare*;
+  [`statistics.md`](mechanics/statistics.md), section 4).

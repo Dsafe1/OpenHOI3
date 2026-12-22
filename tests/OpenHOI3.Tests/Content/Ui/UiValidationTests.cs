@@ -80,7 +80,7 @@ public class UiValidationTests
 		Assert.Null(set.FindWindow("a"));
 		Assert.Null(set.FindWindow("b"));
 		fixture.Single("layer0.ui:1: template broken fails; every window that uses it is built from its .gui declaration: line 1: " +
-			"no kind of node is called `lable`; did you mean `label`?");
+			"no kind of node is called `lable`; did you mean `label` or `table`?");
 		fixture.Single("layer0.ui:2: window a fails, and is built from its .gui declaration: line 2: it uses template broken, which fails");
 		fixture.Single("layer0.ui:3: window b fails, and is built from its .gui declaration: line 3: it uses template `sektion`, " +
 			"which no layer declares; did you mean `section`?");

@@ -854,6 +854,7 @@ A part is the mod's own: it draws and binds nothing of the original's.
 | `key` | a button of the mod's own, with an action | `text`, `style`, `press` (section 13), `tooltip`, `shortcut` |
 | `field` | a box typed into, of the mod's own | `name`, `style`, `hint`; read by a controller |
 | `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `axis` (`across`, `up`: a bar filled from its foot), `tip` (a colour: a line across a bar's end of what is lit, standing 3 past either side), `colours` (`{ lit unlit edge }`, bindable each; `edge` a line round an unlit block; the blocks in the shape of the node's `style`), `hole` (a ring's, a share of its breadth; two thirds), `sweep = yes` (drawn out as its window arrives) |
+| `table` | rows and columns its screen gives under its `name` (`CGuiWindow.ShowTable`): **the columns stand by what they hold** - figures as wide as they need and to the right, the words sharing the rest, in a smaller type where it is crowded -, a press of a head sorts, a press of a row does what its screen says, the rows in view alone are drawn, each once | `row` and `head`, their heights; the styles `head_style` (`chosen` where sorted by it, the fact `sort_reversed`), `row_style` (`odd`, `hover`, `chosen` where its screen marks it), `press_style` for a row that a press does something with, and for the words by the row's states `names` (the first column), `words`, `figures`; `dense`, how much smaller; `cell_pad`, `picture`, `least_names`, `least_words`; `rail`, as a list's; `enter`, how a table newly given comes in |
 | `canvas` | a picture a controller paints | `paint`, `inputs` (section 17.3) |
 | `effect` | an effect of section 15 filling its rectangle | `kind` or `use`, its keys |
 | `use` | a template, here | `template`, its parameters and blocks (section 12) |
@@ -901,6 +902,9 @@ progress icon's fill, and for any other icon its frame's share of its frames, un
 `centre`: today's `openhoi_format`) and `axis` (`across`, `down`); a `scrollbar`'s are below; an `icon`'s `as = flag` the plain flag of the country it
 shows; a `window`'s are a window's (section 11); a `place`'s are a container's, for it
 *is* one (section 11.4).
+
+**An icon's `as = lines`** draws a chart's lines as its screen gave them (`CGuiIcon.Lines`), from the box's left to its right, `thick` wide with
+a `glow` round each, one that never leaves nought in `flat`. **A ring's `palette`** gives its slices colours of the theme's in turn, in place of its screen's.
 
 **A `scrollbar`** - a slider across or down - is drawn by its pictures, or with a `style` part by part, each eased between its own
 states: `style` its track, `thick` across the bar's middle and `inset` from its end keys; `fill` the style of the track up to the
@@ -2442,7 +2446,7 @@ what it would write.
 | `CGuiWindow.FollowShown`, `ShowQuietly`, `Grips` | kept (`Grips` gives way to `grip` for declared windows) |
 | `CHudTilt`, `CInterfaceMotion` | kept: the one plane (`CHudPlane`, `CUiPlaneMotion`), fed by `hud.txt` and no longer by a scene's meta - done 2026-12-22 |
 | `CScreensBackdrop`, `Glass.gdshader` | kept: the backdrop, veils, the `glass` material |
-| `CLedgerView.Page()` and its kin, an icon's `Lines`, a pie's `slices`, an icon's `colour`, `picture` | kept as sources: the statistics as `data`, the rest as an `icon`'s `as` |
+| `CLedgerView.Page()` and its kin, an icon's `Lines`, a pie's `slices`, an icon's `colour`, `picture` | the statistics' gone, a `table` in their place (10.2); the rest an `icon`'s `as` |
 | `CLobby.Majors()`, `ChooseMajor`, `LoadingSave`, the loading screen's `openhoi_line` | sources and actions of the lobby's and the loading screen's windows |
 | `CTooltips`' `openhoi_tooltip`, `openhoi_tips_at`, `openhoi_view`; `CTooltipBox.MakeBackdrop` | a part's `tooltip`, a window's `tooltips`, the style `tooltip` |
 | `interface/openhoi/sounds.txt` | kept |
@@ -3597,3 +3601,14 @@ the two side by side of the air's. Where the text above proved silent or wrong:
 - **What each row is, its screen says by facts** (`order`, the game's name of the mission; `about`, the game's words of it), where the scene had found the mission again
   by comparing its words with thirty localised ones.
 - **An element may not stand in two containers by a `when`** (11.5): the sliders' words, over their figure or beside it, are two children of a `free` that move.
+
+The statistics - `ledger` with its table, an index of its pages and its pies' windows - and the strategic warfare - `swm_window`, its three kinds, an enemy's row -
+(`statistics.ui`), at `default` and `compact`; four scenes and their generator of 1,404 lines gone, and with them what the engine offered a scene of the ledger's pages.
+New: the kind `table`; an icon's `as = lines`; a ring's `palette`. And:
+
+- **A table is a widget of the engine's, not a list of declared rows**: twenty columns that stand by what the page holds, 627 rows, another set of columns a page. Its look is
+  all the mod's - the styles it names -, its measuring (`CUiTableColumns`) a function without an engine, under test.
+- **A template's parameter may not be called `name`** either: the key names the placed node.
+- **A `grid` whose cells are to fill it says `rows = { fill fill }`**; with columns alone its rows are as high as what they hold, which of cells that `fill` is nothing.
+- **An element stands in one place**, and a title two cards share is a `label` bound to it: `"[element:header_our.plain]"`.
+- **The windows went behind the loading screen by `DrawUnseen` still** (`CLedgerView.OverAll`): a table and a pie page, and each kind of the warfare, drawn once.

@@ -36,7 +36,7 @@ namespace OpenHOI3.Ui;
 /// <para>**A switch restyles in place** (section 18): the tree's variants taken again under the new look, laid out,
 /// painted; no element freed or made.</para>
 /// </summary>
-public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPictures
+public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layout.IUiPictures
 {
 	private CUiClient _client = null!;
 	private CGuiWindow _window = null!;
@@ -240,6 +240,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		AsksWhatIsOpen = false;
 		_following.Clear();
 		_scrolls.Clear();
+		_tables.Clear();
 		_views.Clear();
 		_animated.Clear();
 		foreach (CUiTreeNode node in _tree.Nodes)
@@ -247,6 +248,10 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			if (node.Kind.Name == "scroll")
 			{
 				_scrolls.Add(node);
+			}
+			if (node.Kind.Name == "table")
+			{
+				_tables.Add(node);
 			}
 			if (node.Kind.Name == "view")
 			{
@@ -1762,6 +1767,8 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 			Slices = node => SeatOf(node)?.Control is CGuiIcon { Slices: { Count: > 0 } slices }
 				? slices.Select(slice => (slice.Percent / 100.0, new CUiRgba(slice.Colour.R, slice.Colour.G, slice.Colour.B, slice.Colour.A))).ToList() : null,
 			ChosenSlice = node => (SeatOf(node)?.Control as CGuiIcon)?.ChosenSlice ?? -1,
+			Lines = node => (SeatOf(node)?.Control as CGuiIcon)?.Lines?.Select(line => ((IReadOnlyList<double>)line.Heights.Select(height => height / 100.0).ToList(),
+				new CUiRgba(line.Colour.R, line.Colour.G, line.Colour.B, line.Colour.A))).ToList(),
 			Unseen = node => node.IsElement && node.Props.Get("keeps_room")?.IsTrue == true && SeatOf(node) is { } kept && !Shows(kept),
 			Measure = _client.Measure,
 			Live = LiveStyle,
@@ -1775,6 +1782,7 @@ public partial class CUiSurface : Control, IUiMoving, Interface.Ui.Layout.IUiPic
 		};
 		LayScrolls();
 		LayViews();
+		LayTables();
 		PlayShown(now);
 		_list = _drawer.Build();
 		TakeHits();

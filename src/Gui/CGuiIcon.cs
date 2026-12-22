@@ -506,10 +506,20 @@ public partial class CGuiIcon : CGuiObject
 	public Color? BarColour { get; private set; }
 
 	/// <summary>
-	/// A line chart's lines as a screen gave them for a mod's scene to draw - each its heights, nought to a hundred, and its
-	/// colour - where the window is drawn by a scene and the screen makes no chart of its own; null for any other icon.
+	/// A line chart's lines as a screen gave them for a declared window to draw (<c>as = lines</c>) - each its heights, nought
+	/// to a hundred, and its colour - where the screen makes no chart of its own; null for any other icon.
 	/// </summary>
-	public System.Collections.Generic.IReadOnlyList<(System.Collections.Generic.IReadOnlyList<int> Heights, Color Colour)>? Lines { get; set; }
+	public System.Collections.Generic.IReadOnlyList<(System.Collections.Generic.IReadOnlyList<int> Heights, Color Colour)>? Lines
+	{
+		get => _lines;
+		set
+		{
+			_lines = value;
+			TellSurface();
+		}
+	}
+
+	private System.Collections.Generic.IReadOnlyList<(System.Collections.Generic.IReadOnlyList<int> Heights, Color Colour)>? _lines;
 
 	/// <summary>A pie chart's slices as a screen last gave them (<see cref="SetSlices"/>); empty for any other icon.</summary>
 	public System.Collections.Generic.IReadOnlyList<(int Percent, Color Colour)> Slices => _slices;

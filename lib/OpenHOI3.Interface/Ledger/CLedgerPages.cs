@@ -83,6 +83,17 @@ public sealed class CLedgerPages
 		_localise = localise;
 	}
 
+	/// <summary>The group of pages one begins, by the name of the original's key that turns to it - and the pies, which have none; null for any other page.</summary>
+	public static string? GroupFrom(int page) => page switch
+	{
+		Overview => "overview",
+		Economy => "economy",
+		Misc => "misc",
+		Military => "military",
+		FirstPiePage => "charts",
+		_ => null,
+	};
+
 	public static bool IsPies(int page) => page >= FirstPiePage;
 
 	/// <summary>The next page or the one before, going round.</summary>

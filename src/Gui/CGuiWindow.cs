@@ -473,6 +473,21 @@ public partial class CGuiWindow : CGuiObject
 	/// <summary>How high a named place of a declared window may grow with the window kept on the screen; null for any other.</summary>
 	public float? RoomFor(string place) => OwnSurface?.RoomFor(place);
 
+	private Dictionary<string, Interface.Ui.Tables.CUiTableData>? _tables;
+
+	/// <summary>Whether the window's declaration has a <c>table</c> of that name (<c>docs/mechanics/uilanguage.md</c>, section 10.2), for its screen to fill.</summary>
+	public bool HasTable(string name) => OwnSurface?.HasTable(name) == true;
+
+	/// <summary>What the window's declared table of that name shows from here on.</summary>
+	public void ShowTable(string name, Interface.Ui.Tables.CUiTableData data)
+	{
+		(_tables ??= new Dictionary<string, Interface.Ui.Tables.CUiTableData>(StringComparer.OrdinalIgnoreCase))[name] = data;
+		OwnSurface?.TableGiven(name);
+	}
+
+	/// <summary>What its screen gave a table; null before it has.</summary>
+	internal Interface.Ui.Tables.CUiTableData? TableOf(string name) => _tables?.GetValueOrDefault(name);
+
 	/// <summary>A fact published under this window, or under the nearest window it stands in that has it; null where none has.</summary>
 	public string? FactOf(string name)
 	{

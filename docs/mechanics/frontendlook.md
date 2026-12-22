@@ -849,23 +849,15 @@ density, says what it built, laid out, drew and found, and ends the run (`uilang
   `list.ScrollToOffset(offset, eased)` sends the part scrolled to an offset, eased or at once (a dragged rail); entries of
   the part lying well outside what it shows are hidden, so a long list is not all drawn. BlackICE's leader window scrolls
   its generals and its trait filter so (2026-12-21: the user, the list "doesn't feel smooth when scrolling").
-- **A screen's code-made content handed to a scene as data.** The statistics screen makes its tables and pies in code, not
-  from the files' elements. Where its window's scene carries the root meta `openhoi_draws = true` it makes none of them:
-  the screen (`window.get_parent()`, `CLedgerView`) offers `Page()` - the page's `title`, `page`, `count`, the player's
-  name, a table's `columns` (`header`, the file's `left`/`right` spans, `numeric`, the column's `icon` picture with its
-  `frames` and `frame`), `sort_column`, `sort_ascending`, `rows` (the cells' texts), `tips` (a cell's tooltip by row
-  times 64 plus column) and `units`, or a pie page's `pies` (`heading`, `slices` of `label`, `percent`, `colour`) - made
-  once a page, with `PageVersion` moving on at each new page or order; `Titles()` every page's title without the pages
-  made (`CLedgerPages.Title`); and `Show(page)`, `Sort(column)`, `ChooseRow(row)` and `Close()` for what its keys, heads
-  and leaders' rows do. The scene draws and scrolls the page itself. BlackICE's ledger (`st_ledger.tscn`, 2026-12-20).
-- **A line chart drawn by a scene.** In a window drawn by a scene the strategic warfare screen makes no chart of its own
-  (`CLineChart`, a 3D view): it gives the chart's icon its lines (`CGuiIcon.Lines`), which `StateOf` answers as `lines`,
-  each `[heights nought to one, colour]`, and the scene draws them. Its `Close()` shuts the window for a scene's veil.
+- **A screen's code-made content.** The statistics' tables and pies and the strategic warfare's charts, which their screens make
+  in code, were handed to a scene as data until 2026-12-22 (`openhoi_draws`, `Page()`). A mod declares both windows in the
+  interface language now ([`uilanguage.md`](uilanguage.md), sections 10.2 and 10.3: `table`, `as = ring`, `as = lines`), and
+  nothing of it is offered to a scene any longer.
 - **Drawn once unseen.** The statistics screen (a table and a pie page) and every kind of strategic warfare, where a
-  scene draws them, are shown quietly behind the loading screen once (`CSession.PrepareMapModes`, their `DrawUnseen`),
+  mod declares them as a card over the screen, are shown quietly behind the loading screen once (`CSession.PrepareMapModes`, their `DrawUnseen`),
   as the country screens are: the first showing of a kind's panel stalled a frame for a fifth of a second (2026-12-20).
-- **Over the top bar.** The statistics screen and the strategic warfare screen, where a scene draws them, stand over the
-  top bar as a native page's own window does (`CSession`, where the screens are made): such a scene is a card over a
+- **Over the top bar.** The statistics screen and the strategic warfare screen, where a mod declares them so, stand over the
+  top bar as a native page's own window does (`CSession`, where the screens are made): such a window is a card over a
   veil that holds the whole screen, and the bar must not be pressed through it. Drawn by the original's files they stay
   under the bar (2026-12-21).
 - **A list filtered by a scene.** A scene may list only some of a list box's entries: `list.Filter(callable)` asks the
