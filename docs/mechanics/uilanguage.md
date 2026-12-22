@@ -3436,3 +3436,52 @@ materials `print` and `embolden`; an animation begun by a fact. Where the text a
   presses do not make; the way in and out by eye.
 - **Left as it was**: the Sliders AI's own window is still the original's look. Some folders' headings are shaved at their foot in the mod's
   pictures.
+
+### Found while building Production
+
+Stage 2's country screens, the last (2026-12-22): `country_production` with its rows, the division designer with its `brigade_picker`, the flotilla's, the
+air wing's and the brigade's builders with their panels and tables, the confirmation of an order, the convoys' settings, ports and details, and the
+lend-lease - thirty-three windows in BlackICE's `production.ui`, `builders.ui` and `production_dialogs.ui` at `default` and `compact`; thirty-two scenes and
+their three generators of 2,794 lines gone. The sliders' and the queue's looks went out of `technology.ui` into `pages.ui`, a slider one template for both
+screens. What the language had not, and now has, each in its section above: a `scrollbar`'s `mark`; the formats `before` and `from`; `text_pairs`; a
+button's own `text`; an element's `fit` of `none` and `scale_down`. Where the text above proved silent or wrong:
+
+- **A pad and a margin did not know the screen**, as a gap had not: `pad = { 0 "screen.right * 0.2" }` came to nought. A node's own are measured as
+  every other length is.
+- **An icon could be fitted to its room or left at its corner**, not stand at its own size in the middle of it: a unit's counter came out a third as large.
+- **A place its screen sets each hour** - the marker of a route that stood still - would move an element out of its layout. The declaration alone
+  places it (11.1), and the screen says which column it meant.
+- **Tables whose heads, pinned line and rows are four windows** line up by one expression for a column's width, a share of what the screen leaves the
+  table; nothing is published, nothing measured, and a cell of a set size costs its layout nothing. A `columns` set (10.1) would say it better and is
+  still not built.
+- **A window over a page that must fill rooms the page keeps** - the picker, a builder's panel - is laid over the whole of it with the same tokens.
+- **A narrow canvas** takes the page in two columns by a patch: the industry over all the rest, scrolling as one, beside the orders and the queue. The scene ran
+  over the map there.
+- **The build windows had no way out**: hidden with the control they stand in, they were gone at once. They go by their own `leave`, as the dialogs do.
+- **The rows once wider than their list** measured themselves in their first frames, by the first parent wide enough. A row here is as wide as its
+  list by layout, whatever was open before.
+- **The screen worked its figures out each frame**, 1.1 MB of it at rest: the needs, the costs, what may be ordered. They are asked again where a
+  command has run, as its lists were.
+- **Measured** on an export, BlackICE, Italy, 1936, 2026-12-22, against 19.2's budgets, milliseconds a frame, median / worst; most of the worst are
+  collections:
+
+  | | paused | clock at the top speed |
+  | --- | --- | --- |
+  | no screen open | 2.9 / 4.1 | 3.1 / 37 |
+  | the first opening | 2.5 / 27 | 2.8 / 54, the game's hour in it |
+  | open, at rest | 2.5 / 12; the language 0.01 and 0.5 KB | 2.8 / 34 |
+  | the queue scrolled; a slider dragged | 2.6 / 23; 2.8 / 27 | 2.8 / 27; 2.8 / 25 |
+  | the designer opened; brigades put in | 1.6 / 21; 1.8 / 16 | 2.4 / 20; 2.4 / 20 |
+  | the air wing's, the flotilla's, the brigade's | 1.5 / 16; 1.5 / 16; 1.5 / 17 | 3.0 / 23; 2.3 / 37; 1.7 / 21 |
+  | a type picked in each | 1.7 / 31; 1.8 / 17; 1.7 / 14 | 2.4 / 26; 2.2 / 30; 1.9 / 35 |
+  | transports ordered; the convoys' settings | 2.1 / 17; 2.3 / 18 | 2.2 / 26; 2.3 / 19 |
+  | opened again | 2.0 / 21 | 2.1 / 19 |
+  | the switch to compact, and back | 3,197 surfaces in 26 and 25 of restyling, 43 of them seen | 64 and 62 |
+  In a save of 1960, the USA's, with hundreds of lines in its queue: opened 2.0 / 23, at rest 2.0 / 8.5 and 16 KB a frame - what it is with no
+  screen open, and 1,121 before its figures waited for a command - the queue scrolled 2.1 / 4.0, opened again 2.1 / 44, a collection.
+- **Tried in the game**: sliders dragged, locked, set to their need; the queue reordered, a line's cancel asked for; a theatre's needs built; the automatic
+  deployment switched; a division put together, a template taken, a type picked in each builder, a ship's equipment opened; transports ordered; a convoy's
+  goods changed, the ports listed for one's origin and its end; the Sliders AI opened; an event over the page; the page opened after the five other
+  screens; both densities switched live, a canvas of 1,368; trades, lend-lease and its limit in the save of 1960. Not tried: a unit ordered by Start
+  production, typing in the ports' search, a trade's or a gift's cancel looked at, a route standing still, the way in and out by eye, the builders on a
+  canvas of 1,368.

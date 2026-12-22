@@ -1944,3 +1944,7 @@ wrong before the font's own arithmetic was read.
 - **The technology screen in the interface language** (2026-12-22): a view that enlarges and moves what it holds, sliders drawn by styles,
   pictures cropped and shaded where they are fitted, two of the engine's materials; BlackICE's page with its home, its trees, its queue and its sliders,
   its nine scenes gone ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building Technology*; [`technologyscreen.md`](mechanics/technologyscreen.md), 8).
+- **The production screen in the interface language** (2026-12-22), the last of the country screens: a value marked on a slider, a text's lines in pairs, the
+  mod's words on a button; BlackICE's page, its four build windows with their tables, its dialogs and a search over the ports, thirty-two scenes gone; the
+  screen's figures asked again only as the game moves ([`uilanguage.md`](mechanics/uilanguage.md), 24, *Found while building Production*;
+  [`productionscreen.md`](mechanics/productionscreen.md), 9).

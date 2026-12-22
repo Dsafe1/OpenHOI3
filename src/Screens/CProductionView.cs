@@ -417,7 +417,34 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		CGameState state = Simulation.State;
 		CCountry country = Player;
 		ShowAutomation();
+		// The figures and what may be ordered are the game's alone: asked again only where a command has run since - an hour is
+		// one - or another country is shown, as the lists are (docs/performance.md, section 14).
+		if (_figuresExecuted != Simulation.Executed || !ReferenceEquals(_figuresCountry, country))
+		{
+			_figuresExecuted = Simulation.Executed;
+			_figuresCountry = country;
+			ShowFigures(state, country);
+		}
 
+		ShowStrategicResources(country);
+		ShowQueue(state, country);
+		ShowTrades(state, country);
+		ShowConvoys(state, country);
+		ShowAiNeeds(state, country);
+		ShowSliders(country);
+	}
+
+	private long _figuresExecuted = -1;
+	private CCountry? _figuresCountry;
+
+	/// <summary>What each share wants, how it says so, and what lend-lease may hold, as last asked.</summary>
+	private readonly CFixedPoint[] _needs = new CFixedPoint[CProduction.CategoryCount];
+	private readonly string[] _needLines = new string[CProduction.CategoryCount];
+	private CFixedPoint? _lendLeaseLimit;
+
+	/// <summary>The stocks, the IC, the convoys, what may be ordered and what each slider wants.</summary>
+	private void ShowFigures(CGameState state, CCountry country)
+	{
 		foreach ((CGuiTextBox box, EGoods goods) in _resources)
 		{
 			box.Text = CProductionScreenText.Goods(state, country, goods);
@@ -438,13 +465,16 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 			button.Disabled = underground ? !CBuildingLines.MayTrainUnderground(state, country)
 				: !CBuildingLines.IsAvailable(state, country, building);
 		}
-
-		ShowStrategicResources(country);
-		ShowQueue(state, country);
-		ShowTrades(state, country);
-		ShowConvoys(state, country);
-		ShowAiNeeds(state, country);
-		ShowSliders(country);
+		_lendLeaseLimit = CLendLease.SliderLimit(state, country);
+		foreach (int share in SliderOrder)
+		{
+			var category = (EProductionCategory)share;
+			_needs[share] = Need(category);
+			// Lend-lease has a window of its own in place of a need, and says so.
+			_needLines[share] = category == EProductionCategory.LendLease
+				? Context.Localisation.Localise("DISTRIBUTE")
+				: CSliderText.Need(Context.Localisation.Localise, _needs[share]);
+		}
 	}
 
 	/// <summary>
@@ -681,16 +711,10 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		_sliders.Follow(CFixedPoint.FromInt(country.TotalIc), country.ProductionShares, SlidersOwned);
 		// Lend-lease may hold no more than the country may give - nought while it gives to nobody, which the open screen puts
 		// back each time it is drawn, the IC going to the free sliders (FINDINGS-lendleaseslider.md).
-		_sliders.HoldToLimit((int)EProductionCategory.LendLease, CLendLease.SliderLimit(Simulation.State, country));
+		_sliders.HoldToLimit((int)EProductionCategory.LendLease, _lendLeaseLimit);
 		foreach (int share in SliderOrder)
 		{
-			var category = (EProductionCategory)share;
-			CFixedPoint need = Need(category);
-			// Lend-lease has a window of its own in place of a need, and says so.
-			string line = category == EProductionCategory.LendLease
-				? Context.Localisation.Localise("DISTRIBUTE")
-				: CSliderText.Need(Context.Localisation.Localise, need);
-			_sliders.Show(share, CSliderText.Value(_sliders.Group[share], need), line);
+			_sliders.Show(share, CSliderText.Value(_sliders.Group[share], _needs[share]), _needLines[share]);
 		}
 		MirrorLocks(country);
 	}
