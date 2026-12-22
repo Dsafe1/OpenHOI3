@@ -1598,6 +1598,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		return own is not null;
 	}
 
+	int IUiPictures.FrameOf(string sprite) => CUiOwnPicture.NodeOf(sprite) is { } node && SeatOf(_tree.Nodes[node])?.Control is CGuiButton { FrameCount: > 1 } button
+		? button.Frame : 1;
+
 	bool IUiPictures.IsMask(string sprite) => CUiOwnPicture.NodeOf(sprite) is null && CUiOwnPicture.FlagOf(sprite) is null && _client.Pictures.IsMask(sprite);
 
 	/// <summary>A node's states changed: its face sent easing to the new one from where it stands. False where they did not.</summary>
@@ -2168,7 +2171,11 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				// What this window was laid out by: given its width it may come out another height, and tells that - laid out again by it then.
 				seat.PutSize = put.LaidSize;
 				seat.PutKeys = put.OwnKeys;
-				put.Give(rect.W, props.Has("height") ? rect.H : null);
+				// As wide as it asked to be, it is left to ask again: given that, it could never come narrower.
+				if (put._given is not null || props.Has("width") || props.Has("height") || Math.Abs(rect.W - put.LaidSize.X) > 0.51)
+				{
+					put.Give(rect.W, props.Has("height") ? rect.H : null);
+				}
 				control.Position += put._motionDelta;       // coming or going meanwhile, it goes on from where it is
 			}
 			else if (control is CGuiTextBox { Editor: not null } edit && props.Text("style").Length > 0)
@@ -2309,6 +2316,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		if (props.Has("pin"))
 		{
 			list.ScrollFrom(props.Text("pin"));             // the rows over the first of that window stay
+		}
+		else if (props.Get("uneven")?.IsTrue == true)
+		{
+			list.ScrollFrom("");                            // every one scrolls, by its own height
 		}
 		CUiValue? rail = props.Get("rail");
 		float strip = 0f;
@@ -2679,6 +2690,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			case CGuiListBox list:
 				Add("disabled", list.IsGreyed);
 				Add("empty", list.Count == 0);
+				break;
+			case CGuiIcon icon:
+				Add("disabled", icon.IsGreyed || icon.Look == EButtonLook.Disabled);
 				break;
 			case CGuiObject element:
 				Add("disabled", element.IsGreyed);

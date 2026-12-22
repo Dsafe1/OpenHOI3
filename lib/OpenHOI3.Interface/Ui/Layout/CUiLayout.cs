@@ -245,6 +245,14 @@ public static class CUiLayout
 					{
 						return (0, 0);
 					}
+					if (box.Down)
+					{
+						List<List<CUiBox>> columns = Down(box);
+						double Along(Func<CUiBox, double> of) => h
+							? columns.Sum(line => line.Max(of)) + box.LineGap * (columns.Count - 1)
+							: columns.Max(line => line.Sum(of) + box.Gap * (line.Count - 1));
+						return (Along(c => Wish(c, h) + MarginSum(c, h)), clips ? 0 : Along(c => Least(c, h) + MarginSum(c, h)));
+					}
 					if (h)
 					{
 						int per = box.PerLine > 0 ? box.PerLine : children.Count;
@@ -295,6 +303,16 @@ public static class CUiLayout
 				case EUiBoxKind.Grid:
 					GridDown(box, inner, h);
 					break;
+				case EUiBoxKind.Flow when box.Down:
+					foreach (List<CUiBox> column in Down(box))
+					{
+						double wide = column.Max(c => Wish(c, true) + MarginSum(c, true));
+						foreach (CUiBox child in column)
+						{
+							SetSize(child, h, Across(box, child, h ? wide : Wish(child, false) + MarginSum(child, false), h));
+						}
+					}
+					break;
 				case EUiBoxKind.Flow when !h:
 					foreach (List<CUiBox> line in _flowLines.GetValueOrDefault(box) ?? new List<List<CUiBox>> { box.Children })
 					{
@@ -318,7 +336,7 @@ public static class CUiLayout
 					}
 					break;
 			}
-			if (box.Kind == EUiBoxKind.Flow && h)
+			if (box.Kind == EUiBoxKind.Flow && h && !box.Down)
 			{
 				_flowLines[box] = FlowLines(box, inner);
 			}
@@ -495,6 +513,10 @@ public static class CUiLayout
 			}
 			return Across(free, child, inner, h);
 		}
+
+		/// <summary>A flow's columns, where it goes down: so many a column as it says, and one where it says none.</summary>
+		private static List<List<CUiBox>> Down(CUiBox flow) =>
+			flow.Children.Chunk(flow.PerLine > 0 ? flow.PerLine : Math.Max(1, flow.Children.Count)).Select(line => line.ToList()).ToList();
 
 		private static List<List<CUiBox>> FlowLines(CUiBox flow, double inner)
 		{
@@ -912,6 +934,23 @@ public static class CUiLayout
 
 		private void PlaceFlow(CUiBox flow, CUiRect inner)
 		{
+			if (flow.Down)
+			{
+				double left = flow.Reverse ? inner.Right : inner.X;
+				foreach (List<CUiBox> column in Down(flow))
+				{
+					double wide = column.Max(c => c.W + c.Margin.Across);
+					left -= flow.Reverse ? wide : 0;
+					double y = inner.Y;
+					foreach (CUiBox child in column)
+					{
+						Place(child, AcrossPos(flow, child, left, wide, true), y + child.Margin.Top);
+						y += child.H + child.Margin.Down + flow.Gap;
+					}
+					left += flow.Reverse ? -flow.LineGap : wide + flow.LineGap;
+				}
+				return;
+			}
 			double top = inner.Y;
 			foreach (List<CUiBox> line in _flowLines.GetValueOrDefault(flow) ?? new List<List<CUiBox>>())
 			{

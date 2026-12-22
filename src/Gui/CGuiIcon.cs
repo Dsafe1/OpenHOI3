@@ -449,7 +449,11 @@ public partial class CGuiIcon : CGuiObject
 	/// </summary>
 	public void SetLook(EButtonLook look)
 	{
-		Look = look;
+		if (Look != look)
+		{
+			Look = look;
+			TellSurface();
+		}
 		if (_shield is not null)
 		{
 			_shield.SetLook(look);
@@ -639,7 +643,21 @@ public partial class CGuiIcon : CGuiObject
 	/// section 10.3): the country it is given shown as its plain flag, filling the box layout gives it, in place of the
 	/// sprite's shield at the sprite's own size.
 	/// </summary>
-	public bool PlainFlag { get; set; }
+	public bool PlainFlag
+	{
+		get => _plainFlag;
+		set
+		{
+			bool turned = value && !_plainFlag;
+			_plainFlag = value;
+			if (turned && Country is { } given)
+			{
+				SetCountry(given);                          // given before its window was laid out
+			}
+		}
+	}
+
+	private bool _plainFlag;
 
 	/// <summary>
 	/// Set by a declared window's surface for a plain flag with a <c>material</c>: called with the picture's node as a flag is

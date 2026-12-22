@@ -227,19 +227,35 @@ public partial class CBattlePlanWindow : Control
 			var button = new CGuiButton();
 			button.Initialise(type, _context);
 			int chosen = index;
-			button.Position = OptionPlace(index, width);
+			button.PutAt(OptionPlace(index, width));
 			button.Pressed += () => Editor.ChooseOption(chosen);
 			button.Tooltip = () => Editor.OptionsOf(Editor.Tool) is { } tool && chosen < tool.Options.Count
 				? new CTooltip { Text = L(tool.Options[chosen].Name) }
 				: CTooltip.Empty;
-			// Where a mod's scene draws the window and hosts the place, there, bare, the scene drawing their faces
-			// (frontendlook.md, section 10).
+			// Where a mod's declaration of the window has the place, there, laid out by it (uilanguage.md, section 11.4).
 			_options.AddBeside(button, CBattlePlanText.OptionPlaceName);
 			_optionButtons.Add(button);
 		}
 		if (_optionMarker?.GetParent() == _options)
 		{
 			_options.MoveChild(_optionMarker, _options.GetChildCount() - 1);
+		}
+	}
+
+	/// <summary>A window of this one's shown or put away: one a mod declares with a way in and out takes it, any other at once.</summary>
+	private static void Put(CGuiWindow? window, bool up)
+	{
+		if (window is null || window.IsUp == up)
+		{
+			return;
+		}
+		if (up)
+		{
+			window.ShowAgain();
+		}
+		else
+		{
+			window.HideGoing();
 		}
 	}
 
@@ -278,7 +294,7 @@ public partial class CBattlePlanWindow : Control
 			return;
 		}
 		Editor.ClearSelection();
-		// A window drawn by a mod's scene goes first (frontendlook.md, section 10).
+		// One a mod declares with a way out takes it first (uilanguage.md, section 14).
 		_window.HideGoing();
 	}
 
@@ -691,8 +707,17 @@ public partial class CBattlePlanWindow : Control
 		{
 			return;
 		}
-		_tools.Visible = up;
+		Put(_tools, up);
 		int toolIndex = (int)Editor.Tool;
+		// The one in hand, said of the key itself: a mod's look shows it so, the original's by its marker.
+		for (int index = 0; index < _toolButtons.Count; index++)
+		{
+			_toolButtons[index].Chosen = index == toolIndex;
+		}
+		if (_penButton is not null)
+		{
+			_penButton.Chosen = Editor.Tool == EPlanTool.Pen;
+		}
 		if (_toolMarker is not null)
 		{
 			if (Editor.Tool == EPlanTool.Pen)
@@ -714,7 +739,7 @@ public partial class CBattlePlanWindow : Control
 		}
 		if (_textPrompt is not null)
 		{
-			_textPrompt.Visible = up && Editor.Tool == EPlanTool.Text;
+			Put(_textPrompt, up && Editor.Tool == EPlanTool.Text);
 		}
 		CPlanTool? tool = Editor.OptionsOf(Editor.Tool);
 		if (_options is null)
@@ -737,9 +762,10 @@ public partial class CBattlePlanWindow : Control
 				if (!ReferenceEquals(tool, _optionsDrawn))
 				{
 					button.SetSprite(tool.Icon);
-					button.Position = OptionPlace(index, _options.Size.X);
+					button.PutAt(OptionPlace(index, _options.Size.X));
 				}
 				button.SetFrame(index + 1);
+				button.Chosen = index == Editor.OptionOf(Editor.Tool);
 			}
 		}
 		_optionsDrawn = tool;

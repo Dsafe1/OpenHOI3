@@ -511,6 +511,13 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		{
 			_byHeights = true;
 			_kept = -1;
+			if (Surface is not null)
+			{
+				foreach (Control entry in _entries)
+				{
+					entry.Resized += EntryResized;          // those added before the list was laid out
+				}
+			}
 		}
 		if (_scrolled is null)
 		{

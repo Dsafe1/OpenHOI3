@@ -25,7 +25,7 @@ public static class CUiPlaceKind
 	public static readonly CUiKind Kind = CUiElements.Make("place", "", new[] { "positiontype" },
 		"where a screen makes elements itself", CUiSharedKeys.ContainerKeys,
 		CUiRowKind.Own, CUiGridKind.Kind.Schema.Keys.Where(key => key.Name is "columns" or "rows"),
-		CUiFlowKind.Kind.Schema.Keys.Where(key => key.Name is "line_gap" or "per_line"), new[]
+		CUiFlowKind.Kind.Schema.Keys.Where(key => key.Name is "line_gap" or "per_line" or "axis"), new[]
 		{
 			new CUiKey("as")
 			{

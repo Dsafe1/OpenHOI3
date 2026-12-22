@@ -105,6 +105,7 @@ public sealed class CUiLayoutBuilder
 		box.Gap = Figure(props.Get("gap"), 0);
 		box.LineGap = Figure(props.Get("line_gap"), 0);
 		box.PerLine = (int)Figure(props.Get("per_line"), 0);
+		box.Down = box.Kind == EUiBoxKind.Flow && props.Text("axis") == "down";
 		box.Justify = props.Text("justify") switch
 		{
 			"centre" => EUiJustify.Centre,

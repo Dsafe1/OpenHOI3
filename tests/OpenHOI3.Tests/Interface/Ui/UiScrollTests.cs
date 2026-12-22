@@ -125,9 +125,13 @@ public class UiScrollTests
 	{
 		public bool TryGet(string sprite, out double width, out double height, out int frames)
 		{
-			(width, height, frames) = (400, 100, 1);
+			(width, height, frames) = (400, 100, Frames);
 			return CUiOwnPicture.NodeOf(sprite) is not null;
 		}
+
+		public int Frames { get; init; } = 1;
+
+		public int FrameOf(string sprite) => Frames;
 
 		public bool IsMask(string sprite) => false;
 	}
@@ -146,6 +150,21 @@ public class UiScrollTests
 		Assert.Equal(icon, CUiOwnPicture.NodeOf(picture.Sprite));
 		Assert.Equal(new CUiRect(0.375, 0, 0.25, 1), picture.Source);
 		Assert.Null(CUiOwnPicture.NodeOf("GFX_flag"));
+	}
+
+	[Fact]
+	public void An_elements_own_picture_stands_at_the_elements_own_frame()
+	{
+		var files = new UiFiles("""
+			style = { name = "option" layers = { sign = { kind = picture source = own crop = { 10% 10% 10% 10% } } } }
+			window = { name = "w" button = { name = "key" style = option width = 100 height = 100 } }
+			""");
+		(CUiTree tree, CUiLayoutBuilder builder, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		int key = tree.Nodes.Single(node => node.Name == "key").Id;
+		CUiDrawList list = new CUiDrawListBuilder(tree, root, builder.Styles, files.Look()) { Pictures = new Photograph { Frames = 4 } }.Build();
+		CUiDrawPicture picture = list.Before(key).OfType<CUiDrawPicture>().Single();
+		Assert.Equal((4, 4), (picture.Frame, picture.Frames));
+		Assert.Equal(0.1, picture.Source.X, 6);                     // cut of the frame, not of the strip
 	}
 
 	[Fact]

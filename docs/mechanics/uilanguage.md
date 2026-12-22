@@ -585,7 +585,7 @@ so what is drawn and what is pressed cannot part.
 | `shadow` | the shape's shadow | CSS's box shadow (CSS Backgrounds and Borders 3, section 6.1), key for key: `offset`, `blur`, `spread`, `colour`, `inner = yes` (its inset) for a recess's upper edge. **`blur`** is the specification's: the shadow is as a Gaussian blur of **a deviation of half the figure** would make it, each pixel within 5% - so along a straight edge the colour changes over about twice the figure, centred on the edge; two renderers are held to that. **`spread`** moves the shape's straight edges outward (inward, for an inner shadow), the result floored at nought. **On a cut corner** - ours, CSS knowing only round ones: the shape grows outward by the spread **with each cut kept the same length**, so the shadow keeps the plate's silhouette; a round corner's radius grows by the spread as CSS has it. **An outer shadow is not drawn under the shape itself** - it is cut out of it, as CSS's is, which is what shows under a translucent fill - and an inner one is drawn only inside it |
 | `glow` | light from the shape outward or from one side | `side`, `reach`, `colour` |
 | `bar` | a mark: a filled rectangle at one side | `side`, `width`, `inset`, `ends` (how far short of the side's ends it stops; its inset where not given), `colour` |
-| `picture` | a sprite or a mask | `sprite`, or `file` (which may hold bindings) with `frames` where it holds several side by side; `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit` is CSS's `object-fit` (CSS Images 3, section 4.5): `stretch` (its `fill`: the ratio not kept), `contain` (the largest that fits inside, ratio kept), `cover` (the smallest that covers, ratio kept, **what runs past cut at the shape**), `none` (the picture's own size), `scale_down` (as `none` or `contain`, whichever is smaller - the one that never enlarges a small texture). **`contain`, `cover`, `none` and `scale_down` are centred** unless `at = { x y }` (shares, 0.5 0.5) says otherwise. Ours beside them: `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5). **`crop`** leaves so much of the picture's own edges out before it is fitted, as `edges` are written, in its pixels or in shares of it (`4`, `{ 5% 12% 37% 12% }`): a photograph's frame, the words under a button's sign. **`pad`** fits it so far in from the node's edges (`{ 4 8 }`): a sign standing in its key. **`source = own`** in an icon's style draws the picture its screen gave the element - an event's photograph - as a layer like any other: covered, shaded, with the declaration's words over it |
+| `picture` | a sprite or a mask | `sprite`, or `file` (which may hold bindings) with `frames` where it holds several side by side; `frame`, `fit`, `tint`, `tint2`, `material`, `blend`. `fit` is CSS's `object-fit` (CSS Images 3, section 4.5): `stretch` (its `fill`: the ratio not kept), `contain` (the largest that fits inside, ratio kept), `cover` (the smallest that covers, ratio kept, **what runs past cut at the shape**), `none` (the picture's own size), `scale_down` (as `none` or `contain`, whichever is smaller - the one that never enlarges a small texture). **`contain`, `cover`, `none` and `scale_down` are centred** unless `at = { x y }` (shares, 0.5 0.5) says otherwise. Ours beside them: `tile` repeats; `nine` is the original's `corneredTileSpriteType` border (`interface.md`, section 5). **`crop`** leaves so much of the picture's own edges out before it is fitted, as `edges` are written, in its pixels or in shares of it (`4`, `{ 5% 12% 37% 12% }`): a photograph's frame, the words under a button's sign. **`pad`** fits it so far in from the node's edges (`{ 4 8 }`): a sign standing in its key. **`source = own`** in an icon's style draws the picture its screen gave the element - an event's photograph - as a layer like any other: covered, shaded, with the declaration's words over it; **at the frame the element stands at**, where no `frame` says another |
 | `none` | nothing | used by a state to take a layer away |
 
 **`blend`** on a `fill` or a `picture` layer says how it is laid on what the node has drawn under it: `mix` (the
@@ -605,7 +605,7 @@ The states [engine]:
 | state | when |
 | --- | --- |
 | `hover`, `held` | the pointer is over the node's hit area; a button of the mouse is held on it |
-| `disabled` | the element is greyed (`CGuiObject.IsGreyed`): the screen's doing |
+| `disabled` | the element is greyed (`CGuiObject.IsGreyed`), or an icon drawn in its greyed look (`SetLook`): the screen's doing |
 | `chosen`, `checked` | the screen marked the element chosen; a checkbox is ticked |
 | `urgent` | the screen says it needs the player (a diplomatic offer running out: today's `openhoi_urgent`) |
 | `focus` | the keyboard's choice is on it (section 16) |
@@ -704,7 +704,7 @@ a style, not a kind of its own - and `pad`, `gap`, `clip` (yes to cut its childr
 | --- | --- | --- |
 | `row`, `column` | one after another, across or down | `gap`, `align` (across the direction: `start`, `centre`, `end`, `stretch`), `justify` (along it: `start`, `centre`, `end`, `between`), `reverse` |
 | `grid` | in cells | `columns` (a count - a density's own token among them -, a list of lengths, or a `columns` set's name), `rows`, `gap`; a child's `span` |
-| `flow` | across, onto further lines as they fill | `gap`, `line_gap`, `per_line` |
+| `flow` | across, onto further lines as they fill; with `axis = down` one under another in columns of `per_line`, the first at the right with `reverse = yes` | `gap`, `line_gap`, `per_line`, `axis`, `reverse` |
 | `stack` | all in the same rectangle, later over earlier | `align`, `valign` |
 | `free` | each where it says | a child's `at`, `from` and `size`, or its `left`, `right`, `top`, `bottom`; `turn` |
 | `scroll` | its children one under another, larger than itself, moved | `axis`, `rail`, `wheel`, `fade`, `fade_colour` (section 16) |
@@ -958,7 +958,7 @@ what is inside it from the declaration instead of the type's own children**. Wha
   window's own declaration (`window = { name = "country_info" ... }` at the top level), or its `.gui` children where
   it has none. Its declaration may be given for one parent alone, **`name = "country_espionage/country_info"`**,
   which stands before the bare name - the files give two screens' windows one name (today's `parent/window` in
-  `scenes.txt`).
+  `scenes.txt`). So may a row's, for the window its screen makes it for: `goto_box/save_game_entry`, a type two lists share.
 - **A window inside a window that comes and goes by itself** - its own declaration has an `enter` or a `leave` - keeps a surface of
   its own, its parent saying only where it stands: the log's drawer in the bar.
 - **A window inside a window with a `place` of its own** stands by that, on the canvas, wherever the window that holds it stands;
@@ -1949,7 +1949,7 @@ material *looks* right is seen in the client.
   original's. `rail` names the style its rail is drawn in; the engine lays the rail at the list's edge, sizes its thumb
   by the share in view, and drags it. A list of rows of different heights scrolls by their heights
   (`ScrollFrom("")`); **`pin = "<a row's window>"`** keeps the rows over the first of that window in view and scrolls it and all
-  under it together, each row as high as it is, the rail beside those alone (`ScrollFrom("window")`: the unit panel's) - the list as
+  under it together, each row as high as it is, the rail beside those alone (`ScrollFrom("window")`: the unit panel's; **`uneven = yes`** where none stay) - the list as
   high as all it holds, no higher than its window lets it be. A list in such a row takes `scroll = none`: there is one scroll. Its
   rows well outside the view are hidden, and where its screen says so (`CGuiListBox.AddLater`) not made until they come near it. A `scroll` container does the same for the mod's own content (down; `axis` `across` and `both` are not built): the wheel
   anywhere over it, `wheel` units a notch, a `rail` as a list's, and `fade = 24` with `fade_colour` where there is more past
@@ -2526,7 +2526,7 @@ Only once no window of BlackICE's `scenes.txt` is left **and the user says so**:
 `openhoi_going`, `openhoi_page`, `openhoi_urgent`, `openhoi_dimmed`, `openhoi_leaving`, `openhoi_line`,
 `openhoi_battles`, `openhoi_place`; the metas `openhoi_element`, `openhoi_size`, `openhoi_bar`, `openhoi_format`,
 `openhoi_picture`, `openhoi_draws`, `openhoi_view`, `openhoi_tooltip`, `openhoi_tips_at`, `openhoi_tilt`,
-`openhoi_reach`, `openhoi_option_keys`; every `IsScene` branch in the screens; `frontendlook.md`'s section 10, its
+`openhoi_reach`; every `IsScene` branch in the screens; `frontendlook.md`'s section 10, its
 rows in `docs/enhanced-features.md`, and the test's list with them. The battle markers are a `marker` by then
 (11.7). **After this a mod's `.tscn` is not read at all**: scenes are not supported beside the language.
 
@@ -3673,3 +3673,21 @@ for a fact; a `states_of` that names a key; bindings in a condition's `data`. Wh
 - **A value that was only a binding was refused where a key takes any**, and a template's parameter with it brought the reader down.
 - **A cell of a `grid` is as high as its row by `align = stretch`** on the grid, with no height of its own; `height = fill` there is nought.
 - **A page's window that says its own `place` is no `fullScreen` window** in its `.gui` file: that word stands before the place.
+
+### Found while building the battle plans, the Strategic Effects and the go-to box
+
+Stage 2 (2026-12-22): `battleplans_window` with its tools, their options, the words' prompt, the three rows of actions, a plan's row and the pen; `modifier_window` with
+its two tabs, its search, an effect's row and an event's end; `goto_box` and its row (`desk.ui`), at `default` and `compact`; sixteen scenes and their generator of 1,076
+lines gone. What the language had not, and now has, each in its section above: a `flow` that goes down; a list's `uneven`; an own picture's own frame; a greyed icon's
+`disabled`; a declaration for a window two deep in another and for a row made for one window. Where the text above proved silent or wrong:
+
+- **The one in hand is said of the key, not shown by where a marker stands**: the screen marks the tool, the pen and the option `Chosen`, and the style's `chosen` draws it. The
+  original's `marker` is still put over it where no mod declares the window. The scenes compared positions each frame.
+- **The option keys stand at a `place`**, `openhoi_option_keys`, which the mod declares as a `positionType` in a file of its own; their plate is as large as the options shown.
+- **An effect's values need no list**: `modifier_effect` wraps, and its row is as high as they are. BlackICE no longer declares the two windows of the list (`strategiceffects.md`, section 8),
+  and nothing scrolls inside what scrolls.
+- **How near an effect's end is** is a fact, `expires` - `week`, `month`, `later` -, where the screen had set a red of its own on the date: a theme's red is read on its own ground.
+- **A window inside another, given back the width it had asked, could never come narrower**: the tools stood where the options, hidden since, had made room. It is given a width only where
+  that is another than it asked.
+- **A flag given before its window was laid out stayed the sprite's small shield**: `as = flag` shows it plain as it is turned on.
+- **In a `free`, `right` is measured from the right edge inwards**: what hangs out at the left of a card says `right = "100% + 14"`. In a `place` it is the edge itself.

@@ -86,16 +86,21 @@ public static class CUiElementCheck
 
 	private static readonly IReadOnlyDictionary<string, string> NoParams = new Dictionary<string, string>();
 
-	/// <summary>The window of the <c>.gui</c> files a declaration is: inside its parent where it names one, else at the top level or inside any.</summary>
+	/// <summary>
+	/// The window of the <c>.gui</c> files a declaration is: where it names a parent, the one inside it, or a row its screen
+	/// makes there, whose type stands by itself; else the one of its name at the top level or inside any.
+	/// </summary>
 	public static CGuiWindowType? TypeOf(CGuiTypes gui, CUiWindow window)
 	{
 		if (window.Within.Length > 0)
 		{
-			return gui.FindWindow(window.Within) is { } parent ? Inside(parent, window.Window) : null;
+			return Anywhere(gui, window.Within) is { } parent ? Inside(parent, window.Window) ?? gui.FindWindow(window.Window) : null;
 		}
-		return gui.FindWindow(window.Window)
-			?? gui.All.OfType<CGuiWindowType>().Select(top => Inside(top, window.Window)).FirstOrDefault(found => found is not null);
+		return Anywhere(gui, window.Window);
 	}
+
+	private static CGuiWindowType? Anywhere(CGuiTypes gui, string name) => gui.FindWindow(name)
+		?? gui.All.OfType<CGuiWindowType>().Select(top => Inside(top, name)).FirstOrDefault(found => found is not null);
 
 	private static CGuiWindowType? Inside(CGuiWindowType parent, string name)
 	{

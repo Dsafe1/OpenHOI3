@@ -181,7 +181,9 @@ public sealed class CStrategicEffectsEntry
 		}
 		if (_expiry?.TryFindElement(CEventEffectsText.ExpiresDateName) is CGuiTextBox shownDate)
 		{
-			shownDate.Colour = CEventEffectsText.Urgency(state, given) switch
+			EExpiryUrgency urgency = CEventEffectsText.Urgency(state, given);
+			_expiry.Publish("expires", urgency switch { EExpiryUrgency.Week => "week", EExpiryUrgency.Month => "month", _ => "later" });
+			shownDate.Colour = urgency switch
 			{
 				EExpiryUrgency.Week => WeekColour,
 				EExpiryUrgency.Month => MonthColour,

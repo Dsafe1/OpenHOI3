@@ -261,9 +261,9 @@ internal sealed class CUiCheckRun
 		{
 			return Localised(sample);
 		}
-		if (props.Get("text")?.Text is { Length: > 0 } text)
+		if (props.Get("text") is { Form: EUiValueForm.Text } text)
 		{
-			return Localised(text);
+			return text.Text.Length > 0 ? Localised(text.Text) : null;      // an empty one takes the .gui file's words away
 		}
 		string declared = Element(node, type, tree) switch
 		{

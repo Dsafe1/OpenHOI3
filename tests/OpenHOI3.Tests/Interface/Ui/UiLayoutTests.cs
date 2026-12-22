@@ -316,6 +316,22 @@ public class UiLayoutTests
 	}
 
 	[Fact]
+	public void A_flow_that_goes_down_fills_columns_the_first_at_the_right_where_it_is_reversed()
+	{
+		var keys = Enumerable.Range(0, 5).Select(_ => new CUiBox { IntrinsicWidth = 30, IntrinsicHeight = 10 }).ToArray();
+		CUiBox flow = Box(EUiBoxKind.Flow, keys);
+		(flow.Down, flow.PerLine, flow.Gap, flow.LineGap) = (true, 2, 5, 3);
+		CUiLayout.Run(flow, Options(), 1000, 1000);
+		Assert.Equal((96, 25), (flow.W, flow.H));                   // as large as its three columns
+		Assert.Equal(new CUiRect(0, 15, 30, 10), keys[1].Exact);
+		Assert.Equal(new CUiRect(33, 0, 30, 10), keys[2].Exact);
+		flow.Reverse = true;
+		CUiLayout.Run(flow, Options(), 1000, 1000);
+		Assert.Equal(new CUiRect(66, 15, 30, 10), keys[1].Exact);
+		Assert.Equal(new CUiRect(0, 0, 30, 10), keys[4].Exact);
+	}
+
+	[Fact]
 	public void A_node_of_fixed_width_and_height_is_a_boundary_laid_out_again_where_it_stands()
 	{
 		CUiBox text = Text("aaaa");

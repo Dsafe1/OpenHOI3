@@ -480,7 +480,7 @@ public sealed class CUiStyleSheet
 				? CUiBindingEval.Text(bound.Text, _from, Look) : Key("flag_of") is { } flagged ? Draw.CUiOwnPicture.Flag(flagged.Text, _node?.Window ?? "") : Key("sprite")?.Text ?? "",
 			File = Key("file") is { } file ? file.Text.Contains('[') && _from is not null ? CUiBindingEval.Text(file.Text, _from, Look) : file.Text : "",
 			Own = Key("source")?.Text == "own",
-			Frame = (int)Figure(Key("frame"), 1), Frames = (int)Figure(Key("frames"), 0),
+			Frame = (int)Figure(Key("frame"), Key("source")?.Text == "own" ? 0 : 1), Frames = (int)Figure(Key("frames"), 0),
 			Fit = Key("fit")?.Text ?? "stretch",
 			At = Pair(Key("at"), (0.5, 0.5)),
 			Crop = CUiCrop.Of(Key("crop"), Look),

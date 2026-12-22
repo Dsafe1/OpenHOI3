@@ -168,6 +168,7 @@ public sealed partial class CStrategicEffectsView : Control
 	/// <summary>The chosen tab in its sprite's first frame and the other in its second, as the original's tabs are drawn.</summary>
 	private void ShowTabs()
 	{
+		_window?.Publish("effects", _events ? "events" : "triggered");
 		_strategicTab?.SetFrame(_events ? 2 : 1);
 		_eventTab?.SetFrame(_events ? 1 : 2);
 	}
@@ -184,7 +185,7 @@ public sealed partial class CStrategicEffectsView : Control
 		{
 			return;
 		}
-		// A window drawn by a mod's scene goes first (frontendlook.md, section 10).
+		// One a mod declares with a way out takes it first (uilanguage.md, section 14).
 		if (!open)
 		{
 			_window.HideGoing();
@@ -209,6 +210,16 @@ public sealed partial class CStrategicEffectsView : Control
 	}
 
 	private void Fill()
+	{
+		if (_list is null)
+		{
+			FillRows();
+			return;
+		}
+		_list.Fill(FillRows);                               // laid out once at the end, not at every row
+	}
+
+	private void FillRows()
 	{
 		CGameState state = _simulation.State;
 		_filledOn = state.Date;

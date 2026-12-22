@@ -39,6 +39,9 @@ public sealed class CUiBox
 	/// <summary>A flow's most children on a line; nought for as many as fit.</summary>
 	public int PerLine { get; set; }
 
+	/// <summary>Whether a flow's lines are columns, its children one under another in each.</summary>
+	public bool Down { get; set; }
+
 	/// <summary>Where its children stand across its direction; in a stack, across.</summary>
 	public EUiAlign Align { get; set; } = EUiAlign.Start;
 

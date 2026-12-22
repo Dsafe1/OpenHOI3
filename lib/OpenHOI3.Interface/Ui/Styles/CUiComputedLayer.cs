@@ -50,6 +50,7 @@ public sealed record CUiComputedLayer(string Name, string Kind)
 	/// <summary>Whether it is the picture the element's own screen gave it (<c>source = own</c>).</summary>
 	public bool Own { get; init; }
 
+	/// <summary>The frame shown, from one; nought is the one its element stands at, of a picture that is the element's own.</summary>
 	public int Frame { get; init; } = 1;
 
 	/// <summary>How many frames a <c>file</c> holds; nought where not said.</summary>

@@ -148,7 +148,7 @@ public sealed partial class CGotoBoxView : Control
 		}
 		_shown = "";
 		_list?.Clear();
-		// A window drawn by a mod's scene goes first (frontendlook.md, section 10).
+		// One a mod declares with a way out takes it first (uilanguage.md, section 14).
 		_window?.HideGoing();
 	}
 }

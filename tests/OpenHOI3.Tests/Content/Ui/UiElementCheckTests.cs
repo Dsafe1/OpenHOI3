@@ -95,6 +95,28 @@ public class UiElementCheckTests
 	}
 
 	[Fact]
+	public void A_window_inside_a_window_inside_another_is_found_and_so_is_a_row_made_for_one()
+	{
+		CGuiTypes gui = CGuiTypes.Parse("""
+			guiTypes = {
+				windowType = { name = "plans"
+					windowType = { name = "tools"
+						windowType = { name = "options" iconType = { name = "marker" spriteType = "GFX_x" } } } }
+				windowType = { name = "save_row" checkboxType = { name = "game" quadTextureSprite = "GFX_x" } }
+			}
+			""", _ => { });
+		var fixture = new UiFixture();
+		CUiSet set = fixture.Load(gui, null, """
+			window = { name = "plans" row = { window = { name = "tools" } } }
+			window = { name = "tools/options" omit = { marker } spacer = { } }
+			window = { name = "plans/save_row" row = { checkbox = { name = "game" } } }
+			""");
+		fixture.NoProblems();
+		Assert.NotNull(set.FindWindow("save_row", "plans"));
+		Assert.Null(set.FindWindow("save_row", "menu"));              // the other list's keeps its own
+	}
+
+	[Fact]
 	public void What_a_patch_places_is_placed_as_a_variant_of_the_window()
 	{
 		var fixture = new UiFixture();

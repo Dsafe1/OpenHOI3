@@ -118,6 +118,10 @@ public partial class CGuiButton : CGuiObject
 		get => _chosen;
 		set
 		{
+			if (_chosen == value)
+			{
+				return;
+			}
 			_chosen = value;
 			_lookParts?.SetChosen(value, _caption);
 			TellSurface();

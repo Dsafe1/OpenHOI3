@@ -44,7 +44,7 @@ The file is taken whole. `tool_color`, `tool_arrow`, `tool_borders`, `tool_icons
 
 ## 9. The tools
 
-`select`, `arrows`, `borders`, `icons`, `colors`, `text`, `erase`, shown only on Current with a plan of the player's chosen and no name being typed. The chosen one wears `marker`. Each tool's option is remembered, a right-aligned grid of seven to a column. `erase` deletes what is selected and leaves the tool. `colors` recolours what is selected, **a text sign excepted**.
+`select`, `arrows`, `borders`, `icons`, `colors`, `text`, `erase`, shown only on Current with a plan of the player's chosen and no name being typed. The chosen one wears `marker`, and is marked `Chosen`, which a mod's style may draw instead, as is the chosen option. Each tool's option is remembered, a right-aligned grid of seven to a column - or, where a mod's declared window has the place `openhoi_option_keys`, laid out by it. `erase` deletes what is selected and leaves the tool. `colors` recolours what is selected, **a text sign excepted**.
 
 Every tool takes the left press; plain select leaves it to the map as well. Right clicks are never taken. Shift and the wheel turn by 0.15 radians, Ctrl and the wheel size in steps of 0.75 between 0.25 and 20, with select, icons and text.
 

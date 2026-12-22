@@ -457,6 +457,10 @@ public sealed class CUiDrawListBuilder
 		{
 			return null;
 		}
+		if (frame <= 0)
+		{
+			frame = Math.Max(1, Pictures?.FrameOf(name) ?? 1);
+		}
 		bool mask = Pictures?.IsMask(name) == true || _look.Set.Masks.Contains(name);
 		var picture = new CUiDrawPicture(id, sprite, frame, rect, new CUiRect(0, 0, 1, 1))
 		{
