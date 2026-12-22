@@ -410,7 +410,7 @@ after the land block that hour takes it up. A division standing on a position ta
 position's key was. A division with a sealift target is left to the sealift by steps 6 and 7 until it is ashore in its
 target's land, where the sealift drops the target.
 
-At the count of step 3, each of the agent's divisions on its way by sea to an area - every one of the agent's, since one
+At the count of step 3, each of the agent's divisions on its way by sea to an area **other than the theatre's largest** - every one of the agent's, since one
 paired with a transport is reserved for it and not committed - counts at the first of that area's positions, in their
 order, short of its want, else at the first that wants any and is under its cap; one not yet aboard whose target is not
 the area's as it stands now is given that one. **Those counted are the line's, and the sealift's release of the surplus
@@ -418,7 +418,10 @@ passes over them**: an area's have counts its garrisons and reserves as well as 
 otherwise be released in the hour it was sent. Sent only while a position is short of its want but kept to the cap, so a
 want scored a little lower the next day does not undo a sailing. The sealift's need for each area is raised to what its
 positions want (section 15, step 1). Which divisions were counted is the agent's, made at each count and empty after a
-load until the line's next.
+load until the line's next. **One bound for the largest area is not counted**: the line ships nobody there, and those
+waiting overseas for a ship home once stood on paper at its best position - five of Sarreguemines' seven in BlackICE's
+October 1939, two being there - so that nobody was sent on foot and the fort was stormed (`savecheck.md`, *The AI's odds
+over a war*).
 
 **Only as many as the area can be fed** (the user's word). An area not joined by land to its holder's acting
 capital lives on convoys: its industry's supplies are made at home (`supply.md`, section 15), and convoys land no more
@@ -802,6 +805,35 @@ cut-off land, the fleets beside the province and a coastal fort met from the sea
 unit in a battle keeps the battle's product.** So a fresh attacker counts its toughness and a fresh defender its
 defensiveness, where the original's count none, and a veteran is not judged by a battle long over. *Ours*: the
 original has no such rule. The landing's defence scale is the unit's as it stands (`docs/enhanced.md`).
+
+*What looks wrong and is built so.* **Nothing holds (1 - D / 100) or a unit's weight above nought** [exe], and with a mod's
+larger figures both go under it. Their Finest Hour's infantry has toughness 3, BlackICE's 28 [mod: `units/`], a unit counting
+it twice. **With D of the attackers at a hundred or more their damage is nought and the odds are 50**, whoever defends. **With
+D of the defenders over a hundred and the attackers' weight below nought** - eleven levels of fort at BlackICE's -0.23 take
+2.5 off [mod: the province's buildings, `BASE_FORT_PENALTY`] - two minuses make a plus, and **every division more makes the
+odds better**. *Measured* on a BlackICE game of this engine's, nobody playing, from the 1936 start: on 1 October 1939,
+1 January and 1 April 1940 every French division beside the Westwall whose D was a hundred or more read exactly 50 against
+it, 136 of 136, and none other did; on 1 January 1940 all 55 German divisions beside Wissembourg read 18.7 against its
+four. By 1 April the attacks had cost the Axis 1,062,729 men in France against 55,720, and the Allies 303,041 in Germany
+against 27,109. That the original's BlackICE does the same is *inferred* from its formula, and was not watched.
+
+**An enhanced game** with the fix `ai_odds_as_battle` counts hits as a battle's shots land (`landcombat.md`, section 5):
+
+    a unit's weight = strength share x organisation share x engagement x the product of the battle's terms
+    shots           = the side's soft attack x the other's softness + hard attack x (1 - it), none below nought
+    met             = the shots up to the other side's whole toughness or defensiveness, its units' summed
+    hits            = met x (100 - the chance to avoid a shot met) + the rest x (100 - the chance past it)
+    odds            = our hits / theirs; 50 where theirs are nought, as before
+
+The chance to avoid a shot met is `BASE_CHANCE_TO_AVOID_HIT` with the owner's `ground_defence_effiency`, the mean of the
+side's units; past it `CHANCE_TO_AVOID_HIT_AT_NO_DEF` [defines] - each held to 99 and cut to a whole per cent as a shot's
+is. **The product** is of every term a battle's hour would give the unit (`landcombat.md`, section 4), by day, each (1 + it)
+and a hundredth at the least, the crowding by the AI's own count of brigades. **Multiplied and not added**, as the battle
+does: added, a tank division's experience, combined arms, leader and pride outweigh eleven levels of fort, where in the
+battle they multiply the hundredth it leaves - *measured* on a game of 1 July 1940 at Sarreguemines, a motorised division
+0.31 added and 0.06 multiplied, the French division there 1.99 and 1.27, and the odds of the battle 1.26 and 0.64 beside a
+bar of 1.1. *Ours* throughout. Everything else of the odds stands: which units are weighed and the bars (11.2). So a front's width is still not
+asked: more divisions than can fight at once count whole.
 
 The original keeps the half of each modifier that hangs on the unit alone - for attackers everything before the stacking,
 for defenders everything but the stacking and envelopment - from the unit's hour to the next, and **never initialises that
@@ -1476,6 +1508,8 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
 - **A garrison is rated higher the weaker it is.**
 - **A unit nobody has attacked counts no toughness in the odds**, its defence products being nought until it fights;
   **and one whose battle is over counts its last hour's**, which nothing clears.
+- **Nothing holds the odds' terms above nought** (11.4): toughness past a hundred reads as no danger, and a fort that takes an
+  attack below nought reads as good odds - mended in an enhanced game by the fix `ai_odds_as_battle`.
 - **A province of 500 or more is attacked as at stance 4.**
 - **The air's sunset ignores longitude** (17.4): the hour of the game's clock is set against a sunset worked from latitude
   alone, so the AI's daylight missions keep the same hours from Lisbon to Vladivostok.

@@ -96,14 +96,17 @@ public static class CLineFill
 		// committed (docs/mechanics/moving.md, 7.3).
 		// One not yet aboard is given the area's sealift target as it stands now, where its own is another - one given before
 		// the area's port changed, say - so that all bound for an area share the plan's one embark and debark.
+		// Not one bound for the theatre's largest area, which the line ships nobody to: divisions waiting overseas for a ship
+		// home would stand on paper at its best position, and nobody be sent there on foot.
 		agent.LineShipped.Clear();
 		if (state.Rules.Chooses(Rules.EChoice.SealiftLineNeed))
 		{
+			CSupplyArea? largest = CAgents.TheatreOf(state, country, agent) is { } theatre ? CTheatreProvinces.LargestArea(theatre) : null;
 			var areaTargets = new Dictionary<CSupplyArea, int>();
 			foreach (CUnit unit in agent.Land)
 			{
 				if (unit.Kind != EUnitKind.Division || unit.IsRemoved || unit.SealiftTarget <= 0
-					|| network.AreaOf(unit.SealiftTarget) is not { } bound || ReferenceEquals(network.AreaOf(unit.Location), bound))
+					|| network.AreaOf(unit.SealiftTarget) is not { } bound || !CountsWhileShipped(network.AreaOf(unit.Location), bound, largest))
 				{
 					continue;
 				}
@@ -575,6 +578,16 @@ public static class CLineFill
 		var areas = new List<CSupplyArea>(theatre.Areas);
 		areas.Remove(largest);
 		return areas;
+	}
+
+	/// <summary>
+	/// The choice <c>sealift_line_need</c>: whether a division standing in one area and on its way by sea to another counts at
+	/// the line there - not one already in it, which counts where it is bound on foot, nor one bound for the theatre's
+	/// largest area, which the line fills by land alone.
+	/// </summary>
+	public static bool CountsWhileShipped(CSupplyArea? standing, CSupplyArea bound, CSupplyArea? largest)
+	{
+		return !ReferenceEquals(standing, bound) && !ReferenceEquals(bound, largest);
 	}
 
 	/// <summary>Each position still short pulls the nearest division from a fuller one, or a fit reserve.</summary>

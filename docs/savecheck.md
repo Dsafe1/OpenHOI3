@@ -255,7 +255,7 @@ the 7 January save's and the Ireland game's of August 1938 (section 6). And ever
 each side's figures, lists and a bomber's tallies - the list's order, every finished battle and every sunk ship: on
 2026-11-05 all of five saves' with every kind of battle but a naval bombing in them, `Ireland1938_08_03_14.hoi3` the
 fullest (section 7). It measures each NAP's border again beside the save's figures: on 2026-11-09, `Soviet_Union1941_07_16_21.hoi3`, 7 of 8, Japan and China 118 to 142 as saved; the eighth is 23 against 15 for Germany and Vichy France, the save being of 21 hours after the day's measuring. `examples=TAG` after the rest makes every miss's examples that country's, a dozen of them, and `trace=TAG` gives the game the install's Lua and writes that country's AI as it runs, each balancing pick among it; `generator=FOLDER` puts in the generator dumped from the running game before each battle, with the target each wing or ship was holding to and a ship's distance and experience, which a save does not carry, and `battles=FILE` writes each battle's fronts, each unit's firing and the units after (`landcombat.md`, section 8), `watch=N,N` what those provinces hold after the hours, and `model=FILE` sets each unit's modifier logged from the running game's attack estimate, an attacker's or a defender's, beside ours on the save as loaded - 313 of 313 on 2026-11-12 (`moving.md`, section 11.4). Given a later save it also sets the ways the stretch gave beside the original's - which units the original sent or stopped, how many ours did the same, and what ours gave that the original did not - and `skipentry` leaves out the two AI passes of entering, for a save written after the original's own (`docs/worklist.md`, *Next up*, item 5). `series=A,B,C`, saves an hour apart of the original's own run from the later save on, A being that save, then plays each hour and sets that hour's ways alone beside the original's, one line each, written to `orders=FILE.hN`; two runs of the original differ, so it is judged against the original's own agreement with itself - 54 of 69 land orders over six hours on 2026-11-10, ours 53 of 73. `draws=FOLDER` with the series plays back a run of the original's recorded on the running game by the fact base's `probes/hoidraws.lua`, its hourly saves the series: the game's generator put back each hour and every country's AI draws answered with the original's, so a difference is a rule and not a roll (`docs/replay.md`, section 9) - on 2026-11-15 against such a run of July 1941, 267 the same and 59 ours alone, where without the draws 186 and 128. It takes the rules switches every trial does -
-`enhanced`, `without=FIX`, `noplaythrough`, `nostatistics`, and `with=CHOICE`
+`enhanced`, `without=FIX` (or a choice of the mod's), `noplaythrough`, `nostatistics`, and `with=CHOICE`
 for a mod's choice - set once the save is loaded, so a
 player's save can be followed with a fix and without it: on the friend's BlackICE save of 14 June 1941, `load <install>
 <save> 1008 trace=ENG "mod=BlackICE GitHub"` and again with `without=garrisons_by_sea`, three minutes each - the trace's
@@ -1108,10 +1108,56 @@ it (`replay.md`, section 8).
 
 **`saves=FOLDER` keeps the game as the client saves it**: at the start and on each 1 January, `<year>.hoi3`, the time
 it takes left out of the year's. With `quarterly=PREFIX` beside it the saves are made at the start and on the first day
-of each quarter instead, `<prefix>_<year>_<month>.hoi3`, names of their own in a folder that holds other saves. On
+of each quarter instead, `<prefix>_<year>_<month>.hoi3`, names of their own in a folder that holds other saves.
+`savedates=DATE,DATE,...` saves on those days besides, `<prefix>_<year>_<month>_<day>.hoi3` - the day before a war or an
+offensive, for a later run to start from. On
 2026-12-02 `headless <install> 1941.1.1 mod="BlackICE GitHub" saves=<the mod's enhanced saves folder>
 quarterly=pr5_observer`, on the Wiki's branch before it landed, gave 21 saves, 29 MB growing to 62 MB, the run
 2,081 s with no error of the Lua's.
+
+**The AI's odds over a war.** The fix `ai_odds_as_battle` on a BlackICE game of nobody's, played from the 1936 start by
+this engine and saved each quarter: its save of 1 July 1939 run on with `watch=GER,FRA` and `quarterly=`, and again with
+`without=ai_odds_as_battle`. *Without*, to 1 April 1940 the Axis lost 718,917 men in France against 239,013 and the Allies
+144,440 in Germany against 18,068; the Low Countries were invaded on 1 May, France surrendered on 9 July. *With*, the
+hopeless assaults stopped, but Sarreguemines was left to two divisions and then one (the choice
+`sealift_line_need` counted divisions waiting overseas in its line, `moving.md`, 7.3, since mended), stormed on 2 November; France surrendered on 1 April and the Low Countries were never invaded, to 2
+October. So four runs more with the fix, to 1 June 1940, each from one save with and `without=sealift_line_need`:
+
+| from | with the choice | without it |
+| --- | --- | --- |
+| 31 August 1939 | one province lost from October, the rest held; the Low Countries invaded 1 May | nothing lost before 30 May; the Low Countries invaded 1 May |
+| 1 October 1939 | broken in November; France surrendered 26 March, the Low Countries at peace | nothing lost; the Low Countries invaded 1 May |
+
+In the two from August the land fighting between Germany and France ended by 11 October, 11,387 and 11,446 Germans lost
+against 23,534 and 22,931 French, and there was none until May. From the save of 1 April 1941 to 2 January 1942 the
+Soviet Union's war went much the same: 2,331 provinces held on 1 January 1942 with the fix, 2,308 without. One run of each,
+so a week or a few provinces between two says nothing; and a game loaded parts from the one that wrote the save within a day
+(`docs/enhanced.md`, what a load loses), so set only runs from one save beside each other.
+
+*With both mended* - nobody bound for the largest area counted at its line - three games to 2 October 1940:
+
+| from | France's land until May | the Low Countries invaded | France surrendered |
+| --- | --- | --- | --- |
+| 1 July 1939 | all held | 3 May | 12 July |
+| 31 August 1939 | all held | 1 May | 10 July |
+| 1 October 1939 | all held | 2 May | 3 September |
+
+The game from 31 August run on `without=sealift_line_need` gives 1 May and 21 July. In October 1939 Sarreguemines' line then
+counts 5 with 5 standing on 1 November, where it had counted 7 with 2. From 21 June 1941 the Soviet Union holds 2,227
+provinces on 1 January 1942. A week of the 1 October save gives the same hash at each of 7 midnights with `inturn`.
+
+Those three still had Germany storm Sarreguemines from May, 107,775 men of both sides lost there in the worst: the fix as
+first built added a unit's terms up and only held the sum at a hundredth. *With the terms multiplied* (`moving.md`, 11.4),
+the same three saves to 2 October 1940:
+
+| from | the winter | the Low Countries invaded | men lost at Sarreguemines, both sides | France surrendered |
+| --- | --- | --- | --- | --- |
+| 1 July 1939 | all held | 1 May | 1,507 (7,349 before) | 6 August |
+| 31 August 1939 | Colmar lost on 5 October (the worklist's loose end) | never | none | 3 March |
+| 1 October 1939 | all held | 1 May | 1,730 (107,775 before) | 10 August |
+
+The Soviet Union holds 2,309 provinces on 1 January 1942. The same hashes: 7 of 7 midnights of BlackICE with `inturn`, 7 of 7
+`without=ai_odds_as_battle` beside the build before, 14 of 14 of the base game from 1 September 1939 beside it.
 
 **`load=FILE` plays the game of a save on**, nobody playing, where a new game would be made: a headless run's own
 save of an earlier day taken further, by whatever rules the build has now. The save of its first day is the file

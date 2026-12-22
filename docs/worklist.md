@@ -2845,12 +2845,14 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   has it over the icons until a screen is next opened or shut; and a window a screen has been opened over is under
   the panels afterwards. Not read: where the panels stand among each other, and whether showing one raises it. And
   **not seen on screen**: two popups at once, the newer under the older - one popup under an event's window was.
-- **BlackICE's assaults on the Maginot Line cost some 660 to 820 men for each one of the defenders'** (found 2026-12-04,
-  `playthrough.md`, section 8, *A battle's men lost against the units' strength*): in BlackICE master's game to 1945,
-  Cattenom 274,886 German, Hungarian and Italian men against 414 French over 115 days, Haguenau 487,407 against 596 -
-  the AI sending divisions in again once refitted. The record and the Wiki count it right; whether the original's land
-  combat at a fortress line of BlackICE's and its AI's choice to keep attacking give the same is not checked - a run of
-  the original over September 1939 in BlackICE, or a save of one, would say.
+- **France's own advance can still open the Maginot Line** (BlackICE, `savecheck.md`, *The AI's odds over a war*): in one game
+  of three it marched into an undefended Lörrach on 10 September 1939 and on to Freiburg, Colmar's garrison going with it and
+  nobody sent back; with Poland beaten Germany threw it out and took Colmar empty on 5 October, and France surrendered on 3
+  March. No odds keep a country out of a province nobody holds. The user wants no Saar offensive: the "quiet front" file
+  (`planned_small.md`) with an entry for France against the Westwall would keep it at home.
+- **The storming of the Maginot Line and the Westwall in BlackICE** came of the AI's odds, mended by the fix
+  `ai_odds_as_battle` (`moving.md`, 11.4). Whether the original's BlackICE storms them alike was not watched: a run of the
+  original over September 1939 in BlackICE, or a save of one, would say.
 - **A record begun at a load before 4 December 2026 reads as begun with its game** (`playthrough.md`, section 5): the
   mark `began_at_load` came with the rule to collect statistics gating the record, so such a record's pages still say
   "when the game began" of its first day. Nothing in a save tells the game's own first day; a mark for those could only

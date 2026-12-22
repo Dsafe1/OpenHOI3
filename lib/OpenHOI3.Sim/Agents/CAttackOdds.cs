@@ -24,6 +24,16 @@ public static class CAttackOdds
 
 	private const long NoOdds = 10;
 
+	/// <summary>
+	/// What a unit's attack is worth to the odds at the least, under an enhanced game's fix <c>ai_odds_as_battle</c>: the
+	/// smallest figure there is, each term of the product having its own floor of a hundredth.
+	/// </summary>
+	private const long LeastWeight = 1;
+
+	private const long Percent = 100;
+
+	private const long MostChanceToAvoid = 99 * Scale;
+
 	public static long Of(CGameState state, IReadOnlyList<CUnit> ours, IReadOnlyList<CUnit> theirs, CProvince target,
 		bool followCombats = true)
 	{
@@ -50,9 +60,16 @@ public static class CAttackOdds
 			theirProvinces.Add(unit.Location);
 		}
 		Side(state, ours, ours, attacking: true, target, followCombats, ourBrigades, provinces.Count,
-			out long softOurs, out long hardOurs, out long softnessOurs, out long toughOurs, out _);
+			out long softOurs, out long hardOurs, out long softnessOurs, out long toughOurs, out _, out long metOurs);
 		Side(state, theirs, ours, attacking: false, target, followCombats, theirBrigades - 3 * provinces.Count, provinces.Count,
-			out long softTheirs, out long hardTheirs, out long softnessTheirs, out long toughTheirs, out bool theirsNotANumber);
+			out long softTheirs, out long hardTheirs, out long softnessTheirs, out long toughTheirs, out bool theirsNotANumber,
+			out long metTheirs);
+		if (state.Rules.Has(Rules.EFix.AiOddsAsBattle))
+		{
+			long theirHits = Landed(state, Shots(softTheirs, hardTheirs, softnessOurs), toughOurs * ours.Count, metOurs);
+			long ourHits = Landed(state, Shots(softOurs, hardOurs, softnessTheirs), toughTheirs * theirs.Count, metTheirs);
+			return theirHits <= 0 ? NoDamage : ourHits * Scale / theirHits;
+		}
 		long theirDamage = (Scale - toughOurs / 100) * (softTheirs * softnessOurs + hardTheirs * (Scale - softnessOurs)) / Scale / Scale;
 		long ourDamage = (Scale - toughTheirs / 100) * (softOurs * softnessTheirs + hardOurs * (Scale - softnessTheirs)) / Scale / Scale;
 		// A defender's half that is not a number makes their damage none either, and the original's test of it against nought
@@ -64,24 +81,54 @@ public static class CAttackOdds
 		return ourDamage * Scale / theirDamage;
 	}
 
-	/// <summary>One side's soft and hard attack, mean softness and mean toughness (defensiveness for defenders), in thousandths.</summary>
+	/// <summary>A side's attack that reaches the other, by the other's softness as a battle's shot asks it; none below nought.</summary>
+	private static long Shots(long soft, long hard, long softness)
+	{
+		return System.Math.Max(0, (soft * softness + hard * (Scale - softness)) / Scale);
+	}
+
+	/// <summary>
+	/// What of a side's shots lands, as a battle has it (<see cref="CLandFire.Hits(CGameState, CUnit, long)"/>): the shots the
+	/// other side's defence meets at the better chance to avoid a hit, every shot past it at the worse. In thousandths of a
+	/// shot, times a hundred.
+	/// </summary>
+	private static long Landed(CGameState state, long shots, long defence, long met)
+	{
+		long beyond = state.Defines[Economy.CManpower.MilitarySection, CLandFire.ChanceToAvoidUndefended].Raw;
+		long within = System.Math.Clamp(defence, 0, shots);
+		return within * Lands(met) + (shots - within) * Lands(beyond);
+	}
+
+	/// <summary>The whole per cent of shots that land against a chance to avoid them, never under one.</summary>
+	private static long Lands(long avoid)
+	{
+		return Percent - System.Math.Clamp(avoid, 0, MostChanceToAvoid) / Scale;
+	}
+
+	/// <summary>One side's soft and hard attack, mean softness and mean toughness (defensiveness for defenders), in thousandths; and its units' mean chance to avoid a shot their defence meets, worked out for the fix <c>ai_odds_as_battle</c> alone.</summary>
 	private static void Side(CGameState state, IReadOnlyList<CUnit> units, IReadOnlyList<CUnit> attackers, bool attacking,
 		CProvince target, bool followCombats, long crowd, int enemyProvinces, out long soft, out long hard, out long softness,
-		out long tough, out bool notANumber)
+		out long tough, out bool notANumber, out long met)
 	{
 		soft = 0;
 		hard = 0;
 		softness = 0;
 		tough = 0;
+		met = 0;
 		notANumber = false;
 		// An enhanced game's fix ai_odds_fresh_defence: a unit no battle is working out has its defence product made here,
 		// for the battle weighed, where the original reads what its last battle left - nought before its first.
 		bool fresh = state.Rules.Has(Rules.EFix.AiOddsFreshDefence);
+		// An enhanced game's fix ai_odds_as_battle: the battle's own terms multiplied as it multiplies them, each leaving a
+		// hundredth at the least. The original adds them up, so that a fort of many levels leaves less than nought, which more
+		// units make worse, or is outweighed by experience, combined arms and a leader, which in the battle only add to the
+		// little it leaves.
+		bool asBattle = state.Rules.Has(Rules.EFix.AiOddsAsBattle);
 		CCombatModifiers.Setting? setting = null;
 		foreach (CUnit unit in units)
 		{
 			long engagement = attacking ? Pinned(unit, followCombats) : Elsewhere(state, unit, target, followCombats);
-			long model = attacking
+			long model = asBattle ? 0 : attacking
 				? CAiCombatModel.Attack(state, unit, target, crowd, enemyProvinces)
 				: CAiCombatModel.Defence(state, unit, crowd, enemyProvinces);
 			if (model == CAiCombatModel.NotANumber)
@@ -89,7 +136,17 @@ public static class CAttackOdds
 				notANumber = true;
 				model = 0;
 			}
-			long weight = MeanMillionths(unit, strength: true) * MeanMillionths(unit, strength: false) / Million * (engagement + model) / Scale;
+			long worth = engagement + model;
+			if (asBattle)
+			{
+				setting ??= CAiCombatModel.Setting(state, units, attacking, target, crowd, enemyProvinces,
+					!attacking && CCombatModifiers.FromTheSea(state, attackers));
+				// By day: the odds are of a battle of days, where the original's terms leave the night out too.
+				long product = CCombatModifiers.AttackProduct(state, target, unit, attacking, setting.Value with { IsNight = false });
+				worth = System.Math.Max(engagement * product / Scale, LeastWeight);
+			}
+			met += asBattle ? CLandFire.ChanceToAvoidMet(state, unit) : 0;
+			long weight = MeanMillionths(unit, strength: true) * MeanMillionths(unit, strength: false) / Million * worth / Scale;
 			CCountry? owner = state.Country(unit.Owner);
 			long softBonus = owner?.Modifier[CUnitTotals.SoftAttack].Raw ?? 0;
 			long hardBonus = owner?.Modifier[CUnitTotals.HardAttack].Raw ?? 0;
@@ -113,6 +170,7 @@ public static class CAttackOdds
 		}
 		softness /= units.Count;
 		tough /= units.Count;
+		met /= units.Count;
 	}
 
 	/// <summary>A unit of ours defending elsewhere: by the defender's share of each such battle, squared where it is losing.</summary>
