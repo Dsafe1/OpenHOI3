@@ -34,6 +34,7 @@ public sealed partial class CWarfareView : Control
 	private bool _opened;
 	private long _drawnHour = -1;
 	private string _rowsFor = "";
+	private long _executed = -1;
 
 	public void Setup(CGuiContext context, CSimulation simulation)
 	{
@@ -164,10 +165,12 @@ public sealed partial class CWarfareView : Control
 
 	public override void _Process(double delta)
 	{
-		if (!IsOpen)
+		// The records change with the hours and with a player's commands, a war declared among them: at rest nothing is looked at again.
+		if (!IsOpen || _executed == _simulation.Executed)
 		{
 			return;
 		}
+		_executed = _simulation.Executed;
 		RebuildRows();
 		if (_drawnHour != _simulation.State.TotalHours)
 		{

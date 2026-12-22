@@ -190,6 +190,10 @@ public partial class CTooltips : CanvasLayer
 			{
 				return CTooltipPlacement.AtElement(new CTooltip { Text = tip.Text }, (int)tip.At.X, (int)tip.At.Y, screenHeight);
 			}
+			if (hovered is Ui.CUiVeil)
+			{
+				return CTooltip.Empty;                      // nothing stands on it, and its window is not looked through for what might
+			}
 			if (Element(hovered) is not { } element)
 			{
 				// A mod's scene's own control may carry its words for the engine's tooltip by the meta openhoi_tooltip.
