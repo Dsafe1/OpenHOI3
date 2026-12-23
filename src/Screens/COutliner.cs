@@ -32,7 +32,8 @@ public partial class COutliner : Control
 	private CGuiListBox? _list;
 	private CGuiIcon? _bottom;
 	private readonly Dictionary<EOutlinerSection, CGuiButton> _switches = new();
-	private readonly HashSet<CUnit> _expanded = new();
+	/// <summary>The units expanded, all under the land section but in a hierarchy, where each section has its own.</summary>
+	private readonly HashSet<(EOutlinerSection Section, CUnit Unit)> _expanded = new();
 	/// <summary>The rows shown; none until the first frame after it opens, which always lays the list out - an empty one too.</summary>
 	private List<COutlinerRow>? _shown;
 	private readonly List<Action> _updates = new();
@@ -193,7 +194,7 @@ public partial class COutliner : Control
 			// The settings' list follows the switch the frame it changes (outliner.md, section 3).
 			Remember((int)section, checkbox.Checked);
 		}
-		List<COutlinerRow> rows = COutlinerContents.Gather(_simulation.State, _player.Tag, wanted, _expanded.Contains);
+		List<COutlinerRow> rows = COutlinerContents.Gather(_simulation.State, _player.Tag, wanted, IsExpanded);
 		if (_shown is null || !SameRows(rows, _shown))
 		{
 			Rebuild(rows);
@@ -246,11 +247,11 @@ public partial class COutliner : Control
 			}
 			else if (row.Unit is { } unit)
 			{
-				if (COutlinerUnitEntry.Create(_context, state, _player, row, _expanded.Contains(unit)) is { } entry)
+				if (COutlinerUnitEntry.Create(_context, state, _player, row, IsExpanded(row)) is { } entry)
 				{
 					entry.Chosen += () => UnitChosen?.Invoke(unit);
 					entry.DragStarted += () => UnitDragStarted?.Invoke(unit);
-					entry.ExpandPressed += () => Expand(unit);
+					entry.ExpandPressed += () => Expand(row);
 					_updates.Add(entry.Update);
 					window = entry.Window;
 				}
@@ -287,11 +288,22 @@ public partial class COutliner : Control
 	}
 
 	/// <summary>A unit's expand button: its subordinates shown or hidden, which the next frame's gathering sees.</summary>
-	private void Expand(CUnit unit)
+	private void Expand(COutlinerRow row)
 	{
-		if (!_expanded.Remove(unit))
+		if (!_expanded.Remove(ExpandedKey(row)))
 		{
-			_expanded.Add(unit);
+			_expanded.Add(ExpandedKey(row));
 		}
+	}
+
+	private bool IsExpanded(COutlinerRow row) => _expanded.Contains(ExpandedKey(row));
+
+	/// <summary>
+	/// The original's state is the unit's, whichever section shows it; in a hierarchy a theatre stands in up to three, and
+	/// opening it in one leaves it shut in the others.
+	/// </summary>
+	private (EOutlinerSection, CUnit) ExpandedKey(COutlinerRow row)
+	{
+		return (COutlinerContents.InHierarchy(_simulation.State) ? row.Section : EOutlinerSection.LandUnits, row.Unit!);
 	}
 }

@@ -38,6 +38,7 @@ public static class CChoices
 		(EChoice.SimplifiedTerrainSea, "simplified_terrain_sea"),
 		(EChoice.StrandedLandBlocks, "stranded_land_blocks"),
 		(EChoice.StrengthListsAll, "strength_lists_all"),
+		(EChoice.OutlinerHierarchy, "outliner_hierarchy"),
 	};
 
 	/// <summary>

@@ -60,6 +60,27 @@ tooltip, no collapse.
 The file's `outliner_province_entry` (with `occupied` and `siege`), `outliner_standard_entry` and `outliner_unit_entry` are
 never used: no code names them.
 
+### 2.1 Fleets and air units by the order of battle
+
+*Ours: an enhanced game's choice `outliner_hierarchy`* [mod: `common/openhoi_enhanced.txt`, named under `with`]. Sections
+5 and 6 are trees as section 4 is, in place of a flat list of roots:
+
+- **The roots are the units with no superior** that are a fleet - in section 6 an air unit - or have one anywhere under
+  them, in the order of the country's list. A theatre with none is not in the section.
+- **Expanded, a headquarters shows only the subordinates that are or lead to one**, depth first in their order. A fleet's
+  own subordinates, the air groups its carriers hold, are all shown; such a group is not an air unit of section 6, as in
+  the original, and brings no fleet into it.
+- **A headquarters' figure there is the ships or the wings of every unit under it that the section lists**, a whole
+  number, and its tooltip is the row's whatever is under the mouse, its strength being on its row of section 4. Its name
+  is written as there, the AI's green and the aggression's star with it.
+- **Every row is indented** by `outliner_browser_offset`, a land headquarters' or not.
+- **A unit is expanded in one section by itself**: a theatre can stand in all three, and opening it in one leaves it shut
+  in the others. Without the choice the state is the unit's, as the original's is.
+- Section 4 is as it was, a fleet under a headquarters in it too.
+- **What it costs**: nothing more. On an export, BlackICE's start as Germany paused with every unit collapsed, three runs
+  of each in turn: 0.08 to 0.09 ms a frame with the choice, 0.14 to 0.15 without, for fewer rows stand. With every
+  theatre opened it lists more rows than the flat list and costs more; not measured.
+
 ## 3. The switches and `settings.txt`
 
 `outliner = { 1 2 3 ... 10 }` in the player's `settings.txt`: 1 to 9 a section switched on, 10 the outliner open, in no

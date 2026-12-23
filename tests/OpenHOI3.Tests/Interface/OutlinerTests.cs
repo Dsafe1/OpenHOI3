@@ -6,6 +6,7 @@ using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Rules;
 using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
 
@@ -128,7 +129,7 @@ public class OutlinerTests
 		italy.Units.Add(africa);
 
 		var expanded = new HashSet<CUnit> { africa, army };
-		List<COutlinerRow> rows = COutlinerContents.Gather(state, Ita, All, expanded.Contains);
+		List<COutlinerRow> rows = COutlinerContents.Gather(state, Ita, All, row => expanded.Contains(row.Unit!));
 
 		Assert.Equal(new (CUnit, int)[] { (africa, 0), (army, 1), (corps, 2), (squadron, 1) },
 			rows.Where(row => row.Section == EOutlinerSection.LandUnits && !row.IsTitle).Select(row => (row.Unit!, row.Depth)));
@@ -136,6 +137,94 @@ public class OutlinerTests
 			rows.Where(row => row.Section == EOutlinerSection.NavalUnits && !row.IsTitle).Select(row => row.Unit));
 		// Collapsed, the root alone.
 		Assert.Single(COutlinerContents.Gather(state, Ita, new[] { EOutlinerSection.LandUnits }, _ => false), row => !row.IsTitle);
+	}
+
+	private static void ChooseHierarchy(CGameState state)
+	{
+		state.Rules.CopyFrom(new CRules(System.Array.Empty<EFix>(), new[] { EChoice.OutlinerHierarchy }));
+	}
+
+	private static CUnit Wings(CCountry owner, string name, int id, int wings, bool carrierGroup = false)
+	{
+		CUnit unit = Unit(owner, EUnitKind.Air, name, id, wings);
+		if (carrierGroup)
+		{
+			foreach (CSubUnit wing in unit.SubUnits)
+			{
+				wing.Type.Flags["is_cag"] = true;
+			}
+		}
+		return unit;
+	}
+
+	[Fact]
+	public void InAHierarchyFleetsAndAirUnitsStandUnderTheirCommandsAndOthersAreLeftOut()
+	{
+		CGameState state = State(out CCountry italy);
+		CUnit home = Unit(italy, EUnitKind.Theatre, "Comando Supremo", 1);
+		CUnit africa = Unit(italy, EUnitKind.Theatre, "Africa", 2);
+		CUnit army = Unit(italy, EUnitKind.Army, "1a Armata", 3);
+		CUnit corps = Unit(italy, EUnitKind.Corps, "I Corpo", 4);
+		CUnit other = Unit(italy, EUnitKind.Army, "2a Armata", 5);
+		CUnit fleet = Unit(italy, EUnitKind.Navy, "Regia Marina", 6, brigades: 18);
+		CUnit squadron = Wings(italy, "1a Squadra Aerea", 7, 3);
+		CUnit second = Wings(italy, "2a Squadra Aerea", 8, 2);
+		CUnit loose = Wings(italy, "Riserva", 9, 1);
+		Attach(home, army);
+		Attach(army, corps);
+		Attach(corps, squadron);
+		Attach(home, other);
+		Attach(home, fleet);
+		Attach(home, second);
+		italy.Units.Add(africa);
+		italy.Units.Add(home);
+		italy.Units.Add(loose);
+
+		(CUnit?, int)[] Rows(EOutlinerSection section, System.Func<COutlinerRow, bool> expanded) =>
+			COutlinerContents.Gather(state, Ita, new[] { section }, expanded).Where(row => !row.IsTitle)
+				.Select(row => (row.Unit, row.Depth)).ToArray();
+
+		// Without the choice, by themselves.
+		Assert.Equal(new (CUnit?, int)[] { (squadron, 0), (second, 0), (loose, 0) }, Rows(EOutlinerSection.AirUnits, _ => true));
+
+		ChooseHierarchy(state);
+		// Collapsed: the top-level units with one under them, and one with no commander by itself. Africa has none.
+		Assert.Equal(new (CUnit?, int)[] { (home, 0), (loose, 0) }, Rows(EOutlinerSection.AirUnits, _ => false));
+		Assert.Equal(new (CUnit?, int)[] { (home, 0) }, Rows(EOutlinerSection.NavalUnits, _ => false));
+		// Expanded: only the commands that lead to one; the second army leads to none.
+		Assert.Equal(new (CUnit?, int)[] { (home, 0), (army, 1), (corps, 2), (squadron, 3), (second, 1), (loose, 0) },
+			Rows(EOutlinerSection.AirUnits, _ => true));
+		Assert.Equal(new (CUnit?, int)[] { (home, 0), (fleet, 1) }, Rows(EOutlinerSection.NavalUnits, _ => true));
+		// The land section is as it was.
+		Assert.Equal(new (CUnit?, int)[] { (africa, 0), (home, 0), (army, 1), (corps, 2), (squadron, 3), (other, 1), (fleet, 1), (second, 1) },
+			Rows(EOutlinerSection.LandUnits, _ => true));
+
+		// A headquarters counts what the section lists under it.
+		Assert.Equal("5", COutlinerText.RowFigure(state, new COutlinerRow(EOutlinerSection.AirUnits, Unit: home), made: true));
+		Assert.Equal("3", COutlinerText.RowFigure(state, new COutlinerRow(EOutlinerSection.AirUnits, Unit: army), made: true));
+		Assert.Equal("18", COutlinerText.RowFigure(state, new COutlinerRow(EOutlinerSection.NavalUnits, Unit: home), made: true));
+		Assert.Equal("18", COutlinerText.RowFigure(state, new COutlinerRow(EOutlinerSection.NavalUnits, Unit: fleet), made: true));
+		Assert.Equal("100.0%", COutlinerText.RowFigure(state, new COutlinerRow(EOutlinerSection.LandUnits, Unit: home), made: false));
+	}
+
+	[Fact]
+	public void InAHierarchyACarriersAirGroupIsItsFleetsAndBringsNoneIntoTheAirSection()
+	{
+		CGameState state = State(out CCountry italy);
+		ChooseHierarchy(state);
+		CUnit theatre = Unit(italy, EUnitKind.Theatre, "Comando Supremo", 1);
+		CUnit fleet = Unit(italy, EUnitKind.Navy, "Regia Marina", 2, brigades: 4);
+		CUnit group = Wings(italy, "Gruppo", 3, 1, carrierGroup: true);
+		Attach(theatre, fleet);
+		Attach(fleet, group);
+		group.CarriedBy = fleet.SubUnits[0];
+		italy.Units.Add(theatre);
+
+		List<COutlinerRow> rows = COutlinerContents.Gather(state, Ita, All, _ => true);
+		Assert.DoesNotContain(rows, row => row.Section == EOutlinerSection.AirUnits);
+		Assert.Equal(new[] { theatre, fleet, group },
+			rows.Where(row => row.Section == EOutlinerSection.NavalUnits && !row.IsTitle).Select(row => row.Unit));
+		Assert.Equal("4", COutlinerText.RowFigure(state, new COutlinerRow(EOutlinerSection.NavalUnits, Unit: theatre), made: true));
 	}
 
 	[Fact]

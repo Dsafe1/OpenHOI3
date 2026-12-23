@@ -1039,6 +1039,10 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   none where it has no such text, since the original's says the units are damaged; the colours are the original's, so
   a ship at its most is green (`mechanics/unitpanel.md`, section 10.1). A choice, nothing of the original's being
   wrong. Display only. Both arms tested.
+- ✅ **The choice `outliner_hierarchy`**, on the user's word: the outliner's fleets and air units stand in the order of
+  battle as its land units do, each section showing the top-level units that have one somewhere under them and no
+  others, where the original lists every fleet and air unit by itself. A headquarters counts the ships or wings under it
+  (`mechanics/outliner.md`, section 2.1). Display only. Both arms tested.
 
 - ✅ **`building_effect_floor`**, on the user's word ("cap the provinces at 0"), after BlackICE's
   atomic bomb events, which take twenty levels off every building of the province hit: a script's

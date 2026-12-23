@@ -22,11 +22,13 @@ public sealed class COutlinerUnitEntry
 	private readonly CGameState _state;
 	private readonly CCountry _player;
 	private readonly CUnit _unit;
-	private readonly bool _land;
+	private readonly COutlinerRow _row;
 	private readonly CGuiTextBox? _name;
 	private readonly CGuiTextBox? _figure;
 	private readonly CGuiIcon? _moving;
 	private readonly CGuiButton? _expand;
+	/// <summary>Whether its name is written as a land row's: in the land section, and a headquarters wherever it stands.</summary>
+	private readonly bool _landName;
 	private string _figureFor;
 
 	/// <summary>Raised when the row is pressed.</summary>
@@ -45,13 +47,16 @@ public sealed class COutlinerUnitEntry
 		_state = state;
 		_player = player;
 		_unit = row.Unit!;
+		_row = row;
 		// An enhanced game's Alt and a click on the row: the unit's page (wiki.md, section 1).
 		CWikiClicks.Mark(window, () => CWikiTargets.Unit(_unit.Id));
-		_land = row.Section == EOutlinerSection.LandUnits;
+		bool headquarters = COutlinerText.IsHeadquartersRow(row);
+		_landName = row.Section == EOutlinerSection.LandUnits || headquarters;
 		window.AddChild(unitWindow);
 		// What lies over the row's button takes none of its clicks, the expand button aside.
 		unitWindow.MouseFilter = Control.MouseFilterEnum.Ignore;
-		if (_land && context.Types.FindPosition("outliner_browser_offset") is { } offset)
+		if ((row.Section == EOutlinerSection.LandUnits || COutlinerContents.InHierarchy(state))
+			&& context.Types.FindPosition("outliner_browser_offset") is { } offset)
 		{
 			unitWindow.Position = new Vector2(offset.Position.X * row.Depth, unitWindow.Position.Y);
 		}
@@ -66,12 +71,14 @@ public sealed class COutlinerUnitEntry
 		}
 		if (_figure is not null)
 		{
-			_figure.Text = COutlinerText.UnitFigure(state, _unit, _land, made: true);
+			_figure.Text = COutlinerText.RowFigure(state, row, made: true);
 		}
 		_figureFor = Figure();
 		Update();
 
-		Func<string, CTooltip> tooltip = name => COutlinerTooltips.Unit(context.Localisation.Localise, state, _unit, name);
+		Func<string, CTooltip> tooltip = name => COutlinerTooltips.Unit(context.Localisation.Localise, state, _unit,
+			// Its figure is no strength there, so its tooltip is the row's.
+			headquarters && name == COutlinerTooltips.FigureElement ? "" : name);
 		window.SetTooltips(tooltip);
 		unitWindow.SetTooltips(tooltip, "entry_text", "info_text", "movment");
 		if (window.FindButton("outliner_standard") is { } background)
@@ -108,7 +115,7 @@ public sealed class COutlinerUnitEntry
 	{
 		if (_name is not null)
 		{
-			_name.Text = COutlinerText.UnitName(_player, _unit, _land);
+			_name.Text = COutlinerText.UnitName(_player, _unit, _landName);
 		}
 		string figure = Figure();
 		if (_figure is not null && figure != _figureFor)
@@ -126,5 +133,5 @@ public sealed class COutlinerUnitEntry
 		}
 	}
 
-	private string Figure() => COutlinerText.UnitFigure(_state, _unit, _land, made: false);
+	private string Figure() => COutlinerText.RowFigure(_state, _row, made: false);
 }

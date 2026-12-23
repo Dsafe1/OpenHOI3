@@ -190,4 +190,12 @@ public enum EChoice
 	/// 10). Display only: it moves no figure of a game.
 	/// </summary>
 	StrengthListsAll,
+
+	/// <summary>
+	/// The outliner's fleets and air units stand in the order of battle as its land units do: each section begins at the
+	/// top-level units and shows only those with a fleet, or an air unit, somewhere under them, and under those only the
+	/// commands that lead to one. The original lists every fleet and air unit by itself, whoever commands it
+	/// (<c>docs/mechanics/outliner.md</c>, section 2.1). Display only: it moves no figure of a game.
+	/// </summary>
+	OutlinerHierarchy,
 }
