@@ -3347,7 +3347,8 @@ public partial class CSession : Node
 	/// </summary>
 	internal static bool IsScriptedRun()
 	{
-		return UserArguments().Any(argument => argument.StartsWith("--click=") || argument.StartsWith("--screenshot="));
+		return UserArguments().Any(argument => argument.StartsWith("--click=") || argument.StartsWith("--screenshot=")
+			|| argument.StartsWith(Remote.CControlLink.Switch));
 	}
 
 	/// <summary>
@@ -4122,6 +4123,25 @@ public partial class CSession : Node
 
 	private async void RunDeveloperArguments()
 	{
+		try
+		{
+			await RunSwitches(UserArguments().ToList());
+		}
+		finally
+		{
+			HasBegun = true;
+		}
+	}
+
+	/// <summary>
+	/// Whether the game is shown and its switches are done: from here on the control link may drive it
+	/// (docs/controllink.md, section 2).
+	/// </summary>
+	internal bool HasBegun { get; private set; }
+
+	/// <summary>The switches given carried out in turn: the command line's as the game begins, and the control link's in a game under way.</summary>
+	internal async System.Threading.Tasks.Task RunSwitches(IReadOnlyList<string> arguments)
+	{
 		string? screenshot = null;
 		string? clicks = null;
 		string? select = null;
@@ -4129,7 +4149,7 @@ public partial class CSession : Node
 		string? exportVideo = null;
 		int centre = 0;
 		float? zoom = null;
-		foreach (string argument in UserArguments())
+		foreach (string argument in arguments)
 		{
 			// Between several machines only the switches that look are taken, and the host's --run: the others change the
 			// game from outside its commands, on this machine alone.
@@ -5032,7 +5052,7 @@ public partial class CSession : Node
 	}
 
 	/// <summary>The clicks of <c>--click=</c>, played into the session's viewport (<see cref="Debug.CClickScript"/>).</summary>
-	private System.Threading.Tasks.Task Click(string points)
+	internal System.Threading.Tasks.Task Click(string points)
 	{
 		// A script's hours run with no frame between them: an autosave an earlier one decided on is written before the next.
 		return new Debug.CClickScript(GetParent(), () =>
@@ -5041,6 +5061,38 @@ public partial class CSession : Node
 			return UnlessTheReplayEnds(() => _simulation.RunHours(1));
 		}, SaveBySwitch, PerfPhase).Run(points);
 	}
+
+	/// <summary>The clock, for the control link: paused, resumed and given a speed as a player does.</summary>
+	internal CPace Pace => _simulation.Pace;
+
+	/// <summary>Any text of the localisation in the language played.</summary>
+	internal string Localise(string key) => _localisation.Localise(key);
+
+	/// <summary>One hour let go by whatever the clock says, answering whether the game may go on: the control link's.</summary>
+	internal bool RunOneHour()
+	{
+		MakeWantedSavesNow();
+		return UnlessTheReplayEnds(() => _simulation.RunHours(1));
+	}
+
+	/// <summary>
+	/// A command posted and carried out at once, answering whether it was: not where the game no longer takes any, or the
+	/// command says that it makes no sense as the game stands.
+	/// </summary>
+	internal bool PostNow(CCommand command)
+	{
+		if (!_simulation.TakesCommands || !command.MayPost(State) || !command.MayExecute(State))
+		{
+			return false;
+		}
+		_simulation.Post(command);
+		_simulation.Pump();
+		return true;
+	}
+
+	/// <summary>A line of the console carried out, whether or not the console is open.</summary>
+	internal Interface.Console.CConsoleReply RunConsole(string line) =>
+		new Interface.Console.CConsoleRunner(new CConsoleHost(this)).Run(line);
 
 	/// <summary>A <c>--click=</c> script's <c>perf:name</c>: a phase of <c>--perf=</c>'s measuring, and at <c>end</c> the sums and quit.</summary>
 	private void PerfPhase(string name)

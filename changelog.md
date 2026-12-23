@@ -14,6 +14,8 @@ ones for testing and have no section of their own.
 - In enhanced games, a mod can have the AI line up along a border before a war.
 - In enhanced games, a mod can group the outliner's fleets and air units by command.
 - In multiplayer, every player sees how far a game being synced has been sent.
+- `--control=` lets another program drive a running game, for testing mods.
+- `OPENHOI3_LUA_WRITES` keeps a test run's Lua from writing into the install.
 
 ### Fixed
 

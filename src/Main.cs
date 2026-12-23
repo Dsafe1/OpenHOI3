@@ -342,7 +342,7 @@ public partial class Main : Control
 		Content.Settings.CEnhancedSettings ownSettings =
 			Content.Settings.CEnhancedSettingsFile.Read(Content.Settings.CEnhancedSettingsFile.DefaultPath(directories));
 		ApplyGraphicsSettings(_startSettings);
-		bool scripted = CSession.UserArguments().Any(argument => argument.StartsWith("--click=") || argument.StartsWith("--screenshot="));
+		bool scripted = CSession.IsScriptedRun();
 		Screens.CGameOptionsWindow.Running = (_startSettings.Width, _startSettings.Height, _startSettings.RefreshRate);
 		if (!OS.HasFeature("editor") && !scripted)
 		{
@@ -387,6 +387,11 @@ public partial class Main : Control
 		_cursors = new Gui.CGameCursors(directories, ownSettings.GameCursors);
 		AddChild(_cursors);
 		_surfaces = new Map.CMapSurfaceKeeper(this);
+		// A program that drives this run, where the run was started to be driven (docs/controllink.md).
+		if (Remote.CControlLink.Asked() is { } port)
+		{
+			AddChild(new Remote.CControlLink(port, () => _session, () => _frontEnd is not null));
+		}
 		// The map inspector instead of a game, in silence (docs/mapinspector.md, section 6).
 		if (CLaunchContract.WantsMapInspector(CSession.UserArguments()))
 		{

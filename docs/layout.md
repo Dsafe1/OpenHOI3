@@ -12,6 +12,7 @@ src/Debug/              ours: the debug menu of developer switches, on Shift and
     AiDebug/            the AI debugger's window and its writing on the map (docs/aidebug.md)
 src/Multiplayer/        this machine's part in a game between machines: a host's or a client's connections,
                         kept across the sessions of it
+src/Remote/             ours: the control link, by which another program drives a run (docs/controllink.md)
 src/Loading/            the loading screen, and the steps of the front end's and a game's making it runs
 src/MapInspector/       ours: the map inspector, a mod's map looked at and edited without a game (docs/mapinspector.md,
                         docs/mapeditor.md)
@@ -235,6 +236,8 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
     Windows/            a window of the drawing library's by its title bar's buttons: as the player left it, its
                         bar alone or over the whole screen, and the place it goes back to
                         (docs/mechanics/modwindows.md, section 7)
+    Remote/             what the control link reads by a path and the commands it makes from text
+                        (docs/controllink.md)
 lib/OpenHOI3.Lua/       the install's Lua, run on the simulation: the state the original
                         makes, its searcher and autoexec, and what the game asks it
     Native/             the interpreter's C API, the trampoline, a state, a call, a class
@@ -254,6 +257,7 @@ launcher/OpenHOI3.Launcher/ the launcher, in Avalonia: the window that lists the
 docs/mechanics/         one spec per system: what the original computes, and how sure that is
 docs/compatibility.md   where a valid file of the original's is treated differently on purpose
 docs/enhanced-features.md   everything an enhanced game has that is built, kept in step with the sources by a test
+docs/controllink.md     the control link: another program driving a run, and one that writes nothing into the install
 docs/mapinspector.md    the map inspector: a province's sheet, the views, the checks
 docs/mapeditor.md       the map editor: painting, moving points, saving, the colours, Mend
 docs/mapshapes.md       the map editor: borders, the coast, provinces split and merged
