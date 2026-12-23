@@ -216,6 +216,16 @@ public partial class CGuiTextBox : CGuiObject
 		}
 	}
 
+	/// <summary>The keyboard taken from the box by code, where it has it.</summary>
+	public void DropKeyboard()
+	{
+		if (_context?.KeyboardFocus == this)
+		{
+			_context.KeyboardFocus = null;
+			QueueRedraw();
+		}
+	}
+
 	/// <summary>A box that goes gives up the keyboard, so that nothing asks it afterwards.</summary>
 	public override void _ExitTree()
 	{

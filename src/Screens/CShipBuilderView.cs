@@ -6,6 +6,8 @@ using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Research;
 using OpenHOI3.Sim.Units;
 
+using OpenHOI3.Interface.Screens;
+
 namespace OpenHOI3.Screens;
 
 /// <summary>
@@ -27,6 +29,7 @@ public partial class CShipBuilderView : CTypeBuilderView
 	private CGuiButton? _addAirGroups;
 
 	protected override string WindowName => "ship_builder_window";
+	protected override string NoteWindowName => CProductionNoteText.ShipWindowName;
 
 	protected override EUnitBranch Branch => EUnitBranch.Naval;
 
@@ -195,7 +198,7 @@ public partial class CShipBuilderView : CTypeBuilderView
 			}
 			for (int group = 0; group < AirGroups(type); group++)
 			{
-				Simulation.Post(new COrderUnitCommand(Player.Tag, new[] { (candidate.Key, "") }, size: Serial));
+				Simulation.Post(new COrderUnitCommand(Player.Tag, new[] { (candidate.Key, "") }, size: Serial, note: Note));
 			}
 			return;
 		}

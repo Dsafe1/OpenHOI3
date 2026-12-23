@@ -461,6 +461,9 @@ waiting unit under the row by the reading, not traced - and whether the player i
 rule about a carrier's air group and the room aboard was not read through, and is not
 asked.
 
+**The player's note** on a waiting unit is shown under the menu in an enhanced game whose mod declares its box
+(`buildqueue.md`, section 10). Ours.
+
 ## 7. Ours
 
 - **`OpenHOI3.Interface.Map`** has what can be checked with no engine: which units have a

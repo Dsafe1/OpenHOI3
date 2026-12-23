@@ -616,6 +616,7 @@ public static class CBuildQueue
 		unit.Name = name;
 		// Its deployment takes the number after the unit's, which the line passed over for it (buildqueue.md, section 4).
 		unit.DeploymentId = construction.UnitId + 1;
+		unit.DeploymentNote = construction.Note;
 		country.Deployments.Add(unit);
 		state.Playthrough.Produced(state, country, unit, CBrigadeUpgrades.IsUpgrade(construction));
 

@@ -52,6 +52,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 	private string _shownBrigades = "\0";
 
 	protected override string WindowName => "division_designer";
+	protected override string NoteWindowName => CProductionNoteText.DivisionWindowName;
 
 	protected override void Build(CGuiWindow window)
 	{
@@ -352,7 +353,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		for (int line = 0; line < Parallel; line++)
 		{
 			Simulation.Post(new COrderUnitCommand(Player.Tag, _design.Select(type => (type.Key, "")),
-				size: Serial, isReserve: _reserves?.Checked ?? false));
+				size: Serial, isReserve: _reserves?.Checked ?? false, note: Note));
 		}
 	}
 }

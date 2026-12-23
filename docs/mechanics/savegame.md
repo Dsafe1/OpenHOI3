@@ -1453,3 +1453,14 @@ is each player's own arrangement. Checked by tests and by `OpenHOI3.SaveCheck wr
 the two blocks came back byte for byte, the top level 31 of 31 blocks the same, and the save as it is gave 29 of 29
 with no block written. **No save of the original's that holds the key has been seen**: the layout is the writer's as
 read, not set beside a file.
+
+## 33. An enhanced save's notes on units
+
+**Ours** (`CSaveLines.NoteKey`; `buildqueue.md`, section 10). The player's note on a unit he ordered, in quotation marks: in
+a country's `military_construction` after `accumulated_progress`, and in its `unit_deployment` after the unit.
+
+    openhoi_note="To be deployed in Cardigan."
+
+Written only by an enhanced game and only where there is a note; a save without the key has an empty one. Read back, a note is
+cleaned as one typed is. A faithful game writes no key and reads one it finds. Checked by tests and in BlackICE: notes on a
+division's, a brigade's, a wing's and a ship's line, and then on the four units finished and waiting, came back from a save.

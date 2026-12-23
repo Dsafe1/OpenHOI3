@@ -3,6 +3,8 @@ using OpenHOI3.Gui;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim.Units;
 
+using OpenHOI3.Interface.Screens;
+
 namespace OpenHOI3.Screens;
 
 /// <summary>
@@ -15,6 +17,7 @@ public partial class CBrigadeBuilderView : CTypeBuilderView
 	private CGuiButton? _reserves;
 
 	protected override string WindowName => "brigade_builder_window";
+	protected override string NoteWindowName => CProductionNoteText.BrigadeWindowName;
 
 	protected override EUnitBranch Branch => EUnitBranch.Land;
 

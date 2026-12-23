@@ -468,6 +468,45 @@ save does, all 30 (`OpenHOI3.SaveCheck firstdays`). The two lines whose price di
 later save are in countries where something else was finished in between - a building or a
 convoy prices every line again too, and the check does not work those lines forward.
 
+## 10. The player's note
+
+**Ours, an enhanced game's.** The player writes a few words as he orders a unit - where it is to go, what for - and finds
+them again on its line of the queue and in the deploy menu. The simulation holds the words and goes by them nowhere.
+
+**What a mod supplies** `[mod]`: windows in `interface/openhoi/`, each made as a part of the original's window it is named
+for, its place measured from that window's corner. A window not declared leaves its screen the original's.
+
+| window | in | its box |
+| --- | --- | --- |
+| `openhoi_division_note` | `division_designer` | typed in |
+| `openhoi_brigade_note` | `brigade_builder_window` | typed in |
+| `openhoi_air_note` | `air_builder_window` | typed in |
+| `openhoi_ship_note` | `ship_builder_window` | typed in |
+| `openhoi_queue_note` | `country_production` | typed in |
+| `openhoi_deploy_note` | `sidebar_deploy` | read only |
+
+The box in each is `note_text`: an `editBoxType`, in the deploy menu an `instantTextBoxType`. Its tooltip is
+`OPENHOI_NOTE_ORDER`, `OPENHOI_NOTE_QUEUE` or `OPENHOI_NOTE_DEPLOY`, and the whole note where the box is too narrow for it.
+
+**The note** (`CProductionNote.Clean`) is at most 250 characters, as an edit box is. It holds none of the characters an edit
+box refuses and no backslash, which before a save's closing quotation mark would take the mark in. A tab or a line's end
+becomes a space, and spaces at either end go. The command cleans it, whoever posts it.
+
+- **Ordering.** The box is empty each time a window opens. `COrderUnitCommand` carries the note to the line. A carrier's air
+  groups, ordered with her, bear hers.
+- **The production screen.** The box shows the note of the unit's line the pointer was last over, which is lit. A click on
+  the line, off its buttons, starts typing at the note's end, and the line is held until the typing ends: Enter, a click
+  elsewhere, or the screen closed. What is typed is sent half a second after the last key and as the typing ends, by
+  `CSetProductionNoteCommand`. A building's and a convoy's line show an empty box that takes no typing.
+- **A series**: each unit takes the note its line has as the unit is finished (`CUnit.DeploymentNote`).
+- **The deploy menu.** The box shows the note of the unit whose line the pointer was last over, or of the unit being
+  placed. Where the note is too long for the box, the line's own tooltip ends with it.
+- **On the map** a unit has no note: placing it empties it.
+
+A unit under construction or waiting as the game starts has an empty note. Notes are in an enhanced game's save
+(`savegame.md`, section 33). The hash takes a line's note only where there is one, so a game without notes hashes as it did,
+and a replay recorded before there were notes plays on.
+
 ## What is not built
 
 - ~~**The windows a unit is ordered from.**~~ Built: `builders.md`.

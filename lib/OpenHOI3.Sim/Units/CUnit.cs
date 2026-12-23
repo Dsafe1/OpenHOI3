@@ -279,6 +279,12 @@ public sealed class CUnit
 	public int DeploymentId { get; set; }
 
 	/// <summary>
+	/// While it waits to be placed, the note its line of the build queue bore as it was finished
+	/// (<see cref="Construction.CProductionNote"/>): empty for none, and for a unit on the map.
+	/// </summary>
+	public string DeploymentNote { get; set; } = "";
+
+	/// <summary>
 	/// The number of the leader its order of battle names, or 0. It is put on the unit as
 	/// a game is made; see <see cref="Leader"/>.
 	/// </summary>

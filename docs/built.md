@@ -1332,6 +1332,14 @@ history: `git show 257ed568:CLAUDE.md`.
 - a client of a game between machines whose game no longer fits what the host sends says so and is sent the game again, where it stopped with a replay's message and the host waited for good; and a drain between hours is not begun on a part of what it called, which brought that about (`CClientSession`; `multiplayer.md`, sections 5 and 9; `SaveCheck twomachines ... frames`)
 - the enhanced fix `invite_alert_puppets`, on the user's report: the alert that countries can be invited to the faction passes over puppets, whose invitation is greyed (`CAlertPass.Invite`; `alerts.md`, section 2)
 - every machine of a game between machines says how far a game being sent has come, the host and the clients that hold it among them, over the loading screen and under the top bar (`CNetGame.OthersProgress`, `CNetStatusLine`; `multiplayer.md`, section 13)
+- the player's note on a unit he orders, in an enhanced game: typed beside Start Production in each of the four windows, read and
+  written over on the production screen, read in the deploy menu, kept in the save (`CProductionNote`, `CSetProductionNoteCommand`,
+  `CProductionNoteBox`, `CQueueNote`); the boxes a mod's windows. Tested; tried in BlackICE with the mouse's own events, a division, a
+  brigade, a wing and a ship ordered, finished and shown, and each note read back from two saves - `buildqueue.md`, section 10
+- one button that breaks a land unit up into its brigades, in an enhanced game, for a pair with a leader and for a
+  headquarters too, which stays with its first brigade over the divisions made of the others (`CUnitSplit.BreakUp`,
+  `CBreakUpUnitCommand`, `CUnitSplitButton`); the button a mod's window. Tested; tried in BlackICE on units of two, four and
+  seven brigades and on a corps' headquarters - `unitpanel.md`, section 7.2
 
 ## The diary
 

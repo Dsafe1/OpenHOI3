@@ -338,4 +338,14 @@ public class EditTextTests
 		Assert.Equal("Foch’s “peace” – \u0081", CWindows1252.ToDisplay("Foch\u0092s \u0093peace\u0094 \u0096 \u0081"));
 		Assert.Same("plain", CWindows1252.ToDisplay("plain"));
 	}
+
+	[Fact]
+	public void The_caret_put_at_the_end_types_on_after_the_text()
+	{
+		CEditText box = Box("York");
+		box.CaretToEnd();
+		Assert.Equal(4, box.Caret);
+		box.Type('!', shift: false, ctrl: false);
+		Assert.Equal("York!", box.Text);
+	}
 }

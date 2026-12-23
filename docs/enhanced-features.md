@@ -61,6 +61,8 @@ nothing.
 | **A country's own conversions**: energy into crude oil, crude oil into fuel, set by the player | A page of the mod's windows | A page that gives the order | [`ic.md`](mechanics/ic.md), section 4.1 |
 | **Five more rows on the options' Game tab**: a save some days before the month ends, a save by time played, scrolling at the screen's edge, where an event's window comes up, where a message's popup comes up | Options, Game | The window `openhoi_game_options` with, for each of the rows `premonth`, `timed`, `edge`, `event` and `popup`, `openhoi_<row>_label`, `openhoi_<row>_value` and the two arrows - the `popup` row may be left out; `OPENHOI_OPT_...` | [`gameoptions.md`](mechanics/gameoptions.md), section 5 |
 | **The mod's own windows**: pages a mod's Lua draws | The Insert key, until the player chooses another | Pages in `script/openhoi/windows/`; `OPENHOI_WINDOWS_MENU`, `OPENHOI_WINDOWS_UNGROUPED` | [`modwindows.md`](mechanics/modwindows.md) |
+| **A note on a unit ordered**: the player's own words, kept with it in the queue and the deploy menu until it is placed | Type in the box beside Start Production. In the production screen, point at a unit to read its note and click it to write it over | The windows `openhoi_division_note`, `openhoi_brigade_note`, `openhoi_air_note`, `openhoi_ship_note`, `openhoi_queue_note` and `openhoi_deploy_note`, each with `note_text`; `OPENHOI_NOTE_ORDER`, `OPENHOI_NOTE_QUEUE`, `OPENHOI_NOTE_DEPLOY` | [`buildqueue.md`](mechanics/buildqueue.md), section 10 |
+| **A land unit broken up into one unit for each brigade** with one press. A headquarters stays with its first brigade, and its others become divisions under it | The button beside the new-unit button of a single land unit | The window `openhoi_split_unit` with `split_unit`; `OPENHOI_SPLIT_UNIT`, `OPENHOI_SPLIT_HEADQUARTERS`, `OPENHOI_SPLIT_UNIT_NOT_POSSIBLE` | [`unitpanel.md`](mechanics/unitpanel.md), section 7.2 |
 | **Pages of a mod's inside the game's own screens** | A button the mod puts on a screen | A page that names a window, a screen and an opener | [`nativepages.md`](mechanics/nativepages.md) |
 
 ### In tooltips
@@ -293,7 +295,7 @@ What a file meant for both engines may hold is in [`enhanced.md`](enhanced.md), 
 ## What an enhanced save holds
 
 A faithful game's save is the original's, key for key. An enhanced game's has keys of this engine's beside them
-([`savegame.md`](mechanics/savegame.md), sections 21 to 31).
+([`savegame.md`](mechanics/savegame.md), sections 21 to 33).
 
 | Key | What it holds |
 | --- | --- |
@@ -311,6 +313,7 @@ A faithful game's save is the original's, key for key. An enhanced game's has ke
 | `openhoi_event_candidates` | A country's candidate events (the fix `saved_event_candidates`) |
 | `openhoi_automation` | What a player other than the host has handed to the AI, in a multiplayer game; in any game, not the mode's alone |
 | `openhoi_quiet_decisions` | The decisions a country has taken out of its alert |
+| `openhoi_note` | The player's note on a unit's line of the build queue, or on a finished unit waiting to be placed |
 | `openhoi_reserve_rebase` | What an air reserve still owes for a change of base (the choice `air_reserve_rebase`) |
 | `openhoi_energy_conversion`, `openhoi_crude_oil_conversion` | A country's own conversions |
 

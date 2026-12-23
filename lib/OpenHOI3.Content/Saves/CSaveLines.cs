@@ -24,6 +24,20 @@ public static class CSaveLines
 		"id", "size", "cost", "duration", "progress", "status", "location", "country", "builder",
 	};
 
+	/// <summary>
+	/// The player's note on a unit's line and on a finished unit waiting to be placed, an enhanced game's key
+	/// (<c>docs/mechanics/savegame.md</c>, section 33): written only by one and only where there is a note.
+	/// </summary>
+	public const string NoteKey = "openhoi_note";
+
+	private static void WriteNote(CSaveTextWriter writer, CGameState state, string note)
+	{
+		if (state.Rules.Enhanced && note.Length > 0)
+		{
+			writer.Quoted(NoteKey, note);
+		}
+	}
+
 	public static void ReadMilitary(CGameState state, CCountry country, ClausewitzNode block, CSaveIds ids, CSaveReport report)
 	{
 		var line = new CConstruction(country.Tag);
@@ -42,6 +56,9 @@ public static class CSaveLines
 			{
 				case "name":
 					line.Name = entry.Value?.Trim('"') ?? "";
+					break;
+				case NoteKey:
+					line.Note = CProductionNote.Clean(entry.Value);
 					break;
 				case "unit":
 					line.UnitId = ids.Of(entry);
@@ -133,7 +150,7 @@ public static class CSaveLines
 	{
 		foreach (ClausewitzNode entry in block.Children)
 		{
-			if (entry.Key is not { } key || key == "id")
+			if (entry.Key is not { } key || key is "id" or NoteKey)
 			{
 				continue;
 			}
@@ -142,6 +159,7 @@ public static class CSaveLines
 				if (units.Read(entry, kind, country, parent: null, carriedBy: null, placed: false) is { } unit)
 				{
 					unit.DeploymentId = ids.Of(block.Get("id"));
+					unit.DeploymentNote = CProductionNote.Clean(block.Get(NoteKey)?.Value);
 					country.Deployments.Add(unit);
 				}
 				continue;
@@ -272,6 +290,7 @@ public static class CSaveLines
 		}
 		writer.Fixed("accumulated_experiance", line.AccumulatedExperience);
 		writer.Fixed("accumulated_progress", line.AccumulatedProgress);
+		WriteNote(writer, state, line.Note);
 	}
 
 	/// <summary>
@@ -288,6 +307,7 @@ public static class CSaveLines
 				writer.IdPair("id", CSaveUnitWriter.Pair(state, unit.DeploymentId));
 			}
 			CSaveUnitWriter.Write(writer, state, unit);
+			WriteNote(writer, state, unit.DeploymentNote);
 			writer.End();
 		}
 		foreach (CBuildingDeployment deployment in country.BuildingDeployments)

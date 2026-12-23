@@ -30,6 +30,7 @@ public sealed class COrderUnitCommand : CCommand
 	private readonly bool _isReserve;
 	private readonly CCountryTag? _builder;
 	private readonly int _target;
+	private readonly string _note;
 
 	/// <param name="brigades">
 	/// Each brigade, ship or wing: its type's key and the name it is to have. One with
@@ -48,9 +49,12 @@ public sealed class COrderUnitCommand : CCommand
 	/// The country whose levels the unit is built at, a licence's seller (<c>aid.md</c>, section 4) - or
 	/// nobody, for the ordering country's.
 	/// </param>
+	/// <param name="note">The player's own words about it, kept on the line (<see cref="CProductionNote"/>).</param>
 	public COrderUnitCommand(CCountryTag country, IEnumerable<(string Type, string Name)> brigades, string name = "",
-		int size = 1, bool isReserve = false, IReadOnlyList<IReadOnlyList<int>?>? models = null, CCountryTag? builder = null, int target = 0)
+		int size = 1, bool isReserve = false, IReadOnlyList<IReadOnlyList<int>?>? models = null, CCountryTag? builder = null, int target = 0,
+		string note = "")
 	{
+		_note = note;
 		_builder = builder;
 		_target = target;
 		_country = country;
@@ -193,6 +197,7 @@ public sealed class COrderUnitCommand : CCommand
 		var construction = new CConstruction(country.Tag)
 		{
 			Name = _name, Size = _size, IsReserve = _isReserve, Target = _target, Builder = levels.Tag,
+			Note = CProductionNote.Clean(_note),
 		};
 		if (_isReserve)
 		{

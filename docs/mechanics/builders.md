@@ -268,6 +268,7 @@ All four windows have it, by the same element names in each one's own file.
 - **`accept`** reads `START_PRODUCTION`. It is disabled with nothing chosen, when the
   country's manpower is under `mp_cost_value`'s figure, and for each window's own reasons.
   It posts the order and closes the window; `cancel` closes it. `confirmed`
+- **The player's note**, in an enhanced game whose mod declares its box: `buildqueue.md`, section 10. Ours.
 
 ## 7. The ship, air and brigade builders
 

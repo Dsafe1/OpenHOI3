@@ -267,7 +267,7 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 		for (int line = 0; line < Parallel; line++)
 		{
 			Simulation.Post(new COrderUnitCommand(Player.Tag, new[] { (Picked.Key, "") }, size: Serial,
-				isReserve: IsReserve, models: new[] { Model }));
+				isReserve: IsReserve, models: new[] { Model }, note: Note));
 			Ordered(Picked);
 		}
 	}

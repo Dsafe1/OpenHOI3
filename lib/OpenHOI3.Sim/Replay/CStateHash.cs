@@ -199,6 +199,11 @@ public static class CStateHash
 					h.Add(construction.Name);
 					h.Add(construction.Progress.Raw);
 					h.Add(construction.Location);
+					// An enhanced game's own, and nothing for a line with none, so that a game without notes hashes as it did.
+					if (construction.Note.Length != 0)
+					{
+						h.Add(construction.Note);
+					}
 				}
 			});
 			yield return Field(tag, "stockpile", h =>

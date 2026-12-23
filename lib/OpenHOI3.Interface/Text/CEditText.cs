@@ -47,6 +47,15 @@ public sealed class CEditText
 		_anchor = 0;
 		StoreLineLength();
 	}
+
+	/// <summary>The caret after the text's last character, where a text set by code leaves it - ours.</summary>
+	public void CaretToEnd()
+	{
+		_caret = _text.Length;
+		_anchor = _caret;
+		StoreLineLength();
+	}
+
 	public const char Enter = '\r';
 	private const char Tab = '\t';
 
