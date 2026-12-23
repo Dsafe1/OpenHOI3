@@ -3915,3 +3915,11 @@ was wanting but one. Where the text above proved silent or wrong:
 **The colours written out in the windows' files are the theme's** (2026-12-23): 617 in 34 files, 256 different, 209 tokens now, each named by what it is for; the shaders' own colours given them by their
 materials' `params`. Light and shadow are steps of one colour each (`gleam`, `night`), the accent's warmth steps of `warm`, so that a theme changes a family by one line. Twenty-nine colours went into one no
 further off than three of 255, or five of its opacity. `UiCheck`'s *not themeable* finds no colour any more.
+
+- **Measured** on an export, BlackICE, 2026-12-23, 1788 x 1076, milliseconds a frame, paused, median / worst: a plain question opened 2.3 / 16, a trade 1.9 / 26, again 1.8 / 26, its bar dragged 1.9 / 22, a licence 1.8 / 26, units
+  lent 1.9 / 24, the kind of them changed 1.9 / 42 (a collection in it), a technology shared 1.9 / 15, a war 2.0 / 7; at rest the windows allocate nothing; the density switched over the war dialog in 37. With the clock at its top
+  speed, where the hours themselves take most of the worst frames: the map modes' list 2.0 / 64, the console 2.2 / 27, the restructure window 2.4 / 46.
+- **Tried in the game**: each dialog at both densities, a unit unfolded and ticked, a licence chosen and its runs set, a trade dragged, a war declared by a goal that asks for a region; a unit joined to another from
+  deployment and a building chosen; the map modes' list and legend, the console, the chat hosting alone, a message kind's settings, the victory conditions met, units dealt into a template, the replay bar, its countries
+  and its dragging; deployment, legend and console on a canvas of 1371 units. **Not tried**: the dialogs with their contents on so narrow a canvas; Accept on a trade, a licence, units lent or a technology; the restructure's order
+  given; the notice as the game brings it up; the list of a playback's saves (the recording at hand had none); a second player in the chat; a goal that asks for a country (none of BlackICE's does).
