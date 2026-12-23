@@ -10,6 +10,37 @@ namespace OpenHOI3.Tests.Interface;
 public class LoadingScreenTests
 {
 	[Fact]
+	public void TheFontReadsTheLoadingLineOnceBeforeDisplayPunctuation()
+	{
+		int reads = 0;
+		string shown = CLoadingLayout.DisplayLine("start", line =>
+		{
+			reads++;
+			Assert.Equal("start", line);
+			return "Préparation\u0085";
+		});
+		Assert.Equal("Préparation…", shown);
+		Assert.Equal(1, reads);
+	}
+
+	[Fact]
+	public void ALoadingLineCanUseTheInterfacesMultibyteReader()
+	{
+		const string held = "\u00D6\u00D0\u00CE\u00C4 50%";
+		Assert.Equal("中文 50%", CLoadingLayout.DisplayLine(held, OpenHOI3.Content.Charsets.CGbkText.Decode));
+		Assert.Equal(held, CLoadingLayout.DisplayLine(held, null));
+	}
+
+	[Theory]
+	[InlineData("Loading...", "Loading...")]
+	[InlineData("Création du monde\u0085", "Création du monde…")]
+	[InlineData("", "")]
+	public void LinesWithoutAReaderKeepTheDefaultCharacterSet(string line, string shown)
+	{
+		Assert.Equal(shown, CLoadingLayout.DisplayLine(line, null));
+	}
+
+	[Fact]
 	public void PicturesStepFromTheFirstAndHoldAtTheLast()
 	{
 		var pictures = new CLoadingPictures(3, firstOnly: false);
