@@ -249,9 +249,15 @@ public class AgentTests
 		Assert.Contains(abroad, agent.Land);
 		Assert.Contains(abroad, agent.CommittedAtFirst);
 
-		// Without the choice - the original's - it is lent to Holland.
+		// Nor is it lent without the choice while a prepared front is lined up in Holland's land (moving.md, section 11.8).
 		state.Outbox.Clear();
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		germany.UnitAi.HostLands.Add(Hol);
+		CAiExpeditions.Run(state, germany, agent);
+		Assert.Empty(state.Outbox.OfType<CSendExpeditionCommand>());
+		germany.UnitAi.HostLands.Clear();
+
+		// Without either - the original's - it is lent to Holland.
 		CAiExpeditions.Run(state, germany, agent);
 		Assert.Single(state.Outbox.OfType<CSendExpeditionCommand>());
 		AssertOffEveryList(agent, abroad);

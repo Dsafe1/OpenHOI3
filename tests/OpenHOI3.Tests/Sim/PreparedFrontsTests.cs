@@ -7,6 +7,7 @@ using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Rules;
+using OpenHOI3.Sim.Supply;
 using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
 using OpenHOI3.Tests.Content;
@@ -256,39 +257,88 @@ public sealed class PreparedFrontsTests
 	[Fact]
 	public void An_allys_border_counts_only_where_the_entry_says_so_and_nobody_plays_the_ally()
 	{
-		// Italy, Germany's ally, holds 6 at the far end: 5 borders it alone.
-		CGameState World(bool fromAllies, string italy = "axis", bool atWar = true)
-		{
-			CGameState state = PreparedFrontsTests.World("always = yes", least: 6, third: new CCountry
-			{
-				Tag = ScriptWorld.Ita, Name = "ITA", DefinitionFile = "", Capital = 6, Faction = italy,
-			});
-			state.Province(6).Owner = state.Province(6).Controller = ScriptWorld.Ita;
-			state.PreparedFronts[0].FromAllies = fromAllies;
-			if (atWar)
-			{
-				// Beside Germany, against a country far away.
-				var war = new CWar("war");
-				war.Attackers.AddRange(new[] { ScriptWorld.Ger, ScriptWorld.Ita });
-				war.Defenders.Add(new CCountryTag("ENG"));
-				state.Wars.Add(war);
-			}
-			CPreparedFronts.Refresh(state);
-			return state;
-		}
-		Assert.Equal(new[] { 4 }, Prepared(World(fromAllies: false)).Keys);
-		CGameState both = World(fromAllies: true);
+		Assert.Equal(new[] { 4 }, Prepared(WithItaly(fromAllies: false)).Keys);
+		CGameState both = WithItaly(fromAllies: true);
 		CCountry germany = both.Country(ScriptWorld.Ger)!;
 		Assert.Equal(new[] { 4, 5 }, Prepared(both).Keys.Order());
 		Assert.Equal((2, 2), (Prepared(both)[5].Faced, Prepared(both)[5].Facing));
 		Assert.True(CPreparedFronts.IsHeldForAlly(both, germany, 6));
 		Assert.False(CPreparedFronts.IsHeldForAlly(both, germany, 3));
-		Assert.Equal(new[] { 4 }, Prepared(World(fromAllies: true, italy: "")).Keys);
-		Assert.Equal(new[] { 4 }, Prepared(World(fromAllies: true, atWar: false)).Keys);
+		Assert.Equal(new[] { 4 }, Prepared(WithItaly(fromAllies: true, italy: "")).Keys);
 		both.Played.Add(ScriptWorld.Ita);
 		CPreparedFronts.Refresh(both);
 		Assert.Equal(new[] { 4 }, Prepared(both).Keys);
 		Assert.False(CPreparedFronts.IsHeldForAlly(both, germany, 6));
+	}
+
+	/// <summary>Italy, of Germany's faction, holds 6 at the far end: 5 borders it alone.</summary>
+	private static CGameState WithItaly(bool fromAllies, string italy = "axis", bool atWar = true)
+	{
+		CGameState state = World("tag = GER", least: 6, third: new CCountry
+		{
+			Tag = ScriptWorld.Ita, Name = "ITA", DefinitionFile = "", Capital = 6, Faction = italy,
+		});
+		state.Province(6).Owner = state.Province(6).Controller = ScriptWorld.Ita;
+		state.PreparedFronts[0].FromAllies = fromAllies;
+		if (atWar)
+		{
+			// Beside Germany, against a country far away.
+			var war = new CWar("war");
+			war.Attackers.AddRange(new[] { ScriptWorld.Ger, ScriptWorld.Ita });
+			war.Defenders.Add(new CCountryTag("ENG"));
+			state.Wars.Add(war);
+		}
+		CPreparedFronts.Refresh(state);
+		return state;
+	}
+
+	[Fact]
+	public void An_ally_at_peace_has_its_land_open_to_the_country_for_the_passes_alone()
+	{
+		CGameState state = WithItaly(fromAllies: true, atWar: false);
+		CCountry germany = state.Country(ScriptWorld.Ger)!;
+		CCountry italy = state.Country(ScriptWorld.Ita)!;
+		Assert.Equal(new[] { 4, 5 }, Prepared(state).Keys.Order());
+		Assert.Equal(new[] { ScriptWorld.Ita }, germany.UnitAi.HostLands);
+		Assert.True(CApproaches.MayOperateIn(state, germany, ScriptWorld.Ita));
+		Assert.True(CApproaches.IsFriendly(state, germany, ScriptWorld.Ita));
+		Assert.True(CFrontSearch.Allows(state, germany, CSupplyNetworks.Refresh(state).AreaOf(6)!, anyUnplayed: false, out _));
+		// Not the other way round, and not the country faced.
+		Assert.False(CApproaches.MayOperateIn(state, italy, ScriptWorld.Ger));
+		Assert.False(CApproaches.MayOperateIn(state, germany, ScriptWorld.Pol));
+		CHostLands.Close(state, CHostLands.Open(state));
+		Assert.Empty(germany.UnitAi.HostLands);
+		Assert.False(CApproaches.MayOperateIn(state, germany, ScriptWorld.Ita));
+	}
+
+	[Fact]
+	public void No_land_is_opened_by_an_ally_at_war_beside_the_country_nor_by_an_entry_that_does_not_ask_for_it()
+	{
+		Assert.Empty(WithItaly(fromAllies: true).Country(ScriptWorld.Ger)!.UnitAi.HostLands);
+		Assert.Empty(WithItaly(fromAllies: false, atWar: false).Country(ScriptWorld.Ger)!.UnitAi.HostLands);
+		Assert.Empty(WithItaly(fromAllies: true, italy: "", atWar: false).Country(ScriptWorld.Ger)!.UnitAi.HostLands);
+	}
+
+	[Fact]
+	public void A_hosts_land_that_touches_the_countrys_is_one_block_with_it_until_the_passes_are_over()
+	{
+		CGameState state = WithItaly(fromAllies: true, atWar: false);
+		// Italy between Germany's 1 and 3, and at the far end: the two it touches are joined, the far one is a block apart.
+		state.Province(2).Owner = state.Province(2).Controller = ScriptWorld.Ita;
+		CSupplyNetwork network = CSupplyNetworks.Refresh(state, force: true);
+		CSupplyGroup? home = network.AreaOf(1)!.RegionGroup;
+		CSupplyGroup? theirs = network.AreaOf(2)!.RegionGroup;
+		CSupplyGroup? far = network.AreaOf(6)!.RegionGroup;
+		Assert.NotSame(home, theirs);
+		Dictionary<CSupplyArea, CSupplyGroup?>? before = CHostLands.Open(state);
+		CSupplyGroup joined = network.AreaOf(1)!.RegionGroup!;
+		Assert.Same(joined, network.AreaOf(2)!.RegionGroup);
+		Assert.Same(joined, network.AreaOf(3)!.RegionGroup);
+		Assert.Equal(3, joined.Areas.Count);
+		Assert.Same(far, network.AreaOf(6)!.RegionGroup);
+		CHostLands.Close(state, before);
+		Assert.Same(home, network.AreaOf(1)!.RegionGroup);
+		Assert.Same(theirs, network.AreaOf(2)!.RegionGroup);
 	}
 
 	[Fact]

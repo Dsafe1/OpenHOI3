@@ -76,4 +76,10 @@ public sealed class CUnitAi
 	/// (<see cref="CPreparedFronts.ClosedTo"/>). Made and dropped with them.
 	/// </summary>
 	public List<CCountryTag> ClosedLands { get; } = new();
+
+	/// <summary>
+	/// The faction members at peace whose land it lines up in for a prepared front (<see cref="CHostLands"/>): made before
+	/// the hour's passes and dropped after them.
+	/// </summary>
+	public List<CCountryTag> HostLands { get; } = new();
 }

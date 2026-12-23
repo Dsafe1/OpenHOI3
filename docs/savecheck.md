@@ -1204,11 +1204,16 @@ peace, the third with both at war beside Germany. The day of Germany's declarati
 | at least 30, the country not closed to Germany's divisions | 5 March, 28 April | 11 March, 18 May | 19 June, not by the 20th |
 | the same, closed | 5 March, 28 April | 11 March, 18 May | 15 April, 29 April |
 | at least 40, `from_allies`, closed | 4 March, 25 April | 3 March, 2 May | 13 March, 31 March |
+| the same, the land of members at peace open | 5 March, 9 April | 2 March, 13 April | 11 March, 1 April |
 
 In the third game 30 divisions stood in Hungary and Romania on 1 March with `from_allies`, none without. Unclosed, German
 divisions on their way through Yugoslavia kept the war from being declared for three months. Closed, none stood there on any of
 19 days looked at before the war, and what still held it back was Germany's diplomat on his way there, over military access.
 With the borders of the two members at peace counted as well, the first game's war came on 1 April: the agents line up in no such land.
+**With that land opened** (`CHostLands`) 33 German divisions stood in Hungary and Romania on 1 March in each of the first two, where
+none and one had, and the war took 35 and 42 days for 52 and 60; the third, whose members were at war already, plays by the rule it had.
+At first 14 divisions, five of them armoured, were lent to Hungary in the second game and 14 to Slovakia on their way there, and were out of the
+war: that game was begun before BlackICE chose `ai_lends_no_units`, and a save keeps its game's choices. One bound for a host's land is no longer lent.
 
 **`load=FILE` plays the game of a save on**, nobody playing, where a new game would be made: a headless run's own
 save of an earlier day taken further, by whatever rules the build has now. The save of its first day is the file

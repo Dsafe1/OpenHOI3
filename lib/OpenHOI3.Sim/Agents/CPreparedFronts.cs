@@ -30,6 +30,7 @@ public static class CPreparedFronts
 			Dictionary<int, CPreparedFrontHeld> prepared = country.UnitAi.PreparedProvinces;
 			prepared.Clear();
 			country.UnitAi.ClosedLands.Clear();
+			country.UnitAi.HostLands.Clear();
 			if (!any || !country.UnitAi.RunsUnits || state.Played.Contains(country.Tag))
 			{
 				continue;
@@ -67,6 +68,7 @@ public static class CPreparedFronts
 				{
 					prepared[id] = held;
 					Close(state, country, held, state.Province(id));
+					OpenHosts(state, country, held, state.Province(id));
 				}
 			}
 		}
@@ -82,6 +84,27 @@ public static class CPreparedFronts
 			&& !CCountryLists.IsEnemy(state, country, holder) && !country.UnitAi.ClosedLands.Contains(holder))
 		{
 			country.UnitAi.ClosedLands.Add(holder);
+		}
+	}
+
+	/// <summary>
+	/// The faction members beside a province faced with a least figure, where the entry counts their borders: those that fight
+	/// no war beside the country open their land to its agents all the same (<see cref="CHostLands"/>).
+	/// </summary>
+	private static void OpenHosts(CGameState state, CCountry country, CPreparedFrontHeld held, CProvince province)
+	{
+		if (held.Least <= 0 || !held.Front.FromAllies)
+		{
+			return;
+		}
+		foreach (CProvinceEdge edge in province.Edges)
+		{
+			if (edge.Kind != EProvinceEdgeKind.Impassable && state.Province(edge.To).Controller is { } holder
+				&& IsUnplayedAlly(state, country, holder) && !country.UnitAi.HostLands.Contains(holder)
+				&& !CCountryLists.FightingTogether(state, country.Tag, holder))
+			{
+				country.UnitAi.HostLands.Add(holder);
+			}
 		}
 	}
 
@@ -215,14 +238,14 @@ public static class CPreparedFronts
 	}
 
 	/// <summary>
-	/// Another member of the country's faction, run by the AI, that fights beside it in a war: the agents of the original
-	/// line up in no other's land (<see cref="CFrontSearch.Allows"/>), and one at peace counted all the same would only thin
-	/// out the country's own border.
+	/// Another member of the country's faction, run by the AI and no enemy of it. The agents of the original line up only in
+	/// the land of one fighting a war beside them (<see cref="CFrontSearch.Allows"/>): one at peace has its land opened to them
+	/// (<see cref="CHostLands"/>).
 	/// </summary>
 	private static bool IsUnplayedAlly(CGameState state, CCountry country, CCountryTag? holder)
 	{
 		return holder is { } tag && tag != country.Tag && country.Faction.Length > 0 && !state.Played.Contains(tag)
-			&& state.Country(tag)?.Faction == country.Faction && CCountryLists.FightingTogether(state, country.Tag, tag);
+			&& state.Country(tag)?.Faction == country.Faction && !CCountryLists.IsEnemy(state, country, tag);
 	}
 
 	/// <summary>

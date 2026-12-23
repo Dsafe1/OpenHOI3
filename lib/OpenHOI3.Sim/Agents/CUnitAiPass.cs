@@ -77,13 +77,22 @@ public static class CUnitAiPass
 		{
 			run.ReadsAsGiven = firsts;
 		}
-		if (state.AiInTurn || state.AiTrace is not null || state.SharedAiRandom.Feed is not null || firsts.Count + others.Count == 1)
+		// The land of faction members at peace that a prepared front is lined up in, open for the length of the passes.
+		Dictionary<Supply.CSupplyArea, Supply.CSupplyGroup?>? opened = CHostLands.Open(state);
+		try
 		{
-			RunInTurn(firsts, others, pass, firstsLate: state.AiFirstLate);
+			if (state.AiInTurn || state.AiTrace is not null || state.SharedAiRandom.Feed is not null || firsts.Count + others.Count == 1)
+			{
+				RunInTurn(firsts, others, pass, firstsLate: state.AiFirstLate);
+			}
+			else
+			{
+				RunSideBySide(firsts, others, pass);
+			}
 		}
-		else
+		finally
 		{
-			RunSideBySide(firsts, others, pass);
+			CHostLands.Close(state, opened);
 		}
 		// What each posted, and the numbers each took, in the countries' order.
 		if (finishLater is not null)

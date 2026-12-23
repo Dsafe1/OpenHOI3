@@ -18,7 +18,7 @@ namespace OpenHOI3.Content.Script;
 ///     trigger = { tag = GER }            # asked of the country that lines up
 ///     min_divisions = 20                 # at least so many along the whole of it
 ///     max_divisions = 40                 # and it counts for no more than so many
-///     from_allies = yes                  # the borders of its faction members at war beside it count too
+///     from_allies = yes                  # its faction members' borders count too, at war or at peace
 /// }
 /// </code>
 /// Anything else is reported.
@@ -40,7 +40,7 @@ public static class CPreparedFrontReader
 	/// <summary>The most divisions the whole of it counts for.</summary>
 	public const string MostKey = "max_divisions";
 
-	/// <summary>Whether the borders of its faction members that fight beside it and nobody plays count too; no where it is not said.</summary>
+	/// <summary>Whether the borders of its faction members that nobody plays count too; no where it is not said.</summary>
 	public const string AlliesKey = "from_allies";
 
 	public static List<CPreparedFront> Read(CDirectorySettings directories, CGameState state, CScriptContext context)

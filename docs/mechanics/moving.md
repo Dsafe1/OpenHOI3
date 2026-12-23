@@ -911,7 +911,7 @@ army takes what a war elsewhere needs. An entry is a block of any name:
 
     yugoslavia = {
         facing = YUG                       # a region of map/region.txt, a land province's id or a country's tag, a line each
-        from_allies = yes                  # optional: the borders of its faction members at war beside it count too
+        from_allies = yes                  # optional: its faction members' borders count too, at war or at peace
         trigger = { tag = GER }            # asked in the scope of the country that lines up; none always holds
         min_divisions = 40                 # one of the two figures at the least
         max_divisions = 60
@@ -937,12 +937,20 @@ army takes what a war elsewhere needs. An entry is a block of any name:
   (`CPreparedFronts.LeadOut`); a step inside costs ten times as much, so that a way that begins there leaves soon. The
   countries kept out of go with the order (`CMoveUnitCommand`, `CSetUnitOrderCommand`), so that every machine and a
   replay work out the same way.
-- **`from_allies = yes`**: the borders of the country's faction members that nobody plays and that fight beside it
-  in a war count as its own, and the first of its
+- **`from_allies = yes`**: the borders of the country's faction members that nobody plays and that are no enemy of it
+  count as its own, and the first of its
   theatres with a border of its own against the entry takes them into its area - the leader of the faction alone, as the original lets
-  only the leader's agents into its members' areas (`agents.md`, section 8.2). A member at peace does not count: the AI lines up in no
-  such land, and counting it took the divisions from the country's own border and put them nowhere. How many of its divisions the original lets go from
+  only the leader's agents into its members' areas (`agents.md`, section 8.2). How many of its divisions the original lets go from
   home onto allied soil still holds (section 2). The readiness for a war counts the country's own border alone.
+- **A member at peace opens its land for it** `[ours, fixed]` (`CHostLands`). A unit may stand in any faction member's land,
+  fall back into it and be supplied there; but the original's agents line up only in that of a country on their side or
+  fighting a war beside them (`CanOperateIn`). So for a least figure with `from_allies`, the members at peace that hold a
+  province beside one faced are the country's hosts while the entry holds: its agents use their land as a fellow fighter's,
+  their fronts against the entry alone, and their land and its own are one block in the AI's grouping (`supply.md`,
+  section 3.1), or it would be land to be reached by sea. They are opened before the hour's passes and closed after them, so that
+  nothing else finds them open, and nothing of it is saved. The host goes into no war by it, and a division
+  standing in its land or bound for it is not lent (`agents.md`, section 10.5): lent to a country at peace it would sit the war out. When the entry's trigger ends, the
+  divisions still there are strangers again and are brought home (the recall of stranded units).
 - What is faced is worked out afresh every hour from the mod's file, so nothing of it is saved. What the file says
   wrongly is reported in the log.
 

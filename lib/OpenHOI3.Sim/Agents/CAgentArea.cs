@@ -61,6 +61,11 @@ public static class CAgentArea
 			}
 			// An ally's province, for a mod's prepared front that counts the allies' borders (moving.md, section 11.8).
 			bool forAlly = CPreparedFronts.TakesFromAlly(state, country, theatre, front);
+			// Of a host's fronts those prepared and no other: its land is open for them alone.
+			if (!forAlly && front.Provinces.Count > 0 && CHostLands.IsHost(country, state.Province(front.Provinces[0]).Controller))
+			{
+				continue;
+			}
 			foreach (int id in front.Provinces)
 			{
 				if (!agent.Area.Contains(id) && MayHold(state, network, country, state.Province(id), faces ? objectiveAreas : null,
@@ -340,7 +345,7 @@ public static class CAgentArea
 		{
 			return true;
 		}
-		if (CSupplyRelations.IsSameSide(country, other))
+		if (CSupplyRelations.IsSameSide(country, other) || CHostLands.IsHost(country, holder))
 		{
 			return false;
 		}

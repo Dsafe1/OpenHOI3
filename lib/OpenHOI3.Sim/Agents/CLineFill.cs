@@ -576,7 +576,7 @@ public static class CLineFill
 		{
 			return false;
 		}
-		if (!CSupplyRelations.IsSameSide(country, friend)
+		if (!CSupplyRelations.IsSameSide(country, friend) && !CHostLands.IsHost(country, holder)
 			&& (!CCountryLists.FightingTogether(state, country.Tag, holder) || CCountryLists.IsEnemy(state, country, holder)))
 		{
 			return false;

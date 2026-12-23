@@ -29,8 +29,8 @@ public sealed class CPreparedFront
 	public CTrigger Trigger { get; } = CTrigger.All();
 
 	/// <summary>
-	/// Whether the borders of the country's faction members that fight beside it and nobody plays count with its own: it
-	/// lines up there too.
+	/// Whether the borders of the country's faction members that nobody plays count with its own: it lines up there too,
+	/// at war beside it or at peace.
 	/// </summary>
 	public bool FromAllies { get; set; }
 

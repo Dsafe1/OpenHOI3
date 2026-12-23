@@ -24,7 +24,7 @@ public static class CFrontSearch
 		{
 			return false;
 		}
-		if (!CSupplyRelations.IsSameSide(country, holder)
+		if (!CSupplyRelations.IsSameSide(country, holder) && !CHostLands.IsHost(country, holder.Tag)
 			&& (!CCountryLists.FightingTogether(state, country.Tag, holder.Tag) || CCountryLists.IsEnemy(state, country, holder.Tag)))
 		{
 			return false;

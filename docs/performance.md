@@ -2112,3 +2112,8 @@ fighting in it; of its 115 ms a day the working out of the entries is about 27.
 **One thing was mended for it.** Every country was asked for every entry's border, province by province: 3.0 ms an hour in April 1940.
 Who borders an entry is now looked up once an hour for all of them (`CPreparedFronts.Borders`): 1.1 ms, the hash the same. The
 February line was measured before that.
+
+**The land of allies at peace opened for them** (`CHostLands`), three runs of each build: March 1941 with 33 divisions lined up in
+Hungary and Romania, 1,700 ms a day before and 1,813 after, an ordinary hour 55.5 and 60.0 - another game, with more divisions on
+the line and at the attack; the opening and closing itself is 0.04 ms an hour. January 1945, none open, the same game by the hash:
+2,890 and 2,654, the runs of both spread over 2,531 to 3,491.
