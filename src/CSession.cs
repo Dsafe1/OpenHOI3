@@ -3286,6 +3286,13 @@ public partial class CSession : Node
 					Sounds?.PlayUnlessPlaying("click");
 				}
 				break;
+			case Key.Home:
+				// The map to the player's acting capital, at the height it stands at (selection.md, section 7).
+				if (Player is { ActingCapital: > 0 } home)
+				{
+					_mapView.CentreOn(home.ActingCapital);
+				}
+				break;
 			case Key.H:
 				// The original's key for its render_hierarchy setting.
 				if (_mapView.Counters is { } counters)

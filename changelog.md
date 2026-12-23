@@ -18,6 +18,9 @@ ones for testing and have no section of their own.
 
 - A click on a column's icon in the Statistics screen sorts by it.
 - Checkbox buttons now flip when their hotkey is pressed.
+- The Home key centres the map on your capital.
+- Event and decision tooltips name the ruling party whose organisation or popularity changes.
+- The outliner's arrows for moving fleets and air units follow their orders.
 - In enhanced games, the AI no longer storms fortress lines at hopeless odds.
 
 ## [1.1.1] - 2026-12-21

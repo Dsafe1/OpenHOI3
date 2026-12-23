@@ -69,10 +69,6 @@ public sealed class COutlinerUnitEntry
 			_figure.Text = COutlinerText.UnitFigure(state, _unit, _land, made: true);
 		}
 		_figureFor = Figure();
-		if (_moving is not null)
-		{
-			_moving.Visible = _unit.IsMoving;
-		}
 		Update();
 
 		Func<string, CTooltip> tooltip = name => COutlinerTooltips.Unit(context.Localisation.Localise, state, _unit, name);
@@ -105,8 +101,8 @@ public sealed class COutlinerUnitEntry
 	}
 
 	/// <summary>
-	/// Each frame: the name, the figure where what it counts has changed - written plainly, the shatter's red gone - a
-	/// land unit's arrow, and the expand button enabled only with subordinates to show.
+	/// Each frame: the name, the figure where what it counts has changed - written plainly, the shatter's red gone - the
+	/// arrow, and the expand button enabled only with subordinates to show.
 	/// </summary>
 	public void Update()
 	{
@@ -120,7 +116,7 @@ public sealed class COutlinerUnitEntry
 			_figureFor = figure;
 			_figure.Text = figure;
 		}
-		if (_land && _moving is not null)
+		if (_moving is not null)
 		{
 			_moving.Visible = _unit.IsMoving;
 		}

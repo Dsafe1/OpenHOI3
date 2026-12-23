@@ -245,6 +245,8 @@ same on every machine - **and saved with the game**: a save holds every country'
 
 "Again" is forgotten as soon as anything else is selected.
 
+**Home** centres the map on the player's acting capital, the camera's height and the selection left as they are [exe]. `confirmed` (`FINDINGS-selection.md` A.8)
+
 ## 8. What looks wrong and is built so
 
 - The drag threshold is in map units, not on the screen.
