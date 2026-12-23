@@ -43,6 +43,9 @@ public sealed class CCustomMapSource
 	/// <summary>Whether it is shown of the sea's provinces too; a source without it leaves the sea as its host mode has it.</summary>
 	public bool Sea { get; init; }
 
+	/// <summary>What colours the provinces by faction, made for each colouring; none for a source that shades by its value.</summary>
+	public Func<CGameState, CFactionMapColours>? Factions { get; init; }
+
 	/// <summary>A province's value, or none where it has nothing to show.</summary>
 	public required Func<CGameState, CProvince, long?> Value { get; init; }
 }

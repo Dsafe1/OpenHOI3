@@ -10,24 +10,25 @@ For this I think we could just make the Map-Mode buttons right click-able to ope
 upgrade selection)." And, asked whether each kind should go on the button it belongs to or all on the
 Victory Points button as the DLL has it: "Yes do the first."
 
-`CCustomMapSource`, `CCustomMapSources`, `CWeatherMapSources`, `CCustomMapShade`, `CCustomMapScale`, `CCustomMapColours`, `CCustomMapLegend` in
-`lib/OpenHOI3.Interface/Map`; `CCustomMapModes` in `src/Screens`; the painting in `CMapView.RefreshColours`.
+`CCustomMapSource`, `CCustomMapSources`, `CWeatherMapSources`, `CCustomMapShade`, `CCustomMapScale`, `CCustomMapColours`, `CCustomMapLegend`,
+`CFactionColours`, `CFactionMapColours` in `lib/OpenHOI3.Interface/Map`; `CCustomMapModes` in `src/Screens`; the painting in `CMapView.RefreshColours`.
 
 ## 1. In a line
 
-A right click on the Infrastructure, Resources, Supply or Weather map mode button opens a list; a row chosen, the mode
+A right click on the Political, Infrastructure, Resources, Supply or Weather map mode button opens a list; a row chosen, the mode
 shades every land province by that one figure in ten shades, with a legend; a left click on any map mode button is the
 game's own mode again. The weather's figures have colours of their own and may be laid over the terrain instead of in
-its place (section 9).
+its place (section 9). The Political button's one row colours the land by faction (section 10).
 
 ## 2. The list
 
-**In an enhanced game** a right click on one of four buttons opens `openhoi_mapmode_list`, its foot on the button
+**In an enhanced game** a right click on one of five buttons opens `openhoi_mapmode_list`, its foot on the button
 and its right edge on the button's, kept on the screen. A second right click on the same button shuts it, and so
-does a left click on any map mode button. Those four buttons' tooltips gain the line `OPENHOI_MAPMODE_TIP`.
+does a left click on any map mode button. Those five buttons' tooltips gain the line `OPENHOI_MAPMODE_TIP`.
 
 | button | kind | its rows |
 | --- | --- | --- |
+| Political | whose land it is | the factions of section 10 |
 | Infrastructure | a building's level | every building the game defines, in `buildings.txt`'s order, by its own name |
 | Resources | a resource's amount | Energy, Metal, Rare Materials, Crude Oil, Manpower, Leadership |
 | Supply | a supply figure | the eleven of section 3 |
@@ -141,7 +142,7 @@ province at 1 or more - the goods' own test. The DLL adds the same two.
 ## 8. Trying it
 
 `--custommap=<kind>:<key>` sets a source as its list would: `--custommap=supply:depot_distance`,
-`--custommap=buildings:industry`, `--custommap=resources:energy`, `--custommap=weather:temperature` - a weather figure with
+`--custommap=buildings:industry`, `--custommap=resources:energy`, `--custommap=political:factions`, `--custommap=weather:temperature` - a weather figure with
 `:shaded` or `:full` after it, drawn so for the run whatever the player's setting.
 
 Tried with `--click` - the list from a right click, a row chosen, the legend - and not reviewed in
@@ -195,3 +196,26 @@ as they were; what shading over their host modes would look like was not asked o
 full, the list, a row and the button by the mouse's own events, close in and over the whole world, across the map's edge,
 and the fronts moved on after 20 hours. The flat map, where the install has no surface to draw, is shaded in its own
 colours and was not looked at. **The colours and how strongly each is laid were judged good by the user**.
+
+## 10. The factions
+
+Asked for: "Faction display for the political map mode. So that the provinces a colored according to faction colors".
+`factions`, the one row of the Political button's list; `CFactionMapColours`.
+
+- **The ground is the controller's faction's colour, the stripes its owner's faction's**, as the political mode does with
+  the countries' own colours: land one faction holds of another is striped, land held within one faction is not. Where
+  the controller is no country, the ground is the owner's.
+- **A country is in the faction the game has it in**, and no other: one at war beside a faction, or the puppet of a
+  member, is shown in none until it joins. The Wiki's war videos put the first of those with its fellows; this does not.
+- **The colours are this engine's**, `CFactionColours`, and the Wiki's maps and videos take the same (`video.md`, section
+  3): the Axis grey 132 132 138, the Allies blue 32 82 200, the Comintern red 196 32 32, and a faction of a mod's own one
+  of three spare colours. No file of the original gives a faction a colour. Land of no faction, and nobody's, is a pale
+  paper, 236 232 222.
+- **The same whatever the player knows of the province**: not at half brightness where little is known, as the political
+  mode has it - who is in a faction is no secret, and the paper at half brightness is near the Axis's grey.
+- **Coloured again** when the political mode is: land changing hands, a faction joined or left (`mapmodes.md`, section 1).
+
+**The legend** is a window of its own, `openhoi_mapmode_faction_legend`, in place of the shades': `title`, `close`, and
+as many pairs `swatch_1`, `under_1` ... as the mod declares - a faction each, by the game's own name for it, and the last
+shown `OPENHOI_MAPMODE_NO_FACTION`. Swatches not needed are put away; with more factions than swatches the last factions
+are left out. The background's tooltip is `OPENHOI_MAPMODE_FACTIONS_DESC`. The province's tooltip is the political mode's.

@@ -1236,7 +1236,7 @@ public partial class CSession : Node
 			var messageLog = new CMessageLogView
 			{
 				ModeButtonsTakeRightClicks = _enhancedGame,
-				// An enhanced game's: the four buttons with a list say so (custommapmodes.md, section 2).
+				// An enhanced game's: the five buttons with a list say so (custommapmodes.md, section 2).
 				ModeButtonHint = button => _enhancedGame && ModeOfButton(button) is { } listed && CCustomMapModes.KindOf(listed) is not null
 					? gui.Localisation.Localise(Interface.Map.CCustomMapLegend.ListHint)
 					: null,
@@ -4250,7 +4250,7 @@ public partial class CSession : Node
 			{
 				// An enhanced game's custom map source by its kind and key, as its list would choose it:
 				// --custommap=supply:days_of_supplies, --custommap=buildings:industry, --custommap=resources:energy,
-				// --custommap=weather:temperature - with :full or :shaded after a weather figure, drawn so for the run.
+				// --custommap=political:factions, --custommap=weather:temperature - with :full or :shaded after a weather figure, drawn so for the run.
 				string[] parts = argument["--custommap=".Length..].Split(':');
 				if (parts.Length == 3 && parts[2] is "full" or "shaded")
 				{
@@ -4262,6 +4262,7 @@ public partial class CSession : Node
 					"resources" => CMapView.MapMode.Resources,
 					"supply" => CMapView.MapMode.Supply,
 					"weather" => CMapView.MapMode.Weather,
+					"political" => CMapView.MapMode.Political,
 					_ => null,
 				};
 				if (_customMapModes is not null && customHost is { } mode && parts.Length >= 2 && CCustomMapModes.KindOf(mode) is { } kind

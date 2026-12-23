@@ -412,6 +412,8 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
 - ✅ **The weather's figures as custom map modes** (`mechanics/custommapmodes.md`, section 9): temperature, mud,
   frost, precipitation, cloud, humidity, wind and pressure on the Weather button's list, shaded over the terrain or, by the
   legend's button, in full colours as the others.
+- ✅ **The factions as a custom map mode** (`mechanics/custommapmodes.md`, section 10): on the Political button's list,
+  each province in its controller's faction's colour, striped with its owner's faction's, with a legend.
 - ✅ **Custom map modes** (`mechanics/custommapmodes.md`): a right click on the Infrastructure, Resources
   or Supply map mode button lists what else the mode can shade the land by - a building's level, a resource's
   amount, one of eleven supply figures - in ten shades of one of two palettes, with a legend. Display only. With it

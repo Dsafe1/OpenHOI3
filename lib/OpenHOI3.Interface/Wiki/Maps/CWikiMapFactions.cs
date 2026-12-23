@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Interface.Map;
 using OpenHOI3.Interface.Wiki.Video;
 
 namespace OpenHOI3.Interface.Wiki.Maps;
@@ -19,8 +20,8 @@ public static class CWikiMapFactions
 	/// <summary>The colours a second side takes where the first has its own, in order.</summary>
 	private static readonly (byte R, byte G, byte B)[] Instead =
 	{
-		CWikiVideoSides.OthersColour, CWikiVideoSides.AlliesColour, CWikiVideoSides.CominternColour, CWikiVideoSides.AxisColour,
-		CWikiVideoSides.Spare[0], CWikiVideoSides.Spare[1],
+		CWikiVideoSides.OthersColour, CFactionColours.Allies, CFactionColours.Comintern, CFactionColours.Axis,
+		CFactionColours.Spare[0], CFactionColours.Spare[1],
 	};
 
 	/// <summary>
