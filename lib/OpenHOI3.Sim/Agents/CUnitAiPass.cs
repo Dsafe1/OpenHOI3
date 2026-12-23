@@ -70,6 +70,8 @@ public static class CUnitAiPass
 		Wars.CWarPairs.Of(state);
 		// The provinces each country is kept out of by a mod's quiet fronts (moving.md, section 11.7).
 		CQuietFronts.Refresh(state);
+		// And those a mod's prepared fronts have each country line up against (moving.md, section 11.8).
+		CPreparedFronts.Refresh(state);
 		Action<CGameState, CCountry> pass = (s, c) => Run(s, c, hour);
 		foreach (Ai.CAiRun run in others)
 		{
@@ -364,6 +366,7 @@ public static class CUnitAiPass
 			unit.AiBound = -1;
 		}
 		CQuietFronts.CallBack(state, country);
+		CPreparedFronts.LeadOut(state, country);
 		int number = country.Index + 1;
 		if (hour == number % CGameState.HoursPerDay)
 		{

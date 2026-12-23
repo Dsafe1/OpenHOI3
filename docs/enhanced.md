@@ -686,8 +686,13 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   condition holds, in a file of its own, `common/openhoi_quiet_fronts.txt` (`mechanics/moving.md`, section 11.7;
   `CQuietFronts`). A file and not a choice, since where and until when is the mod's. BlackICE's: the Allies keep out of
   the Westwall until Germany goes for the Low Countries, Germany out of the Maginot Line until Verdun or Paris falls,
-  neither past 1 September 1940. And the third piece, `max_divisions`: Germany lines up 4 divisions a province there and
-  keeps the rest behind the line as a reserve.
+  neither past 1 September 1940. And the third piece, `max_divisions`: both sides line up so many divisions a province there and
+  no more, and keep the rest behind the line as a reserve.
+
+- ✅ **Prepared fronts**, by the user's word: BlackICE's Germany stood with almost nothing on the Danish and the Low
+  Countries' borders when the decisions for them came, and France with its army on the Italian one. A mod says in
+  `common/openhoi_prepared_fronts.txt` how many divisions a border has at least or at most, and for how long
+  (`mechanics/moving.md`, section 11.8; `CPreparedFronts`).
 
 - ✅ **`allied_objective_withdraw`**, by the user's word: taking back an allied objective strikes the asked
   country's record once no one is left in it, as the asker's own side does, where the original strikes it while

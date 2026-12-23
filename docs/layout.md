@@ -152,8 +152,9 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
                         played as, its decisions at the start, its answers
     Script/             events and decisions: their words, the keyword tables, the names
                         a key may be, the readers of triggers, effects, events and
-                        decisions and the on_actions, ours of the quiet fronts
-                        (common/openhoi_quiet_fronts.txt), and the problems found
+                        decisions and the on_actions, ours of the quiet and the
+                        prepared fronts (common/openhoi_quiet_fronts.txt and
+                        openhoi_prepared_fronts.txt), and the problems found
     Launch/             the launcher's side of an install: its mods listed and ticked, the engine a choice is
                         played on, engine.txt, the command line to an engine, where an install is looked for
                         and what the launcher remembers (docs/launcher.md)

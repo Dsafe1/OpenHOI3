@@ -69,9 +69,9 @@ public static class CTheatreBalance
 				}
 				trace.Write($"balance {state.Date} {state.TotalHours % 24} agent {CAgents.TheatreOf(state, country, agent)?.Id} need {agent.DivisionNeed} count {agent.DivisionCount} [{string.Join("; ", names)}]");
 			}
-			long key = Key(agent);
+			long key = Key(country, agent);
 			int at = 0;
-			while (at < sorted.Count && Key(sorted[at]) >= key)
+			while (at < sorted.Count && Key(country, sorted[at]) >= key)
 			{
 				at++;
 			}
@@ -108,9 +108,15 @@ public static class CTheatreBalance
 		}
 	}
 
-	private static long Key(CAgent agent)
+	private static long Key(CCountry country, CAgent agent)
 	{
-		return agent.DivisionNeed - agent.DivisionCount - (agent.FrontierAtWar ? 0 : AtPeace);
+		return agent.DivisionNeed - agent.DivisionCount - (agent.FrontierAtWar || IsShortOfPrepared(country, agent) ? 0 : AtPeace);
+	}
+
+	/// <summary>A theatre short of its need with a mod's prepared front that has a least figure (moving.md, section 11.8).</summary>
+	private static bool IsShortOfPrepared(CCountry country, CAgent agent)
+	{
+		return agent.DivisionCount < agent.DivisionNeed && CPreparedFronts.HasLeast(country, agent);
 	}
 
 	/// <summary>The original's <c>CTheatre_IsConnectedTo</c>: an owner area shared, or the donor's headquarters can reach the taker's.</summary>
@@ -140,7 +146,15 @@ public static class CTheatreBalance
 		long needA = taker.DivisionNeed, countA = taker.DivisionCount;
 		long needB = donor.DivisionNeed, countB = donor.DivisionCount;
 		int stance = donor.Unit?.Plan.Stance ?? CUnitPlan.Defensive;
-		if (!takerCandidate && donor.FrontierAtWar && stance <= CUnitPlan.Defensive)
+		// A mod's prepared fronts (moving.md, section 11.8): a theatre short of one is given to as one facing a war candidate
+		// is, one with a least figure gives only what it has over its need, and one with a most is given no more than its need.
+		bool shortOfPrepared = IsShortOfPrepared(country, taker);
+		bool keepsPrepared = CPreparedFronts.HasLeast(country, donor);
+		if (keepsPrepared && countB <= needB)
+		{
+			return;
+		}
+		if (!takerCandidate && !shortOfPrepared && donor.FrontierAtWar && stance <= CUnitPlan.Defensive)
 		{
 			return;
 		}
@@ -148,12 +162,12 @@ public static class CTheatreBalance
 		{
 			return;
 		}
-		if (!takerCandidate && donor.FrontierAtWar && countA >= 2 * taker.Area.Count / 3)
+		if (!takerCandidate && !shortOfPrepared && donor.FrontierAtWar && countA >= 2 * taker.Area.Count / 3)
 		{
 			return;
 		}
 		bool connected = IsConnected(state, country, donor, taker);
-		if (connected && takerCandidate && !donorCandidate && needA > needB)
+		if (connected && takerCandidate && !donorCandidate && !keepsPrepared && needA > needB)
 		{
 			var mobile = new List<CUnit>();
 			foreach (CUnit unit in donor.Land)
@@ -191,7 +205,12 @@ public static class CTheatreBalance
 		{
 			minGive = (countB - needB) / 2;
 		}
-		n = Math.Min(Math.Max(n, minGive), 3 * needA - countA);
+		n = Math.Min(Math.Max(n, minGive), (CPreparedFronts.HasMost(country, taker) ? needA : 3 * needA) - countA);
+		if (keepsPrepared)
+		{
+			n = Math.Min(n, countB - needB);
+			minGive = Math.Min(minGive, n);
+		}
 		if (n < 1)
 		{
 			return;

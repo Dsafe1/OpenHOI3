@@ -2846,8 +2846,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   the panels afterwards. Not read: where the panels stand among each other, and whether showing one raises it. And
   **not seen on screen**: two popups at once, the newer under the older - one popup under an event's window was.
 - **What is left of the "Phony War"** (BlackICE; `moving.md`, 11.4 and 11.7): the odds, the quiet fronts and
-  their limit with its reserve are built, and no battle is fought on the Rhine before the campaign in the west. France's
-  side has no limit: BlackICE's file gives one to Germany alone. Not tried by hand: France or Germany played by a person, the line stripped.
+  their limit with its reserve are built, and no battle is fought on the Rhine before the campaign in the west. Not tried by hand: France or Germany played by a person, the line stripped.
 - **The storming of the Maginot Line and the Westwall in BlackICE** came of the AI's odds, mended by the fix
   `ai_odds_as_battle` (`moving.md`, 11.4). Whether the original's BlackICE storms them alike was not watched: a run of the
   original over September 1939 in BlackICE, or a save of one, would say.

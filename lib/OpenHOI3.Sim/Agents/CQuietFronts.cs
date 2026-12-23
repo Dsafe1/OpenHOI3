@@ -58,7 +58,8 @@ public static class CQuietFronts
 			return false;
 		}
 		return barred.Contains(province)
-			|| (CRouteFinder.Find(state, country, unit, unit.Location, province, landSafety: safety) is { } way && way.Exists(barred.Contains));
+			|| (CRouteFinder.Find(state, country, unit, unit.Location, province, landSafety: safety,
+				avoid: CPreparedFronts.ClosedTo(country, unit)) is { } way && way.Exists(barred.Contains));
 	}
 
 	/// <summary>

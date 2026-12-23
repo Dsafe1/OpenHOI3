@@ -1189,6 +1189,27 @@ every province of it in both. In battle the limit is lifted, and 73 divisions st
 Hashes: 7 of 7 midnights the same with `inturn`; with the file but no limit in it 14 of 14 the build before's; the base
 game 14 of 14.
 
+*With BlackICE's prepared fronts* (`moving.md`, 11.8), the games above played on from July, August and October 1939, with the
+file and without it, no error of the Lua's in any: on the eve of the war there 9 to 19 divisions on the Danish border, 29 to 63
+on that with the Low Countries, 30 to 57 of France's in the north and 41 to 9 on the Italian border. **An enemy at home**: eight
+English divisions put ashore in Mecklenburg on 8 April 1940, 27 German ones were near after ten days while the least figures
+held, and the port was not retaken; with them let go 47, and the landing was gone by the 28th.
+
+*Yugoslavia*, from three BlackICE games' 1 January 1941 to 21 June - the first two with Hungary and Romania in the Axis and at
+peace, the third with both at war beside Germany. The day of Germany's declaration and of the surrender:
+
+| the entry | the first | the second | the third |
+| --- | --- | --- | --- |
+| none | 2 April, 31 May | 26 March, 23 May | 10 March, 5 April |
+| at least 30, the country not closed to Germany's divisions | 5 March, 28 April | 11 March, 18 May | 19 June, not by the 20th |
+| the same, closed | 5 March, 28 April | 11 March, 18 May | 15 April, 29 April |
+| at least 40, `from_allies`, closed | 4 March, 25 April | 3 March, 2 May | 13 March, 31 March |
+
+In the third game 30 divisions stood in Hungary and Romania on 1 March with `from_allies`, none without. Unclosed, German
+divisions on their way through Yugoslavia kept the war from being declared for three months. Closed, none stood there on any of
+19 days looked at before the war, and what still held it back was Germany's diplomat on his way there, over military access.
+With the borders of the two members at peace counted as well, the first game's war came on 1 April: the agents line up in no such land.
+
 **`load=FILE` plays the game of a save on**, nobody playing, where a new game would be made: a headless run's own
 save of an earlier day taken further, by whatever rules the build has now. The save of its first day is the file
 itself and is not written again; `from=` beside it is refused. On 2026-12-02 the 1 January 1941 save of a BlackICE

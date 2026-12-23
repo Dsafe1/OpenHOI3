@@ -160,6 +160,7 @@ public static class CLineFill
 				carry -= Whole;
 			}
 		}
+		RaiseToLeast(agent.LinePositions, line, CPreparedFronts.LeastAt(state, country, agent.LinePositions));
 		SupplyCutBack(state, agent);
 		bool moved = SendEach(state, country, agent, network, byProvince, budget);
 		moved |= PullShort(state, country, agent, byProvince, budget);
@@ -241,6 +242,54 @@ public static class CLineFill
 			}
 		}
 		return least;
+	}
+
+	/// <summary>
+	/// The positions along a mod's prepared front raised to their least, first with what of the line no position wants - a
+	/// quiet front's limit leaves some over - and then one division at a time from the position with the most over its own
+	/// least, the first of equals (moving.md, section 11.8).
+	/// </summary>
+	public static void RaiseToLeast(List<CPosition> positions, int line, Dictionary<int, int> least)
+	{
+		if (least.Count == 0)
+		{
+			return;
+		}
+		int unwanted = line;
+		foreach (CPosition position in positions)
+		{
+			unwanted -= System.Math.Max(position.Want, 0);
+		}
+		foreach (CPosition position in positions)
+		{
+			int wanted = System.Math.Min(least.GetValueOrDefault(position.Province), position.Cap);
+			while (position.Want != ShutOut && position.Want < wanted)
+			{
+				if (unwanted > 0)
+				{
+					unwanted--;
+					position.Want++;
+					continue;
+				}
+				CPosition? from = null;
+				int most = 0;
+				foreach (CPosition other in positions)
+				{
+					int over = other.Want - System.Math.Min(least.GetValueOrDefault(other.Province), other.Cap);
+					if (over > most)
+					{
+						most = over;
+						from = other;
+					}
+				}
+				if (from is null)
+				{
+					return;
+				}
+				from.Want--;
+				position.Want++;
+			}
+		}
 	}
 
 	/// <summary>A position wanting more than three and a half stacks with no supplies there is cut, the rest given on.</summary>

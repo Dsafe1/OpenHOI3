@@ -38,6 +38,7 @@ public static class CScriptLoader
 		if (enhanced)
 		{
 			state.QuietFronts.AddRange(CQuietFrontReader.Read(directories, state, context));
+			state.PreparedFronts.AddRange(CPreparedFrontReader.Read(directories, state, context));
 		}
 		CheckAcrossFiles(state.Events, state.Decisions, context);
 		return context.Problems;

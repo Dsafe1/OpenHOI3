@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenHOI3.Sim.Countries;
 
 namespace OpenHOI3.Sim.Agents;
 
@@ -63,4 +64,16 @@ public sealed class CUnitAi
 
 	/// <summary>Of those, the ones whose entry limits the divisions lined up against them, with the limit; made and dropped with them.</summary>
 	public Dictionary<int, int> QuietLimits { get; } = new();
+
+	/// <summary>
+	/// The provinces across its borders a mod's prepared fronts say how many divisions to line up against this hour, with
+	/// the entry (<see cref="CPreparedFronts"/>): made again every hour before the passes, and never saved.
+	/// </summary>
+	public Dictionary<int, CPreparedFrontHeld> PreparedProvinces { get; } = new();
+
+	/// <summary>
+	/// The countries those with a least figure belong to, at peace with it: its land units are not led through them
+	/// (<see cref="CPreparedFronts.ClosedTo"/>). Made and dropped with them.
+	/// </summary>
+	public List<CCountryTag> ClosedLands { get; } = new();
 }

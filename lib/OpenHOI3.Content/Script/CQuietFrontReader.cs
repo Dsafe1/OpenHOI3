@@ -81,7 +81,7 @@ public static class CQuietFrontReader
 			{
 				if (CEventReader.Text(child, context) is { } place)
 				{
-					AddPlace(front, place, child.Line, state, context);
+					AddPlace(front.Provinces, place, child.Line, state, context);
 				}
 			}
 			else if (child.KeyIs(TriggerKey))
@@ -113,13 +113,14 @@ public static class CQuietFrontReader
 		return front;
 	}
 
-	private static void AddPlace(CQuietFront front, string place, int line, CGameState state, CScriptContext context)
+	/// <summary>A region's land provinces, or the one with the id, put on the list once each; anything else is reported.</summary>
+	internal static void AddPlace(List<int> provinces, string place, int line, CGameState state, CScriptContext context)
 	{
 		if (int.TryParse(place, NumberStyles.None, CultureInfo.InvariantCulture, out int id))
 		{
 			if (id > 0 && id < state.Provinces.Count && !state.Province(id).IsSea)
 			{
-				Add(front, id);
+				Add(provinces, id);
 			}
 			else
 			{
@@ -133,7 +134,7 @@ public static class CQuietFrontReader
 			{
 				foreach (int province in region.Provinces)
 				{
-					Add(front, province);
+					Add(provinces, province);
 				}
 				return;
 			}
@@ -141,11 +142,11 @@ public static class CQuietFrontReader
 		context.Problems.Add(EScriptProblem.UnknownName, line, $"no region is named '{place}'");
 	}
 
-	private static void Add(CQuietFront front, int province)
+	private static void Add(List<int> provinces, int province)
 	{
-		if (!front.Provinces.Contains(province))
+		if (!provinces.Contains(province))
 		{
-			front.Provinces.Add(province);
+			provinces.Add(province);
 		}
 	}
 }

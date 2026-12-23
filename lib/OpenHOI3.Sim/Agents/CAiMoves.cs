@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using OpenHOI3.Sim.Agents.Journal;
 using OpenHOI3.Sim.Commands;
@@ -26,7 +27,8 @@ public static class CAiMoves
 
 	/// <summary>
 	/// Sends the unit; whether a command was posted. Ours: nothing is posted, and the answer is no, where the unit has no
-	/// way there (<c>docs/mechanics/moving.md</c>, section 19), or one through a quiet front (section 11.7).
+	/// way there (<c>docs/mechanics/moving.md</c>, section 19), or one through a quiet front (section 11.7); and a land
+	/// unit's way keeps out of the countries a mod's prepared fronts line up against (section 11.8).
 	/// </summary>
 	/// <param name="bind">
 	/// Whether the pass marks the unit bound at once, as the original's MoveUnit does. Not for another country's unit:
@@ -68,6 +70,7 @@ public static class CAiMoves
 		{
 			return false;
 		}
+		CCountryTag[]? avoid = CPreparedFronts.ClosedTo(country, unit)?.ToArray();
 		if (bind)
 		{
 			unit.AiBound = province;
@@ -79,11 +82,11 @@ public static class CAiMoves
 		bool redeploy = safe && ShouldRedeploy(state, country, unit, province);
 		if (redeploy)
 		{
-			state.Outbox.Add(new CSetUnitOrderCommand(country.Tag, unit.Id, EUnitOrder.StrategicRedeployment, province, ai: true));
+			state.Outbox.Add(new CSetUnitOrderCommand(country.Tag, unit.Id, EUnitOrder.StrategicRedeployment, province, ai: true, avoid: avoid));
 		}
 		else
 		{
-			state.Outbox.Add(new CMoveUnitCommand(country.Tag, unit.Id, province, landSafety: safety, ai: true));
+			state.Outbox.Add(new CMoveUnitCommand(country.Tag, unit.Id, province, landSafety: safety, ai: true, avoid: avoid));
 		}
 		CAiJournal.Of(state, country)?.Write(new CJournalMove(state.TotalHours, CAiJournal.HeadquartersOf(unit), unit.Id,
 			unit.Location, province, redeploy ? EJournalMoveKind.Redeploy : EJournalMoveKind.Move, CAiJournal.By(file, caller), ""));
@@ -106,7 +109,12 @@ public static class CAiMoves
 		{
 			return false;
 		}
-		return CRouteFinder.Find(state, country, unit, unit.Location, province, landSafety: safety) is not null;
+		List<CCountryTag>? closed = CPreparedFronts.ClosedTo(country, unit);
+		if (closed is not null && state.Province(province).Controller is { } holder && closed.Contains(holder))
+		{
+			return false;
+		}
+		return CRouteFinder.Find(state, country, unit, unit.Location, province, landSafety: safety, avoid: closed) is not null;
 	}
 
 	/// <summary>

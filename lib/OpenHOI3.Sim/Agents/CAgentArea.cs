@@ -59,9 +59,12 @@ public static class CAgentArea
 			{
 				continue;
 			}
+			// An ally's province, for a mod's prepared front that counts the allies' borders (moving.md, section 11.8).
+			bool forAlly = CPreparedFronts.TakesFromAlly(state, country, theatre, front);
 			foreach (int id in front.Provinces)
 			{
-				if (!agent.Area.Contains(id) && MayHold(state, network, country, state.Province(id), faces ? objectiveAreas : null))
+				if (!agent.Area.Contains(id) && MayHold(state, network, country, state.Province(id), faces ? objectiveAreas : null,
+					forAlly && CPreparedFronts.IsHeldForAlly(state, country, id)))
 				{
 					agent.Area.Add(id);
 				}
@@ -210,7 +213,8 @@ public static class CAgentArea
 				}
 			}
 		}
-		agent.Area.RemoveAll(id => network.AreaOf(id) is { } area && recorded.Contains(area) && !kept.Contains(id));
+		agent.Area.RemoveAll(id => network.AreaOf(id) is { } area && recorded.Contains(area) && !kept.Contains(id)
+			&& !CPreparedFronts.IsHeldForAlly(state, country, id));
 	}
 
 	/// <summary>Another country's, at war with the country, the rebels either way, or covered by an undeclared war.</summary>
@@ -234,6 +238,11 @@ public static class CAgentArea
 		{
 			return false;
 		}
+		// A front a mod has the country prepare is lined up, the theatre at war elsewhere or not (moving.md, section 11.8).
+		if (CPreparedFronts.IsPrepared(state, country, front))
+		{
+			return true;
+		}
 		bool open = !theatre.IsHot || CWarTargets.IsPreparingWarWith(state, country, enemy);
 		if (!open && state.Country(enemy) is { } other
 			&& CGameState.Status(country, other).Threat.Raw >= OpenThreat
@@ -246,15 +255,15 @@ public static class CAgentArea
 
 	/// <summary>
 	/// Infrastructure enough, in a real area, the country's own, a front province or its subject's, and beside hostile land
-	/// that is itself in a real area.
+	/// that is itself in a real area. With <paramref name="forAlly"/>, an ally's province too.
 	/// </summary>
-	private static bool MayHold(CGameState state, CSupplyNetwork network, CCountry country, CProvince province, HashSet<CSupplyArea>? only)
+	private static bool MayHold(CGameState state, CSupplyNetwork network, CCountry country, CProvince province, HashSet<CSupplyArea>? only, bool forAlly)
 	{
 		if (CSupplyFigures.MostInfrastructure(state, province) < LeastInfrastructure || network.AreaOf(province.Id) is null)
 		{
 			return false;
 		}
-		bool ours = province.Controller == country.Tag || CTheatreFigures.IsFrontProvince(state, province, false)
+		bool ours = forAlly || province.Controller == country.Tag || CTheatreFigures.IsFrontProvince(state, province, false)
 			|| (state.Country(province.Controller) is { } holder && holder.Overlord == country.Tag);
 		if (!ours)
 		{

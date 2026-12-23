@@ -181,6 +181,9 @@ public sealed class CGameState
 	/// </summary>
 	public List<Agents.CQuietFront> QuietFronts { get; } = new();
 
+	/// <summary>A mod's prepared fronts, in the file's order (<see cref="Agents.CPreparedFronts"/>); none in a faithful game.</summary>
+	public List<Agents.CPreparedFront> PreparedFronts { get; } = new();
+
 	public long TotalHours => _hours;
 
 	public CDate Date => CDate.FromDayNumber((int)(_hours / HoursPerDay));

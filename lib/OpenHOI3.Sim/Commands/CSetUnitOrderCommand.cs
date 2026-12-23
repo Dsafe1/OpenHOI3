@@ -28,6 +28,7 @@ public sealed class CSetUnitOrderCommand : CCommand
 	private readonly long? _arriveHour;
 	private readonly int _target;
 	private readonly bool _ai;
+	private readonly CCountryTag[]? _avoid;
 
 	/// <param name="stance">0 aggressive, which is what the orders window starts at; 1 defensive; 2 passive.</param>
 	/// <param name="priority">From 0 to 4.</param>
@@ -48,12 +49,15 @@ public sealed class CSetUnitOrderCommand : CCommand
 	/// The AI's own order, the original's <c>CEU3AI::IssueUnitOrder</c>: a fleet's mission is not refused for its range, which
 	/// the original asks only where the player orders (<c>reversing/findings/FINDINGS-liveread.md</c>, section 84).
 	/// </param>
+	/// <param name="avoid">Ours: the countries a redeployment's way keeps out of (<c>docs/mechanics/moving.md</c>, section 11.8).</param>
 	public CSetUnitOrderCommand(CCountryTag country, int unit, EUnitOrder order, int province,
 		int stance = CMission.Aggressive, int priority = 0, int convoy = 0,
 		System.Collections.Generic.IReadOnlyList<int>? provinces = null, int time = CMission.DayAndNight,
-		long endHour = CMission.NoEnd, long? startHour = null, long? arriveHour = null, int target = 0, bool ai = false)
+		long endHour = CMission.NoEnd, long? startHour = null, long? arriveHour = null, int target = 0, bool ai = false,
+		CCountryTag[]? avoid = null)
 	{
 		_ai = ai;
+		_avoid = avoid;
 		_target = target;
 		_startHour = startHour;
 		_arriveHour = arriveHour;
@@ -94,7 +98,7 @@ public sealed class CSetUnitOrderCommand : CCommand
 		CCountry country = state.Country(_country)!;
 		CUnitOrders.Give(state, country, Find(country)!, _order, _province, _stance, _priority, _convoy,
 			_provinces, _time, _endHour, _startHour, _arriveHour,
-			_target > 0 ? Revolts.CRebelFactions.FindUnit(state, _target) : null);
+			_target > 0 ? Revolts.CRebelFactions.FindUnit(state, _target) : null, _avoid);
 	}
 
 	private CUnit? Find(CCountry country)

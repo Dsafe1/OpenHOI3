@@ -901,6 +901,51 @@ a province nobody holds is worth any attack. An entry is a block of any name:
 - What is barred is worked out afresh every hour from the mod's file, so nothing of it is saved. A region or a province
   nobody has, a key misspelt and an entry of no province are reported in the log.
 
+### 11.8 Prepared fronts (ours, an enhanced game's)
+
+A mod has the AI line up along a border before a war, or keep fewer divisions on one, with
+`common/openhoi_prepared_fronts.txt` `[mod]`, which the original never opens and a faithful game does not read
+(`CPreparedFrontReader`, `CPreparedFronts`). The original's theatres ask for divisions by the divisions across the
+border, so a small neighbour's border stands nearly empty until the war with it begins, and a neutral's with a large
+army takes what a war elsewhere needs. An entry is a block of any name:
+
+    yugoslavia = {
+        facing = YUG                       # a region of map/region.txt, a land province's id or a country's tag, a line each
+        from_allies = yes                  # optional: the borders of its faction members at war beside it count too
+        trigger = { tag = GER }            # asked in the scope of the country that lines up; none always holds
+        min_divisions = 40                 # one of the two figures at the least
+        max_divisions = 60
+    }
+
+- **Before the hour's passes** each country the AI runs is given the provinces it faces: those the entry names, a
+  country's tag standing for all it holds, that no friend holds and that border the country's own land. A province two
+  entries name is the first one's. A country a person plays has none.
+- **The figures are the whole entry's.** What the faced provinces come to in a theatre's need (`agents.md`, section 7.5)
+  is held between them, a share of each for the part of the front an area faces, and the least is not cut by the few
+  brigades a small neighbour has.
+- **With a least**: the front is lined up though the theatre is at war elsewhere (`CAgentArea.IsTaken`); in the daily balance of the
+  theatres one short of its need is given to as one facing a war candidate is, and gives only what it has over its need;
+  and in the line each position on the border has its share before the rest, first from divisions no position wants, then from the
+  fullest (7.3), the garrisons leaving it that many.
+- **With a most**, the theatre is given no more than its need.
+- **The least is let go while an enemy holds a province the country owns on its capital's continent** `[ours, fixed]`: filled
+  before anything else, it held divisions on a quiet border while a landing went unanswered.
+- **The country faced with a least is closed to land units while the two are at peace.** War cannot be declared on a
+  country with a land unit of one's own standing in it (`war.md`, section 5), and with military access the AI marches through
+  it to somewhere else at any time. So no move ends in it, a way does not enter it from outside, a unit on its way in is
+  stood down, and one standing in it that is bound nowhere outside is sent to the nearest province out
+  (`CPreparedFronts.LeadOut`); a step inside costs ten times as much, so that a way that begins there leaves soon. The
+  countries kept out of go with the order (`CMoveUnitCommand`, `CSetUnitOrderCommand`), so that every machine and a
+  replay work out the same way.
+- **`from_allies = yes`**: the borders of the country's faction members that nobody plays and that fight beside it
+  in a war count as its own, and the first of its
+  theatres with a border of its own against the entry takes them into its area - the leader of the faction alone, as the original lets
+  only the leader's agents into its members' areas (`agents.md`, section 8.2). A member at peace does not count: the AI lines up in no
+  such land, and counting it took the divisions from the country's own border and put them nowhere. How many of its divisions the original lets go from
+  home onto allied soil still holds (section 2). The readiness for a war counts the country's own border alone.
+- What is faced is worked out afresh every hour from the mod's file, so nothing of it is saved. What the file says
+  wrongly is reported in the log.
+
 ## 12. The sea targets (`CEU3AI_AssignSeaTargetsToAgents`, `FINDINGS-moving.md` D.1)
 
 Once a day, at the country's hour (its number % 24), for the played country too, with **no sighting asked**:

@@ -2094,3 +2094,21 @@ the same with and without the mend.
 **What spoiled runs on the way**: a mod's file edited between two of them, and the install's copy of the mod written to while one
 loaded, whose AI then ran without its scripts. A mod's Lua is read from the install, so a run is
 compared only where nothing writes to either, and a hash that differs is explained before a figure is used.
+
+## 35. What the prepared fronts cost
+
+The prepared fronts (`mechanics/moving.md`, 11.8), the build before them beside the build with them, BlackICE with its file of
+six entries. Measured as in section 34, the median of four runs, in ms:
+
+| the game | a day, before | after | an ordinary hour | the unit AI, three days |
+| --- | --- | --- | --- | --- |
+| April 1940, five entries at work | 1,564 | 1,679 | 49.7; 54.0 | 927; 1,057 |
+| February 1941, Yugoslavia's at work | 1,662 | 1,651 | 54.6; 54.3 | 1,214; 1,341 |
+| January 1945, none at work, the same game by the hash | 2,486 | 2,518 | 87.4; 88.8 | 1,806; 1,848 |
+
+The last line is the code's own cost, 1 per cent, within the spread. April 1940 is another game, with more marching and
+fighting in it; of its 115 ms a day the working out of the entries is about 27.
+
+**One thing was mended for it.** Every country was asked for every entry's border, province by province: 3.0 ms an hour in April 1940.
+Who borders an entry is now looked up once an hour for all of them (`CPreparedFronts.Borders`): 1.1 ms, the hash the same. The
+February line was measured before that.
