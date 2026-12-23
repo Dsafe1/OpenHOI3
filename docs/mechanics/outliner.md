@@ -99,7 +99,9 @@ Two windows: `outliner_unit_entry_bg`, whose button `outliner_standard` is the w
   `100.0%`, `99.9%` - **red when the row is made** where its strength, against the most its brigades have had, is under
   its shatter threshold (`landcombat.md`), and written plainly once the strength changes; a fleet's ships and an air
   unit's wings as whole numbers.
-- **`movment`** shown exactly while the unit has a way; a fleet's or air unit's only when its row is made.
+- **`movment`** shown exactly while the unit has a way, asked every frame for every row. A fleet's or air unit's row
+  sets it only as it is shown, but the outliner's pass sizes the list each frame, which shows every row in view again
+  (`reversing/findings/FINDINGS-outliner.md`, B.4; the user saw it so in play).
 - **`expand_button`**: frame 1 collapsed, 2 expanded, set when the row is made; disabled where the unit has no
   subordinates. A click turns the unit's expanded state over, and nothing else. **The state is the unit's and is never
   saved**: every unit starts collapsed. *Ours*: kept by the client, not in the game.
@@ -143,7 +145,7 @@ map on it.
 ## 8. Kept as the original does it
 
 The bombing switches' names; the land row's minus where the player defends and the tooltip's figure without it; the
-shatter red only until the strength changes; a fleet's arrow only when its row is made; the expand frame only when the
+shatter red only until the strength changes; the expand frame only when the
 row is made; the doubled space in " and "; the name cut at 21 with no regard to the box's width; a fleet or air unit
 listed twice when a land headquarters commands it; `NONE` for an enemy with nobody left; **an outliner shut by a country screen written as shut** when the game is left
 with the screen up. *Not kept*: the ten title rows

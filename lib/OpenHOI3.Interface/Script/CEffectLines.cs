@@ -312,10 +312,16 @@ public static class CEffectLines
 			case "organisation":
 			case "popularity":
 			{
+				if (told)
+				{
+					// Which party ruled then is not known.
+					return CEffectScript.Written(effect) + "\n";
+				}
 				string stem = effect.Keyword == "organisation" ? "ORG" : "POP";
 				bool gains = amount.Raw > 0;
 				return words.T(gains ? "ADD_RULING_PARTY_" + stem + "_EFFECT" : "REMOVE_RULING_PARTY_" + stem + "_EFFECT",
-					("NAME", ""), ("VALUE", CScriptWords.Trimmed(gains ? amount : new CFixedPoint(-amount.Raw))));
+					("NAME", CConditionLines.RulingIdeology(words, country)),
+					("VALUE", CScriptWords.Trimmed(gains ? amount : new CFixedPoint(-amount.Raw))));
 			}
 
 			// A country's figures and goods.
