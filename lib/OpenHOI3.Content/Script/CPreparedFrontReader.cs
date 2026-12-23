@@ -19,6 +19,7 @@ namespace OpenHOI3.Content.Script;
 ///     min_divisions = 20                 # at least so many along the whole of it
 ///     max_divisions = 40                 # and it counts for no more than so many
 ///     from_allies = yes                  # its faction members' borders count too, at war or at peace
+///     count_allies = yes                 # and the divisions of those at war beside it fill its places there
 /// }
 /// </code>
 /// Anything else is reported.
@@ -42,6 +43,9 @@ public static class CPreparedFrontReader
 
 	/// <summary>Whether the borders of its faction members that nobody plays count too; no where it is not said.</summary>
 	public const string AlliesKey = "from_allies";
+
+	/// <summary>Whether allies' divisions fill its places along such a front too; no where it is not said.</summary>
+	public const string CountAlliesKey = "count_allies";
 
 	public static List<CPreparedFront> Read(CDirectorySettings directories, CGameState state, CScriptContext context)
 	{
@@ -78,6 +82,10 @@ public static class CPreparedFrontReader
 			}
 			else
 			{
+				if (front.CountAllies && !front.FromAllies)
+				{
+					context.Problems.Add(EScriptProblem.WrongShape, node.Line, $"'{node.Key}' has {CountAlliesKey} without {AlliesKey}, where it does nothing");
+				}
 				read.Add(front);
 			}
 		}
@@ -117,14 +125,11 @@ public static class CPreparedFrontReader
 			}
 			else if (child.KeyIs(AlliesKey))
 			{
-				if (CEventReader.Text(child, context) is { } allies)
-				{
-					front.FromAllies = allies.Equals("yes", StringComparison.OrdinalIgnoreCase);
-					if (!front.FromAllies && !allies.Equals("no", StringComparison.OrdinalIgnoreCase))
-					{
-						context.Problems.Add(EScriptProblem.WrongShape, child.Line, $"'{child.Key} = {allies}' is neither yes nor no and is read as no");
-					}
-				}
+				front.FromAllies = IsYes(child, context);
+			}
+			else if (child.KeyIs(CountAlliesKey))
+			{
+				front.CountAllies = IsYes(child, context);
 			}
 			else if (child.KeyIs(LeastKey))
 			{
@@ -146,5 +151,19 @@ public static class CPreparedFrontReader
 			}
 		}
 		return front;
+	}
+
+	private static bool IsYes(CScriptNode node, CScriptContext context)
+	{
+		if (CEventReader.Text(node, context) is not { } text)
+		{
+			return false;
+		}
+		bool yes = text.Equals("yes", StringComparison.OrdinalIgnoreCase);
+		if (!yes && !text.Equals("no", StringComparison.OrdinalIgnoreCase))
+		{
+			context.Problems.Add(EScriptProblem.WrongShape, node.Line, $"'{node.Key} = {text}' is neither yes nor no and is read as no");
+		}
+		return yes;
 	}
 }

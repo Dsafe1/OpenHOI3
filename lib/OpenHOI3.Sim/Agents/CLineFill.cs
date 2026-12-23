@@ -91,7 +91,8 @@ public static class CLineFill
 			any |= want > 0;
 		}
 		CPositionCount.Count(state, country, agent.Committed, agent.LinePositions.ConvertAll(position => position.Province),
-			province => byProvince[province].Have++, province => byProvince[province].Standing++, divisionsOnly: true, withAllies: agent);
+			province => byProvince[province].Have++, province => byProvince[province].Standing++, divisionsOnly: true, withAllies: agent,
+			ownAlone: CPreparedFronts.OwnAlone(state, country));
 		// An enhanced game's fix sealift_line_need: a division on its way by sea to an area counts at the first of its positions,
 		// in their order, short of its want - else the first that wants any and is under its cap - so that the line does not
 		// send more for the one already coming; and those it counted are kept, for the sealift not to release them as surplus.

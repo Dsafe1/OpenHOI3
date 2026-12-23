@@ -20,15 +20,18 @@ public static class CPositionCount
 	private const long HalfOrganisation = 500;
 
 	public static void Count(CGameState state, CCountry country, IEnumerable<CUnit> units, IReadOnlyList<int> positions,
-		Action<int> heading, Action<int> standing, bool divisionsOnly, CAgent? withAllies = null)
+		Action<int> heading, Action<int> standing, bool divisionsOnly, CAgent? withAllies = null, Predicate<int>? ownAlone = null)
 	{
 		CountAt(state, country, units, positions, index => heading(positions[index]), index => standing(positions[index]),
-			divisionsOnly, withAllies);
+			divisionsOnly, withAllies, ownAlone);
 	}
 
-	/// <summary>The same, told by the index of the position in the list: a province listed twice is two records.</summary>
+	/// <summary>
+	/// The same, told by the index of the position in the list: a province listed twice is two records. Where
+	/// <paramref name="ownAlone"/> holds for a position's province no ally's unit is counted at it (moving.md, section 11.8).
+	/// </summary>
 	public static void CountAt(CGameState state, CCountry country, IEnumerable<CUnit> units, IReadOnlyList<int> positions,
-		Action<int> heading, Action<int> standing, bool divisionsOnly, CAgent? withAllies = null)
+		Action<int> heading, Action<int> standing, bool divisionsOnly, CAgent? withAllies = null, Predicate<int>? ownAlone = null)
 	{
 		CountOwn(state, country, units, positions, heading, standing, divisionsOnly, ally: false);
 		if (withAllies is null || withAllies.FocusAreas.Count == 0 || !withAllies.FrontierAtWar)
@@ -40,7 +43,7 @@ public static class CPositionCount
 			if (other.Tag != country.Tag && CCountryLists.FightingTogether(state, country.Tag, other.Tag)
 				&& !CCountryLists.IsEnemy(state, country, other.Tag) && HoldsAFocusArea(state, withAllies, other))
 			{
-				CountOwn(state, country, other.AllUnits(), positions, heading, standing, divisionsOnly, ally: true);
+				CountOwn(state, country, other.AllUnits(), positions, heading, standing, divisionsOnly, ally: true, ownAlone);
 			}
 		}
 	}
@@ -58,7 +61,7 @@ public static class CPositionCount
 	}
 
 	private static void CountOwn(CGameState state, CCountry country, IEnumerable<CUnit> units, IReadOnlyList<int> positions,
-		Action<int> heading, Action<int> standing, bool divisionsOnly, bool ally)
+		Action<int> heading, Action<int> standing, bool divisionsOnly, bool ally, Predicate<int>? ownAlone = null)
 	{
 		foreach (CUnit unit in units)
 		{
@@ -81,6 +84,10 @@ public static class CPositionCount
 			for (int index = 0; index < positions.Count; index++)
 			{
 				int position = positions[index];
+				if ((position == unit.Location || position == bound) && ally && ownAlone is not null && ownAlone(position))
+				{
+					break;
+				}
 				if (position == unit.Location)
 				{
 					if (bound <= 0 || (state.Province(bound).Controller is { } holder && CCountryLists.IsEnemy(state, country, holder)))

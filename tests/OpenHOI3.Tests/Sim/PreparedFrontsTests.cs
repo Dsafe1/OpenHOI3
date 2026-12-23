@@ -185,18 +185,18 @@ public sealed class PreparedFrontsTests
 		Assert.Empty(CPreparedFronts.LeastAt(state, state.Country(ScriptWorld.Ger)!, new List<CPosition> { new(2, 10_000) }));
 	}
 
-	private static CUnit Division(CGameState state, int location)
+	private static CUnit Division(CGameState state, int location, CCountryTag? of = null)
 	{
 		var infantry = new CSubUnitType("infantry_brigade", EUnitBranch.Land);
 		infantry.Stats.Values.Set(CSubUnitType.MaxStrength, CFixedPoint.FromInt(10));
 		infantry.Stats.Values.Set("maximum_speed", CFixedPoint.FromInt(4));
-		var unit = new CUnit(EUnitKind.Division, ScriptWorld.Ger) { Name = $"division at {location}", Location = location, Id = 70 + location };
+		var unit = new CUnit(EUnitKind.Division, of ?? ScriptWorld.Ger) { Name = $"division at {location}", Location = location, Id = 70 + location };
 		unit.SubUnits.Add(new CSubUnit(infantry) { Id = 170 + location, Unit = unit });
 		CUnits.RebuildStats(unit.SubUnits[0]);
 		unit.SubUnits[0].Strength = CFixedPoint.FromInt(10);
 		unit.SubUnits[0].Highest = CFixedPoint.FromInt(10);
 		unit.SuppliesReceived = CFixedPoint.One;
-		state.Country(ScriptWorld.Ger)!.Units.Add(unit);
+		state.Country(of ?? ScriptWorld.Ger)!.Units.Add(unit);
 		state.ForgetPositions();
 		return unit;
 	}
@@ -340,6 +340,27 @@ public sealed class PreparedFrontsTests
 		Assert.Empty(Shared(east));
 	}
 
+	[Theory]
+	[InlineData(true, false, 1)]
+	[InlineData(true, true, 2)]
+	[InlineData(false, false, 2)]
+	public void Allies_divisions_fill_no_place_of_a_front_that_counts_their_borders_unless_it_says_so(bool fromAllies, bool countAllies, int expected)
+	{
+		CGameState state = WithItaly(fromAllies: fromAllies);
+		state.PreparedFronts[0].CountAllies = countAllies;
+		CPreparedFronts.Refresh(state);
+		CCountry germany = state.Country(ScriptWorld.Ger)!;
+		CUnit own = Division(state, 3);
+		CUnit theirs = Division(state, 3, ScriptWorld.Ita);
+		var agent = new CAgent(ScriptWorld.Ger, 1) { FrontierAtWar = true };
+		agent.FocusAreas.Add(CSupplyNetworks.Refresh(state).AreaOf(6)!);
+		int heading = 0, standing = 0;
+		CPositionCount.Count(state, germany, new[] { own }, new[] { 3 }, _ => heading++, _ => standing++, divisionsOnly: true,
+			withAllies: agent, ownAlone: CPreparedFronts.OwnAlone(state, germany));
+		Assert.Equal((expected, expected), (heading, standing));
+		Assert.Equal(3, theirs.Location);
+	}
+
 	[Fact]
 	public void An_ally_at_peace_has_its_land_open_to_the_country_for_the_passes_alone()
 	{
@@ -403,6 +424,7 @@ public sealed class PreparedFrontsTests
 				min_divisions = 20
 				max_divisions = 30
 				from_allies = yes
+				count_allies = yes
 			}
 			nowhere = { facing = nowhere min_divisions = 2 }
 			no_figure = { facing = 4 }
@@ -413,7 +435,9 @@ public sealed class PreparedFrontsTests
 		Assert.Equal(new[] { ScriptWorld.Ita }, read[0].Holders);
 		Assert.Single(read[0].Trigger.Children);
 		Assert.True(read[0].FromAllies);
+		Assert.True(read[0].CountAllies);
 		Assert.False(read[1].FromAllies);
+		Assert.False(read[1].CountAllies);
 		Assert.Equal((20, 30), (read[0].MinDivisions, read[0].MaxDivisions));
 		Assert.Single(ScriptFixture.Of(context, EScriptProblem.UnknownName));
 		Assert.Single(ScriptFixture.Of(context, EScriptProblem.UnknownKey));

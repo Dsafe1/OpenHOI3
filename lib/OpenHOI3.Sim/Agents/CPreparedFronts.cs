@@ -387,6 +387,22 @@ public static class CPreparedFronts
 	}
 
 	/// <summary>
+	/// Whether only the country's own divisions fill its places in a province: one beside an entry that counts the allies'
+	/// borders and not their divisions. Null where no entry says so, and an ally's count as on any other front.
+	/// </summary>
+	public static Predicate<int>? OwnAlone(CGameState state, CCountry country)
+	{
+		foreach (CPreparedFrontHeld held in country.UnitAi.PreparedProvinces.Values)
+		{
+			if (held.Front is { FromAllies: true, CountAllies: false })
+			{
+				return province => FacedBy(state, country, province) is { Front: { FromAllies: true, CountAllies: false } };
+			}
+		}
+		return null;
+	}
+
+	/// <summary>
 	/// The garrisons of an agent's <paramref name="divisions"/> that leave its line the least of its positions, but no fewer
 	/// than have a garrison brigade; as many as they were where no position has a least.
 	/// </summary>

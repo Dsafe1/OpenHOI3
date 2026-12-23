@@ -2131,3 +2131,7 @@ The areas of allies given to the theatre that takes a prepared front (`mechanics
 build with it, three runs of each in turn, BlackICE, the median in ms: June 1941 with 80 divisions asked for against the Soviet Union,
 2,086 a day before and 2,010 after, an ordinary hour 71.5 and 68.2, the hour that turns a day 417 and 436; January 1945 with no entry at
 work, the same game by the hash, 2,639 and 2,642, an ordinary hour 93.1 and 93.5. Within the spread of the runs.
+
+Own divisions alone along such a front (`count_allies`), the same way with a game of the user's running beside both builds: June 1941 with 120 asked
+for, 2,458 a day before (2,453 to 2,580) and 2,351 after (2,257 to 2,458); January 1945 with no entry at work 3,031 (2,797 to 3,260) and
+3,179 (2,881 to 3,226). The hash the same in both, and within the spread of the runs.

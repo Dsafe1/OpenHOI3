@@ -34,6 +34,12 @@ public sealed class CPreparedFront
 	/// </summary>
 	public bool FromAllies { get; set; }
 
+	/// <summary>
+	/// Whether the divisions of allies at war beside the country fill its places along a front of <see cref="FromAllies"/>
+	/// too, as the original has them do on any other; else only its own do.
+	/// </summary>
+	public bool CountAllies { get; set; }
+
 	/// <summary>The fewest divisions the country wants along the whole of it; nought for no such figure.</summary>
 	public int MinDivisions { get; set; }
 

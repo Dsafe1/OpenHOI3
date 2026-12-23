@@ -1231,6 +1231,20 @@ some 220 divisions and is short in every theatre. By 1 August the Soviet Union h
 139 without: no clear gain. **In Yugoslavia** the third of the four showed as divisions in Romania that did not attack: from a game's 27 February 1941
 none of 20 there on the fourth day of the war, and none before that; with it 7 of 15 on the first night.
 
+*Own divisions alone*, those entries at 40 for Yugoslavia from January and 120 for the Soviet Union, three games of early 1941 played on to 23 June 1941,
+with `count_allies` and without (`moving.md`, 11.8):
+
+| | the first | the second | the third |
+| --- | --- | --- | --- |
+| Yugoslavia surrenders, with `count_allies` | 28 March | 4 May | 18 April |
+| without | 28 March | 2 May | 24 April |
+| German divisions on the Soviet border on 20 June, with | 134 | 80 | 118 |
+| without | 139 | 58 | 133 |
+
+The rule works only while the theatre is at war, so in the campaign against Yugoslavia; the Soviet border in June shows what came of
+that, no clear gain or loss. With `count_allies` four days from 25 March play as on the build before the key, by the hash, in the second
+and the third.
+
 **`load=FILE` plays the game of a save on**, nobody playing, where a new game would be made: a headless run's own
 save of an earlier day taken further, by whatever rules the build has now. The save of its first day is the file
 itself and is not written again; `from=` beside it is refused. On 2026-12-02 the 1 January 1941 save of a BlackICE

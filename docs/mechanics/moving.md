@@ -912,6 +912,7 @@ army takes what a war elsewhere needs. An entry is a block of any name:
     yugoslavia = {
         facing = YUG                       # a region of map/region.txt, a land province's id or a country's tag, a line each
         from_allies = yes                  # optional: its faction members' borders count too, at war or at peace
+        count_allies = yes                 # optional, with from_allies: allies' divisions fill its places there too
         trigger = { tag = GER }            # asked in the scope of the country that lines up; none always holds
         min_divisions = 40                 # one of the two figures at the least
         max_divisions = 60
@@ -949,6 +950,10 @@ army takes what a war elsewhere needs. An entry is a block of any name:
   call for is added to the theatre's need by itself**: asked by way of one another, as focus areas are (`agents.md`, section 7.5),
   the 37 divisions of Hungary and Romania were halved at every step to two, and the theatre gave its divisions away. How many of its divisions the original lets go from
   home onto allied soil still holds (section 2). The readiness for a war counts the country's own border alone.
+- **With `from_allies` only the country's own divisions fill its places**, unless the entry says `count_allies = yes` `[mod]`. What
+  a theatre needs and has is its own divisions in either case. But where its line is shared out (7.3), the original has a theatre at war count
+  the divisions of the countries fighting beside it that stand on a position or are bound there: Hungary's and Romania's
+  armies on their own borders would take the places of the divisions the entry asks for (`CPreparedFronts.OwnAlone`).
 - **A member at peace opens its land for it** `[ours, fixed]` (`CHostLands`). A unit may stand in any faction member's land,
   fall back into it and be supplied there; but the original's agents line up only in that of a country on their side or
   fighting a war beside them (`CanOperateIn`). So for a least figure with `from_allies`, the members at peace that hold a
