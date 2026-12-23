@@ -8,6 +8,7 @@ using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Rules;
 using OpenHOI3.Sim.Supply;
+using OpenHOI3.Sim.Theatres;
 using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
 using OpenHOI3.Tests.Content;
@@ -20,7 +21,7 @@ namespace OpenHOI3.Tests.Sim;
 /// </summary>
 public sealed class PreparedFrontsTests
 {
-	private static CGameState World(string trigger, int least = 0, int most = 0, bool enhanced = true, CCountry? third = null)
+	private static CGameState World(string trigger, int least = 0, int most = 0, bool enhanced = true, CCountry? third = null, string? far = null)
 	{
 		CCountry Country(CCountryTag tag, int capital, string faction) => new()
 		{
@@ -32,7 +33,7 @@ public sealed class PreparedFrontsTests
 			CCountryTag? owner = id == 0 ? null : id < 4 ? ScriptWorld.Ger : ScriptWorld.Pol;
 			provinces.Add(new CProvince(id, $"p{id}", isSea: false)
 			{
-				Owner = owner, Controller = owner, CentreX = id * 10,
+				Owner = owner, Controller = owner, CentreX = id * 10, Continent = id == 6 ? far ?? "" : "",
 				Neighbours = id == 0 ? System.Array.Empty<int>() : new[] { id - 1, id + 1 }.Where(n => n is >= 1 and <= 6).ToArray(),
 			});
 		}
@@ -175,6 +176,10 @@ public sealed class PreparedFrontsTests
 		war.Defenders.Add(ScriptWorld.Ger);
 		state.Wars.Add(war);
 		CPreparedFronts.Refresh(state);
+		// Land taken from another country, with no core of its own, is no home.
+		Assert.Equal(6, Assert.Single(Prepared(state)).Value.Least);
+		state.Province(3).AddCore(ScriptWorld.Ger);
+		CPreparedFronts.Refresh(state);
 		CPreparedFrontHeld held = Assert.Single(Prepared(state)).Value;
 		Assert.Equal((0, 8), (held.Least, held.Front.MaxDivisions));
 		Assert.Empty(CPreparedFronts.LeastAt(state, state.Country(ScriptWorld.Ger)!, new List<CPosition> { new(2, 10_000) }));
@@ -272,12 +277,12 @@ public sealed class PreparedFrontsTests
 	}
 
 	/// <summary>Italy, of Germany's faction, holds 6 at the far end: 5 borders it alone.</summary>
-	private static CGameState WithItaly(bool fromAllies, string italy = "axis", bool atWar = true)
+	private static CGameState WithItaly(bool fromAllies, string italy = "axis", bool atWar = true, string? far = null)
 	{
 		CGameState state = World("tag = GER", least: 6, third: new CCountry
 		{
 			Tag = ScriptWorld.Ita, Name = "ITA", DefinitionFile = "", Capital = 6, Faction = italy,
-		});
+		}, far: far);
 		state.Province(6).Owner = state.Province(6).Controller = ScriptWorld.Ita;
 		state.PreparedFronts[0].FromAllies = fromAllies;
 		if (atWar)
@@ -290,6 +295,49 @@ public sealed class PreparedFrontsTests
 		}
 		CPreparedFronts.Refresh(state);
 		return state;
+	}
+
+	[Fact]
+	public void An_allys_border_on_another_continent_takes_no_share_and_is_not_opened()
+	{
+		CGameState state = WithItaly(fromAllies: true, atWar: false, far: "asia");
+		CCountry germany = state.Country(ScriptWorld.Ger)!;
+		KeyValuePair<int, CPreparedFrontHeld> held = Assert.Single(Prepared(state));
+		Assert.Equal((4, 1, 1), (held.Key, held.Value.Faced, held.Value.Facing));
+		Assert.Empty(germany.UnitAi.HostLands);
+		Assert.False(CPreparedFronts.IsHeldForAlly(state, germany, 6));
+	}
+
+	[Fact]
+	public void An_allys_area_goes_to_the_theatre_that_takes_the_entry_and_from_any_other()
+	{
+		CGameState state = WithItaly(fromAllies: true);
+		CCountry germany = state.Country(ScriptWorld.Ger)!;
+		CSupplyArea italian = CSupplyNetworks.Refresh(state).AreaOf(6)!;
+		var groups = new List<CSupplyGroup> { italian.RegionGroup! };
+		var other = new CTheatre(1, ScriptWorld.Ger);
+		var east = new CTheatre(2, ScriptWorld.Ger);
+		var front = new CFront { Enemy = ScriptWorld.Pol };
+		front.Provinces.Add(3);
+		germany.Strategy.Theatres.AddRange(new[] { other, east });
+		List<CSupplyArea> Shared(CTheatre theatre, params CSupplyArea[] before)
+		{
+			var focus = new List<CSupplyArea>(before);
+			CPreparedFronts.ShareFocus(state, germany, theatre, focus, groups);
+			return focus;
+		}
+		// With no border of the country's own against the entry the areas stay as they are.
+		Assert.Equal(new[] { italian }, Shared(other, italian));
+		Assert.Empty(Shared(east));
+		east.Fronts.Add(front);
+		Assert.Empty(Shared(other, italian));
+		Assert.Equal(new[] { italian }, Shared(east));
+		Assert.Equal(new[] { italian }, Shared(east, italian));
+		CSupplyArea own = CSupplyNetworks.Refresh(state).AreaOf(3)!;
+		Assert.Equal(new[] { italian }, CPreparedFronts.AlliedAreas(state, germany, new List<CSupplyArea> { own, italian }));
+		// Land to be reached by sea is no focus of it.
+		groups.Clear();
+		Assert.Empty(Shared(east));
 	}
 
 	[Fact]

@@ -928,8 +928,9 @@ army takes what a war elsewhere needs. An entry is a block of any name:
   and in the line each position on the border has its share before the rest, first from divisions no position wants, then from the
   fullest (7.3), the garrisons leaving it that many.
 - **With a most**, the theatre is given no more than its need.
-- **The least is let go while an enemy holds a province the country owns on its capital's continent** `[ours, fixed]`: filled
-  before anything else, it held divisions on a quiet border while a landing went unanswered.
+- **The least is let go while an enemy holds a province the country owns and has a core on, on its capital's continent**
+  `[ours, fixed]`: filled before anything else, it held divisions on a quiet border while a landing went unanswered. Without a core
+  it is no home: Greek troops in what Germany had annexed of Yugoslavia emptied its line against the Soviet Union for a month.
 - **The country faced with a least is closed to land units while the two are at peace.** War cannot be declared on a
   country with a land unit of one's own standing in it (`war.md`, section 5), and with military access the AI marches through
   it to somewhere else at any time. So no move ends in it, a way does not enter it from outside, a unit on its way in is
@@ -940,7 +941,13 @@ army takes what a war elsewhere needs. An entry is a block of any name:
 - **`from_allies = yes`**: the borders of the country's faction members that nobody plays and that are no enemy of it
   count as its own, and the first of its
   theatres with a border of its own against the entry takes them into its area - the leader of the faction alone, as the original lets
-  only the leader's agents into its members' areas (`agents.md`, section 8.2). How many of its divisions the original lets go from
+  only the leader's agents into its members' areas (`agents.md`, section 8.2). **Only on the continent of the
+  country's capital** `[ours, fixed]`: with Japan and Manchukuo in the Axis, Germany's 80 divisions against the Soviet Union were
+  shared over Manchuria's border too. **Those areas are the focus areas of the theatre that takes them, and of no other**
+  (`CPreparedFronts.ShareFocus`): by the borders they share (`agents.md`, section 8.3) Hungary and Romania at war were the
+  Balkan theatre's, which lines up nothing against the Soviet Union, and their part of the front stood empty. **What they
+  call for is added to the theatre's need by itself**: asked by way of one another, as focus areas are (`agents.md`, section 7.5),
+  the 37 divisions of Hungary and Romania were halved at every step to two, and the theatre gave its divisions away. How many of its divisions the original lets go from
   home onto allied soil still holds (section 2). The readiness for a war counts the country's own border alone.
 - **A member at peace opens its land for it** `[ours, fixed]` (`CHostLands`). A unit may stand in any faction member's land,
   fall back into it and be supplied there; but the original's agents line up only in that of a country on their side or

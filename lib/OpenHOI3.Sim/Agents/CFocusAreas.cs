@@ -36,6 +36,7 @@ public static class CFocusAreas
 		{
 			Collect(state, country, focus, theatre, group);
 		}
+		CPreparedFronts.ShareFocus(state, country, theatre, focus, groups);
 		return focus;
 	}
 

@@ -4,6 +4,7 @@ using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Script;
 using OpenHOI3.Sim.Movement;
+using OpenHOI3.Sim.Supply;
 using OpenHOI3.Sim.Theatres;
 using OpenHOI3.Sim.Units;
 
@@ -100,7 +101,8 @@ public static class CPreparedFronts
 		foreach (CProvinceEdge edge in province.Edges)
 		{
 			if (edge.Kind != EProvinceEdgeKind.Impassable && state.Province(edge.To).Controller is { } holder
-				&& IsUnplayedAlly(state, country, holder) && !country.UnitAi.HostLands.Contains(holder)
+				&& IsUnplayedAlly(state, country, holder) && IsAtHome(state, country, state.Province(edge.To))
+				&& !country.UnitAi.HostLands.Contains(holder)
 				&& !CCountryLists.FightingTogether(state, country.Tag, holder))
 			{
 				country.UnitAi.HostLands.Add(holder);
@@ -174,8 +176,9 @@ public static class CPreparedFronts
 	}
 
 	/// <summary>
-	/// Whether an enemy holds a province the country owns on its capital's continent. Its least figures are let go while
-	/// one does: they are filled before anything else, and would hold divisions on a quiet border away from a landing.
+	/// Whether an enemy holds a province the country owns and has a core on, on its capital's continent. Its least figures are
+	/// let go while one does: they are filled before anything else, and would hold divisions on a quiet border away from a
+	/// landing. Land taken from another country is no home: the last of its allies' troops there are no invasion.
 	/// </summary>
 	private static bool IsInvaded(CGameState state, CCountry country)
 	{
@@ -183,16 +186,22 @@ public static class CPreparedFronts
 		{
 			return false;
 		}
-		string home = state.Province(country.ActingCapital).Continent;
 		foreach (CProvince province in state.Provinces)
 		{
 			if (province.Owner == country.Tag && province.Controller is { } holder && holder != country.Tag
-				&& province.Continent == home && CCountryLists.IsEnemy(state, country, holder))
+				&& province.Cores.Contains(country.Tag) && IsAtHome(state, country, province)
+				&& CCountryLists.IsEnemy(state, country, holder))
 			{
 				return true;
 			}
 		}
 		return false;
+	}
+
+	/// <summary>Whether a province is on the continent of the country's capital; any is where it has none.</summary>
+	private static bool IsAtHome(CGameState state, CCountry country, CProvince province)
+	{
+		return country.ActingCapital <= 0 || province.Continent == state.Province(country.ActingCapital).Continent;
 	}
 
 	/// <summary>Whether a front of the country's is beside a prepared province with a least figure: it is lined up whoever holds that.</summary>
@@ -217,23 +226,104 @@ public static class CPreparedFronts
 			{
 				continue;
 			}
-			foreach (CTheatre own in country.Strategy.Theatres)
-			{
-				if (own.Fronts.Exists(mine => mine.Provinces.Exists(beside => state.Province(beside).Controller == country.Tag
-					&& ReferenceEquals(FacedBy(state, country, beside), held))))
-				{
-					return ReferenceEquals(own, theatre);
-				}
-			}
-			return false;
+			return ReferenceEquals(TakerOf(state, country, held), theatre);
 		}
 		return false;
+	}
+
+	/// <summary>The first of the country's theatres with a front of its own against an entry; null for none.</summary>
+	private static CTheatre? TakerOf(CGameState state, CCountry country, CPreparedFrontHeld held)
+	{
+		foreach (CTheatre own in country.Strategy.Theatres)
+		{
+			if (own.Fronts.Exists(mine => mine.Provinces.Exists(beside => state.Province(beside).Controller == country.Tag
+				&& ReferenceEquals(FacedBy(state, country, beside), held))))
+			{
+				return own;
+			}
+		}
+		return null;
+	}
+
+	/// <summary>
+	/// The allies' areas an entry is lined up in, put among the focus areas of the theatre that takes them and out of any
+	/// other's. By the borders they share they are often another theatre's - Hungary's and Romania's that of the Balkans -
+	/// which lines up nothing against the entry, and the one that does would have no agent of its own in them.
+	/// </summary>
+	public static void ShareFocus(CGameState state, CCountry country, CTheatre theatre, List<CSupplyArea> focus, List<CSupplyGroup> groups)
+	{
+		if (country.UnitAi.PreparedProvinces.Count == 0)
+		{
+			return;
+		}
+		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
+		var takers = new Dictionary<CPreparedFrontHeld, bool>();
+		var areas = new List<CSupplyArea>();
+		var taken = new HashSet<CSupplyArea>();
+		foreach (int faced in country.UnitAi.PreparedProvinces.Keys)
+		{
+			foreach (CProvinceEdge edge in state.Province(faced).Edges)
+			{
+				if (edge.Kind == EProvinceEdgeKind.Impassable || !IsHeldForAlly(state, country, edge.To)
+					|| FacedBy(state, country, edge.To) is not { } held || network.AreaOf(edge.To) is not { } area)
+				{
+					continue;
+				}
+				if (!takers.TryGetValue(held, out bool takes))
+				{
+					// With no border of the country's own against it nobody takes it, and the areas stay as they are.
+					if (TakerOf(state, country, held) is not { } taker)
+					{
+						continue;
+					}
+					takers[held] = takes = ReferenceEquals(taker, theatre);
+				}
+				if (!areas.Contains(area))
+				{
+					areas.Add(area);
+				}
+				if (takes)
+				{
+					taken.Add(area);
+				}
+			}
+		}
+		foreach (CSupplyArea area in areas)
+		{
+			if (!taken.Contains(area))
+			{
+				focus.Remove(area);
+			}
+			else if (!focus.Contains(area) && area.RegionGroup is { } group && groups.Contains(group))
+			{
+				focus.Add(area);
+			}
+		}
+	}
+
+	/// <summary>Those of the areas an ally holds that a prepared front is lined up in, in their order.</summary>
+	public static List<CSupplyArea> AlliedAreas(CGameState state, CCountry country, List<CSupplyArea> areas)
+	{
+		var allied = new List<CSupplyArea>();
+		if (country.UnitAi.PreparedProvinces.Count == 0)
+		{
+			return allied;
+		}
+		foreach (CSupplyArea area in areas)
+		{
+			if (area.Controller != country.Tag && area.Provinces.Exists(id => IsHeldForAlly(state, country, id)))
+			{
+				allied.Add(area);
+			}
+		}
+		return allied;
 	}
 
 	/// <summary>Whether a province is an ally's beside a front the country prepares from its allies' land too.</summary>
 	public static bool IsHeldForAlly(CGameState state, CCountry country, int province)
 	{
 		return country.UnitAi.PreparedProvinces.Count > 0 && IsUnplayedAlly(state, country, state.Province(province).Controller)
+			&& IsAtHome(state, country, state.Province(province))
 			&& FacedBy(state, country, province) is { Least: > 0, Front.FromAllies: true };
 	}
 
@@ -391,7 +481,8 @@ public static class CPreparedFronts
 			foreach (CProvinceEdge edge in province.Edges)
 			{
 				if (edge.Kind != EProvinceEdgeKind.Impassable && state.Province(edge.To).Controller is { } ours
-					&& (ours == country.Tag || (front.FromAllies && IsUnplayedAlly(state, country, ours))))
+					&& (ours == country.Tag || (front.FromAllies && IsUnplayedAlly(state, country, ours)
+						&& IsAtHome(state, country, state.Province(edge.To)))))
 				{
 					if (!beside && !CAgentArea.IsHostile(state, country, holder))
 					{

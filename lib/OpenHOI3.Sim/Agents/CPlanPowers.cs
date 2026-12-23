@@ -103,8 +103,15 @@ public static class CPlanPowers
 			return 0;
 		}
 		long need = 0;
-		var visited = new HashSet<CSupplyArea>();
+		// Allies' areas a mod's prepared front is lined up in are asked by themselves, after the rest: found by way of another
+		// ally's area the divisions they call for are halved at every step (moving.md, section 11.8).
+		List<CSupplyArea> prepared = CPreparedFronts.AlliedAreas(state, country, agent.FocusAreas);
+		var visited = new HashSet<CSupplyArea>(prepared);
 		foreach (CSupplyArea area in theatre.Areas)
+		{
+			need += AreaNeed(state, country, agent, area, visited, relaxed: true, ref power);
+		}
+		foreach (CSupplyArea area in prepared)
 		{
 			need += AreaNeed(state, country, agent, area, visited, relaxed: true, ref power);
 		}

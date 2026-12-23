@@ -2124,3 +2124,10 @@ The fix `allied_access_attacks` (`mechanics/movement.md`, section 3), the build 
 each, BlackICE. Both games are the same by the hash, with the fix, without it and before it: March 1941, 1,800 ms a day before and
 1,899 after, the runs 1,757 to 1,850 and 1,691 to 1,921; January 1945, 2,629 and 2,594. The friend test is asked last, only of a
 step the original refuses.
+
+## 37. What the allies' part of a prepared front costs
+
+The areas of allies given to the theatre that takes a prepared front (`mechanics/moving.md`, 11.8), the build before it beside the
+build with it, three runs of each in turn, BlackICE, the median in ms: June 1941 with 80 divisions asked for against the Soviet Union,
+2,086 a day before and 2,010 after, an ordinary hour 71.5 and 68.2, the hour that turns a day 417 and 436; January 1945 with no entry at
+work, the same game by the hash, 2,639 and 2,642, an ordinary hour 93.1 and 93.5. Within the spread of the runs.

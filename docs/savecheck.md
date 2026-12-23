@@ -1215,6 +1215,22 @@ none and one had, and the war took 35 and 42 days for 52 and 60; the third, whos
 At first 14 divisions, five of them armoured, were lent to Hungary in the second game and 14 to Slovakia on their way there, and were out of the
 war: that game was begun before BlackICE chose `ai_lends_no_units`, and a save keeps its game's choices. One bound for a host's land is no longer lent.
 
+*Barbarossa*, the same three games played on from 5 April 1941 to 2 August, with an entry of BlackICE's of at least 80 against the
+Soviet Union from 1 May, `from_allies`, once the Axis holds Belgrade, and Germany calling its allies into its war from that day on.
+German divisions on the Soviet border, on 1 June and on 20 June:
+
+| the build | the first | the second | the third |
+| --- | --- | --- | --- |
+| without the entry and the calls | 41, 113 | 21, 30 | 7, 52 |
+| with them | 39, 78 | 23, 59 | 16, 21 |
+| the least kept to a country's own cores and continent, allies' areas with the theatre that takes them | 65, 107 | 62, 83 | 19, 36 |
+
+Four things kept the 80 away: Greek troops in annexed Yugoslavia counted as an enemy at home, Manchuria's border took a share, Hungary's
+and Romania's areas were the Balkan theatre's, and what they call for was halved away (`moving.md`, 11.8). In the third game Germany has
+some 220 divisions and is short in every theatre. By 1 August the Soviet Union had lost 147, 106 and 97 provinces, 165, 78 and
+139 without: no clear gain. **In Yugoslavia** the third of the four showed as divisions in Romania that did not attack: from a game's 27 February 1941
+none of 20 there on the fourth day of the war, and none before that; with it 7 of 15 on the first night.
+
 **`load=FILE` plays the game of a save on**, nobody playing, where a new game would be made: a headless run's own
 save of an earlier day taken further, by whatever rules the build has now. The save of its first day is the file
 itself and is not written again; `from=` beside it is refused. On 2026-12-02 the 1 January 1941 save of a BlackICE
