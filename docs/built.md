@@ -1287,6 +1287,10 @@ history: `git show 257ed568:CLAUDE.md`.
   tint of our own over the land's meshes and the water, or in full as the other custom modes, by a button of the legend
   that is kept. Tested on the bands, the colours and the setting; seen in the client on BlackICE's 1941 saves -
   `custommapmodes.md`, section 9; `mapdraw.md`, section 8
+- The factions as a custom map mode, asked for (`CFactionMapColours`, `CFactionColours`): on the Political button's list,
+  the land in its controller's faction's colour, striped with its owner's faction's, the colours the war videos' own.
+  Tested on the colours and the legend; seen in the client on BlackICE's July 1941, chosen with the mouse's own events -
+  `custommapmodes.md`, section 10
 - The map inspector, the first stage of a map editor, asked for (`Content/MapCheck`,
   `Interface/MapInspect`, `src/MapInspector`): the launcher's button (*Map editor* since stage 2) shows a mod's map with no game - a province's
   sheet with the file and line of each thing said of it, twelve views of which two go pixel by pixel, its points marked, and a

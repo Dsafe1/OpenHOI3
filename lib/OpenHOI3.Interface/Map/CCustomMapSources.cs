@@ -41,6 +41,7 @@ public static class CCustomMapSources
 			ECustomMapKind.Buildings => Buildings(state),
 			ECustomMapKind.Resources => Resources(),
 			ECustomMapKind.Weather => CWeatherMapSources.Of(state),
+			ECustomMapKind.Political => Political(),
 			_ => Supply(),
 		};
 	}
@@ -77,6 +78,21 @@ public static class CCustomMapSources
 		}
 		return sources;
 	}
+
+	/// <summary>The factions, which are colours and no figure.</summary>
+	private static List<CCustomMapSource> Political() => new()
+	{
+		new CCustomMapSource
+		{
+			Kind = ECustomMapKind.Political,
+			Key = "factions",
+			Label = TextPrefix + "FACTIONS",
+			Explanation = TextPrefix + "FACTIONS_DESC",
+			Scale = ECustomMapScale.None,
+			Factions = state => new CFactionMapColours(state),
+			Value = (_, _) => null,
+		},
+	};
 
 	/// <summary>What a province yields of each of four goods today, and its manpower and leadership.</summary>
 	private static List<CCustomMapSource> Resources()

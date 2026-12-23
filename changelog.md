@@ -61,7 +61,7 @@ ones for testing and have no section of their own.
   - **Replays of a whole game**: recorded beside its saves, watched through any country, taken over at any hour
     and given to somebody else as one file.
   - **Windows of a mod's own**, drawn by the mod's Lua, and pages of a mod's inside the game's own screens.
-  - **More map modes**: a building's level, a resource's amount, the supply's and the weather's figures.
+  - **More map modes**: a building's level, a resource's amount, supply, the weather, the factions.
   - **Units dealt out again as units of one template**, from three or more selected in one province.
   - **A search in the leader window**, with a tick that lists the leaders already commanding a unit.
   - **The decision list folded into groups**, and a tick that takes a decision out of the alert.

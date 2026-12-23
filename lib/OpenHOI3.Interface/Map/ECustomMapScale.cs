@@ -11,4 +11,7 @@ public enum ECustomMapScale
 
 	/// <summary>Ten start values worked out from the map: logarithmic between the 1% with the least and the 1% with the most.</summary>
 	Map,
+
+	/// <summary>No shades: the source gives each province its colours itself (<see cref="CCustomMapSource.Factions"/>).</summary>
+	None,
 }

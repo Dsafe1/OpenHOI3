@@ -1093,6 +1093,7 @@ public partial class CMapView : Node2D
 		{
 			CustomScale = customScale;
 		}
+		Interface.Map.CFactionMapColours? factions = custom?.Factions?.Invoke(_state);
 		bool changed = false;
 		for (int id = 0; id < _map.ProvinceCount; id++)
 		{
@@ -1154,6 +1155,12 @@ public partial class CMapView : Node2D
 			else if (province.IsSea)
 			{
 				colour = Shaded(province, SeaColour);
+			}
+			else if (factions is not null)
+			{
+				(CColor ground, CColor stripes) = factions.Of(province);
+				colour = ground.ToGodot();
+				stripe = stripes.ToGodot();
 			}
 			else if (custom is not null && customScale is not null && (custom.Ramp is null || CustomInFull))
 			{
