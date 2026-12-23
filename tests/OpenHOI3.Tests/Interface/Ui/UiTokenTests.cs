@@ -83,14 +83,32 @@ public class UiTokenTests
 	}
 
 	[Fact]
-	public void Auto_takes_the_density_whose_below_the_canvas_is_narrower_than_and_an_unknown_name_the_default()
+	public void A_canvas_narrower_than_a_densitys_below_has_it_whatever_is_chosen_and_an_unknown_name_is_the_default()
 	{
 		var files = new UiFiles(Themes);
 		Assert.Equal("default", files.Look(density: "auto", canvasWidth: 1920).Density);
-		Assert.Equal("compact", files.Look(density: "auto", canvasWidth: 1440).Density);
+		Assert.Equal("compact", files.Look(density: "default", canvasWidth: 1440).Density);
+		Assert.Equal("compact", files.Look(density: "compact", canvasWidth: 1920).Density);
+		Assert.Equal("tiny", files.Look(density: "compact", canvasWidth: 1100).Density);
 		Assert.Equal("tiny", files.Look(canvasWidth: 1100).Density);
 		Assert.Equal("default", files.Look(density: "roomy").Density);
 		Assert.Equal("base", files.Look("no_such_theme").Theme);
+	}
+
+	[Fact]
+	public void A_density_not_offered_is_had_on_a_narrow_canvas_alone_and_begins_from_its_parent()
+	{
+		var files = new UiFiles("""
+			theme = { name = "t" tokens = { size = { gap = 10 row = 30 } } }
+			density = { name = "compact" below = 1600 tokens = { size = { gap = 8 row = 22 } } }
+			density = { name = "small" parent = "compact" offered = no below = 1500 tokens = { size = { gap = 6 } } }
+			""");
+		CUiLook small = files.Look(density: "default", canvasWidth: 1365);
+		Assert.Equal((6.0, 22.0), (small.Size("gap"), small.Size("row")));
+		Assert.True(small.Is("density", "compact"));
+		Assert.Equal("default", files.Look(density: "small").Density);
+		Assert.Equal(new[] { "default", "compact" }, OpenHOI3.Interface.Screens.CInterfaceLookRow.Densities(files.Set));
+		files.NoProblems();
 	}
 
 	[Fact]

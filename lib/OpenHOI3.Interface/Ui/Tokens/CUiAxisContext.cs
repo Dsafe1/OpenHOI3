@@ -40,8 +40,11 @@ public sealed class CUiAxisContext
 	/// <summary>Contexts of later axes given inside this one, by axis, then by name.</summary>
 	public Dictionary<string, Dictionary<string, CUiAxisContext>> Nested { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-	/// <summary>A density's <c>below</c>: <c>auto</c> takes it on a narrower canvas (section 18).</summary>
+	/// <summary>A density's <c>below</c>: it is had by itself on a narrower canvas (section 18).</summary>
 	public CUiValue? Below { get; init; }
+
+	/// <summary>Whether it may be chosen; if not it is had by its <see cref="Below"/> alone.</summary>
+	public bool Offered { get; init; } = true;
 
 	/// <summary>What the inspector and a report call where a token came from: <c>theme black_ice</c>.</summary>
 	public string Label => Declaration is null ? $"{Axis} {Name}" : $"{Declaration.Keyword} {Name}";

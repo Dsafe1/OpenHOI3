@@ -77,8 +77,14 @@ public sealed class CUiRegistry
 			with { Capability = group.Name, Doc = group.Doc }));
 		DensitySchema = new CUiSchema("a density", new[]
 		{
-			CUiKeys.Name("name"), CUiKeys.Text("title"), CUiKeys.Length("below") with { Doc = "taken by `auto` on a canvas narrower" },
+			CUiKeys.Name("name"), CUiKeys.Text("title"), CUiKeys.Name("parent") with { Doc = "the density whose tokens it begins from" },
+			CUiKeys.Bool("offered") with { Default = "yes", Doc = "whether the player is given it to choose; `no`: had by its `below` alone" },
+			CUiKeys.Length("below") with { Doc = "taken by itself on a canvas narrower" },
 			CUiKeys.Block("tokens", r => r.TokensSchema),
+		});
+		CanvasSchema = new CUiSchema("the canvas", new[]
+		{
+			CUiKeys.Number("least_scale", 0.25, 1) with { Doc = "the least the canvas is shrunk by to fit a small window" },
 		});
 		ThemeSchema = new CUiSchema("a theme", new[]
 		{
@@ -135,6 +141,7 @@ public sealed class CUiRegistry
 			CUiKeys.List("requires", CUiValueTypes.Name) with { Repeats = true, Doc = "the capabilities the file needs" },
 			CUiKeys.Block("theme", r => r.ThemeSchema) with { Repeats = true },
 			CUiKeys.Block("density", r => r.DensitySchema) with { Repeats = true },
+			CUiKeys.Block("canvas", r => r.CanvasSchema) with { Repeats = true, Doc = "how small the canvas may be drawn" },
 			CUiKeys.Block("style", r => r.StyleSchema) with { Repeats = true },
 			CUiKeys.Block("columns", r => r.ColumnsSchema) with { Repeats = true },
 			CUiKeys.Block("template", r => r.TemplateSchema) with { Repeats = true },
@@ -206,6 +213,7 @@ public sealed class CUiRegistry
 	public CUiSchema TokensSchema { get; }
 	public CUiSchema ThemeSchema { get; }
 	public CUiSchema DensitySchema { get; }
+	public CUiSchema CanvasSchema { get; }
 	public CUiSchema WindowSchema { get; }
 	public CUiSchema TemplateSchema { get; }
 	public CUiSchema PatchSchema { get; }

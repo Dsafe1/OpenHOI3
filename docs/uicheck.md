@@ -47,8 +47,9 @@ among the reports at load.
 ## 3. The looks
 
 Every window is opened under each **look**: a theme, a density, a screen and a language. Themes and densities are every
-one the set declares - the densities of the top level and `default` - each chosen by name, so a density is tried on
-screens its `below` would not choose it for: a player may choose it (`uilanguage.md`, section 18).
+one the set declares - the densities of the top level and `default` - each chosen by name at every screen where it can be
+had: a canvas under some density's `below` has that one whatever is chosen, and one not `offered` is had nowhere else, so
+the others are passed over there (`uilanguage.md`, section 18).
 
 **The screens** where `shapes=` does not say, each at the interface scale of 1 and at the least the slider gives, 0.5
 (`gameoptions.md`, section 3) - ten in all:
@@ -63,7 +64,9 @@ screens its `below` would not choose it for: a player may choose it (`uilanguage
 
 **The canvas is the client's** (`project.godot`): a base of 1920 by 1080, stretched as `canvas_items` with the aspect
 `expand` - shown at the smaller of the screen's two ratios to the base and widened or heightened to fill the screen at it -
-then divided by the interface scale. So a screen taller than 16:9 gives a canvas taller than 1080, and 0.5 doubles the
+then divided by the interface scale. Where the mod holds the stretch (`canvas = { least_scale = 0.75 }`, `uilanguage.md`,
+section 18) a smaller screen has a smaller canvas instead: 1024 x 768 one of 1365 x 1024. The table is for a mod that
+does not. So a screen taller than 16:9 gives a canvas taller than 1080, and 0.5 doubles the
 canvas. **A unit in pixels** - the stretch times the scale - is what layout rounds edges by and what the least text size
 (`least_text`, 11 where a theme gives none) and the least hit (`least_hit`, 16) are judged in.
 

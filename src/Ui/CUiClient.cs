@@ -56,6 +56,7 @@ public sealed class CUiClient
 	{
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		CUiSet set = CUiLoader.Load(directories, context.Types);
+		CUiCanvasScale.Take(set);
 		if (set.IsEmpty)
 		{
 			return null;
@@ -197,7 +198,7 @@ public sealed class CUiClient
 		return null;
 	}
 
-	/// <summary>The theme and the density chosen, empty for the default and <c>auto</c>.</summary>
+	/// <summary>The theme and the density chosen, empty for the default.</summary>
 	public string ChosenTheme => _chosen.GetValueOrDefault("theme", "");
 
 	public string ChosenDensity => _chosen.GetValueOrDefault("density", "");
@@ -214,7 +215,7 @@ public sealed class CUiClient
 				var inspector = new CUiInspector(this) { Name = "UiInspector" };
 				inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, inspector);
 			}
-			// A window resized or the interface's scale moved: the width's conditions and an `auto` density taken again (18).
+			// A window resized or the interface's scale moved: the width's conditions and the density taken again (18).
 			Window root = inTree.GetTree().Root;
 			root.SizeChanged += () => CanvasResized(root.GetVisibleRect().Size.X);
 			if (_inspected && CSession.UserArguments().Contains("--uiwatch"))
@@ -318,6 +319,7 @@ public sealed class CUiClient
 	{
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		CUiSet set = CUiLoader.Load(_directories, _context.Types);
+		CUiCanvasScale.Take(set);
 		CUiOlderMeans.Check(set, _context.WindowScenes, _context.WindowMotions, CDiagnostics.Problem);
 		Set = set;
 		_notBuilt.Clear();

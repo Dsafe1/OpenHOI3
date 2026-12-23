@@ -49,6 +49,55 @@ public sealed class CClickScript
 			{
 				return;
 			}
+			// press:window/button presses the button of that name as a click of it would, wherever it stands; click: and rclick:
+			// click the middle of whatever has the name, and over: only moves the pointer there (CClickAims).
+			if (Aim(entry) is var (how, name) && how.Length > 0)
+			{
+				await Frames(2);
+				if (CClickAims.Find(_host, name) is not { } aim)
+				{
+					continue;
+				}
+				if (how == "press" && aim is Gui.CGuiButton button)
+				{
+					if (!button.PressFrom())
+					{
+						GD.Print($"--click: '{name}' is off.");
+					}
+					await Frames(2);
+					continue;
+				}
+				Vector2 middle = CClickAims.Middle(aim);
+				entry = (how switch { "rclick" => "r", "over" => "m", _ => "" })
+					+ string.Create(CultureInfo.InvariantCulture, $"{middle.X:0.#},{middle.Y:0.#}");
+			}
+			// size:1024x768 makes the window of the screen that large, as a player would by its edge.
+			if (entry.StartsWith("size:", System.StringComparison.Ordinal))
+			{
+				string[] sides = entry["size:".Length..].Split('x');
+				var size = new Vector2I(int.Parse(sides[0], CultureInfo.InvariantCulture), int.Parse(sides[1], CultureInfo.InvariantCulture));
+				_host.GetTree().Root.Size = size;                 // the engine's own window, which tells what follows its size
+				var sizing = System.Diagnostics.Stopwatch.StartNew();
+				while (sizing.Elapsed.TotalSeconds < 2 && _host.GetTree().Root.Size != size)
+				{
+					await Frames(1);
+				}
+				if (_host.GetTree().Root.Size != size)
+				{
+					GD.Print($"--click: the window is {_host.GetTree().Root.Size}, not the {size} asked for.");
+				}
+				await Frames(3);
+				continue;
+			}
+			// shot:/folder/name.png saves what is on screen there.
+			if (entry.StartsWith("shot:", System.StringComparison.Ordinal))
+			{
+				await _host.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
+				string file = entry["shot:".Length..];
+				System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
+				_host.GetTree().Root.GetTexture().GetImage().SavePng(file);
+				continue;
+			}
 			// save:name is not a click either: it saves the game under that name, as --save= does, at this place in
 			// the script - after what the clicks before it did.
 			if (entry.StartsWith("save:", System.StringComparison.Ordinal))
@@ -454,5 +503,18 @@ public sealed class CClickScript
 		{
 			await _host.ToSignal(_host.GetTree(), SceneTree.SignalName.ProcessFrame);
 		}
+	}
+
+	/// <summary>The step that names what it is for, and the name; both empty for any other.</summary>
+	private static (string How, string Name) Aim(string entry)
+	{
+		foreach (string how in new[] { "press", "click", "rclick", "over" })
+		{
+			if (entry.StartsWith(how + ":", System.StringComparison.Ordinal))
+			{
+				return (how, entry[(how.Length + 1)..]);
+			}
+		}
+		return ("", "");
 	}
 }

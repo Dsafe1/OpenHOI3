@@ -138,6 +138,9 @@ public static class CUiReader
 						result.Animations.Add(new CUiAnimation(animationName, animationProps, file, entry.Line, layer));
 					}
 					break;
+				case "canvas":
+					result.Canvases.Add(new CUiCanvas(Block(entry, registry.CanvasSchema, read), file, entry.Line, layer));
+					break;
 				case "marker":
 					if (Marker(entry, read, layer) is { } marker)
 					{

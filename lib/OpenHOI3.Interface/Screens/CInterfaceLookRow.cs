@@ -25,23 +25,22 @@ public static class CInterfaceLookRow
 	public const string DensityPrevious = "openhoi_density_prev";
 	public const string DensityNext = "openhoi_density_next";
 
-	/// <summary>The density taken by the canvas's width, what is had where nothing is chosen; and the one that changes nothing.</summary>
-	public const string Auto = "auto";
+	/// <summary>The density that changes nothing, which is had where nothing is chosen.</summary>
 	public const string Default = "default";
 
-	/// <summary>The words of the two densities no file declares.</summary>
-	public const string AutoKey = "OPENHOI_DENSITY_AUTO";
+	/// <summary>The words of the density no file declares.</summary>
 	public const string DefaultKey = "OPENHOI_DENSITY_DEFAULT";
 
 	/// <summary>The themes there are to choose from, the default first.</summary>
 	public static IReadOnlyList<string> Themes(CUiSet set) =>
 		set.Themes.Values.OrderBy(theme => theme.IsDefault ? 0 : 1).Select(theme => theme.Name).ToList();
 
-	/// <summary>The densities: by the canvas, the plain one, and those declared; none where none is declared.</summary>
+	/// <summary>The densities: the plain one and those declared to be chosen; none where none is declared.</summary>
 	public static IReadOnlyList<string> Densities(CUiSet set)
 	{
-		List<string> declared = set.Densities.Keys.Where(name => !name.Equals(Default, StringComparison.OrdinalIgnoreCase)).ToList();
-		return declared.Count == 0 ? Array.Empty<string>() : new[] { Auto, Default }.Concat(declared).ToList();
+		List<string> declared = set.Densities.Values
+			.Where(density => density.Offered && !density.Name.Equals(Default, StringComparison.OrdinalIgnoreCase)).Select(density => density.Name).ToList();
+		return declared.Count == 0 ? Array.Empty<string>() : new[] { Default }.Concat(declared).ToList();
 	}
 
 	/// <summary>The choice as it is shown: itself where it is one of them, else the first - a name the mod does not declare is passed over.</summary>
@@ -63,7 +62,7 @@ public static class CInterfaceLookRow
 	public static string Title(CUiSet set, string name, bool density, Func<string, string> localise)
 	{
 		string title = density
-			? set.Densities.TryGetValue(name, out CUiDensity? dense) ? dense.Title : name == Auto ? AutoKey : name == Default ? DefaultKey : ""
+			? set.Densities.TryGetValue(name, out CUiDensity? dense) ? dense.Title : name == Default ? DefaultKey : ""
 			: set.Themes.TryGetValue(name, out CUiTheme? theme) ? theme.Title : "";
 		return title.Length > 0 ? localise(title) : name;
 	}

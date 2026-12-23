@@ -47,8 +47,8 @@ public sealed class CUiLook
 	public List<CUiAxisContext> Layers { get; } = new();
 
 	/// <summary>
-	/// The look for what the player chose on each axis, by axis name: a context of that name; <c>auto</c>, or nothing, for
-	/// the one the canvas's width takes; the default for a name not declared, passed over (section 18).
+	/// The look for what the player chose on each axis, by axis name: the one a narrow canvas has by itself, else the
+	/// context of that name; the default for none or a name not declared, passed over (section 18).
 	/// </summary>
 	public static CUiLook Resolve(CUiSet set, IReadOnlyDictionary<string, string>? chosen = null, double canvasWidth = 1920,
 		Action<string>? problem = null)
@@ -72,10 +72,12 @@ public sealed class CUiLook
 			{
 				foreach (CUiAxisContext earlier in look._chains[look.Axes[i].Name])
 				{
-					if (earlier.Nested.TryGetValue(axisName, out var byName)
-						&& byName.TryGetValue(look._chosen[axisName], out CUiAxisContext? nested))
+					foreach (CUiAxisContext taken in look._chains[axisName])
 					{
-						look.Lay(nested);
+						if (earlier.Nested.TryGetValue(axisName, out var byName) && byName.TryGetValue(taken.Name, out CUiAxisContext? nested))
+						{
+							look.Lay(nested);
+						}
 					}
 				}
 			}
@@ -115,7 +117,7 @@ public sealed class CUiLook
 	/// <summary>The chosen context's chain on an axis, its root first.</summary>
 	public IReadOnlyList<CUiAxisContext> Chain(string axis) => _chains.GetValueOrDefault(axis) ?? new List<CUiAxisContext>();
 
-	/// <summary>Whether a context is chosen on an axis, a theme's children counting as it (section 13.2).</summary>
+	/// <summary>Whether a context is chosen on an axis, a child counting as its parent (section 13.2).</summary>
 	public bool Is(string axis, string name) => Chain(axis).Any(context => context.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
 	/// <summary>A token as last given, its alias not followed; null where no layer gives it.</summary>

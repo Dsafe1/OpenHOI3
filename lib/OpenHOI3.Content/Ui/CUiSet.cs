@@ -48,6 +48,9 @@ public sealed class CUiSet
 	/// </summary>
 	public HashSet<string> PutIn { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>What the mod says of the canvas; null where no layer says anything.</summary>
+	public CUiCanvas? Canvas { get; internal set; }
+
 	/// <summary>The theme taken where the player has chosen none (section 8.2); null where no layer declares one.</summary>
 	public CUiTheme? DefaultTheme { get; internal set; }
 

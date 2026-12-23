@@ -28,6 +28,12 @@ public sealed class CUiDensity : CUiDeclaration
 	/// <summary>The localisation key of the name the options show.</summary>
 	public string Title => Props.Text("title");
 
-	/// <summary>The canvas width under which <c>auto</c> takes it (section 18); null where not given.</summary>
+	/// <summary>The density it is a further step of, whose tokens stand where it gives none; empty for a root.</summary>
+	public string Parent => Props.Text("parent");
+
+	/// <summary>Whether the player is given it to choose; if not it is had only on a canvas under its <see cref="Below"/>.</summary>
+	public bool Offered => Props.Get("offered")?.IsTrue != false;
+
+	/// <summary>The canvas width under which it is had by itself (section 18); null where not given.</summary>
 	public CUiValue? Below => Props.Get("below");
 }

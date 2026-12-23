@@ -61,6 +61,14 @@ public sealed class CUiCrossCheck
 					CUiNearest.Suggest(theme.Parent, _set.Themes.Keys));
 			}
 		}
+		foreach (CUiDensity density in _set.Densities.Values)
+		{
+			if (density.Parent.Length > 0 && !_set.Densities.ContainsKey(density.Parent))
+			{
+				Report(density.File, density.Line, $"density {density.Name}'s parent `{density.Parent}` is declared by no layer" +
+					CUiNearest.Suggest(density.Parent, _set.Densities.Keys));
+			}
+		}
 		foreach (CUiTheme start in _set.Themes.Values)
 		{
 			var path = new List<CUiTheme> { start };

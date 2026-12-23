@@ -298,6 +298,7 @@ ever. The engine is still a Godot program - the claim is about the mod, not abou
   | --- | --- | --- |
   | `requires` | the capabilities the file needs | below |
   | `theme`, `density` | a theme; a density | 8 |
+  | `canvas` | how small the canvas may be drawn, `least_scale`; it has no name, the frontmost layer's is taken | 18 |
   | `style` | a style | 9 |
   | `columns` | a set of columns a list's head and its rows share | 10 |
   | `template` | a piece of tree with parameters and named blocks | 12 |
@@ -496,7 +497,13 @@ A density is a second set of token overrides, laid over whatever theme is chosen
     }
 
 There is always a density named `default`, which changes nothing and needs no block. A theme may hold `density`
-blocks of its own, for what a density changes under that theme alone.
+blocks of its own, for what a density changes under that theme alone. Three keys more:
+
+| key | what it says |
+| --- | --- |
+| `parent` | the density whose tokens it begins from; `when = { density = <parent> }` holds under it too, as under a theme's children |
+| `below` | a canvas width: on a narrower canvas it is had by itself, whatever the player chose (section 18) |
+| `offered` | `no`: the player is not given it to choose, and it is had by its `below` alone; `yes` where not given |
 
 **The order a token is resolved in**, the later standing before the earlier: the theme's chain from its root to the
 theme chosen; the density's top-level block; the densities given inside the themes of the chain, root first. A `text`
@@ -2160,12 +2167,19 @@ A file of `script/openhoi/ui/` answers a table for one window, named by the wind
   `openhoi_density_next`, which the game options' screen finds by name and lays into its tab as it does the mod's other
   rows (`gameoptions.md`, section 5). The names shown are the themes' and densities' `title`s. With one theme and one
   density declared, or with no such window, there is nothing to choose and nothing is shown.
-- **A density chosen for the screen.** `ui_density = "auto"` (and where nothing is written): `default`, unless the
-  canvas - after the player's interface scale (`ui_scale`) - is narrower than a density's `below`:
-  `density = { name = "compact" below = 1600 ... }`. The interface's scale and a density are different things and both
-  stay: the scale makes everything smaller, text too; a density keeps the text readable and takes the room from the
-  gaps. Decided (section 24): `auto` is what a new player gets, BlackICE's compact below 1600, and the scale stays
-  its own slider.
+- **How small the canvas may be drawn.** The canvas is 1920 by 1080 or more, shown at the smaller of the window's two
+  ratios to that: a window of 1024 by 768 had it at 0.53 of a pixel a unit, every text half its size. A mod may hold it:
+  `canvas = { least_scale = 0.75 }`, between 0.25 and 1. A window that would shrink the interface further has **a smaller
+  canvas instead** - 1024 by 768 one of 1365 by 1024 - and a larger one is as it was (`CUiCanvasSize`, `CUiCanvasScale`;
+  followed as the window is resized). The interface's scale is laid on that as on any other. With no such line, or no
+  mod's interface files, nothing is different [mod].
+- **A density for a small canvas.** Where the canvas - after the interface's scale (`ui_scale`) - is narrower than a
+  density's `below`, that density is had **whatever the player chose** - the least such `below` where several are;
+  otherwise the one chosen, and `default` where none is or the name is not declared or not `offered`. The player's choice
+  is kept and had again on a wider canvas. A settings file that still says `auto`, a choice until 2026-12-23, has
+  `default`. The scale and a density are different things and both stay: the scale makes everything smaller, text too; a
+  density keeps the text readable and takes the room from the gaps. BlackICE's is `small`, not offered: `compact` with
+  the country pages over the whole width, a row for the alerts under the tabs, and a `least_text` of 9 pixels, below 1900.
 - **A switch is live and restyles in place.** Choosing another theme or density:
   1. resolves the tokens again and every computed style that used one that changed;
   2. evaluates every `when` that names a theme, a density or a width; where one changed, replaces that block's
@@ -2616,8 +2630,10 @@ feature and no departure from the original, so it needs no entry in `docs/compat
    The engine has widgets only for what has behaviour of its own (list, scroll, view, deck, chart).
 2. **Proved step by step**: the confirmation dialog, then the leader window, then Diplomacy at both densities (22.2).
 3. **A live switch restyles in place** (section 18).
-4. **`auto` density is the default**, BlackICE's compact below a canvas 1600 wide; the interface's scale (`ui_scale`)
-   stays its own slider.
+4. ~~**`auto` density is the default**, BlackICE's compact below a canvas 1600 wide~~ **Changed 2026-12-23, by the user**:
+   the player chooses between `default`, which a new player has, and `compact`; on a canvas too narrow for them a compact
+   one is had by itself, whatever is chosen, and the canvas is not shrunk under 0.75 (section 18). The interface's scale
+   (`ui_scale`) stays its own slider.
 5. **A larger-text axis: later**, by section 21.
 6. **The least text size is 11 pixels of the screen** (9.4): the default of a theme's `least_text`.
 7. **Every colour carries transparency**: `"#RRGGBBAA"`, `"#RRGGBB"` meaning opaque, `{ r g b a }` in 0 to 255 with
@@ -2807,8 +2823,8 @@ be confirmed or changed.
   new kind is that case and its test; the interfaces come the day a kind needs one outside this library.
 - **The order of resolution, generically**: for each axis in the registry's order, its chosen context's chain root first,
   then that axis's contexts of the chosen name given inside every earlier axis's chain, root first - 8.3's order for
-  theme and density, and a third axis's with no new machinery. **Nothing written is `auto`**; where several densities'
-  `below` are over the canvas's width, the least `below` is taken. A name not declared takes the default.
+  theme and density, and a third axis's with no new machinery. Where several densities' `below` are over the canvas's
+  width, the least `below` is taken. A name not declared takes the default.
 - **Stand-ins not named in 8.2**: nought for a `number`, no motion for a `motion`, 16 for a `text`'s size. A colour token
   of the wrong group, an expression's division by nought (CSS: infinity) and an anchor not known are reported once and
   come to magenta or nought. `clamp(x, low, high)` is `max(low, min(x, high))`, the low bound winning where they cross,
@@ -2981,7 +2997,7 @@ wrong; each is how it is built, to be confirmed or changed.
   densities, the conditions and sources left; the material `brushed` and the shading language's built-ins.
 - **Section 18's settings and the options' rows are not built**: `ui_theme` and `ui_density` would be `openhoi_settings.txt`'s
   (`Content/Settings`), outside this piece. The live switch is (`CUiClient.Choose`), reached by the inspector and by
-  `--uicheck`; `auto` density by the canvas's width is, and a change of the canvas's width restyles.
+  `--uicheck`; a density had by the canvas's width is, and a change of the canvas's width restyles.
 - **The inspector's key is Ctrl+Shift+U** (proposed). It shows 20.4's node under the pointer with its file and line, its
   rectangle and hit area drawn over the screen, the words laid out, each key of its face with where it came from, each
   token it names with the layer that gave it, the surface's commands and canvas items, the elements built, and the
@@ -3037,7 +3053,8 @@ above proved silent or wrong; each is how it is built, to be confirmed or change
 - **The sample** of a text a screen fills - twelve of the widest capital - is one word and never wraps, so such a text
   narrower than it is *does not fit*: what it is meant to say. It is a `text` element's alone; a button that says nothing
   is sized by its picture. `text` and `sample` are the language's words where the key is one, as written where not.
-- **Densities are tried by name at every screen**, their `below` aside, a player being free to choose one. A density
+- **Densities are tried by name at every screen where they can be had**: not where the canvas is under some `below` and
+  has another by itself, nor one not `offered` on a canvas over its own (since 2026-12-23). A density
   declared only inside a theme is no context of the density axis (`CUiAxisContexts.Of`) and is not tried.
 - **`size = { @size.key @size.key }` is refused** by the reader ("a size token, where `size` wants a number"), where
   `width` and `height` take tokens - met writing the fake mod. Left as it is; a box's `size` of tokens would be a change
@@ -3923,3 +3940,19 @@ further off than three of 255, or five of its opacity. `UiCheck`'s *not themeabl
   deployment and a building chosen; the map modes' list and legend, the console, the chat hosting alone, a message kind's settings, the victory conditions met, units dealt into a template, the replay bar, its countries
   and its dragging; deployment, legend and console on a canvas of 1371 units. **Not tried**: the dialogs with their contents on so narrow a canvas; Accept on a trade, a licence, units lent or a technology; the restructure's order
   given; the notice as the game brings it up; the list of a playback's saves (the recording at hand had none); a second player in the chat; a goal that asks for a country (none of BlackICE's does).
+
+### Found while making small windows work
+
+A window of 1024 by 768 (2026-12-23, the user's word that it has to work): `canvas`, a density's `parent` and `offered`, and BlackICE's density `small` (sections 6, 8.3 and 18). `least_scale` was tried at 0.7,
+0.75 and 0.85 on the interface in play, Production, Diplomacy and Intelligence: at 0.85, a canvas of 1205 units, Diplomacy runs off the screen with its way out; 0.7 fits as 0.75 does and is smaller to read.
+
+- **The least text size is what broke the layouts, more than the room did.** `least_text` is in the screen's pixels (9.4), so at 0.75 its 11 pixels are 14.7 units, and every text of 9 to 13 grew to that: figures
+  over each other, columns past their plates. `small` says 9, twelve units at 0.75, which reads well in the files' typefaces.
+- **What stands under the tabs measures from a token** (`under_tabs`, `page_top`, `page_drop`), so one density moves every panel under the row the alerts have there.
+- **A frame or a colour a style's layer, or a block in a node, takes from an element** (`frame = "[element:alerticon.frame]"`) was not followed: only a node's own keys were. An element set after the first
+  painting kept its first picture until something had the window laid out again - every alert an hourglass from the game's first day. Followed however deep it stands now (`CUiSurface.WatchBound`).
+- **Measured against the files before** with the same engine: the interface in play, the six country screens, the division designer, a technology and BlackICE's page at 1920 by 1080 and 2560 by 1080, both densities -
+  the same to the pixel but for the waving flag. Resized with a page open from 1920 by 1080 to 1024 by 768 and back: each as when opened at that size.
+- **Tried in the game** at 1024 by 768, and the pages at 1280 by 720 and 1366 by 768: the pages, the builders, the automatons, the statistics, the strategic warfare, the unit panel, the order of battle, the
+  leaders, an air unit and its orders, a guarantee, a battle, a province, the desk's windows, the menus, the lobby. **Left as it is**: the air orders stand under the outliner where that is open. **Not tried**: the
+  orders of land units and fleets, the restructure and reorganise windows, the diplomatic dialogs with lists in them.

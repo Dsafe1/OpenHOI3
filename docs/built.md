@@ -1986,3 +1986,7 @@ wrong before the font's own arithmetic was read.
   window, a playback's bar, the chat, the console, the notices and the small rows inside windows already done - every window of the game but the credits; their screens tell what is chosen and give them
   their own way out; a box and a list laid by what a declared entry comes to. And every colour written out in BlackICE's window files a named token of its theme
   ([`uilanguage.md`](mechanics/uilanguage.md), 24, its last part).
+- **The declared interface in small windows** (2026-12-23): a mod says how far the canvas may be shrunk, a window under that having a smaller canvas; a density may begin from another, be had by itself on a
+  narrow canvas and be kept from the options, whose choice "by the screen" is gone; the window resized in play both ways. BlackICE is played at 1024 by 768 on a canvas of 1365 by 1024, its pages over the whole
+  width. With it, a picture's frame bound in a style followed as it changes, and steps of `--click=` that size the window, save a picture and press an element by its name
+  ([`uilanguage.md`](mechanics/uilanguage.md), 8.3, 18 and 24, its last part; [`uicheck.md`](uicheck.md), 3).

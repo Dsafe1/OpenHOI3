@@ -27,7 +27,12 @@ public static class CUiEarly
 			_of = directories;
 			_context = null;
 			// What is wrong with the files is said once, as the game's own reading comes to them.
-			_reading = Task.Run(() => CUiLoader.Load(directories, gui: null, problem: _ => { }));
+			_reading = Task.Run(() =>
+			{
+				CUiSet set = CUiLoader.Load(directories, gui: null, problem: _ => { });
+				CUiCanvasScale.Take(set);
+				return set;
+			});
 		}
 	}
 

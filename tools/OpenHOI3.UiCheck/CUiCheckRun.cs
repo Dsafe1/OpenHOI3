@@ -58,14 +58,19 @@ internal sealed class CUiCheckRun
 			foreach (string density in densities)
 			{
 				var chosen = new Dictionary<string, string> { ["theme"] = theme, ["density"] = density };
-				foreach (CUiCheckShape shape in _options.Shapes)
+				foreach (CUiCheckShape screen in _options.Shapes)
 				{
+					CUiCheckShape shape = screen with { LeastScale = Set.Canvas?.LeastScale ?? 0 };
 					List<CUiCheckContext> contexts = _inputs.Words.Keys
 						.Select(language => new CUiCheckContext(theme.Length > 0 ? theme : "-", density, shape, language)).ToList();
 					// One look a shape, whatever the language: what it reports - when resolved, or when a window first uses a
 					// token it has not - is the look's, said once and under its first language's context.
 					CUiLook look = CUiLook.Resolve(Set, chosen, shape.CanvasWidth,
 						message => _report.Add("report", "", "", 0, message, false, contexts[0]));
+					if (density.Length > 0 && !look.Density.Equals(density, StringComparison.OrdinalIgnoreCase))
+					{
+						continue;                                 // never seen on a canvas so narrow, which has another by itself
+					}
 					foreach (CUiCheckContext context in contexts)
 					{
 						looks.Add((context, look));

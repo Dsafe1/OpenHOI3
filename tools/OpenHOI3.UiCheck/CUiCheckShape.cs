@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using OpenHOI3.Interface.Ui.Layout;
 
 namespace OpenHOI3.UiCheck;
 
@@ -13,8 +14,8 @@ namespace OpenHOI3.UiCheck;
 /// </summary>
 internal sealed record CUiCheckShape(int ScreenWidth, int ScreenHeight, double InterfaceScale)
 {
-	public const double BaseWidth = 1920;
-	public const double BaseHeight = 1080;
+	/// <summary>The least the mod lets the canvas be shrunk by (<c>least_scale</c>, uilanguage.md, section 18); nought where it says nothing.</summary>
+	public double LeastScale { get; init; }
 
 	/// <summary>The screens tried where <c>shapes=</c> does not say: 16:9 at two sizes, 21:9, 16:10 and 5:4.</summary>
 	public static readonly (int Width, int Height)[] DefaultScreens =
@@ -25,8 +26,8 @@ internal sealed record CUiCheckShape(int ScreenWidth, int ScreenHeight, double I
 	/// <summary>The interface scales tried where <c>scales=</c> does not say: as it comes, and the least the slider gives.</summary>
 	public static readonly double[] DefaultScales = { 1, 0.5 };
 
-	/// <summary>The canvas's stretch: the smaller ratio of the screen to the base.</summary>
-	public double Stretch => Math.Min(ScreenWidth / BaseWidth, ScreenHeight / BaseHeight);
+	/// <summary>The canvas's stretch: the smaller ratio of the screen to the base, or the least the mod allows.</summary>
+	public double Stretch => CUiCanvasSize.Stretch(ScreenWidth, ScreenHeight, LeastScale);
 
 	public double PixelScale => Stretch * InterfaceScale;
 

@@ -13,9 +13,6 @@ namespace OpenHOI3.Interface.Ui.Tokens;
 /// </summary>
 public sealed class CUiAxisContexts
 {
-	/// <summary>The word a player's setting gives for a density chosen by the canvas's width (section 18).</summary>
-	public const string Auto = "auto";
-
 	public CUiAxisContexts(CUiAxis axis, IEnumerable<CUiAxisContext> contexts, string defaultName)
 	{
 		Axis = axis;
@@ -50,22 +47,15 @@ public sealed class CUiAxisContexts
 	}
 
 	/// <summary>
-	/// The context taken for what the player chose: the one of that name; for <see cref="Auto"/>, the context whose
-	/// <c>below</c> the canvas is narrower than - the least such <c>below</c> where several are - else the default; and
-	/// the default for a name not declared, which is passed over (section 18).
+	/// The context taken for what the player chose: on a canvas narrower than some context's <c>below</c>, that one, whatever
+	/// was chosen - the least such <c>below</c> where several are; else the one of that name; and the default for none, or a
+	/// name not declared or not offered, which is passed over (section 18).
 	/// </summary>
 	public string Take(string? chosen, double canvasWidth)
 	{
-		// Nothing written is `auto`: for an axis whose contexts give no `below`, that is its default.
-		if (chosen is null || string.Equals(chosen, Auto, StringComparison.OrdinalIgnoreCase))
-		{
-			CUiAxisContext? narrow = Contexts.Values
-				.Where(context => context.Below is { } below && canvasWidth < below.Number)
-				.OrderBy(context => context.Below!.Number)
-				.FirstOrDefault();
-			return narrow?.Name ?? Default;
-		}
-		return chosen is not null && Contexts.ContainsKey(chosen) ? Contexts[chosen].Name : Default;
+		CUiAxisContext? narrow = Contexts.Values.Where(context => context.Below is { } below && canvasWidth < below.Number)
+			.OrderBy(context => context.Below!.Number).FirstOrDefault();
+		return narrow?.Name ?? (chosen is not null && Contexts.GetValueOrDefault(chosen) is { Offered: true } wanted ? wanted.Name : Default);
 	}
 
 	/// <summary>
@@ -100,7 +90,10 @@ public sealed class CUiAxisContexts
 				case "density":
 				{
 					var densities = set.Densities.Values
-						.Select(density => new CUiAxisContext(axis.Name, density.Name, density.Tokens, density) { Below = density.Below })
+						.Select(density => new CUiAxisContext(axis.Name, density.Name, density.Tokens, density)
+						{
+							Below = density.Below, Parent = density.Parent, Offered = density.Offered,
+						})
 						.ToList();
 					if (!densities.Any(density => density.Name.Equals(CUiDensity.DefaultName, StringComparison.OrdinalIgnoreCase)))
 					{

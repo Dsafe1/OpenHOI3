@@ -31,6 +31,9 @@ public static class CUiLayering
 			Take(set.Effects, layerFiles.SelectMany(file => file.Effects), problem);
 			Take(set.Animations, layerFiles.SelectMany(file => file.Animations), problem);
 			Take(set.Markers, layerFiles.Where(file => !file.LeftOut).SelectMany(file => file.Markers), problem);
+			var canvases = new Dictionary<string, CUiCanvas>(StringComparer.OrdinalIgnoreCase);
+			Take(canvases, layerFiles.SelectMany(file => file.Canvases), problem);
+			set.Canvas ??= canvases.Values.FirstOrDefault();
 			foreach (CUiFile file in layerFiles)
 			{
 				set.Masks.UnionWith(file.Masks);

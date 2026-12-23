@@ -14,18 +14,18 @@ public class InterfaceLookRowTests
 		""");
 
 	[Fact]
-	public void The_choices_are_the_default_theme_first_and_the_two_densities_no_file_declares()
+	public void The_choices_are_the_default_theme_first_and_the_density_no_file_declares()
 	{
 		Assert.Equal(new[] { "ice", "amber" }, CInterfaceLookRow.Themes(Files.Set));
-		Assert.Equal(new[] { "auto", "default", "compact" }, CInterfaceLookRow.Densities(Files.Set));
+		Assert.Equal(new[] { "default", "compact" }, CInterfaceLookRow.Densities(Files.Set));
 		Assert.Empty(CInterfaceLookRow.Densities(new UiFiles("theme = { name = \"ice\" }").Set));
 	}
 
 	[Theory]
-	[InlineData("", 1, "default")]
-	[InlineData("compact", 1, "auto")]
+	[InlineData("", 1, "compact")]
+	[InlineData("compact", 1, "default")]
 	[InlineData("auto", -1, "compact")]
-	[InlineData("another mod's", 1, "default")]
+	[InlineData("another mod's", 1, "compact")]
 	public void An_arrow_steps_round_them_from_the_first_where_none_of_them_is_chosen(string chosen, int by, string next)
 	{
 		Assert.Equal(next, CInterfaceLookRow.Step(CInterfaceLookRow.Densities(Files.Set), chosen, by));
@@ -36,7 +36,8 @@ public class InterfaceLookRowTests
 	{
 		static string Localise(string key) => "<" + key + ">";
 		Assert.Equal("<DENSITY_COMPACT>", CInterfaceLookRow.Title(Files.Set, "compact", true, Localise));
-		Assert.Equal("<OPENHOI_DENSITY_AUTO>", CInterfaceLookRow.Title(Files.Set, "auto", true, Localise));
+		Assert.Equal("<OPENHOI_DENSITY_DEFAULT>", CInterfaceLookRow.Title(Files.Set, "default", true, Localise));
+		Assert.Equal("default", CInterfaceLookRow.Held(CInterfaceLookRow.Densities(Files.Set), "auto"));
 		Assert.Equal("ice", CInterfaceLookRow.Title(Files.Set, "ice", false, Localise));
 	}
 

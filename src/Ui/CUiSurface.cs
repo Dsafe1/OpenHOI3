@@ -313,6 +313,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				{
 					WatchOf(when.Conditions, node);
 				}
+				WatchBound(style.Props);                        // a layer's frame or colour, asked of an element
 			}
 			foreach (CUiProp prop in node.Props.All)
 			{
@@ -324,15 +325,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				{
 					_measuresOthers = true;
 				}
-				foreach (CUiBinding binding in prop.Value.Bindings)
-				{
-					if (binding.Source == "element")
-					{
-						int dot = binding.Path.LastIndexOf('.');
-						_watched.TryAdd(dot < 0 ? binding.Path : binding.Path[..dot], false);
-					}
-				}
 			}
+			WatchBound(node.Props);
 		}
 		FindPlates();
 		HearKeys();
@@ -340,6 +334,39 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			Beside(prop.Value.Text);
 		}
+	}
+
+	/// <summary>The elements a style's or a node's keys are bound to, found once for as long as the files' reading stands.</summary>
+	private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CUiProps, HashSet<string>> ElementsBound = new();
+
+	/// <summary>The elements that keys are bound to, however deep in blocks they stand, watched for another value.</summary>
+	private void WatchBound(CUiProps props)
+	{
+		foreach (string element in ElementsBound.GetValue(props, BoundIn))
+		{
+			_watched.TryAdd(element, false);
+		}
+	}
+
+	private static HashSet<string> BoundIn(CUiProps props)
+	{
+		var bound = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (CUiProp prop in props.All)
+		{
+			foreach (CUiBinding binding in prop.Value.Bindings)
+			{
+				if (binding.Source == "element")
+				{
+					int dot = binding.Path.LastIndexOf('.');
+					bound.Add(dot < 0 ? binding.Path : binding.Path[..dot]);
+				}
+			}
+			if (prop.Value.Block is { } block)
+			{
+				bound.UnionWith(BoundIn(block));
+			}
+		}
+		return bound;
 	}
 
 	/// <summary>Whether something in the window, not only its place, measures from another window.</summary>

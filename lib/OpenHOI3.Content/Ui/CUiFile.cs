@@ -39,6 +39,7 @@ public sealed class CUiFile
 	public List<CUiEffect> Effects { get; } = new();
 	public List<CUiAnimation> Animations { get; } = new();
 	public List<CUiMarker> Markers { get; } = new();
+	public List<CUiCanvas> Canvases { get; } = new();
 
 	/// <summary>The sprites it lists as masks, by the names the <c>.gfx</c> files give them.</summary>
 	public List<string> Masks { get; } = new();

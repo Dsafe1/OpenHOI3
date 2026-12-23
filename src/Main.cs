@@ -321,6 +321,7 @@ public partial class Main : Control
 			Screens.CGameOptionsWindow.StartWindow(startMode);
 		}
 		Window root = GetTree().Root;
+		Ui.CUiCanvasScale.Follow(root);
 		root.SizeChanged += () => Screens.CGameOptionsWindow.ApplyMapScale(root);
 		Screens.CGameOptionsWindow.ApplyMapScale(root);
 		if (DisplayServer.GetName() != "headless")
