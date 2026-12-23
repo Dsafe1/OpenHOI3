@@ -141,6 +141,27 @@ public class AttachTests
 	}
 
 	[Fact]
+	public void AUnitAttachedToTheCommanderItHasGoesLast()
+	{
+		(CGameState state, CCountry england) = World();
+		CUnit group = Unit(england, EUnitKind.ArmyGroup, 1);
+		CUnit seventh = Unit(england, EUnitKind.Army, 7, parent: group);
+		CUnit fifth = Unit(england, EUnitKind.Army, 5, parent: group);
+		CUnit fleet = Unit(england, EUnitKind.Navy, 9, parent: group);
+		CUnit sixth = Unit(england, EUnitKind.Army, 6, parent: group);
+		CUnit corps = Unit(england, EUnitKind.Corps, 8, parent: seventh);
+
+		new CAttachUnitCommand(Eng, 7, 1).Execute(state);
+
+		Assert.Equal(new[] { fifth, fleet, sixth, seventh }, group.Children);
+		Assert.Equal(group, seventh.Parent);
+		Assert.Equal(corps, Assert.Single(seventh.Children));
+		Assert.DoesNotContain(seventh, england.Units);
+		// The panel's list keeps the levels apart: last of the armies, and still above the fleet.
+		Assert.Equal(new[] { fifth, sixth, seventh, fleet }, CUnitPanelText.Children(group));
+	}
+
+	[Fact]
 	public void SeveralDetachedLeaveOutATheatre()
 	{
 		(_, CCountry england) = World();

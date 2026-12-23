@@ -600,6 +600,26 @@ public class AgentTests
 	}
 
 	[Fact]
+	public void A_unit_put_under_the_commander_it_has_goes_last_and_tells_the_agent()
+	{
+		CGameState state = World();
+		(CAgent agent, CUnit headquarters) = Bound(state);
+		CUnit group = Unit(state, EUnitKind.Air, 3, "tactical_bomber");
+		CUnit division = Unit(state, EUnitKind.Division, 3, "infantry_brigade");
+		CAgentUnits.Attach(state, group, headquarters);
+		CAgentUnits.Attach(state, division, headquarters);
+		agent.ReplanSubordinates = false;
+		agent.RegroupAirPending = false;
+
+		Assert.True(CAgentUnits.Attach(state, group, headquarters));
+
+		Assert.Same(group, headquarters.Children[^1]);
+		Assert.Single(headquarters.Children, group);
+		Assert.True(agent.ReplanSubordinates);
+		Assert.True(agent.RegroupAirPending);
+	}
+
+	[Fact]
 	public void At_peace_a_worn_group_at_its_base_is_still_ordered_to_join_another()
 	{
 		CGameState state = World();

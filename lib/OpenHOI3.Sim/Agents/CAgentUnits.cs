@@ -29,13 +29,13 @@ public static class CAgentUnits
 
 	/// <summary>
 	/// The unit put last under the other - the same owner, the other ranking above it - with no cap on how many it holds.
+	/// One that is under it already goes last among its subordinates, and everything else is done the same.
 	/// Its own agent, if it has one, is let go, and the agents above where it was and where it goes sort their
 	/// subordinates again.
 	/// </summary>
 	public static bool Attach(CGameState state, CUnit unit, CUnit parent)
 	{
-		if (unit.Owner != parent.Owner || parent.Kind >= unit.Kind || state.Country(unit.Owner) is not { } country
-			|| ReferenceEquals(unit.Parent, parent))
+		if (unit.Owner != parent.Owner || parent.Kind >= unit.Kind || state.Country(unit.Owner) is not { } country)
 		{
 			return false;
 		}

@@ -45,7 +45,7 @@ public partial class COobBrowser : Control
 	private bool _open;
 	private bool _follow = true;
 	private CUnit? _selected;
-	private readonly Dictionary<CUnit, CUnit?> _parents = new();
+	private readonly COobMoves _moves = new();
 
 	private CUnit? _draggedUnit;
 	private CSubUnit? _draggedSubUnit;
@@ -236,9 +236,9 @@ public partial class COobBrowser : Control
 			_main.Tree.FillRoots(_player);
 		}
 		// Only the first time: what changed while it was shut is taken up by the refresh, as the original's queues are.
-		if (_parents.Count == 0)
+		if (_moves.IsEmpty)
 		{
-			RememberParents();
+			_moves.Take(_player);
 		}
 		_selected = Selection().FirstOrDefault();
 		Refresh();
@@ -327,30 +327,13 @@ public partial class COobBrowser : Control
 		view.List.ScrollTo(view.Tree.ScrollFor(index, view.List.Rows));
 	}
 
-	private void RememberParents()
-	{
-		_parents.Clear();
-		foreach (CUnit unit in _player.AllUnits())
-		{
-			_parents[unit] = unit.Parent;
-		}
-	}
-
 	/// <summary>
 	/// Any row whose unit is gone empties that list back to its roots, which loses what was open; a unit that has a new
-	/// place in the tree, or is new, takes it.
+	/// place in the tree, the last under its own commander too, or is new, takes it.
 	/// </summary>
 	private void Refresh()
 	{
-		var moved = new List<CUnit>();
-		foreach (CUnit unit in _player.AllUnits())
-		{
-			if (!_parents.TryGetValue(unit, out CUnit? parent) || !ReferenceEquals(parent, unit.Parent))
-			{
-				moved.Add(unit);
-				_parents[unit] = unit.Parent;
-			}
-		}
+		IReadOnlyList<CUnit> moved = _moves.Take(_player);
 		foreach (CView? view in new[] { _main, _split })
 		{
 			if (view is null)
