@@ -23,6 +23,7 @@ ones for testing and have no section of their own.
 - Dropping a unit on its own commander in the order of battle moves it last.
 - The outliner's arrows for moving fleets and air units follow their orders.
 - In enhanced games, the AI no longer storms fortress lines at hopeless odds.
+- In enhanced games, military access no longer stops attacks out of an ally's land.
 
 ## [1.1.1] - 2026-12-21
 

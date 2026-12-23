@@ -694,6 +694,12 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   `common/openhoi_prepared_fronts.txt` how many divisions a border has at least or at most, and for how long
   (`mechanics/moving.md`, section 11.8; `CPreparedFronts`).
 
+- ✅ **`allied_access_attacks`**, by the user's word: a land unit attacks out of the land of a friend that is not in the
+  war whether or not it has military access there, where the original refuses the step for the access alone
+  (`mechanics/movement.md`, section 3; `CMovementRules.MayLandUnitStep`). BlackICE works round it for the original by
+  ending the access between members of a faction (the decision `end_intra_faction_military_access`), and may keep that.
+  A name a mod may go without; both arms tested.
+
 - ✅ **`allied_objective_withdraw`**, by the user's word: taking back an allied objective strikes the asked
   country's record once no one is left in it, as the asker's own side does, where the original strikes it while
   others are still in it and keeps it, empty, once none are (`mechanics/provinceview.md`, section 6;

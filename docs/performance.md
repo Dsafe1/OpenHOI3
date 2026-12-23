@@ -2117,3 +2117,10 @@ February line was measured before that.
 Hungary and Romania, 1,700 ms a day before and 1,813 after, an ordinary hour 55.5 and 60.0 - another game, with more divisions on
 the line and at the attack; the opening and closing itself is 0.04 ms an hour. January 1945, none open, the same game by the hash:
 2,890 and 2,654, the runs of both spread over 2,531 to 3,491.
+
+## 36. What attacking out of an ally's land costs
+
+The fix `allied_access_attacks` (`mechanics/movement.md`, section 3), the build before it beside the build with it, three runs of
+each, BlackICE. Both games are the same by the hash, with the fix, without it and before it: March 1941, 1,800 ms a day before and
+1,899 after, the runs 1,757 to 1,850 and 1,691 to 1,921; January 1945, 2,629 and 2,594. The friend test is asked last, only of a
+step the original refuses.

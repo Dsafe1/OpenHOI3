@@ -155,6 +155,7 @@ A fix mends a fault of the original. **Every fix is on in an enhanced game unles
 | `interdiction_target` | Interdiction flies at the province of its list where the most of the enemy is on the move. The original takes the last province its country sees into, whoever is there. | [`bombing.md`](mechanics/bombing.md), section 2 |
 | `air_raid_waits` | A unit raiding convoys from the air waits at its base until its next try is due. The original's flies out again at once and finds its hours not run every other time. | [`navalmissions.md`](mechanics/navalmissions.md), section 8.1 |
 | `stranded_at_sea` | A land unit standing at sea with nothing carrying it, going nowhere and in no battle, is taken out of the game in the day's pass. The original leaves it on the water for good. | [`transport.md`](mechanics/transport.md), section 5 |
+| `allied_access_attacks` | A land unit may attack out of the land of an ally that is not in the war, also where it has military access there. In the original the access closes that border, which is open without it. | [`movement.md`](mechanics/movement.md), section 3 |
 | `plane_passenger_march` | A land unit aboard an air unit that is given a way gets off first, and is given none while its air unit is in the air. In the original it walks off while still aboard. | [`moving.md`](mechanics/moving.md), section 9.1 |
 
 ### The AI
