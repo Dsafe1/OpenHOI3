@@ -325,6 +325,15 @@ internal static class CUiValueReader
 		return new CUiValue { Form = EUiValueForm.Token, Token = token, Text = text, Line = line };
 	}
 
+	/// <summary>A quoted text that names a token and parses as an expression, whatever it comes to; null for any other.</summary>
+	public static CUiValue? Formula(ClausewitzNode entry, CUiRead read)
+	{
+		return !entry.IsBlock && entry.IsQuoted && entry.Value is { } text && text.Contains('@')
+			&& CUiExpressionParser.Parse(text, read.Registry, out _, out _) is { } expr
+			? new CUiValue { Form = EUiValueForm.Expression, Text = text, Expression = expr, Line = entry.Line }
+			: null;
+	}
+
 	private static CUiValue? Expression(string text, EUiExprType wanted, bool allowPercent, CUiKey key, int line, CUiRead read, out string why)
 	{
 		why = "";

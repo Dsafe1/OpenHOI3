@@ -113,7 +113,7 @@ public sealed class CUiRegistry
 		{
 			CUiKeys.Name("name"),
 			CUiKeys.Text("shader") with { Doc = "a .shade file of the mod's, by its path" },
-			CUiKeys.Block("params", _ => Open("a material's parameters")),
+			CUiKeys.Block("params", _ => new CUiSchema("a material's parameters", Array.Empty<CUiKey>()) { Open = true, Formulas = true }),
 			CUiKeys.Colour("fallback") with { Doc = "what the layer is filled with where the shader cannot be used" },
 		});
 		EffectSchema = new CUiSchema("an effect", new[] { CUiKeys.Name("name"), CUiKeys.Name("kind") })

@@ -1982,3 +1982,7 @@ wrong before the font's own arithmetic was read.
   ([`uilanguage.md`](mechanics/uilanguage.md), 10.3, 14 and 24, its last part; [`ingamemenu.md`](mechanics/ingamemenu.md), 2).
 - **The main menu in the interface language** (2026-12-22), and with it the last of BlackICE's Godot scenes gone: the bar lying back with sections that stand up off it, by the pointer or the arrows, the searchlights and the snow as
   shaders of the mod's, the guns as effects of the engine's, all of it on the city's picture as that creeps in ([`uilanguage.md`](mechanics/uilanguage.md), 13.2, 15.1, 15.3, 16 and 24, its last part).
+- **The windows left on the old look in the interface language, and the colours made the theme's** (2026-12-23): the six windows of a diplomatic action, unit deployment, the map modes' list and legend, the restructure
+  window, a playback's bar, the chat, the console, the notices and the small rows inside windows already done - every window of the game but the credits; their screens tell what is chosen and give them
+  their own way out; a box and a list laid by what a declared entry comes to. And every colour written out in BlackICE's window files a named token of its theme
+  ([`uilanguage.md`](mechanics/uilanguage.md), 24, its last part).

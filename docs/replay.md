@@ -644,7 +644,7 @@ Over every playback of a game on its own - not a client's following - **a bar of
 button `choose` (`OPENHOI_REPLAY_BAR_CHOOSE`, its tooltip `_TIP`). With no such window declared there is no bar.
 
 **The bar is dragged where its file says `moveable`**, as BlackICE's does: by any spot of it but a button, as every
-moveable window is (`interface.md`, section 7). Once dragged it comes up where it was left - after a change of country,
+moveable window is (`interface.md`, section 7). One a mod draws by the interface language is dragged by its declaration's `grip` and remembers its place by its `remember`, its lists standing where theirs says (`uilanguage.md`, 11.3). Once dragged it comes up where it was left - after a change of country,
 which makes it anew, and in every playback after that until the client is shut; the place is the interface's and is
 not saved. A list it opens goes under it with its left edge on the bar's, or over it where under it would run past the
 foot of the screen, held inside the screen's sides, and goes with the bar while it is dragged.

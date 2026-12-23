@@ -88,7 +88,8 @@ internal static class CUiBlockReader
 			}
 			if (open)
 			{
-				CUiValue? value = CUiValueReader.Read(entry, CUiKeys.Any(entry.Key), read, out _);
+				CUiValue? value = (schema.Formulas || schema.OpenWith is not null) && CUiValueReader.Formula(entry, read) is { } formula ? formula
+					: CUiValueReader.Read(entry, CUiKeys.Any(entry.Key), read, out _);
 				props.Add(new CUiProp(entry.Key, value!, entry.Line) { Unchecked = true });
 				continue;
 			}

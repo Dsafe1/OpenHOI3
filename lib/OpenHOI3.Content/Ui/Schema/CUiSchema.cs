@@ -38,6 +38,12 @@ public sealed class CUiSchema
 	/// <summary>Whether any other key is kept as written and checked later, where what it may be is known.</summary>
 	public bool Open { get; init; }
 
+	/// <summary>
+	/// Whether a quoted text of an open block's that names a token is read as an expression where it is one: a material's
+	/// parameters, a layer's own among them (<see cref="OpenWith"/>), whose types only its shader knows (<c>docs/mechanics/uilanguage.md</c>, section 15.2).
+	/// </summary>
+	public bool Formulas { get; init; }
+
 	/// <summary>Whether any other key is so kept where the block has this key: a layer's material's parameters.</summary>
 	public string? OpenWith { get; init; }
 

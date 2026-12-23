@@ -207,7 +207,7 @@ public class UiReaderTests
 		var fixture = new UiFixture();
 		CUiFile file = fixture.Read(registry: Later, text: """
 			requires = { glide meter_blocks }
-			material = { name = bi_rust shader = "interface/openhoi/ui/shaders/rust.shade" params = { amount = 0.35 tint = @colour.accent } fallback = @colour.key }
+			material = { name = bi_rust shader = "interface/openhoi/ui/shaders/rust.shade" params = { amount = 0.35 tint = @colour.accent line = "alpha(@colour.accent, 0.9)" logo = "gfx/logo.png" } fallback = @colour.key }
 			effect = { name = winter kind = snow amount = 0.4 from = 330 to = 60 }
 			animation = { name = seal kind = sequence fade = { from = 0 to = 1 } turn = { from = -4 to = 0 } }
 			marker = {
@@ -221,6 +221,8 @@ public class UiReaderTests
 		Assert.False(file.LeftOut);
 		Assert.Equal("interface/openhoi/ui/shaders/rust.shade", Assert.Single(file.Materials).Shader);
 		Assert.Equal(0.35, file.Materials[0].Parameters.Get("amount")!.Number);
+		Assert.Equal(EUiValueForm.Expression, file.Materials[0].Parameters.Get("line")!.Form);
+		Assert.Equal(EUiValueForm.Text, file.Materials[0].Parameters.Get("logo")!.Form);
 		Assert.Equal("snow", Assert.Single(file.Effects).Kind);
 		Assert.Equal("sequence", Assert.Single(file.Animations).Kind);
 		Assert.Equal(220, Assert.Single(file.Markers).Props.Get("reach")!.Number);

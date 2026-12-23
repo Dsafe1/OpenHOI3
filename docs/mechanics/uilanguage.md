@@ -3890,3 +3890,28 @@ has, each in its section above: `raise`, `with_scene`, three effects, `season`, 
   2.5 / 9, the next one 2.6 / 7, by the arrows 2.6 / 29 (a collection in it); the credits 2.5 / 19; the options over it 2.7 / 11, away again 2.6 / 22; compact and back 11 and 10; the lobby opened 1.2 / 25, back 1.5 / 2.4.
 - **Tried in the game**: each section pointed at, the arrows and Enter, the credits rolled and put away, the options and the multiplayer menu over it and back, the lobby and back, Continue into its game, a game resigned and the menu
   made again, no save to continue, both densities, a canvas of 1371 units, on which no words run over each other any more. **Not tried**: the sounds heard, the menu in another season, a wide screen.
+
+### Found while building the windows that were left
+
+The windows BlackICE still had on the `.gui` files' look (2026-12-23), all but the credits, which the user leaves as they are: the six windows a diplomatic action opens with their rows, the notice, the
+victory conditions met, one kind of message's settings, unit deployment, the map modes' list and legend, the restructure window, a playback's bar and its lists, the chat in play, the console; and what windows
+already declared made of the files' own rows - a goal, a claim's flag, a strategic resource, a battle's modifier, what a brigade teaches, a line of the log and of the lobby's chat. No capability of the language
+was wanting but one. Where the text above proved silent or wrong:
+
+- **A window its screen puts by something of the screen's** - the map mode's button, the pointer - is told of it by facts before it is put up (`button_right`, `button_top`, `rows`; `pointer_x`, `pointer_y`), which its
+  `place` reads as any figure: `left = "fact.pointer_x"`. A position the screen sets on a declared window does nothing (11.1). What stands beside another *window* needs none: `window:openhoi_replay_bar.bottom`.
+- **A list drawn `face` still showed the ground its file gives it** (`backGround`), the console's white frame: it does not now (10.3).
+- **A `box` laid its entries by the width their file gave them**, a declared entry having its own only once laid out: tabs and signs stood over each other until something else laid the box again. It lays
+  them again as its first entry takes its size.
+- **A line a screen breaks to its file's width** (the chat's) is given a declared row whole, which wraps it as wide as its list is.
+- **An expression in a material's `params` was read as plain words** and drew magenta, though 15.2 allows it: a quoted text there that names a token and parses is one now. Found by setting pictures of
+  every family of windows beside those taken before the colours were moved.
+- **The log is written again whole with every message**: its lines are made as they come near view (`CGuiListBox.AddLater`), as they must be to be declared.
+- **Facts**: `placing` of the deploy menu (`none`, `unit`, `join`, `building`), `level` of a unit's row in the expedition's list, `arms` of a line of the restructure window, a combined arms group's number. **Marked
+  chosen** by their screens for a look to show: the war goal being set up, the kind of unit listed, a unit unfolded, what the map waits to be shown a place for.
+- **Left to the engine's own drawing**: a leader's trait and a trade's good, a picture alone in an empty window - hundreds of the first at once in the leaders' list, with nothing for a style to draw; the two
+  empty-chart notes of the statistics, never shown in a declared one; the credits.
+
+**The colours written out in the windows' files are the theme's** (2026-12-23): 617 in 34 files, 256 different, 209 tokens now, each named by what it is for; the shaders' own colours given them by their
+materials' `params`. Light and shadow are steps of one colour each (`gleam`, `night`), the accent's warmth steps of `warm`, so that a theme changes a family by one line. Twenty-nine colours went into one no
+further off than three of 255, or five of its opacity. `UiCheck`'s *not themeable* finds no colour any more.

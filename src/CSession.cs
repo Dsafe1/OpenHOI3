@@ -1107,6 +1107,7 @@ public partial class CSession : Node
 		bool looksOn = !_simulation.TakesCommands;
 		_mapView.LooksOn = looksOn;
 
+		Node? deployCarrier = null;
 		if (Player is not null)
 		{
 			// The screens go under the top bar, which is drawn over whatever is open.
@@ -1191,7 +1192,8 @@ public partial class CSession : Node
 			// by a click on the map, which is shown where it may go.
 			_deployMenu = new CDeployMenu();
 			_deployMenu.Setup(gui, _simulation, Player);
-			layer.AddChild(_plane.Carry(_deployMenu));
+			deployCarrier = _plane.Carry(_deployMenu);
+			layer.AddChild(deployCarrier);
 			// A unit's places painted as a building's are, in the deploy menu's own mode 14 (buildinglines.md, section 6).
 			_deployMenu.PlacingChanged += unit =>
 			{
@@ -1243,6 +1245,11 @@ public partial class CSession : Node
 		_unitPanel = new CUnitPanel();
 		_unitPanel.Setup(gui, _simulation, actor);
 		layer.AddChild(_plane.Carry(_unitPanel));
+		if (deployCarrier is not null)
+		{
+			// Over the unit panel beside it, whose order of battle key runs on past the panel's left.
+			layer.MoveChild(deployCarrier, -1);
+		}
 		_unitPanel.UnitChosen += ChooseUnit;
 		_unitPanel.ProvinceWanted += province => _mapView.CentreOn(province);
 		_unitPanel.Ordered += () => _ordered = true;
