@@ -25,6 +25,9 @@ public partial class CGuiIcon : CGuiObject
 	private CGuiButton? _pressed;
 	private bool _pressedItself;
 
+	/// <summary>Whether a picture of no sprite's stands in the place of the sprite's own.</summary>
+	private bool _pictured;
+
 	/// <summary>How far right of its own middle a turned flag's turning point is. Measured.</summary>
 	private const float ShieldPivotShift = 1.5f;
 
@@ -208,7 +211,9 @@ public partial class CGuiIcon : CGuiObject
 		{
 			return false;
 		}
-		if (!ReferenceEquals(sprite, _sprite))
+		// The sprite it has already is given again where a picture stands in its place: a plains province's after one whose
+		// own picture was shown in the shape of the plains' sprite.
+		if (_pictured || !ReferenceEquals(sprite, _sprite))
 		{
 			Use(sprite, name);
 		}
@@ -230,6 +235,7 @@ public partial class CGuiIcon : CGuiObject
 		var type = (CGuiIconType)GuiType;
 		Place(type, FrameSize(texture, 1) * type.Scale);
 		FillBox();
+		_pictured = true;
 		if (_rect is not null)
 		{
 			_rect.Texture = texture;
@@ -252,6 +258,7 @@ public partial class CGuiIcon : CGuiObject
 			SetTexture(picture);
 			return;
 		}
+		_pictured = true;
 		Place(type, FrameSize(_texture, frames) * type.Scale);
 		if (Interface.Text.CPictureSprite.Place(_texture.GetWidth(), _texture.GetHeight(), frames, type.Scale,
 			picture.GetWidth(), picture.GetHeight()) is not { } part)
@@ -277,6 +284,7 @@ public partial class CGuiIcon : CGuiObject
 	/// <summary>Goes back to the sprite's own picture after <see cref="SetTexture"/>.</summary>
 	public void ShowSprite()
 	{
+		_pictured = false;
 		FillBox();
 		var type = (CGuiIconType)GuiType;
 		Place(type, _texture is null ? Vector2.Zero : FrameSize(_texture, _sprite?.FrameCount ?? 1) * type.Scale);
@@ -286,6 +294,7 @@ public partial class CGuiIcon : CGuiObject
 	private void Use(CSpriteType? sprite, string name)
 	{
 		FillBox();
+		_pictured = false;
 		_sprite = sprite;
 		if (sprite is null && name.Length > 0)
 		{

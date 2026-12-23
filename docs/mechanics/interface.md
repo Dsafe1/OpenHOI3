@@ -327,7 +327,9 @@ does neither.
   display-object slot, which destroys the old picture and puts the new one where the old one stood
   (`reversing/findings/FINDINGS-guistatic.md`, section 6.4). So BlackICE's `owner_flag`, declared after `terrain` and
   laid over its left edge, stays on top (`CGuiIcon.SetPictureSprite`; at first the picture was
-  raised over it and the flag was gone). A window code makes by name with no
+  raised over it and the flag was gone). The new picture takes the old one's place **even where its sprite is the one
+  the icon has already**: a plains province with no picture of its own, chosen after one that has, shows the plains.
+  A window code makes by name with no
   parent is a window of its own over every window made before it. `click_to_front`, which no file of the base game, Their
   Finest Hour or BlackICE sets, only gives the background button a handler. **Nothing is cut at a window's edge**
   (`reversing/findings/FINDINGS-listbox.md`, section 4), so BlackICE's diplomacy picture, 1280 wide at -85 in a window
