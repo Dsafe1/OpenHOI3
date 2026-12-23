@@ -2068,3 +2068,10 @@ the interface drawn the same to the eye. The first memory report of a new game o
 shows where that stands: 45 allocations of 64 MB, 2.9 GB of the process's own 4.6 GB, against a collector's heap of
 0.4 GB. Whether those are the engine's own blocks or the driver's was not read, and nothing was changed for it:
 `project.godot` asks for Direct3D 12 on Windows as before.
+
+## 34. What attacking out of an ally's land costs
+
+The fix `allied_access_attacks` (`mechanics/movement.md`, section 3), the build before it beside the build with it, three runs of
+each, BlackICE. Both games are the same by the hash, with the fix, without it and before it: March 1941, 1,800 ms a day before and
+1,899 after, the runs 1,757 to 1,850 and 1,691 to 1,921; January 1945, 2,629 and 2,594. The friend test is asked last, only of a
+step the original refuses.

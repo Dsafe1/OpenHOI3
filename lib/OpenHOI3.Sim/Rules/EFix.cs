@@ -402,4 +402,13 @@ public enum EFix
 	/// that is months old (docs/mechanics/buildqueue.md, section 2).
 	/// </summary>
 	QueuePricesCurrent,
+
+	/// <summary>
+	/// A land unit may attack out of the land of a friend that is not in the war - a member of its faction, an ally, its
+	/// overlord or its puppet - whether or not it has military access there too. The original refuses the step to a
+	/// country with access through such a friend and allows it to one without, so an agreement that adds nothing between
+	/// members of a faction closes a border to them. A country that merely gives access, and is no friend, is still not
+	/// attacked out of (docs/mechanics/movement.md, section 3).
+	/// </summary>
+	AlliedAccessAttacks,
 }

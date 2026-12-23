@@ -66,6 +66,7 @@ public static class CFixes
 		(EFix.OobBlockNumbers, "oob_block_numbers"),
 		(EFix.BombersSettle, "bombers_settle"),
 		(EFix.BuildingEffectFloor, "building_effect_floor"),
+		(EFix.AlliedAccessAttacks, "allied_access_attacks"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

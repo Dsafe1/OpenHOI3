@@ -222,7 +222,13 @@ Asked of the destination before anything, and of every step: `confirmed` unless 
      counted - and the owner is in a declared war with that one. So a march through a
      neutral by access stops at the enemy's border; the same march through a co-belligerent's
      or an ally's ground - no access, or access to a country at war with the enemy itself - goes
-     on into it.
+     on into it. **An ally at peace with military access given is closed all the same**: the rule asks for
+     the access and never whether the holder is a friend, so an agreement that adds nothing between two
+     members of a faction closes the border one of them could attack over without it. `[exe]`. **An
+     enhanced game** with the fix `allied_access_attacks` lets the step through where the holder is a
+     friend without the access counted - a member of the faction, an ally, an overlord or a puppet, a
+     co-belligerent - so only a neutral that merely lets it through is closed. A mod goes without it by
+     `without` in `common/openhoi_enhanced.txt` `[mod]`.
 
   "At war" in the first three is the original's tag test, rebels on either side counting; the
   fourth asks the declared war of the pair. **Only a land unit is asked any of the four**: the
