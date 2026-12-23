@@ -120,6 +120,60 @@ public class OobBrowserTests
 	}
 
 	[Fact]
+	public void AUnitPutAgainUnderItsCommanderGoesToTheVeryBottomOfHisRows()
+	{
+		CCountry england = England();
+		CGameState state = World(england);
+		CUnit group = Unit(england, EUnitKind.ArmyGroup);
+		CUnit seventh = Unit(england, EUnitKind.Army, group);
+		CUnit corps = Unit(england, EUnitKind.Corps, seventh);
+		CUnit fifth = Unit(england, EUnitKind.Army, group);
+		CUnit fleet = Unit(england, EUnitKind.Navy, group);
+		var tree = new COobTree();
+		tree.ExpandAll(england);
+		var moves = new COobMoves();
+		Assert.True(moves.IsEmpty);
+		moves.Take(england);
+		Assert.Empty(moves.Take(england));
+
+		new CAttachUnitCommand(Eng, seventh.Id, group.Id).Execute(state);
+		CUnit moved = Assert.Single(moves.Take(england));
+		Assert.Equal(seventh, moved);
+		tree.Reposition(moved);
+
+		// Below the fleet too, and shut.
+		Assert.Equal(new[] { group, fifth, fleet, seventh }, tree.Rows.Select(row => row.Unit));
+		Assert.Empty(moves.Take(england));
+		Assert.Equal(seventh, corps.Parent);
+	}
+
+	[Fact]
+	public void TheMovesAreThoseHungLastSinceAndNotThoseThatClosedUp()
+	{
+		CCountry england = England();
+		CGameState state = World(england);
+		CUnit group = Unit(england, EUnitKind.ArmyGroup);
+		CUnit other = Unit(england, EUnitKind.ArmyGroup);
+		CUnit a = Unit(england, EUnitKind.Army, group);
+		CUnit b = Unit(england, EUnitKind.Army, group);
+		CUnit c = Unit(england, EUnitKind.Army, group);
+		CUnit d = Unit(england, EUnitKind.Army, group);
+		var moves = new COobMoves();
+		moves.Take(england);
+
+		new CAttachUnitCommand(Eng, b.Id, other.Id).Execute(state);
+		Assert.Equal(new[] { b }, moves.Take(england));
+		new CAttachUnitCommand(Eng, c.Id, group.Id).Execute(state);
+		new CAttachUnitCommand(Eng, a.Id, group.Id).Execute(state);
+		Assert.Equal(new[] { d, c, a }, group.Children);
+		Assert.Equal(new[] { c, a }, moves.Take(england));
+		// A new one, and one put again under his commander, in one go.
+		CUnit e = Unit(england, EUnitKind.Army, group);
+		new CAttachUnitCommand(Eng, d.Id, group.Id).Execute(state);
+		Assert.Equal(new[] { e, d }, moves.Take(england));
+	}
+
+	[Fact]
 	public void AMovedUnitIsLeftOutWhereItsCommanderIsClosed()
 	{
 		CCountry england = England();

@@ -160,8 +160,11 @@ corps to armies, armies to army groups, each unit U with parent P in order:
 ### 4.3 What attaching does
 
 U leaves its parent and goes last under the new one - the same owner, the new one ranking above it - with no cap on how
-many a command holds. A unit that changes parent removes its own agent, if it has one, and marks its old and new agents'
-**replan subordinates**.
+many a command holds. It removes its own agent, if it has one, and marks its old and new agents' **replan subordinates**;
+an air unit asks the new one to regroup its air as well.
+
+**Nothing is tested about the parent it has** [exe]: put under the commander it is under already, U goes last among his
+subordinates and the agent is told all the same. That is how a player reorders an army group (`oobbrowser.md`, section 4).
 
 ### 4.4 A new command
 

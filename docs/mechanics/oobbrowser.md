@@ -29,7 +29,9 @@ The two collapse buttons share a place: `uncollapse_button` where no row is inde
 
 The roots are every unit of the player with no commander, as made; a child's order is its commander's. **There is no remembered expansion: a row is open exactly where the next row is deeper.** Opening adds the direct children only; closing takes every deeper row following; `ExpandAll` opens everything.
 
-Each frame: any row whose unit is gone puts that list back to its roots, which loses what was open. A unit with a new commander or new in the game, while the browser was up or shut, has its row and those under it removed, then goes in at the end if it has no commander, at the end of its commander's children if his row is open, or is left out. *Ours:* the change is found by comparing commanders each frame, where the original is told by each command.
+Each frame: any row whose unit is gone puts that list back to its roots, which loses what was open. A unit with a new commander, put again under the one it had, or new in the game, while the browser was up or shut, has its row and those under it removed, then goes in at the end if it has no commander, at the end of its commander's children if his row is open, or is left out. *Ours:* the change is found by comparing commanders and the order of their subordinates each frame (`COobMoves`), where the original is told by each command.
+
+**Reordering** [exe]: a unit dropped on the commander it is under already is attached to him again and so goes last among his subordinates (`agents.md`, section 4.3). Here that is the very bottom of his rows, below his fleets and air units, for the tree has the order the commander holds them in; the unit panel's list sorts by level, so there it is the last of its own level, above the fleets and the air units (`unitpanel.md`, section 8). A commander who is full refuses the drop, the unit itself being counted among his (`attaching.md`, section 8).
 
 A scroll to a unit opens every row above it, then brings it to the last row in view, plus one more row for each row under it up to two short of the rows in view, not below the first.
 
