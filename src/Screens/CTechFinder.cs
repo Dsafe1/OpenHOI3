@@ -109,6 +109,13 @@ public sealed class CTechFinder
 			? new CTechFinder(context, search, found, box, list, technologies, folderName, stands) : null;
 	}
 
+	/// <summary>Every line filled and shown behind the loading screen, or put away again, so that the first letter typed makes none.</summary>
+	public void DrawUnseen(bool shown)
+	{
+		_box.Text = shown ? "a" : "";
+		Fill();
+	}
+
 	/// <summary>Nothing typed, the lines away.</summary>
 	public void Clear()
 	{

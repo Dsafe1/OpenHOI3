@@ -265,6 +265,10 @@ public abstract partial class CCountryView : Control
 		}
 		else if (!_open)
 		{
+			if (Window is not null)
+			{
+				DrawnUnseen();
+			}
 			Window?.ShowQuietly(false);
 			Visible = false;
 		}
@@ -416,6 +420,11 @@ public abstract partial class CCountryView : Control
 
 	/// <summary>The screen has been made and filled behind the loading screen (<see cref="DrawUnseen"/>): what it opens later may be filled too.</summary>
 	protected virtual void FilledUnseen()
+	{
+	}
+
+	/// <summary>What was filled there has been drawn, and is put away: back to what the screen opens on.</summary>
+	protected virtual void DrawnUnseen()
 	{
 	}
 

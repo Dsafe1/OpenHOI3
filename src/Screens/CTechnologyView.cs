@@ -600,6 +600,21 @@ public partial class CTechnologyView : CCountryView
 		if (_branches.Count > 0)
 		{
 			CountBranches(all: true);
+			// One of them drawn there, and the search's lines: the first of either drew its letters for the first time, which
+			// held that frame some 150 ms.
+			_folder = _branches[0].Folders.FirstOrDefault() ?? "";
+			_finder?.DrawUnseen(true);
+			Refresh();
+		}
+	}
+
+	protected override void DrawnUnseen()
+	{
+		if (_branches.Count > 0)
+		{
+			(_folder, _branch) = ("", 0);
+			_finder?.DrawUnseen(false);
+			Refresh();
 		}
 	}
 
