@@ -24,6 +24,7 @@ writes nothing but the `json=` and the `faces=` file.
 | `fonts=<folder>` | the shipped typefaces; the repository's `fonts/`, found up from the tool, where not given |
 | `json=<file>` | the findings written as JSON too: the exit code, the reports at load, the windows, the looks, and each finding with its looks |
 | `faces=<file>` | every window's face written into a file, node by node: what it draws, its style in every state, its materials' parameters, its motions and sounds, **every token followed to its figure**. Two such files are the same where the looks are, so that a token given a new name, a figure made one, or a style parted in two is shown to have changed nothing: `theme=black_ice faces=before.txt`, the change, `faces=after.txt`, `cmp` |
+| `contrast=<3.5>` | words that stand out from what lies under them by less than so much (WCAG 2's ratio: 21 black on white, 1 nothing) told as *hard to read*, at rest and with every node pointed at and chosen: how a theme's inks are tried on its plates over every window at once. A material counts as its layer's colour, a picture not at all, and a row lies on the theme's `page` |
 | `every` | every look of each finding listed, not the first three |
 
 The run's own lines - the install, the layers, what was read, the typeface chosen for each font and the time - go to the
@@ -31,7 +32,7 @@ error stream; the findings to the output.
 
 **Exit**: 2 where reading the `.ui` files reported anything (`uilanguage.md`, section 20.1), or a look reported a token
 no layer gives, or the run could not start; else 1 where any finding was made that is not a note; else 0. The notes are
-*close* and *not themeable* (20.2), which gate nothing.
+*close*, *not themeable* (20.2) and *hard to read* (`contrast=`), which gate nothing.
 
 ## 2. What it reads
 

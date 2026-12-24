@@ -174,4 +174,22 @@ public class UiThemeTests
 		Assert.Equal((0.2, 0.1, 0.3), Times("t"));
 		Assert.Equal((0.4, 0.2, 0.6), Times("slow"));
 	}
+
+	[Fact]
+	public void Words_that_hardly_stand_out_from_their_plate_are_told()
+	{
+		var files = new UiFiles("""
+			theme = { name = "t" tokens = { colour = { page = "#000000" ink = "#FFFFFF" } } }
+			style = { name = "light" layers = { body = { kind = fill colour = "#EEEEEE" } } }
+			window = { name = "w" column = { width = 200
+				label = { name = "on_page" text = "ab" size = 20 colour = @colour.ink }
+				column = { style = light width = fill label = { name = "on_light" text = "ab" size = 20 colour = @colour.ink } }
+			} }
+			""");
+		(CUiTree tree, OpenHOI3.Interface.Ui.Layout.CUiLayoutBuilder builder, OpenHOI3.Interface.Ui.Layout.CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		CUiLook look = files.Look();
+		var list = new OpenHOI3.Interface.Ui.Draw.CUiDrawListBuilder(tree, root, builder.Styles, look) { Words = node => node.Props.Text("text") }.Build();
+		Assert.Equal(new[] { "on_light" }, OpenHOI3.Interface.Ui.Check.CUiContrast.Read(tree, list, look, 3).Select(finding => finding.Name));
+		Assert.Equal(21, OpenHOI3.Interface.Ui.Check.CUiContrast.Ratio(CUiRgba.White, CUiRgba.Black), 6);
+	}
 }

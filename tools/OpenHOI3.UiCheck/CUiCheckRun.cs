@@ -188,9 +188,31 @@ internal sealed class CUiCheckRun
 		var taken = laid.Boxes.Values.Where(box => tree.Nodes[box.Node].IsElement).ToDictionary(box => box.Node, box => box.Rect);
 		findings.AddRange(CUiCheck.HitsDrawn(laid, hits, taken));
 		findings.AddRange(CUiCheck.Themeable(laid));
+		if (_options.Contrast > 0)
+		{
+			foreach (string state in new[] { "", "hover", "chosen" })
+			{
+				findings.AddRange(Contrast(state));
+			}
+		}
 		foreach (CUiFinding finding in findings)
 		{
 			_report.Add(Kind(finding.Kind), window.Name, finding.File, finding.Line, finding.Message, finding.IsNote, context);
+		}
+
+		// Every node in a state at once, as a pointer or a choice has the whole of a row lit.
+		List<CUiFinding> Contrast(string state)
+		{
+			var styles = builder.Styles;
+			if (state.Length > 0)
+			{
+				var sheet = new CUiStyleSheet(look);
+				var states = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { state };
+				styles = laid.Boxes.Values.ToDictionary(box => box.Node, box => sheet.Compute(tree.Nodes[box.Node].EffectiveProps(conditions, states).Text("style"), states,
+					conditions, tree.Nodes[box.Node]));
+			}
+			var drawn = new OpenHOI3.Interface.Ui.Draw.CUiDrawListBuilder(tree, root, styles, look) { Pictures = _inputs.Pictures, Conditions = conditions };
+			return CUiContrast.Read(tree, drawn.Build(), look, _options.Contrast, state);
 		}
 	}
 
@@ -207,6 +229,7 @@ internal sealed class CUiCheckRun
 		EUiFinding.BlurInGroup => "blur in a group",
 		EUiFinding.HitNotDrawn => "hit not drawn",
 		EUiFinding.NotThemeable => "not themeable",
+		EUiFinding.HardToRead => "hard to read",
 		_ => kind.ToString().ToLowerInvariant(),
 	};
 

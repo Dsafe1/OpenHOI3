@@ -32,4 +32,7 @@ public enum EUiFinding
 
 	/// <summary>A colour or a bare length written in a window, not a token.</summary>
 	NotThemeable,
+
+	/// <summary>Words that hardly stand out from what lies under them (<see cref="CUiContrast"/>); asked for with <c>contrast=</c>, and a note.</summary>
+	HardToRead,
 }

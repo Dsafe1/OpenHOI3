@@ -13,7 +13,7 @@ internal sealed class CUiCheckOptions
 	public const string Usage =
 		"OpenHOI3.UiCheck [<install>] [mod=<name>|<A|B>] [userdir=<folder>] [window=<a,b>] [theme=<a,b>] [density=<a,b>]\n" +
 		"                 [shapes=<1920x1080,1366x768@0.75>] [scales=<1,0.5>] [languages=<english,german|all>]\n" +
-		"                 [fonts=<folder>] [json=<file>] [faces=<file>] [every]";
+		"                 [fonts=<folder>] [json=<file>] [faces=<file>] [contrast=<3>] [every]";
 
 	public string? Install { get; private set; }
 
@@ -38,6 +38,9 @@ internal sealed class CUiCheckOptions
 
 	/// <summary>A file every window's face is written into, every token followed (<see cref="CUiCheckFaces"/>).</summary>
 	public string? Faces { get; private set; }
+
+	/// <summary>Words whose contrast with what lies under them is less are told; nought for none (<see cref="OpenHOI3.Interface.Ui.Check.CUiContrast"/>).</summary>
+	public double Contrast { get; private set; }
 
 	/// <summary>Every look of each finding listed, not the first three.</summary>
 	public bool Every { get; private set; }
@@ -115,6 +118,14 @@ internal sealed class CUiCheckOptions
 					break;
 				case "fonts":
 					options.Fonts = value;
+					break;
+				case "contrast":
+					if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double contrast))
+					{
+						error.WriteLine($"contrast: '{value}' is no figure");
+						return null;
+					}
+					options.Contrast = contrast;
 					break;
 				case "faces":
 					options.Faces = value;
