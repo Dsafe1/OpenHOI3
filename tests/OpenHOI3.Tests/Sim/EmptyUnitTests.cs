@@ -41,6 +41,22 @@ public class EmptyUnitTests
 	}
 
 	[Fact]
+	public void AUnitWhoseLastBrigadeIsBeingUpgradedStandsUntilTheLineEnds()
+	{
+		(CGameState state, CCountry england) = World();
+		CUnit unit = Unit(england, 1);
+		var line = new OpenHOI3.Sim.Construction.CConstruction(Eng) { Target = 1 };
+		unit.UpgradeLines.Add(line);
+		CEmptyUnits.RunHourly(state);
+		Assert.Empty(state.Outbox);
+
+		// Cancelled, with nothing to come back: the hour clears it.
+		unit.UpgradeLines.Remove(line);
+		CEmptyUnits.RunHourly(state);
+		Assert.IsType<CDisbandCommand>(Assert.Single(state.Outbox));
+	}
+
+	[Fact]
 	public void TheHourDisbandsANobodysEmptyUnit()
 	{
 		(CGameState state, CCountry england) = World();
