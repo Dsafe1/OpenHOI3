@@ -2605,6 +2605,11 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// </summary>
 	private void PlaceList(CGuiListBox list, CUiProps props, Rect2 room)
 	{
+		// The height it was laid out by: what it wants later is compared with this one, not with what it wanted under another look.
+		if (list.WantedHeight is { } laid && _seatOf.TryGetValue(list, out CUiSeat? its))
+		{
+			its.Natural = new Vector2(0f, laid);
+		}
 		list.ShowGround(props.Text("draw", props.Text("style").Length > 0 ? "face" : "own") != "face");
 		string scroll = props.Text("scroll", "rows");
 		bool glides = scroll == "glide";

@@ -53,6 +53,7 @@ public sealed partial class CProvinceView : Control
 	private readonly List<CCovertOpsEntry> _operations = new();
 	private readonly List<CAlliedObjectiveEntry> _allies = new();
 	private int _askedCount = -1;
+	private ulong _operationsAsked;
 
 	public void Setup(CGuiContext context, CSimulation simulation, CCountry? player)
 	{
@@ -407,8 +408,10 @@ public sealed partial class CProvinceView : Control
 		UpdateUnderground(province);
 		SetText("cov_ops_points", CProvinceCovertOpsText.Points(State, _viewer, _controller)
 			.ToString(System.Globalization.CultureInfo.InvariantCulture));
-		if (_covertOps is { Visible: true })
+		// What a mission asks is worked out four times a second and not each frame: BlackICE's nine were 300 KB of it a frame.
+		if (_covertOps is { Visible: true } && Time.GetTicksMsec() - _operationsAsked >= 250)
 		{
+			_operationsAsked = Time.GetTicksMsec();
 			foreach (CCovertOpsEntry row in _operations)
 			{
 				row.Show(!LooksOn && CProvinceCovertOpsText.Enabled(State, _viewer, province, row.Operation));

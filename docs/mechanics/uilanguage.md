@@ -4030,4 +4030,5 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
   `most_height = "... - min(fact.pushed, 1) * @size.un_by_log"`.
   Measured on an export, paused, milliseconds a frame, median / worst, the worst of nearly each a collection of 20 to 38: Italy, 1936, a division 1.8 / 18, a corps 1.8 / 17, a theatre 1.9 / 47, at rest 1.3 / 4
   and 24 KB, the order of battle opened 1.6 / 34, scrolled 1.8 / 28, the leaders opened 2.2 / 45, scrolled 1.7 / 41; the USA, 1960, a fleet of 274 ships 1.5 / 27 (was 190: its rows were all made as it was chosen), its
-  list scrolled 1.9 / 24, a theatre of 566 units 1.5 / 29, the order of battle opened 1.7 / 29. A script's `press:` by a name looks through every node, 20 ms and 10 MB of its own: what is measured is pressed by its place.
+  list scrolled 1.9 / 24, a theatre of 566 units 1.5 / 29, the order of battle opened 1.7 / 29. A script's `press:` by a name looks through every node, 20 ms and 10 MB of its own: what is measured is pressed by its place. **A window's list as high as its rows stayed as high as another look's**
+  after a switch: the height it wanted was compared with the one last told, not with the one it was laid out by (`CUiSurface.PlaceList`).
