@@ -150,13 +150,6 @@ public partial class CMapView
 		_focusing = done >= focusing.Delay + focusing.Seconds * (focusing.Grey > 0f ? GreyLonger : 1f) ? null : focusing with { Done = done };
 	}
 
-	/// <summary>The opening, and a glide, ended where they are: the player took the camera.</summary>
-	private void StopOpening()
-	{
-		_opening = null;
-		_glide = null;
-	}
-
 	// ----------------------------------------------------------------------------------------------------- the glide
 
 	/// <summary>
@@ -166,53 +159,78 @@ public partial class CMapView
 	/// </summary>
 	public bool Glides { get; set; }
 
-	/// <summary>A glide's two ends - the camera's place and height - its length and how far through it is; null when none.</summary>
-	private (Vector2 From, Vector2 To, float HeightFrom, float HeightTo, float Lift, float Seconds, float Done)? _glide;
+	/// <summary>The glide the camera is on, or null (<see cref="CCameraGlide"/>).</summary>
+	private CCameraGlide? _glide;
 
 	/// <summary>
-	/// The camera taken to <paramref name="to"/> at <paramref name="height"/> over a moment: a third of a second near, up to
-	/// two thirds across the world, eased in and out; a journey of more than a screen lifts the camera a little on the way,
-	/// so the map is seen travelling rather than smeared. False where it is not to glide, for the caller to put it there.
+	/// The camera taken to <paramref name="to"/> over a moment, and to <paramref name="height"/> where one is asked for - else a
+	/// zoom that is going on goes on under it (<see cref="CCameraGlide"/>), the spot it held let go of. False where it is not to
+	/// glide, for the caller to put it there.
 	/// </summary>
-	private bool GlideTo(Vector2 to, float height)
+	private bool GlideTo(Vector2 to, float? height)
 	{
 		if (!Glides || !NewLook || !IsVisibleInTree() || CameraSettings?.Invoke().Legacy == true)
 		{
 			return false;
 		}
-		Vector2 screen = GetViewportRect().Size;
 		Vector2 from = _camera.Position;
 		// The short way round the map, as the camera's ease goes.
 		to.X = from.X + Mathf.Wrap(to.X - from.X, -_map.Width / 2f, _map.Width / 2f);
 		// How far, in screens at the present zoom.
-		float screens = (to - from).Length() * _camera.Zoom.X / Mathf.Max(screen.Y, 1f);
-		if (screens < 0.02f && Mathf.Abs(height - CameraHeight) < 0.5f)
+		float screens = (to - from).Length() * _camera.Zoom.X / Mathf.Max(GetViewportRect().Size.Y, 1f);
+		if (screens < 0.02f && (height is not { } asked || Mathf.Abs(asked - CameraHeight) < 0.5f))
 		{
 			return false;
 		}
-		float seconds = Mathf.Clamp(0.3f + 0.12f * Mathf.Log(1f + screens) / Mathf.Log(2f), 0.3f, 0.65f);
-		float lift = screens > 1.2f ? Mathf.Min(0.45f, 0.12f * (screens - 1.2f)) : 0f;
 		_opening = null;
-		_glide = (from, to, CameraHeight, height, lift, seconds, 0f);
+		EndGlide();
+		_aimWanted = null;
+		_aimSpeed = Vector2.Zero;
+		if (height is not null)
+		{
+			_heightWanted = null;
+			_heightLead = null;
+			_heightSpeed = 0f;
+		}
+		_glide = new CCameraGlide(new System.Numerics.Vector2(from.X, from.Y), new System.Numerics.Vector2(to.X, to.Y), CameraHeight, height, screens);
+		_hold.Release(_glide.Way);
 		return true;
 	}
 
-	/// <summary>A frame of the glide: the place by a smoother step, the height as a ratio between its ends, lifted in the middle.</summary>
+	/// <summary>
+	/// The glide ended where it is: the player moved the map, or sent it elsewhere. The height goes on to what it was to be -
+	/// a zoom's, a glide's own - and comes down from what the journey had lifted it by, as fast as it was changing.
+	/// </summary>
+	private void EndGlide()
+	{
+		if (_glide is not { } glide)
+		{
+			return;
+		}
+		_glide = null;
+		float goal = _heightWanted ?? glide.HeightTo ?? glide.Height;
+		if (Mathf.Abs(goal - CameraHeight) > goal * 1e-4f)
+		{
+			_heightWanted = goal;
+			_heightSpeed += glide.HeightSpeed(lifted: true);
+		}
+	}
+
+	/// <summary>A frame of the glide.</summary>
 	private void StepGlide(double delta)
 	{
 		if (_glide is not { } glide)
 		{
 			return;
 		}
-		// A frame's step held to a thirtieth: a long frame - a province's view filled - would otherwise skip the start.
-		float done = glide.Done + Mathf.Min((float)delta, 1f / 30f);
-		float t = Mathf.Clamp(done / glide.Seconds, 0f, 1f);
-		float s = t * t * t * (t * (t * 6f - 15f) + 10f);
-		float height = glide.HeightFrom * Mathf.Pow(glide.HeightTo / glide.HeightFrom, s) * (1f + glide.Lift * Mathf.Sin(Mathf.Pi * t));
-		_camera.Position = glide.From.Lerp(glide.To, s);
-		SetZoom(CMapCamera.ZoomAt(Mathf.Min(height, HighestHeight()), GetViewportRect().Size.Y));
+		glide.Step((float)delta);
+		_camera.Position = new Vector2(glide.Place.X, glide.Place.Y);
+		SetZoom(CMapCamera.ZoomAt(Mathf.Min(glide.Shown, HighestHeight()), GetViewportRect().Size.Y));
 		ClampCamera();
-		_glide = done >= glide.Seconds ? null : glide with { Done = done };
+		if (glide.Over)
+		{
+			_glide = null;
+		}
 	}
 
 	/// <summary>A frame of the opening: the height between its two by a smoother step, as a ratio, so the fall slows evenly.</summary>

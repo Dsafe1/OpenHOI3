@@ -1815,12 +1815,12 @@ public partial class CMapView : Node2D
 	/// </summary>
 	public void JumpTo(float x, float yNorth)
 	{
-		StopEase(height: false);
 		var at = new Vector2(x, _map.Height - yNorth);
-		if (GlideTo(at, CameraHeight))
+		if (GlideTo(at, null))
 		{
 			return;
 		}
+		StopEase(height: false);
 		_camera.Position = at;
 		ClampCamera();
 	}
@@ -1906,11 +1906,12 @@ public partial class CMapView : Node2D
 	/// (<see cref="EaseCamera"/>). With <c>use_legacy_camera</c> the height is taken at once and nothing is pulled.
 	/// *Ours*, where the camera goes by the spring (<see cref="Springs"/>): every notch counts, each sized by the height wanted
 	/// and not by the one the camera has got to - which lags, so that a quick turn went far past its notches - and the spot
-	/// under the pointer is held there in place of the pull (<see cref="HoldSpot"/>).
+	/// under the pointer is held there in place of the pull (<see cref="HoldSpot"/>) - unless the player is moving the map,
+	/// which is his before the wheel's: it then zooms about the middle.
 	/// </summary>
 	private void WheelNotch(Vector2 screen, bool inwards)
 	{
-		StopOpening();
+		_opening = null;
 		bool springs = Springs;
 		if (_notched && !springs)
 		{
@@ -1922,7 +1923,8 @@ public partial class CMapView : Node2D
 		float height = CameraHeight;
 		float lowest = _leastHeight;
 		float highest = HighestHeight();
-		float from = _heightWanted ?? height;
+		bool zooming = _heightWanted is not null;
+		float from = HeightToZoomFrom();
 		float wanted = CMapZoom.NotchTarget(from, springs ? from : height, speed, inwards, lowest, highest);
 		if (legacy)
 		{
@@ -1933,7 +1935,11 @@ public partial class CMapView : Node2D
 		_heightWanted = wanted;
 		if (springs)
 		{
-			_spot = new Rect2(Vector2.Zero, size).Grow(-CMapZoom.PullMargin).HasPoint(screen) ? screen : null;
+			if (!PlayerMoves)
+			{
+				_spot = new Rect2(Vector2.Zero, size).Grow(-CMapZoom.PullMargin).HasPoint(screen) ? screen : null;
+				_hold.Take(zooming);
+			}
 			return;
 		}
 		bool inside = inwards ? wanted > lowest : highest > wanted;
@@ -1969,9 +1975,40 @@ public partial class CMapView : Node2D
 
 	/// <summary>
 	/// The place on the screen the map is held at while the wheel zooms: where the pointer was at the last notch. Null once
-	/// the zoom and the lean's sway have come to rest, or the camera is put somewhere.
+	/// the zoom and the lean's sway have come to rest, the player has moved the map, or the camera is put somewhere.
 	/// </summary>
 	private Vector2? _spot;
+
+	/// <summary>How much of the spot is held: let go of as the player moves the map (<see cref="CSpotHold"/>).</summary>
+	private readonly CSpotHold _hold = new();
+
+	/// <summary>Whether the frame's scrolling moved the map, or an arrow is held that will with its next repeat.</summary>
+	private bool _scrolls;
+
+	/// <summary>Whether the middle button, held, has moved the map: the wheel is that button, and pressed a little as it turns.</summary>
+	private bool _dragged;
+
+	/// <summary>Whether the player is moving the map, or it is on its way to where he sent it: the wheel then zooms about the middle.</summary>
+	private bool PlayerMoves => _scrolls || _glide is not null || (_dragging && _dragged);
+
+	/// <summary>
+	/// The height the next turn of the wheel or zoom button goes from: the one wanted, or that of a glide going to one, which
+	/// is the zoom's from here on - never what a glide has lifted the camera to for its journey.
+	/// </summary>
+	private float HeightToZoomFrom()
+	{
+		if (_glide is not { } glide)
+		{
+			return _heightWanted ?? CameraHeight;
+		}
+		float from = _heightWanted ?? glide.HeightTo ?? glide.Height;
+		if (glide.HeightTo is not null)
+		{
+			_heightSpeed = glide.HeightSpeed(lifted: false);
+			glide.LeaveHeight();
+		}
+		return from;
+	}
 
 	/// <summary>How far <see cref="HoldSpot"/> has moved the camera in all, so that <see cref="Felt"/> can leave it out.</summary>
 	private Vector2 _heldBy;
@@ -1985,7 +2022,8 @@ public partial class CMapView : Node2D
 
 	/// <summary>
 	/// The camera moved so that <paramref name="ground"/>, the map's point that was at the <see cref="_spot"/> before the frame's
-	/// zoom, lean and scroll, is there after them. Worked from the lean as it is now, so it holds while that changes too.
+	/// zoom, lean and scroll, is there after them. Worked from the lean as it is now, so it holds while that changes too. Of
+	/// that move, what the player's own leaves of it (<see cref="CSpotHold"/>); where the map eases or glides to goes with it.
 	/// </summary>
 	private void HoldSpot(Vector2 ground)
 	{
@@ -1995,11 +2033,15 @@ public partial class CMapView : Node2D
 		}
 		Vector2 off = ground - ScreenToMap(spot), from = _camera.Position;
 		off.X = Mathf.Wrap(off.X, -_map.Width / 2f, _map.Width / 2f);
-		_camera.Position += off;
+		System.Numerics.Vector2 made = _hold.Move(new System.Numerics.Vector2(off.X, off.Y));
+		_camera.Position += new Vector2(made.X, made.Y);
 		ClampCamera();
+		Vector2 moved = _camera.Position - from;
+		ShiftAim(moved);
 		HoldAim();
-		_heldBy += _camera.Position - from;
-		if (_heightWanted is null && _sway == 0f && _turn == 0f)
+		_glide?.Shift(made);
+		_heldBy += moved;
+		if (_hold.Gone || _heightWanted is null && _sway == 0f && _turn == 0f)
 		{
 			_spot = null;
 		}
@@ -2030,7 +2072,7 @@ public partial class CMapView : Node2D
 			float next;
 			if (springs)
 			{
-				float target = Mathf.Log(wanted), at = Mathf.Log(CameraHeight);
+				float target = Mathf.Log(wanted), at = Mathf.Log(_glide?.Height ?? CameraHeight);
 				float lead = CCameraSpring.Lead(_heightLead ?? at, target, step);
 				_heightLead = lead;
 				float now = CCameraSpring.Step(at, lead, ref _heightSpeed, CCameraSpring.ZoomSeconds, step);
@@ -2056,6 +2098,12 @@ public partial class CMapView : Node2D
 					next = wanted;
 					_heightWanted = null;
 				}
+			}
+			if (_glide is { } glide)
+			{
+				// Under a glide the zoom goes on, and the glide's lift stands on what it has come to.
+				glide.Height = next;
+				next = Mathf.Min(glide.Shown, HighestHeight());
 			}
 			_camera.Zoom = Vector2.One * Mathf.Clamp(CMapCamera.ZoomAt(next, size.Y), MinZoom(), MaxZoom());
 			_material.SetShaderParameter(ShaderNamesMapView.N_province_border, Mathf.SmoothStep(1.2f, 2.5f, _camera.Zoom.X));
@@ -2127,7 +2175,7 @@ public partial class CMapView : Node2D
 	{
 		_aimWanted = null;
 		_aimSpeed = Vector2.Zero;
-		_glide = null;
+		EndGlide();
 		_spot = null;
 		if (height)
 		{
@@ -2145,7 +2193,7 @@ public partial class CMapView : Node2D
 	public void StepZoom(bool inwards)
 	{
 		Sounds?.PlayUnlessPlaying("click");
-		float wanted = CMapZoom.ButtonTarget(_heightWanted ?? CameraHeight, inwards, _leastHeight, CMapCamera.HighestHeight);
+		float wanted = CMapZoom.ButtonTarget(HeightToZoomFrom(), inwards, _leastHeight, CMapCamera.HighestHeight);
 		if (CameraSettings?.Invoke().Legacy == true)
 		{
 			_heightWanted = null;
@@ -2164,14 +2212,14 @@ public partial class CMapView : Node2D
 			return;
 		}
 		CProvinceShape shape = _map.Shapes[provinceId];
-		StopEase(height: zoom is not null);
 		var at = new Vector2(shape.CentreX + 0.5f, _map.DisplayRow(shape.CentreY) + 0.5f);
 		float atZoom = zoom ?? _camera.Zoom.X;
 		// Under a mod's map look, once on screen, it glides there (CMapViewTransitions); otherwise at once, as the original.
-		if (GlideTo(at, CMapCamera.HeightAt(atZoom, GetViewportRect().Size.Y)))
+		if (GlideTo(at, zoom is null ? null : CMapCamera.HeightAt(atZoom, GetViewportRect().Size.Y)))
 		{
 			return;
 		}
+		StopEase(height: zoom is not null);
 		_camera.Position = at;
 		SetZoom(atZoom);
 	}
@@ -2465,6 +2513,7 @@ public partial class CMapView : Node2D
 				break;
 			case InputEventMouseButton { ButtonIndex: MouseButton.Middle } button:
 				_dragging = button.Pressed;
+				_dragged = false;
 				break;
 			case InputEventMouseButton { ButtonIndex: MouseButton.Right } button:
 				// The right button orders the selected unit when it is let go where it went down. It does not move the
@@ -2548,9 +2597,13 @@ public partial class CMapView : Node2D
 				}
 				break;
 			case InputEventMouseMotion motion when _dragging:
-				StopOpening();
-				_camera.Position -= motion.Relative / _camera.Zoom;
-				ShiftAim(-motion.Relative / _camera.Zoom);
+				_opening = null;
+				EndGlide();
+				Vector2 dragged = -motion.Relative / _camera.Zoom;
+				_dragged = true;
+				_hold.Release(new System.Numerics.Vector2(dragged.X, dragged.Y));
+				_camera.Position += dragged;
+				ShiftAim(dragged);
 				ClampCamera();
 				break;
 			case InputEventMouseMotion motion:
@@ -2845,11 +2898,21 @@ public partial class CMapView : Node2D
 	{
 		(_, float speed, bool legacy) = CameraSettings?.Invoke() ?? (CMapZoom.DefaultSpeed, CMapScroll.DefaultSpeed, false);
 		System.Numerics.Vector2 steps = System.Numerics.Vector2.Zero;
-		if (_keyDown && !_dragging)
+		if (!_dragging)
 		{
-			(bool heldAcross, bool heldDown) = ScrollKeysHeld?.Invoke() ?? (false, false);
-			steps = CMapScroll.Keys(!heldDown && Input.IsKeyPressed(Key.Up), !heldDown && Input.IsKeyPressed(Key.Down),
-				!heldAcross && Input.IsKeyPressed(Key.Left), !heldAcross && Input.IsKeyPressed(Key.Right));
+			bool up = Input.IsKeyPressed(Key.Up), down = Input.IsKeyPressed(Key.Down);
+			bool left = Input.IsKeyPressed(Key.Left), right = Input.IsKeyPressed(Key.Right);
+			if ((up || down || left || right) && ScrollKeysHeld?.Invoke() is var (heldAcross, heldDown))
+			{
+				(up, down, left, right) = (up && !heldDown, down && !heldDown, left && !heldAcross, right && !heldAcross);
+			}
+			steps = CMapScroll.Keys(up, down, left, right);
+		}
+		// Held between two of its repeats an arrow moves nothing, and is the player moving the map all the same.
+		_scrolls = steps != System.Numerics.Vector2.Zero;
+		if (!_keyDown)
+		{
+			steps = System.Numerics.Vector2.Zero;
 		}
 		// The pointer at the screen's edge: only in the window that has the keyboard, and not under a main window, the
 		// menu or a window over the whole screen - the lobby's map scrolls so, its wheel alone held. Asked of the screen
@@ -2872,9 +2935,12 @@ public partial class CMapView : Node2D
 		{
 			return;
 		}
-		_glide = null;
+		_scrolls = true;
+		EndGlide();
 		System.Numerics.Vector2 moved = CMapScroll.Move(steps, CMapScroll.Step(delta, speed, CameraHeight));
-		Vector2 by = new(moved.X, moved.Y);		if (legacy)
+		Vector2 by = new(moved.X, moved.Y);
+		_hold.Release(moved);
+		if (legacy)
 		{
 			_camera.Position += by;
 			ShiftAim(by);
@@ -2935,6 +3001,7 @@ public partial class CMapView : Node2D
 		}
 		EaseCamera(moving);
 		StepSway(moving, before, zoomBefore);
+		_hold.Step((float)moving);
 		if (ground is { } under)
 		{
 			// What was under the pointer goes with the frame's scroll, and stays there through its zoom and its lean.
