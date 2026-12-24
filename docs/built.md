@@ -1997,3 +1997,6 @@ wrong before the font's own arithmetic was read.
   than half the screen, or the share a theme gives, the rest scrolled with Alt and the wheel. In every declared window the words that are drawn cut say the whole of themselves under the pointer, over whatever else is
   said there; a picture, a figure or a row may have words of the mod's without taking a press from what it lies on; and a key may say why it is off. With it, steps of `--click=` that write what the tooltip says,
   what on screen says nothing and which words are cut ([`tooltips.md`](mechanics/tooltips.md), 3, 5 and 8; [`uilanguage.md`](mechanics/uilanguage.md), 10.3 and 16).
+- **The zoom's motion, and what held the frames at speed** (2026-12-24): the wheel turned fast and to and fro moves the camera by one speed that changes evenly, each notch sized by the height wanted,
+  the map's point under the pointer staying there through the zoom and the lean; the interface held for the hours in under half a millisecond again; no event's card made while another is shut. With it, the steps
+  `wheel:` and `cam:` of `--click=` ([`mapdraw.md`](mechanics/mapdraw.md), 9; [`performance.md`](performance.md), 34).

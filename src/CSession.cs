@@ -2643,6 +2643,9 @@ public partial class CSession : Node
 		Debug.CFrameSections.Stop(FrameSection, started);
 	}
 
+	/// <summary>The interface held as hours begin beside the frame, and let go as they are collected.</summary>
+	private static readonly int HoldSection = Debug.CFrameSections.Register("interface held");
+
 	private void ProcessFrame(double delta)
 	{
 		long frameStart = Stopwatch.GetTimestamp();
@@ -2687,7 +2690,9 @@ public partial class CSession : Node
 		}
 		// Whether a save is still being made beside the frames, for its owed time above and the notice (SayWrittenSaves).
 		_savingBeside &= busy;
+		var holdStart = Debug.CFrameSections.Start();
 		HoldInterface(busy);
+		Debug.CFrameSections.Stop(HoldSection, holdStart);
 		// A mod's page asked, as it drew, for the map over a province - BlackICE's OOB Browser's "Move to". The camera alone
 		// moves, which it may while hours run (docs/mechanics/modwindows.md, section 6.10).
 		if (_modWindows?.TakeMapCentre() is > 0 and int province)
@@ -4625,6 +4630,8 @@ public partial class CSession : Node
 	/// those keys, battle:land brings up the first battle of that kind as <c>--combat=</c> does, select:Luftflotte II selects as <c>--select=</c> does (select: alone nothing), who says in the log what the pointer stands on, tip what the tooltip shows, tips every key and icon seen that says nothing in one, cuts every text drawn cut, cut:2 moves the pointer to the second of those, look:compact puts a density of the declared interface's in force and look:theme=name a theme - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
 	/// <c>memory</c> writes a memory report at that place in the script (docs/mechanics/logs.md, section 7),
 	/// size:1024x768 makes the window that large, shot:/folder/name.png saves what is on screen there,
+	/// wheel:900,500:+8@60,-8@60 turns the wheel there by the clock, eight notches in 60 ms apart and eight out, and
+	/// cam:/folder/name.csv writes each frame's time and how the map's camera stands in it until cam:end,
 	/// press:window/button presses the button of that name by the interface files, wherever it stands, and click:, dclick:, rclick: and over:
 	/// click, double-click, right-click and point at the middle of whatever has the name - #2 after it the second such seen, #-1 the last, @France the one whose window says France -
 	/// a key a declared window draws itself by the name its declaration gives it,

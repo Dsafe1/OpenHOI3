@@ -200,10 +200,11 @@ public partial class CGuiWindow : CGuiObject
 
 	/// <param name="within">The name of the window this one is declared in, where it is one: a scene declared for
 	/// <c>parent/name</c> is taken before one for the name alone.</param>
-	/// <summary>Processed while shown, not while hidden by its own flag (see <see cref="Initialise"/>).</summary>
+	/// <summary>Processed while shown, not while hidden, by its own flag or with the screen it is in (see <see cref="Initialise"/>).</summary>
 	private void FollowShown()
 	{
-		ProcessModeEnum mode = Visible ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
+		bool shown = Visible && (!IsInsideTree() || IsVisibleInTree());
+		ProcessModeEnum mode = shown ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
 		if (ProcessMode != mode)
 		{
 			ProcessMode = mode;
@@ -229,11 +230,12 @@ public partial class CGuiWindow : CGuiObject
 		// A window hidden is not processed, nor anything in it (ours): it draws nothing and answers nothing. So holding the
 		// interface while hours run (CSession.HoldInterface), which passes the mode down to every node under the HUD, stops
 		// at the hidden ones - the screens made ahead and their kept rows, some 50,000 nodes, made each hold and each letting
-		// go take some 70 ms, at every hour the game ran. Where a mod draws windows with scenes of its own, whose screens are
-		// made ahead: a faithful game's windows are processed as they always were.
-		if (context.WindowScenes.Count > 0)
+		// go take some 70 ms, at every hour the game ran. Where a mod draws windows of its own, by scenes or by its interface
+		// language, whose screens are made ahead: a faithful game's windows are processed as they always were.
+		if (context.WindowScenes.Count > 0 || context.UiLanguage is not null)
 		{
 			VisibilityChanged += FollowShown;
+			Ready += FollowShown;
 		}
 
 		// Its up sound as it is shown and its down sound as it is hidden, its parent's showing and hiding it with it, as the

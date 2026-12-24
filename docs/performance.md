@@ -2198,3 +2198,33 @@ brought up - most of the 57 ms a category's opening was first said to take. The 
 
 **Left**: the four pies of the land army in 1960 are 35 to 45 ms the first time, the supply, the fuel and the reinforcement of every brigade; and a switch of density, 2 MB a
 frame while every window is laid out again.
+
+## 34. The zoom, and an event answered (2026-12-24)
+
+The user: "the game doesn't feel smooth for some reason when zooming in and zooming out", and "when accepting an event, the
+animation is stuttery". Measured on exports of BlackICE on a screen of 180 Hz, silent, with two steps of `--click=` made for it:
+`wheel:` turns the wheel by the clock as a hand does, and `cam:` writes each frame's time by the clock on the wall and how the map's
+camera stands in it - with the screen's refresh waited on and without `--perf`, whose own walks of the tree bring collections on. The
+wheel turned over a point off the middle, slowly, fast, and to and fro. How the camera moves was the larger half
+(`mechanics/mapdraw.md`, section 9). What held the frames:
+
+- **The interface held and let go at every run of hours: 11 to 15 ms each, on the frame's thread** - 36,000 nodes told of it, nearly all
+  of them in screens that are shut. What stops the telling at a hidden window (`CGuiWindow.FollowShown`) was asked for where a mod has
+  scenes, and went with BlackICE's last one; it is asked where a mod declares its interface too, and a window hidden with its screen
+  counts as hidden. Under half a millisecond.
+- **The province names' font was made in the first frame that came low enough for them**: 80 to 208 ms, 105 MB. It is made with the map.
+- **A new event's card is made in 8 to 15 ms**, and all that came in an hour in one frame. A card a frame, and none while one is being shut.
+
+| BlackICE | before | after |
+| --- | --- | --- |
+| twelve quick notches in, 1936, paused: the zoom's greatest speed, in e-folds a second, and its hardest pull, a second squared | 21.4; 282 | 6.3; 20 |
+| the map's point under the pointer, how far it went from it | up to 1,228 pixels | 0 (but where the whole map is on screen) |
+| the worst frame of those notches the first time | 80 to 149 ms | 14 ms |
+| the clock at the top speed, `--perf`: the interface held, 95th hundredth and worst | 13.8; 30 ms | 0.5; 14 ms (a collection in it) |
+| the same, the process step of a frame while zooming, 95th hundredth | 16.2 ms | 3.0 ms |
+
+Of the rest of a zoomed frame the map's surface takes 0.3 ms, the names 0.2, the interface leaning with the camera 0.1, the counters
+next to nothing; the GPU 0.6.
+
+**Left**, at the top speed: the hours' own garbage, whose young collections hold a frame 10 to 20 ms five to eight times a second; the frame
+after a run of hours, some 6 ms, of it the top bar laid out again 2.5; and the frame a day turns in, up to 45.
