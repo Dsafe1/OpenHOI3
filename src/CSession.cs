@@ -4589,8 +4589,8 @@ public partial class CSession : Node
 	/// those keys, battle:land brings up the first battle of that kind as <c>--combat=</c> does, select:Luftflotte II selects as <c>--select=</c> does (select: alone nothing), who says in the log what the pointer stands on, tip what the tooltip shows, tips every key and icon seen that says nothing in one, cuts every text drawn cut, cut:2 moves the pointer to the second of those, look:compact puts a density of the declared interface's in force and look:theme=name a theme - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
 	/// <c>memory</c> writes a memory report at that place in the script (docs/mechanics/logs.md, section 7),
 	/// size:1024x768 makes the window that large, shot:/folder/name.png saves what is on screen there,
-	/// press:window/button presses the button of that name by the interface files, wherever it stands, and click:, rclick: and over:
-	/// click, right-click and point at the middle of whatever has the name - #2 after it the second such seen, #-1 the last -
+	/// press:window/button presses the button of that name by the interface files, wherever it stands, and click:, dclick:, rclick: and over:
+	/// click, double-click, right-click and point at the middle of whatever has the name - #2 after it the second such seen, #-1 the last -
 	/// and w2 waits two seconds of real time, which is
 	/// what a tooltip's second half waits on - once everything else is done,
 	/// <c>--run</c> starts the clock at the top speed instead of paused,

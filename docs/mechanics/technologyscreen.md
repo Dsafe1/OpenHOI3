@@ -284,7 +284,8 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
     its two pages, and `openhoi_tech_tab_<branch>`. A branch is a window of the home's, `openhoi_tech_branch_<branch>`, with the
     tiles of its folders; which folder is whose is read off that. **With a skills page the theories and practicals have
     that page to themselves and the panel for one technology no longer takes their place**: the mod lays it over the screen, and
-    Escape shuts it first (`CTechnologyView.HasPages`).
+    Escape shuts it first (`CTechnologyView.HasPages`). A double press of a tree's entry starts or stops its research as ever:
+    the panel its first press brought up goes with the second.
   - A branch's window is told of each of its folders `<folder>_open`, how many of its technologies may be researched now,
     `<folder>_queued`, how many are, and `<folder>_known`, the share of all its levels the country has (`CTechBranch`). Counted
     behind the loading screen, and again as a day turns or the queue changes, **a folder a frame**, those in sight first.

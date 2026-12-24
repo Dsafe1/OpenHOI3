@@ -50,7 +50,8 @@ public sealed class CClickScript
 				return;
 			}
 			// press:window/button presses the button of that name as a click of it would, wherever it stands; click: and rclick:
-			// click the middle of whatever has the name, and over: only moves the pointer there (CClickAims).
+			// click the middle of whatever has the name, dclick: clicks it twice as fast as a player's double click, and over: only
+			// moves the pointer there (CClickAims).
 			if (Aim(entry) is var (how, name) && how.Length > 0)
 			{
 				await Frames(2);
@@ -68,6 +69,11 @@ public sealed class CClickScript
 					continue;
 				}
 				Vector2 middle = CClickAims.Middle(aim);
+				if (how == "dclick")
+				{
+					await DoubleClick(middle);
+					continue;
+				}
 				entry = (how switch { "rclick" => "r", "over" => "m", _ => "" })
 					+ string.Create(CultureInfo.InvariantCulture, $"{middle.X:0.#},{middle.Y:0.#}");
 			}
@@ -548,10 +554,28 @@ public sealed class CClickScript
 		}
 	}
 
+	/// <summary>The left button down and up at a point twice, the second time told as a double click's.</summary>
+	private async System.Threading.Tasks.Task DoubleClick(Vector2 at)
+	{
+		Ui.CUiSurface.DrivenPointer = at;
+		_host.GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
+		foreach (bool second in new[] { false, true })
+		{
+			await Frames(second ? 6 : 1);
+			_host.GetViewport().PushInput(new InputEventMouseButton
+			{
+				Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = true, DoubleClick = second, ButtonMask = MouseButtonMask.Left,
+			}, true);
+			await Frames(2);
+			_host.GetViewport().PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Left, Pressed = false }, true);
+		}
+		await Frames(2);
+	}
+
 	/// <summary>The step that names what it is for, and the name; both empty for any other.</summary>
 	private static (string How, string Name) Aim(string entry)
 	{
-		foreach (string how in new[] { "press", "click", "rclick", "over" })
+		foreach (string how in new[] { "press", "click", "dclick", "rclick", "over" })
 		{
 			if (entry.StartsWith(how + ":", System.StringComparison.Ordinal))
 			{

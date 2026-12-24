@@ -508,6 +508,33 @@ public partial class CTechnologyView : CCountryView
 		}
 	}
 
+	/// <summary>In how many frames the pointer is looked at again, and how many the panel takes to be laid out.</summary>
+	private int _pointerIn;
+
+	private const int PanelLaid = 3;
+
+	/// <summary>When a press of a tree's entry last brought the panel up over the screen.</summary>
+	private ulong _openedByCard;
+
+	/// <summary>So long after it a second press is a double press's: the system's own usual limit, in thousandths of a second.</summary>
+	private const ulong DoublePress = 500;
+
+	/// <summary>
+	/// A double press of the tree's entry where the panel lies over the screen: its first press brought that up under the
+	/// pointer, so the second never reaches the entry. It starts or stops the research as ever, and the panel goes.
+	/// </summary>
+	public override void _Input(InputEvent @event)
+	{
+		if (PanelOver && @event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true, DoubleClick: true }
+			&& Time.GetTicksMsec() - _openedByCard < DoublePress)
+		{
+			CTechnology? technology = _selected;
+			Select(null);
+			ToggleResearch(technology);
+			GetViewport().SetInputAsHandled();
+		}
+	}
+
 	/// <summary>A folder's entries - every technology of it, at the position named after it - made the first time it is asked for.</summary>
 	private List<CTechTreeEntry> Folder(string folder)
 	{
@@ -549,7 +576,11 @@ public partial class CTechnologyView : CCountryView
 				entry.Window.Visible = false;
 				_treeWindow.AddChild(entry.Window);
 			}
-			entry.Pressed += () => Select(technology);
+			entry.Pressed += () =>
+			{
+				Select(technology);
+				_openedByCard = Time.GetTicksMsec();
+			};
 			entry.DoublePressed += () => ToggleResearch(technology);
 			// The whole entry answers alike, whichever of its elements is under the mouse.
 			entry.Window.SetTooltips(_ => CTechnologyTooltips.TreeEntry(Context.Localisation.Localise, Simulation.State, Player, technology));
@@ -618,7 +649,17 @@ public partial class CTechnologyView : CCountryView
 		}
 		if (_details is not null)
 		{
+			if (_details.Visible != detailed)
+			{
+				_pointerIn = PanelLaid;
+			}
 			_details.Visible = detailed;
+			// What stands under a pointer at rest is another thing once the panel has come over the screen or gone: told here,
+			// the engine finding out only as the pointer moves, so that the tooltip of the card pressed does not stay over it.
+			if (_pointerIn > 0 && --_pointerIn == 0 && HasPages)
+			{
+				GetViewport().UpdateMouseCursorState();
+			}
 			// Made only when a technology is pressed - the original's, so a level finished leaves the old rows up; with
 			// the fix made again each hour of the game too (technologyscreen.md, section 7).
 			if (_selected is not null && (_detailsAsked
