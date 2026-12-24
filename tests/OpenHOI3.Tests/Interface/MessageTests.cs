@@ -32,6 +32,17 @@ public class MessageTests
 
 	private static string Localise(string key) => Table.GetValueOrDefault(key, key);
 
+	[Fact]
+	public void APopupsLinesRunTogetherAreTheSentencesTheyAre()
+	{
+		Assert.Equal("Duce, Greece have honoured their MILITARY ALLIANCE with Yugoslavia\nThey are now at war with Italy.",
+			CMessageText.Told(new[] { "Duce, Greece have honoured their", "MILITARY ALLIANCE", "with ", "Yugoslavia", "They are now at war with Italy." }));
+		Assert.Equal("Duce, Greece rejected our proposal.", CMessageText.Told(new[] { "Duce, Greece", "", "rejected our", "proposal.", "" }));
+		// A line that breaks itself is a list and keeps its own lines.
+		Assert.Equal("We know now:\n- one\n- two\nand more", CMessageText.Told(new[] { "We know now:", "- one\n- two", "and more" }));
+		Assert.Equal("", CMessageText.Told(new[] { "", " " }));
+	}
+
 	private static CMessageTypes Types()
 	{
 		return CMessageTypes.Read(ClausewitzParser.Parse(

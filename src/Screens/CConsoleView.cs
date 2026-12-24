@@ -41,6 +41,7 @@ public sealed partial class CConsoleView : Control
 			return;
 		}
 		AddChild(_window);
+		_window.CloseAsked += Toggle;                        // a mod's cross in its corner: the original has no key to shut it by
 		_list = _window.FindListBox("console_list");
 		_edit = _window.FindTextBox("console_edit");
 		if (_edit is not null)

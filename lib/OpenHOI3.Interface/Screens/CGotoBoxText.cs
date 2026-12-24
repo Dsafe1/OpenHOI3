@@ -68,6 +68,51 @@ public static class CGotoBoxText
 		return (rows, mayGo);
 	}
 
+	/// <summary>How many provinces a mod's list offers at the most; it says where there are more.</summary>
+	public const int MostFound = 200;
+
+	/// <summary>
+	/// Ours, for a mod's list, which says more of a province than its name: the province of the number typed, then the name that is
+	/// the text, then those that begin with it and those that only hold it - each kind by its victory points, the most first, and
+	/// then by name. Capitals and accents aside, as every search of ours; the original's order is that of the provinces' numbers.
+	/// </summary>
+	/// <returns>The provinces in the list's order, and whether there are more than it offers.</returns>
+	public static (List<CProvince> Rows, bool More) Found(CGameState state, string text)
+	{
+		string typed = text.Trim();
+		if (typed.Length <= LeastLength)
+		{
+			return (new List<CProvince>(), false);
+		}
+		int number = Number(typed);
+		var found = new List<(CProvince Province, int Kind)>();
+		foreach (CProvince province in state.Provinces.Skip(1))
+		{
+			int kind = province.Id == number ? 0 : !IsNamed(province) ? -1 : Kind(province.Name, typed);
+			if (kind >= 0)
+			{
+				found.Add((province, kind));
+			}
+		}
+		List<CProvince> rows = found.OrderBy(one => one.Kind).ThenByDescending(one => one.Province.Points)
+			.ThenBy(one => one.Province.Name, StringComparer.OrdinalIgnoreCase).ThenBy(one => one.Province.Id)
+			.Select(one => one.Province).Take(MostFound).ToList();
+		return (rows, found.Count > MostFound);
+	}
+
+	private static int Kind(string name, string typed)
+	{
+		int at = Text.CSearchMatch.Place(name, typed);
+		return at < 0 ? -1 : at > 0 ? 3 : Text.CSearchMatch.Holds(typed, name) ? 1 : 2;
+	}
+
+	/// <summary>The region a province is told by: the smallest that lists it whose own name the localisation has. Nothing where none has.</summary>
+	public static string Region(Func<string, string> localise, CGameState state, CProvince province)
+	{
+		return province.Regions.Select(region => state.Regions[region]).OrderBy(region => region.Provinces.Count)
+			.Select(region => (Key: region.Name, Name: localise(region.Name))).FirstOrDefault(region => region.Name != region.Key).Name ?? "";
+	}
+
 	/// <summary>Where Go goes, nought for nowhere: the number typed, whatever province that is; otherwise the first by number whose name begins with the text, or equals it.</summary>
 	public static int Target(CGameState state, string text, bool exact)
 	{

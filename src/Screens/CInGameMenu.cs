@@ -274,7 +274,8 @@ public sealed partial class CInGameMenu : Control
 	{
 		_dialog?.Close();
 		Func<string, string> localise = _context.Localisation.Localise;
-		_dialog = CConfirmDialog.Open(this, _context, DialogName, localise(key + "_TITLE"), localise(key + "_DESC"));
+		_dialog = CConfirmDialog.Open(this, _context, DialogName, localise(key + "_TITLE"), localise(key + "_DESC"),
+			new Interface.Screens.CDialogSubject(key));
 		if (_dialog is null)
 		{
 			return;
@@ -409,7 +410,7 @@ public sealed partial class CInGameMenu : Control
 		_dialog?.Close();
 		Func<string, string> localise = _context.Localisation.Localise;
 		_dialog = CConfirmDialog.Open(this, _context, ConfirmName, localise("CONFIRMSAVETITLE"),
-			localise("CONFIRMSAVETEXT").Replace("$NAME$", file, StringComparison.Ordinal));
+			localise("CONFIRMSAVETEXT").Replace("$NAME$", file, StringComparison.Ordinal), new Interface.Screens.CDialogSubject("OVERWRITE"));
 		if (_dialog is not null)
 		{
 			_dialog.Agreed += () => WriteSave(path);

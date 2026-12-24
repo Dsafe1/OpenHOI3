@@ -89,7 +89,7 @@ public sealed class CStrategicEffectsEntry
 		{
 			return;
 		}
-		name.Text = _enhanced ? CLongWordBreak.Break(text, name.MaxWidth, name.Measure) : text;
+		name.Text = _enhanced && !Window.IsDeclared ? CLongWordBreak.Break(text, name.MaxWidth, name.Measure) : text;
 	}
 
 	/// <summary>The values: in the list where the mod declares one, a line a row, else in <c>modifier_effect</c>.</summary>

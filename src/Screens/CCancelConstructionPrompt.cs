@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
@@ -40,10 +41,16 @@ public sealed partial class CCancelConstructionPrompt : Control
 		{
 			return;
 		}
-		CGuiWindow.PutUp(this, window);
-		_window = window;
 		Func<string, string> localise = _context.Localisation.Localise;
 		bool several = _lines.Count > 1;
+		CGameState state = _simulation.State;
+		if (state.Country(_player)?.Constructions.FirstOrDefault(line => line.Id == _lines[0]) is { } first)
+		{
+			CConfirmDialog.Tell(window, CDialogSubject.Of(several ? "CONSTRUCTIONS" : "CONSTRUCTION", localise, state, first,
+				sprite => _context.Sprites.Find(sprite) is not null));
+		}
+		CGuiWindow.PutUp(this, window);
+		_window = window;
 		// The several lines' prompt sets no title, so the file's empty one stands.
 		if (!several && window.FindTextBox("Title") is { } title)
 		{

@@ -255,6 +255,7 @@ public sealed partial class CChatView : Control
 			if (tab.TryFindButton("select") is { } select)
 			{
 				int chosen = channel;
+				select.Chosen = tab.IsDeclared && channel == _log.Current;
 				select.Pressed += () => _log.Select(chosen);
 			}
 			// A channel of the game's own is not left: the original's close is for the channels players make, which are not built.

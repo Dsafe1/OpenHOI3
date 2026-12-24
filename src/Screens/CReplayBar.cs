@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
@@ -22,6 +23,9 @@ public sealed partial class CReplayBar : Control
 	public const string BarWindowName = "openhoi_replay_bar";
 	public const string ListWindowName = "openhoi_replay_countries";
 	public const string EntryWindowName = "openhoi_replay_country_entry";
+
+	/// <summary>The search over the countries, where the mod declares it and its list has a place for it.</summary>
+	public const string SearchWindowName = "openhoi_replay_search";
 
 	private CGuiContext _context = null!;
 	private CSimulation _simulation = null!;
@@ -213,7 +217,13 @@ public sealed partial class CReplayBar : Control
 					break;
 				}
 				pick.SetText(CReplayBarText.SaveRow(Localise, seek, place));
-				pick.Disabled = place == seek.At && seek.Previous != seek.At;
+				bool here = place == seek.At && seek.Previous != seek.At;
+				pick.Disabled = here;
+				(string when, string names) = CReplayBarText.SaveParts(Localise, seek, place);
+				entry.Publish("when", when);
+				entry.Publish("names", names);
+				entry.Publish("here", here ? "yes" : "no");
+				entry.Publish("at_once", seek.AtOnce(place) ? "yes" : "no");
 				int chosen = place;
 				pick.Pressed += () =>
 				{
@@ -249,6 +259,11 @@ public sealed partial class CReplayBar : Control
 		if (window.FindListBox("list") is { } list)
 		{
 			CGameState state = _simulation.State;
+			var names = new Dictionary<Control, string>();
+			if (CNationSearch.Create(_context, window, SearchWindowName) is { } search)
+			{
+				search.Changed += () => search.Narrow(list, names);
+			}
 			foreach (CCountry country in CReplayBarText.Countries(state))
 			{
 				if (CGuiWindow.CreateEntry(_context, EntryWindowName) is not { } entry || entry.TryFindButton("pick") is not { } pick)
@@ -257,6 +272,11 @@ public sealed partial class CReplayBar : Control
 				}
 				pick.SetText(CReplayBarText.Row(country, state.Played.Contains(country.Tag)));
 				CCountryTag tag = country.Tag;
+				entry.Publish("country", country.Name);
+				entry.Publish("flag", "@" + tag.Value);
+				entry.Publish("played", state.Played.Contains(tag) ? "yes" : "no");
+				pick.Chosen = window.IsDeclared && tag == _looked?.Tag;
+				names[entry] = country.Name;
 				pick.Pressed += () =>
 				{
 					CloseList();

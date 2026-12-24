@@ -35,6 +35,14 @@ public class BattlePlanTests
 	}
 
 	[Fact]
+	public void AFilesNameIsToldOnlyWhereItSaysAnother()
+	{
+		Assert.Equal("", CBattlePlanText.OtherName("Emergenza G (Oct 1940)", "plans/ITA/EMERGENZA G (OCT1940).pln"));
+		Assert.Equal("second try", CBattlePlanText.OtherName("New Plan", "plans/ITA/second try.pln"));
+		Assert.Equal("", CBattlePlanText.OtherName("New Plan", ""));
+	}
+
+	[Fact]
 	public void TheFileIsReadByPosition()
 	{
 		CBattlePlan plan = Read(Sample);

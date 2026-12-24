@@ -119,6 +119,11 @@ public sealed partial class CMessagePopup : Control
 				continue;
 			}
 			string text = CMessageText.Line(localise, _message, i);
+			if (Window.IsDeclared && i > 1)
+			{
+				// Ours: what the files break over up to five lines for the original's box, as the sentences it is.
+				text = i > 2 ? "" : CMessageText.Told(Enumerable.Range(2, 5).Select(at => CMessageText.Line(localise, _message, at)));
+			}
 			line.Text = text;
 			float top = y + (i == 2 ? SecondLineGap : LineGap);
 			// One a mod declares is kept on the screen by its own place, what is too long in it scrolled: nothing is cut.
@@ -208,6 +213,7 @@ public sealed partial class CMessagePopup : Control
 				return slice < 0 || slice >= slices.Count ? new Interface.Tooltips.CTooltip()
 					: new Interface.Tooltips.CTooltip { Text = Interface.Screens.CPartyText.Qualified(localise, state.Ideologies[slice + 1].Name, country.Tag.Value) + " - §Y" + slices[slice].Percent + "%§W" };
 			};
+			ShowParties(window, state, country, scores, slices);
 		}
 		var posts = state.GovernmentPositions;
 		int left = posts.Count / 2;
@@ -234,6 +240,41 @@ public sealed partial class CMessagePopup : Control
 				button.SetText(CMessageText.Text(localise, _message, "_BTN1"));
 				button.Pressed += Close;
 			}
+		}
+	}
+
+	/// <summary>Ours: a mod's window with the parties of an election in a list, and a row of it.</summary>
+	public const string PartiesWindowName = "openhoi_election_parties";
+	public const string PartyRowName = "openhoi_election_party";
+
+	/// <summary>
+	/// Ours, where a mod declares it: what the pie's colours are, a row for each party that has votes, the strongest first - its
+	/// colour, its name and by the fact <c>party_share</c> its share of a hundred.
+	/// </summary>
+	private void ShowParties(CGuiWindow window, CGameState state, CCountry country, long[] scores, List<(int Percent, CColor Colour)> slices)
+	{
+		if (!window.PutsIn(PartiesWindowName) || CGuiWindow.CreateDeclared(_context, PartiesWindowName) is not { } parties)
+		{
+			return;
+		}
+		window.AddChild(parties);
+		if (parties.FindListBox("list") is not { } list)
+		{
+			return;
+		}
+		foreach (int party in Enumerable.Range(0, slices.Count).Where(at => scores[at + 1] > 0).OrderByDescending(at => scores[at + 1]))
+		{
+			if (CGuiWindow.CreateEntry(_context, PartyRowName) is not { } row)
+			{
+				return;
+			}
+			if (row.FindTextBox("title") is { } name)
+			{
+				name.Text = Interface.Screens.CPartyText.Name(_context.Localisation.Localise, state.Ideologies[party + 1].Name, country.Tag.Value);
+			}
+			row.TryFindIcon("legend_color")?.Tint(slices[party].Colour.ToGodot());
+			row.Publish("party_share", slices[party].Percent.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			list.Add(row);
 		}
 	}
 

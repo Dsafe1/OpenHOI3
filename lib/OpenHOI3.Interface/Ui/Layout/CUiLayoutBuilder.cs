@@ -102,6 +102,7 @@ public sealed class CUiLayoutBuilder
 			box.Pad = Edges(pad);                       // the node's own, which may know the screen; a style's has been taken
 		}
 		box.Grow = Figure(props.Get("grow"), 1);
+		box.Yields = props.Get("yields")?.IsTrue == true;
 		box.Gap = Figure(props.Get("gap"), 0);
 		box.LineGap = Figure(props.Get("line_gap"), 0);
 		box.PerLine = (int)Figure(props.Get("per_line"), 0);
@@ -265,8 +266,8 @@ public sealed class CUiLayoutBuilder
 		CUiValue? columns = props.Get("columns");
 		if (columns is { Form: EUiValueForm.Number or EUiValueForm.Token or EUiValueForm.Expression })
 		{
-			// A count, a density's own among them.
-			box.Columns = Enumerable.Range(0, Math.Max(1, (int)Look.NumberOf(columns))).Select(_ => new CUiTrack(CUiLength.Fill)).ToList();
+			// A count, a density's own among them, or worked out of a fact: an event's many short choices side by side.
+			box.Columns = Enumerable.Range(0, Math.Max(1, (int)Figure(columns, 1))).Select(_ => new CUiTrack(CUiLength.Fill)).ToList();
 		}
 		else if (columns is { Form: EUiValueForm.List })
 		{

@@ -28,6 +28,9 @@ No button is greyed; one with nothing eligible does nothing. **New** makes a pla
 
 The name when saving: trimmed; empty does nothing; a byte of 0x80 or above or a slash raises `BP_ILLEGAL_FILE_NAME`; `.pln` is added unless the name ends in exactly that with a point past the first character; an existing file asks `BP_SAVE_PLAN_PROMPT`.
 
+*Ours*, where a mod declares the window (`uilanguage.md`): a key with nothing eligible is off, so that it can say why; the question names the plan; a file row tells its file's name only where that is
+another than the plan's (`CBattlePlanText.OtherName`); and the facts `plans`, `naming` and `tool` say which list is shown, what is being named and which tool is in hand.
+
 ## 6. The plan
 
 A title, a country, whether visible and shared, and four lists. Coordinates are map pixels, each object's points about its own origin. Nothing limits how many there are.

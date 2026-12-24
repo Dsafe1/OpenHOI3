@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using OpenHOI3.Gui;
+using OpenHOI3.Interface.Screens;
 
 namespace OpenHOI3.Screens;
 
@@ -16,9 +17,23 @@ public sealed class CConfirmDialog
 	/// <summary>Raised when the player agrees, just before the dialog goes.</summary>
 	public event Action? Agreed;
 
-	private CConfirmDialog(Node parent, CGuiWindow window, string title, string text)
+	/// <summary>What a dialog is about, told to what declares its window; nothing where its opener has nothing to say.</summary>
+	public static void Tell(CGuiWindow window, CDialogSubject? about)
+	{
+		if (about is null)
+		{
+			return;
+		}
+		foreach ((string fact, string value) in about.Facts())
+		{
+			window.Publish(fact, value);
+		}
+	}
+
+	private CConfirmDialog(Node parent, CGuiWindow window, string title, string text, CDialogSubject? about)
 	{
 		_window = window;
+		Tell(window, about);
 		// Where a mod gives the dialog a motion it is put up hidden and then shown, so its way in plays
 		// (frontendlook.md, section 8).
 		if (window.HasMotion)
@@ -54,10 +69,11 @@ public sealed class CConfirmDialog
 		}
 	}
 
-	public static CConfirmDialog? Open(Node parent, CGuiContext context, string windowName, string title, string text)
+	/// <param name="about">What it is asked of, for a mod that declares the window: its keys' words and what it shows under the question.</param>
+	public static CConfirmDialog? Open(Node parent, CGuiContext context, string windowName, string title, string text, CDialogSubject? about = null)
 	{
 		CGuiWindow? window = CGuiWindow.Create(context, windowName);
-		return window is null ? null : new CConfirmDialog(parent, window, title, text);
+		return window is null ? null : new CConfirmDialog(parent, window, title, text, about);
 	}
 
 	public bool IsOpen => GodotObject.IsInstanceValid(_window) && !_window.IsQueuedForDeletion() && !_window.IsLeaving;

@@ -177,7 +177,8 @@ public partial class CUnitPanel : Control
 	{
 		Func<string, string> localise = _context.Localisation.Localise;
 		_disband = (CConfirmDialog.Open(this, _context, "DefaultConfirm", localise("CONFIRM_DISBAND_TITLE"),
-			Interface.Text.CTextTemplate.Fill(localise("CONFIRM_DISBAND_DESC"), ("NAME", unit.Name))), unit);
+			Interface.Text.CTextTemplate.Fill(localise("CONFIRM_DISBAND_DESC"), ("NAME", unit.Name)),
+			CDialogSubject.Of("DISBAND", _simulation.State, unit, sprite => _context.Sprites.Find(sprite) is not null)), unit);
 		if (_disband?.Dialog is { } dialog)
 		{
 			dialog.Agreed += () => Post(new CDisbandCommand(unit.Id), unit);
@@ -559,7 +560,7 @@ public partial class CUnitPanel : Control
 		}
 		Func<string, string> localise = _context.Localisation.Localise;
 		_confirm = CConfirmDialog.Open(layer, _context, CLeaderWindowText.ConfirmWindowName,
-			localise(CLeaderWindowText.ConfirmTitleKey), localise(CLeaderWindowText.ConfirmTextKey));
+			localise(CLeaderWindowText.ConfirmTitleKey), localise(CLeaderWindowText.ConfirmTextKey), new CDialogSubject("LEADERS"));
 		if (_confirm is not null)
 		{
 			_confirm.Agreed += () =>

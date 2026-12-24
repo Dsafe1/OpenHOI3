@@ -125,7 +125,7 @@ public sealed class CBrigadeCard
 	private void AskPride()
 	{
 		(string title, string text) = CBrigadeCardText.PrideDialog(_context.Localisation.Localise, _simulation.State, _owner, SubUnit);
-		if (CConfirmDialog.Open(_parent, _context, "DefaultConfirm", title, text) is { } dialog)
+		if (CConfirmDialog.Open(_parent, _context, "DefaultConfirm", title, text, new CDialogSubject("PRIDE", SubUnit.Name)) is { } dialog)
 		{
 			dialog.Agreed += () => _simulation.Post(new CMakePrideCommand(_owner.Tag, _id));
 		}

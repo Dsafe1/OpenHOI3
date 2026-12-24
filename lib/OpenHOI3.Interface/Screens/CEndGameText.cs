@@ -106,6 +106,17 @@ public static class CEndGameText
 		return string.Create(CultureInfo.InvariantCulture, $"{date.Year} {localise(ShortMonths[date.Month - 1])} {date.Day}");
 	}
 
+	/// <summary>Ours: the day a condition was met with the day first, "11 November 1958", as the rest of the interface writes dates.</summary>
+	public static string LongDate(Func<string, string> localise, CVictoryCondition condition)
+	{
+		if (!condition.Met || condition.Date is not { } hours)
+		{
+			return "";
+		}
+		CDate date = CDate.FromDayNumber((int)(hours / CGameState.HoursPerDay));
+		return string.Create(CultureInfo.InvariantCulture, $"{date.Day} {localise(Messages.CMessageText.Months[date.Month - 1])} {date.Year}");
+	}
+
 	/// <summary>
 	/// The result as three factions' conditions met and points give it: which of the three, or -1 for a stalemate, and its tier - 0 a world order,
 	/// 1 strategic, 2 operational, 3 tactical. Each tier asks a strict most, so that no two factions can reach one.

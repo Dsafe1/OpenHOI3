@@ -44,6 +44,15 @@ public static class CBattlePlanText
 		return point >= 0 ? name[..point] : name;
 	}
 
+	/// <summary>Ours: a file's name where it is another than the plan's title, by their letters and figures alone; nothing where it says the same.</summary>
+	public static string OtherName(string title, string path)
+	{
+		string name = path.Length == 0 ? "" : FileNameShown(path);
+		return Bare(name) == Bare(title) ? "" : name;
+	}
+
+	private static string Bare(string name) => string.Concat(name.Where(char.IsLetterOrDigit)).ToUpperInvariant();
+
 	/// <summary>Whether a name typed may be a file's: no byte of 0x80 or above and no slash.</summary>
 	public static bool IsLegalFileName(string name)
 	{

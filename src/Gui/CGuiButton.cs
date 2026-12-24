@@ -23,7 +23,27 @@ public partial class CGuiButton : CGuiObject
 	private Texture2D? _texture;
 
 	/// <summary>The sprite's picture, every frame of it, for a scene drawing the button's face itself; null for a shield.</summary>
-	public Texture2D? Picture => _texture;
+	public Texture2D? Picture => _swatch ?? _texture;
+
+	private Texture2D? _swatch;
+
+	/// <summary>
+	/// A picture its screen gives it in place of its sprite's, where a declared window draws the button's face: a plan's colour, which
+	/// a mod may have more of than the sprite has frames. One frame. The original's button draws its sprite still.
+	/// </summary>
+	public Texture2D? Swatch
+	{
+		get => _swatch;
+		set
+		{
+			if (_swatch != value)
+			{
+				_swatch = value;
+				TellSurface();
+			}
+		}
+	}
+
 	private CAlphaMask? _mask;
 	private TextureRect? _rect;
 	private CGuiCaption? _caption;
@@ -628,7 +648,7 @@ public partial class CGuiButton : CGuiObject
 
 	/// <summary>Shows a frame of the sprite sheet, counted from one.</summary>
 	/// <summary>How many frames the button's sprite holds.</summary>
-	public int FrameCount => Math.Max(1, _sprite?.FrameCount ?? 1);
+	public int FrameCount => _swatch is not null ? 1 : Math.Max(1, _sprite?.FrameCount ?? 1);
 
 	/// <summary>The frame chosen, counted from one.</summary>
 	public int Frame => _frame;

@@ -106,7 +106,7 @@ Each frame the picture of the player's faction is shown by its exact tag - `vc_b
 The rows `vc_entry` are the player's faction's chosen conditions. `vc_entry_bg` is frame 2 where met and 1 where not, and nothing else changes; the date is not shown. Any element of a row answers with the condition's trigger, written out with no country in scope (`scripttext.md`).
 
 **What declares the window** (`uilanguage.md`) is told by facts what the original's does not show: `vc_faction`, whose conditions these are, `none` where the player's faction has none;
-`vc_to_win`, how many win; and of a row `met_on`, the day its condition was met, as the end screen writes it (nothing where it is not). The `.gui` file's own window shows neither, as ever.
+`vc_to_win`, how many win; and of a row `met_on`, the day its condition was met, the day first: "11 November 1958" (nothing where it is not). The `.gui` file's own window shows neither, as ever.
 
 ## 6. Alert 14
 

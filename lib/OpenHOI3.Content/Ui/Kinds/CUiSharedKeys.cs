@@ -67,6 +67,7 @@ public static class CUiSharedKeys
 		CUiKeys.Length("least_height"),
 		CUiKeys.Length("most_height"),
 		CUiKeys.Number("grow", least: 0) with { Default = "1" },
+		CUiKeys.Bool("yields") with { Default = "no", Doc = "it gives way before its neighbours where there is too little room for them all", Capability = "yields" },
 		CUiKeys.Edges("margin"),
 		Align,
 		CUiKeys.Either(CUiKeys.Bool("shown"), CUiKeys.Integer("shown", least: 0)) with { Bindable = true },

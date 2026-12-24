@@ -712,7 +712,7 @@ a style, not a kind of its own - and `pad`, `gap`, `clip` (yes to cut its childr
 | kind | places its children | keys |
 | --- | --- | --- |
 | `row`, `column` | one after another, across or down | `gap`, `align` (across the direction: `start`, `centre`, `end`, `stretch`), `justify` (along it: `start`, `centre`, `end`, `between`), `reverse` |
-| `grid` | in cells | `columns` (a count - a density's own token among them -, a list of lengths, or a `columns` set's name), `rows`, `gap`; a child's `span` |
+| `grid` | in cells | `columns` (a count - a density's own token among them, or worked out of a fact: `"1 + clamp(fact.options - 6, 0, 1)"` -, a list of lengths, or a `columns` set's name), `rows`, `gap`; a child's `span` |
 | `flow` | across, onto further lines as they fill; with `axis = down` one under another in columns of `per_line`, the first at the right with `reverse = yes` | `gap`, `line_gap`, `per_line`, `axis`, `reverse` |
 | `stack` | all in the same rectangle, later over earlier | `align`, `valign` |
 | `free` | each where it says | a child's `at`, `from` and `size`, or its `left`, `right`, `top`, `bottom`; `turn` |
@@ -721,7 +721,8 @@ a style, not a kind of its own - and `pad`, `gap`, `clip` (yes to cut its childr
 | `group` | its children drawn together through an effect | `effect` (section 15) |
 
 **A child's own keys**, read by its parent: `width`, `height`, `least_width`, `most_width`, `least_height`,
-`most_height`, `grow` (its share of the room `fill` leaves; 1), `margin`, `align` (itself, against the parent's),
+`most_height`, `grow` (its share of the room `fill` leaves; 1), `yields` (`yes`: it gives way before its neighbours, down to its least, where there is
+too little room for them all: an event's photograph before its text), `margin`, `align` (itself, against the parent's),
 `shown`, and `snap` (below).
 
 **`free` is the `.gui` model**, kept for what has a geometry of its own: a child is put `at = { x y }` measured `from`
@@ -4044,3 +4045,9 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
   and 24 KB, the order of battle opened 1.6 / 34, scrolled 1.8 / 28, the leaders opened 2.2 / 45, scrolled 1.7 / 41; the USA, 1960, a fleet of 274 ships 1.5 / 27 (was 190: its rows were all made as it was chosen), its
   list scrolled 1.9 / 24, a theatre of 566 units 1.5 / 29, the order of battle opened 1.7 / 29. A script's `press:` by a name looks through every node, 20 ms and 10 MB of its own: what is measured is pressed by its place. **A window's list as high as its rows stayed as high as another look's**
   after a switch: the height it wanted was compared with the one last told, not with the one it was laid out by (`CUiSurface.PlaceList`).
+- **The events, the dialogs, the desk's windows, the victory conditions, a playback's bar, the chat and the console** (their own documents, *Ours*): the child's key `yields`
+  and a grid's count of columns out of a fact (10.1). What the screens now tell (13.4): an event's `options`, how many, `option_letters`, how long the longest is, and `at_left`, 1 where the player has
+  events there; **a yes-or-no dialog's `asks`** - `DISBAND`, `DISBAND_ALL`, `CONSTRUCTION`, `CONSTRUCTIONS`, `TRADE`, `LEND_LEASE`, `DELETE_PLAN`, `OVERWRITE`, `NOT_SAVED`, `LEADERS`, `PRIDE`, `LAW`,
+  `RESIGN`, `QUIT`, `PUPPET`, `LIBERATE`; an offer's none - **and what it is asked of**, `subject`, `subject_about`, `subject_sign` (a sprite) and `subject_size` (a frame of `GFX_counter_size`), each `none`
+  where there is nothing to tell (`CDialogSubject`), so that a mod's keys say what they do; the plans' `plans`, `naming` and `tool`, a plan's `file`; the go-to box's `found`
+  and `more`, a province's `province`, `region`, `country` and `owner`; the replay lists' rows (`docs/replay.md`). A plan's colours are pictures of their own (`CGuiButton.Swatch`), its sprite having four frames.

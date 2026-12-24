@@ -143,6 +143,7 @@ public static class CUiLayout
 		public double Margin;
 		public double Size;
 		public bool Frozen;
+		public bool Yields;
 	}
 
 	/// <summary>The work of one run, and what a flow's lines and a grid's cells came to between the passes.</summary>
@@ -398,7 +399,7 @@ public static class CUiLayout
 			var item = new Item
 			{
 				Kind = length.Kind == EUiLength.Computed ? EUiLength.Percent : length.Kind,
-				Least = Least(child, h), Most = Hi(child, h), Grow = child.Grow, Margin = MarginSum(child, h),
+				Least = Least(child, h), Most = Hi(child, h), Grow = child.Grow, Margin = MarginSum(child, h), Yields = child.Yields,
 			};
 			item.Value = length.Kind switch
 			{
@@ -434,8 +435,13 @@ public static class CUiLayout
 				{
 					return false;                           // what clips or scrolls is meant to be larger than it
 				}
-				double still = ShrinkWidest(items.Where(item => item.Kind is EUiLength.Fit or EUiLength.Fill).ToList(), spare);
-				return still < -Epsilon;
+				List<Item> loose = items.Where(item => item.Kind is EUiLength.Fit or EUiLength.Fill).ToList();
+				double still = spare;
+				if (loose.Any(item => item.Yields))
+				{
+					still = ShrinkWidest(loose.Where(item => item.Yields).ToList(), still);     // those that say so first (`yields`)
+				}
+				return ShrinkWidest(loose, still) < -Epsilon;
 			}
 			return false;
 		}

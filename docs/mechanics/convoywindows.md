@@ -66,6 +66,9 @@ While `convoy_settings` is up nothing on the production screen speaks; while `co
 
 `goto` or Enter goes: to the number typed, whatever province that is, or the first by number whose name begins with the text. **A row's button goes at once**, by its exact name. Going centres the map and selects nothing; the text is emptied, the list cleared and the box put away. `cancel` only hides it, leaving the text.
 
+*Ours*, where a mod declares the box (`uilanguage.md`): the list has the name that is the text first, then those that begin with it, then those that hold it, each kind by its victory
+points and then by name, capitals and accents aside, no more than 200 of them (`CGotoBoxText.Found`); a row tells its region and its owner; `goto` and Enter go to the first.
+
 ## 9. A search over the ports
 
 *Ours*, and only where a mod declares it (`docs/enhanced-features.md`): a window `openhoi_port_search` with an edit box `search_text`, which the engine

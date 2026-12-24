@@ -754,6 +754,8 @@ which save to go to"): the mod's window `openhoi_replay_saves` under the bar, wi
 `openhoi_replay_save_entry` rows, each a button `pick`; with neither declared there is no list. A row is when the place
 stands and the saves in the folder that name it - "0:00, 4 January, 1936 - one" - the first "the start"
 (`OPENHOI_REPLAY_SAVES_START`), an autosave written over since, nothing; the place the playback stands at is greyed.
+What declares the rows (`uilanguage.md`) is told the parts of one: `when`, `names`, `here` and `at_once` of a save, `country`, `flag` and `played` of a country, whose list takes a mod's search
+`openhoi_replay_search`.
 A row chosen moves the playback there as a button would (`Main.SeekTo`). **A row marked `*` is loaded at once**, being a
 place the player loaded the game at whose start is kept; any other is run to from the nearest start before it. **When each place stands** is read once as the playback begins, beside it (`CReplayTimeline`): the
 first recording's start is the date its start save names, each place its recording's start and the hours ticked

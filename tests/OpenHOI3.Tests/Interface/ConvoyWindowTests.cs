@@ -192,6 +192,27 @@ public class ConvoyWindowTests
 	}
 
 	[Fact]
+	public void AModsListHasTheWholeNameFirstThenWhatBeginsWithItThenWhatHoldsItEachByItsPoints()
+	{
+		CGameState state = World("Romny", "Romanovka", "Rome", "San Romano", "Rom", "Roman", "PROV7");
+		state.Province(3).Points = 20;
+		(List<CProvince> rows, bool more) = CGotoBoxText.Found(state, "rom");
+		Assert.Equal(new[] { "Rom", "Rome", "Roman", "Romanovka", "Romny", "San Romano" }, rows.Select(row => row.Name));
+		Assert.False(more);
+		Assert.Empty(CGotoBoxText.Found(state, "r").Rows);
+		Assert.Equal("Romanovka", Assert.Single(CGotoBoxText.Found(state, "02").Rows).Name);
+	}
+
+	[Fact]
+	public void AModsListEndsAtItsMostAndSaysThereIsMore()
+	{
+		CGameState state = World(Enumerable.Range(0, CGotoBoxText.MostFound + 1).Select(at => "Berg " + at).ToArray());
+		(List<CProvince> rows, bool more) = CGotoBoxText.Found(state, "berg");
+		Assert.Equal(CGotoBoxText.MostFound, rows.Count);
+		Assert.True(more);
+	}
+
+	[Fact]
 	public void AnUnnamedProvinceIsNotOffered()
 	{
 		CGameState state = World("PROV123");

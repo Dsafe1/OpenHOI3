@@ -119,7 +119,7 @@ public sealed partial class CVictoryConditionsView : Control
 		_window.Publish("vc_to_win", CVictoryConditions.ToWin(state).ToString(CultureInfo.InvariantCulture));
 		foreach ((CGuiWindow row, CGuiIcon? background, CVictoryCondition condition) in _rows)
 		{
-			row.Publish("met_on", CEndGameText.Date(_context.Localisation.Localise, condition));
+			row.Publish("met_on", CEndGameText.LongDate(_context.Localisation.Localise, condition));
 			background?.SetFrame(CVictoryWindowText.Frame(condition));
 		}
 	}

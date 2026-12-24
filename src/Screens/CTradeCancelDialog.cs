@@ -45,6 +45,7 @@ public sealed partial class CTradeCancelDialog : Control
 		{
 			return;
 		}
+		CConfirmDialog.Tell(Window, new CDialogSubject("TRADE"));
 		CGuiWindow.PutUp(this, Window);
 		Func<string, string> localise = _context.Localisation.Localise;
 		if (Window.FindTextBox("Title") is { } title)

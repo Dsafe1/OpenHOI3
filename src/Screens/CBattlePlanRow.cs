@@ -39,6 +39,8 @@ public sealed class CBattlePlanRow
 		{
 			path.Text = plan.FilePath.Length > 0 ? CBattlePlanText.FileNameShown(plan.FilePath) : "";
 		}
+		// Ours: a file's name where it says something the plan's own does not, for what declares the row.
+		window.Publish("file", CBattlePlanText.OtherName(plan.Title, plan.FilePath) is { Length: > 0 } other ? other : "none");
 		if (_visibility is not null)
 		{
 			_visibility.Visible = plan.IsLive;

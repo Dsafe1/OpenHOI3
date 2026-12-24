@@ -78,6 +78,23 @@ public class UiLayoutTests
 	}
 
 	[Fact]
+	public void What_yields_gives_way_before_its_neighbours_and_they_after_it_once_it_is_at_its_least()
+	{
+		CUiBox photo = Box(EUiBoxKind.Column, new CUiBox { Width = CUiLength.Units(100), Height = CUiLength.Units(100) });
+		CUiBox text = Box(EUiBoxKind.Column, new CUiBox { Width = CUiLength.Units(100), Height = CUiLength.Units(160) });
+		(photo.ClipY, photo.Yields, photo.LeastHeight) = (true, true, 30);
+		(text.ClipY, text.LeastHeight) = (true, 50);
+		foreach ((double room, double ofPhoto, double ofText) in new[] { (260.0, 100.0, 160.0), (220.0, 60.0, 160.0), (150.0, 30.0, 120.0) })
+		{
+			CUiBox column = Box(EUiBoxKind.Column, photo, text);
+			column.Width = CUiLength.Units(100);
+			column.Height = CUiLength.Units(room);
+			CUiLayout.Run(column, Options(), 1000, 1000);
+			Assert.Equal((ofPhoto, ofText), (photo.H, text.H));
+		}
+	}
+
+	[Fact]
 	public void Inside_a_container_that_clips_nothing_shrinks()
 	{
 		CUiBox first = Text("aaa aaa aaa");

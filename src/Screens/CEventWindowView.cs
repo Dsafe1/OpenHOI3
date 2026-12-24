@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using Godot;
 using OpenHOI3.Content.Gui;
 using OpenHOI3.Gui;
@@ -119,8 +120,14 @@ public sealed partial class CEventWindowView : Control
 			CEventScope own = scope.Detached();
 			own.ResetToSeed();
 			string immediate = CEffectText.For(Words(), shown.Immediate.Effects, own);
-			description.Text = Text(shown.Description) + (immediate.Length > 1 ? "\n\n§W" + immediate : "");
+			string told = Text(shown.Description);
+			if (window.IsDeclared)
+			{
+				told = told.TrimStart('\n', '\r', ' ');      // an event moved down in the original's box begins with empty lines
+			}
+			description.Text = told + (immediate.Length > 1 ? "\n\n§W" + immediate : "");
 		}
+		Tell(window, shown, scope, Text);
 		if (window.FindIcon("event_images") is { } picture)
 		{
 			string? path = CEventWindowLayout.PicturePath(shown);
@@ -138,6 +145,22 @@ public sealed partial class CEventWindowView : Control
 		{
 			window.Visible = true;
 		}
+	}
+
+	/// <summary>
+	/// What a mod's declaration may lay the window out by: how many choices there are and how long the longest is, so that many
+	/// short ones may stand side by side, and whether the player has events at the left (<see cref="Place"/>).
+	/// </summary>
+	private void Tell(CGuiWindow window, CEvent shown, CEventScope scope, System.Func<string, string> text)
+	{
+		int longest = 0;
+		foreach (CEventOption option in shown.Options)
+		{
+			longest = System.Math.Max(longest, text(option.Name).Length);
+		}
+		window.Publish("options", shown.Options.Count.ToString(CultureInfo.InvariantCulture));
+		window.Publish("option_letters", longest.ToString(CultureInfo.InvariantCulture));
+		window.Publish("at_left", Place == OpenHOI3.Content.Settings.EEventWindowPlace.Left && scope.Province < 1 ? "1" : "0");
 	}
 
 	/// <summary>

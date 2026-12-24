@@ -166,7 +166,10 @@ opens another window. A change is to the type, so it holds for every later messa
 *Ours*, an enhanced game's interface: a popup a mod draws with a scene (`frontendlook.md`, section 10) is closed once
 the scene's own way out has played (`CMessagePopup.Close`), as one with a mod's motion is. One a mod declares in the
 interface language (`uilanguage.md`, section 11.8) goes by its own `leave`, stands where its declaration and its deck say and
-not on the cascade, and is never cut: what is long in it scrolls.
+not on the cascade, and is never cut: what is long in it scrolls. **Its lines from the second on are run together as the sentences they are**
+(`CMessageText.Told`), the files breaking one over up to five lines for the original's narrow box: a line that breaks itself, a list, keeps its own,
+and a whole sentence after one with no stop at its end begins a new one. An election's has the parties beside the pie where the mod declares
+`openhoi_election_parties` and its row `openhoi_election_party`: each with votes, the strongest first, by its colour, its name and the fact `party_share`.
 
 ## 5. The log
 

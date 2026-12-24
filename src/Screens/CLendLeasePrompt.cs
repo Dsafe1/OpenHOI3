@@ -37,6 +37,7 @@ public sealed partial class CLendLeasePrompt : Control
 		{
 			return;
 		}
+		CConfirmDialog.Tell(window, new CDialogSubject("LEND_LEASE"));
 		CGuiWindow.PutUp(this, window);
 		if (window.FindTextBox("Description") is { } description)
 		{

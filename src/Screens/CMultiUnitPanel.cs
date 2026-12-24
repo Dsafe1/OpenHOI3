@@ -242,7 +242,8 @@ public partial class CMultiUnitPanel : Control
 		}
 		Func<string, string> localise = _context.Localisation.Localise;
 		_disbandAsked = CConfirmDialog.Open(this, _context, "DefaultConfirm", localise("DISBAND_ALL_TITLE"),
-			Interface.Text.CTextTemplate.Fill(localise("DISBAND_ALL_DESC"), ("NUM", _units.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+			Interface.Text.CTextTemplate.Fill(localise("DISBAND_ALL_DESC"), ("NUM", _units.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))),
+			CDialogSubject.Of("DISBAND_ALL", _units));
 		if (_disbandAsked is null)
 		{
 			return;

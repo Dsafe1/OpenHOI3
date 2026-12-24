@@ -10,9 +10,12 @@ namespace OpenHOI3.Interface.Text;
 public static class CSearchMatch
 {
 	/// <summary>Whether the text is found anywhere within the other, capitals and accents aside.</summary>
-	public static bool Holds(string within, string text)
+	public static bool Holds(string within, string text) => Place(within, text) >= 0;
+
+	/// <summary>Where the text is found within the other, nought at its start; -1 where it is not.</summary>
+	public static int Place(string within, string text)
 	{
 		return CultureInfo.InvariantCulture.CompareInfo.IndexOf(within, text,
-			CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0;
+			CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace);
 	}
 }

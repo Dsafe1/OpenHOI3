@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
 
 namespace OpenHOI3.Screens;
@@ -100,6 +102,11 @@ public sealed partial class CGotoBoxView : Control
 		}
 		_shown = Typed;
 		_list.Clear();
+		if (_window is { IsDeclared: true } declared)
+		{
+			ShowFound(declared, _list);
+			return;
+		}
 		(var rows, bool mayGo) = CGotoBoxText.Filter(_state, _shown);
 		foreach (CProvince province in rows)
 		{
@@ -118,8 +125,71 @@ public sealed partial class CGotoBoxView : Control
 		}
 	}
 
+	/// <summary>What a mod's list offers, the best first: Go and Enter take that one.</summary>
+	private List<CProvince> _found = new();
+
+	/// <summary>
+	/// Ours, where a mod declares the box: the provinces found in the order <see cref="CGotoBoxText.Found"/> has them, a row told
+	/// by facts where it is - <c>region</c>, <c>country</c> and its flag as a text draws one, <c>owner</c> -, each made as it comes near the view.
+	/// </summary>
+	private void ShowFound(CGuiWindow window, CGuiListBox list)
+	{
+		(_found, bool more) = CGotoBoxText.Found(_state, _shown);
+		window.Publish("found", _found.Count > 0 ? "yes" : _shown.Trim().Length > 1 ? "no" : "none");
+		window.Publish("more", more ? "yes" : "no");
+		if (_goTo is not null)
+		{
+			_goTo.Disabled = _found.Count == 0;
+		}
+		List<CProvince> found = _found;
+		list.Fill(() =>
+		{
+			float height = 0f;
+			for (int at = 0; at < found.Count; at++)
+			{
+				CProvince province = found[at];
+				if (at > 0)
+				{
+					list.AddLater(height, () => FoundRow(province));
+				}
+				else if (FoundRow(province) is { } first)
+				{
+					list.Add(first);
+					height = first.Size.Y;
+				}
+			}
+		});
+		list.ScrollTo(0);
+	}
+
+	private CGuiWindow? FoundRow(CProvince province)
+	{
+		if (CGuiWindow.CreateEntry(_context, CGotoBoxText.RowName, CGotoBoxText.WindowName) is not { } row || row.TryFindButton("game") is not { } button)
+		{
+			return null;
+		}
+		Func<string, string> localise = _context.Localisation.Localise;
+		CCountry? owner = _state.Country(province.Owner);
+		row.Publish("province", province.Name);
+		row.Publish("region", CGotoBoxText.Region(localise, _state, province) is { Length: > 0 } region ? region : "none");
+		row.Publish("owner", owner is null ? "none" : "@" + owner.Tag.Value);
+		row.Publish("country", owner?.Name ?? "none");
+		int id = province.Id;
+		button.Pressed += () => Leave(id);
+		return row;
+	}
+
 	private void Go(bool exact)
 	{
+		if (_window is { IsDeclared: true })
+		{
+			if (Typed != _shown)
+			{
+				ShowList();                                 // typed and entered within one frame
+			}
+			Leave(_found.Count > 0 ? _found[0].Id : 0);
+			return;
+		}
 		int province = CGotoBoxText.Target(_state, Typed, exact);
 		if (province != 0)
 		{

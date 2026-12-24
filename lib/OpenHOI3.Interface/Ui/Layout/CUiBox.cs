@@ -27,6 +27,9 @@ public sealed class CUiBox
 	/// <summary>Its share of the room a <c>fill</c> leaves.</summary>
 	public double Grow { get; set; } = 1;
 
+	/// <summary>Whether it gives way before its neighbours where there is too little room for them all: a photograph before the text under it.</summary>
+	public bool Yields { get; set; }
+
 	public CUiEdges Margin { get; set; }
 
 	public CUiEdges Pad { get; set; }

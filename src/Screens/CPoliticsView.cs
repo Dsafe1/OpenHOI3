@@ -663,7 +663,8 @@ public sealed partial class CPoliticsView : CCountryView
 	{
 		HideSelections();
 		_puppetDialog?.Close();
-		_puppetDialog = CConfirmDialog.Open(this, Context, "DefaultDialog", target.Name, text);
+		_puppetDialog = CConfirmDialog.Open(this, Context, "DefaultDialog", target.Name, text,
+			new CDialogSubject(command is CLiberateCountryCommand ? "LIBERATE" : "PUPPET"));
 		if (_puppetDialog is null)
 		{
 			return;
@@ -720,6 +721,7 @@ public sealed partial class CPoliticsView : CCountryView
 		var holder = new Control { Name = "law_confirm", MouseFilter = MouseFilterEnum.Ignore };
 		holder.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		layer.AddChild(holder);
+		CConfirmDialog.Tell(window, new CDialogSubject("LAW"));
 		CGuiWindow.PutUp(holder, window);
 		_confirm = holder;
 		_confirmWindow = window;
