@@ -1012,6 +1012,17 @@ table made once, saves written whole beside their files): the same run to 1960.1
 1dbce234aba844e5, b8a92638b9e83af9 and 2bae4be0912ab496; and `profile <install> 3 save=<1960 save> warm=1 hash` the
 end hash and the record's digest (`393602E66B428443`) of the build before.
 
+**A paused client's frames, with no client** (2026-12-24, after a drain of an empty queue was made to keep what a screen
+was shown, `performance.md`, section 33): a scratch probe in `headless` and `twomachines`, not kept in the tree, sets
+`CGameState.ScreensLook` as a client does and after every hour drains the queue four times, each time asking who stands where of
+every unit and the supply network. On the build before the interface's work of that day and after it: the base game's September
+and October 1939 (`from=1939.9.1`) and BlackICE's September, with orders given between the hours - a unit split, then one moved,
+a spy mission, a covert mission - 61 of 61 and 30 of 30 midnights the same, and every look shown the same units in the same
+order. The base game's September looked at and only drained: 30 of 30 the same, so the looking moves nothing. (Drained and not
+drained, the midnights are others on either build: what an hour's AI posted then runs before the midnight is read.)
+`twomachines ... tcp` with both sides looking: the base game 59 days, BlackICE 14, every midnight the same and the two saves
+without a line apart. A machine that follows another is never drained by hand: its next hour throws.
+
 **`recordreplay`**, with `saves=FOLDER`, records the game beside its saves as the client records one
 (`docs/replay.md`, section 10.2): a recording in the folder's `replays`, each save a mark in it and naming its place. With
 `load=` it goes on from the place that save names, the save kept as the recording's start, so a long game saved and loaded
