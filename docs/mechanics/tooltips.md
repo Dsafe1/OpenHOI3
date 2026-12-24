@@ -264,7 +264,7 @@ with more lines than the screen has room for shows as many as fit and is moved t
 - **A line stands for what is left out**, above and below, each taking one of the lines there is room for:
   `OPENHOI_TOOLTIP_MORE_ABOVE` and `OPENHOI_TOOLTIP_MORE_BELOW` with `$COUNT$`, the mod's words; a yellow `...`
   where the localisation has none. BiceLib's has none below.
-- **The place is kept while the text stays the same** and starts again at the top when it changes; it stops where
+- **The place is kept while the text stays the same** and starts again at the top when it changes or the tooltip has gone; it stops where
   the text's last line shows.
 - **Any tooltip**, where BiceLib's is a requirement's alone. A box with room for fewer than three lines is left be.
 

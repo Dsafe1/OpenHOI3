@@ -51,6 +51,12 @@ public class TooltipPlacementTests
 		// Another text, and the steps taken before it was shown, count for nothing.
 		scroll.Wheel(1);
 		Assert.Equal(0, scroll.Window("another", 40, 10).First);
+		// Gone and shown again, it begins at its top.
+		scroll.Wheel(2);
+		Assert.Equal(6, scroll.Window("another", 40, 10).First);
+		scroll.Forget();
+		Assert.False(scroll.Scrollable);
+		Assert.Equal(0, scroll.Window("another", 40, 10).First);
 		// A box with room for fewer than three lines is not scrolled at all.
 		Assert.Equal(CTooltipWindow.Whole(40), scroll.Window("another", 40, 2));
 	}

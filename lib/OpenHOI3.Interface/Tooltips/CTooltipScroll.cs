@@ -51,6 +51,15 @@ public sealed class CTooltipScroll
 	/// <summary>Whether the text last asked about had more lines than fitted: when the wheel is the tooltip's.</summary>
 	public bool Scrollable { get; private set; }
 
+	/// <summary>The tooltip is gone: the same one shown again begins at its top.</summary>
+	public void Forget()
+	{
+		_text = "";
+		_position = 0;
+		_pending = 0;
+		Scrollable = false;
+	}
+
 	/// <summary>The wheel turned with Alt held: so many notches, towards the user counted as down the text.</summary>
 	public void Wheel(int notchesDown)
 	{

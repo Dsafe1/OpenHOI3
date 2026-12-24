@@ -43,6 +43,7 @@ public partial class CTooltips : CanvasLayer
 	private bool Scrolling => _box?.Tallest(1f) is not null || Scrolls?.Invoke() == true;
 
 	private readonly CTooltipScroll _scroll = new();
+	private readonly CTooltipUnder _under = new();
 	private string _moreAbove = CTooltipScroll.NoWords;
 	private string _moreBelow = CTooltipScroll.NoWords;
 
@@ -107,6 +108,7 @@ public partial class CTooltips : CanvasLayer
 		_box.Show(text);
 		if (text.Length == 0)
 		{
+			_scroll.Forget();                               // shown again, it is read from its top
 			return;
 		}
 		if (Scrolling)
@@ -182,11 +184,11 @@ public partial class CTooltips : CanvasLayer
 		{
 			return tooltip;
 		}
-		if (CTooltipUnder.Part(GetViewport(), _mouse, tooltip.Text.Length > 0 || tooltip.Delayed.Length > 0) is { } part)
+		if (_under.Part(GetViewport(), _mouse, tooltip.Text.Length > 0 || tooltip.Delayed.Length > 0) is { } part)
 		{
 			tooltip = At(new CTooltip { Text = part.Words, DelayedExtra = tooltip.DelayedExtra }, part.At, screenHeight);
 		}
-		if (CTooltipUnder.Cut(GetViewport(), _mouse) is not { } cut)
+		if (_under.Cut(GetViewport(), _mouse) is not { } cut)
 		{
 			return tooltip;
 		}
