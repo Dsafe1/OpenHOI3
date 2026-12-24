@@ -4036,6 +4036,8 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
   (`yes`, `no`) and `saves` (`some`, `none`, `none_found`); the victory conditions' drawer `chosen` (`some`, `full`, `over`); the card that asks `asks` (`name`, `address`); the row of the games found, for the one
   that says there is none, `found` (`no`); the message settings `listed`, the name of the tab whose kind is listed; a save's row in the game menu `saved_country` and `saved_date`; the main menu's panel `scene_high`.
   A window drawn inside a group is over what the group draws after it: the main menu's two side sections stayed lit in its dimmed bar, and darken by the panel's fact themselves.
+  Measured on an export, BlackICE, 2026-12-24, a window of 2556 by 1056, milliseconds a frame, median / worst: the main menu at rest 3.2 / 4, nothing allocated; the multiplayer menu opened over it 3.3 / 34, a
+  collection in it, again 3.3 / 4; the lobby opened 1.3 / 17, at rest 1.3 / 2, nothing allocated; its saves 1.5 / 7; the victory conditions scrolled 1.3 / 2; compact and back 1.3 / 9 and 8.
 - **What the unit panel, the order of battle, the cards and the leaders wanted** (their own documents, *Ours*): the action `close = yes` is built (13.5); **a declared list makes no more than five of
   the rows it still owes in a frame** (`CGuiListBox.AddLater`), but all at once where it is filled again in place, or its rows would blink; **an `edit` laid out wider than its file has it
   takes as much as it shows** (`CEditText.InnerWidth`): a unit whose name was as long as the original's box could not be renamed. A text's least is its widest word with `fit = ellipsis` too: what must
