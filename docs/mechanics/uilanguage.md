@@ -4053,3 +4053,6 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
   `RESIGN`, `QUIT`, `PUPPET`, `LIBERATE`; an offer's none - **and what it is asked of**, `subject`, `subject_about`, `subject_sign` (a sprite) and `subject_size` (a frame of `GFX_counter_size`), each `none`
   where there is nothing to tell (`CDialogSubject`), so that a mod's keys say what they do; the plans' `plans`, `naming` and `tool`, a plan's `file`; the go-to box's `found`
   and `more`, a province's `province`, `region`, `country` and `owner`; the replay lists' rows (`docs/replay.md`). A plan's colours are pictures of their own (`CGuiButton.Swatch`), its sprite having four frames.
+  Measured on an export, Italy, 1936, paused, milliseconds a frame, median / 99th hundredth / worst, the worst of nearly each a collection: an event 1.9 / 3.6 / 21, two more on it 1.6 / 2.8 / 27, at rest
+  1.1 / 1.3 / 3 and 8 KB; a plan's tools 2.0 / 2.7 / 7, the pen drawing 1.4 / 3.0 / 30, at rest 1.2 / 1.4 / 2; the effects opened 1.8 / 2.8 / 48, scrolled 1.5 / 4.0 / 28; the finder typed into 1.4 / 2.2 / 29. With
+  the clock at its top speed the events' frames were no longer than those without one, 40 to 70 at the worst against 90.
