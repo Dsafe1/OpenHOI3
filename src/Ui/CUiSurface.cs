@@ -1381,6 +1381,12 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		CUiRect canvas = Screen();
 		_rebuild |= _list is null || _laidFor != (canvas.W, canvas.H, PixelScale());
 		_repaint = true;
+		if (_beside.Count > 0)
+		{
+			_follow = true;                                 // what it stands beside may have moved while this was nowhere to hear of it
+			_factChanged |= _measuresOthers;
+		}
+		TellPlace();
 		PlaceVeil();                                        // what holds it now, or as large as that has become meanwhile
 		_client.Animator(this).Want(this);
 		// Its way in plays as it is first put up shown; later, each time it is shown again. A row taken out of its list and
@@ -2400,7 +2406,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		return _window.GetParent() is CGuiWindow { OwnSurface: { } holder } ? new Vector2((float)holder.Placed.X, (float)holder.Placed.Y) : Vector2.Zero;
 	}
 
-	/// <summary>What others measure it by told where it stands: its own name, and the one it is known as while it is up (section 7).</summary>
+	/// <summary>
+	/// What others measure it by told where it stands: its own name, and the one it is known as while it is up (section 7) - seen,
+	/// that is: the panel of one unit is laid out behind the panel of several, and is not the one the others stand beside.
+	/// </summary>
 	private void TellPlace()
 	{
 		if (!StandsByItself || !_window.Visible || Placed.W <= 0)
@@ -2409,7 +2418,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		}
 		var rect = new Rect2((float)Placed.X, (float)Placed.Y, (float)Placed.W, (float)Placed.H);
 		_client.Context.TellDrawnAt(_type.Name, rect);
-		if (_declared.Props.Text("known_as") is { Length: > 0 } known)
+		if (!_leaving && _window.IsVisibleInTree() && _declared.Props.Text("known_as") is { Length: > 0 } known)
 		{
 			_client.Context.TellDrawnAt(known, rect);
 		}
