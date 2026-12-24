@@ -70,6 +70,9 @@ public partial class CUiSliderFace : Control, IUiMoving
 		}
 	}
 
+	/// <summary>The theme's ground it stands on (section 8.6), told by the surface it belongs to; empty for the theme's own.</summary>
+	public string Ground { get; set; } = "";
+
 	/// <summary>Its parts as the declaration has them, taken again under the look; the bar told how long each is.</summary>
 	public void Style(CUiProps props)
 	{
@@ -79,8 +82,8 @@ public partial class CUiSliderFace : Control, IUiMoving
 		(_mark.Style, _markWidth) = Part_("mark");
 		_track.Style = props.Text("style");
 		_fill.Style = props.Text("fill");
-		_thick = props.Get("thick") is { } thick ? _client.Look.NumberOf(thick) : 0;
-		_inset = props.Get("inset") is { } inset ? _client.Look.NumberOf(inset) : 0;
+		_thick = props.Get("thick") is { } thick ? _client.Look.On(Ground).NumberOf(thick) : 0;
+		_inset = props.Get("inset") is { } inset ? _client.Look.On(Ground).NumberOf(inset) : 0;
 		foreach (Part part in new[] { _track, _fill, _less, _more, _mark, _thumb })
 		{
 			part.Tween = null;
@@ -89,7 +92,7 @@ public partial class CUiSliderFace : Control, IUiMoving
 		Follow();
 
 		(string, double) Part_(string key) => props.Get(key)?.Block is { } block
-			? (block.Text("style"), block.Get("width") is { } width ? _client.Look.NumberOf(width) : 0) : ("", 0);
+			? (block.Text("style"), block.Get("width") is { } width ? _client.Look.On(Ground).NumberOf(width) : 0) : ("", 0);
 	}
 
 	private void Follow()
@@ -119,7 +122,7 @@ public partial class CUiSliderFace : Control, IUiMoving
 		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem());
 		float scale = GetViewport().GetFinalTransform().Scale.X;
 		_painter.Pixel = scale > 0 ? 1 / scale : 1;
-		var sheet = new CUiStyleSheet(_client.Look, null, _client.StyleChains);
+		var sheet = new CUiStyleSheet(_client.Look.On(Ground), null, _client.StyleChains);
 		var styles = new Dictionary<int, CUiComputedStyle> { [_root.Id] = CUiComputedStyle.None };
 		bool easing = false;
 		double along = _bar.Across ? Size.X : Size.Y, deep = _bar.Across ? Size.Y : Size.X;
@@ -138,7 +141,7 @@ public partial class CUiSliderFace : Control, IUiMoving
 		}
 		Lay(_thumb, at, thumb, deep, EScrollbarPart.Thumb);
 		CUiLayout.Run(root, new CUiLayoutOptions(_client.Measure) { Scale = scale > 0 ? scale : 1 }, Size.X, Size.Y);
-		var drawer = new CUiDrawListBuilder(_tree, root, styles, _client.Look) { Pictures = _client.Pictures };
+		var drawer = new CUiDrawListBuilder(_tree, root, styles, _client.Look.On(Ground)) { Pictures = _client.Pictures };
 		_painter.Paint(CUiCanvasPlan.Build(drawer.Build().Commands));
 		return easing;
 

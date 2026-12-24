@@ -43,6 +43,7 @@ public static class CUiSharedKeys
 	{
 		CUiKeys.Name("name"),
 		CUiKeys.Name("style"),
+		CUiKeys.Name("stands_on") with { Doc = "the theme's ground it and all that is in it stand on; `none` the theme's own", Capability = "ground" },
 		CUiKeys.Block("layers", r => r.LayersSchema) with { Doc = "keys of its own laid over its style's layers, by their names" },
 		new CUiKey("when") { Types = new[] { CUiValueTypes.Block }, Block = r => r.ConditionsSchema, IsWhen = true, Repeats = true },
 		CUiKeys.Block("animate", r => r.AnimationSchema) with { Repeats = true },

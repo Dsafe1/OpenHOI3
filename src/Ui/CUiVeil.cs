@@ -16,6 +16,7 @@ public partial class CUiVeil : Control
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float lod = 0.0;
 uniform float dark = 0.5;
+uniform vec3 into = vec3(0.0);
 void fragment() {
 	vec3 c = textureLod(screen_tex, SCREEN_UV, lod).rgb;
 	if (lod > 0.0) {
@@ -26,13 +27,14 @@ void fragment() {
 		c += textureLod(screen_tex, SCREEN_UV + vec2(step.x, -step.y), lod).rgb * 0.15;
 		c += textureLod(screen_tex, SCREEN_UV + vec2(-step.x, -step.y), lod).rgb * 0.15;
 	}
-	COLOR = vec4(c * (1.0 - dark), COLOR.a);
+	COLOR = vec4(c * (1.0 - dark) + into * dark, COLOR.a);
 }";
 
 	private static Shader? _shader;
 
 	private readonly ShaderMaterial _material;
-	private readonly float _dark;
+	private float _dark;
+	private Color _into = Colors.Black;
 
 	/// <summary>What a press on it does; nothing where the declaration says nothing.</summary>
 	public Action? Pressed { get; set; }
@@ -51,8 +53,7 @@ void fragment() {
 		MouseFilter = MouseFilterEnum.Stop;
 		_shader ??= new Shader { Code = Code };
 		_material = new ShaderMaterial { Shader = _shader };
-		_material.SetShaderParameter("dark", (float)Math.Clamp(dark, 0, 1));
-		_dark = (float)Math.Clamp(dark, 0, 1);
+		Take(dark, Colors.Black);
 		if (blur > 0)
 		{
 			// The screen as it is where the veil comes to be drawn: read back once a frame by whatever asked first - a country
@@ -63,6 +64,16 @@ void fragment() {
 			face.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 			AddChild(face);
 		}
+	}
+
+	/// <summary>How far what lies under it is taken towards a colour, and which: black, but where the theme gives another.</summary>
+	public void Take(double dark, Color into)
+	{
+		_dark = (float)Math.Clamp(dark, 0, 1);
+		_into = into;
+		_material.SetShaderParameter("dark", _dark);
+		_material.SetShaderParameter("into", new Vector3(into.R, into.G, into.B));
+		QueueRedraw();
 	}
 
 	/// <summary>The blur set for the screen's pixels: the halving of the screen whose texel is about the blur's deviation.</summary>
@@ -76,7 +87,7 @@ void fragment() {
 	{
 		if (Blur <= 0)
 		{
-			DrawRect(new Rect2(Vector2.Zero, Size), new Color(0f, 0f, 0f, _dark));
+			DrawRect(new Rect2(Vector2.Zero, Size), new Color(_into, _dark));
 		}
 	}
 

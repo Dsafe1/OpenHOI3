@@ -184,6 +184,7 @@ public partial class CUiSurface
 			UnderLaterWindows(rail, node);
 		}
 		Vector2 origin = StandsIn(node, null).Origin;
+		rail.Ground = GroundOf(node);
 		rail.Style(keys.Text("style"), written.Block is null ? written.Text : keys.Text("thumb"));
 		rail.Position = (across ? new Vector2((float)(rect.X + gap), (float)(rect.Bottom - gap - width))
 			: new Vector2((float)(rect.Right - gap - width), (float)(rect.Y + gap))) - origin;

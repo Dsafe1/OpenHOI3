@@ -152,6 +152,9 @@ public partial class CTooltipBox : Control
 
 	private Texture2D? _picture;
 
+	/// <summary>The theme's ground its style begins (<c>uilanguage.md</c>, section 8.6), whose colours its words' escapes have.</summary>
+	private string _ground = "";
+
 	/// <summary>
 	/// How high the box may be on a screen so high: a share of it where a mod declares the box's look - its theme's, or
 	/// <see cref="CTooltipScroll.Share"/> - and null, the whole screen, where none does.
@@ -176,6 +179,7 @@ public partial class CTooltipBox : Control
 			System.Array.Empty<Content.Ui.CUiWhen>());
 		Interface.Ui.Styles.CUiTextStyle words = new Interface.Ui.Styles.CUiStyleSheet(client.Look, null, client.StyleChains)
 			.Compute(StyleName, null, null, node).Text;
+		_ground = words.Ground;
 		if (ReferenceEquals(words.Font, Interface.Ui.Tokens.CUiFontToken.Shipped))
 		{
 			_font = _declared;
@@ -426,9 +430,9 @@ public partial class CTooltipBox : Control
 	/// </summary>
 	private Color RunColour(char letter, Color current)
 	{
-		if (_look is { } client && !CTextColours.IsPlain(letter) && client.Look.Has("colour", "code_" + letter))
+		if (_look?.Look.On(_ground) is { } look && !CTextColours.IsPlain(letter) && look.Has("colour", "code_" + letter))
 		{
-			Interface.Ui.Tokens.CUiRgba own = client.Look.Colour("code_" + letter);
+			Interface.Ui.Tokens.CUiRgba own = look.Colour("code_" + letter);
 			return new Color((float)own.R, (float)own.G, (float)own.B, (float)own.A);
 		}
 		return _font!.RunColour(letter, current, _font.Color);

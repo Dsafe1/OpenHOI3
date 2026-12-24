@@ -47,13 +47,16 @@ public sealed class CUiStyleSheet
 	/// <param name="chains">The chains found under this look, kept by whoever makes many sheets of one look; its own where none.</param>
 	public CUiStyleSheet(CUiLook look, IUiSources? sources = null, Dictionary<string, List<CUiStyle>>? chains = null)
 	{
-		Look = look;
+		Look = _plain = look;
 		Sources = sources;
 		_from = sources;
 		_chains = chains ?? new Dictionary<string, List<CUiStyle>>(StringComparer.OrdinalIgnoreCase);
 	}
 
-	public CUiLook Look { get; }
+	/// <summary>The look computed with: the one it was made for, or, while a node's style is computed, that on the ground the node stands on.</summary>
+	public CUiLook Look { get; private set; }
+
+	private readonly CUiLook _plain;
 
 	public IUiSources? Sources { get; }
 
@@ -113,9 +116,30 @@ public sealed class CUiStyleSheet
 		return chain;
 	}
 
+	/// <summary>The ground a style begins, its own or the nearest of its chain that says; empty for none.</summary>
+	public string GroundOf(string style)
+	{
+		return Chain(style).Reverse().Select(one => one.Props.Text("ground")).FirstOrDefault(ground => ground.Length > 0) ?? "";
+	}
+
 	/// <summary>A node's face in a set of states; its style's alone where no node is given.</summary>
 	public CUiComputedStyle Compute(string? styleName, IReadOnlySet<string>? states = null, IUiConditions? conditions = null,
 		CUiTreeNode? node = null)
+	{
+		if (!_plain.HasGrounds)
+		{
+			return Computed(styleName, states, conditions, node);
+		}
+		// What the node names stands before its style's, and that before what it stands on.
+		string named = node?.Props.Text("stands_on") ?? "";
+		string begun = named.Length > 0 || string.IsNullOrEmpty(styleName) ? named : GroundOf(styleName);
+		Look = _plain.On(begun.Length > 0 ? begun : node?.Ground ?? "");
+		CUiComputedStyle computed = Computed(styleName, states, conditions, node);
+		Look = _plain;
+		return computed;
+	}
+
+	private CUiComputedStyle Computed(string? styleName, IReadOnlySet<string>? states, IUiConditions? conditions, CUiTreeNode? node)
 	{
 		states ??= CUiTreeNode.EmptyStates;
 		_node = node;
@@ -203,6 +227,7 @@ public sealed class CUiStyleSheet
 				{
 					case "name":
 					case "parent":
+					case "ground":
 					case "when":
 					case "state":
 						break;
@@ -515,6 +540,7 @@ public sealed class CUiStyleSheet
 		bool rolls = change is not null && ChangeKinds(change).Any(kind => kind is "roll" or "count");
 		return new CUiTextStyle
 		{
+			Ground = Look.Ground,
 			Font = Key("font") is { } font ? Look.Font(font.Text) : CUiFontToken.Shipped,
 			Size = Key("size") is { } size ? Look.NumberOf(size) : CUiLook.MissingLength,
 			Colour = Key("colour") is { } colour ? Colour(colour) : CUiRgba.White,
@@ -547,7 +573,7 @@ public sealed class CUiStyleSheet
 			},
 			Least = Figure(Key("least"), 0),
 			Step = Math.Max(Figure(Key("step"), 1), 0.01),
-			Codes = Key("codes")?.Text ?? "keep",
+			Codes = Key("codes")?.Text is { } codes && codes != "keep" ? codes : Look.ThemesCodes ? "theme" : "keep",
 			Tabular = figures == "tabular" || (figures is null && rolls),
 			Number = (int)Figure(Key("number"), 1),
 		};

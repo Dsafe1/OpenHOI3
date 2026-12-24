@@ -54,8 +54,29 @@ public sealed class CUiMaterialBank
 	{
 		public required Shader Shader { get; init; }
 		public required CShadeGodotShader Written { get; init; }
-		public required CUiMaterial? Declared { get; init; }
+		public required string Name { get; init; }
+		public required CUiMaterial? Declared { get; set; }
 		public Dictionary<string, ShaderMaterial> ByPicture { get; } = new(StringComparer.OrdinalIgnoreCase);
+	}
+
+	/// <summary>
+	/// Another theme or density: every material made takes its parameters from the look again where it stands, so that what is
+	/// drawn with it is right without being drawn anew; a shader the look has another of is found as it is next drawn.
+	/// </summary>
+	public void TakeLook()
+	{
+		foreach (Compiled? compiled in _compiled.Values)
+		{
+			if (compiled is null)
+			{
+				continue;
+			}
+			compiled.Declared = _look().Material(compiled.Name);
+			foreach (ShaderMaterial material in compiled.ByPicture.Values)
+			{
+				SetParameters(material, compiled);
+			}
+		}
 	}
 
 	/// <summary>Every file read again on its next use: what a reload of the files does.</summary>
@@ -136,7 +157,7 @@ public sealed class CUiMaterialBank
 	/// <summary>The colour a layer is filled with where its material cannot be used: its <c>fallback</c>, else magenta.</summary>
 	public CUiRgba Fallback(string material)
 	{
-		if (_set().Materials.TryGetValue(material, out CUiMaterial? declared) && declared.Fallback is { } fallback)
+		if (_look().Material(material)?.Fallback is { } fallback)
 		{
 			return _look().ColourOf(fallback);
 		}
@@ -146,7 +167,7 @@ public sealed class CUiMaterialBank
 	private Compiled? Find(CUiDrawMaterial command)
 	{
 		var perNode = command.Params.Keys.OrderBy(key => key, StringComparer.Ordinal).ToList();
-		string key = command.Material + "|" + string.Join(",", perNode);
+		string key = command.Material + "|" + (_look().Material(command.Material)?.Shader ?? "") + "|" + string.Join(",", perNode);
 		if (_compiled.TryGetValue(key, out Compiled? known))
 		{
 			return known;
@@ -159,10 +180,10 @@ public sealed class CUiMaterialBank
 	private Compiled? Compile(string name, IReadOnlyCollection<string> perNode)
 	{
 		CUiSet set = _set();
-		set.Materials.TryGetValue(name, out CUiMaterial? declared);
+		CUiMaterial? declared = _look().Material(name);
 		string path;
 		string? text;
-		if (declared is not null)
+		if (declared is { Shader.Length: > 0 } || (declared is not null && !set.Registry.Materials.ContainsKey(name)))
 		{
 			path = declared.Shader;
 			string file = _directories?.Resolve(path) ?? path;
@@ -208,7 +229,7 @@ public sealed class CUiMaterialBank
 			Report(name, $"interface language: the material {name} is drawn with its fallback: the renderer refused the text written from '{path}'");
 			return null;
 		}
-		return new Compiled { Shader = shader, Written = written, Declared = declared };
+		return new Compiled { Name = name, Shader = shader, Written = written, Declared = declared };
 	}
 
 	private void Report(string key, string message)
@@ -223,17 +244,29 @@ public sealed class CUiMaterialBank
 	private ShaderMaterial Make(Compiled compiled, string picture)
 	{
 		var material = new ShaderMaterial { Shader = compiled.Shader };
+		SetParameters(material, compiled);
+		if (compiled.Written.ReadsPicture && picture.Length > 0 && _pictures.Find(picture).Texture is { } shown)
+		{
+			material.SetShaderParameter(PictureUniform, compiled.Written.ReadsBlurred ? Halved(shown) : shown);
+		}
+		return material;
+	}
+
+	/// <summary>The parameters the material sets, as the look has them; the shader's own where it sets none.</summary>
+	private void SetParameters(ShaderMaterial material, Compiled compiled)
+	{
 		CUiLook look = _look();
 		CUiProps given = compiled.Declared?.Parameters ?? CUiProps.Empty;
 		foreach (CShadeGodotUniform uniform in compiled.Written.Uniforms)
 		{
 			if (given.Get(uniform.Param.Name) is not { } value)
 			{
+				material.SetShaderParameter(uniform.Uniform, default);
 				continue;
 			}
 			if (uniform.Param.Type == EShadeType.Picture)
 			{
-				(Texture2D? texture, CSpriteType? sprite) = _pictures.Find(value.Text);
+				(Texture2D? texture, CSpriteType? sprite) = _pictures.Find(look.Picture(value.Text));
 				if (texture is not null)
 				{
 					material.SetShaderParameter(uniform.Uniform, compiled.Written.ReadsBlurred ? Halved(texture) : texture);
@@ -250,11 +283,6 @@ public sealed class CUiMaterialBank
 				_ => (float)look.NumberOf(value),
 			});
 		}
-		if (compiled.Written.ReadsPicture && picture.Length > 0 && _pictures.Find(picture).Texture is { } shown)
-		{
-			material.SetShaderParameter(PictureUniform, compiled.Written.ReadsBlurred ? Halved(shown) : shown);
-		}
-		return material;
 	}
 
 	/// <summary>A picture with its halvings, which a blurred read of it is made from: itself where its file has them.</summary>

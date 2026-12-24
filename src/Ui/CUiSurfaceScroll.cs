@@ -73,6 +73,7 @@ public partial class CUiSurface
 			UnderLaterWindows(pane.Rail, node);
 		}
 		Vector2 origin = StandsIn(node, null).Origin;
+		pane.Rail.Ground = GroundOf(node);
 		pane.Rail.Style(rail.Track, rail.Thumb);
 		pane.Rail.Position = new Vector2((float)(rect.Right - right - width), (float)(rect.Y + end)) - origin;
 		pane.Rail.Size = new Vector2((float)width, (float)Math.Max(0, rect.H - 2 * end));

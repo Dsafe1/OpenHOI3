@@ -82,6 +82,7 @@ public sealed class CUiRegistry
 			CUiKeys.Length("below") with { Doc = "taken by itself on a canvas narrower" },
 			CUiKeys.Block("tokens", r => r.TokensSchema),
 		});
+		GroundSchema = new CUiSchema("a ground", new[] { CUiKeys.Name("name"), CUiKeys.Block("tokens", r => r.TokensSchema) });
 		CanvasSchema = new CUiSchema("the canvas", new[]
 		{
 			CUiKeys.Number("least_scale", 0.25, 1) with { Doc = "the least the canvas is shrunk by to fit a small window" },
@@ -93,6 +94,13 @@ public sealed class CUiRegistry
 			CUiKeys.Block("tokens", r => r.TokensSchema),
 			CUiKeys.Block("style", r => r.StyleSchema) with { Repeats = true, Doc = "a style standing, under this theme, before the top level's" },
 			CUiKeys.Block("density", r => r.DensitySchema) with { Repeats = true, Doc = "what a density changes under this theme alone" },
+			CUiKeys.Word("codes", "keep", "theme") with { Default = "keep", Doc = "what a text that keeps the original's colour escapes does under this theme: `theme`, each letter its `colour.code_X`", Capability = "theme_codes" },
+			CUiKeys.Block("material", r => r.MaterialSchema) with { Repeats = true, Doc = "a material standing, under this theme, before the top level's or the engine's", Capability = "theme_material" },
+			CUiKeys.Block("ground", r => r.GroundSchema) with { Repeats = true, Doc = "what its tokens are on some of its plates, for all that stands on them", Capability = "ground" },
+			CUiKeys.Block("effect", r => r.EffectSchema) with { Repeats = true, Doc = "an effect standing before the top level's", Capability = "theme_effect" },
+			CUiKeys.Block("animation", r => r.NamedAnimationSchema) with { Repeats = true, Doc = "an animation standing before the top level's", Capability = "theme_animation" },
+			CUiKeys.Block("picture", _ => InPlace) with { Repeats = true, Doc = "a picture drawn, wherever a window names it, in place of another", Capability = "theme_picture" },
+			CUiKeys.Block("sound", _ => InPlace) with { Repeats = true, Doc = "a sound played in place of another", Capability = "theme_sound" },
 			CUiKeys.Block("ramp", _ => Ramp) with { Repeats = true, Doc = "a number made a colour: `{ name = threat at = { 0 @colour.dim } }`" },
 		});
 		WindowSchema = CUiSharedKeys.Of("a window", true, CUiSharedKeys.NodeKeys, CUiSharedKeys.ChildKeys, CUiWindowKind.WindowKeys);
@@ -214,6 +222,7 @@ public sealed class CUiRegistry
 	public CUiSchema TokensSchema { get; }
 	public CUiSchema ThemeSchema { get; }
 	public CUiSchema DensitySchema { get; }
+	public CUiSchema GroundSchema { get; }
 	public CUiSchema CanvasSchema { get; }
 	public CUiSchema WindowSchema { get; }
 	public CUiSchema TemplateSchema { get; }
@@ -227,6 +236,12 @@ public sealed class CUiRegistry
 	{
 		CUiKeys.Name("name"),
 		CUiKeys.List("at", CUiValueTypes.Any) with { Repeats = true, Doc = "`{ figure colour }`, a stop" },
+	});
+
+	public static readonly CUiSchema InPlace = new("what a theme has in place of another", new[]
+	{
+		CUiKeys.Text("name") with { Doc = "what the windows and the styles call it: a sprite, a sound of the game's, or a file by its path" },
+		CUiKeys.Text("file") with { Doc = "what stands for it: a file of the mod's, a sprite or a sound of the game's" },
 	});
 
 	public static readonly CUiSchema PatchReplace = new("a patch's replace", new[] { CUiKeys.Name("block") }) { TakesNodes = true };
@@ -296,6 +311,7 @@ public sealed class CUiRegistry
 	{
 		CUiKeys.Name("name"),
 		CUiKeys.Name("parent"),
+		CUiKeys.Name("ground") with { Doc = "the theme's ground that begins with it, for all that is in it and laid over it; `none` ends one", Capability = "ground" },
 		CUiKeys.Block("shape", _ => Shape),
 		CUiKeys.Block("layers", r => r.LayersSchema),
 		CUiKeys.Block("text", _ => TextBlock),

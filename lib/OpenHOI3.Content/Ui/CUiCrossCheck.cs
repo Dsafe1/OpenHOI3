@@ -46,6 +46,18 @@ public sealed class CUiCrossCheck
 
 	private IEnumerable<CUiStyle> AllStyles() => _set.Styles.Values.Concat(_set.Themes.Values.SelectMany(theme => theme.Styles));
 
+	private HashSet<string>? _materialNames, _effectNames, _animationNames;
+
+	/// <summary>Every material's name, the themes' own too: one a theme alone has is had under it.</summary>
+	private HashSet<string> MaterialNames() => _materialNames ??= Names(_set.Materials.Keys, theme => theme.Materials);
+
+	private HashSet<string> EffectNames() => _effectNames ??= Names(_set.Effects.Keys, theme => theme.Effects);
+
+	private HashSet<string> AnimationNames() => _animationNames ??= Names(_set.Animations.Keys, theme => theme.Animations);
+
+	private HashSet<string> Names(IEnumerable<string> top, Func<CUiTheme, IEnumerable<CUiDeclaration>> own) =>
+		new(top.Concat(_set.Themes.Values.SelectMany(own).Select(declaration => declaration.Name)), StringComparer.OrdinalIgnoreCase);
+
 	private IEnumerable<CUiDensity> AllDensities() => _set.Densities.Values.Concat(_set.Themes.Values.SelectMany(theme => theme.Densities));
 
 	// ---- chains -------------------------------------------------------------------------------------------------
@@ -325,6 +337,7 @@ public sealed class CUiCrossCheck
 
 	private CUiDeclaration Owner(CUiTokens tokens) =>
 		(CUiDeclaration?)_set.Themes.Values.FirstOrDefault(theme => ReferenceEquals(theme.Tokens, tokens))
+		?? (CUiDeclaration?)_set.Themes.Values.SelectMany(theme => theme.Grounds).FirstOrDefault(ground => ReferenceEquals(ground.Tokens, tokens))
 		?? AllDensities().First(density => ReferenceEquals(density.Tokens, tokens));
 
 	/// <summary>Every value of every declaration taken, with its file: keys, nodes' keys, tokens, patches' keys and nodes.</summary>
@@ -333,6 +346,7 @@ public sealed class CUiCrossCheck
 		IEnumerable<CUiDeclaration> declarations = _set.Themes.Values.Cast<CUiDeclaration>()
 			.Concat(_set.Densities.Values).Concat(AllStyles()).Concat(_set.Columns.Values).Concat(_set.Templates.Values)
 			.Concat(_set.Windows.Values).Concat(_set.Materials.Values).Concat(_set.Effects.Values).Concat(_set.Animations.Values)
+			.Concat(_set.Themes.Values.SelectMany(theme => theme.Materials.Cast<CUiDeclaration>().Concat(theme.Effects).Concat(theme.Animations)))
 			.Concat(_set.Markers.Values).Concat(_set.Patches).Concat(_set.Themes.Values.SelectMany(theme => theme.Densities));
 		foreach (CUiDeclaration declaration in declarations)
 		{
@@ -452,10 +466,10 @@ public sealed class CUiCrossCheck
 		}
 		if (props.Get("material") is { Form: EUiValueForm.Text } material)
 		{
-			if (!Registry.Materials.TryGetValue(material.Text, out CUiEngineMaterial? engine) && !_set.Materials.ContainsKey(material.Text))
+			if (!Registry.Materials.TryGetValue(material.Text, out CUiEngineMaterial? engine) && !MaterialNames().Contains(material.Text))
 			{
 				Report(node.File, material.Line, $"no material is called `{material.Text}`" +
-					CUiNearest.Suggest(material.Text, Registry.Materials.Keys.Concat(_set.Materials.Keys)));
+					CUiNearest.Suggest(material.Text, Registry.Materials.Keys.Concat(MaterialNames())));
 			}
 			else if (engine is { ReadsScreen: true } && inBuffer is not null)
 			{
@@ -463,9 +477,9 @@ public sealed class CUiCrossCheck
 					$"at line {inBuffer.Line} it would read the group's own buffer; it is drawn without what it reads");
 			}
 		}
-		if (node.Kind.Name == "effect" && props.Get("use") is { Form: EUiValueForm.Text } effect && !_set.Effects.ContainsKey(effect.Text))
+		if (node.Kind.Name == "effect" && props.Get("use") is { Form: EUiValueForm.Text } effect && !EffectNames().Contains(effect.Text))
 		{
-			Report(node.File, effect.Line, $"no effect is called `{effect.Text}`" + CUiNearest.Suggest(effect.Text, _set.Effects.Keys));
+			Report(node.File, effect.Line, $"no effect is called `{effect.Text}`" + CUiNearest.Suggest(effect.Text, EffectNames()));
 		}
 		foreach (CUiValue animate in props.Every("animate"))
 		{
@@ -573,9 +587,9 @@ public sealed class CUiCrossCheck
 		foreach (CUiValue value in CUiValueWalk.Values(animation))
 		{
 			string name = value == animation && value.Form == EUiValueForm.Text ? value.Text : value.Block?.Text("use") ?? "";
-			if (name.Length > 0 && !_set.Animations.ContainsKey(name))
+			if (name.Length > 0 && !AnimationNames().Contains(name))
 			{
-				Report(file, value.Line, $"no animation is called `{name}`" + CUiNearest.Suggest(name, _set.Animations.Keys));
+				Report(file, value.Line, $"no animation is called `{name}`" + CUiNearest.Suggest(name, AnimationNames()));
 			}
 		}
 	}

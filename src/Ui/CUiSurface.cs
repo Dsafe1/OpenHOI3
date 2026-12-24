@@ -71,7 +71,32 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 
 	public CUiClient Client => _client;
 
-	public CUiLook Look => _client.Look;
+	/// <summary>The look, on the ground the window stands on where what holds it - a list on a card - begins one (section 8.6).</summary>
+	public CUiLook Look => _client.Look.On(_ground);
+
+	private string _ground = "";
+
+	/// <summary>The ground of what holds the window: that of the element of the next window out which it stands in, a row's its list's.</summary>
+	private void FindGround()
+	{
+		_ground = "";
+		if (!_client.Look.HasGrounds)
+		{
+			return;
+		}
+		var inside = new HashSet<Node>();
+		for (Node? at = _window; at is not null; at = at.GetParent())
+		{
+			if (at != _window && at is CGuiWindow { OwnSurface: { } outer })
+			{
+				CUiSeat? held = outer._seats.FirstOrDefault(seat => inside.Contains(seat.Control));
+				string ground = held is null ? "" : outer.NodeOf(held)?.Ground ?? "";
+				_ground = ground.Length > 0 ? ground : outer._ground;
+				return;
+			}
+			inside.Add(at);
+		}
+	}
 
 	/// <summary>The <c>.gui</c> window it draws, by its type's name.</summary>
 	public string WindowName => _type.Name;
@@ -722,14 +747,26 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			_client.NotBuilt("veil covers", "a veil covering a named window: it covers the screen");
 			covers = "screen";
 		}
-		_veil = new CUiVeil(covers, veil.Get("dark") is { } dark ? Look.NumberOf(dark) : 0.45,
+		_veil = new CUiVeil(covers, VeilDark(veil),
 			veil.Get("blur") is { } blur ? Look.NumberOf(blur) : 0);
 		if (veil.Get("press") is { } press)
 		{
 			_veil.Pressed = () => Act(press, _tree.Root);
 		}
+		TakeVeil();
 		_window.AddChild(_veil);
 		_window.MoveChild(_veil, 0);
+	}
+
+	private double VeilDark(CUiProps veil) => veil.Get("dark") is { } dark ? Look.NumberOf(dark) : 0.45;
+
+	/// <summary>The veil as the look has it: how dark, and towards the theme's <c>colour.veil</c> - black where it gives none.</summary>
+	private void TakeVeil()
+	{
+		if (_veil is not null && _declared.Props.Get("veil")?.Block is { } veil)
+		{
+			_veil.Take(VeilDark(veil), _client.VeilColour);
+		}
 	}
 
 	/// <summary>Whether its veil covers the whole screen: such a window stands over all the interface (<see cref="CGuiWindow.PutUp"/>).</summary>
@@ -2107,6 +2144,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		DropRails();
 		DropHolds();
 		_spec = _spec is null ? null : CUiDeckSpec.Of(_declared.Props, Look);
+		TakeVeil();
 		_follow |= _deck is not null;
 		_life.Clear();
 		_active.Clear();
@@ -2225,6 +2263,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	private void Relayout(double now, bool restyled)
 	{
 		IReadOnlyDictionary<int, CUiComputedStyle>? before = restyled || _layout is null ? null : _layout.Styles;
+		FindGround();
 		CUiLook look = Look;
 		double scale = PixelScale();
 		var sheet = new CUiStyleSheet(look, _sources, _client.StyleChains);
@@ -2701,6 +2740,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 						face = new CUiSliderFace(_client, bar);
 						bar.AddChild(face);
 					}
+					face.Ground = GroundOf(node);
 					face.Style(props);
 				}
 			}
@@ -2864,6 +2904,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 					UnderLaterWindows(made, railed);
 				}
 			}
+			made.Ground = _seatOf.TryGetValue(list, out CUiSeat? on) && NodeOf(on) is { } stood ? GroundOf(stood) : _ground;
 			made.Style(written.Track, written.Thumb);
 			made.Stand(new Rect2(room.End.X - width, room.Position.Y, width, room.Size.Y));
 			made.Visible = list.Visible;
@@ -2966,6 +3007,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				UnderLaterWindows(made, railed);
 			}
 		}
+		made.Ground = _seatOf.TryGetValue(box, out CUiSeat? on) && NodeOf(on) is { } stood ? GroundOf(stood) : _ground;
 		made.Style(rail.Track, rail.Thumb);
 		if (box.Down)
 		{
@@ -3405,6 +3447,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// <summary>What the engine wrote into a named element, for a binding (section 13.3); null where the path leads nowhere.</summary>
 	public string? ElementValue(string name, string field, string window = "") =>
 		SeatNamed(name, window) is { } seat && IsInstanceValid(seat.Control) ? ValueOf(seat, field) : null;
+
+	/// <summary>The ground a node stands on, the window's where the node's own tree says none.</summary>
+	private string GroundOf(CUiTreeNode node) => node.Ground.Length > 0 ? node.Ground : _ground;
 
 	/// <summary>The colour of the first escape in a text, as the theme draws its letter (<c>colour.code_X</c>); nothing where it has none.</summary>
 	private string CodeColour(string? words)

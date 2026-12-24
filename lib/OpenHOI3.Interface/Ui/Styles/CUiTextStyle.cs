@@ -23,6 +23,9 @@ public sealed record CUiTextStyle
 
 	public EUiTextValign Valign { get; init; } = EUiTextValign.Centre;
 
+	/// <summary>The theme's ground it stands on (section 8.6), whose colours its escapes have; empty for the theme's own.</summary>
+	public string Ground { get; init; } = "";
+
 	/// <summary>Units added between letters.</summary>
 	public double Spacing { get; init; }
 

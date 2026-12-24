@@ -108,6 +108,9 @@ public sealed class CUiClient
 
 	public CGuiContext Context => _context;
 
+	/// <summary>What a veil takes what lies under it towards: the theme's <c>colour.veil</c>, black where it gives none.</summary>
+	public Color VeilColour => Look.Has("colour", "veil") && Look.Colour("veil") is var into ? new Color((float)into.R, (float)into.G, (float)into.B) : Colors.Black;
+
 	/// <summary>The original's colours for a colour escape, for words kept in them (<c>codes = keep</c>).</summary>
 	public CFontColourTable Colours => _context.Fonts.SharedColours;
 
@@ -238,6 +241,9 @@ public sealed class CUiClient
 		}
 		return null;
 	}
+
+	/// <summary>Another look is in force, every surface seen restyled: for what takes a colour of the theme's and is no surface.</summary>
+	public event Action? LookChanged;
 
 	/// <summary>The theme and the density chosen, empty for the default.</summary>
 	public string ChosenTheme => _chosen.GetValueOrDefault("theme", "");
@@ -374,6 +380,7 @@ public sealed class CUiClient
 	{
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth);
+		Materials.TakeLook();
 		ForgetLook();
 		int seen = 0;
 		foreach (CUiSurface surface in _surfaces.ToList())
@@ -381,6 +388,7 @@ public sealed class CUiClient
 			seen += surface.IsVisibleInTree() ? 1 : 0;
 			surface.Restyle();
 		}
+		LookChanged?.Invoke();
 		GD.Print($"Interface language: theme '{Look.Theme}', density '{Look.Density}' - {_surfaces.Count} surfaces restyled in "
 			+ $"{clock.ElapsedMilliseconds} ms, {seen} of them seen.");
 	}
@@ -414,6 +422,7 @@ public sealed class CUiClient
 		{
 			surface.Restyle();
 		}
+		LookChanged?.Invoke();
 		GD.Print($"Interface language: read again in {clock.ElapsedMilliseconds} ms - {_surfaces.Count} surfaces restyled"
 			+ (kept > 0 ? $", {kept} kept as they were" : "") + ".");
 	}

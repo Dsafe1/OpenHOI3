@@ -92,7 +92,10 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		_groundTree = CUiTree.Of(name, _sheet);
 	}
 
-	private CUiLook Look => _client.Look;
+	private CUiLook Look => _client.Look.On(Ground);
+
+	/// <summary>The theme's ground it stands on (section 8.6), told by the surface it belongs to; empty for the theme's own.</summary>
+	public string Ground { get; set; } = "";
 
 	/// <summary>What it shows from here on: laid out by what it holds, from its top where it is another table.</summary>
 	public void Show(CUiTableData? data)
@@ -123,6 +126,10 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		_faces.Clear();
 		_wants = null;
 		_stale = true;
+		if (_rail is not null)
+		{
+			_rail.Ground = _sideRail!.Ground = Ground;
+		}
 		if (props.Get("rail") is { } rail)
 		{
 			if (_rail is null)
@@ -399,7 +406,10 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 			In(Hovered, "hover");
 			In(Chosen, "chosen");
 			conditions.Facts["sort_reversed"] = _data?.Ascending == true ? "no" : "yes";
-			face = new CUiStyleSheet(Look, null, _client.StyleChains).Compute(name, set, conditions, _ground);
+			var sheet = new CUiStyleSheet(Look, null, _client.StyleChains);
+			// A cell's words lie on its row, and on the ground its row's style begins.
+			_ground.Ground = Look.HasGrounds && key is ("names" or "words" or "figures") && _props.Has("row_style") ? sheet.GroundOf(_props.Text("row_style")) : "";
+			face = sheet.Compute(name, set, conditions, _ground);
 			_faces[(name, states)] = face;
 		}
 		return face;
@@ -414,7 +424,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		CUiTableRow row = _data!.Rows[index];
 		int states = (index % 2 == 0 ? Odd : 0) | (index == _overRow ? Hovered : 0) | (row.Marked ? Chosen : 0);
 		List<CUiDrawCommand> commands = new(), moved = new();
-		Ground(commands, Face(row.Presses && _props.Has("press_style") ? "press_style" : "row_style", states & ~(index == _overRow ? 0 : Hovered)), new CUiRect(0, 0, line.Size.X, _row - _gap));
+		PaintPlate(commands, Face(row.Presses && _props.Has("press_style") ? "press_style" : "row_style", states & ~(index == _overRow ? 0 : Hovered)), new CUiRect(0, 0, line.Size.X, _row - _gap));
 		double smaller = _dense ? Length("dense", 2) : 0;
 		for (int column = 0; column < _spans.Count && column < row.Cells.Count; column++)
 		{
@@ -462,7 +472,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 			// Where the columns stand apart its ground runs on to the next one's: the heads are one strip.
 			double ground = column + 1 < _spans.Count && column + 1 < columns.Count && IsMoved(column + 1) == IsMoved(column)
 				? Math.Max(right, _spans[column + 1].Left - Moved(column + 1)) : right;
-			Ground(commands, face, new CUiRect(left, 0, ground - left, _head));
+			PaintPlate(commands, face, new CUiRect(left, 0, ground - left, _head));
 			// Which way it is sorted is drawn at a head's right.
 			(double from, double to) = HeadRoom(head, column);
 			if (head.Sprite.Length > 0)
@@ -480,7 +490,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 			{
 				// Right behind the words, wherever in the column those end: beside the next head it read as that one's.
 				double ends = toTheRight ? to : Math.Min(to, from + Wide(head.Head, face.Text, face.Text.Size));
-				Ground(commands, Face("sort_style", Chosen), new CUiRect(ends + 2, 0, WayWide, _head));
+				PaintPlate(commands, Face("sort_style", Chosen), new CUiRect(ends + 2, 0, WayWide, _head));
 			}
 		}
 		_heads.Painter(_client).Paint(CUiCanvasPlan.Build(fixedOnes));
@@ -534,7 +544,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		};
 	}
 
-	private void Ground(List<CUiDrawCommand> into, CUiComputedStyle face, CUiRect rect)
+	private void PaintPlate(List<CUiDrawCommand> into, CUiComputedStyle face, CUiRect rect)
 	{
 		if (face.Layers.Count > 0)
 		{

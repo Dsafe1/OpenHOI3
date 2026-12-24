@@ -78,6 +78,10 @@ public sealed class CUiTreeBuilder
 		};
 		root.Children.AddRange(content);
 		builder.Duplicates(root);
+		if (look is not null)
+		{
+			CUiGrounds.Stand(root, look);
+		}
 		return new CUiTree(window.Window, root, builder._elements, builder._unapplied) { Repeats = builder._repeats };
 	}
 

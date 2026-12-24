@@ -286,7 +286,7 @@ public sealed class CUiCanvasPainter
 				if (EffectOf(effect) is { } player)
 				{
 					_effects[rid] = player;
-					player.Set(rid, effect, _client.Look, effect.Keys.Text("behind") is { Length: > 0 } before ? _client.Pictures.Find(before).Texture : null);
+					player.Set(rid, effect, _client.Look, effect.Keys.Text("behind") is { Length: > 0 } before ? _client.Pictures.Find(_client.Look.Picture(before)).Texture : null);
 				}
 				else
 				{
@@ -537,7 +537,7 @@ public sealed class CUiCanvasPainter
 			{
 				foreach (CTextRun run in CColouredText.Parse(written))
 				{
-					CUiRgba tone = RunColour(run.Colour, command.Colour, style.Codes == "theme");
+					CUiRgba tone = RunColour(run.Colour, command.Colour, style);
 					if (command.Over.Strength > 0)
 					{
 						tone = CUiRgba.Mix(tone, command.Over.Colour with { A = tone.A }, command.Over.Strength);
@@ -593,15 +593,15 @@ public sealed class CUiCanvasPainter
 	/// A run's colour, its alpha the words': the words' own before any escape and after <c>§!</c>; else by <c>codes</c> - the
 	/// theme's <c>code_X</c>, a letter it gives none the words' own; or, kept, the original's for the letter.
 	/// </summary>
-	private CUiRgba RunColour(char letter, CUiRgba plain, bool byTheme)
+	private CUiRgba RunColour(char letter, CUiRgba plain, CUiTextStyle style)
 	{
 		if (CTextColours.IsPlain(letter))
 		{
 			return plain;
 		}
-		CUiLook look = _client.Look;
+		CUiLook look = _client.Look.On(style.Ground);
 		string token = "code_" + letter;
-		if (byTheme)
+		if (style.Codes == "theme")
 		{
 			return look.Has("colour", token) ? look.Colour(token) with { A = look.Colour(token).A * plain.A } : plain;
 		}

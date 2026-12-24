@@ -19,6 +19,7 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform float blur = 2.5;
 uniform float dark = 0.35;
 uniform float amount = 1.0;
+uniform vec3 into = vec3(0.0);
 void fragment() {
 	float lod = blur * amount;
 	vec2 step = SCREEN_PIXEL_SIZE * exp2(lod) * 0.6;
@@ -27,7 +28,7 @@ void fragment() {
 	c += textureLod(screen_tex, SCREEN_UV + vec2(-step.x, step.y), lod).rgb * 0.15;
 	c += textureLod(screen_tex, SCREEN_UV + vec2(step.x, -step.y), lod).rgb * 0.15;
 	c += textureLod(screen_tex, SCREEN_UV + vec2(-step.x, -step.y), lod).rgb * 0.15;
-	COLOR = vec4(c * (1.0 - dark * amount), 1.0);
+	COLOR = vec4(c * (1.0 - dark * amount) + into * (dark * amount), 1.0);
 }";
 
 	private static readonly StringName AmountName = "amount";
@@ -37,6 +38,9 @@ void fragment() {
 
 	/// <summary>How far it has come in, 0 to 1, eased.</summary>
 	public float Amount { get; private set; }
+
+	/// <summary>What the map is taken towards under a page: black, but where the theme of a declared interface gives its veils another colour.</summary>
+	public void TakeInto(Color into) => _material.SetShaderParameter("into", new Vector3(into.R, into.G, into.B));
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(float blur, float dark)

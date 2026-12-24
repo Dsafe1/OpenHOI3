@@ -1,0 +1,159 @@
+using System.Collections.Generic;
+using System.Linq;
+using OpenHOI3.Interface.Ui.Conditions;
+using OpenHOI3.Interface.Ui.Styles;
+using OpenHOI3.Interface.Ui.Tokens;
+using OpenHOI3.Interface.Ui.Tree;
+
+namespace OpenHOI3.Tests.Interface.Ui;
+
+/// <summary>
+/// What a theme has in place of another's beside its tokens - materials, effects, animations, pictures, sounds, the colour
+/// escapes - and the grounds some of its plates begin (<c>docs/mechanics/uilanguage.md</c>, sections 8.2 and 8.6).
+/// </summary>
+public class UiThemeTests
+{
+	private const string Files = """
+		theme = { name = "dark" default = yes tokens = {
+			colour = { rest = "#CCCCCC" white = "#FFFFFF" good = "#00FF00" code_G = @colour.good fire = "#FF0000" }
+			text = { row = { font = plain size = 18 colour = @colour.rest } }
+			font = { plain = { file = "a.ttf" } }
+			sound = { lift = "sound/lift.wav" }
+		} ramp = { name = signed at = { 0 @colour.rest } at = { 1 @colour.good } } }
+		theme = { name = "bright" parent = "dark" codes = theme
+			ground = { name = "paper" tokens = { colour = { rest = "#111111" good = "#006600" } font = { plain = { file = "b.ttf" } } } }
+			ground = { name = "khaki" tokens = { colour = { rest = "#222222" } } }
+			style = { name = "card" parent = "card" ground = paper }
+			style = { name = "key" parent = "key" ground = khaki }
+			style = { name = "well" ground = none }
+			material = { name = "slab" params = { fire = "#0000FF" } fallback = "#123456" }
+			material = { name = "brushed" params = { lip = 1 } }
+			effect = { name = "sky" kind = snow }
+			animation = { name = "come" kind = fade time = 0.1 }
+			picture = { name = "gfx/close.png" file = "gfx/bright/close.png" }
+			sound = { name = "sound/lift.wav" file = "sound/other.wav" }
+		}
+		style = { name = "card" layers = { body = { kind = fill colour = "#000000" } } }
+		style = { name = "key" text = { as = @text.row } }
+		style = { name = "key_child" parent = "key" }
+		style = { name = "well" }
+		material = { name = "slab" shader = "slab.shade" params = { fire = @colour.fire line = 2 } }
+		effect = { name = "sky" kind = smoke }
+		animation = { name = "come" kind = fade time = 0.3 }
+		window = { name = "w" column = {
+			label = { name = "out" text = "a" as = @text.row }
+			stack = { name = "row"
+				key = { name = "under" style = key_child width = fill height = fill }
+				label = { name = "over" text = "a" as = @text.row }
+			}
+			stack = {
+				key = { name = "small" style = key width = 20 height = 20 }
+				label = { name = "beside" text = "a" as = @text.row }
+			}
+			column = { name = "card" style = card
+				label = { name = "in" text = "a" as = @text.row }
+				column = { style = well label = { name = "let_in" text = "a" as = @text.row } }
+				label = { name = "named" stands_on = khaki text = "a" as = @text.row }
+			}
+		} }
+		""";
+
+	private static CUiTree Tree(UiFiles files, CUiLook look) =>
+		CUiTreeBuilder.Build(files.Set, files.Set.Windows["w"], new CUiConditionSet(look), files.Problems.Add, look);
+
+	private static Dictionary<string, string> GroundsOf(CUiTree tree) =>
+		tree.Nodes.Where(node => node.Name.Length > 0).ToDictionary(node => node.Name, node => node.Ground);
+
+	[Fact]
+	public void A_ground_is_had_by_what_is_in_its_plate_and_by_what_is_laid_over_it_in_a_stack()
+	{
+		var files = new UiFiles(Files);
+		CUiLook look = files.Look("bright");
+		Dictionary<string, string> on = GroundsOf(Tree(files, look));
+		files.NoProblems();
+		Assert.Equal("", on["out"]);
+		Assert.Equal("khaki", on["under"]);                  // its style's parent's
+		Assert.Equal("khaki", on["over"]);
+		Assert.Equal("khaki", on["small"]);
+		Assert.Equal("", on["beside"]);                      // a key in a corner of it is not what the rest stands on
+		Assert.Equal("paper", on["in"]);
+		Assert.Equal("none", on["let_in"]);
+		Assert.Equal("khaki", on["named"]);
+	}
+
+	[Fact]
+	public void On_a_ground_its_tokens_stand_and_every_name_of_one_is_followed_to_them()
+	{
+		var files = new UiFiles(Files);
+		CUiLook look = files.Look("bright");
+		CUiTree tree = Tree(files, look);
+		var sheet = new CUiStyleSheet(look);
+		CUiTextStyle Of(string name) => sheet.Compute("", null, null, tree.Nodes.First(node => node.Name == name)).Text;
+		Assert.Equal(look.Colour("rest"), Of("out").Colour);
+		Assert.Equal("a.ttf", Of("out").Font.File);
+		Assert.Equal(look.On("paper").Colour("rest"), Of("in").Colour);
+		Assert.Equal("b.ttf", Of("in").Font.File);
+		Assert.Equal(18, Of("in").Size);
+		Assert.Equal("paper", Of("in").Ground);
+		Assert.Equal(look.Colour("rest"), Of("let_in").Colour);
+		Assert.Equal(look.On("khaki").Colour("rest"), Of("over").Colour);
+		Assert.NotEqual(look.On("paper").Colour("rest"), look.Colour("rest"));
+		// An escape's colour names `good`; a ramp's stop does too.
+		Assert.Equal(look.On("paper").Colour("good"), look.On("paper").Colour("code_G"));
+		Assert.Same(look, look.On("paper").On("none"));
+		Assert.Same(look.On("khaki"), look.On("paper").On("khaki"));
+		Assert.Same(look, look.On("nowhere"));
+		Assert.Equal("sound/other.wav", look.On("paper").Heard("sound/lift.wav"));
+	}
+
+	[Fact]
+	public void A_theme_with_no_ground_asks_nothing()
+	{
+		var files = new UiFiles(Files);
+		CUiLook look = files.Look("dark");
+		Assert.False(look.HasGrounds);
+		Assert.All(Tree(files, look).Nodes, node => Assert.Equal("", node.Ground));
+	}
+
+	[Fact]
+	public void A_themes_material_with_no_shader_is_the_one_behind_it_with_its_own_parameters()
+	{
+		var files = new UiFiles(Files);
+		CUiLook dark = files.Look("dark"), bright = files.Look("bright");
+		files.NoProblems();
+		Assert.Same(files.Set.Materials["slab"], dark.Material("slab"));
+		Assert.Equal("slab.shade", bright.Material("slab")!.Shader);
+		Assert.Equal(new CUiRgba(0, 0, 1, 1), bright.ColourOf(bright.Material("slab")!.Parameters.Get("fire")!));
+		Assert.Equal(2, bright.NumberOf(bright.Material("slab")!.Parameters.Get("line")!));
+		Assert.NotNull(bright.Material("slab")!.Fallback);
+		Assert.Equal("", bright.Material("brushed")!.Shader);       // the engine's, by its name
+		Assert.Null(dark.Material("brushed"));
+	}
+
+	[Fact]
+	public void A_themes_effects_animations_pictures_sounds_and_escapes_stand_before_the_top_levels()
+	{
+		var files = new UiFiles(Files);
+		CUiLook dark = files.Look("dark"), bright = files.Look("bright");
+		Assert.Equal(("smoke", "snow"), (dark.Effect("sky")!.Kind, bright.Effect("sky")!.Kind));
+		Assert.Equal((0.3, 0.1), (dark.Animation("come")!.Props.Get("time")!.Number, bright.Animation("come")!.Props.Get("time")!.Number));
+		Assert.Equal(("gfx/close.png", "gfx/bright/close.png"), (dark.Picture("gfx/close.png"), bright.Picture("GFX/close.png")));
+		Assert.Equal(("sound/lift.wav", "sound/other.wav"), (dark.SoundOf(Token(files, "lift")), bright.SoundOf(Token(files, "lift"))));
+		Assert.Equal(("keep", "theme"), (new CUiStyleSheet(dark).Compute("key").Text.Codes, new CUiStyleSheet(bright).Compute("key").Text.Codes));
+	}
+
+	private static OpenHOI3.Content.Ui.Values.CUiValue Token(UiFiles files, string name) => files.Set.Themes["dark"].Tokens.Get("sound", name)!;
+
+	[Fact]
+	public void What_a_theme_leaves_out_of_a_picture_or_a_name_is_said()
+	{
+		var files = new UiFiles("""
+			theme = { name = "t" picture = { name = "a.png" } material = { params = { x = 1 } } ground = { tokens = { } } }
+			material = { name = "bare" }
+			""");
+		files.Single("what it stands for and what stands for it");
+		files.Single("a material needs a name");
+		files.Single("a ground needs a name");
+		files.Single("material bare names no shader");
+	}
+}

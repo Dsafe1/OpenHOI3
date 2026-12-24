@@ -13,7 +13,7 @@ internal sealed class CUiCheckOptions
 	public const string Usage =
 		"OpenHOI3.UiCheck [<install>] [mod=<name>|<A|B>] [userdir=<folder>] [window=<a,b>] [theme=<a,b>] [density=<a,b>]\n" +
 		"                 [shapes=<1920x1080,1366x768@0.75>] [scales=<1,0.5>] [languages=<english,german|all>]\n" +
-		"                 [fonts=<folder>] [json=<file>] [every]";
+		"                 [fonts=<folder>] [json=<file>] [faces=<file>] [every]";
 
 	public string? Install { get; private set; }
 
@@ -35,6 +35,9 @@ internal sealed class CUiCheckOptions
 	public string? Fonts { get; private set; }
 
 	public string? Json { get; private set; }
+
+	/// <summary>A file every window's face is written into, every token followed (<see cref="CUiCheckFaces"/>).</summary>
+	public string? Faces { get; private set; }
 
 	/// <summary>Every look of each finding listed, not the first three.</summary>
 	public bool Every { get; private set; }
@@ -112,6 +115,9 @@ internal sealed class CUiCheckOptions
 					break;
 				case "fonts":
 					options.Fonts = value;
+					break;
+				case "faces":
+					options.Faces = value;
 					break;
 				case "json":
 					options.Json = value;

@@ -56,6 +56,9 @@ public sealed class CUiTreeNode
 	/// </summary>
 	public string Entry { get; internal set; } = "";
 
+	/// <summary>The theme's ground it stands on (section 8.6), by <see cref="CUiGrounds"/>; empty for what its window stands on.</summary>
+	public string Ground { get; set; } = "";
+
 	/// <summary>Whether its screen made it and put it at a place, so that no declaration names it (section 11.4).</summary>
 	public bool IsPlaced { get; internal set; }
 

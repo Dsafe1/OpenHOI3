@@ -1534,6 +1534,18 @@ public partial class CSession : Node
 			{
 				_backdrop = new CScreensBackdrop();
 				_backdrop.Setup(gui.MapLook.ScreensBlur, gui.MapLook.ScreensDark);
+				if (gui.UiLanguage is { } look)
+				{
+					CScreensBackdrop backdrop = _backdrop;
+					_backdrop.TakeInto(look.VeilColour);
+					look.LookChanged += () =>
+					{
+						if (IsInstanceValid(backdrop))
+						{
+							backdrop.TakeInto(look.VeilColour);
+						}
+					};
+				}
 				layer.AddChild(_backdrop);
 				layer.MoveChild(_backdrop, under + 1);
 			}

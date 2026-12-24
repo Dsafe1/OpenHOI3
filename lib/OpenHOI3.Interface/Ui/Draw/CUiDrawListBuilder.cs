@@ -32,7 +32,10 @@ public sealed class CUiDrawListBuilder
 	private readonly CUiTree _tree;
 	private readonly CUiBox _root;
 	private readonly IReadOnlyDictionary<int, CUiComputedStyle> _styles;
-	private readonly CUiLook _look;
+	private readonly CUiLook _plain;
+
+	/// <summary>The look the node being drawn has: on the ground it stands on (section 8.6).</summary>
+	private CUiLook _look;
 	private readonly Dictionary<int, CUiBox> _boxes = new();
 	private readonly Dictionary<int, int> _parents = new();
 
@@ -41,7 +44,7 @@ public sealed class CUiDrawListBuilder
 		_tree = tree;
 		_root = root;
 		_styles = styles;
-		_look = look;
+		_look = _plain = look;
 		foreach (CUiBox box in CUiDrawOrder.Walk(root, tree))
 		{
 			_boxes[box.Node] = box;
@@ -172,6 +175,7 @@ public sealed class CUiDrawListBuilder
 		var after = new List<CUiDrawCommand>();
 		int id = box.Node;
 		CUiTreeNode node = _tree.Nodes[id];
+		_look = _plain.On(node.Ground);
 		if (Unseen?.Invoke(node) == true)
 		{
 			return (before, after, inherited);
@@ -469,6 +473,16 @@ public sealed class CUiDrawListBuilder
 		{
 			frame = Math.Max(1, Pictures?.FrameOf(name) ?? 1);
 		}
+		if (_look.Picture(name) is var shown && shown != name)
+		{
+			// The theme's own in its place: as many frames side by side as the one it stands for, where that is a sprite.
+			if (held == 0 && Pictures?.TryGet(name, out _, out _, out int stood) == true && stood > 1)
+			{
+				held = stood;
+			}
+			bool isFile = shown.Contains('/');
+			(name, sprite, file) = (shown, isFile ? "" : shown, isFile ? shown : "");
+		}
 		bool mask = Pictures?.IsMask(name) == true || _look.Set.Masks.Contains(name);
 		var picture = new CUiDrawPicture(id, sprite, frame, rect, new CUiRect(0, 0, 1, 1))
 		{
@@ -563,7 +577,7 @@ public sealed class CUiDrawListBuilder
 			}
 			case "effect":
 				// Its own keys over those of the named effect it uses.
-				CUiProps named = _look.Set.Effects.TryGetValue(props.Text("use"), out CUiEffect? used) ? used.Props : CUiProps.Empty;
+				CUiProps named = _look.Effect(props.Text("use"))?.Props ?? CUiProps.Empty;
 				into.Add(new CUiDrawEffect(box.Node, props.Text("kind", named.Text("kind")), rect)
 				{
 					Keys = new CUiProps(props.All.Concat(named.All.Where(prop => !props.Has(prop.Key))).ToList()), Alpha = alpha,

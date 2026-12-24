@@ -42,11 +42,11 @@ public static class CUiAnimationPlay
 		}
 		if (value.Block is null)
 		{
-			return value.Text.Length > 0 && look.Set.Animations.TryGetValue(value.Text, out OpenHOI3.Content.Ui.CUiAnimation? named)
+			return value.Text.Length > 0 && look.Animation(value.Text) is { } named
 				? Read(new CUiValue { Form = EUiValueForm.Block, Block = named.Props }, look) : null;
 		}
 		CUiProps props = value.Block;
-		if (props.Text("use") is { Length: > 0 } use && look.Set.Animations.TryGetValue(use, out OpenHOI3.Content.Ui.CUiAnimation? used))
+		if (props.Text("use") is { Length: > 0 } use && look.Animation(use) is { } used)
 		{
 			var merged = used.Props.All.Where(prop => !props.Has(prop.Key)).Concat(props.All.Where(prop => prop.Key != "use")).ToList();
 			props = new CUiProps(merged);

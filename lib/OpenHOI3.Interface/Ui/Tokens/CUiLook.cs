@@ -54,6 +54,7 @@ public sealed class CUiLook
 		Action<string>? problem = null)
 	{
 		var look = new CUiLook(set, CUiAxisContexts.Of(set), problem ?? CDiagnostics.Problem);
+		look._plain = look;
 		foreach (CUiAxisContexts axis in look.Axes)
 		{
 			string? wanted = chosen is not null && chosen.TryGetValue(axis.Name, out string? name) ? name : null;
@@ -83,6 +84,66 @@ public sealed class CUiLook
 			}
 		}
 		return look;
+	}
+
+	/// <summary>The look the grounds of this one are laid over: itself, but for a ground's.</summary>
+	private CUiLook _plain = null!;
+
+	private Dictionary<string, CUiLook>? _grounds;
+	private bool? _hasGrounds;
+
+	/// <summary>The ground this look is of; empty for the theme's own.</summary>
+	public string Ground { get; private init; } = "";
+
+	/// <summary>Whether the theme has any ground: with none, nothing asks what stands on what.</summary>
+	public bool HasGrounds => _hasGrounds ??= Chain("theme").Any(context => context.Declaration is CUiTheme { Grounds.Count: > 0 });
+
+	/// <summary>
+	/// The look on a ground of the theme's (section 8.6): its tokens laid over this look's, the root theme's first, every alias
+	/// followed anew, so that a token that names <c>rest</c> has the ground's. This look for no ground, the theme's own for <c>none</c>.
+	/// </summary>
+	public CUiLook On(string ground)
+	{
+		if (ground.Length == 0 || ground.Equals(Ground, StringComparison.OrdinalIgnoreCase))
+		{
+			return this;
+		}
+		if (!ReferenceEquals(_plain, this))
+		{
+			return ground == CUiGround.None ? _plain : _plain.On(ground);
+		}
+		if (ground == CUiGround.None)
+		{
+			return this;
+		}
+		_grounds ??= new Dictionary<string, CUiLook>(StringComparer.OrdinalIgnoreCase);
+		if (_grounds.TryGetValue(ground, out CUiLook? known))
+		{
+			return known;
+		}
+		List<CUiGround> laid = Chain("theme").Select(context => context.Declaration).OfType<CUiTheme>().SelectMany(theme => theme.Grounds)
+			.Where(own => own.Name.Equals(ground, StringComparison.OrdinalIgnoreCase)).ToList();
+		if (laid.Count == 0)
+		{
+			// A window may name one some other theme has: this one's plate there is as the rest of it.
+			return _grounds[ground] = this;
+		}
+		var look = new CUiLook(Set, Axes.ToList(), _problem) { Ground = ground, _plain = this };
+		foreach ((string axis, string taken) in _chosen)
+		{
+			look._chosen[axis] = taken;
+			look._chains[axis] = _chains[axis];
+		}
+		foreach (((string, string) key, List<(CUiValue, CUiAxisContext)> given) in _tokens)
+		{
+			look._tokens[key] = new List<(CUiValue, CUiAxisContext)>(given);
+		}
+		look.Layers.AddRange(Layers);
+		foreach (CUiGround own in laid)
+		{
+			look.Lay(new CUiAxisContext("ground", own.Name, own.Tokens, own));
+		}
+		return _grounds[ground] = look;
 	}
 
 	private void Lay(CUiAxisContext context)
@@ -244,6 +305,96 @@ public sealed class CUiLook
 		return merged;
 	}
 
+	private readonly Dictionary<string, CUiMaterial?> _materials = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// A material of a name: the chosen theme's, nearest it first along its chain, before the top level's (section 8.2). **One
+	/// that names no shader is the next of its name behind it with its own parameters and fallback over that one's**, as far
+	/// as the one that names the shader - the engine's own of that name where none does. Null where no file declares it.
+	/// </summary>
+	public CUiMaterial? Material(string name)
+	{
+		if (_materials.TryGetValue(name, out CUiMaterial? known))
+		{
+			return known;
+		}
+		var behind = Chain("theme").Reverse().Select(context => context.Declaration).OfType<CUiTheme>().SelectMany(theme => theme.Materials)
+			.Where(material => material.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
+		if (Set.Materials.TryGetValue(name, out CUiMaterial? top))
+		{
+			behind.Add(top);
+		}
+		int last = behind.FindIndex(material => material.Shader.Length > 0);
+		behind = last >= 0 ? behind.Take(last + 1).ToList() : behind;
+		return _materials[name] = behind.Count <= 1 ? behind.FirstOrDefault() : Joined(behind);
+	}
+
+	/// <summary>Materials of one name as one, the nearest's keys first, their parameters by their names.</summary>
+	private static CUiMaterial Joined(List<CUiMaterial> behind)
+	{
+		var keys = new List<CUiProp>();
+		var parameters = new List<CUiProp>();
+		foreach (CUiMaterial material in behind)
+		{
+			keys.AddRange(material.Props.All.Where(prop => prop.Key != "params" && keys.All(known => known.Key != prop.Key)));
+			parameters.AddRange(material.Parameters.All.Where(prop => parameters.All(known => !known.Key.Equals(prop.Key, StringComparison.OrdinalIgnoreCase))));
+		}
+		keys.Add(new CUiProp("params", new CUiValue { Form = EUiValueForm.Block, Block = new CUiProps(parameters) }, behind[0].Line));
+		return new CUiMaterial(behind[0].Name, new CUiProps(keys), behind[0].File, behind[0].Line, behind[0].Layer);
+	}
+
+	/// <summary>A named effect, the chosen theme's before the top level's.</summary>
+	public CUiEffect? Effect(string name) => Own(name, theme => theme.Effects) ?? Set.Effects.GetValueOrDefault(name);
+
+	/// <summary>A named animation, the chosen theme's before the top level's.</summary>
+	public CUiAnimation? Animation(string name) => Own(name, theme => theme.Animations) ?? Set.Animations.GetValueOrDefault(name);
+
+	private T? Own<T>(string name, Func<CUiTheme, IReadOnlyList<T>> declared) where T : CUiDeclaration
+	{
+		foreach (CUiAxisContext context in Chain("theme").Reverse())
+		{
+			if (context.Declaration is CUiTheme theme
+				&& declared(theme).FirstOrDefault(declaration => declaration.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) is { } found)
+			{
+				return found;
+			}
+		}
+		return null;
+	}
+
+	/// <summary>The sprite or the file drawn where the windows name one: what the theme has in its place, or itself.</summary>
+	public string Picture(string name) => name.Length > 0 ? InPlace(ref _pictures, theme => theme.Pictures).GetValueOrDefault(name, name) : name;
+
+	/// <summary>The sound played where one is named: what the theme has in its place, or itself.</summary>
+	public string Heard(string name) => name.Length > 0 ? InPlace(ref _sounds, theme => theme.Sounds).GetValueOrDefault(name, name) : name;
+
+	private Dictionary<string, string>? _pictures, _sounds;
+
+	private Dictionary<string, string> InPlace(ref Dictionary<string, string>? kept, Func<CUiTheme, IReadOnlyDictionary<string, string>> given)
+	{
+		if (kept is null)
+		{
+			kept = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+			foreach (CUiTheme theme in Chain("theme").Select(context => context.Declaration).OfType<CUiTheme>())
+			{
+				foreach ((string name, string file) in given(theme))
+				{
+					kept[name] = file;
+				}
+			}
+		}
+		return kept;
+	}
+
+	private bool? _themesCodes;
+
+	/// <summary>
+	/// Whether a text that keeps the original's colour escapes has each letter in the theme's colour instead (a theme's
+	/// <c>codes</c>, section 8.2): for one whose ground the original's yellow cannot be read on. The nearest of its chain that says.
+	/// </summary>
+	public bool ThemesCodes => _themesCodes ??= Chain("theme").Reverse().Select(context => (context.Declaration as CUiTheme)?.Props.Text("codes"))
+		.FirstOrDefault(written => !string.IsNullOrEmpty(written)) == "theme";
+
 	/// <summary>A ramp by its name, from the chosen theme's chain, nearest the chosen theme first (section 13.3).</summary>
 	public CUiRamp? Ramp(string name)
 	{
@@ -389,7 +540,7 @@ public sealed class CUiLook
 
 	/// <summary>A sound as written: a token's, or the name itself.</summary>
 	public string SoundOf(CUiValue value) =>
-		value.Form == EUiValueForm.Token && value.Token is { Group: "sound" } token ? Sound(token.Name) : value.Text;
+		Heard(value.Form == EUiValueForm.Token && value.Token is { Group: "sound" } token ? Sound(token.Name) : value.Text);
 
 	/// <summary>A problem of the look's, reported once for its key.</summary>
 	public void Report(string key, string message)

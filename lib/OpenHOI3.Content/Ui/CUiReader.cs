@@ -117,25 +117,21 @@ public static class CUiReader
 					}
 					break;
 				case "material":
-					if (Named(entry, registry.MaterialSchema, read) is var (materialName, materialProps) && materialName.Length > 0)
+					if (Material(Block(entry, registry.MaterialSchema, read), entry.Line, read, layer) is { } material)
 					{
-						if (!materialProps.Has("shader"))
-						{
-							read.Report(entry.Line, $"material {materialName} names no shader; it is drawn in its fallback");
-						}
-						result.Materials.Add(new CUiMaterial(materialName, materialProps, file, entry.Line, layer));
+						result.Materials.Add(material);
 					}
 					break;
 				case "effect":
-					if (Named(entry, registry.EffectSchema, read) is var (effectName, effectProps) && effectName.Length > 0)
+					if (Effect(Block(entry, registry.EffectSchema, read), entry.Line, read, layer) is { } effect)
 					{
-						result.Effects.Add(new CUiEffect(effectName, effectProps, file, entry.Line, layer));
+						result.Effects.Add(effect);
 					}
 					break;
 				case "animation":
-					if (Named(entry, registry.NamedAnimationSchema, read) is var (animationName, animationProps) && animationName.Length > 0)
+					if (Animation(Block(entry, registry.NamedAnimationSchema, read), entry.Line, read, layer) is { } animation)
 					{
-						result.Animations.Add(new CUiAnimation(animationName, animationProps, file, entry.Line, layer));
+						result.Animations.Add(animation);
 					}
 					break;
 				case "canvas":
@@ -197,6 +193,37 @@ public static class CUiReader
 	private static CUiProps Block(ClausewitzNode entry, CUiSchema schema, CUiRead read) =>
 		CUiBlockReader.Read(entry, schema, read, null);
 
+	/// <summary>A block's name, said to be needed where it is missing.</summary>
+	private static bool HasName(CUiProps props, CUiSchema schema, int line, CUiRead read)
+	{
+		if (props.Text("name").Length > 0)
+		{
+			return true;
+		}
+		read.Report(line, $"{schema.Name} needs a name; left out");
+		return false;
+	}
+
+	/// <param name="themed">Inside a theme one may name no shader: the next of its name behind it, or the engine's, has it.</param>
+	private static CUiMaterial? Material(CUiProps props, int line, CUiRead read, int layer, bool themed = false)
+	{
+		if (!HasName(props, read.Registry.MaterialSchema, line, read))
+		{
+			return null;
+		}
+		if (!props.Has("shader") && !themed && !read.Registry.Materials.ContainsKey(props.Text("name")))
+		{
+			read.Report(line, $"material {props.Text("name")} names no shader; it is drawn in its fallback");
+		}
+		return new CUiMaterial(props.Text("name"), props, read.File, line, layer);
+	}
+
+	private static CUiEffect? Effect(CUiProps props, int line, CUiRead read, int layer) =>
+		HasName(props, read.Registry.EffectSchema, line, read) ? new CUiEffect(props.Text("name"), props, read.File, line, layer) : null;
+
+	private static CUiAnimation? Animation(CUiProps props, int line, CUiRead read, int layer) =>
+		HasName(props, read.Registry.NamedAnimationSchema, line, read) ? new CUiAnimation(props.Text("name"), props, read.File, line, layer) : null;
+
 	private static CUiTheme? Theme(ClausewitzNode entry, CUiRead read, int layer)
 	{
 		(string name, CUiProps props) = Named(entry, read.Registry.ThemeSchema, read);
@@ -207,10 +234,45 @@ public static class CUiReader
 		var styles = new List<CUiStyle>();
 		var densities = new List<CUiDensity>();
 		var ramps = new List<CUiRamp>();
+		var materials = new List<CUiMaterial>();
+		var grounds = new List<CUiGround>();
+		var effects = new List<CUiEffect>();
+		var animations = new List<CUiAnimation>();
 		foreach (CUiProp prop in props.All)
 		{
 			switch (prop.Key)
 			{
+				case "material":
+					if (Material(prop.Value.Block!, prop.Line, read, layer, themed: true) is { } material)
+					{
+						materials.Add(material);
+					}
+					break;
+				case "effect":
+					if (Effect(prop.Value.Block!, prop.Line, read, layer) is { } effect)
+					{
+						effects.Add(effect);
+					}
+					break;
+				case "animation":
+					if (Animation(prop.Value.Block!, prop.Line, read, layer) is { } animation)
+					{
+						animations.Add(animation);
+					}
+					break;
+				case "ground":
+					if (HasName(prop.Value.Block!, read.Registry.GroundSchema, prop.Line, read))
+					{
+						grounds.Add(new CUiGround(prop.Value.Block!.Text("name"), prop.Value.Block!, Tokens(prop.Value.Block!, read), read.File, prop.Line, layer));
+					}
+					break;
+				case "picture":
+				case "sound":
+					if (prop.Value.Block is not { } given || given.Text("name").Length == 0 || given.Text("file").Length == 0)
+					{
+						read.Report(prop.Line, $"a {prop.Key} of a theme's says what it stands for and what stands for it, `{prop.Key} = {{ name = ... file = ... }}`; passed over");
+					}
+					break;
 				case "style":
 					if (Style(prop.Value.Block!, name, prop.Line, read, layer) is { } style)
 					{
@@ -231,7 +293,10 @@ public static class CUiReader
 					break;
 			}
 		}
-		return new CUiTheme(name, props, Tokens(props, read), styles, densities, ramps, read.File, entry.Line, layer);
+		return new CUiTheme(name, props, Tokens(props, read), styles, densities, ramps, read.File, entry.Line, layer)
+		{
+			Materials = materials, Grounds = grounds, Effects = effects, Animations = animations,
+		};
 	}
 
 	private static CUiDensity? Density(CUiProps props, string theme, int line, CUiRead read, int layer)

@@ -59,6 +59,9 @@ public partial class CUiRail : Control, IUiMoving
 		};
 	}
 
+	/// <summary>The theme's ground it stands on (section 8.6), told by the surface it belongs to; empty for the theme's own.</summary>
+	public string Ground { get; set; } = "";
+
 	/// <summary>Taken away for good while what it stands beside stays: it hears of it no more, and is freed.</summary>
 	public void LetGo()
 	{
@@ -139,7 +142,7 @@ public partial class CUiRail : Control, IUiMoving
 		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem());
 		bool scrolls = _list.Scrolls;
 		MouseFilter = scrolls ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
-		var sheet = new CUiStyleSheet(_client.Look, null, _client.StyleChains);
+		var sheet = new CUiStyleSheet(_client.Look.On(Ground), null, _client.StyleChains);
 		IReadOnlySet<string> states = States();
 		if (_tween is null || !_aimed.SetEquals(states))
 		{
@@ -172,7 +175,7 @@ public partial class CUiRail : Control, IUiMoving
 			});
 		}
 		CUiLayout.Run(root, new CUiLayoutOptions(_client.Measure), Size.X, Size.Y);
-		var drawer = new CUiDrawListBuilder(_tree, root, styles, _client.Look) { Pictures = _client.Pictures, Fade = scrolls ? 1 : 0 };
+		var drawer = new CUiDrawListBuilder(_tree, root, styles, _client.Look.On(Ground)) { Pictures = _client.Pictures, Fade = scrolls ? 1 : 0 };
 		_painter.Paint(CUiCanvasPlan.Build(drawer.Build().Commands));
 		return !_tween.Done(now);
 	}

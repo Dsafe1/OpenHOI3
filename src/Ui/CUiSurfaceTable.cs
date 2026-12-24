@@ -57,6 +57,7 @@ public partial class CUiSurface
 			view.Position = new Vector2((float)box.Rect.X, (float)box.Rect.Y) - origin;
 			view.Size = new Vector2((float)box.Rect.W, (float)box.Rect.H);
 			view.Visible = true;
+			view.Ground = GroundOf(node);
 			view.Style(node.EffectiveProps(_conditions));
 		}
 	}

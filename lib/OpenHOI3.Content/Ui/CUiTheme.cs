@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenHOI3.Content.Ui.Values;
 
@@ -5,7 +6,8 @@ namespace OpenHOI3.Content.Ui;
 
 /// <summary>
 /// A theme (<c>docs/mechanics/uilanguage.md</c>, section 8.2): its tokens, a parent whose every token it has unless it
-/// gives its own, the styles that stand before the top level's under it, its own densities, and its ramps.
+/// gives its own, the styles, materials, effects and animations that stand before the top level's of their names under it,
+/// the pictures and the sounds it has in place of others, its own densities, and its ramps.
 /// </summary>
 public sealed class CUiTheme : CUiDeclaration
 {
@@ -24,6 +26,36 @@ public sealed class CUiTheme : CUiDeclaration
 	public CUiTokens Tokens { get; }
 
 	public IReadOnlyList<CUiStyle> Styles { get; }
+
+	/// <summary>Its grounds: what its tokens are on some of its plates (section 8.6).</summary>
+	public IReadOnlyList<CUiGround> Grounds { get; init; } = Array.Empty<CUiGround>();
+
+	public IReadOnlyList<CUiMaterial> Materials { get; init; } = Array.Empty<CUiMaterial>();
+
+	public IReadOnlyList<CUiEffect> Effects { get; init; } = Array.Empty<CUiEffect>();
+
+	public IReadOnlyList<CUiAnimation> Animations { get; init; } = Array.Empty<CUiAnimation>();
+
+	/// <summary>What it draws in place of a sprite or a picture file, by the name the windows give it: <c>picture = { name file }</c>.</summary>
+	public IReadOnlyDictionary<string, string> Pictures => _pictures ??= InPlace("picture");
+
+	/// <summary>What it plays in place of a sound of the game's or a file of the mod's: <c>sound = { name file }</c>.</summary>
+	public IReadOnlyDictionary<string, string> Sounds => _sounds ??= InPlace("sound");
+
+	private Dictionary<string, string>? _pictures, _sounds;
+
+	private Dictionary<string, string> InPlace(string key)
+	{
+		var given = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		foreach (CUiValue value in Props.Every(key))
+		{
+			if (value.Block is { } block && block.Text("name") is { Length: > 0 } name && block.Text("file") is { Length: > 0 } file)
+			{
+				given.TryAdd(name, file);
+			}
+		}
+		return given;
+	}
 
 	public IReadOnlyList<CUiDensity> Densities { get; }
 

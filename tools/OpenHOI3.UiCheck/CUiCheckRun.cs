@@ -41,6 +41,8 @@ internal sealed class CUiCheckRun
 		_measure = new CTypefaceMeasure(token => inputs.Typefaces.For(token));
 	}
 
+	private CUiCheckFaces? _faces;
+
 	private CUiSet Set => _inputs.Set;
 
 	public void Run()
@@ -49,6 +51,8 @@ internal sealed class CUiCheckRun
 		{
 			return;
 		}
+		using CUiCheckFaces? faces = _options.Faces is { } path ? new CUiCheckFaces(path) : null;
+		_faces = faces;
 		List<CUiAxisContexts> axes = CUiAxisContexts.Of(Set);
 		List<string> themes = Names(axes, "theme", _options.Themes);
 		List<string> densities = Names(axes, "density", _options.Densities);
@@ -165,6 +169,7 @@ internal sealed class CUiCheckRun
 		CUiLayout.Run(root, options, place.W, place.H, place.X, place.Y);
 
 		var laid = new CUiLaidWindow(tree, root, builder.Styles, shape.PixelScale);
+		_faces?.Write($"{context.Theme}/{context.Density}/{shape.CanvasWidth:0}x{shape.CanvasHeight:0}/{context.Language}", tree, root, builder.Styles, look, conditions, _inputs.Pictures);
 		CUiHits hits = CUiHits.Build(tree, root, builder.Styles, look, grip: window.Props.Text("grip"));
 		var findings = new List<CUiFinding>();
 		if (type is not null)
