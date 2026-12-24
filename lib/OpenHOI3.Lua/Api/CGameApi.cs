@@ -311,6 +311,12 @@ public sealed class CGameApi
 	/// </summary>
 	public Sim.Countries.CCountryTag? Drawer { get; set; }
 
+	/// <summary>
+	/// The country played on this machine, while a mod's page or article is asked for it - what <c>GetPlayer</c> then
+	/// answers - or null, as it always is for a script of the game's own: those have to say the same on every machine.
+	/// </summary>
+	public Sim.Countries.CCountryTag? LocalPlayer { get; set; }
+
 	/// <summary>One draw a script makes: on the worker's generator, else on the AI's, made for <see cref="Drawer"/>.</summary>
 	public int Draw()
 	{

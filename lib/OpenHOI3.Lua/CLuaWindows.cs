@@ -298,7 +298,7 @@ end"), "=OpenHOI3"))
 			// What the mod's Lua posts as the page gathers - a data function of the mod's own setting a country's
 			// variable with the original's CSetVariableCommand - joins the page's orders, and the screen posts it as
 			// a player's order; it does not go into the game's outbox from here.
-			if (_scripts.CallInGame(state, _game.Posted, "__ohoi_window_collect", 0, page.Name, player.Value) is not null)
+			if (_scripts.CallInGame(state, _game.Posted, player, "__ohoi_window_collect", 0, page.Name, player.Value) is not null)
 			{
 				// Gathered afresh, a page whose drawing failed is tried again.
 				_failed.Remove(page.Name);

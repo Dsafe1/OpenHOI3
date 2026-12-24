@@ -64,7 +64,9 @@ and is kept from frame to frame: a filter's text, a ticked box - and what it ret
   page.
 - A file that does not parse, fails as it runs, returns no table or has no `Draw` is no page, and is reported with
   the Lua error, as every Lua error is.
-- `player` is the tag of the country played, as text.
+- `player` is the tag of the country played on this machine, as text. `CCurrentGameState.GetPlayer()` answers the same
+  country while a page gathers or an article is built. The game's own scripts are answered the first country played on
+  every machine alike, since what they decide has to be the same on each.
 
 **The pages run in the Lua state the screens have for themselves** - the one a dialog asks an AI's opinion in
 (`docs/multiplayer.md`, section 12), with the install's scripts loaded and the classes the AI's scripts are given -
