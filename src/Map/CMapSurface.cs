@@ -2469,7 +2469,7 @@ public partial class CMapSurface : Node3D
 	/// <summary>A mesh instance never culled by Godot, the effect placing it, with the material it draws through where given.</summary>
 	private static MeshInstance3D Instance(string name, Mesh mesh, ShaderMaterial? material, uint layer = BaseLayer)
 	{
-		return new MeshInstance3D
+		var made = new MeshInstance3D
 		{
 			Name = name,
 			Mesh = mesh,
@@ -2478,6 +2478,11 @@ public partial class CMapSurface : Node3D
 			CustomAabb = new Aabb(new Vector3(-1e7f, -1e7f, -1e7f), new Vector3(2e7f, 2e7f, 2e7f)),
 			CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
 		};
+		// Kept until the instance holds it. Godot's bindings hand over the mesh's address alone, so in an optimised build nothing
+		// of ours holds the mesh in that call, and a collection then took its managed side: the mesh stayed, but the next to
+		// ask the instance for it - Release, as the game quits - had "Handle is not initialized" logged.
+		GC.KeepAlive(mesh);
+		return made;
 	}
 
 	/// <summary>The mesh alone, so that one mesh may be drawn by several instances, each through a material of its own.</summary>
