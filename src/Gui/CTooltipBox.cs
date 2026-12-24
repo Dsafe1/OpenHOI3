@@ -37,6 +37,13 @@ public partial class CTooltipBox : Control
 
 	private CGuiTextBoxType _type = null!;
 	private CGuiFont? _font;
+
+	/// <summary>The font its box is declared with; <see cref="_font"/> is the look's in its place where the style sets one.</summary>
+	private CGuiFont? _declared;
+
+	/// <summary>The look <see cref="_font"/> was taken from.</summary>
+	private Interface.Ui.Tokens.CUiLook? _fontOf;
+
 	private CGuiContext _context = null!;
 	private string _text = "";
 	private readonly List<CLine> _lines = new();
@@ -78,7 +85,7 @@ public partial class CTooltipBox : Control
 		_context = context;
 		MouseFilter = MouseFilterEnum.Ignore;
 		Visible = false;
-		_font = context.Fonts.Find(type.Font);
+		_font = _declared = context.Fonts.Find(type.Font);
 		if (_font is null)
 		{
 			CDiagnostics.Problem(type.File, type.Line, $"interface: '{type.Name}' names the font '{type.Font}', which could not be loaded");
@@ -153,13 +160,45 @@ public partial class CTooltipBox : Control
 		: (float)CTooltipScroll.Tallest(screen, _look.Look.Number(CTooltipScroll.ShareToken, CTooltipScroll.Share));
 
 	/// <summary>
+	/// Its words in the typeface, the size and the leading the style's <c>text</c> gives, as the mod's windows are written:
+	/// at the typeface's own widths, where the font a <c>.gui</c> file names is narrowed to the widths of its descriptor
+	/// (<see cref="CGuiFont.Narrowing"/>). The declared font where the style says nothing of the words, and in a game whose
+	/// texts are read in another charset. True where that changed since the text was laid out: another density, another theme.
+	/// </summary>
+	private bool TakeFont()
+	{
+		if (_look is not { } client || ReferenceEquals(_fontOf, client.Look) || _declared is { Reads: not null } or { WrittenAdvance: not null })
+		{
+			return false;
+		}
+		_fontOf = client.Look;
+		var node = new Interface.Ui.Tree.CUiTreeNode(client.Set.Registry.Kinds["free"], Content.Ui.Values.CUiProps.Empty, "", 0,
+			System.Array.Empty<Content.Ui.CUiWhen>());
+		Interface.Ui.Styles.CUiTextStyle words = new Interface.Ui.Styles.CUiStyleSheet(client.Look, null, client.StyleChains)
+			.Compute(StyleName, null, null, node).Text;
+		if (ReferenceEquals(words.Font, Interface.Ui.Tokens.CUiFontToken.Shipped))
+		{
+			_font = _declared;
+			return true;
+		}
+		_font = new CGuiFont
+		{
+			Name = StyleName, FontName = StyleName, TrueType = true, Font = client.Faces.For(words.Font), Size = Ui.CUiGodotMeasure.FontSize(words.Size),
+			Ascent = (float)client.Measure.Ascent(words, words.Size), LineHeight = (float)client.Measure.LineHeight(words, words.Size),
+			Color = new Color((float)words.Colour.R, (float)words.Colour.G, (float)words.Colour.B, (float)words.Colour.A),
+			SharedColours = _declared?.SharedColours,
+		};
+		return true;
+	}
+
+	/// <summary>
 	/// Shows a text, or hides the box for an empty one. The text it shows already is left
 	/// as it is.
 	/// </summary>
 	public void Show(string text)
 	{
 		Visible = text.Length > 0;
-		if (text == _text)
+		if (!TakeFont() && text == _text)
 		{
 			return;
 		}

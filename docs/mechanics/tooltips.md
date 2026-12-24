@@ -76,6 +76,9 @@ of other words. A technology's under BlackICE took 0.2 MB each time (`docs/perfo
   screen writes itself and a localisation's own dashes are all one. It is a line high, as any line of the box, so that the
   text scrolls by it; the colour set on it runs on; several under one another are one, and none stands before the first
   words or after the last.
+- **The words are written as the style's `text` says**, where it says anything: the token's typeface at its own widths, its size and its
+  leading. Without it they are in the font `core.gui` names, which is narrowed to its descriptor's widths (`interface.md`, section 6) and
+  set its letters unevenly at a small size. A game whose texts are read in another charset keeps the file's font.
 - **A colour escape is the theme's** `code_` for its letter where the theme has one, as in a window's words with
   `codes = theme` (`uilanguage.md`, section 9.4).
 
