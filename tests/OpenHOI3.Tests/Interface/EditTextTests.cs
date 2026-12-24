@@ -46,6 +46,16 @@ public class EditTextTests
 	}
 
 	[Fact]
+	public void A_box_laid_out_wider_than_its_file_has_it_takes_as_much_as_it_shows()
+	{
+		CEditText box = Box("Panzerkor");
+		box.MaxLines = 1;
+		box.InnerWidth = 1000f;
+		Assert.True(box.Type('p', shift: false, ctrl: false));
+		Assert.Equal("Panzerkorp", box.Text);
+	}
+
+	[Fact]
 	public void A_name_too_wide_for_its_one_line_is_eaten_from_the_front_as_typing_begins_at_its_start()
 	{
 		// Filled by code past the one line, the caret at its start: the character typed goes, and then the one after the

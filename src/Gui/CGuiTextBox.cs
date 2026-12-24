@@ -506,6 +506,10 @@ public partial class CGuiTextBox : CGuiObject
 		set
 		{
 			_laidOutWidth = value;
+			if (Editor is { } editor && value is { } wide)
+			{
+				editor.InnerWidth = wide - 2f * ((CGuiTextBoxType)GuiType).BorderSize.X;
+			}
 			Clip();
 		}
 	}
