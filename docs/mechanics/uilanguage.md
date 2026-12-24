@@ -4023,3 +4023,11 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
   and is as high as its rows; a text over a row's key that answers a tooltip of its own (`SetTooltips(..., "name")`) hides the key's `off_tooltip`, so a declared row's
   key answers alone (`COrdersWindow`); a sign taken off a small picture by a shader (`glyph.shade`) takes the mean of several points of it for each pixel of the screen,
   or a line thinner than a pixel is dots.
+- **What the unit panel, the order of battle, the cards and the leaders wanted** (their own documents, *Ours*): the action `close = yes` is built (13.5); **a declared list makes no more than five of
+  the rows it still owes in a frame** (`CGuiListBox.AddLater`), but all at once where it is filled again in place, or its rows would blink; **an `edit` laid out wider than its file has it
+  takes as much as it shows** (`CEditText.InnerWidth`): a unit whose name was as long as the original's box could not be renamed. A text's least is its widest word with `fit = ellipsis` too: what must
+  give way before a figure beside it does stands in a container with `clip = yes`. A panel that must end above the log where another has pushed it over that has it by a fact the screen tells,
+  `most_height = "... - min(fact.pushed, 1) * @size.un_by_log"`.
+  Measured on an export, paused, milliseconds a frame, median / worst, the worst of nearly each a collection of 20 to 38: Italy, 1936, a division 1.8 / 18, a corps 1.8 / 17, a theatre 1.9 / 47, at rest 1.3 / 4
+  and 24 KB, the order of battle opened 1.6 / 34, scrolled 1.8 / 28, the leaders opened 2.2 / 45, scrolled 1.7 / 41; the USA, 1960, a fleet of 274 ships 1.5 / 27 (was 190: its rows were all made as it was chosen), its
+  list scrolled 1.9 / 24, a theatre of 566 units 1.5 / 29, the order of battle opened 1.7 / 29. A script's `press:` by a name looks through every node, 20 ms and 10 MB of its own: what is measured is pressed by its place.

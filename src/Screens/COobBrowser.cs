@@ -667,6 +667,12 @@ public partial class COobBrowser : Control
 			TellWidth();                                    // another density of a mod's, another width
 			_foundAgain = 2;
 		}
+		// The list shows another number of rows: another density, or the player's window made larger or smaller.
+		if (_main.List.Rows != _rowsShown)
+		{
+			_rowsShown = _main.List.Rows;
+			_foundAgain = 2;
+		}
 		// Its rows are of another height then, and the list has laid them out a frame later: the unit chosen is looked for again,
 		// which stood in view before.
 		if (_foundAgain > 0 && --_foundAgain == 0)
@@ -701,6 +707,7 @@ public partial class COobBrowser : Control
 
 	/// <summary>How many frames until the chosen unit is looked for again, another density having come.</summary>
 	private int _foundAgain;
+	private int _rowsShown;
 
 	private void UpdateView(CView view, Vector2 mouse, bool ran)
 	{
