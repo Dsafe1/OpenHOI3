@@ -346,7 +346,16 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			Beside(prop.Value.Text);
 		}
+		_client.KeepStandsBy(this, IsInsideTree());
 	}
+
+	/// <summary>Whether it stands beside another window, or measures from one: the few that are told of every window laid out or moved.</summary>
+	internal bool StandsBy => _beside.Count > 0;
+
+	/// <summary>Whether it is among the ones the client keeps for that, and for their words (<see cref="CUiClient.WithWords"/>): the client's to set.</summary>
+	internal bool KeptByStanding { get; set; }
+
+	internal bool KeptByWords { get; set; }
 
 	/// <summary>The elements a style's or a node's keys are bound to, found once for as long as the files' reading stands.</summary>
 	private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CUiProps, HashSet<string>> ElementsBound = new();
@@ -436,7 +445,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	}
 
 	/// <summary>A window it stands beside is drawn elsewhere: placed again, in the animator's turn.</summary>
-	private void OtherMoved(string name)
+	internal void OtherMoved(string name)
 	{
 		if (_beside.Contains(name) && IsInsideTree())
 		{
@@ -1313,8 +1322,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_inView = CUiViewHold.Holds(this);
 		JoinDeck();
 		FollowCamera();
-		_client.Context.DrawnAtChanged += OtherMoved;
-		_client.Relaid += OtherMoved;
+		_client.KeepStandsBy(this, inTree: true);
 		CUiRect canvas = Screen();
 		_rebuild |= _list is null || _laidFor != (canvas.W, canvas.H, PixelScale());
 		_repaint = true;
@@ -1340,8 +1348,6 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_client.Gone(this);
 		_client.SwayClock?.Drop(this);
 		LeaveDeck();
-		_client.Context.DrawnAtChanged -= OtherMoved;
-		_client.Relaid -= OtherMoved;
 		_painter?.Free();
 		_painter = null;
 	}

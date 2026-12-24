@@ -180,10 +180,45 @@ public sealed class CUiClient
 		}
 	}
 
-	/// <summary>A window laid out again, by its name: what stands beside a part of it is placed again.</summary>
-	internal event Action<string>? Relaid;
+	/// <summary>The surfaces in the tree that stand beside another window or measure from one, in the order they came.</summary>
+	private readonly List<CUiSurface> _standing = new();
 
-	internal void TellRelaid(string window) => Relaid?.Invoke(window);
+	/// <summary>
+	/// A window laid out again, or drawn elsewhere, by its name: what stands beside it or a part of it is placed again. The few that
+	/// do are told, and not every surface there is: three thousand of them each heard of every window a page laid out.
+	/// </summary>
+	internal void TellRelaid(string window)
+	{
+		for (int index = 0; index < _standing.Count; index++)
+		{
+			_standing[index].OtherMoved(window);
+		}
+	}
+
+	/// <summary>A surface put in the tree, or read again there: kept among those told where it stands by another; gone from it, let go.</summary>
+	internal void KeepStandsBy(CUiSurface surface, bool inTree)
+	{
+		bool keep = inTree && surface.StandsBy;
+		if (keep == surface.KeptByStanding)
+		{
+			return;
+		}
+		surface.KeptByStanding = keep;
+		if (!keep)
+		{
+			_standing.Remove(surface);
+			if (_standing.Count == 0)
+			{
+				_context.DrawnAtChanged -= TellRelaid;
+			}
+			return;
+		}
+		if (_standing.Count == 0)
+		{
+			_context.DrawnAtChanged += TellRelaid;
+		}
+		_standing.Add(surface);
+	}
 
 	/// <summary>Where a named part of a declared window on the screen stands, on the canvas; null where there is none.</summary>
 	internal Interface.Ui.CUiRect? PartOf(string window, string part)
@@ -257,7 +292,12 @@ public sealed class CUiClient
 	internal void Gone(CUiSurface surface)
 	{
 		_surfaces.Remove(surface);
-		_worded.Remove(surface);
+		KeepStandsBy(surface, inTree: false);
+		if (surface.KeptByWords)
+		{
+			surface.KeptByWords = false;
+			_worded.Remove(surface);
+		}
 	}
 
 	private readonly List<CUiSurface> _worded = new();
@@ -268,13 +308,19 @@ public sealed class CUiClient
 	/// <summary>A surface laid out, or put back in the tree: kept among those where it has any.</summary>
 	internal void KeepWords(CUiSurface surface)
 	{
-		if (!surface.HasWords)
+		bool keep = surface.HasWords && surface.IsInsideTree();
+		if (keep == surface.KeptByWords)
 		{
-			_worded.Remove(surface);
+			return;
 		}
-		else if (!_worded.Contains(surface))
+		surface.KeptByWords = keep;
+		if (keep)
 		{
 			_worded.Add(surface);
+		}
+		else
+		{
+			_worded.Remove(surface);
 		}
 	}
 

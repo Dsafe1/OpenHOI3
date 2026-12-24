@@ -35,6 +35,12 @@ public sealed class CClickScript
 	}
 
 	/// <summary>
+	/// Told once a name has been looked for, for what measures the frames to leave the looking out: it goes through every node there
+	/// is, some 20 ms and 10 MB, which was counted with the press as the worst frame of what the press brought up.
+	/// </summary>
+	public System.Action? Aimed { get; init; }
+
+	/// <summary>
 	/// Clicks the left mouse button at each of some points of the 1920 x 1080 canvas, in
 	/// turn, as a hand would: the pointer moves there, the button goes down and comes up.
 	/// The clicks go in at the same door as real ones, so what would stop a real click
@@ -55,7 +61,9 @@ public sealed class CClickScript
 			if (Aim(entry) is var (how, name) && how.Length > 0)
 			{
 				await Frames(2);
-				if (CClickAims.Find(_host, name) is not var (aim, middle))
+				(Control Control, Vector2 Middle)? found = CClickAims.Find(_host, name);
+				Aimed?.Invoke();
+				if (found is not var (aim, middle))
 				{
 					continue;
 				}

@@ -79,35 +79,61 @@ public sealed class CUiStyleTween
 		Colour("text.colour", face.Text.Colour);
 		foreach (CUiComputedLayer layer in face.Layers)
 		{
-			string at = "layer." + layer.Name + ".";
-			Colour(at + "colour", layer.Colour);
+			CKeys at = KeysOf(layer.Name);
+			Colour(at.Colour, layer.Colour);
 			if (layer.Length is { } length)
 			{
-				Figure(at + "length", length);
+				Figure(at.Length, length);
 			}
 			if (layer.Gradient is { } gradient)
 			{
-				Colour(at + "from", gradient.From);
-				Colour(at + "to", gradient.To);
+				Colour(at.From, gradient.From);
+				Colour(at.To, gradient.To);
 			}
 			if (layer.Tint is { } tint)
 			{
-				Colour(at + "tint", tint);
+				Colour(at.Tint, tint);
 			}
-			Figure(at + "width", layer.Width);
-			Figure(at + "inset", layer.Inset);
-			Figure(at + "x", layer.Offset.X);
-			Figure(at + "y", layer.Offset.Y);
-			Figure(at + "blur", layer.Blur);
-			Figure(at + "spread", layer.Spread);
-			Figure(at + "reach", layer.Reach);
-			Figure(at + "alpha", layer.Alpha);
+			Figure(at.Width, layer.Width);
+			Figure(at.Inset, layer.Inset);
+			Figure(at.X, layer.Offset.X);
+			Figure(at.Y, layer.Offset.Y);
+			Figure(at.Blur, layer.Blur);
+			Figure(at.Spread, layer.Spread);
+			Figure(at.Reach, layer.Reach);
+			Figure(at.Alpha, layer.Alpha);
 		}
 	}
+
+	/// <summary>What a layer's values are kept under, by its name: put together once, and not a dozen texts a layer in every frame of a fade.</summary>
+	private sealed class CKeys(string at)
+	{
+		public string Colour { get; } = at + "colour";
+		public string Tint { get; } = at + "tint";
+		public string From { get; } = at + "from";
+		public string To { get; } = at + "to";
+		public string Length { get; } = at + "length";
+		public string Width { get; } = at + "width";
+		public string Inset { get; } = at + "inset";
+		public string X { get; } = at + "x";
+		public string Y { get; } = at + "y";
+		public string Blur { get; } = at + "blur";
+		public string Spread { get; } = at + "spread";
+		public string Reach { get; } = at + "reach";
+		public string Alpha { get; } = at + "alpha";
+	}
+
+	private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, CKeys> Keys = new(StringComparer.OrdinalIgnoreCase);
+
+	private static CKeys KeysOf(string layer) => Keys.GetOrAdd(layer, static name => new CKeys("layer." + name + "."));
 
 	/// <summary>The face as it stands at a time: the target's, every value that eases where it has got to.</summary>
 	public CUiComputedStyle At(double now)
 	{
+		if (Done(now))
+		{
+			return Target;
+		}
 		double F(string key) => _figures[key].At(now);
 		CUiRgba C(string key) => _colours[key].ColourAt(now);
 		CUiComputedStyle target = Target;
@@ -126,13 +152,13 @@ public sealed class CUiStyleTween
 			Text = target.Text with { Size = F("text.size"), Colour = C("text.colour") },
 			Layers = target.Layers.Select(layer =>
 			{
-				string at = "layer." + layer.Name + ".";
+				CKeys at = KeysOf(layer.Name);
 				return layer with
 				{
-					Colour = C(at + "colour"), Tint = layer.Tint is null ? null : C(at + "tint"),
-					Length = layer.Length is null ? null : F(at + "length"),
-					Gradient = layer.Gradient is { } gradient ? (C(at + "from"), C(at + "to"), gradient.Angle) : null, Width = F(at + "width"), Inset = F(at + "inset"), Offset = (F(at + "x"), F(at + "y")),
-					Blur = F(at + "blur"), Spread = F(at + "spread"), Reach = F(at + "reach"), Alpha = F(at + "alpha"),
+					Colour = C(at.Colour), Tint = layer.Tint is null ? null : C(at.Tint),
+					Length = layer.Length is null ? null : F(at.Length),
+					Gradient = layer.Gradient is { } gradient ? (C(at.From), C(at.To), gradient.Angle) : null, Width = F(at.Width), Inset = F(at.Inset), Offset = (F(at.X), F(at.Y)),
+					Blur = F(at.Blur), Spread = F(at.Spread), Reach = F(at.Reach), Alpha = F(at.Alpha),
 				};
 			}).ToList(),
 		};
@@ -142,8 +168,19 @@ public sealed class CUiStyleTween
 	public double State(string state, double now) => _states.TryGetValue(state, out CUiTween? tween) ? tween.At(now) : 0;
 
 	/// <summary>Whether everything has come to rest: then the node leaves the animator's list.</summary>
-	public bool Done(double now) =>
-		_figures.Values.All(tween => tween.Done(now)) && _colours.Values.All(tween => tween.Done(now)) && _states.Values.All(tween => tween.Done(now));
+	public bool Done(double now) => Done(_figures, now) && Done(_colours, now) && Done(_states, now);
+
+	private static bool Done(Dictionary<string, CUiTween> tweens, double now)
+	{
+		foreach (CUiTween tween in tweens.Values)
+		{
+			if (!tween.Done(now))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
 
 	/// <summary>Whether its edges move at a time - a lift or a scale easing - for <c>snap</c>: a node drawn where its motion puts it.</summary>
 	public bool Moving(double now) =>

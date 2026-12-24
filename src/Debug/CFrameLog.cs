@@ -205,8 +205,8 @@ public sealed class CFrameLog
 		_phase = name == "end" ? null : name;
 	}
 
-	/// <summary>The clocks and the collector's counts taken again, so that what the measuring did is no frame's.</summary>
-	private void StartAfterWriting()
+	/// <summary>The clocks and the collector's counts taken again, so that what the measuring did - or a script, looking for what to press - is no frame's.</summary>
+	public void StartAfterWriting()
 	{
 		_lastFrameAt = _wall.Elapsed.TotalMilliseconds;
 		_workFrom = CThreadClock.Milliseconds();
