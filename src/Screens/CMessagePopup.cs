@@ -303,7 +303,8 @@ public sealed partial class CMessagePopup : Control
 		{
 			return 0f;
 		}
-		text.Text = CMessageText.Column(_message, variable);
+		string column = CMessageText.Column(_message, variable);
+		text.Text = Window.IsDeclared ? column.Trim('\n') : column;      // the original's empty line stands the next box off
 		var type = (CGuiTextBoxType)text.GuiType;
 		float height = type.FixedSize ? type.MaxHeight : text.DrawnHeight;
 		text.OffsetTop = y;
