@@ -158,6 +158,56 @@ public class UiMotionTests
 	}
 
 	[Fact]
+	public void A_motion_turned_in_the_middle_goes_back_from_where_it_stands()
+	{
+		var clock = new CUiToAndFro(2);
+		Assert.Equal((0.0, false), (clock.At(5), clock.Moving(5)));
+		clock.Turn(true, 10);
+		Assert.Equal(1.5, clock.At(11.5), 9);
+		clock.Turn(true, 11.5);                             // the way it goes already
+		clock.Turn(false, 11.5);
+		Assert.Equal(1.5, clock.At(11.5), 9);
+		Assert.Equal(0.5, clock.At(12.5), 9);
+		Assert.True(clock.Moving(12.5));
+		Assert.Equal((0.0, false), (clock.At(13.5), clock.Moving(13.5)));
+		clock.Turn(true, 20);
+		Assert.Equal((2.0, false), (clock.At(30), clock.Moving(30)));
+		clock.Turn(false, 30, rate: 2);
+		Assert.Equal(1, clock.At(30.5), 9);
+		clock.Rest(true);
+		Assert.Equal(2, clock.At(0), 9);
+	}
+
+	[Fact]
+	public void What_is_played_out_and_back_is_added_to_what_else_the_node_plays()
+	{
+		var files = new UiFiles(UiFiles.Later, """
+			animation = { name = down on = away back = yes together = { rise = { from = 0 to = "@size.gap * 10" time = 1 } fade = { from = 1 to = 0.5 time = 1 } } }
+			window = { name = "w" stack = { animate = { on = shown kind = rise from = 40 time = 1 } animate = { use = down } } }
+			""");
+		CUiLook look = files.Look();
+		var place = new CUiRect(0, 0, 100, 100);
+		List<CUiAnimationPlay.Spec> own = files.Set.Windows["w"].Content[0].Props.Every("animate")
+			.Select(animation => CUiAnimationPlay.Read(animation, look)!).ToList();
+		Assert.False(CUiAnimationPlay.GoesBack(own[0]));
+		Assert.True(CUiAnimationPlay.GoesBack(own[1]));
+		double far = CUiAnimationPlay.Sample(own[1], 1, place, look).Dy;
+		Assert.True(far > 0);                               // a sum of a token's
+		var held = new CUiHeldPlay("away", own[1], holds: false);
+		CUiAnimFrame coming = CUiAnimationPlay.Sample(own[0], 0.5, place, look);
+		Assert.Same(coming, held.Over(coming, 0.5, place, look));
+		Assert.Null(held.Over(null, 0.5, place, look));
+		held.Clock.Turn(true, 0.5);
+		CUiAnimFrame both = held.Over(coming, 1, place, look)!;
+		Assert.Equal(20 + far / 2, both.Dy, 6);
+		Assert.Equal(0.75, both.Opacity, 6);
+		// Under another look it goes on from where it was.
+		var again = new CUiHeldPlay("away", own[1], holds: true);
+		again.GoOnFrom(held);
+		Assert.Equal(0.5, again.Clock.At(1), 9);
+	}
+
+	[Fact]
 	public void A_drop_comes_from_wholly_past_the_upper_edge_of_its_place_and_goes_back_there()
 	{
 		var files = new UiFiles(UiFiles.Later, """

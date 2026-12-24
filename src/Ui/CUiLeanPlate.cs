@@ -23,6 +23,9 @@ public sealed class CUiLeanPlate
 	/// <summary>How it stands now.</summary>
 	public CUiRaise Raise { get; private set; } = new(new CUiLean(new CUiRect(0, 0, 1, 1), 0, "bottom", 1), CUiRect.Empty, 0);
 
+	/// <summary>Its corners cut off, and how solid its front is.</summary>
+	public (Vector4 Cuts, float Front) Face { get; private set; }
+
 	/// <summary>Whether it was named in this frame.</summary>
 	public bool Named { get; set; }
 
@@ -34,13 +37,15 @@ public sealed class CUiLeanPlate
 	/// <param name="flat">What the plane's picture holds of it.</param>
 	/// <param name="scale">How many of the screen's pixels a unit is.</param>
 	/// <param name="moved">How far the plane is moved with the camera.</param>
-	public void Set(CUiRaise raise, CUiShape shape, Color edge, Color lip, CUiRect flat, double scale, Vector2 moved, Texture2D picture)
+	/// <returns>Whether it stands otherwise than it did.</returns>
+	public bool Set(CUiRaise raise, CUiShape shape, Color edge, Color lip, CUiRect flat, double scale, Vector2 moved, Texture2D picture)
 	{
 		if (raise == Raise)
 		{
-			return;
+			return false;
 		}
 		Raise = raise;
+		Face = (new Vector4((float)shape.CutUpperLeft, (float)shape.CutUpperRight, (float)shape.CutLowerRight, (float)shape.CutLowerLeft), edge.A);
 		CUiLean own = raise.Own;
 		double angle = Math.Clamp(own.Angle, 0, CUiLean.Most) * Math.PI / 180;
 		(double hingeX, double hingeY) = own.Hinge;
@@ -53,7 +58,7 @@ public sealed class CUiLeanPlate
 		_material.SetShaderParameter(DistanceTo, (float)own.Distance);
 		_material.SetShaderParameter(FlatRect, Figures(flat));
 		_material.SetShaderParameter(PlateRect, Figures(raise.Plate));
-		_material.SetShaderParameter(Cuts, new Vector4((float)shape.CutUpperLeft, (float)shape.CutUpperRight, (float)shape.CutLowerRight, (float)shape.CutLowerLeft));
+		_material.SetShaderParameter(Cuts, Face.Cuts);
 		_material.SetShaderParameter(FootAt, new Vector2((float)footX, (float)footY));
 		_material.SetShaderParameter(Grown, (float)raise.Scale);
 		_material.SetShaderParameter(OffBy, (float)(raise.By * raise.Share));
@@ -67,6 +72,7 @@ public sealed class CUiLeanPlate
 		RenderingServer.CanvasItemClear(_item);
 		RenderingServer.CanvasItemAddSetTransform(_item, new Transform2D(0f, moved));
 		RenderingServer.CanvasItemAddTextureRect(_item, new Rect2((float)seen.X, (float)seen.Y, (float)seen.W, (float)seen.H), picture.GetRid());
+		return true;
 	}
 
 	private static Vector4 Figures(CUiRect rect) => new((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H);

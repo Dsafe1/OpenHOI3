@@ -1546,7 +1546,7 @@ The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name
 | kind | |
 | --- | --- |
 | `fade` | opacity, `from` and `to`; on a node's own, with `layer`, that layer's alpha |
-| `slide`, `drop`, `rise` | moved from or to an offset or an edge (`from = top`: from wholly past the upper edge of its place); a figure is so many units, across for a `slide` and down for the others, **the other way below nought**: `slide = { from = -60 }` comes from sixty at its left |
+| `slide`, `drop`, `rise` | moved from or to an offset or an edge (`from = top`: from wholly past the upper edge of its place); a figure is so many units, a length as any other (a token, a sum), across for a `slide` and down for the others, **the other way below nought**: `slide = { from = -60 }` comes from sixty at its left |
 | `scale` | about its middle or a named point |
 | `turn` | degrees |
 | `lean` | a `lean` group's own: degrees leant further, `from` and `to` |
@@ -1571,7 +1571,9 @@ rule, or runs its number up from nought in the form it is written: the end scree
 filling for the second it cannot be pressed.
 
 **`stay = yes`** on a node's own: what it ended at stays until another of the node's plays - a slab that has gone is gone. **`on = shown` plays each time the window is opened**, and goes on
-through a switch of look, which is no opening. In a `sequence`, a layer's alpha is the last begun part's: a flash that flickers.
+through a switch of look, which is no opening. **`back = yes`** makes a node's own go both ways: played out while what it is `on` holds - a fact that is `yes`, a state the node is in - and
+**back as that holds no longer, turned round from where it stands** (`CUiToAndFro`, `CUiHeldPlay`, tested), by the same curve run backwards. It is added to whatever else the node plays, so neither cuts the other off. A node that is out, or on
+its way, is reached by neither the pointer nor the keyboard, makes no sound for them and does not play its `shown`; hidden or first seen, it is at once where the fact has it. The main menu's bar on its way to the lobby. In a `sequence`, a layer's alpha is the last begun part's: a flash that flickers.
 
 A named `animation = { name = seal ... }` at the top level is used by name. **Everything that moves runs by the clock
 on the wall and is not held with the interface** (as `CWindowMotion.Unheld`): a motion reads nothing of the game.
@@ -1818,7 +1820,8 @@ kept through a switch of look.
 **A plate may stand up off a leaning plane**: `raise`, nought to one, in a style or its state, on any node of the group (`Interface/Ui/Groups/CUiRaise.cs`, tested; `src/Ui/CUiLeanPlate.cs`, `UiRaise.gdshader`). The
 group says how for all of them: `raise_by`, how many units it comes off; `raise_turn`, how much of the lean it gives up; `raise_near`, how much larger it is drawn; `raise_edge` and `raise_lip`, the colours of the front
 that shows under it and of a line along that one's foot. It is the plate's part of the same flat picture, elements and windows with it, shown on a lean of its own over the rest, cut at its shape's corners; its shadow and its
-glow are its style's, on the plane. It eases as the style does, nothing laid out for it, and it is pressed where it is drawn: the pointer over it is read back through it first.
+glow are its style's, on the plane. **While the group is seen through - its own `fade`, or that of what it stands in - it is one picture**: the plane leaves out what a plate covers (`UiLean.gdshader`, by the plate's own sums in
+`UiRaise.gdshaderinc`), so that a plate is not seen twice, up where it stands and flat where it lay; solid, nothing is worked out for it. (Two plates over each other, at their very edges as one lies down and its neighbour stands up, still show through.) It eases as the style does, nothing laid out for it, and it is pressed where it is drawn: the pointer over it is read back through it first.
 
 ### 15.4 The shading language
 
@@ -3940,7 +3943,7 @@ has, each in its section above: `raise`, `with_scene`, three effects, `season`, 
 - **The hover sound played again as a lit key was pressed**: it plays as a node comes to be lit.
 - **The arrow keys had never worked in the menu**, its scene's neither: `Main._Input` stops them.
 - **A button of a text sprite with no font is untouchable**, as in the original (`CGuiButton.IsBlank`), in a declared window too: a `.gui` file written for the engine alone gives its buttons one.
-- **The menu tells by facts**: `entered` on its first strike, `dimmed` while something is open over it, `leaving` as Continue is pressed, `continuable`. A panel whose declaration has a word for `dimmed` stays under what is opened.
+- **The menu tells by facts**: `entered` on its first strike, `dimmed` while something is open over it, `leaving` as Continue is pressed, `away` from Single Player until Back (`frontendlook.md`, section 7), `continuable`. A panel whose declaration has a word for `dimmed` stays under what is opened.
 - **`lightning_strike`**, the flash over everything with its thunder, is one template for the lobby's Play and the menu's Continue.
 - **Measured** on an export, BlackICE, 2026-12-22, 1788 x 1076, milliseconds a frame, median / worst: at rest 2.5 / 3.2, nothing allocated, where the scene took 2.8 / 3.4; the graphics card's part 1.6 where it was 1.2; a section stood up
   2.5 / 9, the next one 2.6 / 7, by the arrows 2.6 / 29 (a collection in it); the credits 2.5 / 19; the options over it 2.7 / 11, away again 2.6 / 22; compact and back 11 and 10; the lobby opened 1.2 / 25, back 1.5 / 2.4.

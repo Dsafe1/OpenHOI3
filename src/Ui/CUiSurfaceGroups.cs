@@ -260,7 +260,7 @@ public partial class CUiSurface
 				}
 			}
 			(_, Vector2 origin) = StandsIn(node, null);
-			pane.Pose(lean.Further(further), carried, origin, SwayOf(node.Id), opacity, takes: !_leaving);
+			pane.Pose(lean.Further(further), carried, origin, SwayOf(node.Id), opacity, takes: !_leaving && !IsAway(node));
 		}
 		RaisePlates();
 	}

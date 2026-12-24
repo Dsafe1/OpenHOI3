@@ -1580,6 +1580,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				{
 					PlayOwn(node, fact, now);
 				}
+				TurnHeld(node, now);
 			}
 			_changedFacts.Clear();
 		}
@@ -1596,10 +1597,11 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				life.Standing = standing;
 			}
 			_drawer.Repaint(_list, node);
-			bool fades = life.Play is not null && _tree.Nodes[node].Kind.Name is not ("view" or "group") && RepaintUnder(node);
+			bool fades = (life.Play is not null || life.Held is not null) && _tree.Nodes[node].Kind.Name is not ("view" or "group") && RepaintUnder(node);
 			bool easing = life.Tween is { } tween && !tween.Done(now);
 			bool changing = life.Change is { } change && change.Playing(now);
 			bool playing = life.Play is { } play && now - play.Since < CUiAnimationPlay.Length(play.Spec);
+			playing |= life.Held?.Any(held => held.Clock.Moving(now)) == true;
 			bool cooling = life.Heat?.Any(now) == true;
 			if (!easing && !changing && !playing && !cooling)
 			{
@@ -1644,7 +1646,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// </summary>
 	private void CarryElements()
 	{
-		if (_carried.Count == 0 && !_active.Any(node => _life[node].Play is not null))
+		if (_carried.Count == 0 && !_active.Any(node => _life[node].IsPosed(_now)))
 		{
 			return;
 		}
@@ -1670,6 +1672,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			{
 				continue;
 			}
+			// On its way out, or gone: not in the pointer's way.
+			seat.Control.MouseBehaviorRecursive = IsAway(node) ? Control.MouseBehaviorRecursiveEnum.Disabled : Control.MouseBehaviorRecursiveEnum.Inherited;
 			seat.Control.Position += by - seat.CarriedBy;
 			seat.CarriedBy = by;
 			if (!seat.Bare)
@@ -1756,8 +1760,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		foreach (CUiTreeNode node in _animated)
 		{
 			CUiNodeLife life = LifeOf(node.Id);
-			bool there = _layout.Boxes.ContainsKey(node.Id);
-			if (there && !life.There)
+			// Laid out while it is hidden - a switch of look caught up with - it has not come: it does as it is seen (ShownAgain).
+			bool there = _layout.Boxes.ContainsKey(node.Id) && (IsVisibleInTree() || !IsInsideTree());
+			Hold(node, life);
+			if (there && !life.There && !life.IsAway)
 			{
 				PlayOwn(node, "shown", now);
 			}
@@ -1767,7 +1773,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 
 	/// <summary>
 	/// Seen again after it was hidden, or hidden: what a node plays as it is <c>shown</c> it plays each time its window is opened,
-	/// begun in the frame it is, and nothing it ended at stays.
+	/// begun in the frame it is, and nothing it ended at stays - but what is played out and back (<c>back = yes</c>), which is where
+	/// what it is on has it: a node that is away is not shown, and does not come.
 	/// </summary>
 	private void ShownAgain()
 	{
@@ -1775,6 +1782,15 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		foreach (CUiTreeNode node in _animated)
 		{
 			CUiNodeLife life = LifeOf(node.Id);
+			foreach (CUiHeldPlay held in life.Held ?? Array.Empty<CUiHeldPlay>())
+			{
+				bool holds = Holds(node, held);
+				if (held.Clock.At(CUiAnimator.Now) != (holds ? held.Clock.Length : 0))
+				{
+					_repose = true;
+				}
+				held.Clock.Rest(holds);
+			}
 			if (!seen)
 			{
 				if (life.Play is { } played && CUiAnimationPlay.Stays(played.Spec))
@@ -1787,7 +1803,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			else if (!life.There && _layout.Boxes.ContainsKey(node.Id))
 			{
 				life.There = true;
-				PlayOwn(node, "shown", CUiAnimator.Now);
+				if (!life.IsAway)
+				{
+					PlayOwn(node, "shown", CUiAnimator.Now);
+				}
 				_client.Animator(this).Want(this);
 			}
 		}
@@ -1801,12 +1820,78 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 
 	private bool _repose;
 
+	/// <summary>The animations of a node that are played out and back (<c>back = yes</c>), read once, each resting where what it is on has it.</summary>
+	private void Hold(CUiTreeNode node, CUiNodeLife life)
+	{
+		if (life.Held is not null)
+		{
+			return;
+		}
+		List<CUiHeldPlay> held = node.Props.Every("animate").Select(animation => CUiAnimationPlay.Read(animation, Look)).OfType<CUiAnimationPlay.Spec>()
+			.Where(CUiAnimationPlay.GoesBack).Select(spec => new CUiHeldPlay(spec.Props.Text("on", "shown"), spec, Holds(node, spec.Props.Text("on", "shown")))).ToList();
+		if (held.Count > 0)
+		{
+			life.Held = held;
+			_active.Add(node.Id);
+		}
+	}
+
+	/// <summary>Whether what such an animation is on holds now: a fact that is <c>yes</c>, or a state the node is in.</summary>
+	private bool Holds(CUiTreeNode node, string on) =>
+		string.Equals(FactOf(on), "yes", StringComparison.OrdinalIgnoreCase) || LifeOf(node.Id).States.Contains(on);
+
+	private bool Holds(CUiTreeNode node, CUiHeldPlay held) => Holds(node, held.On);
+
+	/// <summary>Each of those sent the way what it is on has it now, from where it stands.</summary>
+	private void TurnHeld(CUiTreeNode node, double now)
+	{
+		if (!_life.TryGetValue(node.Id, out CUiNodeLife? life) || life.Held is null)
+		{
+			return;
+		}
+		foreach (CUiHeldPlay held in life.Held)
+		{
+			bool holds = Holds(node, held);
+			if (holds == held.Clock.Out)
+			{
+				continue;
+			}
+			held.Clock.Turn(holds, now);
+			_active.Add(node.Id);
+			if (holds)
+			{
+				Sound(held.Spec);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Whether a node, or something it stands in, is on its way out by such an animation, or gone: neither the pointer nor the keyboard
+	/// reaches it, and it makes no sound for them.
+	/// </summary>
+	private bool IsAway(CUiTreeNode node)
+	{
+		if (_animated.Count == 0)
+		{
+			return false;
+		}
+		for (CUiTreeNode? at = node; at is not null; at = at.Parent)
+		{
+			if (_life.TryGetValue(at.Id, out CUiNodeLife? life) && life.IsAway)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/// <summary>A node's animation for what happened - <c>shown</c>, or a state it came into - begun, where it has one.</summary>
 	private void PlayOwn(CUiTreeNode node, string on, double now)
 	{
 		foreach (CUiValue animation in node.Props.Every("animate"))
 		{
-			if (CUiAnimationPlay.Read(animation, Look) is not { } spec || !spec.Props.Text("on", "shown").Equals(on, StringComparison.OrdinalIgnoreCase))
+			if (CUiAnimationPlay.Read(animation, Look) is not { } spec || !spec.Props.Text("on", "shown").Equals(on, StringComparison.OrdinalIgnoreCase)
+				|| CUiAnimationPlay.GoesBack(spec))
 			{
 				continue;
 			}
@@ -1924,12 +2009,17 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			{
 				PlayOwn(node, state, _now);
 			}
+			TurnHeld(node, _now);
 		}
 		// Lit by the pointer or by the keyboard's choice, and lit no longer: a press takes the player somewhere, and what it leaves is not heard.
 		bool lit = states.Contains("hover") || states.Contains("focus"), wasLit = was.Contains("hover") || was.Contains("focus");
 		if (states.Contains("held"))
 		{
 			_heldAt = CUiAnimator.Now;
+		}
+		if (lit != wasLit && IsAway(node))
+		{
+			return true;                                    // on its way out: it is not heard
 		}
 		if (lit && !wasLit && target.Sounds.TryGetValue("hover", out string? sound))
 		{
@@ -2046,6 +2136,14 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			}
 			CUiNodeLife life = LifeOf(node.Id);
 			(life.There, life.Play, life.Pulses, life.Effect) = (was.There, was.Play, was.Pulses, was.Effect);
+			Hold(node, life);
+			foreach (CUiHeldPlay held in life.Held ?? Array.Empty<CUiHeldPlay>())
+			{
+				if (was.Held?.FirstOrDefault(other => other.On == held.On) is { } before)
+				{
+					held.GoOnFrom(before);
+				}
+			}
 			if (life.Play is not null || life.Pulses is not null)
 			{
 				_active.Add(node.Id);
@@ -2279,8 +2377,19 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	}
 
 	/// <summary>What a node's own animation does to it now; null at rest.</summary>
-	private CUiAnimFrame? MotionOf(int id) => _life.TryGetValue(id, out CUiNodeLife? life) && life.Play is { } play && _layout.Boxes.TryGetValue(id, out CUiBox? box)
-		? CUiAnimationPlay.Sample(play.Spec, _now - play.Since, box.Rect, Look) : null;
+	private CUiAnimFrame? MotionOf(int id)
+	{
+		if (!_life.TryGetValue(id, out CUiNodeLife? life) || (life.Play is null && life.Held is null) || !_layout.Boxes.TryGetValue(id, out CUiBox? box))
+		{
+			return null;
+		}
+		CUiAnimFrame? frame = life.Play is { } play ? CUiAnimationPlay.Sample(play.Spec, _now - play.Since, box.Rect, Look) : null;
+		foreach (CUiHeldPlay held in life.Held ?? Array.Empty<CUiHeldPlay>())
+		{
+			frame = held.Over(frame, _now, box.Rect, Look);
+		}
+		return frame;
+	}
 
 	/// <summary>A node's face now: easing to the one its states give it, or settled in that one until the window is laid out again.</summary>
 	private CUiComputedStyle? LiveStyle(int node) =>
@@ -2918,7 +3027,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		for (int i = _hits.Areas.Count - 1; i >= 0; i--)
 		{
 			CUiHitArea area = _hits.Areas[i];
-			if (area.Group != group || _tree.Nodes[area.Node].IsElement || (_declared.IsMarker && !area.Presses) || !CUiPolygon.Contains(area.Outline, point.X, point.Y))
+			if (area.Group != group || _tree.Nodes[area.Node].IsElement || IsAway(_tree.Nodes[area.Node]) || (_declared.IsMarker && !area.Presses) || !CUiPolygon.Contains(area.Outline, point.X, point.Y))
 			{
 				continue;                                   // of a marker its keys alone: the map is pressed through its plate
 			}
@@ -3006,7 +3115,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	private int PartAt(Vector2 point, int group)
 	{
 		CUiHitArea? area = _hits?.Within(group, point.X, point.Y);
-		return area is { Presses: true } && !_tree.Nodes[area.Node].IsElement ? area.Node : -1;
+		return area is { Presses: true } && !_tree.Nodes[area.Node].IsElement && !IsAway(_tree.Nodes[area.Node]) ? area.Node : -1;
 	}
 
 	private void LeaveDead()

@@ -67,6 +67,12 @@ public partial class CMainMenu : Control
 	/// <summary><c>yes</c> once Continue was pressed and the menu is on its way out.</summary>
 	private const string LeavingFact = "leaving";
 
+	/// <summary>
+	/// <c>yes</c> from the moment the menu goes for the lobby until it comes back: a panel whose declaration has a word for it goes
+	/// and comes by itself, and stays solid while the rest of the menu fades (<see cref="Fade"/>).
+	/// </summary>
+	private const string AwayFact = "away";
+
 	/// <summary><c>yes</c> while there is a save to continue.</summary>
 	private const string ContinuableFact = "continuable";
 
@@ -290,6 +296,72 @@ public partial class CMainMenu : Control
 	}
 
 	private static readonly StringName LeavingMethod = "openhoi_leaving";
+
+	/// <summary>The menu going for the lobby, or coming back from it: said to its panel, which may have a way of its own to.</summary>
+	public void SetAway(bool away)
+	{
+		if (!away)
+		{
+			Visible = true;
+		}
+		if (GoesByItself)
+		{
+			Panel!.Publish(AwayFact, away ? "yes" : "no");
+		}
+	}
+
+	/// <summary>Whether the panel's declaration has a word for being away.</summary>
+	private bool GoesByItself => Panel is { OwnSurface: not null } panel && panel.FactOf(AwayFact) is not null;
+
+	/// <summary>What is faded while the menu is, and the colour each has at rest: nothing at rest.</summary>
+	private readonly System.Collections.Generic.List<(CanvasItem Item, Color Own)> _faded = new();
+
+	/// <summary>
+	/// How much of the menu is there over the map, 1 to 0. All of it fades together - but a panel that goes by its own
+	/// declaration (<see cref="AwayFact"/>), over which this has no say: everything else of the menu fades beside it then.
+	/// </summary>
+	public void Fade(float shown)
+	{
+		if (_faded.Count == 0)
+		{
+			if (GoesByItself)
+			{
+				for (Node at = Panel!; at != this && at.GetParent() is { } over; at = over)
+				{
+					foreach (Node beside in over.GetChildren())
+					{
+						if (beside != at && beside is CanvasItem item)
+						{
+							_faded.Add((item, item.Modulate));
+						}
+					}
+				}
+			}
+			else
+			{
+				_faded.Add((this, Modulate));
+			}
+		}
+		foreach ((CanvasItem item, Color own) in _faded)
+		{
+			if (IsInstanceValid(item))
+			{
+				item.Modulate = shown >= 1f ? own : own with { A = own.A * shown };
+			}
+		}
+		if (shown >= 1f)
+		{
+			_faded.Clear();
+		}
+	}
+
+	/// <summary>Faded away: hidden, whatever of it was faded solid again for when it is next seen.</summary>
+	public void Gone()
+	{
+		Visible = false;
+		HideCredits();
+		Fade(1f);
+	}
 
 	/// <summary>
 	/// The main menu comes on: the entrance begun and the scene's first strike, where the mod declares them

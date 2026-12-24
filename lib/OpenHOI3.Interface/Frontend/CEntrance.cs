@@ -33,10 +33,9 @@ public sealed class CEntrance
 		return (_look.From * (1f - eased), eased, s >= 1f);
 	}
 
+	/// <summary>When everything has arrived.</summary>
+	public double Length => Math.Max(_look.Delay + Math.Max(_look.Elements.Count - 1, 0) * (double)_look.Stagger + _look.Time, _look.Reveal);
+
 	/// <summary>Whether everything has arrived by a time.</summary>
-	public bool Over(double seconds)
-	{
-		double last = _look.Delay + Math.Max(_look.Elements.Count - 1, 0) * (double)_look.Stagger + _look.Time;
-		return seconds >= Math.Max(last, _look.Reveal);
-	}
+	public bool Over(double seconds) => seconds >= Length;
 }

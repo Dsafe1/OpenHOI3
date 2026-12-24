@@ -498,6 +498,7 @@ public class FrontEndLookTests
 		Assert.Equal(0f, arrival.Element(0, 1, 2.4).Alpha);
 		Assert.True(arrival.Element(0, 1, 3.5).Arrived);
 		Assert.False(arrival.Over(3.9));
+		Assert.True(arrival.Over(arrival.Length));
 		Assert.True(arrival.Over(4));
 	}
 

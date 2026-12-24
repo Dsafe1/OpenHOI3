@@ -139,7 +139,7 @@ public partial class CUiSurface
 	{
 		foreach (CUiTreeNode container in _walks)
 		{
-			if (_layout.Boxes.ContainsKey(container.Id) && Steps(container) is { Count: > 0 } steps)
+			if (_layout.Boxes.ContainsKey(container.Id) && !IsAway(container) && Steps(container) is { Count: > 0 } steps)
 			{
 				return (container, steps, _walked is { } walked && walked.In == container ? steps.FindIndex(one => one.Node == walked.Node)
 					: steps.FindIndex(one => IsLit(one.Node, container)));

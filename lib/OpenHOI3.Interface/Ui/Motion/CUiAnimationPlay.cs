@@ -80,6 +80,9 @@ public static class CUiAnimationPlay
 	/// <summary>Whether what it ends at stays (<c>stay = yes</c>) until another of the node's plays.</summary>
 	public static bool Stays(Spec spec) => spec.Props.Get("stay")?.IsTrue == true;
 
+	/// <summary>Whether it is played out while what it is <c>on</c> holds and back as that holds no longer (<c>back = yes</c>, <see cref="CUiHeldPlay"/>).</summary>
+	public static bool GoesBack(Spec spec) => spec.Props.Get("back")?.IsTrue == true;
+
 	/// <summary>How long it plays, its <c>then</c> with it; infinity where it loops forever; for a stagger, over so many children.</summary>
 	public static double Length(Spec spec, int children = 1)
 	{
@@ -105,9 +108,11 @@ public static class CUiAnimationPlay
 	private static Spec? Each(Spec spec) => spec.Parts.FirstOrDefault();
 
 	/// <summary>What it does at a time since it began, to a node or a window in its place; <paramref name="leaving"/> for a <c>leave</c>.</summary>
-	public static CUiAnimFrame Sample(Spec spec, double seconds, CUiRect place, CUiLook look, bool leaving = false, int child = 0, int children = 1)
+	/// <param name="over">What else is done to it at the moment, which this is added to.</param>
+	public static CUiAnimFrame Sample(Spec spec, double seconds, CUiRect place, CUiLook look, bool leaving = false, int child = 0, int children = 1,
+		CUiAnimFrame? over = null)
 	{
-		var frame = new CUiAnimFrame();
+		CUiAnimFrame frame = over ?? new CUiAnimFrame();
 		frame = Apply(spec, seconds, place, look, leaving, child, children, frame);
 		return frame with { Ended = seconds >= Length(spec, children) - 1e-9 };
 	}
@@ -175,8 +180,8 @@ public static class CUiAnimationPlay
 			case "rise":
 			{
 				string side = spec.Kind switch { "drop" => "top", "rise" => "bottom", _ => "left" };
-				(double X, double Y) away = Offset(spec.Props.Get(leaving ? "to" : "from"), side, place, look);
-				(double X, double Y) still = Offset(spec.Props.Get(leaving ? "from" : "to"), "", place, look);
+				(double X, double Y) away = Offset(spec.Props.Get(leaving ? "to" : "from"), side, side, place, look);
+				(double X, double Y) still = Offset(spec.Props.Get(leaving ? "from" : "to"), side, "", place, look);
 				(double X, double Y) start = leaving ? still : away, end = leaving ? away : still;
 				return frame with
 				{
@@ -226,9 +231,11 @@ public static class CUiAnimationPlay
 
 	/// <summary>
 	/// An offset as written: a side, wholly past the place; a pair; or a figure - across for a <c>slide</c>, down for a <c>rise</c> or a
-	/// <c>drop</c>, so many units, the other way below nought. The kind's own side where none is given.
+	/// <c>drop</c>, so many units, the other way below nought.
 	/// </summary>
-	private static (double X, double Y) Offset(CUiValue? value, string side, CUiRect place, CUiLook look)
+	/// <param name="along">The kind's own side, which says the way a figure goes.</param>
+	/// <param name="side">Where nothing is written: that side, or none for the place itself.</param>
+	private static (double X, double Y) Offset(CUiValue? value, string along, string side, CUiRect place, CUiLook look)
 	{
 		if (value is { Form: EUiValueForm.List, Items.Count: 2 } pair)
 		{
@@ -238,10 +245,10 @@ public static class CUiAnimationPlay
 		{
 			side = word.Text;
 		}
-		if (value is { Form: EUiValueForm.Number or EUiValueForm.Token or EUiValueForm.Expression } figure && side.Length > 0)
+		if (value is { Form: EUiValueForm.Number or EUiValueForm.Token or EUiValueForm.Expression } figure)
 		{
 			double by = look.NumberOf(figure);
-			return side is "left" or "right" ? (by, 0) : (0, by);
+			return along is "left" or "right" ? (by, 0) : (0, by);
 		}
 		return side switch
 		{

@@ -69,11 +69,20 @@ public sealed class CLobbyArrival
 		return _groups[group].Element(index, seconds);
 	}
 
-	/// <summary>Whether everything has come: the menu gone, the camera at the lobby's view and every element in place.</summary>
-	public bool Over(double seconds)
+	/// <summary>How long the main menu takes to fade off the map, and back onto it.</summary>
+	public double Fade => Math.Max(0, _look.Fade);
+
+	/// <summary>When everything has come: the menu gone, the camera at the lobby's view and every element in place.</summary>
+	public double Length
 	{
-		double camera = _look.Camera is { } c ? c.Delay + c.Time : 0;
-		double focus = _look.Focus is { } f ? f.Delay + f.Time : 0;
-		return seconds >= Math.Max(_look.Fade, Math.Max(camera, focus)) && _groups.All(group => group.Over(seconds));
+		get
+		{
+			double camera = _look.Camera is { } c ? c.Delay + c.Time : 0;
+			double focus = _look.Focus is { } f ? f.Delay + f.Time : 0;
+			return _groups.Select(group => group.Length).Append(Fade).Append(camera).Append(focus).Max();
+		}
 	}
+
+	/// <summary>Whether everything has come by a time.</summary>
+	public bool Over(double seconds) => seconds >= Length;
 }

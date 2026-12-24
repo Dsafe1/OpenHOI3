@@ -202,6 +202,7 @@ public partial class CLobby : Control
 	/// </summary>
 	public void Open()
 	{
+		Stay();
 		Visible = true;
 		_chosen = null;
 		_frontEnd.LookAtStart();
@@ -276,16 +277,62 @@ public partial class CLobby : Control
 	private CGuiWindow? _playerRow;
 	private const string PlayerRowName = "multiplayer_entry";
 
+	/// <summary><c>yes</c> while the lobby goes back to the main menu (<see cref="Going"/>).</summary>
+	private const string AwayFact = "away";
+
+	/// <summary>Whether it is on its way back to the main menu: seen still, and pressed no more.</summary>
+	private bool _going;
+
+	/// <summary>
+	/// The lobby on its way back to the main menu, before it is closed: its window told, so that its parts go by their own
+	/// declaration while the menu comes over it, and nothing in it in the pointer's way.
+	/// </summary>
+	public void Going()
+	{
+		_going = true;
+		MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled;
+		_victorySelect?.Shut();
+		if (GoesByItself)
+		{
+			_window!.Publish(AwayFact, "yes");
+		}
+	}
+
+	/// <summary>Whether the lobby's declaration has a word for being away: its parts go by themselves then.</summary>
+	private bool GoesByItself => _window is { OwnSurface: not null } window && window.FactOf(AwayFact) is not null;
+
+	/// <summary>How much of the main menu is over it on that way, 0 to 1: a lobby with no way of its own to go fades under it.</summary>
+	public void Covered(float share)
+	{
+		if (_going && !GoesByItself)
+		{
+			Modulate = Modulate with { A = 1f - share };
+		}
+	}
+
+	/// <summary>Come back to, or closed: as it is declared again.</summary>
+	private void Stay()
+	{
+		_going = false;
+		MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Inherited;
+		Modulate = Modulate with { A = 1f };
+		if (GoesByItself)
+		{
+			_window!.Publish(AwayFact, "no");
+		}
+	}
+
 	public void Close()
 	{
 		Visible = false;
+		Stay();
 		ClearShields();
 	}
 
 	/// <summary>A click on the map, while the lobby is up: the owner of the province chosen, where it has one.</summary>
 	public void ProvinceClicked(int province)
 	{
-		if (!Visible || province <= 0 || province >= World.Provinces.Count || World.Province(province).Owner is not { } owner)
+		if (!Visible || _going || province <= 0 || province >= World.Provinces.Count || World.Province(province).Owner is not { } owner)
 		{
 			return;
 		}

@@ -27,6 +27,9 @@ public partial class CUiLeanPane : Control
 	private CUiLean _lean = new(new CUiRect(0, 0, 1, 1), 0, "bottom", 1);
 	private readonly Dictionary<int, CUiLeanPlate> _plates = new();
 	private readonly List<int> _gone = new();
+
+	/// <summary>Whether a plate stands otherwise than the plane's shader was last told (<see cref="TellPlates"/>).</summary>
+	private bool _platesMoved;
 	private CUiRect _flat;
 	private double _scale = 1;
 	private Rid _shown;
@@ -226,8 +229,52 @@ public partial class CUiLeanPane : Control
 			plate.StandOn(_shown);
 		}
 		plate.Named = true;
-		plate.Set(raise with { Lean = _lean }, shape, edge, lip, _flat, _scale, _moved, _view.GetTexture());
+		_platesMoved |= plate.Set(raise with { Lean = _lean }, shape, edge, lip, _flat, _scale, _moved, _view.GetTexture());
 	}
+
+	/// <summary>The most plates the plane's shader is told of: those past it are only drawn over the plane.</summary>
+	private const int MostPlates = 8;
+
+	private readonly Vector4[] _plateRects = new Vector4[MostPlates], _plateCuts = new Vector4[MostPlates], _plateLeans = new Vector4[MostPlates];
+	private readonly Vector2[] _plateFeet = new Vector2[MostPlates];
+	private readonly float[] _plateFronts = new float[MostPlates];
+
+	/// <summary>
+	/// The plane's shader told of the plates that stand up off it: it leaves out what they cover while the group is seen through, or
+	/// each would be seen twice - where it stands, and flat where it lay.
+	/// </summary>
+	private void TellPlates()
+	{
+		int many = 0;
+		foreach (CUiLeanPlate plate in _plates.Values)
+		{
+			if (many == MostPlates)
+			{
+				break;
+			}
+			CUiRaise raise = plate.Raise;
+			double angle = Math.Clamp(raise.Own.Angle, 0, CUiLean.Most) * Math.PI / 180;
+			_plateRects[many] = new Vector4((float)raise.Plate.X, (float)raise.Plate.Y, (float)raise.Plate.W, (float)raise.Plate.H);
+			_plateLeans[many] = new Vector4((float)Math.Sin(angle), (float)Math.Cos(angle), (float)raise.Scale, (float)(raise.By * raise.Share));
+			_plateFeet[many] = new Vector2((float)raise.Foot.X, (float)raise.Foot.Y);
+			(_plateCuts[many], _plateFronts[many]) = plate.Face;
+			many++;
+		}
+		_material.SetShaderParameter(PlateMany, many);
+		if (many == 0)
+		{
+			return;
+		}
+		_material.SetShaderParameter(PlateRects, _plateRects);
+		_material.SetShaderParameter(PlateCuts, _plateCuts);
+		_material.SetShaderParameter(PlateLeans, _plateLeans);
+		_material.SetShaderParameter(PlateFeet, _plateFeet);
+		_material.SetShaderParameter(PlateFronts, _plateFronts);
+		_material.SetShaderParameter(PixelOf, (float)(1 / Math.Max(_scale, 0.01)));
+	}
+
+	private static readonly StringName PlateMany = "plates", PlateRects = "plate_rect", PlateCuts = "plate_cuts", PlateLeans = "plate_lean",
+		PlateFeet = "plate_foot", PlateFronts = "plate_front", PixelOf = "pixel";
 
 	/// <summary>The plates no longer up let go.</summary>
 	public void Raised()
@@ -245,6 +292,12 @@ public partial class CUiLeanPane : Control
 		{
 			_plates[node].Free();
 			_plates.Remove(node);
+			_platesMoved = true;
+		}
+		if (_platesMoved)
+		{
+			_platesMoved = false;
+			TellPlates();
 		}
 	}
 

@@ -26,6 +26,42 @@ public sealed class CUiNodeLife
 	/// <summary>Its own animation playing (<c>animate</c>), and since when; null where none is.</summary>
 	public (CUiAnimationPlay.Spec Spec, double Since)? Play { get; set; }
 
+	/// <summary>Its animations that are played out and back (<c>back = yes</c>), each where it is; null for a node that has none.</summary>
+	public IReadOnlyList<CUiHeldPlay>? Held { get; set; }
+
+	/// <summary>Whether an animation of its own does something to it now.</summary>
+	public bool IsPosed(double now)
+	{
+		if (Play is not null)
+		{
+			return true;
+		}
+		foreach (CUiHeldPlay held in Held ?? Array.Empty<CUiHeldPlay>())
+		{
+			if (held.Clock.At(now) > 0)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>Whether one of those is out or on its way there: the node is going, or gone.</summary>
+	public bool IsAway
+	{
+		get
+		{
+			foreach (CUiHeldPlay held in Held ?? Array.Empty<CUiHeldPlay>())
+			{
+				if (held.Clock.Out)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+	}
+
 	/// <summary>The lights of it that swell and ebb: the whole of it, or a layer; null for none.</summary>
 	public IReadOnlyList<CUiPulse>? Pulses { get; set; }
 

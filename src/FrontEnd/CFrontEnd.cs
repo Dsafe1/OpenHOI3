@@ -235,6 +235,8 @@ public partial class CFrontEnd : Node
 	/// </summary>
 	public async System.Threading.Tasks.Task Leave(float seconds)
 	{
+		// A way there or back not yet over is at its end: what goes now is the one that is up.
+		_lobbyEntrance?.Finish();
 		// Continue goes from the main menu, Play from the lobby: whichever is up plays its going.
 		if (_lobbyOpen)
 		{
@@ -744,28 +746,48 @@ public partial class CFrontEnd : Node
 			}
 			NetLobbyLeft?.Invoke();
 		}
-		_lobbyEntrance?.Finish();
-		if (SaveLoaded)
-		{
-			MakeWorld();
-		}
-		_lobby.Close();
+		bool open = _lobbyOpen;
 		_lobbyOpen = false;
 		if (_mapView is not null)
 		{
 			_mapView.EdgeScrolling = false;
 		}
+		// The menu comes back as the lobby came, where the mod declares that: over the lobby, which is put away once it is covered.
+		if (open && Arrival is { } arrival)
+		{
+			_lobby.Going();
+			_menu.ShowPanel(true);
+			_menu.SetAway(false);
+			_lobbyEntrance!.Back(arrival, _menu, _mapView, _lobby.Covered, PutLobbyAway);
+			return;
+		}
+		_lobbyEntrance?.Finish();
+		PutLobbyAway();
+		_menu.SetAway(false);
+		_menu.ShowPanel(true);
+	}
+
+	/// <summary>The lobby closed under the main menu, and what it showed let go.</summary>
+	private void PutLobbyAway()
+	{
+		if (SaveLoaded)
+		{
+			MakeWorld();
+		}
+		_lobby.Close();
 		if (_lobbyOptions is not null)
 		{
 			_lobbyOptions.Visible = false;
 		}
-		_menu.Visible = true;
-		_menu.ShowPanel(true);
-		if (_mapView is not null)
-		{
-			_mapView.ClearSelection();
-		}
+		_mapView?.ClearSelection();
 	}
+
+	/// <summary>
+	/// The lobby's arrival, where the mod declares one and it is played: a run a script drives has the lobby at once, unless
+	/// <c>--animate</c> says otherwise.
+	/// </summary>
+	private CLobbyLook? Arrival => _lobbyEntrance is not null && (!CSession.IsScriptedRun() || CSession.UserArguments().Contains("--animate"))
+		? Look.Lobby : null;
 
 	/// <summary>
 	/// Single Player: the main menu hidden and the lobby open on the start (frontend.md, section 3) - or, where the mod
@@ -778,10 +800,10 @@ public partial class CFrontEnd : Node
 		_lobbyOpen = true;
 		_mapView.EdgeScrolling = EdgeScrolling();
 		ShowOptions();
-		if (Look.Lobby is { } arrival && _lobbyEntrance is not null
-			&& (!CSession.IsScriptedRun() || CSession.UserArguments().Contains("--animate")))
+		if (Arrival is { } arrival)
 		{
-			_lobbyEntrance.Begin(arrival, _menu, _mapView,
+			_menu.SetAway(true);
+			_lobbyEntrance!.Begin(arrival, _menu, _mapView,
 				new Node[] { _lobby, _lobbyOptions ?? (Node)_lobby });
 			return;
 		}

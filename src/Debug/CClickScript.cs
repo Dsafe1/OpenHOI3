@@ -118,6 +118,12 @@ public sealed class CClickScript
 				_host.GetTree().Root.GetTexture().GetImage().SavePng(file);
 				continue;
 			}
+			// film:/folder/name,1.2,0.03 takes a picture of the screen every so many seconds for so many, while the steps go on (CFilm).
+			if (entry.StartsWith("film:", System.StringComparison.Ordinal))
+			{
+				CFilm.Begin(_host, entry["film:".Length..]);
+				continue;
+			}
 			// save:name is not a click either: it saves the game under that name, as --save= does, at this place in
 			// the script - after what the clicks before it did.
 			if (entry.StartsWith("save:", System.StringComparison.Ordinal))
@@ -584,6 +590,7 @@ public sealed class CClickScript
 			}
 			await Frames(2);
 		}
+		await CFilm.Written();
 	}
 
 	/// <summary>One of the steps that move the map as a hand does, for a time; null for any other step.</summary>

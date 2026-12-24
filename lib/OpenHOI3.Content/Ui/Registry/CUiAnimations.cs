@@ -13,7 +13,7 @@ public static class CUiAnimations
 	private static readonly CUiKey Edge = CUiKeys.Either(
 		CUiKeys.Word("from", "top", "bottom", "left", "right"),
 		CUiKeys.Pair("from"),
-		CUiKeys.Number("from"));
+		CUiKeys.Length("from"));
 
 	private static readonly CUiKey About = CUiKeys.Name("about") with
 		{ Doc = "the level it closes on: a node's name, or a state - the element in it; its middle where not given" };
@@ -35,6 +35,7 @@ public static class CUiAnimations
 		CUiKeys.Sound("sound") with { Doc = "played as it begins: a name of the game's, or a file of the mod's" },
 		CUiKeys.Number("volume", 0, 1) with { Default = "1", Doc = "how loud a file of the mod's is, beside the player's volume" },
 		CUiKeys.Bool("stay") with { Doc = "a node's own: what it ended at stays until another plays - what has gone is gone", Capability = "animation_stay" },
+		CUiKeys.Bool("back") with { Doc = "a node's own: played out while what it is `on` holds - a fact that is `yes`, a state - and back as it holds no longer, from where it stands", Capability = "animation_back" },
 		CUiKeys.Block("then", r => r.AnimationSchema) with { Doc = "what plays after it, each under its kind's name" },
 	};
 
@@ -86,6 +87,6 @@ public static class CUiAnimations
 	private static CUiSchema Moved(string name) => new(name, new[]
 	{
 		Edge,
-		CUiKeys.Either(CUiKeys.Word("to", "top", "bottom", "left", "right"), CUiKeys.Pair("to"), CUiKeys.Number("to")),
+		CUiKeys.Either(CUiKeys.Word("to", "top", "bottom", "left", "right"), CUiKeys.Pair("to"), CUiKeys.Length("to")),
 	});
 }

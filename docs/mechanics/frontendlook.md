@@ -473,6 +473,19 @@ lean was their choice of two. **Single Player opens the lobby as before** - on i
   menu, puts everything where it ends first. **The map makes none of its ways of drawing while it plays** (section
   4.4). As it ends, the log has its frames and the longest of them.
 
+- **The main menu's panel may go by itself** (asked for by the user on 2026-12-24: one bar, above the menu, going down as the menu fades and up again on
+  Back). A panel declared in the interface language whose `facts` have `away` is left out of the fade: it is told `away = yes` as the lobby is asked
+  for, and says itself what fades and what slides (`uilanguage.md`, section 14, `back = yes`), everything else of the menu fading beside it. One that
+  has no word for it fades with the rest. Until then the whole menu was faded by its colour's alpha, and each thing in it became see-through by itself:
+  the key stood up off the bar and the bar under it, which holds the same key lying flat, were both seen.
+
+**And the way back** (2026-12-24, `CLobbyEntrance.Back`): Back plays the arrival the other way. The menu fades in over `fade`, `away` said `no`; the
+map leans, goes down and out of focus as it came, 1.6 times as fast, until the menu is over all of it; the lobby stays till then, its window told
+`away = yes` so that its parts go by their own declaration, or faded under the menu where it has no word for that, and is not in the pointer's way.
+Only then is it closed and a save it held let go, so nothing stops the motion. **Either way may break the other off**: the fade, the map and the
+panel each turn round from where they stand (`CUiToAndFro`), a camera the player had moved going over to the lobby's own view and not jumping. A run a
+script drives goes back at once too, unless given `--animate`.
+
 With no `lobby`, the lobby opens at once over the map, as the original's does.
 
 Measured 2026-12-17 under BlackICE: 767 frames over the four seconds, the longest 61 ms - the first, as the lobby is made
