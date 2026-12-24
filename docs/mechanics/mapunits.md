@@ -456,8 +456,8 @@ asked.
 **What is being placed, and the way back** (*ours*, 2026-12-24). Once a line is chosen the original's list says no more what is being
 placed, and there is no way back to it but to close the menu. A mod may declare in its `interface/openhoi/` files a window
 `openhoi_deploy_placing` with a text `placing_name` and a button `back`; the menu then has it as a part: the unit's or the building's
-name, and a press puts nothing on the map and shows all that wait again. A building's row has the fact `building`, its key, by which a
-declared row may show its sign.
+name, and a press puts nothing on the map and shows all that wait again. A building's row has the fact `sign`, the sprite of
+its key in the province view, for a declared row to show.
 
 ## 7. Ours
 
