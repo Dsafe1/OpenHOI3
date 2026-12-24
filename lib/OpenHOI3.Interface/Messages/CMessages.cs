@@ -121,8 +121,13 @@ public static class CMessages
 		message.Variables.Add(("ATTTOTAL", CBattleRowTooltip.Summary(localise, combat.Attacker)));
 		message.Variables.Add(("DEFDETAIL", CBattleRowTooltip.ShortNames(localise, state, combat.Defender, DetailedUnits, own)));
 		message.Variables.Add(("ATTDETAIL", CBattleRowTooltip.ShortNames(localise, state, combat.Attacker, DetailedUnits, own)));
+		message.Variables.Add(("DEFDETAIL" + Whole, CBattleRowTooltip.ShortNames(localise, state, combat.Defender, DetailedUnits, own, int.MaxValue)));
+		message.Variables.Add(("ATTDETAIL" + Whole, CBattleRowTooltip.ShortNames(localise, state, combat.Attacker, DetailedUnits, own, int.MaxValue)));
 		return message;
 	}
+
+	/// <summary>Ours: what a side's units are called after its variable where their names are not cut, for a mod's card that wraps.</summary>
+	public const string Whole = "_WHOLE";
 
 	/// <summary>How many of a side's units a battle's popup names.</summary>
 	private const int DetailedUnits = 6;

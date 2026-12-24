@@ -133,5 +133,11 @@ language, `interface/openhoi/ui/cards.ui` (2026-12-22): they stand beside the un
   fact `head` (`CCardFigures`).
 - **A search over the figures** (asked for by the user): where the card's declaration places `openhoi_card_search`, a window of the mod's with a box
   `search_text`, the figures whose names hold every word typed are kept alone, their parts' heads left out; the fact `found` says whether there is any.
-- The facts `ship`, `strength`, `organisation` and `experience` say beside the picture what the first rows say.
+- The facts `ship`, `strength`, `organisation` and `experience` say beside the picture what the first rows say - **but for the organisation, of which there
+  are two figures, both right** (looked into for the user, 2026-12-24: 57 / 57 beside 63.0). `organisation` is what the brigade has now, of the most it may have
+  (`organisation.md`, section 2: its own figure and what its army's commander adds, less a reserve's share, times the officer ratio and the country's modifier for
+  its branch); the row `DEFAULT_ORG` is its own figure alone, its type's at its technologies, as the original's card has it. A row says by the fact
+  `own_organisation` that it is that one, so that a mod can call it so.
+- A row says by the fact `worth` whether a bonus of a circumstance or a terrain is `good` or `bad` for the brigade, more attrition being worse, or `none`
+  (`CBrigadeCardText.Worth`): the original's are all of one colour.
 - The row of the brigade in the unit's panel is marked while its card is up (`unitpanel.md`, *Ours*).

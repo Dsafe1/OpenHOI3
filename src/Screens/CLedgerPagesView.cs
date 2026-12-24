@@ -116,12 +116,14 @@ public sealed class CLedgerPagesView
 			&& (!CLedgerPages.CountsKinds(page) || column == shown.Columns.Count - 1 && shown.Columns[column].Icon is null || row.Cells[column].SortInt is not 0))).ToList();
 
 	/// <summary>A row's words in the columns shown, read off the page's own row as they are asked for: an army of the late war has thirteen thousand rows.</summary>
-	private sealed class CTold(CLedgerRow row, List<int> telling) : IReadOnlyList<string>
+	/// <param name="unknown">What stands where the game knows nothing, by the page's column; null where an empty cell says all there is.</param>
+	private sealed class CTold(CLedgerRow row, List<int> telling, Func<int, string>? unknown) : IReadOnlyList<string>
 	{
 		public int Count => telling.Count;
 
 		/// <summary>A name the files begin with a blank stands in line with the others.</summary>
-		public string this[int index] => telling[index] < row.Cells.Count ? row.Cells[telling[index]].Text.TrimStart() : "";
+		public string this[int index] => telling[index] < row.Cells.Count && row.Cells[telling[index]].Text.TrimStart() is { Length: > 0 } text ? text
+			: unknown?.Invoke(telling[index]) ?? "";
 
 		public IEnumerator<string> GetEnumerator()
 		{
@@ -174,9 +176,13 @@ public sealed class CLedgerPagesView
 				? new CUiTableColumn(head.Header, figures, type.Sprite, Math.Max(1, type.Frame), name) : new CUiTableColumn(head.Header, figures, Name: name));
 		}
 		var rows = new List<CUiTableRow>(shown.Rows.Count);
+		// A ship whose sinker was forgotten says so once, in its name's place; its type and its country are but dashes.
+		string notKnown = Words("OPENHOI_LED_NOT_KNOWN") ?? "";
+		Func<int, string>? unknown = page == CLedgerPages.ShipsSunk && notKnown.Length > 0
+			? column => column == CLedgerPages.SinkerColumn ? notKnown : column > CLedgerPages.SinkerColumn ? "-" : "" : null;
 		foreach (CLedgerRow row in shown.Rows)
 		{
-			rows.Add(new CUiTableRow(new CTold(row, telling), row.Cells.Count > 0 && row.Cells[0].Text == player || row.Cells.Count > 1 && row.Cells[1].Text == player,
+			rows.Add(new CUiTableRow(new CTold(row, telling, unknown), row.Cells.Count > 0 && row.Cells[0].Text == player || row.Cells.Count > 1 && row.Cells[1].Text == player,
 				row.Unit is not null));
 		}
 		_window.ShowTable(Table, new CUiTableData(columns, rows)
@@ -184,6 +190,7 @@ public sealed class CLedgerPagesView
 			SortedBy = sort is { } by ? telling.IndexOf(by.Column) : -1,
 			Ascending = sort?.Ascending ?? false,
 			FromTop = fromTop,
+			FirstNames = !CLedgerPages.ListsPlaces(page),
 			Sort = column => sortBy(telling[column]),
 			Press = choose,
 			Tip = (row, column) => row < shown.Rows.Count && column < telling.Count && telling[column] < shown.Rows[row].Cells.Count

@@ -49,6 +49,13 @@ public sealed partial class CStrategicEffectsView : Control
 	/// <summary>What the search's box holds; kept while the window is shut, as the box keeps it.</summary>
 	private string _search = "";
 
+	/// <summary>The search's two keys, where the mod declares them: the effects in force alone, and those that are not; pressed again, all.</summary>
+	private CGuiButton? _onlyActive;
+	private CGuiButton? _onlyInactive;
+
+	/// <summary>Which are listed: those in force, those not in force, or both where null; kept as the text is.</summary>
+	private bool? _inForce;
+
 	public void Setup(CGuiContext context, CSimulation simulation, CCountry player)
 	{
 		_context = context;
@@ -97,6 +104,17 @@ public sealed partial class CStrategicEffectsView : Control
 		window.AddChild(search);
 		_searchHint = search.TryFindElement(CModifierSearch.HintName);
 		_searchText = search.FindTextBox(CModifierSearch.TextName);
+		_onlyActive = search.TryFindButton(CModifierSearch.ActiveName);
+		_onlyInactive = search.TryFindButton(CModifierSearch.InactiveName);
+		if (_onlyActive is not null)
+		{
+			_onlyActive.Pressed += () => Only(true);
+		}
+		if (_onlyInactive is not null)
+		{
+			_onlyInactive.Pressed += () => Only(false);
+		}
+		ShowOnly();
 		if (_searchText is not { } box)
 		{
 			return;
@@ -114,6 +132,31 @@ public sealed partial class CStrategicEffectsView : Control
 			}
 		};
 		ShowHint();
+	}
+
+	/// <summary>One of the two keys pressed: those effects alone, or all of them again.</summary>
+	private void Only(bool inForce)
+	{
+		_inForce = _inForce == inForce ? null : inForce;
+		ShowOnly();
+		if (IsOpen)
+		{
+			Fill();
+			_list?.ScrollTo(0);
+		}
+	}
+
+	/// <summary>The key of what is listed lit; both off over the events' effects, which are all in force.</summary>
+	private void ShowOnly()
+	{
+		foreach ((CGuiButton? key, bool inForce) in new[] { (_onlyActive, true), (_onlyInactive, false) })
+		{
+			if (key is not null)
+			{
+				key.Chosen = !_events && _inForce == inForce;
+				key.Disabled = _events;
+			}
+		}
 	}
 
 	/// <summary>The search's hint shown while nothing is typed.</summary>
@@ -163,6 +206,7 @@ public sealed partial class CStrategicEffectsView : Control
 		}
 		_events = events;
 		ShowTabs();
+		ShowOnly();
 		if (IsOpen)
 		{
 			Fill();
@@ -245,6 +289,10 @@ public sealed partial class CStrategicEffectsView : Control
 			return;
 		}
 		List<CStrategicEffectRow> rows = CStrategicEffectsText.Rows(state, _player);
+		if (_inForce is { } wanted)
+		{
+			rows.RemoveAll(row => row.Present != wanted);
+		}
 		if (narrows)
 		{
 			rows.RemoveAll(row => !CModifierSearch.Passes(_search, CStrategicEffectsText.Name(localise, row.Entry),

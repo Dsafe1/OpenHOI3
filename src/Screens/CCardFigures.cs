@@ -79,6 +79,9 @@ public sealed class CCardFigures
 			return null;
 		}
 		row.Publish("head", figure.Value.Length == 0 ? "yes" : "no");
+		// What the figure is worth, for its colour; and which is the brigade's own organisation, before all that moves the most it may have.
+		row.Publish("worth", CBrigadeCardText.Worth(_context.Localisation.Localise, figure));
+		row.Publish("own_organisation", figure.Label == _context.Localisation.Localise("DEFAULT_ORG") ? "yes" : "no");
 		if (row.FindTextBox("label") is { } label)
 		{
 			label.Text = figure.Label;

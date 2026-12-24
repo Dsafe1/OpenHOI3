@@ -122,6 +122,9 @@ public static class CMessageText
 		return told.ToString();
 	}
 
+	/// <summary>A sentence that breaks off for what is listed after it, "have engaged us with", with its colon; one that ends, or a list of its own, as it is.</summary>
+	public static string LeadingOn(string told) => told.Length == 0 || told.Contains('\n') || !char.IsLetter(told[^1]) ? told : told + ":";
+
 	private static bool IsSentence(string text) =>
 		char.IsUpper(text[0]) && text[^1] is '.' or '!' or '?' && text.Split(' ').Length > 2;
 

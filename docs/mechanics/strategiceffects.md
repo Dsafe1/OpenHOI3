@@ -162,6 +162,9 @@ Built as a window the mod declares (`CModifierSearch`, `CSearchMatch`, `CStrateg
   the keyboard back**, and so does shutting the window - it stands open while the game is played, and the keys are the
   game's again without the box being emptied. Opening the window does not give the box the keyboard. Escape is not the
   box's, so it shuts the window as ever.
+- **Two keys, `only_active` and `only_inactive`** (asked for by the user, 2026-12-24), which a mod may leave out: the triggered modifiers
+  in force alone, or those that are not; the one that is lit pressed again, all. They narrow with the text, are kept as it is, and are off over
+  the event modifiers, which are all in force.
 - Searching changes nothing in the game, a save or a replay.
 
 Tried with `--click` on BlackICE, Germany: "Metal" keeps the shortages of zinc and manganese and the others with a

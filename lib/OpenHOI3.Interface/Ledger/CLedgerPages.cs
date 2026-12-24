@@ -113,6 +113,13 @@ public sealed class CLedgerPages
 	/// </summary>
 	public static bool CountsKinds(int page) => page is 2 or 3 or 4 or 7;
 
+	/// <summary>The page of the ships sunk, and the first of its columns that tell of what sank one: empty where the game has forgotten it.</summary>
+	public const int ShipsSunk = 5;
+	public const int SinkerColumn = 3;
+
+	/// <summary>Whether a page's columns are lists side by side, the provinces of each strategic resource, whose first names no row.</summary>
+	public static bool ListsPlaces(int page) => page is 9 or 10;
+
 	/// <summary>The next page or the one before, going round.</summary>
 	public static int Step(int page, bool forward) => (page + (forward ? 1 : Count - 1)) % Count;
 

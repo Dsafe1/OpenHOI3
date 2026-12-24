@@ -123,6 +123,10 @@ public sealed partial class CMessagePopup : Control
 			{
 				// Ours: what the files break over up to five lines for the original's box, as the sentences it is.
 				text = i > 2 ? "" : CMessageText.Told(Enumerable.Range(2, 5).Select(at => CMessageText.Line(localise, _message, at)));
+				if (combat)
+				{
+					text = CMessageText.LeadingOn(text);         // the sentence goes on with the two sides under it
+				}
 			}
 			line.Text = text;
 			float top = y + (i == 2 ? SecondLineGap : LineGap);
@@ -206,6 +210,11 @@ public sealed partial class CMessagePopup : Control
 		if (_message.Scores is { } scores && window.TryFindIcon("result_chart") is { } chart)
 		{
 			List<(int Percent, CColor Colour)> slices = CMessageText.ElectionSlices(state, scores);
+			if (window.IsDeclared)
+			{
+				// Ours: a party nobody voted for has no slice, as it has no line under the ring; the original gives it one of a hundredth.
+				slices = slices.Select((slice, at) => scores[at + 1] > 0 ? slice : (0, slice.Colour)).ToList();
+			}
 			chart.SetSlices(slices.Select(slice => (slice.Percent, slice.Colour.ToGodot())).ToList());
 			chart.Tooltip = () =>
 			{
@@ -304,6 +313,11 @@ public sealed partial class CMessagePopup : Control
 			return 0f;
 		}
 		string column = CMessageText.Column(_message, variable);
+		// A mod's column wraps: its units by their whole names, which the original cuts to twenty letters.
+		if (Window.IsDeclared && CMessageText.Column(_message, variable + CMessages.Whole) is { Length: > 0 } whole)
+		{
+			column = whole;
+		}
 		text.Text = Window.IsDeclared ? column.Trim('\n') : column;      // the original's empty line stands the next box off
 		var type = (CGuiTextBoxType)text.GuiType;
 		float height = type.FixedSize ? type.MaxHeight : text.DrawnHeight;
