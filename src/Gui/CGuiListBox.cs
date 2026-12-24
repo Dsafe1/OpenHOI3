@@ -519,7 +519,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			_aim = Math.Clamp(_aim, 0f, GlideMost);
 			_offset = Math.Abs(_aim - _offset) < 0.5f ? _aim : _offset + (_aim - _offset) * Math.Min(1f, (float)delta * 14f);
 			Glide();
-			if (_offset != _aim)
+			if (_offset != _aim || _owes)
 			{
 				return;
 			}
@@ -1293,12 +1293,47 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	}
 
 	/// <summary>
+	/// How many of the rows still to be made (<see cref="AddLater"/>) a declared list makes in one frame: a window that opens on
+	/// a dozen of them held the frame some 35 ms. The rest come in the frames after, while the window is still coming in. A list
+	/// emptied and filled again in place has all it shows at once, or its rows would blink.
+	/// </summary>
+	private const int RowsAFrame = 5;
+
+	private ulong _madeIn;
+	private int _madeNow;
+
+	/// <summary>Whether rows in view wait for the next frame to be made.</summary>
+	private bool _owes;
+
+	private bool MayMake()
+	{
+		if (Surface is null || _kept >= 0)
+		{
+			return true;
+		}
+		ulong frame = Engine.GetProcessFrames();
+		if (_madeIn != frame)
+		{
+			_madeIn = frame;
+			_madeNow = 0;
+		}
+		if (_madeNow >= RowsAFrame)
+		{
+			_owes = true;
+			return false;
+		}
+		_madeNow++;
+		return true;
+	}
+
+	/// <summary>
 	/// A gliding list drawn where it is scrolled to, by the pixel: each entry a first entry's height under the one before,
 	/// from the border less the offset, those that show any of themselves in the box shown and the rest hidden, all cut at
 	/// the box's top and foot (<see cref="Glides"/>).
 	/// </summary>
 	private void Glide()
 	{
+		_owes = false;
 		if (_glideClip is null)
 		{
 			_glideClip = new Control { Name = "GlideCut", MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };
@@ -1322,7 +1357,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			Control entry = _entries[index];
 			float top = border + index / _across * pitch - _offset;
 			bool shown = top + pitch > 0f && top < Size.Y;
-			if (shown)
+			if (shown && (entry is not CGuiListSlot || MayMake()))
 			{
 				entry = Made(index);
 			}
@@ -1335,6 +1370,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			{
 				entry.Position = new Vector2(border + index % _across * step, Mathf.Round(top));
 			}
+		}
+		if (_owes)
+		{
+			SetProcess(true);
 		}
 		if (_scrollbar is not null && GlideMost > 0f && !_scrollbar.Held)
 		{

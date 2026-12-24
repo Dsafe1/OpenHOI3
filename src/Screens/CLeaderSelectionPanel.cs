@@ -59,6 +59,13 @@ public sealed class CLeaderSelectionPanel
 	/// <summary>The rows made at once: more than the list shows.</summary>
 	private const int RowsAtOnce = 14;
 
+	/// <summary>
+	/// The rows made in the frame a mod's declared window opens in, which has the window itself to make: the list has the rest
+	/// it shows a frame or two later, while the window is still coming in.
+	/// </summary>
+	private const int RowsAsItOpens = 5;
+	private bool _opened;
+
 	/// <summary>The rows made each frame after: a frame's few milliseconds.</summary>
 	private const int RowsAFrame = 8;
 	private readonly List<CTraitFilterRow> _filterRows = new();
@@ -383,7 +390,8 @@ public sealed class CLeaderSelectionPanel
 		_list.Clear();
 		_rows.Clear();
 		_shown = leaders;
-		MakeRows(RowsAtOnce);
+		MakeRows(_opened || !_window.IsDeclared ? RowsAtOnce : RowsAsItOpens);
+		_opened = true;
 		_list.Relayout();
 	}
 

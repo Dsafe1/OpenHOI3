@@ -75,6 +75,7 @@ public sealed class CLoadedUnitRow : CUnitPanelEntry
 		Set(_name, Unit.Name);
 		Set(_order, CUnitPanelText.Order(_context.Localisation.Localise, _state, Unit));
 		Window.Publish("order", CUnitOrdersEntry.HasOrder(Unit) ? "yes" : "no");
+		Window.Publish("leader", Unit.Leader?.Name ?? "");
 		_size?.SetFrame(CDeployMenuText.SizeFrame(Unit));
 		_organisationBar?.SetProgress(CUnitPanelText.OrganisationBar(_owner, Unit));
 		_strengthBar?.SetProgress(CUnitPanelText.StrengthBar(Unit));

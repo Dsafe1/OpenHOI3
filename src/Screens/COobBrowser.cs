@@ -274,6 +274,11 @@ public partial class COobBrowser : Control
 			_moves.Take(_player);
 		}
 		_selected = Selection().FirstOrDefault();
+		// The branches the unit stands in opened first, so that the rows are made once.
+		if (_selected is { } unit)
+		{
+			_main.Tree.EnsureRow(unit);
+		}
 		Refresh();
 		ScrollToSelected(_main);
 		ShowSplitFrame();
@@ -363,7 +368,11 @@ public partial class COobBrowser : Control
 		{
 			return;
 		}
-		Rebuild(view);
+		// The rows stand as they are where no branch had to be opened for it.
+		if (view.ShownVersion != view.Tree.Version)
+		{
+			Rebuild(view);
+		}
 		view.List.ScrollTo(view.Tree.ScrollFor(index, view.List.Rows));
 	}
 
