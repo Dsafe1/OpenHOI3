@@ -51,7 +51,7 @@ At first this section said the builder stood on the production screen's frame,
 reading the eight elements as shown; the screenshot corrected it
 (`reversing/findings/FINDINGS-builders.md`, section 7).
 
-Each window is filled again on every frame it is up. `confirmed`
+Each window is filled again on every frame it is up. `confirmed` Ours works it out again only where it may have changed (section 13).
 
 ## 2. What a country may build
 
@@ -553,5 +553,7 @@ original's tooltips:
   written as the table's lines write them (`9k`), where `str_value` has the comma's (`9,000`).
 - **`selected_brigade_description_list`**, which BlackICE's brigade builder has beside its text, is filled as the air builder's list is
   (section 12) in a declared window alone; `level`, the level of a row's technology, is a fact of the row in both.
+- **What a window shows is worked out where it may have changed** - a command has run since, an hour among them, or the player has chosen
+  otherwise (`CBuilderWindow.Chosen`) - and not every frame: a design's totals and its quote cost a tenth of a megabyte a frame at rest.
 - **The line of what is picked** (`stats_pos`) is made for its panel's window, so that a mod may declare it apart from the table's:
   `selected_ship_window/build_ship_entry`.

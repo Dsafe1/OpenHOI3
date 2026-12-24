@@ -167,6 +167,7 @@ public abstract partial class CBuilderWindow : Control
 		{
 			part.ShowAgain();
 		}
+		_shown = (-1, 0, 0, 0);
 		Opened();
 		Refresh();
 	}
@@ -220,7 +221,7 @@ public abstract partial class CBuilderWindow : Control
 		return true;
 	}
 
-	/// <summary>Every frame while it is up, as the original does.</summary>
+	/// <summary>Every frame while it is up.</summary>
 	public override void _Process(double delta)
 	{
 		if (!IsOpen || Window is null)
@@ -228,8 +229,20 @@ public abstract partial class CBuilderWindow : Control
 			return;
 		}
 		Repeat(delta);
-		Refresh();
+		// What it shows is the game's and the player's choices': worked out again where a command has run since - an hour is one -
+		// or he has chosen otherwise, and not every frame (docs/performance.md, section 14).
+		(long, int, int, int) now = (Simulation.Executed, Serial, Parallel, Chosen());
+		if (now != _shown)
+		{
+			_shown = now;
+			Refresh();
+		}
 	}
+
+	private (long Executed, int Serial, int Parallel, int Chosen) _shown = (-1, 0, 0, 0);
+
+	/// <summary>What the player has chosen in the window, as a number that is another once he chooses otherwise.</summary>
+	protected abstract int Chosen();
 
 	private void Refresh()
 	{
@@ -330,7 +343,7 @@ public abstract partial class CBuilderWindow : Control
 	{
 	}
 
-	/// <summary>Fills the window's own elements, every frame.</summary>
+	/// <summary>Fills the window's own elements, each time what it shows may have changed.</summary>
 	protected virtual void Update()
 	{
 	}

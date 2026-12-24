@@ -180,7 +180,7 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 	{
 		Picked = type;
 		Picking(type);
-		_panelIsStale = true;
+		RefreshPanel();
 		MarkPicked();
 	}
 
@@ -188,7 +188,13 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 	protected void RefreshPanel()
 	{
 		_panelIsStale = true;
+		_changes++;
 	}
+
+	/// <summary>Counted up as a type is picked, or is to be built another way.</summary>
+	private int _changes;
+
+	protected override int Chosen() => HashCode.Combine(_changes, IsReserve);
 
 	protected override void Update()
 	{

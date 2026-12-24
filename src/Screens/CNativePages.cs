@@ -289,36 +289,9 @@ public partial class CNativePages : Control
 			if (hosted && page.Page.Opener.Length > 0)
 			{
 				bool fresh = false;
-				CGuiWindow? opener = null;
 				if (hostOpen && page.Opener is null && !page.OpenerUndeclared)
 				{
-					opener = CGuiWindow.Create(_context, page.Page.Opener);
-					// Reported once, not every frame the host is up.
-					page.OpenerUndeclared = opener is null;
-				}
-				if (opener is not null)
-				{
-					page.Opener = opener;
-					// Where the host's declared window has a place for it, it is a part of that window, comes and goes with it and
-					// lies under what the screen puts over it; else it stands over the screen, under every page's window.
-					page.OpenerWithin = _dockIn(page.Page.Host, "", page.Page.Opener) is CGuiWindow { OwnSurface: not null };
-					if (page.OpenerWithin)
-					{
-						_dockIn(page.Page.Host, "", page.Page.Opener)!.AddChild(opener);
-					}
-					else
-					{
-						AddChild(opener);
-						MoveChild(opener, 0);
-					}
-					// Put up hidden, so that showing it below plays a way in a mod gives it (frontendlook.md, section 8).
-					opener.ShowQuietly(false);
-					fresh = true;
-					CShown mine = page;
-					if (opener.TryFindButton(OpenerButton) is { } button)
-					{
-						button.Pressed += () => Toggle(mine.Page.Name);
-					}
+					fresh = MakeOpener(page);
 				}
 				else if (!hostOpen && page.Opener is not null && !page.OpenerWithin)
 				{
@@ -379,6 +352,38 @@ public partial class CNativePages : Control
 	}
 
 	/// <summary>
+	/// A page's opener made and put up hidden, so that showing it plays a way in a mod gives it (frontendlook.md, section 8); false
+	/// where no file declares it, which is reported once and not every frame the host is up. Where the host's declared window has a
+	/// place for it, it is a part of that window, comes and goes with it and lies under what the screen puts over it; else it
+	/// stands over the screen, under every page's window.
+	/// </summary>
+	private bool MakeOpener(CShown page)
+	{
+		if (CGuiWindow.Create(_context, page.Page.Opener) is not { } opener)
+		{
+			page.OpenerUndeclared = true;
+			return false;
+		}
+		page.Opener = opener;
+		page.OpenerWithin = _dockIn(page.Page.Host, "", page.Page.Opener) is CGuiWindow { OwnSurface: not null };
+		if (page.OpenerWithin)
+		{
+			_dockIn(page.Page.Host, "", page.Page.Opener)!.AddChild(opener);
+		}
+		else
+		{
+			AddChild(opener);
+			MoveChild(opener, 0);
+		}
+		opener.ShowQuietly(false);
+		if (opener.TryFindButton(OpenerButton) is { } button)
+		{
+			button.Pressed += () => Toggle(page.Page.Name);
+		}
+		return true;
+	}
+
+	/// <summary>
 	/// The pages docked in a screen made, gathered and filled once while that screen is drawn unseen behind the loading screen
 	/// (<see cref="CCountryView.DrawUnseen"/>): a page's first gathering reads what the mod's files say once and for all, which
 	/// held the frame the politics screen was first opened in some 90 ms.
@@ -391,6 +396,12 @@ public partial class CNativePages : Control
 		}
 		foreach (CShown page in shown)
 		{
+			// An opener that is a part of the screen's window is laid out and drawn with it now, not in its first opening.
+			if (page.Page.Opener.Length > 0 && page.Opener is null && !page.OpenerUndeclared && hosted(page.Page.Host)
+				&& _dockIn(page.Page.Host, "", page.Page.Opener) is CGuiWindow { OwnSurface: not null } && MakeOpener(page))
+			{
+				page.Opener!.Visible = true;
+			}
 			if (page.Page.Dock.Length == 0 || page.Page.Screen.Length > 0 || !hosted(page.Page.Host))
 			{
 				continue;

@@ -222,6 +222,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 			at--;
 		}
 		_design.Insert(at, type);
+		_changes++;
 	}
 
 	/// <summary>Puts brigades in the design by their types' keys, as clicking each in the picker would.</summary>
@@ -243,6 +244,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 			return;
 		}
 		_design.Clear();
+		_changes++;
 		foreach (string key in Player.Templates[index].Brigades)
 		{
 			if (Simulation.State.SubUnitTypes.TryGetValue(key, out CSubUnitType? type))
@@ -323,6 +325,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 						if (at < _design.Count)
 						{
 							_design.RemoveAt(at);
+							_changes++;
 						}
 					};
 				}
@@ -367,6 +370,11 @@ public partial class CDivisionDesignerView : CBuilderWindow
 			window.Publish(fact, text);
 		}
 	}
+
+	/// <summary>Counted up as a brigade is put in or taken out.</summary>
+	private int _changes;
+
+	protected override int Chosen() => HashCode.Combine(_changes, _template, _reserves?.Checked ?? false);
 
 	private CDesignTotals _totals = new(Array.Empty<CSubUnit>());
 
