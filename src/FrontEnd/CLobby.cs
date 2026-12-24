@@ -621,6 +621,16 @@ public partial class CLobby : Control
 			{
 				return;
 			}
+			if (row.IsDeclared)
+			{
+				// A mod's row wraps the line itself, as wide as its list gives it (the game's own chat does the same).
+				if (row.FindTextBox(ChatTextName) is { } whole)
+				{
+					whole.Text = text;
+				}
+				chat.Add(row);
+				break;
+			}
 			if (row.FindTextBox(ChatTextName) is { } box)
 			{
 				box.Text = line;
