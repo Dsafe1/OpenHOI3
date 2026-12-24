@@ -21,4 +21,7 @@ public sealed record CUiAnchor(string Name) : CUiEntry(Name)
 
 	/// <summary>Whether it means nothing without one: a part of a window, <c>node:topbar/alerts</c>.</summary>
 	public bool NeedsName { get; init; }
+
+	/// <summary>Whether that name is a part's of the same window, and no window's with a part's after it: <c>sibling:first</c>.</summary>
+	public bool Within { get; init; }
 }

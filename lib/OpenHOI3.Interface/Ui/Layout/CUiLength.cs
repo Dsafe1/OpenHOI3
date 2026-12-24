@@ -11,6 +11,9 @@ namespace OpenHOI3.Interface.Ui.Layout;
 /// </summary>
 public readonly record struct CUiLength(EUiLength Kind, double Value, Func<double, double>? Compute = null)
 {
+	/// <summary>Whether it is measured from the children of a <c>free</c> beside it, whose places and sizes are known only as they are laid out.</summary>
+	public bool Beside { get; init; }
+
 	public static readonly CUiLength Fit = new(EUiLength.Fit, 0);
 
 	public static readonly CUiLength Fill = new(EUiLength.Fill, 0);

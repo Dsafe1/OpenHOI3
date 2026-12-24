@@ -400,6 +400,10 @@ rectangle), `topbar` and `minimap` (the engine's own, empty rectangles at the sc
 it is `known_as` (11.3). **`beside`** is what its screen brought the window up beside, the row or the key it was asked at
 (`CGuiWindow.StandBy`): a brigade's list of what it may become. **`fact.<name>`** is a fact that is a number (13.4), nought where none
 is published: how deep in a tree a row stands, `pad = { 0 0 0 "fact.level * @size.oob_indent" }`.
+**`sibling:<name>`** is, for a child of a `free`, a named child of the same `free` that stands before it in the file, with the place and the size
+layout gives it: groups of words one under another in columns that may span several, `top = "max(sibling:left.bottom, sibling:right.bottom) + @size.band"`,
+and a line between two of them, `height = "sibling:under.top - sibling:right.bottom"` - the technology trees'. In `left`, `right`, `top`, `bottom`, `width` and `height`; the
+`free` is as high as all of it comes to. Of a child that is not shown it is the `free`'s corner.
 **`node:<window>/<name>`** is a named part of another declared window, wherever its layout put it: the alerts stand where the
 bar keeps room for them, at every width and density, `left = "node:topbar/alerts.left + host.left - 16"`. What measures from a
 part is placed again as that window is laid out again; of a window that is not up it is the screen's corner.

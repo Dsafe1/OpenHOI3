@@ -76,6 +76,31 @@ public class UiLayoutBuilderTests
 	}
 
 	[Fact]
+	public void A_child_of_a_free_is_put_by_another_of_it_whatever_height_that_comes_to()
+	{
+		var files = new UiFiles("""
+			theme = { name = "t" tokens = { size = { band = 10 } text = { body = { size = 20 } } } }
+			window = { name = "w" column = { width = 300
+				free = { name = "all" width = fill
+					column = { name = "left" left = 0 top = 0 width = 100 label = { text = "aaaa bbbb cccc" as = @text.body } }
+					column = { name = "right" left = 120 top = 0 width = 180 label = { text = "aaaa bbbb cccc" as = @text.body } }
+					column = { name = "under" left = 0 top = "max(sibling:left.bottom, sibling:right.bottom) + @size.band" width = 300 height = 30 }
+					rule = { name = "arrow" left = "sibling:right.left + sibling:right.width / 2" top = "sibling:right.bottom" width = 2 height = "sibling:under.top - sibling:right.bottom" }
+				}
+				label = { name = "after" text = "a" as = @text.body }
+			} }
+			""");
+		(CUiTree tree, CUiLayoutBuilder builder, CUiBox _) = Lay(files, "w");
+		files.NoProblems();
+		double left = builder.Boxes[tree.Find("left")!.Id].H, right = builder.Boxes[tree.Find("right")!.Id].H;
+		Assert.True(left > right);                                          // wrapped on more lines in the narrower
+		Assert.Equal(new CUiRect(0, left + 10, 300, 30), builder.Boxes[tree.Find("under")!.Id].Rect);
+		Assert.Equal(new CUiRect(210, right, 2, left + 10 - right), builder.Boxes[tree.Find("arrow")!.Id].Rect);
+		Assert.Equal(left + 40, builder.Boxes[tree.Find("all")!.Id].H);     // as high as what it holds comes to
+		Assert.Equal(left + 40, builder.Boxes[tree.Find("after")!.Id].Rect.Y);
+	}
+
+	[Fact]
 	public void An_elements_files_size_is_its_size_only_where_layout_gives_it_none()
 	{
 		var files = new UiFiles("""

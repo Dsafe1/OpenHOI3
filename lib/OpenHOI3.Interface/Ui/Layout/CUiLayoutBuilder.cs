@@ -148,7 +148,7 @@ public sealed class CUiLayoutBuilder
 		box.Col = props.Text("col");
 		if (parent?.Kind == EUiBoxKind.Free)
 		{
-			Free(box, node, props);
+			Free(box, node, props, parent);
 			if (node.Offset is { } offset && node.Parent is { } place)
 			{
 				Stand(box, offset, place.EffectiveProps(_conditions));
@@ -232,17 +232,29 @@ public sealed class CUiLayoutBuilder
 		box.MostHeight = Figure(props.Get("most_height"), double.PositiveInfinity);
 	}
 
-	private void Free(CUiBox box, CUiTreeNode node, CUiProps props)
+	/// <summary>A length of a <c>free</c>'s child: one that names a child beside it is worked out as those are laid out.</summary>
+	private CUiLength Beside(CUiValue value, CUiTreeNode node, CUiBox free) =>
+		Look.LengthOf(value, CUiLook.IsBeside(value) ? new CUiSiblings(node.Parent!, free, Boxes, Anchors) : Anchors);
+
+	private void Free(CUiBox box, CUiTreeNode node, CUiProps props, CUiBox free)
 	{
 		if (props.Get("at") is { Items.Count: 2 } at)
 		{
 			box.At = (Look.NumberOf(at.Items[0]), Look.NumberOf(at.Items[1]));
 		}
 		box.From = props.Text("from", "upper_left");
-		box.Left = props.Get("left") is { } left ? Look.LengthOf(left, Anchors) : null;
-		box.Right = props.Get("right") is { } right ? Look.LengthOf(right, Anchors) : null;
-		box.Top = props.Get("top") is { } top ? Look.LengthOf(top, Anchors) : null;
-		box.Bottom = props.Get("bottom") is { } bottom ? Look.LengthOf(bottom, Anchors) : null;
+		box.Left = props.Get("left") is { } left ? Beside(left, node, free) : null;
+		box.Right = props.Get("right") is { } right ? Beside(right, node, free) : null;
+		box.Top = props.Get("top") is { } top ? Beside(top, node, free) : null;
+		box.Bottom = props.Get("bottom") is { } bottom ? Beside(bottom, node, free) : null;
+		if (props.Get("width") is { } width && CUiLook.IsBeside(width))
+		{
+			box.Width = Beside(width, node, free);
+		}
+		if (props.Get("height") is { } height && CUiLook.IsBeside(height))
+		{
+			box.Height = Beside(height, node, free);
+		}
 		if (box.At is null && box.Left is null && box.Right is null && box.Top is null && box.Bottom is null)
 		{
 			box.Declared = Declared?.Invoke(node);

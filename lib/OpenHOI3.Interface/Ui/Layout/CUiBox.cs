@@ -146,5 +146,11 @@ public sealed class CUiBox
 
 	internal double WishW, LeastW, WishH, LeastH;
 
+	/// <summary>Where it stands in the <c>free</c> that holds it, as far as the passes have got: what is beside it may be measured from it.</summary>
+	internal double FromX, FromY;
+
+	/// <summary>Its rectangle in that <c>free</c>, for one beside it.</summary>
+	internal CUiRect InFree => new(FromX, FromY, W, H);
+
 	public override string ToString() => $"{Kind} {Node} {Rect}";
 }

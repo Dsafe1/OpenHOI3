@@ -126,6 +126,18 @@ public static class CUiLayout
 		}
 	}
 
+	private static void SetFrom(CUiBox b, bool h, double from)
+	{
+		if (h)
+		{
+			b.FromX = from;
+		}
+		else
+		{
+			b.FromY = from;
+		}
+	}
+
 	private static double Hold(double value, double least, double most) => Math.Max(least, Math.Min(value, most));
 
 	/// <summary>Where a child stands across: its own word, or its parent's for its children.</summary>
@@ -238,6 +250,12 @@ public static class CUiLayout
 					{
 						return (0, 0);
 					}
+					foreach (CUiBox child in children)
+					{
+						// As far as is known now, for whatever beside it is measured from it.
+						SetFrom(child, h, FreeStart(child, h) + MarginStart(child, h));
+						SetSize(child, h, Len(child, h) is { Beside: true } beside ? Math.Max(0, beside.Of(0)) : Wish(child, h));
+					}
 					return (children.Max(c => FreeStart(c, h) + Wish(c, h) + MarginSum(c, h) - PastEnd(c, h)),
 						clips ? 0 : children.Max(c => FreeStart(c, h) + Least(c, h) + MarginSum(c, h) - PastEnd(c, h)));
 				case EUiBoxKind.Grid:
@@ -279,6 +297,10 @@ public static class CUiLayout
 			if ((h ? child.Left : child.Top) is { Kind: EUiLength.Fixed } pinned)
 			{
 				return pinned.Value;
+			}
+			if ((h ? child.Left : child.Top) is { Beside: true } beside)
+			{
+				return Math.Max(0, beside.Of(0));
 			}
 			if (child.At is { } at && (h ? child.From is "upper_left" or "lower_left" : child.From is "upper_left" or "upper_right"))
 			{
@@ -336,6 +358,7 @@ public static class CUiLayout
 					foreach (CUiBox child in box.Children)
 					{
 						SetSize(child, h, FreeSize(box, child, inner, h));
+						SetFrom(child, h, FreePos(child, new CUiRect(0, 0, inner, inner), h));
 					}
 					break;
 				default:

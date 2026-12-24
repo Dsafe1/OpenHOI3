@@ -324,12 +324,23 @@ public sealed class CUiLook
 				return CUiLength.Fit;
 			case EUiValueForm.Percent:
 				return CUiLength.Percent(value.Number);
+			case EUiValueForm.Expression when value.Expression is { } among && Beside(among):
+				return CUiLength.Computed(inner => CUiExprEval.Number(among, this, new CUiEvalScope(inner, anchors))) with { Beside = true };
 			case EUiValueForm.Expression when value.Expression is { } expr && FromParent(expr):
 				return CUiLength.Computed(inner => CUiExprEval.Number(expr, this, new CUiEvalScope(inner, anchors)));
 			default:
 				return CUiLength.Units(NumberOf(value, new CUiEvalScope(0, anchors)));
 		}
 	}
+
+	/// <summary>Whether a length is measured from a child of the same <c>free</c> (<c>sibling:first.bottom</c>).</summary>
+	public static bool IsBeside(CUiValue value) => value is { Form: EUiValueForm.Expression, Expression: { } expr } && Beside(expr);
+
+	private static bool Beside(CUiExpr expr) =>
+		(expr.Kind == EUiExprKind.Anchor && expr.Name.StartsWith(SiblingPrefix, StringComparison.OrdinalIgnoreCase)) || expr.Operands.Any(Beside);
+
+	/// <summary>How an anchor that is a child of the same <c>free</c> is written, before its name.</summary>
+	public const string SiblingPrefix = "sibling:";
 
 	private static bool FromParent(CUiExpr expr) =>
 		expr.Kind == EUiExprKind.Percent || (expr.Kind == EUiExprKind.Anchor && expr.Name.Equals("parent", StringComparison.OrdinalIgnoreCase))

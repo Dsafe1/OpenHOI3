@@ -193,9 +193,13 @@ public sealed class CUiExpressionParser
 		}
 		if (colon >= 0 && (!anchor.TakesName || colon == rectangle.Length - 1))
 		{
-			throw new FormatException($"'{rectangle}': only 'window:' and 'node:' take a name");
+			throw new FormatException($"'{rectangle}': only 'window:', 'node:' and 'sibling:' take a name");
 		}
-		if (anchor.NeedsName && (colon < 0 || rectangle.IndexOf('/', colon) is var slash && (slash <= colon + 1 || slash == rectangle.Length - 1)))
+		if (anchor.Within && colon < 0)
+		{
+			throw new FormatException($"'{rectangle}' names no part beside this one, as 'sibling:first.bottom' does");
+		}
+		if (anchor.NeedsName && !anchor.Within && (colon < 0 || rectangle.IndexOf('/', colon) is var slash && (slash <= colon + 1 || slash == rectangle.Length - 1)))
 		{
 			throw new FormatException($"'{rectangle}' names no part of a window, as 'node:topbar/alerts.left' does");
 		}
