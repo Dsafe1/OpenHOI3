@@ -2018,7 +2018,7 @@ material *looks* right is seen in the client.
 - **Only an element or a `key` or a `field` takes a press.** A container with a style swallows the pointer over its
   shape (so the map is not clicked through a plate) unless it says `hit = none`.
 - **A moveable window is dragged by its `grip`**, a named node - not by a press anywhere on it. Where the declaration
-  names none, the window is not dragged.
+  names none, the window is not dragged. The part takes the pointer whether or not it has a style.
 - **Scrolling.** A `list` with `scroll = glide` scrolls by the pixel, eased, a notch of the wheel 72 units, its rows
   cut at the box's top and foot (`CGuiListBox.Glides`, built for the scenes); `scroll = rows` a row at a time, as the
   original's. `rail` names the style its rail is drawn in; the engine lays the rail at the list's edge, sizes its thumb

@@ -281,6 +281,23 @@ public class UiDrawListTests
 	}
 
 	[Fact]
+	public void The_part_a_window_is_dragged_by_takes_the_pointer_without_a_style()
+	{
+		var files = new UiFiles("""
+			style = { name = "plate" layers = { body = { kind = fill colour = "#101010" } } }
+			window = { name = "w" grip = head column = { style = plate width = 100 height = 100
+				column = { name = "head" width = 100 height = 30 label = { text = "x" hit = none } }
+			} }
+			""");
+		(CUiTree tree, CUiLayoutBuilder layout, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		Assert.NotEqual("head", CUiHits.Build(tree, root, layout.Styles, files.Look()).At(50, 10)!.Name);
+		CUiHits held = CUiHits.Build(tree, root, layout.Styles, files.Look(), grip: "head");
+		Assert.Equal("head", held.At(50, 10)!.Name);
+		Assert.False(held.At(50, 10)!.Presses);
+		Assert.NotEqual("head", held.At(50, 60)!.Name);
+	}
+
+	[Fact]
 	public void Siblings_whose_areas_overlap_are_reported_unless_the_later_says_over_and_hit_grows_or_takes_the_parents()
 	{
 		var files = new UiFiles("""

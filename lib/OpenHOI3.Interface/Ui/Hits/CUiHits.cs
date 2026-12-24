@@ -50,8 +50,9 @@ public sealed class CUiHits
 	/// <summary>Every area, in the order drawn: a later one over an earlier.</summary>
 	public IReadOnlyList<CUiHitArea> Areas { get; }
 
+	/// <param name="grip">The part the window is dragged by, which takes the pointer whether or not it is drawn as anything.</param>
 	public static CUiHits Build(CUiTree tree, CUiBox root, IReadOnlyDictionary<int, CUiComputedStyle> styles,
-		CUiLook look, Func<int, double>? scrolled = null, Func<int, Layout.CUiViewed>? viewed = null, Bindings.IUiSources? sources = null)
+		CUiLook look, Func<int, double>? scrolled = null, Func<int, Layout.CUiViewed>? viewed = null, Bindings.IUiSources? sources = null, string grip = "")
 	{
 		var areas = new List<CUiHitArea>();
 		var parents = new Dictionary<int, int>();
@@ -98,7 +99,7 @@ public sealed class CUiHits
 			bool place = node.Kind.Name == "place";
 			bool presses = (node.IsElement && !place) || node.Kind.Name is "key" or "field";
 			bool swallows = (place || node.Kind.Family == EUiKindFamily.Container)
-				&& (node.Props.Text("style").Length > 0 || node.Kind.Name is "scroll" or "view");
+				&& (node.Props.Text("style").Length > 0 || node.Kind.Name is "scroll" or "view" || node.Answers(grip));
 			if (hit?.Text == "none" || (!presses && !swallows))
 			{
 				continue;

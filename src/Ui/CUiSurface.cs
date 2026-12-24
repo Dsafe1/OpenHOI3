@@ -1681,7 +1681,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		return new Rect2((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H);
 	}
 
-	private void TakeHits() => _hits = CUiHits.Build(_tree, _root, HitStyles(), Look, ScrolledBy, ViewedBy, _sources);
+	private void TakeHits() => _hits = CUiHits.Build(_tree, _root, HitStyles(), Look, ScrolledBy, ViewedBy, _sources, _declared.Props.Text("grip"));
 
 	/// <summary>The nodes with an animation of their own.</summary>
 	private readonly List<CUiTreeNode> _animated = new();
