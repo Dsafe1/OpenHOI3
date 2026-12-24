@@ -134,6 +134,8 @@ public partial class CAlerts : Control
 		int first = start.X + (Multiplayer && _up is not [{ Window.IsDeclared: true }, ..] ?_context.Types.FindPosition("alerticon_mp_offset")?.Position.X ?? 0 : 0);
 		for (int place = 0; place < _up.Count; place++)
 		{
+			// How long the row is, for a mod's look that has more than one place for it.
+			_up[place].Window.Publish("row", (_up.Count * offset.X).ToString(System.Globalization.CultureInfo.InvariantCulture));
 			_up[place].Window.MoveTo(new Vector2(first + place * offset.X, start.Y));
 		}
 	}
