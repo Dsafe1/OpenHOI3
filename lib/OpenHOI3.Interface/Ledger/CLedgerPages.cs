@@ -300,29 +300,40 @@ public sealed class CLedgerPages
 	}
 
 	/// <summary>
-	/// Every ship and wing that may have sunk one, by its number, and whose it is - a sinker is a ship or a wing and not the fleet it is of
-	/// -: those of the units there are, then the ships sunk themselves.
+	/// What sank the ships sunk, by its number, and whose it is - a sinker is a ship or a wing and not the fleet it is of -: looked for among
+	/// the units there are, then among the ships sunk themselves.
 	/// </summary>
 	private Dictionary<int, (CSubUnit By, CCountryTag? Owner)> Sinkers()
 	{
 		var sinkers = new Dictionary<int, (CSubUnit, CCountryTag?)>();
-		if (_state.SunkShips.Count == 0)
+		var wanted = _state.SunkShips.Select(sunk => sunk.Ship.SunkById).Where(id => id != 0).ToHashSet();
+		if (wanted.Count == 0)
 		{
 			return sinkers;
 		}
 		foreach (CCountry country in _state.Countries)
 		{
-			foreach (CUnit unit in country.AllUnits().Where(unit => !unit.IsRemoved && !IsLand(unit)))
+			foreach (CUnit unit in country.AllUnits())
 			{
+				if (unit.IsRemoved || IsLand(unit))
+				{
+					continue;
+				}
 				foreach (CSubUnit subUnit in unit.SubUnits)
 				{
-					sinkers.TryAdd(subUnit.Id, (subUnit, unit.Owner));
+					if (wanted.Contains(subUnit.Id))
+					{
+						sinkers.TryAdd(subUnit.Id, (subUnit, unit.Owner));
+					}
 				}
 			}
 		}
 		foreach (CSunkShip sunk in _state.SunkShips)
 		{
-			sinkers.TryAdd(sunk.Ship.Id, (sunk.Ship, sunk.Owner));
+			if (wanted.Contains(sunk.Ship.Id))
+			{
+				sinkers.TryAdd(sunk.Ship.Id, (sunk.Ship, sunk.Owner));
+			}
 		}
 		return sinkers;
 	}

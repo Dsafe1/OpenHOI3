@@ -41,7 +41,7 @@ public sealed class CLedgerPagesView
 	private readonly CGuiWindow _window;
 	private readonly List<(CGuiWindow Row, string Group)> _index = new();
 	private readonly List<(CGuiWindow Tab, string Group)> _tabs = new();
-	private readonly List<(CGuiWindow Window, CGuiIcon? Icon, List<CGuiWindow> Rows, IReadOnlyList<CLedgerSlice> Slices)> _pies = new();
+	private readonly List<(CGuiWindow Window, CGuiIcon? Icon, Dictionary<CGuiWindow, int> Rows, IReadOnlyList<CLedgerSlice> Slices)> _pies = new();
 	private (int Pie, int Slice) _pointed = (-1, -1);
 
 	public CLedgerPagesView(CGuiContext context, CGuiWindow window)
@@ -201,34 +201,62 @@ public sealed class CLedgerPagesView
 			{
 				icon.Tooltip = () => Tip(place, _pointed.Pie == place ? _pointed.Slice : -1);
 			}
-			var rows = new List<CGuiWindow>();
-			CGuiListBox? legend = window.FindListBox("legend");
-			for (int i = 0; i < pie.Slices.Count; i++)
+			var rows = new Dictionary<CGuiWindow, int>();
+			if (window.FindListBox("legend") is { } legend)
 			{
-				if (CGuiWindow.CreateEntry(_context, SliceWindow) is not { } row)
-				{
-					break;
-				}
-				CLedgerSlice slice = pie.Slices[i];
-				row.Publish("slice", (i + 1).ToString(CultureInfo.InvariantCulture));
-				row.Publish("name", slice.Name);
-				row.Publish("figure", slice.FigureText);
-				if (row.FindTextBox("label") is { } label)
-				{
-					label.Text = slice.Label;
-				}
-				if (row.FindTextBox("share") is { } share)
-				{
-					share.Text = slice.ShareText;
-				}
-				int at = i;
-				row.SetTooltips(_ => Tip(place, at));
-				rows.Add(row);
-				legend?.Add(row);
+				FillLegend(legend, pie.Slices, place, rows);
 			}
 			_pies.Add((window, icon, rows, pie.Slices));
 			_window.AddBeside(window, PiesPlace);
 		}
+	}
+
+	/// <summary>A pie's legend, a row for each slice, made as it comes near what the list shows: an army has a hundred kinds of brigade.</summary>
+	private void FillLegend(CGuiListBox legend, IReadOnlyList<CLedgerSlice> slices, int place, Dictionary<CGuiWindow, int> rows)
+	{
+		CGuiWindow? Make(int at)
+		{
+			if (CGuiWindow.CreateEntry(_context, SliceWindow) is not { } row)
+			{
+				return null;
+			}
+			CLedgerSlice slice = slices[at];
+			row.Publish("slice", (at + 1).ToString(CultureInfo.InvariantCulture));
+			row.Publish("name", slice.Name);
+			row.Publish("figure", slice.FigureText);
+			if (row.FindTextBox("label") is { } label)
+			{
+				label.Text = slice.Label;
+			}
+			if (row.FindTextBox("share") is { } share)
+			{
+				share.Text = slice.ShareText;
+			}
+			row.SetTooltips(_ => Tip(place, at));
+			rows[row] = at;
+			return row;
+		}
+		legend.Fill(() =>
+		{
+			float height = 0f;
+			for (int i = 0; i < slices.Count; i++)
+			{
+				int at = i;
+				if (i > 0)
+				{
+					legend.AddLater(height, () => Make(at));
+				}
+				else if (Make(at) is { } first)
+				{
+					legend.Add(first);
+					height = first.Size.Y;
+				}
+				else
+				{
+					return;
+				}
+			}
+		});
 	}
 
 	private CTooltip Tip(int pie, int slice) => pie < _pies.Count && slice >= 0 && slice < _pies[pie].Slices.Count
@@ -246,7 +274,7 @@ public sealed class CLedgerPagesView
 		{
 			for (int i = 0; i < _pies.Count; i++)
 			{
-				int slice = at == _pies[i].Icon ? _pies[i].Icon!.SliceAt(_pies[i].Icon!.MouseAt) : at is CGuiWindow row ? _pies[i].Rows.IndexOf(row) : -1;
+				int slice = at == _pies[i].Icon ? _pies[i].Icon!.SliceAt(_pies[i].Icon!.MouseAt) : at is CGuiWindow row && _pies[i].Rows.TryGetValue(row, out int place) ? place : -1;
 				if (slice >= 0)
 				{
 					pointed = (i, slice);
@@ -260,16 +288,16 @@ public sealed class CLedgerPagesView
 		_pointed = pointed;
 		for (int i = 0; i < _pies.Count; i++)
 		{
-			(CGuiWindow window, CGuiIcon? icon, List<CGuiWindow> rows, IReadOnlyList<CLedgerSlice> slices) = _pies[i];
+			(CGuiWindow window, CGuiIcon? icon, Dictionary<CGuiWindow, int> rows, IReadOnlyList<CLedgerSlice> slices) = _pies[i];
 			int slice = i == pointed.Pie && pointed.Slice < slices.Count ? pointed.Slice : -1;
 			if (icon is not null)
 			{
 				icon.ChosenSlice = slice;
 			}
 			window.Publish("pointed", slice < 0 ? "" : slices[slice].ShareText);
-			for (int row = 0; row < rows.Count; row++)
+			foreach ((CGuiWindow row, int at) in rows)
 			{
-				rows[row].Publish("pointed", row == slice ? "yes" : "no");
+				row.Publish("pointed", at == slice ? "yes" : "no");
 			}
 		}
 	}

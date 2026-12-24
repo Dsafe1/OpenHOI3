@@ -21,6 +21,9 @@ public partial class CUiTableLine : Control
 	/// <summary>The row it was last drawn for, -1 for none.</summary>
 	public int Row { get; set; } = -1;
 
+	/// <summary>Whether it is to be drawn again though it keeps its row: the pointer came to it, or columns to its cells.</summary>
+	public bool Refresh { get; set; }
+
 	public CUiCanvasPainter Painter(CUiClient client) =>
 		_painter ??= new CUiCanvasPainter(client, GetCanvasItem());
 }
