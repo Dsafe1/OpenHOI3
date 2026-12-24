@@ -198,6 +198,12 @@ public partial class CSession : Node
 	public bool PlaysClicks { get; init; }
 
 	/// <summary>
+	/// In a playback: the switches' script, which one session begins and which goes on in those that take its place
+	/// (docs/replay.md, section 18); null in any other game.
+	/// </summary>
+	public Content.Replays.CPlaybackScript<CSession>? Script { get; init; }
+
+	/// <summary>
 	/// The program's keeper of the map's surface: the main menu's is taken over where it was made from the same map and
 	/// files, rather than made again (CMapSurfaceKeeper).
 	/// </summary>
@@ -4692,6 +4698,11 @@ public partial class CSession : Node
 			{
 				continue;
 			}
+			// The script goes on from the session before: its clicks and its picture are not this one's to begin.
+			if (Script?.Takes(argument) == false)
+			{
+				continue;
+			}
 			if (argument.StartsWith("--screenshot="))
 			{
 				screenshot = argument["--screenshot=".Length..];
@@ -5302,11 +5313,13 @@ public partial class CSession : Node
 		}
 		if (clicks is not null && PlaysClicks)
 		{
+			// In a playback the steps go on in whatever session takes this one's place - back at a save, or in the next
+			// recording - and so does what follows them here: the picture, and the end of the run.
+			Script?.Begin();
 			await Click(clicks);
-			if (_crossing)
+			while (Script?.Waits == true)
 			{
-				// The playback goes on in the session being loaded, which runs the switches for itself.
-				return;
+				await host.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 			}
 		}
 
@@ -5322,7 +5335,8 @@ public partial class CSession : Node
 		var waited = Stopwatch.StartNew();
 		for (int frame = 0, settled = 0; settled < 8 && frame < 600; frame++)
 		{
-			bool holds = _wikiView?.HoldsClock == true, steps = _wikiView?.StepsLeft == true;
+			Screens.CWikiWindow? wiki = (Script?.Session ?? this)._wikiView;
+			bool holds = wiki?.HoldsClock == true, steps = wiki?.StepsLeft == true;
 			if (holds || steps)
 			{
 				frame = 0;
@@ -5338,7 +5352,7 @@ public partial class CSession : Node
 				{
 					still.Add("a video of the Wiki's holding the clock");
 				}
-				if (_wikiView?.PageWaits == true)
+				if (wiki?.PageWaits == true)
 				{
 					still.Add("a page of the Wiki's still being made");
 				}
@@ -5348,7 +5362,7 @@ public partial class CSession : Node
 				return;
 			}
 			await host.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-			settled = _wikiView?.PageWaits == true ? 0 : settled + 1;
+			settled = wiki?.PageWaits == true ? 0 : settled + 1;
 		}
 		await host.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
 		Error error = viewport.GetTexture().GetImage().SavePng(screenshot);
@@ -5581,16 +5595,29 @@ public partial class CSession : Node
 	/// <summary>The clicks of <c>--click=</c>, played into the session's viewport (<see cref="Debug.CClickScript"/>).</summary>
 	private System.Threading.Tasks.Task Click(string points)
 	{
+		// This session, or in a playback the one there is by then: none where it could not be loaded.
+		CSession? Now() => Script is null ? this : Script.Session;
+		return new Debug.CClickScript(GetParent(), () => Now()?.RunScriptHour() == true, name => Now()?.SaveBySwitch(name),
+			name => Now()?.PerfPhase(name), look => Now()?.ChooseLook(look), written => Now()?.FireBySwitch(written))
+		{
+			Aimed = () => Now()?._frameLog?.StartAfterWriting(),
+			Waits = () => Script?.Waits == true,
+		}.Run(points);
+	}
+
+	/// <summary>An hour of a script's <c>h48</c>, answering whether the game may go on.</summary>
+	private bool RunScriptHour()
+	{
 		// A script's hours run with no frame between them: an autosave an earlier one decided on is written before the next.
-		return new Debug.CClickScript(GetParent(), () =>
-		{
-			MakeWantedSavesNow();
-			return UnlessTheReplayEnds(() => _simulation.RunHours(1));
-		}, SaveBySwitch, PerfPhase, look =>
-		{
-			bool theme = look.StartsWith("theme=", System.StringComparison.Ordinal);
-			_gui?.UiLanguage?.Choose(theme ? look["theme=".Length..] : null, theme ? null : look);
-		}, FireBySwitch) { Aimed = () => _frameLog?.StartAfterWriting() }.Run(points);
+		MakeWantedSavesNow();
+		return UnlessTheReplayEnds(() => _simulation.RunHours(1));
+	}
+
+	/// <summary>A script's <c>look:</c>: a theme of the declared interface's, or a density.</summary>
+	private void ChooseLook(string look)
+	{
+		bool theme = look.StartsWith("theme=", System.StringComparison.Ordinal);
+		_gui?.UiLanguage?.Choose(theme ? look["theme=".Length..] : null, theme ? null : look);
 	}
 
 	/// <summary>The player's units of those names, several apart by '|', selected in turn, the first first; none for no name.</summary>

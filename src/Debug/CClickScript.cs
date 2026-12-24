@@ -41,6 +41,12 @@ public sealed class CClickScript
 	public System.Action? Aimed { get; init; }
 
 	/// <summary>
+	/// Whether the game the steps act on is being loaded in another's place - a playback gone back to a save, or on into its
+	/// next recording: the next step, or the hours left of an <c>h48</c>, wait until it is there.
+	/// </summary>
+	public System.Func<bool>? Waits { get; init; }
+
+	/// <summary>
 	/// Clicks the left mouse button at each of some points of the 1920 x 1080 canvas, in
 	/// turn, as a hand would: the pointer moves there, the button goes down and comes up.
 	/// The clicks go in at the same door as real ones, so what would stop a real click
@@ -51,6 +57,7 @@ public sealed class CClickScript
 		foreach (string written in points.Split(';', System.StringSplitOptions.RemoveEmptyEntries))
 		{
 			string entry = written;
+			await Loaded();
 			if (!_host.IsInsideTree())
 			{
 				return;
@@ -213,10 +220,16 @@ public sealed class CClickScript
 				for (int hour = 0; hour < hours; hour++)
 				{
 					await Frames(1);
-					if (!_runHour())
+					await Loaded();
+					if (_runHour())
+					{
+						continue;
+					}
+					if (Waits?.Invoke() != true)
 					{
 						break;
 					}
+					hour--;                                    // not run: the playback stood at the end of its recording, and the next goes on with it
 				}
 				await Frames(2);
 				continue;
@@ -549,6 +562,15 @@ public sealed class CClickScript
 				Input.ParseInputEvent(new InputEventKey { Keycode = Key.Alt, PhysicalKeycode = Key.Alt, Pressed = false });
 			}
 			await Frames(2);
+		}
+	}
+
+	/// <summary>Waits while the game the steps act on is being loaded.</summary>
+	private async System.Threading.Tasks.Task Loaded()
+	{
+		while (Waits?.Invoke() == true && _host.IsInsideTree())
+		{
+			await Frames(1);
 		}
 	}
 
