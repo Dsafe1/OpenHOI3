@@ -39,7 +39,7 @@ public class UiWindowPlaceTests
 			CUiWindowPlace.Rect(files.Set.Windows["card"].Props.Get("place")!.Block, look, Engine, host, (10, 300)));
 		Assert.Equal(new CUiRect(100, 60, 240, 120), CUiWindowPlace.Rect(null, look, Engine, host, (240, 120)));
 		// an odd height: not halfway between two pixels, where the end of its motion would say which
-		Assert.Equal(new CUiRect(760, 304, 400, 471),
+		Assert.Equal(new CUiRect(760, 305, 400, 471),
 			CUiWindowPlace.Rect(files.Set.Windows["card"].Props.Get("place")!.Block, look, Engine, host, (10, 471)));
 	}
 

@@ -95,11 +95,12 @@ public static class CUiWindowPlace
 
 	/// <summary>
 	/// Where a window so long begins about a middle. One an odd number of units long falls halfway between two pixels, and which of them it was drawn on
-	/// hung on the last bits of its motion's end: one opening of it stood a pixel over the next. Such a one goes to the upper, or the left.
+	/// hung on the last bits of its motion's end: one opening of it stood a pixel over the next. Such a one goes to the
+	/// lower, or the right, as every edge does (section 10.1: a half goes up).
 	/// </summary>
 	private static double About(double middle, double length)
 	{
 		double start = middle - length / 2, whole = System.Math.Floor(start);
-		return System.Math.Abs(start - whole - 0.5) < 1e-3 ? whole : start;
+		return System.Math.Abs(start - whole - 0.5) < 1e-3 ? whole + 1 : start;
 	}
 }
