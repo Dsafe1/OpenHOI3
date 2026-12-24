@@ -332,6 +332,8 @@ A game made from files that still give one is told the choice that took its plac
 | The technology screen's home, its folders' tiles and its way back | `openhoi_tech_home`, `openhoi_tech_bar`, `openhoi_tech_back`, `openhoi_tech_folder`, `openhoi_techhome_<folder>`, `openhoi_techfolder_<folder>` | [`technologyscreen.md`](mechanics/technologyscreen.md), section 8 |
 | What a theatre asks for in a window of its own, each kind of unit a line in words, with one key to order it all; the key on the theatre's line opens it in place of ordering at once | `openhoi_theatre_needs` (`title`, `needs`, `build`, `close`), its line `openhoi_theatre_need` (`counter_type`, `name`, `count`) | [`productionscreen.md`](mechanics/productionscreen.md), section 10 |
 | The theatre screen's forces as a list of rows | `openhoi_theatre_forces`, `openhoi_theatre_force_entry` | [`theatresscreen.md`](mechanics/theatresscreen.md) |
+| What is being placed from the deploy menu by its name, and a key back to all that wait | `openhoi_deploy_placing` (`placing_name`, `back`) | [`mapunits.md`](mechanics/mapunits.md), section 6 |
+| A battle's signs saying whom each helps and hinders, in a declared battle window | the texts `OPENHOI_BT_HELPS_ATTACKER`, `OPENHOI_BT_HINDERS_DEFENDER`... - `OPENHOI_BT_...` | [`combatview.md`](mechanics/combatview.md), section 12 |
 | The Order of Battle's line from a unit to its commander | `openhoi_branch` | [`oobbrowser.md`](mechanics/oobbrowser.md) |
 | The battle plan editor's pen and its tooltip | `openhoi_plan_pen`; `OPENHOI_BP_TOOLTIP_TOOL_PEN` | [`battleplans.md`](mechanics/battleplans.md), section 9 |
 
