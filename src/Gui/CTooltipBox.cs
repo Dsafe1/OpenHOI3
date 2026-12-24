@@ -435,6 +435,11 @@ public partial class CTooltipBox : Control
 			Interface.Ui.Tokens.CUiRgba own = look.Colour("code_" + letter);
 			return new Color((float)own.R, (float)own.G, (float)own.B, (float)own.A);
 		}
+		// A theme with every escape in its own colours: a letter it has none for - the original's white - is the words'.
+		if (_look?.Look.ThemesCodes == true)
+		{
+			return _font!.Color;
+		}
 		return _font!.RunColour(letter, current, _font.Color);
 	}
 
