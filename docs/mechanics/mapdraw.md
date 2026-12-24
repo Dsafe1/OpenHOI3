@@ -666,9 +666,11 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   the Wiki - takes the camera from where it is to the province, and to the height asked where one is, over 0.3 seconds
   near and up to 0.65 across the world (0.3 + 0.12 log2(1 + the distance in screens at the present zoom)), its place by a
   smoother step and its height as a ratio; a journey of more than 1.2 screens lifts the camera on the way, by 0.12 of
-  its height for each screen past that, at most 0.45, highest halfway (`CMapViewTransitions.GlideTo`). A frame's step
-  is held to a thirtieth of a second. The wheel, a drag, the keys or an edge scrolling, the minimap and any camera put
-  in place at once end it where it is. A game's first place (`CentreOnFrom`, its opening) and the lobby's arrival
+  its height for each screen past that, at most 0.45, highest halfway, by a sine's square so that it starts and ends
+  without a knock (`CCameraGlide`, `CMapView.GlideTo`). A frame's step
+  is held to a thirtieth of a second. A drag, the keys or an edge scrolling, the minimap and any camera put
+  in place at once end it where it is, its height going on to what it was to be. **The wheel does not** (2026-12-24): the
+  glide has the place and the zoom the height, the one under the other. A game's first place (`CentreOnFrom`, its opening) and the lobby's arrival
   (`LookAt`) stay at once. With the player's Legacy map on, without the mod's look, before the view is on screen, and in
   a scripted run unless it asks with `--animate`, the camera is put there at once, as the original puts it. Checked by
   frames of a glide from the lobby's American flag, Europe to Washington, 2026-12-18.
@@ -693,6 +695,17 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
     lean as they stand in the frame, in place of the original's pull of 0.133 of the way a notch towards it - which
     moved it by up to a thousand pixels over some turns of the wheel, and out as well as in. What sways with the camera
     (`CMapView.Felt`) feels the zoom and not these moves: they turn round with the wheel, and swung the interface.
+- **The player's movement wins over the zoom** (the user, 2026-12-24: "when I zoom in and then try to move the camera while
+  the zoom is taking effect... the zoom takes precedence and moves the camera towards the point Im zooming to"). The spot
+  is held as long as nobody moves the map. From the first frame of an arrow, the pointer at the screen's edge, a drag, a
+  press on the minimap or a Go To (`CSpotHold`), nothing of the holding move that goes against that way is made, and what
+  goes with it or across it is let go over some hundredth parts of a second (a time constant of 0.025), so that the map does not
+  jerk aside; the height eases on to its goal about the middle of the view. **The wheel turned while the player moves the map**
+  zooms about the middle too: a scroll that moved it in the last frame, an arrow held - between two of its repeats too - a
+  drag that has moved, a glide. Turned after he has stopped it holds the spot again: at once where the zoom was at rest, over
+  0.08 seconds where it was going. What a scroll still has to ease to moves with the held spot, or the two pulled at each other.
+  The original's zoom has no such fault and is as it was: a notch moves the place looked for an eighth of the way once, and
+  the scroll moves the same place on.
 - **The camera moves by a paced frame time** (the user, 2026-12-18: the whole map "jittery" scrolling at the screen's
   edges, on a screen of 180 Hz): the scroll's step and the spring take not the frame's time but the median of the last 31
   frames' (`CFramePace`), and make up what that falls behind the clock by an eighth of it a frame, at most three tenths

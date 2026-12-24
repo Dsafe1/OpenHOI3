@@ -60,6 +60,18 @@ public class CameraGlideTests
 		Assert.Equal(left, glide.Height);
 	}
 
+	[Fact]
+	public void Its_lift_starts_and_ends_without_a_knock()
+	{
+		CCameraGlide glide = Far();
+		Assert.Equal(0f, glide.HeightSpeed(lifted: true), 3);
+		while (!glide.Over)
+		{
+			glide.Step(1 / 60f);
+		}
+		Assert.Equal(0f, glide.HeightSpeed(lifted: true), 3);
+	}
+
 	[Theory]
 	[InlineData(null)]
 	[InlineData(100f)]

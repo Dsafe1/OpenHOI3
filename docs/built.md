@@ -2000,3 +2000,5 @@ wrong before the font's own arithmetic was read.
 - **The zoom's motion, and what held the frames at speed** (2026-12-24): the wheel turned fast and to and fro moves the camera by one speed that changes evenly, each notch sized by the height wanted,
   the map's point under the pointer staying there through the zoom and the lean; the interface held for the hours in under half a millisecond again; no event's card made while another is shut. With it, the steps
   `wheel:` and `cam:` of `--click=` ([`mapdraw.md`](mechanics/mapdraw.md), 9; [`performance.md`](performance.md), 34).
+- **The player's movement of the map wins over a zoom** (2026-12-24): from the first frame of an arrow, the screen's edge, a drag, the minimap or a Go To the spot under the pointer is let go of, the height easing on about the
+  middle; the wheel turned during any of them zooms and leaves the place to it. With it, the steps `edge:`, `middle:`, `centre:` and `also:` of `--click=` ([`mapdraw.md`](mechanics/mapdraw.md), 9).

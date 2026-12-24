@@ -40,8 +40,20 @@ public sealed class CCameraGlide
 	/// <summary>The height asked for, where the glide goes to one.</summary>
 	public float? HeightTo => _heightTo;
 
-	/// <summary>The height the camera shows: <see cref="Height"/> with the lift, which is most halfway.</summary>
-	public float Shown => Height * (1f + _lift * MathF.Sin(MathF.PI * Through));
+	/// <summary>
+	/// The height the camera shows: <see cref="Height"/> with the lift, which is most halfway and starts and ends without a
+	/// knock, by a sine's square - a plain sine's lift was at full speed in its first frame and in its last.
+	/// </summary>
+	public float Shown => Height * Lifted;
+
+	private float Lifted
+	{
+		get
+		{
+			float up = MathF.Sin(MathF.PI * Through);
+			return 1f + _lift * up * up;
+		}
+	}
 
 	/// <summary>Where the camera is.</summary>
 	public Vector2 Place => Vector2.Lerp(_from, _to, Eased);
@@ -89,7 +101,7 @@ public sealed class CCameraGlide
 		}
 		if (lifted)
 		{
-			speed += _lift * MathF.PI * MathF.Cos(MathF.PI * t) / (1f + _lift * MathF.Sin(MathF.PI * t)) / _seconds;
+			speed += _lift * MathF.PI * MathF.Sin(2f * MathF.PI * t) / Lifted / _seconds;
 		}
 		return speed;
 	}

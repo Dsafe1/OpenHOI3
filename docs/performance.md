@@ -2223,6 +2223,9 @@ wheel turned over a point off the middle, slowly, fast, and to and fro. How the 
 | the clock at the top speed, `--perf`: the interface held, 95th hundredth and worst | 13.8; 30 ms | 0.5; 14 ms (a collection in it) |
 | the same, the process step of a frame while zooming, 95th hundredth | 16.2 ms | 3.0 ms |
 
+The steps `edge:`, `middle:`, `centre:` and `also:` of `--click=`, made after it, move the map as a hand does while the wheel turns; `cam:`
+tells which of them does in its last column.
+
 Of the rest of a zoomed frame the map's surface takes 0.3 ms, the names 0.2, the interface leaning with the camera 0.1, the counters
 next to nothing; the GPU 0.6.
 
