@@ -121,11 +121,15 @@ public sealed partial class CReplayBar : Control
 		}
 		button.SetText(CReplayText.Text(Localise, key, words));
 		string tip = CReplayText.Text(Localise, tipKey, tipWords);
-		button.Tooltip = () => new CTooltip
+		button.Tooltip = () =>
 		{
-			Text = Seek?.Invoke() is { } seek
-				? CReplayBarText.SeekTip(Localise, tip, direction > 0 ? seek.Next : seek.Previous, seek)
-				: tip,
+			CReplaySeekView? seek = Seek?.Invoke();
+			int? target = direction > 0 ? seek?.Next : seek?.Previous;
+			if (target is null && _bar.IsDeclared)
+			{
+				return CTooltip.Empty;                       // nowhere to go: the mod's bar says why it is off
+			}
+			return new CTooltip { Text = seek is null ? tip : CReplayBarText.SeekTip(Localise, tip, target, seek) };
 		};
 		button.Pressed += () => SeekRequested?.Invoke(direction);
 		// A right click lists every save to go to, from either button - greyed or not.
