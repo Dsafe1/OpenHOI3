@@ -234,6 +234,7 @@ every panel. It covers the screen, each layer's picture fitted as the slideshow'
         rise = 0.1           # the whole scene lifted by this share of the screen's height (ours, 2026-12-17)
         layer = {
             texture = "gfx/openhoi/frontend/smoke.png"
+            fit = cover          # cover the screen; height: as high as the screen, in its middle (below)
             alpha = 1            # 0 to 1
             lit = 1.5            # how much brighter a full flash draws it: its colour × (1 + lit × flash × lit_tint)
             lit_tint = { 0.75 0.85 1 }   # the colour of the flash's light on it, each part 0 to 1; white unless said
@@ -254,6 +255,11 @@ every panel. It covers the screen, each layer's picture fitted as the slideshow'
         }
         lightning = { ... }
     }
+
+**`fit = height`** is for a name: a picture that covers a wide screen is higher than it, and BlackICE's letters ran off the
+top of one ("Wide screen or not the text should stay the same", 2026-12-24). As high as the screen and in its middle, it has
+one size and one place on any width. How many times as high as the screen the first layer is, which covers it, the panel's
+declaration may ask as the fact `scene_high` - what a material laid on the photograph finds the name in it by.
 
 Layers are drawn in the order written, the first at the back. A layer's drift, flow and warp move the picture *inside*
 the layer: where the mask is black, the picture stands still, so smoke can drift over a city that does not. **The picture

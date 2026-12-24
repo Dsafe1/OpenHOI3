@@ -145,6 +145,21 @@ public class FrontEndLookTests
 	}
 
 	[Fact]
+	public void ALayerMayBeAsHighAsTheScreenOnAnyWidth()
+	{
+		var problems = new List<string>();
+		CFrontEndLook look = CFrontEndLookReader.Parse("""
+			main_menu = { scene = { layer = { texture = "sky.png" } layer = { texture = "name.png" fit = height } } }
+			""", problems.Add);
+		Assert.Empty(problems);
+		Assert.Equal(new[] { false, true }, look.MainMenu!.Scene!.Layers.Select(layer => layer.ByHeight));
+		// The same size and height in the middle of 16 to 9 and of a wide screen, where one that covers it is cut at the top.
+		Assert.Equal((new Vector2(0, 0), new Vector2(1920, 1080)), CLoadingLayout.ByHeight(1920, 1080, 2560, 1440));
+		Assert.Equal((new Vector2(320, 0), new Vector2(1920, 1080)), CLoadingLayout.ByHeight(2560, 1080, 2560, 1440));
+		Assert.Equal((new Vector2(0, -180), new Vector2(2560, 1440)), CLoadingLayout.Cover(2560, 1080, 2560, 1440));
+	}
+
+	[Fact]
 	public void TheSlideshowHoldsThenCrossfadesAndGoesRound()
 	{
 		var show = new CSlideshow(3, hold: 2f, fade: 0.5f, shuffled: false, _ => 0);

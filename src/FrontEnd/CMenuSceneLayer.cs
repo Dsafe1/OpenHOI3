@@ -42,11 +42,13 @@ public partial class CMenuSceneLayer : Control
 
 	private Texture2D _picture = null!;
 	private ShaderMaterial _material = null!;
+	private bool _byHeight;
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CMenuLayerLook look, Texture2D picture, Texture2D? mask, Texture2D? clip, float darken)
 	{
 		_picture = picture;
+		_byHeight = look.ByHeight;
 		MouseFilter = MouseFilterEnum.Ignore;
 		string code = GD.Load<Shader>(ShaderPath).Code;
 		code = look.Blend switch
@@ -96,11 +98,11 @@ public partial class CMenuSceneLayer : Control
 		_material.SetShaderParameter(ShaderNamesMenuSceneLayer.N_flash, flash);
 	}
 
-	/// <summary>Where its picture lies in a rectangle of a size, covering it.</summary>
+	/// <summary>Where its picture lies in a rectangle of a size: covering it, or as high as it and in its middle.</summary>
 	public (System.Numerics.Vector2 At, System.Numerics.Vector2 Size) Lies(Vector2 room)
 	{
 		Vector2 own = _picture.GetSize();
-		return CLoadingLayout.Cover(room.X, room.Y, own.X, own.Y);
+		return _byHeight ? CLoadingLayout.ByHeight(room.X, room.Y, own.X, own.Y) : CLoadingLayout.Cover(room.X, room.Y, own.X, own.Y);
 	}
 
 	public override void _Draw()

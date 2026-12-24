@@ -114,9 +114,30 @@ public partial class CMainMenu : Control
 	}
 
 	/// <summary>
+	/// Where the scene's first picture lies told to what is laid on it, and how many times as high as the screen it is, which
+	/// the panel's declaration may ask as the fact <see cref="SceneHighFact"/>: on a wide screen a picture that covers it is
+	/// higher, while one of <c>fit = height</c> - the name - is not (<c>frontendlook.md</c>, section 4.2).
+	/// </summary>
+	private void TellScene(Rect2 rect)
+	{
+		_context.TellDrawnAt(Ui.CUiFrontScene.Name, rect);
+		float high = Mathf.Snapped(rect.Size.Y / Math.Max(1f, GetViewport().GetVisibleRect().Size.Y), 0.001f);
+		if (!Mathf.IsEqualApprox(high, _sceneHigh) && _window?.FindWindow(PanelName) is { } panel)
+		{
+			_sceneHigh = high;
+			panel.Publish(SceneHighFact, high.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		}
+	}
+
+	private const string SceneHighFact = "scene_high";
+	private float _sceneHigh;
+
+	/// <summary>
 	/// The box begins at a fixed place and its text runs to the right, off the screen where it is longer than the file left
 	/// room for: it is moved left by what the label is longer than our name and the letters, so that it ends where they
 	/// would - the engine's version, the play checksum and a mod's name all kept on the screen (frontend.md, <i>Ours</i>).
+	/// A box a mod has made to end its text at its right (<c>format = right</c>) does so by itself, and is moved only by what
+	/// the label is wider than the box.
 	/// </summary>
 	private void PlaceVersion(CGuiTextBox version)
 	{
@@ -124,8 +145,9 @@ public partial class CMainMenu : Control
 		float longer = 0;
 		if (version.GuiType is OpenHOI3.Content.Gui.CGuiTextBoxType type && _context.Fonts.Find(type.Font) is { } font)
 		{
-			longer = Mathf.Max(0, Interface.Text.CTextIcons.Measure(_versionLabel, font.Width)
-				- Interface.Text.CTextIcons.Measure(_versionReference, font.Width));
+			float room = type.Format == OpenHOI3.Content.Gui.EGuiTextFormat.Right ? type.MaxWidth
+				: Interface.Text.CTextIcons.Measure(_versionReference, font.Width);
+			longer = Mathf.Max(0, Interface.Text.CTextIcons.Measure(_versionLabel, font.Width) - room);
 		}
 		version.Position = _versionPlace.Value - new Vector2(longer, 0);
 	}
@@ -205,7 +227,7 @@ public partial class CMainMenu : Control
 		{
 			_scene = new CMenuScene();
 			_scene.Setup(scene, look.Entrance, _directories, _settings);
-			_scene.Lies = rect => _context.TellDrawnAt(Ui.CUiFrontScene.Name, rect);
+			_scene.Lies = TellScene;
 			// In the backdrop's place, which it hides: over the map, under every panel.
 			if (_window.FindChild(BackdropName, true, false) is Control backdrop)
 			{

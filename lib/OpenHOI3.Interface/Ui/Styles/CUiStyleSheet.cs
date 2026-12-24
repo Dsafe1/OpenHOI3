@@ -452,7 +452,7 @@ public sealed class CUiStyleSheet
 			{
 				parameters[key] = value.Form is EUiValueForm.Colour || value.Token?.Group == "colour"
 					|| (value.Form == EUiValueForm.Expression && value.Text.Contains('#'))
-					? Look.ColourOf(value) : Look.NumberOf(value);
+					? Look.ColourOf(value) : Figure(value, 0);         // bound to a fact or an element, a figure
 			}
 		}
 		(double, double) Pair(CUiValue? value, (double, double) fallback) =>

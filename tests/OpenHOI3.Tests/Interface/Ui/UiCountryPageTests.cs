@@ -120,6 +120,17 @@ public class UiCountryPageTests
 	}
 
 	[Fact]
+	public void A_materials_figure_may_be_bound_to_a_fact()
+	{
+		var files = new UiFiles("""
+			style = { name = "sky" layers = { light = { kind = fill material = brushed grain = "[fact.high]" colour = "#FFFFFF" } } }
+			""");
+		object Grain(IUiSources sources) => new CUiStyleSheet(files.Look(), sources).Compute("sky").Layers.Single().Params["grain"];
+		Assert.Equal(1.333, Grain(new Sources { ["fact:high"] = "1.333" }));
+		Assert.Equal(0.0, Grain(new Sources()));
+	}
+
+	[Fact]
 	public void A_ring_is_drawn_out_and_its_chosen_slice_stands_out_of_it()
 	{
 		var files = new UiFiles("""

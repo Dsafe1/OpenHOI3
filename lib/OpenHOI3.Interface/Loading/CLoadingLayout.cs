@@ -52,6 +52,16 @@ public static class CLoadingLayout
 		return (new Vector2((width - size.X) / 2f, (height - size.Y) / 2f), size);
 	}
 
+	/// <summary>
+	/// A mod's picture as high as the screen and in its middle, its own shape kept: of one size whatever the screen's width
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 4.2, <c>fit = height</c>).
+	/// </summary>
+	public static (Vector2 Position, Vector2 Size) ByHeight(float width, float height, float pictureWidth, float pictureHeight)
+	{
+		float across = pictureHeight <= 0f ? width : pictureWidth * height / pictureHeight;
+		return (new Vector2((width - across) / 2f, 0f), new Vector2(across, height));
+	}
+
 	/// <summary>The strip, centred across.</summary>
 	public static (Vector2 Position, Vector2 Size) Strip(float width, float height)
 	{

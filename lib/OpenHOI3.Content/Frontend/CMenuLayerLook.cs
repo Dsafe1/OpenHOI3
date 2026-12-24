@@ -11,6 +11,12 @@ public sealed record CMenuLayerLook
 {
 	public string Texture { get; init; } = "";
 
+	/// <summary>
+	/// Whether the picture is as high as the screen and in its middle, <c>fit = height</c>, and not covering it: a name that
+	/// is to have one size and one place on a screen of any width.
+	/// </summary>
+	public bool ByHeight { get; init; }
+
 	/// <summary>0 to 1.</summary>
 	public float Alpha { get; init; } = 1f;
 

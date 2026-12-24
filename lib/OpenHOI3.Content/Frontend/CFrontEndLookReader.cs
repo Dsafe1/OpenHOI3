@@ -210,8 +210,9 @@ public static class CFrontEndLookReader
 		var look = new CMenuLayerLook
 		{
 			Texture = block.Text("texture", ""),
+			ByHeight = block.Choice("fit", "cover", "cover", "height") == "height",
 			Alpha = block.Float("alpha", 1f, 0f, 1f),
-			Lit = block.Float("lit", 0f, 0f, 100f),
+			Lit= block.Float("lit", 0f, 0f, 100f),
 			LitTint = block.Triple("lit_tint", Vector3.One, 0f, 1f),
 			Drift = block.Pair("drift", Vector2.Zero, -10f, 10f),
 			Flow = block.Pair("flow", Vector2.Zero, -1f, 1f),
