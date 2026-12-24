@@ -89,7 +89,10 @@ public sealed class CUnitBrigadeRow : CUnitPanelEntry
 		if (isBrigade)
 		{
 			width?.SetFrame(CUnitPanelText.WidthFrame(subUnit.Stats[CSubUnitType.CombatWidth]));
+			// The figure the strip stands for, for a mod's declaration.
+			window.Publish("width", Interface.Text.CNumberText.Trimmed(subUnit.Stats[CSubUnitType.CombatWidth]));
 		}
+		window.Publish("ship", subUnit.Type.Branch == EUnitBranch.Naval ? "yes" : "no");
 		// A click opens the brigade's card, and a press may begin a drag to the order of battle browser.
 		if (window.TryFindButton("select") is { } select)
 		{
@@ -113,6 +116,15 @@ public sealed class CUnitBrigadeRow : CUnitPanelEntry
 	public CConstruction? Line => _line;
 
 	public CGuiButton? UpgradeButton => _upgrade;
+
+	/// <summary>The row marked while its brigade's card is up (brigadecard.md, section 2): a mod's style may show it chosen.</summary>
+	public void SetCardOpen(bool open)
+	{
+		if (Window.TryFindButton("select") is { } select && select.Chosen != open)
+		{
+			select.Chosen = open;
+		}
+	}
 
 	/// <summary>The upgrade button was pressed.</summary>
 	public event System.Action<CUnitBrigadeRow>? UpgradeWanted;

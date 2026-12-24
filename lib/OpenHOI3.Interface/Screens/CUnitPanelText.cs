@@ -789,7 +789,7 @@ public static class CUnitPanelText
 			}
 			if (count > 0)
 			{
-				parts.Add(count.ToString(CultureInfo.InvariantCulture) + " " + localise(key));
+				parts.Add(count.ToString(CultureInfo.InvariantCulture) + " " + CCountWord.Of(localise, key, count));
 			}
 		}
 		return string.Join(", ", parts);

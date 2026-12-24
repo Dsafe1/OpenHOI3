@@ -45,9 +45,30 @@ public partial class CBrigadeCards : Control
 		if (CBrigadeCard.Open(this, _context, _simulation, _player, subUnit) is { } card)
 		{
 			card.SunkShipsWanted += OpenSunk;
-			card.Closed += () => _cards.Remove(card);
+			card.Closed += () =>
+			{
+				_cards.Remove(card);
+				Changes++;
+			};
 			_cards.Add(card);
+			Changes++;
 		}
+	}
+
+	/// <summary>Counts the brigades' cards opened and shut: whoever marks what has one up looks again as it moves.</summary>
+	public int Changes { get; private set; }
+
+	/// <summary>Whether a brigade's card is up.</summary>
+	public bool Has(CSubUnit subUnit)
+	{
+		foreach (CBrigadeCard card in _cards)
+		{
+			if (card.SubUnit.Id == subUnit.Id)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/// <summary>A card for the whole unit, unless it has one up: an enhanced game's (brigadecard.md, section 7).</summary>

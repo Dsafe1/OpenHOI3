@@ -1503,7 +1503,7 @@ A `key`'s `press`, and any node's `on_press`, is one of the registry's actions [
 | `set = { <fact> = <value> }` | publishes a fact |
 | `act = "<action>"` with `value = "<text or binding>"` | asks the window's page to act: its `Act(action, value, player)` [lua] |
 | `call = "<handler>"` | calls the controller's handler of that name [lua] |
-| `close = yes` | shuts the window, as its own close does |
+| `close = yes` | shuts the window, as its own close does: by its screen, where that says how (`CGuiWindow.CloseAsked`: the order of battle, the lists of better types, the filter of traits, whose files have no such key), else by its own way out |
 | `sound = @sound.x` | plays it |
 | `deck = front`, `back`, `out`, `in` | puts the window at the front of its deck or at its back, takes it out to stand beside it, or puts it in again (11.8) |
 

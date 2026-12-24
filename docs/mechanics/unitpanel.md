@@ -685,6 +685,19 @@ order the traits lie in its memory; here in the order of the traits file** (*our
 - **A brigade's model level is written once an hour** or when its type changes, not every frame: asked every frame it
   walked the country's models and allocated, some 22 MB a second with a division selected, which collected the garbage
   about once a second (measured, 2026-12-20). The level moves with research and the brigade's type alone.
+- **What a declared panel is told besides** (2026-12-24, after the user's review), each a fact of the row's window: a unit above `ai`,
+  why its name is green, and `first`; the head `leader`, whether there is one, and `first`, that nothing stands over it; the status
+  `land`, `width`, the figure of the width's strip, and `supplied_from` and `range`, which the original's line says in one; the order
+  `order`, whether there is one to call off; a headquarters' row `under_ai` and `aggression` (`defensive`, `neutral`, `aggressive`, by its own
+  tooltip's thresholds); a stance's `stance`, its key, and `arm`; the power's row `our_power` and `their_power`; a brigade's row `width` and
+  `ship`; a unit under it `unit`, `leader` and `order`; what is aboard `capacity`, `carries` and, a row's own, `weight`. The panel itself
+  has `pushed`, how far the order of battle has moved it in, and `browser`, whether that is open.
+- **Three stances in one row**: where a mod declares the window `openhoi_unit_stances` with the place `openhoi_stances`, the three
+  rows of a headquarters under an AI are put into it side by side (`CUnitStancesEntry`). In a declared list of stances the one in force is
+  `chosen`, and the key that opened it shuts it.
+- **A count's word**: the counts over the units under one, and the order of battle's tooltip, take `OPENHOI_ONE_` or `OPENHOI_MANY_` before
+  the original's key where a mod's localisation has them (`CCountWord`): "1 Division", "2 Divisions" for `Division(s)`.
+- **A brigade's row is marked while its card is up**: its `select` button is `chosen` (`CBrigadeCards.Has`).
 
 ## What is not built
 

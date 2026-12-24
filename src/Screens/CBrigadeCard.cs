@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
@@ -83,25 +84,13 @@ public sealed class CBrigadeCard
 				editor.AlsoRefused = "\"";
 			}
 		}
-		if (window.FindListBox("list") is { } list)
-		{
-			foreach ((string rowLabel, string value) in CBrigadeCardText.Rows(localise, context.Localisation.Find, state, owner, subUnit))
-			{
-				if (CGuiWindow.CreateEntry(context, CBrigadeCardText.RowName) is not { } row)
-				{
-					continue;
-				}
-				if (row.FindTextBox("label") is { } rowText)
-				{
-					rowText.Text = rowLabel;
-				}
-				if (row.FindTextBox("value") is { } rowValue)
-				{
-					rowValue.Text = value;
-				}
-				list.Add(row);
-			}
-		}
+		_ = new CCardFigures(context, window, CBrigadeCardText.Rows(localise, context.Localisation.Find, state, owner, subUnit));
+		// What the card says at a glance beside the picture, for a mod's declaration.
+		window.Publish("ship", subUnit.Type.Branch == EUnitBranch.Naval ? "yes" : "no");
+		window.Publish("strength", CUnitPanelText.BrigadeMen(subUnit));
+		window.Publish("organisation", CNumberText.Format(subUnit.Organisation, 0) + " / "
+			+ CNumberText.Format(COrganisation.Ceiling(state, owner, subUnit), 0));
+		window.Publish("experience", CNumberText.Format(CBrigadeCardText.Experience(state, subUnit), 1));
 		if (window.FindButton("close") is { } close)
 		{
 			close.Pressed += () => _closed = true;

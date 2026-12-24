@@ -83,6 +83,38 @@ public sealed class CUnitStatusEntry : CUnitPanelEntry
 		return window is null ? null : new CUnitStatusEntry(window, context, state, owner, unit);
 	}
 
+	private long _toldWidth = long.MinValue;
+	private long _toldRange = long.MinValue;
+
+	/// <summary>
+	/// What a mod's declaration is told besides (uilanguage.md, section 13.4): whether the unit is a land unit, the figure its
+	/// width strip stands for, and where its supplies come from and how far its range goes, apart, which the original says in one.
+	/// </summary>
+	private void TellFacts(bool isLand)
+	{
+		Window.Publish("land", isLand ? "yes" : "no");
+		long width = isLand ? CUnitPanelText.Width(_unit).Raw : 0;
+		if (_toldWidth != width)
+		{
+			_toldWidth = width;
+			Window.Publish("width", Interface.Text.CNumberText.Trimmed(new Sim.CFixedPoint(width)));
+		}
+		string from = _base?.Text ?? "";
+		string word = _context.Localisation.Localise(CUnitPanelText.SuppliedFromKey);
+		string place = from.StartsWith(word, StringComparison.Ordinal) ? from[word.Length..].Trim() : from;
+		long range = isLand || _unit.Base <= 0 || _unit.Base >= _state.Provinces.Count ? -1 : CUnitOrders.RangeOf(_unit).Raw / Sim.CFixedPoint.Scale;
+		if (range >= 0)
+		{
+			place = _state.Province(_unit.Base).Name;
+		}
+		Window.Publish("supplied_from", place);
+		if (_toldRange != range)
+		{
+			_toldRange = range;
+			Window.Publish("range", range < 0 ? "" : range.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		}
+	}
+
 	public override void Update()
 	{
 		Func<string, string> localise = _context.Localisation.Localise;
@@ -99,6 +131,7 @@ public sealed class CUnitStatusEntry : CUnitPanelEntry
 		{
 			_width?.SetFrame(CUnitPanelText.WidthFrame(CUnitPanelText.Width(_unit)));
 		}
+		TellFacts(isLand);
 		_supply?.SetProgress(CUnitPanelText.SupplyBar(_state, _owner, _unit, EGoods.Supplies));
 		_fuel?.SetProgress(CUnitPanelText.SupplyBar(_state, _owner, _unit, EGoods.Fuel));
 

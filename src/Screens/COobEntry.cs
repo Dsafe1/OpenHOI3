@@ -126,6 +126,8 @@ public sealed class COobEntry
 		return Window.IsVisibleInTree() && Window.GetGlobalRect().HasPoint(point);
 	}
 
+	private int _more = int.MinValue;
+
 	private void Fill()
 	{
 		if (_name is not null)
@@ -135,6 +137,13 @@ public sealed class COobEntry
 		if (_info is not null)
 		{
 			_info.Text = COobBrowserText.UnitInfo(Unit);
+		}
+		// How many the three dots stand for, for a mod's declaration.
+		int more = Unit.SubUnits.Count - COobBrowserText.ShownBrigades;
+		if (more != _more)
+		{
+			_more = more;
+			Window.Publish("more", more > 0 ? "+" + more.ToString(System.Globalization.CultureInfo.InvariantCulture) : "");
 		}
 		_size?.SetFrame(COobBrowserText.SizeFrame(Unit));
 		if (Unit.SubUnits.Count > 0)

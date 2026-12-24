@@ -199,7 +199,16 @@ public sealed class CLeaderSelectionPanel
 			parent.AddChild(_filterWindow);
 			_filterTraits = CLeaderWindowText.FilterTraits(_simulation.State, _type).ToList();
 			_filterWindow.Visible = false;
+			// A mod's X in the filter's corner shuts it as the key that opened it does.
+			_filterWindow.CloseAsked += ToggleFilter;
+			MakeFilterKeys(_filterWindow);
 		}
+		// What the head says besides, for a mod's declaration: whether there is a leader, his rank's name, and whether he is on
+		// the way to a trait.
+		window.Publish("leader", _leader is null ? "no" : "yes");
+		window.Publish("rank_name", _leader is null ? "" : CLeaderTooltip.RankName(context.Localisation.Localise, _leader));
+		window.Publish("gains", _leader is not null && CLeaderTooltip.IsGaining(_leader) ? "yes" : "no");
+		TellFilter();
 		Update();
 	}
 
@@ -447,6 +456,7 @@ public sealed class CLeaderSelectionPanel
 			row.Ticked += (ticked, on) =>
 			{
 				_filter.Set(ticked, on);
+				TellFilter();
 				Fill();
 			};
 			row.Soloed += soloed =>
@@ -466,6 +476,64 @@ public sealed class CLeaderSelectionPanel
 		foreach (CTraitFilterRow row in _filterRows)
 		{
 			row.Show(_filter.IsOn(row.Trait));
+		}
+		TellFilter();
+	}
+
+	/// <summary>Whether any trait of this kind's is let out, the fact <c>filtering</c>: a mod's key for the filter shows it.</summary>
+	private void TellFilter()
+	{
+		_window.Publish("filtering", _filterTraits.TrueForAll(_filter.IsOn) ? "no" : "yes");
+	}
+
+	/// <summary>The mod's window put into the filter, where it places it: a key that ticks every trait, one that unticks them, and a box to find one in.</summary>
+	private const string FilterKeysName = "openhoi_trait_filter_keys";
+
+	private void MakeFilterKeys(CGuiWindow filter)
+	{
+		if (!filter.PutsIn(FilterKeysName) || _context.Types.FindWindow(FilterKeysName) is null
+			|| CGuiWindow.Create(_context, FilterKeysName) is not { } keys)
+		{
+			return;
+		}
+		filter.AddChild(keys);
+		void SetAll(bool on)
+		{
+			foreach (CTrait? trait in _filterTraits)
+			{
+				_filter.Set(trait, on);
+			}
+			ShowFilter();
+			Fill();
+		}
+		if (keys.TryFindButton("all_on") is { } all)
+		{
+			all.Pressed += () => SetAll(true);
+		}
+		if (keys.TryFindButton("all_off") is { } none)
+		{
+			none.Pressed += () => SetAll(false);
+		}
+		if (keys.FindTextBox(CLeaderSearch.TextName) is { } box && filter.FindListBox("filterslist") is { } list)
+		{
+			box.Typed += () =>
+			{
+				string sought = box.Text.Trim();
+				if (sought.Length == 0)
+				{
+					list.ClearFilter();
+					return;
+				}
+				var kept = new HashSet<Control>();
+				foreach (CTraitFilterRow row in _filterRows)
+				{
+					if (Interface.Text.CSearchMatch.Holds(CLeaderWindowText.FilterName(row.Trait, _context.Localisation.Localise), sought))
+					{
+						kept.Add(row.Window);
+					}
+				}
+				list.Filter(Callable.From((Control entry) => kept.Contains(entry)));
+			};
 		}
 	}
 

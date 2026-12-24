@@ -564,6 +564,25 @@ public partial class CGuiWindow
 	public event Action<string, string>? PageActed;
 
 	/// <summary>
+	/// A key of a declared window asks it to shut (<c>close = yes</c>, uilanguage.md, section 13.5): as its screen shuts it, where
+	/// the screen says how (<see cref="CloseAsked"/>), else it goes by itself.
+	/// </summary>
+	public void AskToClose()
+	{
+		if (CloseAsked is { } asked)
+		{
+			asked();
+		}
+		else
+		{
+			HideGoing();
+		}
+	}
+
+	/// <summary>How the window's screen shuts it, where its files give it no key for that.</summary>
+	public event Action? CloseAsked;
+
+	/// <summary>
 	/// For a scene's script: a country screen opened by its name - <c>production</c>, <c>technology</c>, <c>diplomacy</c>,
 	/// <c>politics</c>, <c>intelligence</c>, <c>theatres</c> - as its tab opens it; nothing where it is open already.
 	/// Answers whether there is such a screen.

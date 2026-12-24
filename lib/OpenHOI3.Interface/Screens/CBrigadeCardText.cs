@@ -201,7 +201,27 @@ public static class CBrigadeCardText
 		}
 	}
 
-	private static string TechnologyValue(Func<string, string> localise, Func<string, string?> find, CCountry owner, CSubUnit subUnit,
+	/// <summary>
+	/// Ours, a mod's search over the rows (<c>docs/mechanics/brigadecard.md</c>): whether a figure's name holds every word looked
+	/// for, whatever the case or the accents. A part's head, which has no value, is found by nothing; with nothing looked for all stand.
+	/// </summary>
+	public static bool Found((string Label, string Value) row, string sought)
+	{
+		if (sought.Length == 0)
+		{
+			return true;
+		}
+		foreach (string word in sought.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+		{
+			if (!CSearchMatch.Holds(row.Label, word))
+			{
+				return false;
+			}
+		}
+		return row.Value.Length > 0;
+	}
+
+	private static string TechnologyValue(Func<string, string> localise,Func<string, string?> find, CCountry owner, CSubUnit subUnit,
 		CTechnology technology, int level)
 	{
 		var text = new StringBuilder();

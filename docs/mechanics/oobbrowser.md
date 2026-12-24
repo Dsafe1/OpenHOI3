@@ -82,6 +82,9 @@ The same as the first, with its own rows, scroll and expansion.
   every frame only while something is dragged (2026-12-22).
 - **`openhoi_branch`**, an element of a mod's row, is shown on every row but the roots: a branch drawn towards the
   commander's row.
+- **A declared view may have an X** (`close = yes`, `uilanguage.md`, section 13.5): the browser's shuts it as the panel's button does, the
+  second view's that view alone. A row has the fact `more`, how many brigades the three dots stand for (`+2`). As another density
+  comes, and with it rows of another height, the unit chosen is looked for again (2026-12-24).
 
 ## 8. What is missing and what is the original's
 

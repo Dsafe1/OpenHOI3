@@ -81,6 +81,26 @@ public sealed class CUnitBrigadesEntry : CUnitPanelEntry
 		return window is null ? null : new CUnitBrigadesEntry(window, context, state, owner, player, unit);
 	}
 
+	/// <summary>The cards that are up, whose brigades' rows are marked; none where nobody opens any.</summary>
+	public CBrigadeCards? Cards { get; set; }
+
+	/// <summary>The cards' count of openings and shuttings the rows were last marked for.</summary>
+	private int _markedFor = -1;
+
+	/// <summary>A card opened or shut is the player's doing and no command of the game's: looked for each frame, by one number.</summary>
+	public override void Follow()
+	{
+		if (Cards is not { } cards || _markedFor == cards.Changes)
+		{
+			return;
+		}
+		_markedFor = cards.Changes;
+		foreach (CUnitBrigadeRow row in _rows)
+		{
+			row.SetCardOpen(row.SubUnit is { } subUnit && cards.Has(subUnit));
+		}
+	}
+
 	public override void Update()
 	{
 		Resized = false;
@@ -122,6 +142,7 @@ public sealed class CUnitBrigadesEntry : CUnitPanelEntry
 		Set(_header, CUnitPanelText.BrigadesHeader(_context.Localisation.Localise, _unit));
 		_list?.Clear();
 		_rows.Clear();
+		_markedFor = -1;
 		int rowHeight = 0;
 		foreach (Sim.Construction.CConstruction line in _unit.UpgradeLines)
 		{

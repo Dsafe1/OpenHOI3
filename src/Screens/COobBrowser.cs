@@ -133,6 +133,12 @@ public partial class COobBrowser : Control
 		_window.Visible = false;
 		(_baseX, _baseY) = _window.GuiType is Content.Gui.CGuiWindowType { Position: var place } ? (place.X, place.Y) : (_window.Position.X, _window.Position.Y);
 		CGuiWindow? split = _window.FindWindow(COobBrowserText.SplitName);
+		// A mod's X in either view's corner: the browser's shuts it, the second's that one alone.
+		_window.CloseAsked += Close;
+		if (split is not null)
+		{
+			split.CloseAsked += ToggleSplit;
+		}
 		_main = MakeView(_window);
 		_split = split is null ? null : MakeView(split);
 		if (split is not null)
@@ -650,6 +656,13 @@ public partial class COobBrowser : Control
 		if (TotalWidth != _toldWidth)
 		{
 			TellWidth();                                    // another density of a mod's, another width
+			_foundAgain = 2;
+		}
+		// Its rows are of another height then, and the list has laid them out a frame later: the unit chosen is looked for again,
+		// which stood in view before.
+		if (_foundAgain > 0 && --_foundAgain == 0)
+		{
+			ScrollToSelected(_main);
 		}
 		if (!ReferenceEquals(selection[0], _selected))
 		{
@@ -676,6 +689,9 @@ public partial class COobBrowser : Control
 	}
 
 	private long _refreshedExecuted = long.MinValue;
+
+	/// <summary>How many frames until the chosen unit is looked for again, another density having come.</summary>
+	private int _foundAgain;
 
 	private void UpdateView(CView view, Vector2 mouse, bool ran)
 	{

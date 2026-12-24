@@ -199,6 +199,10 @@ public partial class CMultiUnitPanel : Control
 		}
 		_upgradesWindow = _window.FindWindow(UpgradesWindowName);
 		_upgradesWindow?.Hide();
+		if (_upgradesWindow is not null)
+		{
+			_upgradesWindow.CloseAsked += CloseUpgrades;
+		}
 		// The file's slider is the size its declaration gives; the one shown is made as long as the rows that fit.
 		if (_window.FindScrollbar(SliderName) is { } fileSlider)
 		{
@@ -418,11 +422,15 @@ public partial class CMultiUnitPanel : Control
 			return;
 		}
 		list.Clear();
-		foreach (CSubUnitType target in targets)
+		foreach (CSubUnitType target in window.IsDeclared ? CUpgradeListText.ByName(_context.Localisation.Localise, targets) : targets)
 		{
 			AddUpgradeRow(list, _context.Localisation.Localise(target.Key), target);
 		}
-		AddUpgradeRow(list, _context.Localisation.Localise("UPGRADE_CANCEL"), null);
+		// A mod's list has its X and the key that opened it; the original's this line.
+		if (!window.IsDeclared)
+		{
+			AddUpgradeRow(list, _context.Localisation.Localise("UPGRADE_CANCEL"), null);
+		}
 		// The rows are the panel's own children, so the window goes over them to be seen and to take the mouse.
 		if (window.GetParent() != this)
 		{
@@ -444,6 +452,10 @@ public partial class CMultiUnitPanel : Control
 			return;
 		}
 		button.SetText(text);
+		if (target is not null)
+		{
+			entry.Publish("from", CUpgradeListText.From(_context.Localisation.Localise, _simulation.State, _units, target));
+		}
 		button.Pressed += () =>
 		{
 			if (target is not null)

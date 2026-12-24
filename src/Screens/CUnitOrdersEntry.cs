@@ -43,8 +43,13 @@ public sealed class CUnitOrdersEntry : CUnitPanelEntry
 		return window is null ? null : new CUnitOrdersEntry(window, context, state, unit, mayCancel);
 	}
 
+	/// <summary>Whether a unit is under an order or on the march.</summary>
+	public static bool HasOrder(CUnit unit) => unit.Order != EUnitOrder.None || unit.IsMoving;
+
 	public override void Update()
 	{
 		Set(_orders, CUnitPanelText.Order(_context.Localisation.Localise, _state, _unit));
+		// For a mod's declaration: whether there is anything to call off.
+		Window.Publish("order", HasOrder(_unit) ? "yes" : "no");
 	}
 }

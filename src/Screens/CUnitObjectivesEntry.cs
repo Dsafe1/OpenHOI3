@@ -92,6 +92,10 @@ public sealed class CUnitObjectivesEntry : CUnitPanelEntry
 	public override void Update()
 	{
 		bool underAi = CAgents.HighestAutomated(_unit) is not null;
+		// For a mod's declaration: which hand commands it, and where the slider stands in the words of its own tooltip.
+		Window.Publish("under_ai", underAi ? "yes" : "no");
+		long level = CUnitAggression.Of(_unit);
+		Window.Publish("aggression", level > 300 ? "aggressive" : level < -300 ? "defensive" : "neutral");
 		if (_automate is not null)
 		{
 			_automate.Checked = underAi;

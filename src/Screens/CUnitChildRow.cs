@@ -87,6 +87,10 @@ public sealed class CUnitChildRow : CUnitPanelEntry
 		Set(_name, CUnitPanelText.ChildName(Unit));
 		Set(_men, CUnitPanelText.ChildMen(Unit));
 		Set(_order, CUnitPanelText.Order(_context.Localisation.Localise, _state, Unit));
+		// Its own name and its leader's apart, for a mod's declaration, and whether it is under an order.
+		Window.Publish("unit", Unit.Name);
+		Window.Publish("leader", Unit.Leader?.Name ?? "");
+		Window.Publish("order", CUnitOrdersEntry.HasOrder(Unit) ? "yes" : "no");
 		// Its plan's objectives in brief - up to three by name, or the best and more - empty where it has none.
 		Set(_objective, CTheatreScreenText.Objectives(_context.Localisation.Localise, _state, Unit));
 		_size?.SetFrame(CDeployMenuText.SizeFrame(Unit));

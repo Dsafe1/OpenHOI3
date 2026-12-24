@@ -110,7 +110,13 @@ public partial class CUnitPanel : Control
 	/// </summary>
 	private void ShowUpgradeList(CUnitBrigadeRow row)
 	{
+		bool again = ReferenceEquals(_upgradeRow, row);
 		CloseUpgradeList();
+		// The key that opened a mod's list shuts it, as the X in its corner does; the original's has a line to cancel by.
+		if (again && _window?.FindWindow(UpgradeWindowName) is { IsDeclared: true })
+		{
+			return;
+		}
 		if (_player is null || row.SubUnit is not { } brigade || _window?.FindWindow(UpgradeWindowName) is not { } window
 			|| window.FindListBox("list") is not { } list || row.UpgradeButton is not { } button)
 		{
@@ -119,11 +125,17 @@ public partial class CUnitPanel : Control
 		_upgradeRow = row;
 		button.SetFrame(2);
 		list.Clear();
-		foreach (CSubUnitType target in CBrigadeUpgrades.Targets(_simulation.State, _player, brigade))
+		List<CSubUnitType> targets = CBrigadeUpgrades.Targets(_simulation.State, _player, brigade);
+		window.Publish("brigade", brigade.Name);
+		window.Publish("type", _context.Localisation.Localise(brigade.Type.Key));
+		foreach (CSubUnitType target in window.IsDeclared ? CUpgradeListText.ByName(_context.Localisation.Localise, targets) : targets)
 		{
 			AddUpgradeRow(list, _context.Localisation.Localise(target.Key), target, brigade);
 		}
-		AddUpgradeRow(list, _context.Localisation.Localise("UPGRADE_CANCEL"), null, brigade);
+		if (!window.IsDeclared)
+		{
+			AddUpgradeRow(list, _context.Localisation.Localise("UPGRADE_CANCEL"), null, brigade);
+		}
 		list.Visible = true;
 		window.StandBy(row.Window);
 		window.Visible = true;
@@ -221,6 +233,15 @@ public partial class CUnitPanel : Control
 		}
 	}
 
+	/// <summary>The brigades' cards that may be up, whose rows the panel marks.</summary>
+	public CBrigadeCards? Cards { get; set; }
+
+	/// <summary>Whether the order of battle is open beside the panel: the fact <c>browser</c>, for a mod's key that opens and shuts it.</summary>
+	public void TellBrowser(bool open)
+	{
+		_window?.Publish("browser", open ? "yes" : "no");
+	}
+
 	/// <summary>The panel stands this far from the screen's left, beside the order of battle browser.</summary>
 	public void SetLeft(float x)
 	{
@@ -228,6 +249,8 @@ public partial class CUnitPanel : Control
 		{
 			return;
 		}
+		// How far in it stands, for a mod's declaration: what of the screen's foot the panel has to leave free hangs on it.
+		_window.Publish("pushed", x.ToString(System.Globalization.CultureInfo.InvariantCulture));
 		_slide?.Kill();
 		_slide = null;
 		// A mod's motion for the panel: it slides to its new place while it is up, rather than jumping (frontendlook.md, s. 8).
@@ -313,6 +336,10 @@ public partial class CUnitPanel : Control
 			{
 				child.Visible = false;
 			}
+		}
+		if (_window.FindWindow(UpgradeWindowName) is { } upgrades)
+		{
+			upgrades.CloseAsked += CloseUpgradeList;
 		}
 		if (_window.FindButton("oob_button") is { } browser)
 		{
@@ -625,6 +652,7 @@ public partial class CUnitPanel : Control
 			if (CUnitParentEntry.Create(_context, parent) is { } row)
 			{
 				row.Selected += () => ChooseRow(parent);
+				row.Window.Publish("first", ReferenceEquals(parent, _parents[0]) ? "yes" : "no");
 				Add(row);
 			}
 		}
@@ -632,6 +660,8 @@ public partial class CUnitPanel : Control
 		if (CUnitHeaderEntry.Create(_context, state, owner, unit, _player?.Tag) is { } header)
 		{
 			_header = header;
+			// For a mod's declaration: whether it is the first of the list, with no headquarters over it.
+			header.Window.Publish("first", _parents.Count == 0 ? "yes" : "no");
 			header.Deselected += () => UnitChosen?.Invoke(null);
 			header.LeaderPressed += () => OpenLeaders(unit);
 			header.LeaderDragStarted += leader => LeaderDragStarted?.Invoke(leader);
@@ -691,6 +721,7 @@ public partial class CUnitPanel : Control
 			brigades.BrigadeChosen += subUnit => BrigadeChosen?.Invoke(subUnit);
 			brigades.UnitCardWanted += wanted => UnitCardWanted?.Invoke(wanted);
 			brigades.BrigadeDragStarted += subUnit => BrigadeDragStarted?.Invoke(subUnit);
+			brigades.Cards = Cards;
 			Add(brigades);
 		}
 		// Only the units it lists: an air group based on a carrier is under its fleet but not in this list.
@@ -761,12 +792,21 @@ public partial class CUnitPanel : Control
 		{
 			return;
 		}
+		var stances = new List<CUnitStanceEntry>();
 		foreach (EPlanStanceKind kind in new[] { EPlanStanceKind.Ground, EPlanStanceKind.Air, EPlanStanceKind.Naval })
 		{
 			if (CUnitStanceEntry.Create(_context, change, unit, kind, command => Post(command, unit)) is { } stance)
 			{
-				Add(stance);
+				stances.Add(stance);
 			}
+		}
+		if (CUnitStancesEntry.Create(_context, stances) is { } together)
+		{
+			Add(together);
+		}
+		else
+		{
+			stances.ForEach(Add);
 		}
 		if (CPowerRatioEntry.Create(_context, unit) is { } power)
 		{

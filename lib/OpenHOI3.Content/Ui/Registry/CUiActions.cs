@@ -16,7 +16,7 @@ public static class CUiActions
 	/// The actions the client does (<c>src/Ui</c>, a key's and a veil's press); the rest wait at a later version. Before
 	/// <see cref="All"/>, which reads it as the class is made.
 	/// </summary>
-	private static readonly HashSet<string> Done = new() { "press", "sound", "deck", "open_screen", "toggle_screen", "toggle_page", "set", "act", "value" };
+	private static readonly HashSet<string> Done = new() { "press", "sound", "deck", "open_screen", "toggle_screen", "toggle_page", "set", "act", "value", "close" };
 
 	public static IReadOnlyList<CUiKey> All { get; } = new[]
 	{

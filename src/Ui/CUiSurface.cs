@@ -1106,6 +1106,13 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				case "act":
 					_window.PageAct(FactText(step.Value, from), block.Get("value") is { } value ? FactText(value, from) : "");
 					break;
+				case "close":
+					_window.WhenFree(() =>
+					{
+						_window.AskToClose();
+						return true;
+					});
+					break;
 				case "value":
 					break;                                  // what `act` hands the page
 				case "deck":

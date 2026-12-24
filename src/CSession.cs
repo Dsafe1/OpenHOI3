@@ -1321,6 +1321,7 @@ public partial class CSession : Node
 			cards.Setup(gui, _simulation, Player);
 			_unitPanel.BrigadeChosen += cards.Open;
 			_unitPanel.UnitCardWanted += cards.OpenUnit;
+			_unitPanel.Cards = cards;
 
 			// The order of battle browser, with the unit panel moved aside for it (docs/mechanics/oobbrowser.md).
 			var browser = new COobBrowser { Selection = () => _mapView.Units.Units };
@@ -2266,6 +2267,7 @@ public partial class CSession : Node
 		float left = _deployMenu is { IsOpen: true } deploy ? deploy.Width : 0f;
 		_browser?.SetLeft(left);
 		_unitPanel?.SetLeft(left + (_browser?.TotalWidth ?? 0f));
+		_unitPanel?.TellBrowser(_browser is { IsOpen: true });
 	}
 
 	/// <summary>Ctrl and a digit: the selected units become the group, by a command (selection.md, section 7).</summary>

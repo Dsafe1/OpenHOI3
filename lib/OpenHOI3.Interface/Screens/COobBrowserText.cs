@@ -45,7 +45,8 @@ public static class COobBrowserText
 	/// <summary>How long a closed row is hovered over in a drag before it opens.</summary>
 	public const double HoverOpens = 1.0;
 
-	private const int ShownBrigades = 5;
+	/// <summary>How many brigades, ships or wings a row shows by their counters.</summary>
+	public const int ShownBrigades = 5;
 
 	private static readonly string[] LevelWords =
 	{
@@ -134,7 +135,7 @@ public static class COobBrowserText
 		{
 			if (counts[level] > 0)
 			{
-				text.Append(counts[level].ToString(CultureInfo.InvariantCulture)).Append(' ').Append(localise(LevelWords[level])).Append('\n');
+				text.Append(counts[level].ToString(CultureInfo.InvariantCulture)).Append(' ').Append(CCountWord.Of(localise, LevelWords[level], counts[level])).Append('\n');
 			}
 		}
 		text.Append('\n');

@@ -26,6 +26,10 @@ A row: `name`; `location`, the province, ` (`, the distance whole, `km)`, not lo
 window then goes its way out as it is hidden, and is freed after it. Its rows are made as they come near the view, the first telling how high one is. It is made in the layer the leader window
 stands in, over the order of battle browser. The command raises `ATTACHEDUNIT` for the player where the unit has a name, and that also goes for one made by the new-unit button only once it is named.
 
+*Ours, asked for by the user (2026-12-24)*: where a mod's declaration of the window places `openhoi_attachment_search`, a window of the mod's with a box `search_text` and the
+buttons `by_distance`, `by_name` and `by_rank`, the list keeps the headquarters whose name or province holds what is typed, capitals and accents aside, and stands in the
+order of the key pressed last - the nearest first to begin with, and by rank the lowest first (`CAttachText.Ordered`). The window has the fact `found`. Without it nothing changes.
+
 ## 3. Detaching
 
 `detach_button` posts `CDetachUnitCommand` and nothing else. The unit goes to the top of its country's order of battle with what is under it, and the player is told `DETACHEDUNIT`. **Both this message and `ATTACHEDUNIT` are about the province the unit stands in** [exe] (`reversing/findings/FINDINGS-attachbuttons.md`, section 5): their Goto goes there and their text on the map is written over it - over the capital at first, the province not having been given. `detach_multiunit` posts one for every selected unit but a theatre, in selection order, **with no test that it has a commander**; the selection stays.
