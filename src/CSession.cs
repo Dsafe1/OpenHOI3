@@ -1547,7 +1547,8 @@ public partial class CSession : Node
 					Toggle(view);
 					return true;
 				};
-				gui.ScreenOpen = name => ScreenNamed(name) is { IsOpen: true };
+				gui.ScreenOpen = name => name.Equals("any", System.StringComparison.OrdinalIgnoreCase) ? AnyScreenOpen()
+					: ScreenNamed(name) is { IsOpen: true };
 				// A scene's script opens a country screen or a page's window by its name (nativepages.md, section 7).
 				gui.OpenScreen = OpenScreenNamed;
 				gui.TogglePage = name => _nativePages?.Toggle(name) == true;
@@ -3137,6 +3138,20 @@ public partial class CSession : Node
 		"theatres" => _theatres,
 		_ => _modScreens.FirstOrDefault(view => view.ScreenName.Equals(host, System.StringComparison.OrdinalIgnoreCase)),
 	};
+
+	/// <summary>Whether one of them is open, whichever: a declaration's <c>screen_open = any</c>, asked each frame.</summary>
+	private bool AnyScreenOpen()
+	{
+		IReadOnlyList<CCountryView?> screens = AllScreens;
+		for (int i = 0; i < screens.Count; i++)
+		{
+			if (screens[i] is { IsOpen: true })
+			{
+				return true;
+			}
+		}
+		return false;
+	}
 
 	/// <summary>The six country screens and a mod's own (nativepages.md, section 8), each a screen in all the ways a screen is.</summary>
 	private IReadOnlyList<CCountryView?> AllScreens

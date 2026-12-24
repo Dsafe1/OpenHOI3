@@ -316,7 +316,10 @@ public partial class COutliner : Control
 		// As high as its rows, up to a part of the screen; and its foot under it (outliner.md, section 1).
 		float most = Mathf.Max(0f, Mathf.Floor((GetViewportRect().Size.Y - 358f) / 16f) * 16f - 48f);
 		float shown = Mathf.Min(height, most);
-		_list.SetHeight(shown);
+		if (!_list.HasOwnHeight)
+		{
+			_list.SetHeight(shown);
+		}
 		if (_bottom is not null)
 		{
 			_bottom.Position = new Vector2(0f, _list.Position.Y + shown);

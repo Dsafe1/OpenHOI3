@@ -1421,7 +1421,7 @@ a patch. The conditions [engine]:
 | `shows = "<element>"` | the window has that element and its screen shows it, whether or not the variant on screen places it |
 | `fact = { <name> = <value> }` | a fact is that (13.4); `none` where nobody has published it, or it was taken back |
 | `data = "<path>"` | a page's data has something there that is not false, empty or nought (13.3); the path may hold bindings, `"puppets.[fact.chosen_country]"` |
-| `screen_open = <name>`, `page_open = "<page>"` | that country screen is open, or that native page's window is up |
+| `screen_open = <name>`, `page_open = "<page>"` | that country screen is open - `any`, whichever it is -, or that native page's window is up |
 | `not = { ... }` | none of those inside hold |
 
 `density`, `theme`, `season` and the screen's width are resolved as the tree is built or the choice changes; the rest are
@@ -3988,6 +3988,12 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
   six figures were never the patch's.
 - **What the screens now tell** (13.4): a request's `answer`, how likely it is from nought to five; a licence's `money`; a war's `asks` (`war`, `goal`) and the `goal` set up; the chosen
   country's `unity`; a goal's name and country in its own row, `goal` and `country`; `goals_by` and `goals_at`. A trade's sliders mark where they move nothing (`CGuiScrollbar.Mark`).
+- **The bar of compact's own** (`hud.ui`): its rail, its tabs and the offers' place are blocks a patch replaces, the clock beside the nation's name, the alerts in a row of their own under the tabs. What
+  stands in the bar from elsewhere follows by `node:` alone: the alerts, the offers, the Wiki's key. Nothing in the engine changed for it.
+- **A list scrolled by its rows' heights can stand at its end** (`CGuiListBox.ShowLast`), its rows not all made yet: the message log, a row a message where its row is declared, broken by its own text. Such a
+  list is as high as its rows and its gaps come to (`CGuiListBox.HasOwnHeight`): the outliner gives it no height.
+- **A unit's row in the outliner tells how deep it stands** (`fact.level`), so that it ends with its list however far in it begins; its name is whole there and fitted by the row, not cut at 21 characters.
+- **`screen_open = any`** (13.2): the outliner's handle is not shown beside a screen, whichever is open.
 - **A status line is one row of a declared list**, broken by its own text at the list's width - the screen broke it at the width of the original's box -, and none is said twice.
 - **A rail goes with its list as its screen hides it**, and **an element's `tooltip` is the one of the variant on screen**: the first was left standing beside a hidden list, the second stayed
   the default density's in compact.

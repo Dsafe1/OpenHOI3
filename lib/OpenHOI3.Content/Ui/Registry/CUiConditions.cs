@@ -40,7 +40,7 @@ public static class CUiConditions
 		CUiKeys.Name("shows") with { Doc = "the window has that element and its screen shows it" },
 		CUiKeys.Block("fact", _ => Facts) with { Doc = "a fact is that" },
 		CUiKeys.Text("data") with { Doc = "a page's data has something there that is not false, empty or nought" },
-		CUiKeys.Name("screen_open") with { Doc = "that country screen is open, by the names a page's host takes" },
+		CUiKeys.Name("screen_open") with { Doc = "that country screen is open, by the names a page's host takes; `any`, one of them is" },
 		CUiKeys.Text("page_open") with { Doc = "that native page's window is up, by the page's name" },
 		new CUiKey("not") { Types = new[] { CUiValueTypes.Block }, Block = r => r.ConditionsSchema, IsWhen = true, Doc = "none of those inside hold" },
 	};

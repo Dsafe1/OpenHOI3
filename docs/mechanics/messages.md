@@ -189,6 +189,8 @@ box, `messagelog`, a close button and the button that opens it again, and six ca
   message made every row again before, and fifty units detached together stalled the game on fifty lists of a
   hundred rows - **measured**: 46 detached in BlackICE, 0.9 s in the making of rows with the log nearly empty. What
   the list ends as is the same.
+- *Ours*: where a mod declares the row (`logtext`, `uilanguage.md`), it breaks its words itself, in its own typeface: a message is then one
+  row, without the space before its date.
 
 ### 5.1 The filters and the player's settings
 

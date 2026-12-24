@@ -646,6 +646,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		// As wide as what it holds may draw: nothing else in a list cuts an entry across.
 		scrolled.Size = new Vector2(Size.X + 64f, ScrolledRoom);
 		float most = Math.Max(ScrolledLength - ScrolledRoom, 0f);
+		if (_atEnd)
+		{
+			_scrollTarget = ScrolledOffset = most;          // the last stays last as the rows near it come out higher than reckoned
+		}
 		_scrollTarget = Math.Clamp(_scrollTarget, 0f, most);
 		ScrolledOffset = Math.Clamp(ScrolledOffset, 0f, most);
 		held.Position = new Vector2(0f, -ScrolledOffset);
@@ -790,6 +794,12 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		return made;
 	}
 
+	/// <summary>A list scrolled by its rows' heights stands at its end (<see cref="ShowLast"/>), until it is moved or filled again.</summary>
+	private bool _atEnd;
+
+	/// <summary>A declared list as high as all it holds, by its rows' own heights and gaps: its screen has none to give it.</summary>
+	public bool HasOwnHeight => ScrollsWhole && Surface is not null;
+
 	/// <summary>Whether every entry scrolls, each by its own height (<see cref="ScrollFrom"/> of no window).</summary>
 	private bool ScrollsWhole => InPart && _scrollFrom!.Length == 0;
 
@@ -804,6 +814,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			return;
 		}
 		float most = Math.Max(ScrolledLength - ScrolledRoom, 0f);
+		_atEnd = false;
 		_scrollTarget = Math.Clamp(offset, 0f, most);
 		if (!eased)
 		{
@@ -1090,6 +1101,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		// A list of entries' own heights scrolled in part starts at its top again, as a list emptied does.
 		ScrolledOffset = 0f;
 		_scrollTarget = 0f;
+		_atEnd = false;
 		if (_kept < 0)
 		{
 			_offset = _aim = 0f;
@@ -1169,6 +1181,12 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	public void ShowLast()
 	{
 		_kept = -1;
+		if (InPart)
+		{
+			_atEnd = true;
+			Settle();
+			return;
+		}
 		ShowFrom(Unseen);
 	}
 
@@ -1346,6 +1364,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			&& !CGuiModalBlocker.IsUnderPointer(GetViewport()))
 		{
 			GetViewport().SetInputAsHandled();
+			_atEnd = false;
 			_scrollTarget = Math.Clamp(_scrollTarget + (turned.ButtonIndex == MouseButton.WheelUp ? -ScrollNotch : ScrollNotch),
 				0f, PartMost);
 			SetProcess(true);

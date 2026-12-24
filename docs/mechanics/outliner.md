@@ -111,7 +111,7 @@ expanded or collapsed changes what the land section holds, so it is made again. 
 Two windows: `outliner_unit_entry_bg`, whose button `outliner_standard` is the whole row, and in it
 `outliner_top_unit_entry` with `expand_button`, `entry_text`, `info_text` and `movment`.
 
-- **`entry_text`**: the unit's name cut at 21 characters to its first 18 and `...`; on a land row where the unit or any
+- **`entry_text`**: the unit's name cut at 21 characters to its first 18 and `...` (whole in a row a mod declares, which fits it); on a land row where the unit or any
   unit above it has an AI agent, first `§G`, never closed - **the player's own too**, a headquarters he has handed to the
   AI and all under it, for nothing asks whose unit it is (built, read on the listing; ours greens it once the
   AI's pass has taken the headquarters up, and when the original's agent comes was not read); otherwise, where the unit

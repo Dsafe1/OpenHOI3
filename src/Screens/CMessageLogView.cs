@@ -31,7 +31,7 @@ public sealed partial class CMessageLogView : Control
 		}
 		if (row.TryFindButton("messagelogbutton") is { } button)
 		{
-			button.SetText(text);
+			button.SetText(_whole ? text.TrimStart() : text);
 			button.Pressed += () => RowPressed?.Invoke(message);
 			button.RightPressed += () => RowRightPressed?.Invoke(message);
 		}
@@ -52,6 +52,7 @@ public sealed partial class CMessageLogView : Control
 	private CGuiContext _context = null!;
 	private CGuiWindow? _log;
 	private CGuiListBox? _list;
+	private bool _whole;
 	private CGuiButton? _open;
 
 	public CMessageLog Log { get; private set; } = null!;
@@ -185,6 +186,13 @@ public sealed partial class CMessageLogView : Control
 				}
 			}
 		}
+		// A row a mod declares breaks its words itself, in its own typeface: a row a message, and not one a line.
+		if (CGuiWindow.CreateEntry(context, RowName) is { } first)
+		{
+			_whole = first.IsDeclared;
+			first.Free();
+		}
+		width = _whole ? float.PositiveInfinity : width;
 		Log = new CMessageLog(context.Localisation.Localise, width, text => font?.Width(text) ?? text.Length,
 			context.Fonts.Chinese ? context.Fonts.Shown : null);
 	}
