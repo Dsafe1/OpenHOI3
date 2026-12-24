@@ -960,6 +960,7 @@ Keys every element takes, beside a child's own of 10.1:
   for several, `when` gives another, or it is bound.
 - **`typed_in`**, an `edit`'s - a font of the interface files its line is drawn and typed in, in place of the one its `.gui` declaration names, which
   the original reads too: `typed_in = "bi_fx_m"`. It is a font by its name there, not a theme's typeface.
+  Its line is in that font's own colour, **or in the one its style's `text` says**, the caret with it: `style = { name = typed text = { colour = @colour.rest } }` in a theme whose fields are light.
 - **`hit`** (section 16), and **`states_of = "<element>"`** on any node: its style follows that element's states -
   a row lit as its button is. **It may name a container of the window** that has a `name`: the words of a row, lit wherever on the
   row the pointer is.

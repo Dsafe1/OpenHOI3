@@ -50,6 +50,9 @@ public sealed class CUiSeat
 
 	public Interface.Ui.Tree.CUiTree? InTree { get; set; }
 
+	/// <summary>The colour its style gave an edit's line, null where it says none: let off it where the next look's says none.</summary>
+	public Color? Ink { get; set; }
+
 	/// <summary>The size an icon had of its own when it was last placed.</summary>
 	public Vector2 Natural { get; set; }
 

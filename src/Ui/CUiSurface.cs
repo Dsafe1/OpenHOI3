@@ -2725,6 +2725,13 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				{
 					edit.ChangeFont(font);
 				}
+				// What is typed is in the .gui font's own colour, but where the style says one: a theme whose fields are light.
+				Color? ink = _layout.Styles.GetValueOrDefault(node.Id) is { } typed && (typed.From.ContainsKey("text.colour") || typed.From.ContainsKey("text.as"))
+					? new Color((float)typed.Text.Colour.R, (float)typed.Text.Colour.G, (float)typed.Text.Colour.B, (float)typed.Text.Colour.A) : null;
+				if (ink != seat.Ink)
+				{
+					edit.Colour = seat.Ink = ink;
+				}
 			}
 			if (control is CGuiScrollbar bar)
 			{

@@ -823,7 +823,7 @@ public partial class CGuiTextBox : CGuiObject
 						across += left - type.BorderSize.X - 2f;
 						down = top + Mathf.Floor((_font.LineHeight - caret.GetHeight()) / 2f);
 					}
-					DrawTexture(caret, new Vector2(across, down));
+					DrawTexture(caret, new Vector2(across, down), Colour ?? Colors.White);
 				}
 				return;
 			}
