@@ -127,6 +127,21 @@ public static class CUiBindingEval
 				case "from" when argument.Length > 0:
 					value = value.IndexOf(argument, StringComparison.Ordinal) is var start and >= 0 ? value[start..] : "";
 					break;
+				case "after" when argument.Length > 0:
+					value = value.IndexOf(argument, StringComparison.Ordinal) is var past and >= 0 ? value[(past + argument.Length)..].TrimStart() : "";
+					break;
+				case "change":
+					value = Change(CColouredText.Strip(value));
+					break;
+				case "trim" when argument.Length > 0:
+					value = value.TrimEnd((argument + " ").ToCharArray());
+					break;
+				case "first" when int.TryParse(argument, NumberStyles.None, CultureInfo.InvariantCulture, out int letters):
+					value = new StringInfo(CColouredText.Strip(value)) is var written && written.LengthInTextElements > letters ? written.SubstringByTextElements(0, letters) : value;
+					break;
+				case "places" when int.TryParse(argument, NumberStyles.None, CultureInfo.InvariantCulture, out int places) && places < 10 && TryFigure(value, out double rounded):
+					value = rounded.ToString("F" + argument, CultureInfo.InvariantCulture);
+					break;
 				case "word" when int.TryParse(argument, NumberStyles.None, CultureInfo.InvariantCulture, out int nth):
 					value = CColouredText.Strip(value).Split(' ', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(nth - 1) ?? "";
 					break;
@@ -202,6 +217,18 @@ public static class CUiBindingEval
 			tidy.Append(text[i]);
 		}
 		return tidy.ToString();
+	}
+
+	/// <summary>The figure in a text's brackets, a minus before one above nought that has no sign; nothing where it has no brackets.</summary>
+	private static string Change(string text)
+	{
+		int open = text.IndexOf('('), shut = text.IndexOf(')', open + 1);
+		if (open < 0 || shut < 0)
+		{
+			return "";
+		}
+		string figure = text[(open + 1)..shut].Trim();
+		return figure.Length > 0 && char.IsAsciiDigit(figure[0]) && TryFigure(figure, out double much) && much > 0 ? "-" + figure : figure;
 	}
 
 	/// <summary>A text with each of its letters on a line of its own, its colour escapes taken out.</summary>

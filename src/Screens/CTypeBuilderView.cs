@@ -231,7 +231,7 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 			built = CBuildQueue.AsBuilt(order, IsReserve, out long _);
 		}
 		if (_statistics is not null
-			&& CBuilderListEntry.Create(Context, EntryType, Columns, Player, built, today) is { } line)
+			&& CBuilderListEntry.Create(Context, EntryType, Columns, Player, built, today, PanelName) is { } line)
 		{
 			if (GroupSprite is { } sprite)
 			{
@@ -242,6 +242,39 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 		}
 		ShowPicked(Picked);
 	}
+
+	/// <summary>
+	/// The technologies of the type picked, a row each - its name and its level's, the level a fact of the row - made again
+	/// when another is picked (builders.md, section 12).
+	/// </summary>
+	protected void ListTechnologies(string listName, CSubUnitType? type)
+	{
+		if (Panel?.FindListBox(listName) is not { } list || ReferenceEquals(type, _described))
+		{
+			return;
+		}
+		_described = type;
+		list.Fill(() =>
+		{
+			list.Clear();
+			if (type is null)
+			{
+				return;
+			}
+			List<string> lines = CBrigadeTooltips.DescriptionLines(Context.Localisation.Localise, Context.Localisation.Find, Player, type);
+			for (int index = 0; index < lines.Count; index++)
+			{
+				if (CGuiWindow.CreateEntry(Context, "air_desc_entry") is { } row && row.FindTextBox("selected_plane_description") is { } text)
+				{
+					text.Text = lines[index];
+					row.Publish("level", Player.TechnologyLevels.GetValueOrDefault(type.Technologies[index].Name).ToString(System.Globalization.CultureInfo.InvariantCulture));
+					list.Add(row);
+				}
+			}
+		});
+	}
+
+	private CSubUnitType? _described;
 
 	/// <summary>A type has just been picked from the list.</summary>
 	protected virtual void Picking(CSubUnitType type)

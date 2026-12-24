@@ -55,6 +55,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	private readonly List<CAiNeedEntry> _needRows = new();
 	private readonly List<CConvoyEntry> _convoyRows = new();
 	private CConvoyDialogs? _convoyDialogs;
+	private CTheatreNeedsWindow? _needsWindow;
 	private readonly List<CTradeListEntry> _trades = new();
 	private CCountryTag? _tradesOf;
 	private List<Sim.Trade.CTradeRoute> _tradeRoutes = new();
@@ -87,9 +88,10 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 
 	/// <summary>
 	/// Whether a window of the screen's own stands over part of it: the convoys' settings, a convoy's details or the
-	/// making of one, or the dialog an order is confirmed in. What a mod's page put on the screen steps aside for it.
+	/// making of one, a theatre's needs, or the dialog an order is confirmed in. What a mod's page put over the screen steps
+	/// aside for it.
 	/// </summary>
-	public bool DialogOpen => _convoyDialogs is { AnyOpen: true } || _confirmBuild is { IsOpen: true };
+	public bool DialogOpen => _convoyDialogs is { AnyOpen: true } || _confirmBuild is { IsOpen: true } || _needsWindow is { IsOpen: true };
 
 	protected override string WindowName => "country_production";
 	protected override string TopColourName => "topcolor_production";
@@ -189,6 +191,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		_convoyList = window.FindListBox("convoy_queue");
 		_needList = window.FindListBox("ai_need_queue");
 		_convoyDialogs = new CConvoyDialogs(this, Context, Simulation, Player);
+		_needsWindow = CTheatreNeedsWindow.Create(this, Context);
 		if (window.TryFindButton("convoy_button") is { } convoyButton)
 		{
 			convoyButton.Pressed += _convoyDialogs.ShowSettings;
@@ -551,6 +554,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 				{
 					break;
 				}
+				row.Opened = _needsWindow is { } window ? window.Show : null;
 				_needList.Add(row.Window);
 				_needRows.Add(row);
 			}
@@ -559,6 +563,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		{
 			row.Refresh();
 		}
+		_needsWindow?.Refresh(_needRows);
 	}
 
 	/// <summary>The list made again only where its length has changed; the rows filled each frame.</summary>
@@ -842,6 +847,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		Send(_sliders?.Flush());
 		_lendLease.Close();
 		_convoyDialogs?.HideAll();
+		_needsWindow?.Hide();
 		foreach (CBuilderWindow builder in _builders)
 		{
 			builder.Close();

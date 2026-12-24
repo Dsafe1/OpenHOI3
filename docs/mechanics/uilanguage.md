@@ -918,7 +918,7 @@ with its sign; what its screen says of it - its tooltip, whether it is shown - s
 (`CGuiIcon.ChosenSlice`) stands out of it, lit, and `lift` with `lift_under`, the colour a slice too dark to be seen is mixed towards - each in the colour its screen gave it (what `StateOf` gives a scene today as `value` and `slices`) - the value a
 progress icon's fill, and for any other icon its frame's share of its frames, unless it is given a `value`; a `list`'s are
 `scroll = glide`, `rows` or `none` (as high as all its rows, for a `scroll` it stands in to move), `gap` (the room between one row and the next, none where
-not given: a row's height is its card's alone) and `border` (how far in its rows begin, its file's where not given), `rail` (a style), `row_height`, `columns`, `fill`, `pin` (section 16); a `box`'s `from` (`left`, `right`,
+not given: a row's height is its card's alone), `across` (how many of a gliding list's rows stand side by side, the next under them) and `border` (how far in its rows begin, its file's where not given), `rail` (a style), `row_height`, `columns`, `fill`, `pin` (section 16); a `box`'s `from` (`left`, `right`,
 `centre`: today's `openhoi_format`), `axis` (`across`, `down`), and **`scroll = glide`**: its elements never laid over one another, as the original's
 box closes them up, but each whole and `gap` past the last, cut at the box and moved along it by the wheel and its `rail` - a list's block, at its foot, or at its right
 where it runs down, where each declared element with no width of its own is as wide as the box; a `scrollbar`'s are below; an `icon`'s `as = flag` the plain flag of the country it
@@ -1453,7 +1453,9 @@ the nations' threat figure, which the scene coloured in code. **`range:<least>:<
 between two, held to nought and one, which is what a `meter` takes: `value =
 "[element:label_relation_value.plain|range:-200:200]"`. **`letters`** sets a text's letters one under another. **`tidy`** makes one gap of several spaces and leaves none before a full stop or a comma, whatever colours
 change between: a sentence the game puts together of parts. **`word:<n>`** is one of its words, counted from one, its colours taken out: a date's day in a column of its own. **`before:<sign>`** and **`from:<sign>`** are
-a text's parts by the first of a sign in it - `before:(` a stock without the day's change in brackets, `from:(` the change alone, nothing where it has none. **`mix:<colour>:<share>`** mixes so much of a theme's colour into a colour bound:
+a text's parts by the first of a sign in it - `before:(` a stock without the day's change in brackets, `from:(` the change alone, nothing where it has none. **`after:<sign>`** is
+what stands past it, **`trim:<signs>`** the text without those at its end, **`first:<n>`** its first letters, **`places:<n>`** a figure with so many places, and
+**`change`** the figure in its brackets with a minus where it has no sign, as the game writes a stock's loss by its colour alone. **`mix:<colour>:<share>`** mixes so much of a theme's colour into a colour bound:
 `"[element:legend_color.colour|mix:white:0.45]"`. **`lift:<colour>:<least>`** mixes a colour darker than `least` (0.16 where not given, of
 Rec. 709's lightness) towards a theme's, as far as it is under it, so that a black party shows on a black well; a colour's formats follow one another
 (`|lift:unseen:0.16|mix:white:0.35`). Formats are
@@ -3989,3 +3991,7 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
 - **A status line is one row of a declared list**, broken by its own text at the list's width - the screen broke it at the width of the original's box -, and none is said twice.
 - **A rail goes with its list as its screen hides it**, and **an element's `tooltip` is the one of the variant on screen**: the first was left standing beside a hidden list, the second stayed
   the default density's in compact.
+- **What Production and the builders wanted**: a list's `across`, for technologies in columns; the formats `after`, `trim`, `first`, `places` and `change`; a native
+  page's opener as a part of its host's window (`productionscreen.md`, section 10). A counter's picture (64 by 64) has its art in the upper middle of it: drawn at its own
+  size it wants a margin of 8.5 over it to stand in the middle of a row. A template whose height is `fill` in a window with no height of its own is nought high and
+  the window is centred by that.

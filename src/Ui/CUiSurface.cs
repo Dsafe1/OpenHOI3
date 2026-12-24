@@ -2632,7 +2632,11 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		list.OffsetRight = list.OffsetLeft + room.Size.X - strip;
 		list.Resize(new Vector2(room.Size.X - strip, room.Size.Y));
 		list.StayWider = props.Has("pin") ? strip : 0f;
-		list.RowWidth = room.Size.X - strip - 2f * list.Border;
+		// Rows side by side share the width, the gap between them; a list scrolled by the row or by its rows' heights has one.
+		int across = glides && !props.Has("pin") && props.Get("uneven")?.IsTrue != true && props.Get("across") is { } beside
+			? Math.Max(1, (int)Look.NumberOf(beside)) : 1;
+		list.Across = across;
+		list.RowWidth = Mathf.Floor((room.Size.X - strip - 2f * list.Border - (across - 1) * list.Gap) / across);
 		list.Relayout();                                    // cut to its new height, which its offsets may have set already
 	}
 

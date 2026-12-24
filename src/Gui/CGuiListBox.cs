@@ -325,8 +325,30 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		Settle();
 	}
 
+	/// <summary>
+	/// Ours, for a declared window (uilanguage.md, section 10.3, <c>across</c>): how many of a gliding list's rows stand side by
+	/// side, the next under them, <see cref="Gap"/> between them both ways. One in every other list.
+	/// </summary>
+	public int Across
+	{
+		get => _across;
+		set
+		{
+			if (_across != value)
+			{
+				_across = value;
+				Settle();
+			}
+		}
+	}
+
+	private int _across = 1;
+
+	/// <summary>How many lines of rows there are.</summary>
+	private int Lines => (_entries.Count + _across - 1) / _across;
+
 	/// <summary>All its rows one under another, the room between them with them, each as high as the first.</summary>
-	private float RowsLength => _entries.Count > 0 ? _entries.Count * Pitch - Gap : 0f;
+	private float RowsLength => _entries.Count > 0 ? Lines * Pitch - Gap : 0f;
 
 	private float? _rowWidth;
 
@@ -464,7 +486,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			{
 				return;                                     // it is there already, part way down that row or on its way
 			}
-			_aim = _offset = Math.Clamp(first * Pitch, 0f, GlideMost);
+			_aim = _offset = Math.Clamp(first / _across * Pitch, 0f, GlideMost);
 			Glide();
 			return;
 		}
@@ -1215,7 +1237,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	{
 		if (Glides)
 		{
-			_aim = _offset = Math.Clamp(first * Pitch, 0f, GlideMost);
+			_aim = _offset = Math.Clamp(first / _across * Pitch, 0f, GlideMost);
 			Glide();
 			return;
 		}
@@ -1275,11 +1297,12 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		_content.Size = Size;
 		float pitch = Pitch;
 		float border = Border;
-		_first = pitch > 0f ? Math.Clamp((int)(_offset / pitch), 0, Math.Max(_entries.Count - 1, 0)) : 0;
+		_first = pitch > 0f ? Math.Clamp((int)(_offset / pitch) * _across, 0, Math.Max(_entries.Count - 1, 0)) : 0;
+		float step = _across > 1 && RowWidth is { } wide ? wide + Gap : 0f;
 		for (int index = 0; index < _entries.Count; index++)
 		{
 			Control entry = _entries[index];
-			float top = border + index * pitch - _offset;
+			float top = border + index / _across * pitch - _offset;
 			bool shown = top + pitch > 0f && top < Size.Y;
 			if (shown)
 			{
@@ -1292,7 +1315,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			entry.Visible = shown;
 			if (shown)
 			{
-				entry.Position = new Vector2(border, Mathf.Round(top));
+				entry.Position = new Vector2(border + index % _across * step, Mathf.Round(top));
 			}
 		}
 		if (_scrollbar is not null && GlideMost > 0f && !_scrollbar.Held)

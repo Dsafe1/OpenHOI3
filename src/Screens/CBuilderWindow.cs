@@ -236,6 +236,7 @@ public abstract partial class CBuilderWindow : Control
 		Update();
 
 		CConstruction? quote = Quote();
+		Quoted(quote);
 		CFixedPoint daily = quote?.Cost ?? CFixedPoint.Zero;
 		CFixedPoint men = quote?.Manpower ?? CFixedPoint.Zero;
 		CFixedPoint duration = quote?.Duration ?? CFixedPoint.Zero;
@@ -336,6 +337,11 @@ public abstract partial class CBuilderWindow : Control
 
 	/// <summary>What one unit of what is chosen would cost, or null when nothing is chosen.</summary>
 	protected abstract CConstruction? Quote();
+
+	/// <summary>What one of what is chosen costs has just been asked, or null for nothing chosen.</summary>
+	protected virtual void Quoted(CConstruction? quote)
+	{
+	}
 
 	/// <summary>Whether what is chosen may be ordered, so many lines of so many.</summary>
 	protected abstract bool MayOrder();

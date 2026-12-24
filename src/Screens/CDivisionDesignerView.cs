@@ -268,7 +268,8 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		ShowDesign();
 
 		var brigades = _design.Select(type => CBuilderLists.AsBuiltToday(Player, type, out long _)).ToList();
-		foreach ((string element, string text) in new CDesignTotals(brigades).Figures())
+		_totals = new CDesignTotals(brigades);
+		foreach ((string element, string text) in _totals.Figures())
 		{
 			if (_figures.TryGetValue(element, out CGuiTextBox? box))
 			{
@@ -350,6 +351,24 @@ public partial class CDivisionDesignerView : CBuilderWindow
 	{
 		return _design.Count == 0 ? null : CBuildQueue.Quote(Player, _design, _reserves?.Checked ?? false);
 	}
+
+	/// <summary>
+	/// Ours, for a declared window (builders.md, section 13): the totals its columns have no element for, and the men as the
+	/// table's lines write them. One division's, whatever number is ordered.
+	/// </summary>
+	protected override void Quoted(CConstruction? quote)
+	{
+		if (Window is not { OwnSurface: not null } window)
+		{
+			return;
+		}
+		foreach ((string fact, string text) in CDesignTotals.Facts(_totals, quote))
+		{
+			window.Publish(fact, text);
+		}
+	}
+
+	private CDesignTotals _totals = new(Array.Empty<CSubUnit>());
 
 	protected override bool MayOrder()
 	{

@@ -543,3 +543,15 @@ original's tooltips:
 ## 12. The air builder's description
 
 *From `reversing/findings/FINDINGS-smallbatch.md`, section 4.* `selected_plane_desc_list` has a row for each technology of the type, `air_desc_entry`: its name, ` : §Y`, the name of the country's level of it. The original asks for the level's name with no country, so a country's own name for a level does not come in. Neither the ship builder nor any other has such a list.
+
+## 13. What the windows say of themselves
+
+*Ours*, for a mod's declared windows (`uilanguage.md`, section 13.4); the original's are left as they are.
+
+- **The designer's totals** for the columns its line has no element for, as facts of `division_designer`: `total_off` the officers added up,
+  `total_ic`, `total_mp` and `total_time` one division's cost, men and days as quoted, whatever number is ordered; and `total_str`, the men
+  written as the table's lines write them (`9k`), where `str_value` has the comma's (`9,000`).
+- **`selected_brigade_description_list`**, which BlackICE's brigade builder has beside its text, is filled as the air builder's list is
+  (section 12) in a declared window alone; `level`, the level of a row's technology, is a fact of the row in both.
+- **The line of what is picked** (`stats_pos`) is made for its panel's window, so that a mod may declare it apart from the table's:
+  `selected_ship_window/build_ship_entry`.

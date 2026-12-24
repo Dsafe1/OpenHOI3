@@ -46,6 +46,9 @@ public partial class CNativePages : Control
 		/// <summary>Whether no file declares its window, or its opener's: asked once and not again every frame.</summary>
 		public bool WindowUndeclared { get; set; }
 		public bool OpenerUndeclared { get; set; }
+
+		/// <summary>Whether its opener stands in its host's declared window, where that places it, and goes with it.</summary>
+		public bool OpenerWithin { get; set; }
 	}
 
 	private CGuiContext _context = null!;
@@ -277,6 +280,11 @@ public partial class CNativePages : Control
 			}
 			bool hosted = page.Page.Host.Length > 0;
 			bool hostOpen = hosted && _hostOpen(page.Page.Host);
+			// An opener its host's window went with is made afresh with the next.
+			if (page.Opener is not null && !GodotObject.IsInstanceValid(page.Opener))
+			{
+				page.Opener = null;
+			}
 			// The opener stands while the host screen is open, and the window goes with the screen.
 			if (hosted && page.Page.Opener.Length > 0)
 			{
@@ -291,9 +299,18 @@ public partial class CNativePages : Control
 				if (opener is not null)
 				{
 					page.Opener = opener;
-					AddChild(opener);
-					// Under every page's window.
-					MoveChild(opener, 0);
+					// Where the host's declared window has a place for it, it is a part of that window, comes and goes with it and
+					// lies under what the screen puts over it; else it stands over the screen, under every page's window.
+					page.OpenerWithin = _dockIn(page.Page.Host, "", page.Page.Opener) is CGuiWindow { OwnSurface: not null };
+					if (page.OpenerWithin)
+					{
+						_dockIn(page.Page.Host, "", page.Page.Opener)!.AddChild(opener);
+					}
+					else
+					{
+						AddChild(opener);
+						MoveChild(opener, 0);
+					}
 					// Put up hidden, so that showing it below plays a way in a mod gives it (frontendlook.md, section 8).
 					opener.ShowQuietly(false);
 					fresh = true;
@@ -303,7 +320,7 @@ public partial class CNativePages : Control
 						button.Pressed += () => Toggle(mine.Page.Name);
 					}
 				}
-				else if (!hostOpen && page.Opener is not null)
+				else if (!hostOpen && page.Opener is not null && !page.OpenerWithin)
 				{
 					page.Opener.Leave();                    // by a mod's way out of it, where it declares one
 					page.Opener = null;
@@ -313,7 +330,7 @@ public partial class CNativePages : Control
 				// by standing under them.
 				if (page.Opener is not null)
 				{
-					bool uncovered = !_hostCovered(page.Page.Host);
+					bool uncovered = page.OpenerWithin || !_hostCovered(page.Page.Host);
 					if (fresh)
 					{
 						page.Opener.Visible = uncovered;

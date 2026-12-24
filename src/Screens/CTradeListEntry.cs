@@ -72,6 +72,7 @@ public sealed class CTradeListEntry
 					picture.Tooltip = () => new CTooltip { Text = CTradeListText.IconTooltip(localise, state, route, player, shown) };
 				}
 			}
+			entry.Publish("amount", CTradeListText.Amount(route, icon.Goods));
 			box.Add(entry);
 		}
 		if (line._inactive is { } marker)

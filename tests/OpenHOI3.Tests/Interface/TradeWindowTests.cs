@@ -125,6 +125,9 @@ public class TradeWindowTests
 		Assert.Equal("Importing §Y10.00 Metal§W from §YPOL§W",
 			CTradeListText.IconTooltip(Words, state, route, ScriptWorld.Ger, new CTradeListText.CTradeIcon(EGoods.Metal, false)));
 
+		Assert.Equal("0.75", CTradeListText.Amount(route, EGoods.Money));
+		Assert.Equal("10.00", CTradeListText.Amount(route, EGoods.Metal));
+
 		route.Inactive = true;
 		route.InactiveKey = "TRADE_INACTIVE_NO_RES";
 		route.InactiveCountry = ScriptWorld.Pol;

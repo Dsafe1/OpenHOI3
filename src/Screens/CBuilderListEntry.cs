@@ -42,10 +42,11 @@ public sealed class CBuilderListEntry
 	/// The same type as its country would build it today. A figure that differs from
 	/// that one's is written in yellow, which is how a ship's chosen equipment shows.
 	/// </param>
+	/// <param name="within">The window the line is made for, where a mod may declare it for that one alone.</param>
 	public static CBuilderListEntry? Create(CGuiContext context, string entryType, CBuilderColumn[] columns,
-		CCountry country, CSubUnit subUnit, CSubUnit? against = null)
+		CCountry country, CSubUnit subUnit, CSubUnit? against = null, string? within = null)
 	{
-		CGuiWindow? window = CGuiWindow.CreateEntry(context, entryType);
+		CGuiWindow? window = CGuiWindow.CreateEntry(context, entryType, within);
 		if (window is null)
 		{
 			return null;

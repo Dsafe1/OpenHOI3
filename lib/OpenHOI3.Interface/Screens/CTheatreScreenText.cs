@@ -114,6 +114,11 @@ public static class CTheatreScreenText
 		}
 	}
 
+	/// <summary>The needs by type in the database's order, those of none left out: what a mod's window for them lists a line each.</summary>
+	public static List<(string Type, int Count)> NeedLines(CGameState state, int[]? needs) => needs is null ? new List<(string, int)>()
+		: state.SubUnitTypes.Values.OrderBy(type => type.DatabaseIndex).Where(type => needs[type.DatabaseIndex] > 0)
+			.Select(type => (type.Key, needs[type.DatabaseIndex])).ToList();
+
 	/// <summary>The needs in words, in the database's order; <c>NO_NEEDS_FOR_BUILDS</c> with none to show.</summary>
 	public static string NeedsText(Func<string, string> localise, CGameState state, int[]? needs)
 	{
