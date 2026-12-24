@@ -3974,4 +3974,5 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
 - **What the screens now tell** (13.4): a request's `answer`, how likely it is from nought to five; a licence's `money`; a war's `asks` (`war`, `goal`) and the `goal` set up; the chosen
   country's `unity`; a goal's name and country in its own row, `goal` and `country`; `goals_by` and `goals_at`. A trade's sliders mark where they move nothing (`CGuiScrollbar.Mark`).
 - **A status line is one row of a declared list**, broken by its own text at the list's width - the screen broke it at the width of the original's box -, and none is said twice.
-
+- **A rail goes with its list as its screen hides it**, and **an element's `tooltip` is the one of the variant on screen**: the first was left standing beside a hidden list, the second stayed
+  the default density's in compact.

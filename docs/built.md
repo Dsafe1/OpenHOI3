@@ -1990,3 +1990,6 @@ wrong before the font's own arithmetic was read.
   narrow canvas and be kept from the options, whose choice "by the screen" is gone; the window resized in play both ways. BlackICE is played at 1024 by 768 on a canvas of 1365 by 1024, its pages over the whole
   width. With it, a picture's frame bound in a style followed as it changes, and steps of `--click=` that size the window, save a picture and press an element by its name
   ([`uilanguage.md`](mechanics/uilanguage.md), 8.3, 18 and 24, its last part; [`uicheck.md`](uicheck.md), 3).
+- **The user's review taken to every screen, begun with Diplomacy** (2026-12-24): what the shared rules of BlackICE's look wanted of the interface language - a list's `gap` and `border`, a box
+  whose elements are whole and scrolled, a text element's own words, sentences tidied, a patch on a window inside another - and what the diplomacy screens now tell a declaration of
+  ([`uilanguage.md`](mechanics/uilanguage.md), 10.3, 13.3 and 24, its last part).

@@ -2490,7 +2490,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				CUiTreeNode stands = node;
 				if (props.Has("tooltip"))
 				{
-					element.Tooltip ??= () => new Interface.Tooltips.CTooltip { Text = TipOf(stands) };
+					element.Tooltip ??= () => new Interface.Tooltips.CTooltip { Text = TipOf(NodeOf(seat) ?? stands) };     // of the variant on screen as it is asked
 				}
 				element.HitShape = point => HitBy(id, DrawnAt(stands, point * fitted + at));
 			}
@@ -2607,6 +2607,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				list.DropBar();
 				made = new CUiRail(_client, list);
 				_rails[list] = made;
+				ShownWith(made, list);
 				// Beside the list, in the window it stands in - one inside this window goes and comes with its rails.
 				(list.GetParent() ?? _window).AddChild(made);
 				if (_seatOf.TryGetValue(list, out CUiSeat? listed) && NodeOf(listed) is { } railed)
@@ -2628,6 +2629,18 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		list.StayWider = props.Has("pin") ? strip : 0f;
 		list.RowWidth = room.Size.X - strip - 2f * list.Border;
 		list.Relayout();                                    // cut to its new height, which its offsets may have set already
+	}
+
+	/// <summary>A rail hidden and shown with what it stands beside: its screen hides a list without a layout after it.</summary>
+	private static void ShownWith(CUiRail rail, Control beside)
+	{
+		beside.VisibilityChanged += () =>
+		{
+			if (IsInstanceValid(rail) && IsInstanceValid(beside) && rail.Visible != beside.Visible)
+			{
+				rail.Visible = beside.Visible;
+			}
+		};
 	}
 
 	private readonly Dictionary<CGuiOverlappingBox, CUiRail> _boxRails = new();
@@ -2655,6 +2668,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		if (made is null)
 		{
 			_boxRails[box] = made = new CUiRail(_client, box) { Across = !box.Down };
+			ShownWith(made, box);
 			(box.GetParent() ?? _window).AddChild(made);
 			if (_seatOf.TryGetValue(box, out CUiSeat? listed) && NodeOf(listed) is { } railed)
 			{
