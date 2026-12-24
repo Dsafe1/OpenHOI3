@@ -408,7 +408,7 @@ public sealed partial class CProvinceView : Control
 		UpdateUnderground(province);
 		SetText("cov_ops_points", CProvinceCovertOpsText.Points(State, _viewer, _controller)
 			.ToString(System.Globalization.CultureInfo.InvariantCulture));
-		// What a mission asks is worked out four times a second and not each frame: BlackICE's nine were 300 KB of it a frame.
+		// What each mission asks of the province is worked out four times a second and not each frame.
 		if (_covertOps is { Visible: true } && Time.GetTicksMsec() - _operationsAsked >= 250)
 		{
 			_operationsAsked = Time.GetTicksMsec();
