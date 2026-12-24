@@ -3990,7 +3990,7 @@ has, each in its section above: `raise`, `with_scene`, three effects, `season`, 
 - **The hover sound played again as a lit key was pressed**: it plays as a node comes to be lit.
 - **The arrow keys had never worked in the menu**, its scene's neither: `Main._Input` stops them.
 - **A button of a text sprite with no font is untouchable**, as in the original (`CGuiButton.IsBlank`), in a declared window too: a `.gui` file written for the engine alone gives its buttons one.
-- **The menu tells by facts**: `entered` on its first strike, `dimmed` while something is open over it, `leaving` as Continue is pressed, `away` from Single Player until Back (`frontendlook.md`, section 7), `continuable`. A panel whose declaration has a word for `dimmed` stays under what is opened.
+- **The menu tells by facts**: `entered` on its first strike, `dimmed` while something is open over it, `leaving` as Continue is pressed, `away` from Single Player until Back (`frontendlook.md`, section 7), `continuable`, and `credits` while the credits roll over it, for a look whose picture is too bright for them. A panel whose declaration has a word for `dimmed` stays under what is opened.
 - **`lightning_strike`**, the flash over everything with its thunder, is one template for the lobby's Play and the menu's Continue.
 - **Measured** on an export, BlackICE, 2026-12-22, 1788 x 1076, milliseconds a frame, median / worst: at rest 2.5 / 3.2, nothing allocated, where the scene took 2.8 / 3.4; the graphics card's part 1.6 where it was 1.2; a section stood up
   2.5 / 9, the next one 2.6 / 7, by the arrows 2.6 / 29 (a collection in it); the credits 2.5 / 19; the options over it 2.7 / 11, away again 2.6 / 22; compact and back 11 and 10; the lobby opened 1.2 / 25, back 1.5 / 2.4.

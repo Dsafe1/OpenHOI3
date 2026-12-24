@@ -76,6 +76,9 @@ public partial class CMainMenu : Control
 	/// <summary><c>yes</c> while there is a save to continue.</summary>
 	private const string ContinuableFact = "continuable";
 
+	/// <summary><c>yes</c> while the credits roll over the menu: a look whose picture is bright darkens it under them.</summary>
+	private const string CreditsFact = "credits";
+
 	private CGuiWindow? Panel => _window?.FindWindow(PanelName);
 
 	/// <summary>Whether the panel's declaration has a word for being under something: then it stays there, and is not hidden.</summary>
@@ -682,6 +685,7 @@ public partial class CMainMenu : Control
 			return;
 		}
 		Credits.Open(inPlace: true);
+		Panel?.Publish(CreditsFact, "yes");
 		_creditsWords ??= side.GetText("credits_key");
 		if (_context.Localisation.Find(HideCreditsKey) is { } hide)
 		{
@@ -695,6 +699,7 @@ public partial class CMainMenu : Control
 		if (Credits is { IsOpen: true })
 		{
 			Credits.Hide();
+			Panel?.Publish(CreditsFact, "no");
 		}
 		if (_creditsWords is { } words && (_creditsSide ?? _creditsIn) is { } side)
 		{
