@@ -910,6 +910,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 		_rows = CGuiLayout.ListRows(Mathf.RoundToInt(Size.Y + Gap), entry.Size.Y + Gap);
 		Settle();
+		if (_entries.Count == 1)
+		{
+			TellSurface();                                  // empty no longer
+		}
 	}
 
 	/// <summary>
@@ -1107,6 +1111,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			_offset = _aim = 0f;
 		}
 		Settle();
+		TellSurface();                                      // emptied: a line may stand in it that says so
 	}
 
 	/// <summary>

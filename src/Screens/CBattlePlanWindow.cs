@@ -601,6 +601,10 @@ public partial class CBattlePlanWindow : Control
 	private void DrawOnMap(double delta)
 	{
 		_time += delta;
+		if (_mapClear && Book.IsEmpty)
+		{
+			return;                                         // nothing drawn, and nothing to draw: most of a game
+		}
 		var strokes = new List<CPlanStroke>();
 		var icons = new List<CPlanIcon>();
 		var texts = new List<CPlanText>();
@@ -631,7 +635,11 @@ public partial class CBattlePlanWindow : Control
 		_map.DrawBattlePlans(strokes, icons, _types, Editor.Colour, _time);
 		(float r, float g, float b) = Editor.Colour(0);
 		_map.PlanSigns?.Show(texts, arrows, new Color(r, g, b), _time);
+		_mapClear = strokes.Count + icons.Count + texts.Count == 0;
 	}
+
+	/// <summary>Whether the last drawing of the plans was of none.</summary>
+	private bool _mapClear;
 
 	/// <summary>Raised each frame with whether plans are drawn and whether the window is up, for the bar's buttons.</summary>
 	public event Action<bool, bool>? ButtonsShown;

@@ -190,6 +190,7 @@ public sealed partial class CChatView : Control
 		}
 		(EChatTyped kind, string target, string text) = _log.Read(editor.Text, _users.Select(user => user.Name));
 		editor.Text = "";
+		_input.Text = "";                                   // told as empty again, for what stands in the box while nothing is typed
 		_input.QueueRedraw();
 		switch (kind)
 		{

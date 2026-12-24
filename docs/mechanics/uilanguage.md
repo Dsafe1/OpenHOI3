@@ -1500,7 +1500,7 @@ A `key`'s `press`, and any node's `on_press`, is one of the registry's actions [
 
 | action | does |
 | --- | --- |
-| `press = "<element>"` | presses an element of the engine's, as a click of it (a veil pressing Cancel; a whole card pressing its row's button) |
+| `press = "<element>"` | presses an element of the engine's, as a click of it (a veil pressing Cancel; a whole card pressing its row's button); `"<window>/<element>"` one of a window beside this one, both put in another: the plans' prompt for a text is left by `tools/select` |
 | `open_screen = <name>`, `toggle_screen = <name>` | a country screen, by the names a page's `host` takes (`nativepages.md`) |
 | `toggle_page = "<page>"` | a native page's window |
 | `set = { <fact> = <value> }` | publishes a fact |

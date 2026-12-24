@@ -1169,10 +1169,35 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			button.PressFrom();
 		}
+		else if (PlacedAbout(name) is { } about)
+		{
+			about.PressFrom();
+		}
 		else
 		{
 			CDiagnostics.Problem($"interface language: window {_type.Name} presses '{name}', which is not a button it places");
 		}
+	}
+
+	/// <summary>
+	/// A button of a window beside this one, both put in another: <c>tools/select</c>, looked for in the window this one stands
+	/// in, then in the one that one does. Its Cancel for a prompt that has none of its own.
+	/// </summary>
+	private CGuiButton? PlacedAbout(string name)
+	{
+		int slash = name.LastIndexOf('/');
+		if (slash < 0)
+		{
+			return null;
+		}
+		for (Node? at = _window.GetParent(); at is not null; at = at.GetParent())
+		{
+			if (at is CGuiWindow holder && holder.FindWindow(name[..slash])?.TryFindButton(name[(slash + 1)..]) is { } button)
+			{
+				return button;
+			}
+		}
+		return null;
 	}
 
 	private void Problem(string message) => CDiagnostics.Problem(message);

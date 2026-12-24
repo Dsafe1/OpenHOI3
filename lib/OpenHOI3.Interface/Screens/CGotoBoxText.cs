@@ -106,11 +106,19 @@ public static class CGotoBoxText
 		return at < 0 ? -1 : at > 0 ? 3 : Text.CSearchMatch.Holds(typed, name) ? 1 : 2;
 	}
 
-	/// <summary>The region a province is told by: the smallest that lists it whose own name the localisation has. Nothing where none has.</summary>
+	/// <summary>How many provinces a region may have and still say where one is: "South Europe" has 472.</summary>
+	private const int LargestTold = 60;
+
+	/// <summary>
+	/// The region a province is told by: the smallest of several provinces whose own name the localisation has and that is no half
+	/// of a continent; else the smallest, by the name the region map mode gives it. Nothing where it is in none.
+	/// </summary>
 	public static string Region(Func<string, string> localise, CGameState state, CProvince province)
 	{
-		return province.Regions.Select(region => state.Regions[region]).OrderBy(region => region.Provinces.Count)
-			.Select(region => (Key: region.Name, Name: localise(region.Name))).FirstOrDefault(region => region.Name != region.Key).Name ?? "";
+		List<CRegion> regions = province.Regions.Select(region => state.Regions[region]).Where(region => region.Provinces.Count > 1)
+			.OrderBy(region => region.Provinces.Count).ToList();
+		CRegion? told = regions.Find(region => region.Provinces.Count <= LargestTold && localise(region.Name) != region.Name) ?? regions.FirstOrDefault();
+		return told is null ? "" : CMapModeText.RegionName(localise, state, told);
 	}
 
 	/// <summary>Where Go goes, nought for nowhere: the number typed, whatever province that is; otherwise the first by number whose name begins with the text, or equals it.</summary>

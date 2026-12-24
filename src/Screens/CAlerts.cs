@@ -130,7 +130,8 @@ public partial class CAlerts : Control
 	{
 		CGuiPoint start = _context.Types.FindPosition(StartName)?.Position ?? default;
 		CGuiPoint offset = _context.Types.FindPosition(OffsetName)?.Position ?? default;
-		int first = start.X + (Multiplayer ? _context.Types.FindPosition("alerticon_mp_offset")?.Position.X ?? 0 : 0);
+		// A mod that declares the row puts the chat's key elsewhere: nothing to stand clear of.
+		int first = start.X + (Multiplayer && _up is not [{ Window.IsDeclared: true }, ..] ?_context.Types.FindPosition("alerticon_mp_offset")?.Position.X ?? 0 : 0);
 		for (int place = 0; place < _up.Count; place++)
 		{
 			_up[place].Window.MoveTo(new Vector2(first + place * offset.X, start.Y));
