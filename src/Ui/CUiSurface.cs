@@ -717,7 +717,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	private void MakeVeil(CUiProps veil)
 	{
 		string covers = veil.Text("covers", "screen");
-		if (covers != "screen" && covers != "host")
+		if (covers != "screen" && covers != "host" && covers != "view")
 		{
 			_client.NotBuilt("veil covers", "a veil covering a named window: it covers the screen");
 			covers = "screen";
@@ -1082,17 +1082,31 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		Paint();
 	}
 
-	/// <summary>The veil over what it covers - the screen, or the window's host - in the window's own coordinates.</summary>
+	/// <summary>What holds the outermost window this one stands in: the country screen itself, its page and the map beside it.</summary>
+	private Control? ViewOver()
+	{
+		Control? view = _window.GetParentControl();
+		for (Control? at = view; at is not null; at = at.GetParentControl())
+		{
+			if (at is CGuiWindow)
+			{
+				view = at.GetParentControl();
+			}
+		}
+		return view;
+	}
+
+	/// <summary>The veil over what it covers - the screen, the window's host or the view that holds it all - in the window's own coordinates.</summary>
 	private void PlaceVeil()
 	{
 		if (_veil is null || !IsInsideTree())                 // the window is in the tree, and shown there, before this is
 		{
 			return;
 		}
-		Control? host = _window.GetParentControl();
+		Control? host = _veil.Covers == "view" ? ViewOver() : _window.GetParentControl();
 		FollowVeilHost(host);
 		Rect2 covered = GetViewport().GetVisibleRect();
-		if (_veil.Covers == "host" && host is not null)
+		if (_veil.Covers != "screen" && host is not null)
 		{
 			covered = host.GetGlobalRect();
 		}
@@ -1334,9 +1348,13 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// <summary>Whether its declaration says how wide it is, whatever holds it would give it.</summary>
 	internal bool SaysWidth => _declared.Props.Has("width");
 
-	/// <summary>The height a window with no place of its own declares as a figure; null for any other.</summary>
+	/// <summary>
+	/// The height a window with no place of its own declares as a figure of the look alone - a sum of tokens too; null for any
+	/// other, and where one of its <c>when</c>s may give it another.
+	/// </summary>
 	private double? OwnHeight() => _window.LaidBy is null && _givenHeight is null && _declared.Props.Get("place") is null
-		&& _declared.Props.Get("height") is { Form: EUiValueForm.Number or EUiValueForm.Token } height ? Look.NumberOf(height) : null;
+		&& _declared.Props.Get("height") is { } height && !_declared.Props.Every("when").Any(when => when.Block?.Has("height") == true)
+		? Look.SettledNumberOf(height) : null;
 
 	/// <summary>The window as large as it will be laid out, before it is.</summary>
 	private void Size_(double width, double height)

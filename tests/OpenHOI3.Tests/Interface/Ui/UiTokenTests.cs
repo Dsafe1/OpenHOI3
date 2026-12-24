@@ -205,6 +205,20 @@ public class UiTokenTests
 	}
 
 	[Fact]
+	public void A_height_of_tokens_alone_is_known_before_the_row_is_laid_out_and_no_other()
+	{
+		var files = new UiFiles(Themes + """
+			style = { name = "s" pad = { @size.row "@size.row + 4" "screen.bottom - @size.row" "40% - @size.gap" } }
+			""");
+		CUiLook look = files.Look();
+		var pad = files.Set.Styles["s"].Props.Get("pad")!.Items;
+		Assert.Equal(28, look.SettledNumberOf(pad[0]));
+		Assert.Equal(32, look.SettledNumberOf(pad[1]));
+		Assert.Null(look.SettledNumberOf(pad[2]));
+		Assert.Null(look.SettledNumberOf(pad[3]));
+	}
+
+	[Fact]
 	public void A_share_in_an_expression_is_worked_out_from_the_parents_inner_size()
 	{
 		var files = new UiFiles(Themes + """

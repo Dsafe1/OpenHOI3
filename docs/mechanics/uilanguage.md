@@ -2049,7 +2049,8 @@ material *looks* right is seen in the client.
 
       veil = { covers = screen dark = 0.45 blur = 12 press = "cancel_button" }
 
-  `covers` is `screen`, `host` (the screen the window belongs to) or a named window; under the window, what is
+  `covers` is `screen`, `host` (what holds the window: the page it stands in), `view` (the country screen whole, its page and the map
+  beside it, for a window made inside the page) or a named window; under the window, what is
   covered is darkened and blurred and takes no pointer; `press` names what a press on the veil does, an action, or
   nothing. The engine copies the screen for it at the right moment, puts a veiled window over the top bar where it
   covers the screen, and keeps it out of any group. **With no `blur` it is darkness alone and reads nothing back**; with one it
@@ -2213,7 +2214,7 @@ A file of `script/openhoi/ui/` answers a table for one window, named by the wind
      **parts and containers** - they hold no state - and moves the **elements** it holds to their places in the new
      block; an element the new variant does not place is hidden, one it places that was hidden is shown (section 11.5);
   3. lays out and paints every window shown, in the frame. **One that is hidden is laid out as it is next seen, or before that
-     in a frame that has the time**, three milliseconds of each (`CUiAnimator.Later`); a row's height is known at once, so a list
+     in a frame that has the time**, three milliseconds of each (`CUiAnimator.Later`); a row's height is known at once - a number, a token, or a sum of them (`CUiLook.SettledNumberOf`) -, so a list
      goes by it.
 
   **No element is freed or made**, so what a screen holds is still what is on screen, and **what the player had is

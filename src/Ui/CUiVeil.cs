@@ -37,7 +37,7 @@ void fragment() {
 	/// <summary>What a press on it does; nothing where the declaration says nothing.</summary>
 	public Action? Pressed { get; set; }
 
-	/// <summary>What it covers: <c>screen</c> or <c>host</c>.</summary>
+	/// <summary>What it covers: <c>screen</c>, <c>host</c> or <c>view</c>.</summary>
 	public string Covers { get; }
 
 	/// <summary>Its blur in canvas units, as written: a Gaussian's figure, read back at the screen's halving that matches it.</summary>

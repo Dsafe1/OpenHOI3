@@ -304,6 +304,20 @@ public sealed class CUiLook
 		}
 	}
 
+	/// <summary>
+	/// A figure the look alone says, whatever the canvas, the parent or the game holds: a number, a <c>number</c> or <c>size</c>
+	/// token, or an expression of nothing else - a row's height before the row is laid out. Null for any other.
+	/// </summary>
+	public double? SettledNumberOf(CUiValue value) => value.Form switch
+	{
+		EUiValueForm.Number or EUiValueForm.Token => NumberOf(value),
+		EUiValueForm.Expression when value.Expression is { } expr && IsSettled(expr) => NumberOf(value),
+		_ => null,
+	};
+
+	private static bool IsSettled(CUiExpr expr) =>
+		expr.Kind is not (EUiExprKind.Percent or EUiExprKind.Colour or EUiExprKind.Anchor or EUiExprKind.Param) && expr.Operands.All(IsSettled);
+
 	private double NotAFigure(CUiValue value)
 	{
 		Report($"figure:{value}", $"`{value}` is no figure; nought is taken");

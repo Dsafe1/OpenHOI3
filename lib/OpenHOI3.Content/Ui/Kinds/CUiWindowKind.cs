@@ -35,7 +35,7 @@ public static class CUiWindowKind
 
 	public static readonly CUiSchema Veil = new("a veil", new[]
 	{
-		CUiKeys.Name("covers") with { Doc = "`screen`, `host`, or a window's name" },
+		CUiKeys.Name("covers") with { Doc = "`screen`, `host`, `view`, or a window's name" },
 		CUiKeys.Number("dark", 0, 1),
 		CUiKeys.Length("blur"),
 		CUiSharedKeys.Press("press", done: true),
