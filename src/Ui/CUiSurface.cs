@@ -753,6 +753,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			_stood = false;
 			_shift = Vector2.Zero;
 		}
+		else
+		{
+			PlaceVeil();
+		}
 		TellPlace();
 		PutOnTop();
 		if (!IsInsideTree() || _leaving)
@@ -1081,12 +1085,14 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// <summary>The veil over what it covers - the screen, or the window's host - in the window's own coordinates.</summary>
 	private void PlaceVeil()
 	{
-		if (_veil is null || !_window.IsInsideTree())
+		if (_veil is null || !IsInsideTree())                 // the window is in the tree, and shown there, before this is
 		{
 			return;
 		}
+		Control? host = _window.GetParentControl();
+		FollowVeilHost(host);
 		Rect2 covered = GetViewport().GetVisibleRect();
-		if (_veil.Covers == "host" && _window.GetParentControl() is { } host)
+		if (_veil.Covers == "host" && host is not null)
 		{
 			covered = host.GetGlobalRect();
 		}
@@ -1095,6 +1101,37 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_veil.Position = new Vector2(Math.Min(from.X, to.X), Math.Min(from.Y, to.Y));
 		_veil.Size = (to - from).Abs();
 		_veil.SetPixelScale(PixelScale());
+	}
+
+	private Control? _veilHost;
+
+	/// <summary>
+	/// The veil laid again whenever what holds the window moves or changes its size: a page is laid out to a resized canvas after
+	/// the window over it is, in the same frame, and the veil had been laid over it as it was before.
+	/// </summary>
+	private void FollowVeilHost(Control? host)
+	{
+		if (host == _veilHost)
+		{
+			return;
+		}
+		if (_veilHost is not null && IsInstanceValid(_veilHost))
+		{
+			_veilHost.ItemRectChanged -= VeilHostMoved;
+		}
+		_veilHost = host;
+		if (host is not null)
+		{
+			host.ItemRectChanged += VeilHostMoved;
+		}
+	}
+
+	private void VeilHostMoved()
+	{
+		if (_window.Visible)                                // a hidden one is laid as it is shown
+		{
+			PlaceVeil();
+		}
 	}
 
 	/// <summary>
@@ -1326,6 +1363,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		CUiRect canvas = Screen();
 		_rebuild |= _list is null || _laidFor != (canvas.W, canvas.H, PixelScale());
 		_repaint = true;
+		PlaceVeil();                                        // what holds it now, or as large as that has become meanwhile
 		_client.Animator(this).Want(this);
 		// Its way in plays as it is first put up shown; later, each time it is shown again. A row taken out of its list and
 		// put back as the list lays out again does not come in again.
@@ -1348,6 +1386,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_client.Gone(this);
 		_client.SwayClock?.Drop(this);
 		LeaveDeck();
+		FollowVeilHost(null);
 		_painter?.Free();
 		_painter = null;
 	}

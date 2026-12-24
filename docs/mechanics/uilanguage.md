@@ -3107,7 +3107,8 @@ needed in `src/Ui`. Where the text above proved silent or wrong; each is how it 
 - **The veil** (`CUiVeil`, section 16) is a control, the window's first child and so under all of it: what lies under it
   read back live by a screen-reading shader, darkened by `dark` and blurred at the screen's halving matching `blur`
   (`log2(1 + pixels / 2)`, five taps) - every frame, never a copy kept. It is placed over what it covers in the window's
-  own coordinates each time the window moves, so it stays still while the window rises; it fades with the window. It takes
+  own coordinates each time the window moves, so it stays still while the window rises, and each time what holds the window
+  does or changes its size - a page takes a resized canvas's size after the windows over it are laid out; it fades with the window. It takes
   every press there; `press` says what one does as the button comes up. `covers` a named window is not built (it covers the
   screen).
 - **A window whose veil covers the screen stands over all the interface** (16): `CGuiWindow.PutUp(opener, window)` puts
