@@ -169,7 +169,9 @@ interface language (`uilanguage.md`, section 11.8) goes by its own `leave`, stan
 not on the cascade, and is never cut: what is long in it scrolls. **Its lines from the second on are run together as the sentences they are**
 (`CMessageText.Told`), the files breaking one over up to five lines for the original's narrow box: a line that breaks itself, a list, keeps its own,
 and a whole sentence after one with no stop at its end begins a new one. An election's has the parties beside the pie where the mod declares
-`openhoi_election_parties` and its row `openhoi_election_party`: each with votes, the strongest first, by its colour, its name and the fact `party_share`.
+`openhoi_election_parties` and its row `openhoi_election_party`: each with votes, the strongest first, by its colour, its name and the fact `party_share`; a party without votes
+has no slice of the pie either, where the original gives it one of a hundredth. A battle's names the units whole where the original cuts them to
+twenty letters (`ATTDETAIL`, `DEFDETAIL` with `CMessages.Whole` after them), and its sentence that goes on with the two sides ends with a colon.
 
 ## 5. The log
 

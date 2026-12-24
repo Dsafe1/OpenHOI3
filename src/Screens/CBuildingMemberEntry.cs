@@ -76,6 +76,8 @@ public sealed class CBuildingMemberEntry
 		{
 			_button.Disabled = !enabled;
 		}
+		// For a row a mod declares: a building known to stand there, how much of it not known, in place of a pip left from another province.
+		Window.Publish("level", pips.Length > 0 && pips[0] == CProvinceBuildingRows.FrameOnly ? "unknown" : "known");
 		for (int pip = 0; pip < pips.Length && pip < Pips; pip++)
 		{
 			if (_pips[pip] is not { } icon)

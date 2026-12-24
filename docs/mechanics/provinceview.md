@@ -157,7 +157,8 @@ three places and MAX the built to none, rounded - and then, where **the holder**
 "\n" + `PV_CURR_CONS_MORE` "Currently constructing more.". **No tooltip gives a cost, a time or what the building does.**
 
 *Ours*: a building's row has the fact `name`, the building's own name, for a row a mod declares: the original's says it in the
-button's tooltip alone.
+button's tooltip alone. And the fact `level`: `unknown` where below intelligence 6 the building is known to stand there and not how much of it -
+the original then leaves its first pip as an earlier province had it -, else `known`.
 
 *Ours, asked for by the user (2026-12-24), where a mod's view places the two windows* `openhoi_province_add_key` (the key `open`) and
 `openhoi_province_add` (`list`, `close`; BlackICE's are `interface/openhoi/province.gui`): **the view's two lists hold only the buildings that

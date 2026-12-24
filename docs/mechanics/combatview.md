@@ -584,7 +584,7 @@ afresh.
 hinders - `CCombatViewText.ModifierSides`, by the sum of its figures over the side's units, in the mod's words `OPENHOI_BT_HELPS_ATTACKER`,
 `OPENHOI_BT_HINDERS_DEFENDER` and their like. A side's window has its counts as facts, so that one unit is not said to be units: `front`,
 `front_many` (`one`, `many`), `front_width`, `reserve`, `reserve_many` on land; `count` and `many` at sea and in the air, `none` for the
-bombed side of a bombing.
+bombed side of a bombing. A unit's row has the fact `width`, the figure its strip stands for.
 
 ## What is not built
 
