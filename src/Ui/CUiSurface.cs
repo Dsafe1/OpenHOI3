@@ -1717,6 +1717,11 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			{
 				seat.Control.Modulate = seat.Control.Modulate with { A = (float)Math.Clamp(alpha, 0, 1) };
 			}
+			// Its rail stands beside it and not in it: it comes and goes with it, or it is there before its list is.
+			if (RailOf(seat.Control) is { } rail)
+			{
+				rail.Modulate = rail.Modulate with { A = (float)Math.Clamp(alpha, 0, 1) };
+			}
 			if (moved)
 			{
 				_carried.Add(seat);
@@ -3033,6 +3038,14 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		made.Visible = box.Visible;
 		made.Follow();
 	}
+
+	/// <summary>The rail beside a list or a box of this window's; null where it has none.</summary>
+	private CUiRail? RailOf(Control element) => element switch
+	{
+		CGuiListBox list => _rails.GetValueOrDefault(list),
+		CGuiOverlappingBox box => _boxRails.GetValueOrDefault(box),
+		_ => null,
+	};
 
 	/// <summary>The middles of the <c>key</c>s of a name that can be pressed now, in the order they are drawn: what a script aims at (<c>CClickAims</c>).</summary>
 	public IEnumerable<Vector2> KeysNamed(string name)
