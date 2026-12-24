@@ -64,6 +64,10 @@ table styles, a row a line (`builtin.md`, section 8). The original's tooltips ar
    (`docs/compatibility.md`, entry 58);
 8. the box is placed (section 8).
 
+*Ours*, shown the same: **the words of step 1 are kept while the mouse rests on the same thing**, nothing is pressed or turned and no
+command has run, a tenth of a second at the most (`CTooltips.SaidOf`; over the map `CSession.MapTooltip`), and put together again only
+of other words. A technology's under BlackICE took 0.2 MB each time (`docs/performance.md`, section 33).
+
 *An enhanced game's, where a mod has the box in a look of its own* - the style `tooltip` of its interface language
 (`uilanguage.md`, section 16) - and nowhere else, the original's dashes standing without it (2026-12-24):
 

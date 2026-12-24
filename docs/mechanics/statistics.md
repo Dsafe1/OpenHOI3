@@ -19,7 +19,7 @@ The top bar's button toggles it, and it and a country screen shut each other. **
 | 0 | every country with land: faction and victory points held |
 | 1 | every province with points: holder, and its points under the holder's faction or Neutral |
 | 2, 3, 4 | the player, its allies and its puppets: brigades of each buildable type of the kind |
-| 5 | every ship sunk, and what sank it: the ship or the wing, by its own number and not its fleet's, while it is in the game or among the ships sunk itself (`CLedgerPages.Sinkers`; `sunk_by` in the save). Until 2026-12-24 it was looked for among the fleets' numbers, and the three columns were always empty |
+| 5 | every ship sunk, and what sank it: the ship or the wing, by its own number and not its fleet's, while it is in the game or among the ships sunk itself (`CLedgerPages.Sinkers`; `sunk_by` in the save). Until 2026-12-24 it was looked for among the fleets' numbers, and the three columns were always empty: a slip of ours, not the original's - its save gives the sinking ship's own number, by which its brigade card counts what a ship has sunk (`brigadecard.md`). That it looks among the ships sunk too is *inferred*, from its trigger `total_sunk_by_us` (`triggers.md`) |
 | 6, 7 | the provinces held: resources, men and leadership; each building's level |
 | 8 | a row for each of the country's goods pools |
 | 9, 10 | a province for each strategic resource, the holder's flag under the resource: the first nine, then the rest |

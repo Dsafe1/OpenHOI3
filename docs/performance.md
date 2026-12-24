@@ -2158,3 +2158,43 @@ build before and the build with it, in turn, two runs each, a base game at the s
 
 Nothing beyond the spread of the runs, and the view is not drawn while there is no plan. The plans themselves cost about
 5 ms at that many icons, before and after alike: each icon is two meshes with a material of its own.
+## 33. The interface's own garbage, in play and as a page opens (2026-12-24)
+
+Looked through after the redesign of BlackICE's interface, on exports, silent, paused, with `--perf` and, for whose memory it was,
+`dotnet-trace`'s allocation ticks. **What an interface allocates is felt as its collections**: a young one holds a frame 20 to 45 ms on
+BlackICE, with three thousand declared windows in the tree, and nearly every worst frame of a phase below is one.
+
+**At rest a frame made 16 KB for nothing, 143 over a sea.** Now it makes 8, which is the frame log's own:
+
+- **Who stands where was made again every frame** for the cursor of a land unit chosen over a sea. What a screen is shown while no
+  command runs is thrown away as the game goes on (`CGameState.ScreensLook`), and every drain of the command queue counted as that, an empty one
+  too - one a frame of a paused game. A drain of nothing now leaves it (`CSimulation.PumpCore`). The supply network shown a screen was made again so as well.
+- **A tooltip's words** were asked and put together each frame: 2 to 17 KB for most, **206 to 214 KB for a technology's**. They are kept while
+  nothing changes (`mechanics/tooltips.md`, section 3), the map's too, which the map moving under a still pointer made each frame (section 32).
+- The figure the map's colours follow diplomacy by walked every country beside every other each frame; it is asked where a command has run. The battle plans'
+  drawing and the Wiki's maps gathered lists of nothing each frame.
+- The province view worked its rows out each frame, and a covert mission's four times a second for a while, which left a key on for up to a quarter of a second after
+  its points were spent. All of it is the game's, so it is worked out where a command has run.
+
+**As a page opens or a key fades:**
+
+- **Every declared window heard of every other laid out**, for the few that stand beside one: a call to each of some three thousand for each window of a
+  page, and a list of them all copied as each came or went. The few alone are told (`CUiClient.TellRelaid`).
+- **A face fading** put a dozen names a layer together in every frame of it (`CUiStyleTween`); they are kept by the layer's name, and a face come to rest is handed over as it is.
+- **A long page of the statistics** has one cell for a figure that many rows have (`CLedgerPages.Figure`) and its rows' words are read off the page as they are drawn.
+
+| BlackICE | before | after |
+| --- | --- | --- |
+| a frame at rest, the map | 16 KB | 8 KB |
+| a land unit chosen, the pointer on a sea, a frame | 143 KB, 1.55 ms | 8 KB, 1.24 ms |
+| the technology tree scrolled under the pointer, a frame, and in all | 248 KB, 161 MB | 24 KB, 48 MB |
+| a category opened the first time, the worst frame | 31 ms | 11 ms |
+| the United States, 1960: the figures of 13,549 brigades (page 17) made the first time | 78 ms, 28 MB | 23 ms, 13 MB |
+| the same save, the page of its brigades (14) turned to, the worst frame and its garbage | 142 ms, 22 MB, a collection and the script's looking in it | 12 ms, 5.6 MB |
+| the statistics opened there | 101 ms | 29 ms |
+
+**A script's `press:` by a name is no frame's any more**: the looking goes through every node, 17 to 20 ms and 10 MB, and was counted with what the press
+brought up - most of the 57 ms a category's opening was first said to take. The clocks begin again after it (`CClickScript.Aimed`), as after a phase's writing.
+
+**Left**: the four pies of the land army in 1960 are 35 to 45 ms the first time, the supply, the fuel and the reinforcement of every brigade; and a switch of density, 2 MB a
+frame while every window is laid out again.
