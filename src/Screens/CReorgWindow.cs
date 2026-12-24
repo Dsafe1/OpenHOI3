@@ -101,7 +101,7 @@ public partial class CReorgWindow : Control
 		}
 		foreach (CUnit? unit in new[] { _left, _right })
 		{
-			if (unit is { IsRemoved: false, SubUnits.Count: 0 } && unit.Owner == _player.Tag)
+			if (unit is { IsRemoved: false, SubUnits.Count: 0, UpgradeLines.Count: 0 } && unit.Owner == _player.Tag)
 			{
 				_simulation.Post(new CDisbandCommand(unit.Id));
 			}

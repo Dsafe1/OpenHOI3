@@ -474,7 +474,7 @@ A group based on a carrier **with no order is given carrier protection** for the
 battle, not back to the commander it had - and lands with half its organisation, as any air unit (`fleetsandair.md`,
 section 5).
 
-**Its carrier sunk**, a group based on it is let go: off the ship, no base, no order, and **given the nearest air base
+**Its carrier sunk, or taken to be upgraded** (`upgrades.md`, section 2), a group based on it is let go: off the ship, no base, no order, and **given the nearest air base
 of its country in a straight line**, where it stands - **and it stays under the fleet in the order of battle**. **Its
 fleet removed whole**, each carrier's groups the same, and each taken out from under the fleet.
 
