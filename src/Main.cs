@@ -288,6 +288,12 @@ public partial class Main : Control
 		// written against it (docs/mechanics/mods.md, section 6). A path switch is kept against the folder started in.
 		CSession.LaunchFolder = System.IO.Directory.GetCurrentDirectory();
 		System.IO.Directory.SetCurrentDirectory(directories.GameRoot);
+		// The first start of a new version of a mod: the settings of the version before it, ahead of their first reading
+		// (docs/mechanics/settings.md, section 3).
+		if (Content.Settings.CSettingsCarry.Carry(directories) is { } carried)
+		{
+			GD.Print($"Settings: the first start of this version, so {string.Join(", ", carried.Files)} taken over from {carried.Folder}");
+		}
 		// The title theme from the load's first moment, as the original starts it before its first loading frame
 		// (docs/mechanics/music.md, section 3). The settings it is played by are the screen's that has them, else the file's.
 		// A player with no file has the primary display's size, as the original's (settings.md, section 1).

@@ -14,6 +14,7 @@ ones for testing and have no section of their own.
 - In enhanced games, a mod can have the AI line up along a border before a war.
 - The launcher has a choice of graphics driver: Direct3D 12, Vulkan, Direct3D 11 or OpenGL.
 - In enhanced games, a mod can group the outliner's fleets and air units by command.
+- A mod's new version can take over your settings from the version you played last.
 
 ### Fixed
 
