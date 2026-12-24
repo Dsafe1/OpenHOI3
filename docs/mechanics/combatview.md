@@ -578,6 +578,14 @@ save, two hours in: 90.4 soft attack to 185.0, 26.5 strength and 41.4 organisati
 enhanced save** (`savegame.md`, section 21), so a loaded game's battle says what it said, where BiceLib's starts
 afresh.
 
+### For a declared window
+
+*Ours*, where a mod declares the windows (2026-12-24): a sign of the modifiers in play says under its name whom it helps and whom it
+hinders - `CCombatViewText.ModifierSides`, by the sum of its figures over the side's units, in the mod's words `OPENHOI_BT_HELPS_ATTACKER`,
+`OPENHOI_BT_HINDERS_DEFENDER` and their like. A side's window has its counts as facts, so that one unit is not said to be units: `front`,
+`front_many` (`one`, `many`), `front_width`, `reserve`, `reserve_many` on land; `count` and `many` at sea and in the air, `none` for the
+bombed side of a bombing.
+
 ## What is not built
 
 - ~~**The naval mode's icons** of convoys sunk and raiders fought~~ - built (`mapmodes.md`, section 11), as the air

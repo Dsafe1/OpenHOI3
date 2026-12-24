@@ -59,6 +59,12 @@ public sealed class CAirSideView : ICombatSideView
 	public void Update()
 	{
 		Set(_planesLabel, CAirCombatText.PlanesLabel(_context.Localisation.Localise, _side));
+		if (Window.IsDeclared)
+		{
+			int count = CAirCombatText.Wings(_side);
+			Window.Publish("count", count == 0 ? "" : count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			Window.Publish("many", CCombatViewText.Many(count));
+		}
 		Fill();
 
 		_leader.Update(_side);

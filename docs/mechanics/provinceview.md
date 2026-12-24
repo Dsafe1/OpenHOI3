@@ -153,6 +153,9 @@ level §Y$MAX$§W, but will take time to repair. Further combat may reduce it ev
 three places and MAX the built to none, rounded - and then, where **the holder** has a line of it in the province,
 "\n" + `PV_CURR_CONS_MORE` "Currently constructing more.". **No tooltip gives a cost, a time or what the building does.**
 
+*Ours*: a building's row has the fact `name`, the building's own name, for a row a mod declares: the original's says it in the
+button's tooltip alone.
+
 ## 5. The underground
 
 **The `underground` window is up** for the province the view shows where it has an underground and either P's or one

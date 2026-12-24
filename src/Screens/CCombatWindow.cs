@@ -285,7 +285,10 @@ public partial class CCombatWindow : Control
 				{
 					icon.SetSprite(sprite);
 					string key = sprite[CCombatViewText.ModifierSprite.Length..];
-					icon.Tooltip = () => CBattleTooltips.ModifierIcon(_context.Localisation.Localise, key);
+					// Where a mod declares the window, whom it helps too.
+					bool sides = _window.IsDeclared;
+					icon.Tooltip = () => CBattleTooltips.ModifierIcon(_context.Localisation.Localise, key,
+						sides && _combat is { } fought ? CCombatViewText.ModifierSides(fought, key) : null);
 				}
 				_modifiers.Add(entry);
 			}

@@ -84,6 +84,8 @@ public sealed class CDeploymentEntry
 	public static CDeploymentEntry? Create(CGuiContext context, CBuildingDeployment deployment)
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, "deployment_entry");
+		// For a row a mod declares, which may show the building's sign: which it is.
+		window?.Publish("building", deployment.Building.Key);
 		return window is null ? null : new CDeploymentEntry(window, deployment, context.Localisation.Localise(deployment.Building.Key));
 	}
 

@@ -4014,3 +4014,8 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
   loading screen (`CCountryView.DrawnUnseen`). Measured on an export, Germany, 1936, paused, milliseconds a frame, median / 99th hundredth / worst, the worst of nearly each a collection:
   no screen 1.8 / 2.3 / 3.6; the first opening 1.5 / 2.8 / 30; at rest 1.4 / 1.6 / 24, 16 to 24 KB as without it; another branch 1.7 / 3.4 / 31; a category opened 2.5 / 22 / 57, another 1.6 / 2.1 / 53;
   its tree scrolled 1.8 / 13 / 39; a technology chosen 1.8 / 2.3 / 24; the search typed into 1.5 / 3.2 / 53; the switch of density 3,298 surfaces in 24.
+- **The windows on the map** (theatres, orders, battle, province, deployment, map modes): nothing new in the language. Found on the way: **a `replace` of a block that is a row
+  puts its nodes one under another** - what is replaced is the block's content, not its kind: put the row inside the block; a window with no height, only a `bottom`, hangs from it
+  and is as high as its rows; a text over a row's key that answers a tooltip of its own (`SetTooltips(..., "name")`) hides the key's `off_tooltip`, so a declared row's
+  key answers alone (`COrdersWindow`); a sign taken off a small picture by a shader (`glyph.shade`) takes the mean of several points of it for each pixel of the screen,
+  or a line thinner than a pixel is dots.

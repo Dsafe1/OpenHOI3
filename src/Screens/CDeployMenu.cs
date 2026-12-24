@@ -35,6 +35,10 @@ public partial class CDeployMenu : Control
 	private readonly List<CDeploymentEntry> _lines = new();
 	private bool _open;
 
+	/// <summary>A mod's part of the menu, <c>interface/openhoi/deployment.gui</c> (<c>docs/mechanics/mapunits.md</c>, section 6).</summary>
+	private const string PlacingWindowName = "openhoi_deploy_placing";
+	private CGuiTextBox? _placingName;
+
 	private CUnit? _placing;
 	private CBuildingDeployment? _placingBuilding;
 
@@ -105,6 +109,23 @@ public partial class CDeployMenu : Control
 		{
 			close.Pressed += Close;
 		}
+		// Ours, where a mod's files have the window: what is being placed by its name, and the way back to the list.
+		if (_context.Types.FindWindow(PlacingWindowName) is not null && CGuiWindow.Create(_context, PlacingWindowName) is { } placing)
+		{
+			_window.AddChild(placing);
+			_placingName = placing.FindTextBox("placing_name");
+			if (placing.TryFindButton("back") is { } back)
+			{
+				back.Pressed += Back;
+			}
+		}
+	}
+
+	/// <summary>Ours: nothing is being placed any more, and the list is all that wait again.</summary>
+	private void Back()
+	{
+		SetPlacingBuilding(null);
+		Placed();
 	}
 
 	public void Open()
@@ -307,6 +328,7 @@ public partial class CDeployMenu : Control
 			line.Mark(line.Unit is { } unit && ReferenceEquals(unit, _placing)
 				|| line.Building is { } building && ReferenceEquals(building, _placingBuilding));
 		}
+		Set(_placingName, _placingBuilding is { } waiting ? _context.Localisation.Localise(waiting.Building.Key) : _placing?.Name ?? "");
 		_window?.Publish("placing", _placingBuilding is not null ? "building" : _placing is null ? "none" : _choosingTarget ? "join" : "unit");
 	}
 

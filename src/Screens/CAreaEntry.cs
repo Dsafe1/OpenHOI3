@@ -84,6 +84,11 @@ public sealed class CAreaEntry
 		{
 			_build.Pressed += Build;
 		}
+		// Ours, where a mod declares the row: each kind it is short of by its name.
+		if (_needsLine is not null && window.IsDeclared)
+		{
+			_needsLine.PassiveTooltip = () => CTheatreScreenText.NeedsTooltip(context.Localisation.Localise, state, _needsLine.Text);
+		}
 		UpdateNeeds();
 	}
 
@@ -123,6 +128,7 @@ public sealed class CAreaEntry
 		{
 			_needsLine.Text = CTheatreScreenText.NeedsText(_context.Localisation.Localise, state, any ? _needs : null);
 		}
+		Window.Publish("needs", any ? "yes" : "no");
 		if (_build is not null)
 		{
 			_build.Disabled = !any || _headquarters.Owner != _player.Tag;

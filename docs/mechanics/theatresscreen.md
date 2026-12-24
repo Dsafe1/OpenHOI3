@@ -121,3 +121,7 @@ original makes its lists, a theatre of twenty types took some twenty millisecond
 
 **The theatre shown is marked** (2026-12-22): its row's `background_button` is `Chosen`, for a mod's look; the original shows it
 nowhere, and nothing of its look changes with it.
+
+**What is needed, by its name** (2026-12-24): where a mod declares the windows, the line of the theatre's needs and a front's say in a
+tooltip each kind they count, a line each (`CTheatreScreenText.NeedsTooltip`), as the production screen's line does; and the facts
+`theatre_needs` of the chosen theatre and `needs` of a front's row are `yes` or `no`, so that the mod may have words of its own for none.

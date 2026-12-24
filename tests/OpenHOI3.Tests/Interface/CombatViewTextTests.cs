@@ -277,6 +277,23 @@ public class CombatViewTextTests
 	}
 
 	[Fact]
+	public void A_modifier_says_whom_it_helps_and_whom_it_hinders()
+	{
+		CGameState state = State(out CCountry italy, out CCountry ethiopia);
+		CUnit attacker = Division(state, italy, Dolo);
+		CUnit defender = Division(state, ethiopia, Imi);
+		CCombat combat = Battle(state, attacker, defender);
+		attacker.CombatModifiers.Add(new CCombatModifier(ECombatModifier.River, CFixedPoint.Parse("-0.3"), default));
+		attacker.CombatModifiers.Add(new CCombatModifier(ECombatModifier.Experience, CFixedPoint.Parse("0.1"), CFixedPoint.Parse("0.1")));
+		attacker.CombatModifiers.Add(new CCombatModifier(ECombatModifier.Weather, default, default));
+		defender.CombatModifiers.Add(new CCombatModifier(ECombatModifier.Experience, CFixedPoint.Parse("-0.1"), default));
+
+		Assert.Equal(new[] { "OPENHOI_BT_HINDERS_ATTACKER" }, CCombatViewText.ModifierSides(combat, "BM_RIVER_PENALTY"));
+		Assert.Equal(new[] { "OPENHOI_BT_HELPS_ATTACKER", "OPENHOI_BT_HINDERS_DEFENDER" }, CCombatViewText.ModifierSides(combat, "BM_EXPERIENCE"));
+		Assert.Empty(CCombatViewText.ModifierSides(combat, "BM_WEATHER"));
+	}
+
+	[Fact]
 	public void The_picture_is_the_province_s_own_or_its_terrain_s()
 	{
 		CGameState state = State(out CCountry italy, out CCountry ethiopia);

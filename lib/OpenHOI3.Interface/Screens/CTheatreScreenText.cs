@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using OpenHOI3.Interface.Text;
+using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Agents;
 using OpenHOI3.Sim.Countries;
@@ -161,6 +162,12 @@ public static class CTheatreScreenText
 		}
 		return text.ToString();
 	}
+
+	/// <summary>Ours: a line of needs as a tooltip, a kind a line by its name; nothing for a line that counts none.</summary>
+	public static CTooltip NeedsTooltip(Func<string, string> localise, CGameState state, string line) => new()
+	{
+		Text = line.Contains(CCounterIcons.Mark) ? QueueNeedsTooltip(localise, state, line.Replace(", ", ",")) : "",
+	};
 
 	public static string LandStanceKey(int stance) => LandStances[Math.Clamp(stance, 0, LandStances.Length - 1)];
 

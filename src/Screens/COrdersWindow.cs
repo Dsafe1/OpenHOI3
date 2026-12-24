@@ -352,7 +352,8 @@ public partial class COrdersWindow : Control
 			// The land window's rows say nothing (landorders.md, section 9).
 			if (!_isLand)
 			{
-				entry.SetTooltips(_ => COrdersTooltips.Row(_context.Localisation.Localise, state, unit, target, order), "name");
+				// A declared row is one key from end to end: it answers itself, and says why it is off.
+				entry.SetTooltips(_ => COrdersTooltips.Row(_context.Localisation.Localise, state, unit, target, order), entry.IsDeclared ? System.Array.Empty<string>() : new[] { "name" });
 			}
 			if (entry.FindButton("checkbox") is { } box)
 			{

@@ -62,6 +62,11 @@ public sealed partial class CTheatreView : CCountryView
 		{
 			_build.Pressed += Build;
 		}
+		// Ours, where a mod declares the window: each kind it is short of by its name.
+		if (_selected is { IsDeclared: true } && _selected.FindTextBox("immediate_needs") is { } line)
+		{
+			line.PassiveTooltip = () => CTheatreScreenText.NeedsTooltip(Context.Localisation.Localise, Simulation.State, line.Text);
+		}
 		BuildForces();
 	}
 
@@ -217,6 +222,7 @@ public sealed partial class CTheatreView : CCountryView
 		_filledFor = headquarters;
 		_needs = CTheatreScreenText.Needs(state, Player, headquarters, null);
 		Set(_selected.FindTextBox("immediate_needs"), CTheatreScreenText.NeedsText(localise, state, _needs));
+		_selected.Publish("theatre_needs", _needs is null ? "no" : "yes");
 		if (_build is not null)
 		{
 			_build.Disabled = _needs is null || headquarters.Owner != Player.Tag;

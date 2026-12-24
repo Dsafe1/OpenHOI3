@@ -48,6 +48,8 @@ public sealed class CBuildingMemberEntry
 	public static CBuildingMemberEntry? Create(CGuiContext context, CBuilding building, string shortcut, string label)
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, "building_member");
+		// For a row a mod declares: the building by its name.
+		window?.Publish("name", context.Localisation.Localise(building.Key));
 		return window is null ? null : new CBuildingMemberEntry(window, building, shortcut, label);
 	}
 

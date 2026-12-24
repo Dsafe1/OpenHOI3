@@ -129,6 +129,10 @@ Both windows and the list's row, `openhoi_mapmode_entry` with its button `pick`,
 `interface/openhoi/mapmodes.gui`, every picture a built-in element (`builtin.md`); the texts are in its
 `localisation/openhoi`.
 
+**A declared legend** has the fact `shows`: `some`, or where not one province has any of the source `none` - `no_supply` for one of the supply
+map's, of which the days of supplies and of fuel need what the last midnight's supply pass reckoned for each province (`SupplyNeed`), which no save has: **a game
+just loaded shows neither until the day turns** (seen by the user, 2026-12-24, as a map that looked broken). The list shuts by a button `close` where its window has one.
+
 ## 7. The province's tooltip
 
 The host mode's own, since the mode is the host's: a supply figure under the Supply mode's lines, a resource under

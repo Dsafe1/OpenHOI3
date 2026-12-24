@@ -99,6 +99,10 @@ public partial class CCustomMapModes : Control
 		window.Publish("button_top", Whole(button.Position.Y));
 		window.Publish("rows", (CCustomMapSources.Of(_simulation.State, kind).Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
 		AddChild(window);
+		if (window.TryFindButton("close") is { } shut)
+		{
+			shut.Pressed += CloseList;
+		}
 		if (window.FindListBox("list") is { } list)
 		{
 			AddRow(list, localise(CCustomMapLegend.GameOwn), host, null);
@@ -257,6 +261,12 @@ public partial class CCustomMapModes : Control
 				under.Text = CCustomMapLegend.Under(localise, source, scale, shade);
 			}
 		}
+		// For a mod's declaration: whether any province has any of it, and whether that is the supply pass's, made at midnight -
+		// a game just loaded has none of its figures yet.
+		if (window.IsDeclared)
+		{
+			window.Publish("shows", source.Ramp is not null || AnyHasAny(source) ? "some" : source.Kind == ECustomMapKind.Supply ? "no_supply" : "none");
+		}
 		if (window.TryFindButton("palette") is { } palette)
 		{
 			palette.SetText(localise(CCustomMapLegend.PaletteKey(Palette)));
@@ -303,6 +313,18 @@ public partial class CCustomMapModes : Control
 				under.Text = place <= shown ? localise(label) : "";
 			}
 		}
+	}
+
+	private bool AnyHasAny(CCustomMapSource source)
+	{
+		foreach (Sim.Provinces.CProvince province in _simulation.State.Provinces)
+		{
+			if (province.Id > 0 && source.Value(_simulation.State, province) is not null)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void ToggleDisplay()
