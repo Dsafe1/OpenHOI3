@@ -220,11 +220,11 @@ public sealed partial class CLedgerView : Control
 		_shown = new CLedgerPages(_simulation.State, _player, _context.Localisation.Localise).Build(page);
 		if (_declared is not null)
 		{
-			_shown.NamelessLast();
+			_shown.BlankLast();
 		}
 		if (_sorts.TryGetValue(page, out (int Column, bool Ascending) sort))
 		{
-			_shown.Sort(sort.Column, sort.Ascending);
+			Sorted(_shown, sort.Column, sort.Ascending);
 		}
 		if (_header is not null)
 		{
@@ -365,6 +365,16 @@ public sealed partial class CLedgerView : Control
 		return box;
 	}
 
+	/// <summary>A page sorted by a column; in a declared window what has nothing there stands last.</summary>
+	private void Sorted(CLedgerPage page, int column, bool ascending)
+	{
+		page.Sort(column, ascending);
+		if (_declared is not null)
+		{
+			page.BlankLast(column);
+		}
+	}
+
 	/// <summary>A click on a header sorts by that column, the second time the other way; each page keeps its own.</summary>
 	private void SortBy(int column)
 	{
@@ -374,7 +384,10 @@ public sealed partial class CLedgerView : Control
 			ascending = NextWay(column);
 		}
 		_sorts[_page] = (column, ascending);
-		_shown?.Sort(column, ascending);
+		if (_shown is not null)
+		{
+			Sorted(_shown, column, ascending);
+		}
 		_firstRow = 0;
 		if (_declared is not null)
 		{

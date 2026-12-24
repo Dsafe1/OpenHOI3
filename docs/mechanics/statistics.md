@@ -100,7 +100,7 @@ By the user's review (2026-12-24) such a window is also told, and shows, what th
 - **A column that is empty in every row is left out** - the units' `Order`, a brigade's model, which nobody has read - and, on the pages that count kinds (2, 3, 4 and 7: `CLedgerPages.CountsKinds`), a kind of which there
   is none in any row: BlackICE has some 150 kinds of brigade and 60 of building. The total stays.
 - **A page is shown sorted by the names it is made in the order of** (`CLedgerPages.OrderedBy`), so the first press of that head turns it round; any other sorts words from their beginning and figures from the
-  greatest. Rows with no name - ships the AI never named - stand last and not first.
+  greatest. Rows with nothing in the column they are sorted by - ships the AI never named, countries in no faction - stand last, whichever way it goes.
 - **A pie's slices are its figures' true shares** (`CLedgerSlice.Share`, `CGuiIcon.SetShares`) and not the original's whole percents cut off, so the ring is whole; a figure or a share that would read nought is
   written `<0.1`, a small one to one place. Its facts: a pie's `pie` (`units`, `supplies`, `fuel`, `reinforcement`), which the mod heads in its own words; a slice's `name` and `figure`.
 - **The mod's words**: a page's title `OPENHOI_LED_PAGE_<its number from one>`; `OPENHOI_LED_TIP_<key>` in the tooltip of the column whose head has that localisation key, and of a pool of goods on page 8;

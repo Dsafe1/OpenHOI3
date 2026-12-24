@@ -246,8 +246,12 @@ public class LedgerTests
 	public void RowsWithNoNameStandLastWhereADeclaredWindowAsks()
 	{
 		CLedgerPage page = Table(Row("", CLedgerCell.Int(1)), Row("b", CLedgerCell.Int(2)), Row("a", CLedgerCell.Int(3)));
-		page.NamelessLast();
+		page.BlankLast();
 		Assert.Equal(new[] { "a", "b", "" }, page.Rows.Select(row => row.Key));
+		page = Table(Row("a", CLedgerCell.Of("")), Row("b", CLedgerCell.Of("x")), Row("c", CLedgerCell.Of("y")));
+		page.Sort(0, ascending: true);
+		page.BlankLast(0);
+		Assert.Equal(new[] { "b", "c", "a" }, page.Rows.Select(row => row.Key));
 	}
 
 	[Theory]
