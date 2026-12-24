@@ -534,12 +534,19 @@ public partial class CGuiTextBox : CGuiObject
 			if (_centresLine != value)
 			{
 				_centresLine = value;
+				if (value && _watch is null)
+				{
+					AddChild(_watch = new CPixelWatch { Shifted = QueueRedraw }, false, InternalMode.Back);
+				}
 				QueueRedraw();
 			}
 		}
 	}
 
 	private bool _centresLine;
+
+	/// <summary>Has the line set on the pixels again where its window has moved under it: one a declared window lays out, which slide in.</summary>
+	private CPixelWatch? _watch;
 
 	/// <summary>
 	/// A textBoxType's width and height as its font takes them: its file's, or the screen's width, with a box of fixed
@@ -767,6 +774,7 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			return;
 		}
+		_watch?.Drawn();
 		var type = (CGuiTextBoxType)GuiType;
 		// An edit box's picture: drawn where the original puts the object that draws its line, the border in, and as large
 		// as that object shows - the box less the border once (interface.md, section 8).

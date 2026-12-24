@@ -856,6 +856,10 @@ Every node has, on each axis, a **wish** and a **least**.
   worked out from. Not copied.) **A text's box is never rounded smaller**: its start is rounded down and its end up
   (Yoga's rule for text), so rounding never cuts a letter. Rounding each size instead would let the error add up
   along a row. A change of the scale lays out again (section 18).
+- **A window centred stands on a whole unit** (`CUiWindowPlace.About`): one an odd number of units high falls halfway between two pixels, and which it was drawn
+  on hung on the last bits of its motion's end, so that one opening of it stood a pixel over the next. It goes to the upper, or the left.
+- **What is typed is set on the pixels again when its window has moved** (`CPixelWatch`): a glyph is set on a whole pixel as it is drawn, and an edit box drawn
+  while its window still slid in kept the place of that frame, its words a pixel over or under.
 - **`snap`** says otherwise for a part [mod] (asked for by the user: "I wonder if mods can state otherwise for
   specific parts (pictures and what not)"): a key of any node, any style and any layer.
 

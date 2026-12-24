@@ -84,12 +84,22 @@ public static class CUiWindowPlace
 		CUiValue? centre = place?.Get("centre");
 		if (centre is { Form: EUiValueForm.List, Items.Count: 2 } pair)
 		{
-			return (look.NumberOf(pair.Items[item]) - length / 2, length);
+			return (About(look.NumberOf(pair.Items[item]), length), length);
 		}
 		if (centre?.IsTrue == true)
 		{
-			return (middle - length / 2, length);
+			return (About(middle, length), length);
 		}
 		return (hostStart, length);
+	}
+
+	/// <summary>
+	/// Where a window so long begins about a middle. One an odd number of units long falls halfway between two pixels, and which of them it was drawn on
+	/// hung on the last bits of its motion's end: one opening of it stood a pixel over the next. Such a one goes to the upper, or the left.
+	/// </summary>
+	private static double About(double middle, double length)
+	{
+		double start = middle - length / 2, whole = System.Math.Floor(start);
+		return System.Math.Abs(start - whole - 0.5) < 1e-3 ? whole : start;
 	}
 }
