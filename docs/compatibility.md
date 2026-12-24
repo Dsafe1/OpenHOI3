@@ -992,6 +992,20 @@ technologies change nearly every unit type, "without indents you can barely see 
 
 `docs/mechanics/technologyscreen.md`, section 9; `docs/mechanics/tooltips.md`, section 3.
 
+## 59. A ship taken to be upgraded is not listed among the sunk ships
+
+**Decided** 2026-12-24, by the user, asked whether the original's listing should be built: left as it is here.
+
+| | |
+| --- | --- |
+| the original | disposes of a ship taken to be upgraded by the routine every ship that leaves the game goes through, which also puts it on the list of sunk ships (`reversing/findings/FINDINGS-savedbattle.md`; `reversing/findings/FINDINGS-upgrades.md`, section 2) |
+| here | the ship is not put on the list; its air groups are let go to the nearest air base, as the original lets them go |
+| a mod loses | nothing |
+| why | the ship was not sunk, and comes back from the yard |
+| to undo | add the ship to the list where `CUpgradeRegimentCommand` takes it from its fleet |
+
+`docs/mechanics/upgrades.md`, *Not settled*.
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

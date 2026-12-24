@@ -429,6 +429,7 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
   lose it; nothing reads it in play.
 - **A loaded save played as another country**, or with other options, has its ministers made or dropped by who now does
   each country's work, and its modifiers made again, at Play.
+  The headquarters its AI ran stay the AI's until the player takes each back, as in the original (the user's word).
 - **A loaded save's rule to collect statistics** (the mod's `openhoi_lobby_rules` window, `statisticsrecord.md`, section
   6) **takes the Wiki's record with it at Play**: turned off, the save's playthrough record is dropped and
   the game has no Wiki; turned on for a save with none, the record begins then (`CPlaythrough.FollowRule`;
