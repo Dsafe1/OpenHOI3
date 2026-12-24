@@ -13,6 +13,13 @@ public sealed class CUnitAi
 	/// <summary>Whether the AI runs its units: cleared for the played country at its first pass.</summary>
 	public bool RunsUnits { get; set; } = true;
 
+	/// <summary>
+	/// The game hour at which the plans that are on are known to be its own player's, who handed those headquarters to
+	/// the AI, and none the AI's own: the hour of a save that says a person played it. A player who takes the country up
+	/// at that hour keeps them (<see cref="Commands.CSetPlayedCommand.Take"/>). -1 for none.
+	/// </summary>
+	public long PlayersPlansHour { get; set; } = -1;
+
 	/// <summary>Waiting for every theatre to have a headquarters: the original's <c>theatres_changed</c>.</summary>
 	public bool Waiting { get; set; } = true;
 

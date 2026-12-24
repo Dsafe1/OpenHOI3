@@ -350,7 +350,9 @@ public static class CSaveWriter
 	private static void WriteCountry(CSaveTextWriter writer, CGameState state, CCountry country, HashSet<CCountryTag> ownLand)
 	{
 		writer.Begin(country.Tag.Value);
-		if (state.Played.Contains(country.Tag))
+		// One whose player waits to join too, in the save that player is sent: what is on of its headquarters is theirs
+		// (docs/multiplayer.md, section 6).
+		if (state.Played.Contains(country.Tag) || country.UnitAi.PlayersPlansHour == state.TotalHours)
 		{
 			writer.Word("human", "yes");
 		}

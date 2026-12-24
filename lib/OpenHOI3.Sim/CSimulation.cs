@@ -51,6 +51,14 @@ public sealed class CSimulation
 				held.Add(country);
 			}
 		}
+		// A country a person played in the save and nobody plays now is the AI's from here on, and so is every plan of it.
+		foreach (Countries.CCountry country in state.Countries)
+		{
+			if (!state.Played.Contains(country.Tag))
+			{
+				country.UnitAi.PlayersPlansHour = -1;
+			}
+		}
 		state.Executing(begins: true);
 		try
 		{
@@ -79,7 +87,7 @@ public sealed class CSimulation
 		}
 		foreach (Countries.CCountry country in held)
 		{
-			CSetPlayedCommand.Leave(state, country);
+			CSetPlayedCommand.Leave(state, country, waitedFor: true);
 		}
 	}
 
