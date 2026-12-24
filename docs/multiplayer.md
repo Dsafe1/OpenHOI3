@@ -397,9 +397,17 @@ than the host's at the next midnight and said so; **the host sent the game again
 the clock running as before, 88 midnights the same after it**, to 7 June.
 
 **What a load between machines loses**, the save being in the original's keys: the production screen's slider
-locks and the automation of every player but the host, which a save keeps for one player; and a headquarters a
-player other than the host had handed to the AI, whose plan `Take` switches off. To be said in `enhanced.md` with
-the snapshot. **The allied objectives** were lost at every such load until the save began keeping
+locks and the automation of every player but the host, which a save keeps for one player. To be said in `enhanced.md`
+with the snapshot. **A headquarters a player handed to the AI stays with it**: the save says `human=yes` of every
+country a person plays, and `Take` leaves the plans of such a country on, at the hour of the save alone
+(`CUnitAi.PlayersPlansHour`) - so at every join and after a game has parted, and for whoever takes the country up as a
+save is loaded in the lobby. The save sent from the lobby says it too of a country whose player still waits to join. Of
+a country the AI ran, `Take` switches every plan off as before. *A save of a game between machines made before the
+countries' plans were let go in time* says `human` of a country whose headquarters the AI took up unasked; those stay
+with the AI after a load until the player takes each back. Checked by three
+processes, the base game on 1 February 1936, a save saying a person plays Britain with one of its seven theatres on the
+AI: hosted from the lobby as Germany, joined as Britain, then joined in play as France - Britain with that one theatre
+on the AI on every machine after both loads, France with none of the seven the AI ran. **The allied objectives** were lost at every such load until the save began keeping
 them (`savegame.md`, section 25); since, a load gives each asker's list back in the save's order and drops a record
 the original's slip left empty - alike on every machine, all loading the same save.
 

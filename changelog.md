@@ -28,6 +28,7 @@ ones for testing and have no section of their own.
 - A fleet with every ship on upgrade no longer disappears; the ships rejoin it.
 - Upgrading a carrier sends its air groups to the nearest air base.
 - In multiplayer, the AI no longer runs players' armies after a load.
+- In multiplayer, headquarters a player gave to the AI stay with it after a load.
 - In multiplayer, a mod's pages show each player their own country.
 - Battle plans are drawn over the units' counters, as in the original.
 - In enhanced games, the AI no longer storms fortress lines at hopeless odds.

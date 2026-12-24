@@ -107,6 +107,41 @@ public class MultiplayerCountryTests
 	}
 
 	[Fact]
+	public void AHeadquartersItsPlayerGaveTheAiStaysWithItWhereTheSaveSaysAPersonPlayed()
+	{
+		CGameState state = State();
+		OpenHOI3.Sim.Units.CUnit headquarters = Theatre(state);
+		CCountry germany = state.Country(Ger)!;
+		germany.UnitAi.PlayersPlansHour = state.TotalHours;
+		CSetPlayedCommand.Take(state, germany);
+		Assert.True(headquarters.Plan.Active);
+		Assert.False(germany.UnitAi.RunsUnits);
+		Assert.Empty(state.Outbox);
+
+		// Left to the AI, every plan is the AI's: the next player begins with none on.
+		CSetPlayedCommand.Leave(state, germany);
+		CSetPlayedCommand.Take(state, germany);
+		Assert.False(headquarters.Plan.Active);
+	}
+
+	[Fact]
+	public void ACountryWaitedForKeepsItsPlayersHeadquartersAndTheSaveSentSaysAPersonPlaysIt()
+	{
+		CGameState state = State();
+		OpenHOI3.Sim.Units.CUnit headquarters = Theatre(state);
+		CCountry germany = state.Country(Ger)!;
+		germany.UnitAi.PlayersPlansHour = state.TotalHours;
+		state.Country(Pol)!.UnitAi.PlayersPlansHour = state.TotalHours;
+		_ = new CSimulation(state, arriving: new[] { Ger });
+		Assert.True(headquarters.Plan.Active);
+		// Poland's player is not there: it is the AI's.
+		Assert.Equal(-1, state.Country(Pol)!.UnitAi.PlayersPlansHour);
+		string text = OpenHOI3.Content.Saves.CSaveWriter.Write(state);
+		Assert.Contains("GER=\r\n{\r\n\thuman=yes", text);
+		Assert.DoesNotContain("POL=\r\n{\r\n\thuman=yes", text);
+	}
+
+	[Fact]
 	public void APlayerIsGivenACountryNobodyPlaysAndToldSo()
 	{
 		CGameState state = State();

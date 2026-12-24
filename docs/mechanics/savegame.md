@@ -961,7 +961,10 @@ Each of these was dropped here, most with no report, and is read and written bot
 - **The null technology's level**, `notech`, first in the technology block (`research.md`, section 9). Any other name the
   install has no technology for is reported, where it was passed over.
 
-**Still read by nothing here, each reported**: a country's `human`, `prov_vp`, `offmap_vp` (worked out again as a game is
+A country's `human` is read since: it says that the headquarters the save has on the AI are its player's doing
+(`multiplayer.md`, section 6).
+
+**Still read by nothing here, each reported**: a country's `prov_vp`, `offmap_vp` (worked out again as a game is
 entered - the writer makes the first two again, section 15), `last_mission_cancel` (the null date in every save, written
 so). The original reads all of them. A province's `capital` and `history`,
 `nocategory` and a brigade's, ship's and wing's `home` were on this list at first (sections 4, 5 and 12), and

@@ -44,11 +44,16 @@ public sealed class CSetPlayedCommand : CCommand
 	/// <summary>
 	/// A country a player takes up: the AI no longer runs its units, and every headquarters the AI ran is let go - its
 	/// plan switched off, by what the game holds of it - as a player who wants one run for him hands it over himself.
+	/// **A country a person played in the save just loaded keeps them**: the AI ran none but those its player gave it.
 	/// </summary>
 	public static void Take(CGameState state, CCountry country)
 	{
 		state.Played.Add(country.Tag);
 		country.UnitAi.RunsUnits = false;
+		if (country.UnitAi.PlayersPlansHour == state.TotalHours)
+		{
+			return;
+		}
 		foreach (CUnit unit in country.AllUnits())
 		{
 			if (unit.Plan.Active || unit.Agent is not null)
@@ -71,9 +76,14 @@ public sealed class CSetPlayedCommand : CCommand
 	/// A country left to the AI: it runs its units again, and its ministers, whose countdowns stood at nought while it was
 	/// played, start again at their next hour.
 	/// </summary>
-	public static void Leave(CGameState state, CCountry country)
+	/// <param name="waitedFor">Whether its player is about to join, before the AI has run it: the plans stay known as theirs.</param>
+	public static void Leave(CGameState state, CCountry country, bool waitedFor = false)
 	{
 		state.Played.Remove(country.Tag);
+		if (!waitedFor)
+		{
+			country.UnitAi.PlayersPlansHour = -1;
+		}
 		country.UnitAi.RunsUnits = true;
 		country.PoliticsCountdown = Math.Max(country.PoliticsCountdown, 1);
 		country.IntelligenceCountdown = Math.Max(country.IntelligenceCountdown, 1);
