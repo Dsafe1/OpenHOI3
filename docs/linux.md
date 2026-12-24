@@ -127,6 +127,15 @@ install - so the home folder's `Documents` is taken then.
 `Directory.Build.targets`: off Windows, `RollForward` is `Major`, so the tests and tools run on .NET 9 where no 8 is
 installed. On Windows nothing is set.
 
+**.NET's own listing of a folder can end the game on Linux**, before .NET 10: on a processor with AVX-512 it looks for a
+name's end 64 bytes at a time from the name's start, and the last name of a full buffer of the C library's (32 KB, some 700
+names) may stand less than that before memory nobody has - by chance, where the buffer is the last thing in a thread's heap.
+An `AccessViolationException` in `DirectoryEntry.GetName`, once in some 65 starts of BlackICE, in the play checksum's walk
+beside the loading. Shown in a small program whose `opendir` is given its buffer at such a place: the same fault on .NET 8 and
+9, none with `DOTNET_EnableAVX512F=0`. **`CFolderListing`** reads the folder itself there and gives .NET's paths in .NET's
+order; the listings of game files (`CDirectorySettings`, `CPathCase`, `CChecksumSearchPath`, the map cache's) go through it.
+A new listing of a folder that may hold hundreds of files has to as well.
+
 ## 5. The standalone build and the launcher
 
 `export_presets.cfg` has a **`Linux`** preset beside `Windows`: `export/OpenHOI3/OpenHOI3.x86_64`, the pack embedded,
