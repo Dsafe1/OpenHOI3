@@ -198,6 +198,7 @@ public sealed class CConvoyDialogs
 		{
 			title.Text = L(_pickingOrigin ? "CDW_ORIGIN" : "CDW_DESTINATION");
 		}
+		_creation.Publish("picking", _pickingOrigin ? "origin" : "destination");
 		_ports.Clear();
 		foreach (CProvince port in CConvoyWindowText.Candidates(_simulation.State, _player, _carriesSupplies, _pickingOrigin, _origin))
 		{

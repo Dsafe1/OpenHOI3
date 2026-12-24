@@ -162,6 +162,9 @@ public sealed partial class CTradeRequestDialog : Control
 			{
 				description.Text = CTradeWindowText.Description(localise, terms, recipient);
 			}
+			// The same said by side, for a mod's look: what each of the two gives a day.
+			Window.Publish("we_give", CTradeWindowText.Goods(localise, terms.From));
+			Window.Publish("they_give", CTradeWindowText.Goods(localise, terms.To));
 			string chance = CDiplomacyRequestDialog.PublishAnswer(Window, CDiplomacyActions.Answer(state, Offer), localise);
 			if (Window.FindTextBox("chance_string") is { } chanceText)
 			{

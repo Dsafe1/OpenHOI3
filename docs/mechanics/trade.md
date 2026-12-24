@@ -181,7 +181,8 @@ inactivity is kept in a save.
   it: **50 a day either way at the ends, a tenth a step** in Their Finest Hour. The window opens with
   every slider in the middle; `reset_<good>` puts one back;
 - `value_<good>`: `TRADE_DAY` "$VAL$/Day", to two places;
-- `Description`: the offer's text, `TRADENEWDESCTWO` (section 10);
+- `Description`: the offer's text, `TRADENEWDESCTWO` (section 10). *Ours*, for a mod's look: what each side gives a day as the facts
+  `we_give` and `they_give`, the same goods' texts, since the sentence turns about with who pays;
 - `chance_string`: the word for the AI's likely answer (`agreements.md`, section 7);
 - `debt_desc`: `IS_BOUGHT_WITH_DEBT`, shown only where the actor allows itself debt with the recipient
   and is at war;

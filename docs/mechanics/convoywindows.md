@@ -24,7 +24,7 @@ For each port the country holds: `create_resource` is possible where the port's 
 
 ## 4. `convoy_creation_window`
 
-**No map, no route drawn: two choices from a list.** `title` is `CDW_ORIGIN`, then `CDW_DESTINATION`. The window's `cancel` stands at x 5770, out of reach, as the file has it. Leaving it is by finishing, `close`, or pressing a create button again.
+**No map, no route drawn: two choices from a list.** `title` is `CDW_ORIGIN`, then `CDW_DESTINATION` (which of the two is the window's fact `picking`, `origin` or `destination`, for a mod's look: *ours*). The window's `cancel` stands at x 5770, out of reach, as the file has it. Leaving it is by finishing, `close`, or pressing a create button again.
 
 The ports offered: held by the country, with a naval base, and not the origin chosen.
 
