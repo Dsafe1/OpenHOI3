@@ -76,6 +76,26 @@ both seen in every file the original writes, not read.
 reference base game file and BlackICE's came out **byte for byte**, 825 and 823 bytes. Nothing is written to the
 disk by the check.
 
+## 3. The first start of a new version of a mod
+
+*Ours*, an enhanced game's, at the user's request. Each version of a mod with a `user_dir` of its own has a player's
+folder of its own, so a new version would start on the defaults. Its `.mod` file may name the earlier versions whose
+settings it takes over, by their `user_dir`s `[mod]`: `openhoi_settings_from`, a line each (`mods.md`, section 1).
+
+As the program starts, before any setting is read (`CSettingsCarry`), and **only where the player's folder holds no
+`settings.txt`**, three files are copied into it as they are: `settings.txt`, `openhoi_settings.txt` and
+`messagetypes_custom.txt`, the player's message settings. All come from one version, **the one played last**: of the
+folders named that hold a `settings.txt`, the one whose file was written last, since a game writes it each time it is
+left; of two written at once, the one named first. A file the new folder already has is never written over. The log says
+what was taken and from where; a file that cannot be copied is reported and the game starts without it.
+
+- With several mods the earlier folder is the joined one, that mod's `user_dir` the earlier (`mods.md`, section 2).
+- Saves, battle plans, screenshots and the map cache stay where they are.
+- It happens once: the version has a `settings.txt` from then on, and the two versions' settings go their own ways.
+- **A version first started in the original has a `settings.txt` by then**, the original writing one as it is left, so
+  nothing is taken over after that.
+- A game that is not enhanced takes nothing over, as the original does not.
+
 ## Not established
 
 - ~~What `simple` and `categories` mean.~~ Read: the table above.

@@ -83,8 +83,9 @@ rather than leaving the launcher to look for a program in its folder. Then the l
 and it is not here* instead of failing as it starts, and a shipped binary is only one way of having X. The original
 passes over a key it does not know, so a descriptor with one stays valid there. `CModReader` reports every key it does
 not know (`mechanics/mods.md`, section 1) but this one, `CModReader.EngineKey`, which it reads into `CMod.Engine`; the
-engine does nothing with it. The other key of ours, `openhoi_save_compat`, is the engine's and not the launcher's: the
-earlier versions whose saves the lobby lists (the same section).
+engine does nothing with it. The other keys of ours, `openhoi_save_compat` and `openhoi_settings_from`, are the engine's
+and not the launcher's: the earlier versions whose saves the lobby lists, and whose settings a first start takes over
+(the same section).
 
 ## 4. The mods, and which engine runs
 

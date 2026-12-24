@@ -36,7 +36,7 @@ Irae Götterdämmerung, Dies Irae USA, Secret Weapons of WWII; the user's accoun
 Their Finest Hour's mods, which is all the launcher offers (`docs/launcher.md`, section 4). Of two descriptors of one name the first is kept.
 
 *Ours*: `CModReader` reads the keys above and **reports every other** - `extend` and `replace` among them - where the
-original drops them without a word - **but two of ours. The first is `engine`**: the version of the engine a mod is made for, which the
+original drops them without a word - **but three of ours. The first is `engine`**: the version of the engine a mod is made for, which the
 launcher starts it on (`docs/launcher.md`, section 3). The original passes over it as over any key it does not know, so a
 descriptor with one stays valid there; the engine itself does nothing with it. **And a second of ours,
 `openhoi_save_compat`**: the `user_dir` of an earlier version of the mod whose saves this version says it loads, one line
@@ -53,7 +53,14 @@ game the lobby lists those versions' saves below its own (`frontend.md`, section
 selected mods would have with that mod's `user_dir` the earlier one (`CDirectorySettings.UserFolderWith`), and the
 enhanced game's folder of saves below it; the original has nothing of it, and a game that is not enhanced reads the line
 and lists nothing. The engine takes the mod's word: nothing tests that such a save loads, and what it names that the
-version no longer has is reported as the loader reports any such thing. An `archive` is **not read**: a mod with a `path` as well is laid over from its folder
+version no longer has is reported as the loader reports any such thing. **And a third, `openhoi_settings_from`**,
+written the same way: the `user_dir` of an earlier version whose settings the first start of this one takes over in an
+enhanced game (`settings.md`, section 3) -
+
+    openhoi_settings_from = "BlackICE 16.0.1"
+
+- a line apart from the saves', because a version that no longer loads an earlier one's saves can still take its
+settings. An `archive` is **not read**: a mod with a `path` as well is laid over from its folder
 and that is said; one with an archive alone lays nothing (`docs/worklist.md`, *Loose ends*). A `path` that is no folder is said; the
 original's mount of it fails silently and its `user_dir` still applies (*likely*), as here.
 
