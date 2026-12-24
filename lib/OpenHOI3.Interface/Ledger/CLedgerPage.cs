@@ -43,8 +43,17 @@ public sealed class CLedgerPage
 	/// no name, a ship the AI never named: the original's order has them first.
 	/// </summary>
 	/// <param name="column">-1 for the rows' names.</param>
-	public void BlankLast(int column = -1) =>
-		Rows = Rows.OrderBy(row => (column < 0 ? row.Key : column < row.Cells.Count ? row.Cells[column].Text : "").Length == 0).ToList();
+	public void BlankLast(int column = -1)
+	{
+		var said = new List<CLedgerRow>(Rows.Count);
+		var blank = new List<CLedgerRow>();
+		foreach (CLedgerRow row in Rows)
+		{
+			((column < 0 ? row.Key : column < row.Cells.Count ? row.Cells[column].Text : "").Length == 0 ? blank : said).Add(row);
+		}
+		said.AddRange(blank);
+		Rows = said;
+	}
 
 	/// <summary>The rows put in the order of one column, ties left as they stood.</summary>
 	public void Sort(int column, bool ascending)

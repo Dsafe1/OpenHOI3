@@ -356,7 +356,11 @@ public sealed class CLedgerPages
 		return new CLedgerPage(_localise("LEDGER_TERRITORIAL_TITLE"), columns, rows);
 	}
 
-	private static CLedgerCell Figure(CFixedPoint value) => CLedgerCell.Float(value.Raw / 1000f);
+	/// <summary>A figure's cell, one for all the rows it stands in: an army's brigades have two dozen figures each and few that differ.</summary>
+	private CLedgerCell Figure(CFixedPoint value) =>
+		_figures.TryGetValue(value.Raw, out CLedgerCell? cell) ? cell : _figures[value.Raw] = CLedgerCell.Float(value.Raw / 1000f);
+
+	private readonly Dictionary<long, CLedgerCell> _figures = new();
 
 	private CLedgerPage Buildings()
 	{

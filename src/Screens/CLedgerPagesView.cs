@@ -115,6 +115,25 @@ public sealed class CLedgerPagesView
 		|| shown.Rows.Any(row => column < row.Cells.Count && row.Cells[column].Text.Length > 0
 			&& (!CLedgerPages.CountsKinds(page) || column == shown.Columns.Count - 1 && shown.Columns[column].Icon is null || row.Cells[column].SortInt is not 0))).ToList();
 
+	/// <summary>A row's words in the columns shown, read off the page's own row as they are asked for: an army of the late war has thirteen thousand rows.</summary>
+	private sealed class CTold(CLedgerRow row, List<int> telling) : IReadOnlyList<string>
+	{
+		public int Count => telling.Count;
+
+		/// <summary>A name the files begin with a blank stands in line with the others.</summary>
+		public string this[int index] => telling[index] < row.Cells.Count ? row.Cells[telling[index]].Text.TrimStart() : "";
+
+		public IEnumerator<string> GetEnumerator()
+		{
+			for (int index = 0; index < Count; index++)
+			{
+				yield return this[index];
+			}
+		}
+
+		System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+	}
+
 	private static string Number(int page) => (page + 1).ToString("00", CultureInfo.InvariantCulture);
 
 	/// <param name="page">Which of them it is.</param>
@@ -154,9 +173,12 @@ public sealed class CLedgerPagesView
 			columns.Add(head.Icon is { } icon && _context.Types.Find(icon) is CGuiIconType type
 				? new CUiTableColumn(head.Header, figures, type.Sprite, Math.Max(1, type.Frame), name) : new CUiTableColumn(head.Header, figures, Name: name));
 		}
-		// A name the files begin with a blank stands in line with the others.
-		List<CUiTableRow> rows = shown.Rows.Select(row => new CUiTableRow(telling.Select(at => at < row.Cells.Count ? row.Cells[at].Text.TrimStart() : "").ToArray(),
-			row.Cells.Take(2).Any(cell => cell.Text == player), row.Unit is not null)).ToList();
+		var rows = new List<CUiTableRow>(shown.Rows.Count);
+		foreach (CLedgerRow row in shown.Rows)
+		{
+			rows.Add(new CUiTableRow(new CTold(row, telling), row.Cells.Count > 0 && row.Cells[0].Text == player || row.Cells.Count > 1 && row.Cells[1].Text == player,
+				row.Unit is not null));
+		}
 		_window.ShowTable(Table, new CUiTableData(columns, rows)
 		{
 			SortedBy = sort is { } by ? telling.IndexOf(by.Column) : -1,
