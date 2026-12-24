@@ -2135,3 +2135,17 @@ work, the same game by the hash, 2,639 and 2,642, an ordinary hour 93.1 and 93.5
 Own divisions alone along such a front (`count_allies`), the same way with a game of the user's running beside both builds: June 1941 with 120 asked
 for, 2,458 a day before (2,453 to 2,580) and 2,351 after (2,257 to 2,458); January 1945 with no entry at work 3,031 (2,797 to 3,260) and
 3,179 (2,881 to 3,226). The hash the same in both, and within the spread of the runs.
+
+## 38. What the battle plans' own view costs
+
+The plans are drawn into a 3D view of their own, laid over the counters (`battleplans.md`, section 11). Exports of the
+build before and the build with it, in turn, two runs each, a base game at the start of 1936 paused in a window of
+1760 by 990, standing still; the middle frame's length:
+
+| | before | with it |
+| --- | --- | --- |
+| 551 icons and 23 arrows on the map | 8.13 and 7.59 ms | 7.92 and 8.03 ms |
+| no plan | 3.15 and 3.31 ms | 3.04 and 3.04 ms |
+
+Nothing beyond the spread of the runs, and the view is not drawn while there is no plan. The plans themselves cost about
+5 ms at that many icons, before and after alike: each icon is two meshes with a material of its own.
