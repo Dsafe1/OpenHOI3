@@ -262,7 +262,8 @@ the whole window was put away then, the box left as its file has it.
 **How the interface and the camera move, ours** - asked for by the user, 2026-12-20: "Make the UI tilting editable in
 settings ... like a slider for the tilting level. Ah also on/off for camera tilting": two rows a mod's interface files
 declare on the Controls tab, in the window `openhoi_controls_options` (`CMotionRow`), made as a part of
-`menu_settings_CONTROLS`:
+`menu_settings_CONTROLS` - or of `menu_settings_VIDEO`, where a mod's declaration of that tab has a place for it, how things
+move being a matter of looks more than of controls (the user, 2026-12-24):
 
 - **The interface's sway**, the slider `openhoi_interface_sway_slider` with `openhoi_interface_sway_label` and
   `openhoi_interface_sway_value` ("75%"), 0 to 1: how much a mod's interface scenes sway and lean with the map's camera.

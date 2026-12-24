@@ -209,16 +209,16 @@ public partial class CLobbyOptions : Control
 			if (_rules.TryFindButton(WikiBehaviorButton) is { } wikiBehavior)
 			{
 				// A press steps to the next of the three, Disabled followed by Normal; its text is the value's word.
-				wikiBehavior.Pressed += () =>
-				{
-					EWikiBehavior next = CWikiBehavior.Next(CWikiBehavior.Of(play));
-					CWikiBehavior.Set(play, next);
-					Refresh();
-					Changed?.Invoke(CLobbyOptionsText.Changed(
-						key => key == CLobbyRulesText.WikiBehaviorKey
-							? CLobbyRulesText.Text(Localise, key, CLobbyRulesText.WikiBehavior) : Localise(key),
-						CLobbyRulesText.WikiBehaviorKey, CLobbyRulesText.WikiBehaviorValue(Localise, next)));
-				};
+				wikiBehavior.Pressed += () => StepWiki(CWikiBehavior.Next);
+			}
+			// A mod's arrows beside it, where its window has them: on as a press of it goes, and back.
+			if (_rules.TryFindButton(WikiBehaviorButton + "_prev") is { } wikiBack)
+			{
+				wikiBack.Pressed += () => StepWiki(CWikiBehavior.Previous);
+			}
+			if (_rules.TryFindButton(WikiBehaviorButton + "_next") is { } wikiOn)
+			{
+				wikiOn.Pressed += () => StepWiki(CWikiBehavior.Next);
 			}
 			if (_rules.TryFindButton(WikiBehaviorButton + "_help") is { } wikiBehaviorHelp)
 			{
@@ -259,8 +259,27 @@ public partial class CLobbyOptions : Control
 			{
 				help.Tooltip = () => new Interface.Tooltips.CTooltip { Text = tip };
 			}
+			// What a rule is said under the mouse on the rule itself too, not on its small `?` alone.
+			foreach (string rule in new[] { StatisticsButton, OtherFilesButton, ReplayButton, WikiIntelButton, WikiBehaviorButton })
+			{
+				if (_rules.TryFindButton(rule) is { } said && _rules.TryFindButton(rule + "_help")?.Tooltip is { } says)
+				{
+					said.Tooltip = says;
+				}
+			}
 		}
 		Refresh();
+
+		void StepWiki(Func<EWikiBehavior, EWikiBehavior> to)
+		{
+			EWikiBehavior now = to(CWikiBehavior.Of(play));
+			CWikiBehavior.Set(play, now);
+			Refresh();
+			Changed?.Invoke(CLobbyOptionsText.Changed(
+				key => key == CLobbyRulesText.WikiBehaviorKey
+					? CLobbyRulesText.Text(Localise, key, CLobbyRulesText.WikiBehavior) : Localise(key),
+				CLobbyRulesText.WikiBehaviorKey, CLobbyRulesText.WikiBehaviorValue(Localise, now)));
+		}
 
 		void StepDifficulty(int step)
 		{
@@ -315,9 +334,12 @@ public partial class CLobbyOptions : Control
 			{
 				wikiIntel.Disabled = value;
 			}
-			if (_rules?.TryFindButton(WikiBehaviorButton) is { } wikiBehavior)
+			foreach (string part in new[] { "", "_prev", "_next" })
 			{
-				wikiBehavior.Disabled = value;
+				if (_rules?.TryFindButton(WikiBehaviorButton + part) is { } wikiBehavior)
+				{
+					wikiBehavior.Disabled = value;
+				}
 			}
 			if (_window is null)
 			{

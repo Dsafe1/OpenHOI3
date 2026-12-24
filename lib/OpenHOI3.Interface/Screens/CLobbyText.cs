@@ -47,6 +47,9 @@ public static class CLobbyText
 	/// <summary>The button of <see cref="SaveFolderWindowName"/>.</summary>
 	public const string SaveFolderButtonName = "open_save_folder";
 
+	/// <summary>A box to type in there, where the mod's window has one: the list keeps the saves whose name holds what is typed.</summary>
+	public const string SaveSearchName = "search_text";
+
 	public const string SaveFolderKey = "OPENHOI_OPEN_SAVE_FOLDER";
 	public const string SaveFolderTipKey = "OPENHOI_OPEN_SAVE_FOLDER_TIP";
 	public const string SaveFolder = "Open folder";

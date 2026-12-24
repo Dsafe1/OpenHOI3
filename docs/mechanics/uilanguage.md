@@ -906,6 +906,8 @@ Keys every element takes, beside a child's own of 10.1:
 - **`off_tooltip`** - why it is off, in the mod's words: written under whatever is said of it, its screen's words or the mod's, while
   it is off or greyed, and not twice where that says it already. A key that may be off for one reason has a key of the localisation;
   for several, `when` gives another, or it is bound.
+- **`typed_in`**, an `edit`'s - a font of the interface files its line is drawn and typed in, in place of the one its `.gui` declaration names, which
+  the original reads too: `typed_in = "bi_fx_m"`. It is a font by its name there, not a theme's typeface.
 - **`hit`** (section 16), and **`states_of = "<element>"`** on any node: its style follows that element's states -
   a row lit as its button is. **It may name a container of the window** that has a `name`: the words of a row, lit wherever on the
   row the pointer is.
@@ -4028,6 +4030,11 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
   and is as high as its rows; a text over a row's key that answers a tooltip of its own (`SetTooltips(..., "name")`) hides the key's `off_tooltip`, so a declared row's
   key answers alone (`COrdersWindow`); a sign taken off a small picture by a shader (`glyph.shade`) takes the mean of several points of it for each pixel of the screen,
   or a line thinner than a pixel is dots.
+- **What the front end wanted** (`frontend.md`, `frontendlook.md`, `gameoptions.md`, *Ours*): an `edit`'s **`typed_in`** (10.3); **a material's figure bound**, `photo_high = "[fact.scene_high]"`, as a layer's
+  frame and colour are; a window its screen puts in one of two others goes where a declaration has a place for it (`CGuiWindow.PutsIn`: the sway's and the lean's rows). Its screens tell: the lobby `between_machines`
+  (`yes`, `no`) and `saves` (`some`, `none`, `none_found`); the victory conditions' drawer `chosen` (`some`, `full`, `over`); the card that asks `asks` (`name`, `address`); the row of the games found, for the one
+  that says there is none, `found` (`no`); the message settings `listed`, the name of the tab whose kind is listed; a save's row in the game menu `saved_country` and `saved_date`; the main menu's panel `scene_high`.
+  A window drawn inside a group is over what the group draws after it: the main menu's two side sections stayed lit in its dimmed bar, and darken by the panel's fact themselves.
 - **What the unit panel, the order of battle, the cards and the leaders wanted** (their own documents, *Ours*): the action `close = yes` is built (13.5); **a declared list makes no more than five of
   the rows it still owes in a frame** (`CGuiListBox.AddLater`), but all at once where it is filled again in place, or its rows would blink; **an `edit` laid out wider than its file has it
   takes as much as it shows** (`CEditText.InnerWidth`): a unit whose name was as long as the original's box could not be renamed. A text's least is its widest word with `fit = ellipsis` too: what must

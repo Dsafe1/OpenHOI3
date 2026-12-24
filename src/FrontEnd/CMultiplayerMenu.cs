@@ -198,6 +198,8 @@ public sealed class CMultiplayerMenu
 			box.Text = Localise(title);
 		}
 		_namingAnAddress = address;
+		// What it asks for, for a mod's declared card to head itself by (uilanguage.md, section 13.4).
+		_naming.Publish("asks", address ? "address" : "name");
 		_naming.TryFindButton("ok_host_button")?.SetText(Localise(button));
 		_naming.FindTextBox("edit")?.TakeKeyboard();
 		_naming.ShowAgain();
@@ -279,6 +281,8 @@ public sealed class CMultiplayerMenu
 			return;
 		}
 		row.TryFindButton("game")?.SetText(Localise("FE_NONE_FOUND"));
+		// No game at all, which a mod's declared row need not show as one to choose.
+		row.Publish("found", "no");
 		games.Add(row);
 	}
 

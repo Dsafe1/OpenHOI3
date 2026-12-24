@@ -5984,6 +5984,8 @@ to the next value, Disabled followed by Normal. Three elements, found by their n
 - `wiki_behavior`, a `guiButtonType` whose text the engine writes, the value's word; a press steps on, and the lobby's
   chat says the change as it says an option's ("Wiki behavior has changed to: No fog of war"). Greyed on a client,
   which shows the host's choice. In BlackICE a built-in `button` of 94 by 20, where the statistics tick stood.
+- `wiki_behavior_prev` and `wiki_behavior_next`, two `guiButtonType` a mod may put at its sides: the arrow back and the
+  one on, as a press of it goes. None need be there.
 - `wiki_behavior_label`, an `instantTextBoxType` whose text is the key `OPENHOI_RULE_WIKI_BEHAVIOR`.
 - `wiki_behavior_help`, a `guiButtonType` ("?") whose tooltip is `OPENHOI_RULE_WIKI_BEHAVIOR_TIP` and nothing else.
 

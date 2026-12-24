@@ -351,6 +351,19 @@ public sealed partial class CInGameMenu : Control
 		}
 		string text = CSaveFiles.RowText(file);
 		box.SetText(text);
+		if (row.IsDeclared && CSaveFiles.Find(SaveFolders().ToList(), file) is { } path)
+		{
+			// Ours, for a mod's declared row to say beside the name: whose game it is and the hour it stands at.
+			CSaveHeader header = CSaveHeader.Read(path);
+			if (header.Player is { } player)
+			{
+				row.Publish("saved_country", _simulation.State.Country(player)?.Name ?? player.Value);
+			}
+			if (header.Hours is { } hours)
+			{
+				row.Publish("saved_date", Interface.Screens.CLobbyText.Date(_context.Localisation.Localise, hours));
+			}
+		}
 		boxes.Add(box);
 		box.Pressed += () =>
 		{
@@ -474,6 +487,9 @@ public sealed partial class CInGameMenu : Control
 		{
 			return;
 		}
+		// Which tab's kind is listed: the menu opens on every message with no tab ticked, the original's, and a mod's declared
+		// tabs mark by this which it is (uilanguage.md, section 13.4).
+		_settings?.Publish("listed", CMessageSettingsText.Tabs.First(tab => tab.Category == category).Name);
 		list.Clear();
 		FillLate(list, CMessageSettingsText.Listed(_context.MessageTypes, category)
 			.Select(type => (type, CMessageSettingsText.Boxes.Select(name => CMessageSettingsText.Ticked(type, name)).ToArray())).ToList(),

@@ -39,7 +39,7 @@ public partial class CLobby : Control
 	private CGuiWindow? _panel;
 	private CGuiButton? _play;
 	private Control _shields = null!;
-	private readonly List<CGuiButton> _saveBoxes = new();
+	private readonly List<(string Path, CGuiButton Box)> _saveBoxes = new();
 	private bool _savesShown;
 	private bool _startChosen;
 	private CCountryTag? _chosen;
@@ -210,6 +210,10 @@ public partial class CLobby : Control
 		Say(Localise("CONNECTED"));
 		FillPlayers();
 		_savesShown = false;
+		if (_saveSearch is not null)
+		{
+			_saveSearch.Text = "";
+		}
 		SetTabs();
 		ChooseBookmark(_frontEnd.Bookmarks.Count > 0 ? _frontEnd.Bookmarks[0] : null);
 		Say(Interface.Text.CTextTemplate.Fill(Localise("PLR_CONNECT"), ("NAME", _frontEnd.PlayerName)));
@@ -386,10 +390,7 @@ public partial class CLobby : Control
 		_frontEnd.MakeWorld();
 		_chosen = null;
 		_startChosen = false;
-		foreach (CGuiButton box in _saveBoxes)
-		{
-			box.Checked = false;
-		}
+		TickSave(null);
 		LightRow(null);
 		ClearShields();
 		RefreshPanel();
@@ -468,6 +469,13 @@ public partial class CLobby : Control
 		_saveFolder = window;
 		window.Visible = false;
 		PutUp(window);
+		// A box beside it, where the mod's window has one: what is typed narrows the list to the saves whose name holds it.
+		if (window.TryFindElement(CLobbyText.SaveSearchName) is CGuiTextBox search)
+		{
+			_saveSearch = search;
+			search.GivesUpKeyboard = true;
+			search.Typed += ListSaves;
+		}
 		if (window.TryFindButton(CLobbyText.SaveFolderButtonName) is not { } button)
 		{
 			return;
@@ -564,10 +572,7 @@ public partial class CLobby : Control
 		{
 			_chosen = null;
 		}
-		foreach (CGuiButton box in _saveBoxes)
-		{
-			box.Checked = false;
-		}
+		TickSave(null);
 		_startChosen = true;
 		LightRow(bookmark);
 		MakeShields();
@@ -808,11 +813,32 @@ public partial class CLobby : Control
 	}
 
 	/// <summary>
-	/// The player's folder of saves and the install's, newest first, a row each, none ticked; then, in an enhanced game,
+	/// The player's folder of saves and the install's, newest first, read again, none ticked; then, in an enhanced game,
 	/// each earlier version's folder the mod says it loads the saves of, newest first in each and each row marked - a
 	/// name in two folders listed from both (<c>docs/mechanics/frontend.md</c>, section 3).
 	/// </summary>
 	private void FillSaves()
+	{
+		_tickedSave = null;
+		List<string> folders = SaveFolders();
+		_saveFiles = SavesOf(folders, compatible: null);
+		foreach (CSaveCompatFolder compatible in CSaveCompat.Folders(_frontEnd.Directories))
+		{
+			_saveFiles.AddRange(SavesOf(new List<string> { compatible.Folder }, compatible));
+		}
+		ListSaves();
+	}
+
+	private static List<(string Text, string Path, CSaveCompatFolder? Compatible)> SavesOf(List<string> folders, CSaveCompatFolder? compatible) =>
+		CSaveFiles.List(folders).Select(file => (Text: CSaveFiles.RowText(file), Path: CSaveFiles.Find(folders, file)))
+			.Where(save => save.Path is not null).Select(save => (save.Text, save.Path!, compatible)).ToList();
+
+	/// <summary>
+	/// A row for each save of the folders as they were last read, or for those alone whose name holds what is typed in the
+	/// mod's box. The first is made at once and the others, all alike, as they come near view, each save's header read then: a
+	/// folder of hundreds of saves was read through before the list came up.
+	/// </summary>
+	private void ListSaves()
 	{
 		_saveBoxes.Clear();
 		if (_saves?.FindListBox("save_games_list") is not { } list)
@@ -820,37 +846,53 @@ public partial class CLobby : Control
 			return;
 		}
 		list.Clear();
-		List<string> folders = SaveFolders();
-		foreach (string file in CSaveFiles.List(folders))
+		string sought = _saveSearch?.Text.Trim() ?? "";
+		List<(string Text, string Path, CSaveCompatFolder? Compatible)> shown = sought.Length == 0 ? _saveFiles
+			: _saveFiles.Where(save => Interface.Text.CSearchMatch.Holds(save.Text, sought)).ToList();
+		// For a mod's declared list to say that it holds nothing, and why (uilanguage.md, section 13.4).
+		_window?.Publish("saves", shown.Count > 0 ? "some" : _saveFiles.Count > 0 ? "none_found" : "none");
+		list.Fill(() =>
 		{
-			AddSaveRow(list, folders, file, compatible: null);
-		}
-		foreach (CSaveCompatFolder compatible in CSaveCompat.Folders(_frontEnd.Directories))
-		{
-			var only = new List<string> { compatible.Folder };
-			foreach (string file in CSaveFiles.List(only))
+			float height = 0f;
+			foreach ((string text, string path, CSaveCompatFolder? compatible) in shown)
 			{
-				AddSaveRow(list, only, file, compatible);
+				if (height > 0f)
+				{
+					list.AddLater(height, () => MakeSaveRow(text, path, compatible));
+				}
+				else if (MakeSaveRow(text, path, compatible) is { } first)
+				{
+					list.Add(first);
+					height = first.Size.Y;
+				}
 			}
-		}
+		});
 	}
 
-	/// <summary>A row of the list for a save of the folders, marked with the mod's window where it is an earlier version's.</summary>
-	private void AddSaveRow(CGuiListBox list, List<string> folders, string file, CSaveCompatFolder? compatible)
+	/// <summary>The saves of the folders, newest first in each: what a row says of each, its file, and the earlier version's folder it is of.</summary>
+	private List<(string Text, string Path, CSaveCompatFolder? Compatible)> _saveFiles = new();
+
+	/// <summary>The save whose row is ticked: the one chosen last, from the time its row is pressed.</summary>
+	private string? _tickedSave;
+
+	/// <summary>The box a name is typed in to narrow the list, where a mod's window has one.</summary>
+	private CGuiTextBox? _saveSearch;
+
+	/// <summary>A row of the list, marked with the mod's window where its save is an earlier version's.</summary>
+	private CGuiWindow? MakeSaveRow(string text, string path, CSaveCompatFolder? compatible)
 	{
-		if (CGuiWindow.CreateEntry(_context, SaveRowName) is not { } row || row.TryFindButton("save_game") is not { } box
-			|| CSaveFiles.Find(folders, file) is not { } path)
+		if (CGuiWindow.CreateEntry(_context, SaveRowName) is not { } row || row.TryFindButton("save_game") is not { } box)
 		{
-			return;
+			return null;
 		}
 		CSaveHeader header = CSaveHeader.Read(path);
 		if (compatible is not null)
 		{
-			MarkCompatible(row, compatible, () => ChooseSave(path, header, box));
+			MarkCompatible(row, compatible, () => ChooseSave(path, header));
 		}
 		if (row.FindTextBox("title") is { } title)
 		{
-			title.Text = CSaveFiles.RowText(file);
+			title.Text = text;
 		}
 		if (row.FindTextBox("date") is { } date)
 		{
@@ -868,14 +910,14 @@ public partial class CLobby : Control
 				shield.Visible = false;
 			}
 		}
-		box.Checked = false;
-		box.Pressed += () => ChooseSave(path, header, box);
+		box.Checked = path == _tickedSave;
+		box.Pressed += () => ChooseSave(path, header);
 		if (shield is not null)
 		{
-			shield.Pressed += () => ChooseSave(path, header, box);
+			shield.Pressed += () => ChooseSave(path, header);
 		}
-		_saveBoxes.Add(box);
-		list.Add(row);
+		_saveBoxes.Add((path, box));
+		return row;
 	}
 
 	/// <summary>
@@ -903,6 +945,16 @@ public partial class CLobby : Control
 		}
 	}
 
+	/// <summary>The row of one save ticked and no other's, those not made yet by <see cref="_tickedSave"/>; of none with null.</summary>
+	private void TickSave(string? path)
+	{
+		_tickedSave = path;
+		foreach ((string of, CGuiButton box) in _saveBoxes)
+		{
+			box.Checked = of == path;
+		}
+	}
+
 	/// <summary>
 	/// A save chosen: the start unchosen and its shields gone, the row ticked and the others not, the save loaded at once,
 	/// and its player chosen and the map put over its capital.
@@ -916,18 +968,15 @@ public partial class CLobby : Control
 	/// <summary>For a mod's scene: the name of the save being read, or empty while none is.</summary>
 	public string LoadingSave() => _loadingSave is { } path ? System.IO.Path.GetFileNameWithoutExtension(path) : "";
 
-	private async void ChooseSave(string path, CSaveHeader header, CGuiButton box)
+	private async void ChooseSave(string path, CSaveHeader header)
 	{
 		// On a client the game is the host's to choose; and one save at a time.
 		if (ClientMode || _loadingSave is not null)
 		{
-			box.Checked = _loadingSave is not null && ReferenceEquals(box, _loadingBox);
+			TickSave(_loadingSave);
 			return;
 		}
-		foreach (CGuiButton other in _saveBoxes)
-		{
-			other.Checked = ReferenceEquals(other, box);
-		}
+		TickSave(path);
 		_startChosen = false;
 		LightRow(null);
 		ClearShields();
@@ -941,7 +990,6 @@ public partial class CLobby : Control
 			Say(Localise("TRANSERING_SAVE"));
 		}
 		_loadingSave = path;
-		_loadingBox = box;
 		_window?.Publish("save_name", LoadingSave());
 		_window?.Publish("save_loading", "yes");
 		RefreshPanel();
@@ -953,7 +1001,6 @@ public partial class CLobby : Control
 		finally
 		{
 			_loadingSave = null;
-			_loadingBox = null;
 			if (IsInstanceValid(this))
 			{
 				_window?.Publish("save_loading", "no");
@@ -965,7 +1012,7 @@ public partial class CLobby : Control
 		}
 		if (!loaded)
 		{
-			box.Checked = false;
+			TickSave(null);
 			RefreshPanel();
 			return;
 		}
@@ -981,8 +1028,6 @@ public partial class CLobby : Control
 		}
 		RefreshPanel();
 	}
-
-	private CGuiButton? _loadingBox;
 
 	private void Choose(CCountryTag tag)
 	{
@@ -1040,6 +1085,8 @@ public partial class CLobby : Control
 		{
 			_chatEdit.Visible = shown;
 		}
+		// Whether it is a game between machines, for a mod's declared lobby to head itself by (uilanguage.md, section 13.4).
+		_window?.Publish("between_machines", shown || HotJoinMode ? "yes" : "no");
 	}
 
 	/// <summary>The country chosen on the map, or none.</summary>

@@ -66,10 +66,16 @@ public partial class CGuiTextBox : CGuiObject
 	public void ChangeFont(CGuiFont font)
 	{
 		_font = font;
-		if (Editor is not null)
+		if (Editor is { } typed)
 		{
 			Editor = null;
 			MakeEditable();
+			if (Editor is { } editor)
+			{
+				// What stands in it, and what its screen has it take and refuse, stay.
+				editor.Text = typed.Text;
+				(editor.AlsoRefused, editor.Accepts, editor.MostCharacters, editor.MaxLines) = (typed.AlsoRefused, typed.Accepts, typed.MostCharacters, typed.MaxLines);
+			}
 		}
 		Relayout();
 	}

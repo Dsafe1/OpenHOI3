@@ -105,7 +105,10 @@ public sealed partial class CVictorySelectWindow : Control
 		}
 	}
 
-	private int Ticked() => _rows.Count(row => row.Box.Checked);
+	/// <summary>The count last written, looked at each frame.</summary>
+	private (int Ticked, int Most)? _shownCount;
+
+	private int Ticked() =>_rows.Count(row => row.Box.Checked);
 
 	public override void _Process(double delta)
 	{
@@ -119,7 +122,15 @@ public sealed partial class CVictorySelectWindow : Control
 	{
 		if (_state is not null && _window?.FindTextBox("info") is { } info)
 		{
-			info.Text = CVictoryWindowText.SelectInfo(Ticked(), CVictoryConditions.Number(_state));
+			int ticked = Ticked(), most = CVictoryConditions.Number(_state);
+			if (_shownCount == (ticked, most))
+			{
+				return;
+			}
+			_shownCount = (ticked, most);
+			info.Text = CVictoryWindowText.SelectInfo(ticked, most);
+			// For a mod's declared window to mark the count by: no more may be chosen, or more are than may (uilanguage.md, section 13.4).
+			_window.Publish("chosen", ticked > most ? "over" : ticked == most ? "full" : "some");
 		}
 	}
 

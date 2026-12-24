@@ -2474,6 +2474,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			else if (control is CGuiTextBox { Editor: not null } edit && props.Text("style").Length > 0)
 			{
 				edit.DrawsPicture = false;                  // its style draws what lies behind the line typed
+				if (props.Text("typed_in") is { Length: > 0 } named && _client.Context.Fonts.Find(named) is { } font && !ReferenceEquals(font, edit.Font))
+				{
+					edit.ChangeFont(font);
+				}
 			}
 			if (control is CGuiScrollbar bar)
 			{

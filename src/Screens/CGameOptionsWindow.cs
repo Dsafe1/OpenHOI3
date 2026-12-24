@@ -342,9 +342,11 @@ public sealed partial class CGameOptionsWindow : Control
 		_video = _window.FindWindow("menu_settings_VIDEO");
 		_audio = _window.FindWindow("menu_settings_AUDIO");
 		_controls = _window.FindWindow("menu_settings_CONTROLS");
-		if (_controls is not null)
+		// The interface's sway and the camera's lean stand on the Controls tab, or on the Video tab where a mod's declaration of
+		// that one has a place for their window (gameoptions.md, section 3).
+		if ((_video?.PutsIn(CMotionRow.WindowName) == true ? _video : _controls) is { } motion)
 		{
-			AddControlsRows(_controls);
+			AddMotionRows(motion);
 		}
 		Bind(_window.FindButton("BackButton"), Close);
 		Bind(_window.FindButton("ApplyButton"), Apply);
@@ -527,18 +529,18 @@ public sealed partial class CGameOptionsWindow : Control
 	private string _theme = "", _density = "", _storedTheme = "", _storedDensity = "";
 
 	/// <summary>
-	/// The rows of ours on the Controls tab: the window <c>openhoi_controls_options</c>, which a mod's interface files declare
+	/// The rows of ours on the Controls tab, or on the Video tab of a mod that places them there: the window <c>openhoi_controls_options</c>, which a mod's interface files declare
 	/// (<see cref="CMotionRow"/>) - how much the interface sways with the camera, a slider, and whether the camera leans, a box.
 	/// The sway is in force as the slider moves, so the player sees it; leaving without Apply puts it back.
 	/// </summary>
-	private void AddControlsRows(CGuiWindow controls)
+	private void AddMotionRows(CGuiWindow tab)
 	{
 		if (_context.Types.FindWindow(CMotionRow.WindowName) is null)
 		{
 			return;
 		}
 		CGuiWindow row = CGuiWindow.Create(_context, CMotionRow.WindowName);
-		controls.AddChild(row);
+		tab.AddChild(row);
 		_leanBox = row.TryFindButton(CMotionRow.LeanBox);
 		_swayValue = row.TryFindElement(CMotionRow.SwayValue) as CGuiTextBox;
 		_swaySlider = row.TryFindScrollbar(CMotionRow.SwaySlider);

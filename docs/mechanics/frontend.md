@@ -127,6 +127,11 @@ tables have none (`CLobbyText`); a button pressed chooses the row's save, as the
 rows are listed unmarked. Chosen, such a save loads as any other; saved again, the game goes to this version's folder, so
 a campaign moves across with its first save. Neither the in-game save dialog nor a replay takes them: a save is written
 to the game's own folder, and a replay plays only on the rules it was recorded with.
+**A box to search the saves by** (*Ours*, the user's word, 2026-12-24): where that window has an edit box `search_text`, the
+list keeps the saves whose name holds what is typed in it, capitals and accents aside. A declared lobby is told by the fact
+`saves` whether its list holds `some`, `none` for there being none, or `none_found`. **The rows are made as they come near
+view**, each reading its save's header then: a folder of hundreds of saves was read through before the list came up. The save
+chosen stays ticked through a search.
 
 **Choosing a country** (B.4): a click on the map chooses **the owner of the province** - not its holder - where it has
 one [exe]; a save's country may be changed so, its own player then left to the AI. A shield of the start chooses too.
@@ -429,7 +434,7 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
   `checksum`, which has no room for it, keeps the name and the letters alone. **The label ends where the name and the
   letters alone would**: the file's box starts at a fixed place with room for little more, and runs to the right, so
   what comes after them - the version, the play checksum (`checksum.md`, section 8), a mod's name - moves it left rather
-  than off the screen.
+  than off the screen. A box a mod gives `format = right` ends its text at its own right edge and stays where its file has it.
 - ~~**The seed of a new game is the game's own**, where the original takes one from the clock at Play~~ - a
   new game takes **its seed from the clock as Play is pressed**, as the original does, and prints it; **`--seed=N`** makes
   the game with that seed instead, the same game again. A replay takes its recording's seed, and a save, which carries it,
