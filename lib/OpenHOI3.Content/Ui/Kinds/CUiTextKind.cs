@@ -1,3 +1,5 @@
+using OpenHOI3.Content.Ui.Schema;
+
 namespace OpenHOI3.Content.Ui.Kinds;
 
 /// <summary>
@@ -7,5 +9,12 @@ namespace OpenHOI3.Content.Ui.Kinds;
 public static class CUiTextKind
 {
 	public static readonly CUiKind Kind = CUiElements.Make("text", "CGuiTextBox",
-		new[] { "instanttextboxtype", "textboxtype" }, "a text box of the .gui files", CUiSharedKeys.TextKeys);
+		new[] { "instanttextboxtype", "textboxtype" }, "a text box of the .gui files", CUiSharedKeys.TextKeys, new[]
+		{
+			CUiKeys.Text("text") with
+			{
+				Capability = "text_words",
+				Doc = "the mod's words in place of its own, drawn `face`: a localisation key, or a quoted text with bindings - its own by `[element:<its name>.text|tidy]`",
+			},
+		});
 }

@@ -479,9 +479,30 @@ public static class CDiplomacyActions
 	/// </summary>
 	public static string Chance(Func<string, string> localise, CGameState state, COffer offer)
 	{
+		return Chance(localise, Answer(state, offer));
+	}
+
+	/// <summary>The word for a step of <see cref="Answer"/>, or nothing for none.</summary>
+	public static string Chance(Func<string, string> localise, int? answer)
+	{
+		return answer is { } step ? localise(ChanceKeys[step]) : "";
+	}
+
+	/// <summary>The words for the AI's likely answer, from no hope to nearly sure.</summary>
+	private static readonly string[] ChanceKeys =
+	{
+		"DIPCHANCE_IMPOSSIBLE", "DIPCHANCE_VUNLIKELY", "DIPCHANCE_UNLIKELY", "DIPCHANCE_MAYBE", "DIPCHANCE_LIKELY", "DIPCHANCE_VLIKELY",
+	};
+
+	/// <summary>
+	/// How likely the AI is to take the offer, nought for impossible to five for very likely; null where it does not answer
+	/// the kind. A declared window colours the word by it (its fact <c>answer</c>).
+	/// </summary>
+	public static int? Answer(CGameState state, COffer offer)
+	{
 		if (!COfferRules.AiAnswers(offer))
 		{
-			return "";
+			return null;
 		}
 		// The AI's answer to a peace rolls the game's generator; the original's dialog rolls it too, this one puts
 		// it back, so that what a screen shows never moves a game's rolls (war.md, section 11).
@@ -500,16 +521,7 @@ public static class CDiplomacyActions
 		}
 		state.Random.Restore(saved);
 		state.AiRandom.Restore(savedAi);
-		string key = score switch
-		{
-			< 1 => "DIPCHANCE_IMPOSSIBLE",
-			< 10 => "DIPCHANCE_VUNLIKELY",
-			< 40 => "DIPCHANCE_UNLIKELY",
-			< 60 => "DIPCHANCE_MAYBE",
-			< 80 => "DIPCHANCE_LIKELY",
-			_ => "DIPCHANCE_VLIKELY",
-		};
-		return localise(key);
+		return score switch { < 1 => 0, < 10 => 1, < 40 => 2, < 60 => 3, < 80 => 4, _ => 5 };
 	}
 
 	private static string? Alliance(Func<string, string> localise, CGameState state, COffer offer, CCountry actor, CCountry recipient)

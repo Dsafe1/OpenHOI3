@@ -59,6 +59,13 @@ public partial class CUiRail : Control, IUiMoving
 		};
 	}
 
+	/// <summary>Taken away for good while what it stands beside stays: it hears of it no more, and is freed.</summary>
+	public void LetGo()
+	{
+		_list.Glided -= Follow;
+		QueueFree();
+	}
+
 	/// <summary>Whether it runs across, at the foot of a <c>view</c>, not down.</summary>
 	public bool Across { get; init; }
 

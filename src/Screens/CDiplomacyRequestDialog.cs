@@ -68,7 +68,7 @@ public sealed partial class CDiplomacyRequestDialog : Control
 		{
 			description.Text = CDiplomacyActions.Description(localise, state, Offer);
 		}
-		string chance = CDiplomacyActions.Chance(localise, state, Offer);
+		string chance = PublishAnswer(Window, CDiplomacyActions.Answer(state, Offer), localise);
 		if (Window.FindTextBox("chance_string") is { } chanceText)
 		{
 			chanceText.Text = chance;
@@ -88,6 +88,16 @@ public sealed partial class CDiplomacyRequestDialog : Control
 			decline.SetText(localise("DECLINE"));
 			decline.Pressed += Close;
 		}
+	}
+
+	/// <summary>
+	/// The word for the AI's likely answer, and how likely that is told to the window as its fact <c>answer</c>, nought to
+	/// five, for a mod's look to colour the word by.
+	/// </summary>
+	internal static string PublishAnswer(CGuiWindow window, int? answer, Func<string, string> localise)
+	{
+		window.Publish("answer", answer?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "");
+		return CDiplomacyActions.Chance(localise, answer);
 	}
 
 	/// <summary>Every frame: closed once the offer would do nothing.</summary>

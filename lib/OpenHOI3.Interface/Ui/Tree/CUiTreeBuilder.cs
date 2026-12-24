@@ -239,6 +239,10 @@ public sealed class CUiTreeBuilder
 		var inner = new Scope(declared.Window, declared.File) { Windows = scope.Windows.Append(declared.Name).ToList() };
 		List<CUiTreeNode> content = MakeAll(declared.Content, inner);
 		Patch(content, declared.Window, onTemplate: false, inner);
+		if (declared.Within.Length > 0)
+		{
+			Patch(content, declared.Name, onTemplate: false, inner);     // by the name it is declared by, `country_diplomacy/country_info`
+		}
 		// The placement's keys stand before the declaration's own: `height = fill` where it is placed.
 		var props = declared.Props.All.Where(prop => !placed.Props.Has(prop.Key)).Concat(placed.Props.All).ToList();
 		placed.Props = new CUiProps(props);

@@ -816,6 +816,8 @@ public sealed partial class CDiplomacyView : CCountryView
 				_threatFlag.SetCountry(feared);
 			}
 		}
+		// Ours, for a mod's look: the original's panel has no place for it.
+		Window?.Publish("unity", CNumberText.Format(_chosen.NationalUnity, 0) + "%");
 		_info.TryFindIcon("surrender_progress")?.SetProgress(
 			CDiplomacyScreenText.SurrenderBar(CSurrender.Progress(State, _chosen)));
 
@@ -845,6 +847,8 @@ public sealed partial class CDiplomacyView : CCountryView
 		}
 		_goalsByShown = by;
 		_goalsAtShown = at;
+		Window?.Publish("goals_by", by.Count > 0 ? "yes" : "no");
+		Window?.Publish("goals_at", at.Count > 0 ? "yes" : "no");
 		FillGoalBox("goals_by_us", by, goal => goal.Recipient);
 		FillGoalBox("goals_at_us", at, goal => goal.Actor);
 	}
@@ -867,9 +871,12 @@ public sealed partial class CDiplomacyView : CCountryView
 				icon.SetFrame(goal.Type.SpriteIndex);
 				icon.Tooltip = () => CDiplomacyPanelLists.GoalTooltip(Localise, State, goal);
 			}
+			// Its name, which the original gives in the icon's tooltip alone, for a mod's look to write.
+			row.Publish("goal", Localise(goal.Type.Name));
 			if (State.Country(flagged(goal)) is { } country && row.TryFindIcon("wargoal_flag") is { } flag)
 			{
 				flag.SetCountry(country);
+				row.Publish("country", country.Name);
 			}
 			box.Add(row);
 		}
@@ -928,6 +935,27 @@ public sealed partial class CDiplomacyView : CCountryView
 		_statusShown = lines;
 		// The original puts diplostatus_list's scrollbar back where it was (docs/mechanics/interface.md, section 2).
 		_statusList.ClearKeepingPlace();
+		if (Context.Types.FindWindow(StatusRowName) is not null && StatusRow("")?.Window is { } first)
+		{
+			bool declared = first.IsDeclared;
+			first.QueueFree();
+			if (declared)
+			{
+				// A row of a mod's own is as wide as its list and breaks its words itself: a row a line. A line said twice - two
+				// wars against the same countries, which the original gives a line each - stands once there.
+				_statusList.Fill(() =>
+				{
+					foreach (string line in CDiplomacyScreenText.Once(lines))
+					{
+						if (StatusRow(line) is { } row)
+						{
+							_statusList.Add(row.Window);
+						}
+					}
+				});
+				return;
+			}
+		}
 		CGuiTextBox? measure = null;
 		foreach (string line in lines)
 		{
@@ -956,9 +984,11 @@ public sealed partial class CDiplomacyView : CCountryView
 		_statusList.Relayout();
 	}
 
+	private const string StatusRowName = "diplo_status_entry";
+
 	private (CGuiWindow Window, CGuiTextBox Text)? StatusRow(string text)
 	{
-		if (CGuiWindow.CreateEntry(Context, "diplo_status_entry") is not { } window
+		if (CGuiWindow.CreateEntry(Context, StatusRowName) is not { } window
 			|| window.FindTextBox("text") is not { } box)
 		{
 			return null;

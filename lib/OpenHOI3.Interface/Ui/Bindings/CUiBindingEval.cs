@@ -115,6 +115,9 @@ public static class CUiBindingEval
 				case "upper":
 					value = value.ToUpperInvariant();
 					break;
+				case "tidy":
+					value = Tidy(value);
+					break;
 				case "letters":
 					value = Letters(value);
 					break;
@@ -163,6 +166,42 @@ public static class CUiBindingEval
 		string[] ends = between.Split(':');
 		return ends.Length == 2 && TryFigure(ends[0], out double least) && TryFigure(ends[1], out double most) && most != least
 			? Math.Clamp((figure - least) / (most - least), 0, 1) : null;
+	}
+
+	/// <summary>
+	/// A text with each run of spaces made one and none before a full stop or a comma, whatever colour escapes stand between
+	/// them: a sentence the game puts together of parts that each bring a space of their own.
+	/// </summary>
+	private static string Tidy(string text)
+	{
+		var tidy = new StringBuilder(text.Length);
+		bool spaced = false;                                // a space written since the last letter, escapes passed over
+		int space = -1;
+		for (int i = 0; i < text.Length; i++)
+		{
+			if (text[i] == CColouredText.Escape && i + 1 < text.Length)
+			{
+				tidy.Append(text[i]).Append(text[++i]);
+				continue;
+			}
+			if (text[i] == ' ')
+			{
+				if (!spaced)
+				{
+					space = tidy.Length;
+					tidy.Append(' ');
+				}
+				spaced = true;
+				continue;
+			}
+			if (spaced && (text[i] is '.' or ',') && (i + 1 == text.Length || text[i + 1] == ' '))
+			{
+				tidy.Remove(space, 1);
+			}
+			spaced = false;
+			tidy.Append(text[i]);
+		}
+		return tidy.ToString();
 	}
 
 	/// <summary>A text with each of its letters on a line of its own, its colour escapes taken out.</summary>

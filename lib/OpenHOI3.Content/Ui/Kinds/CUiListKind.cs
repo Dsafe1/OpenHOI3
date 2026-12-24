@@ -31,6 +31,8 @@ public static class CUiListKind
 			CUiKeys.Length("row_height") with { Since = CUiVersion.Later },
 			CUiKeys.Name("columns") with { Doc = "a columns set's name", Since = CUiVersion.Later },
 			CUiKeys.Bool("fill") with { Since = CUiVersion.Later },
+			CUiKeys.Length("gap") with { Default = "0", Doc = "the room between one row and the next", Capability = "list_gap" },
+			CUiKeys.Length("border") with { Doc = "how far in from its box its rows begin, all round: its file's where not given", Capability = "list_gap" },
 			CUiKeys.Bool("uneven") with { Doc = "its rows each as high as it is, scrolled together by their heights" },
 			CUiKeys.Name("pin") with { Doc = "a row's window: the rows over the first of it stay in view, it and all under it scroll together; each row as high as it is" },
 			CUiKeys.Integer("sample_rows", least: 0) with { Doc = "how many rows the check measures it with" },

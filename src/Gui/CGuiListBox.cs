@@ -190,7 +190,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	{
 		if (_asHigh)
 		{
-			Want(_entries.Count * Pitch + 2f * _type.BorderSize.X);
+			Want(RowsLength + 2f * Border);
 		}
 	}
 
@@ -205,8 +205,8 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			return;
 		}
 		Size = new Vector2(Size.X, height);
-		float pitch = _entries.Count > 0 ? _entries[0].Size.Y : 0f;
-		_rows = pitch > 0f ? CGuiLayout.ListRows((int)height, pitch) : 0;
+		float pitch = Pitch;
+		_rows = pitch > 0f ? CGuiLayout.ListRows((int)(height + Gap), pitch) : 0;
 		if (_scrollbar is not null)
 		{
 			RemoveChild(_scrollbar);
@@ -295,8 +295,38 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		SetProcess(true);
 	}
 
-	/// <summary>The border its file gives it: how far in from the box its rows begin.</summary>
-	public float Border => _type.BorderSize.X;
+	/// <summary>
+	/// How far in from the box its rows begin: the border its file gives it, or what a declared window says in its place
+	/// (<see cref="Space"/>).
+	/// </summary>
+	public float Border => _border ?? _type.BorderSize.X;
+
+	private float? _border;
+
+	/// <summary>The room a declared window leaves between one row and the next; none in the original's lists, whose rows touch.</summary>
+	public float Gap { get; private set; }
+
+	/// <summary>
+	/// Ours, for a declared window (uilanguage.md, section 10.3): the room between its rows, and how far in from the box they
+	/// begin - null for the border of its file.
+	/// </summary>
+	public void Space(float gap, float? border)
+	{
+		if (Mathf.IsEqualApprox(gap, Gap) && border == _border)
+		{
+			return;
+		}
+		Gap = gap;
+		_border = border;
+		if (Pitch > 0f)
+		{
+			_rows = CGuiLayout.ListRows((int)(Size.Y + Gap), Pitch);
+		}
+		Settle();
+	}
+
+	/// <summary>All its rows one under another, the room between them with them, each as high as the first.</summary>
+	private float RowsLength => _entries.Count > 0 ? _entries.Count * Pitch - Gap : 0f;
 
 	private float? _rowWidth;
 
@@ -368,10 +398,11 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// <summary>How far a notch of the wheel sends a gliding list.</summary>
 	private const float GlideNotch = 72f;
 
-	private float Pitch => _entries.Count > 0 ? _entries[0].Size.Y : 0f;
+	/// <summary>From the head of one row to the head of the next.</summary>
+	private float Pitch => _entries.Count > 0 && _entries[0].Size.Y > 0f ? _entries[0].Size.Y + Gap : 0f;
 
 	/// <summary>How far a gliding list can go down: what it holds less what the box shows.</summary>
-	private float GlideMost => Math.Max(0f, _entries.Count * Pitch + 2f * _type.BorderSize.X - Size.Y);
+	private float GlideMost => Math.Max(0f, RowsLength + 2f * Border - Size.Y);
 
 	/// <summary>What cuts the rows of a gliding list at the box's top and foot: as tall as the box and far wider.</summary>
 	private Control? _glideClip;
@@ -385,7 +416,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 
 	/// <summary>The share of the entries in view, one where they all show.</summary>
 	public float ViewShare => InPart ? (ScrolledLength > 0f ? Math.Min(1f, ScrolledRoom / ScrolledLength) : 1f) : _byHeights || _entries.Count == 0 ? 1f
-		: Glides ? Math.Min(1f, Size.Y / (_entries.Count * Pitch + 2f * _type.BorderSize.X))
+		: Glides ? Math.Min(1f, Size.Y / (RowsLength + 2f * Border))
 		: Math.Min(1f, _rows / (float)_entries.Count);
 
 	/// <summary>Whether there are more entries than rows, so the list scrolls.</summary>
@@ -423,7 +454,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	{
 		if (_scrollFrom is not null)
 		{
-			ScrollToOffset(_entries.Count > 0 ? first * _entries[0].Size.Y : 0f, false);
+			ScrollToOffset(first * Pitch, false);
 			return;
 		}
 		_kept = -1;
@@ -556,7 +587,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// <summary>The entries above the part scrolled from the border down, and the rest in it (<see cref="ScrollFrom"/>).</summary>
 	private void LayOutScrolled(Control scrolled, Control held)
 	{
-		int border = (int)_type.BorderSize.X;
+		int border = (int)Border;
 		int split = string.IsNullOrEmpty(_scrollFrom) ? 0 : _entries.FindIndex(BeginsPart);
 		if (split < 0)
 		{
@@ -573,7 +604,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 				entry.Visible = true;
 				Hold(entry, _content);
 				entry.Position = new Vector2(border, top);
-				top += entry.Size.Y;
+				top += entry.Size.Y + Gap;
 			}
 			else
 			{
@@ -582,9 +613,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 					Hold(entry, held);
 				}
 				entry.Position = new Vector2(border, below);
-				below += entry.Size.Y;
+				below += entry.Size.Y + Gap;
 			}
 		}
+		below -= below > 0f ? Gap : 0f;
 		ScrolledTop = top;
 		ScrolledLength = below;
 		ScrolledRoom = Math.Max(Size.Y - top, 0f);
@@ -843,7 +875,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		{
 			entry.Resized += EntryResized;                  // a declared entry is as high as what it holds, whenever that changes
 		}
-		_rows = CGuiLayout.ListRows(Mathf.RoundToInt(Size.Y), entry.Size.Y);
+		_rows = CGuiLayout.ListRows(Mathf.RoundToInt(Size.Y + Gap), entry.Size.Y + Gap);
 		Settle();
 	}
 
@@ -971,7 +1003,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 		if (_entries.Count > 0)
 		{
-			_rows = CGuiLayout.ListRows(Mathf.RoundToInt(Size.Y), _entries[^1].Size.Y);
+			_rows = CGuiLayout.ListRows(Mathf.RoundToInt(Size.Y + Gap), _entries[^1].Size.Y + Gap);
 		}
 		Settle();
 	}
@@ -1188,9 +1220,9 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			return;
 		}
 		_first = Math.Clamp(first, 0, Unseen);
-		float pitch = _entries.Count > 0 ? _entries[0].Size.Y : 0f;
+		float pitch = Pitch;
 		// The original starts both ways from the first of borderSize's two numbers.
-		var place = new Vector2(_type.BorderSize.X, _type.BorderSize.X);
+		var place = new Vector2(Border, Border);
 		for (int index = 0; index < _entries.Count; index++)
 		{
 			Control entry = _entries[index];
@@ -1242,7 +1274,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		_content.Position = new Vector2(GlideReach, 0f);
 		_content.Size = Size;
 		float pitch = Pitch;
-		float border = _type.BorderSize.X;
+		float border = Border;
 		_first = pitch > 0f ? Math.Clamp((int)(_offset / pitch), 0, Math.Max(_entries.Count - 1, 0)) : 0;
 		for (int index = 0; index < _entries.Count; index++)
 		{

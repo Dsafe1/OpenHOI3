@@ -23,7 +23,8 @@ public sealed class CRelationListEntry
 		Window = window;
 		if (window.FindTextBox("name") is { } name)
 		{
-			name.Text = CDiplomacyScreenText.RelationName(other);
+			// The original sets the flag against the name; a mod's own row has a space between, as the influences have.
+			name.Text = CDiplomacyScreenText.RelationName(other, spaced: window.IsDeclared);
 		}
 		if (window.FindTextBox("value") is { } box)
 		{

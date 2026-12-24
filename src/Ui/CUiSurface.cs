@@ -1242,6 +1242,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	}
 
 	/// <summary>The height a window with no place of its own declares as a figure; null for any other.</summary>
+	/// <summary>Whether its declaration says how wide it is, whatever holds it would give it.</summary>
+	internal bool SaysWidth => _declared.Props.Has("width");
+
 	private double? OwnHeight() => _window.LaidBy is null && _givenHeight is null && _declared.Props.Get("place") is null
 		&& _declared.Props.Get("height") is { Form: EUiValueForm.Number or EUiValueForm.Token } height ? Look.NumberOf(height) : null;
 
@@ -1579,6 +1582,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	private bool Rewrite(CUiSeat seat, string? words)
 	{
 		if (string.IsNullOrEmpty(words) || !seat.Bare || NodeOf(seat) is not { } node || !_layout.Boxes.TryGetValue(node.Id, out CUiBox? box)
+			|| node.EffectiveProps(_conditions).Has("text")  // the mod's words, bound: worked out in a layout
 			|| box.Text is null || !CUiLayout.IsBoundary(box) || _options is null)
 		{
 			return false;
@@ -2418,6 +2422,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			else if (control is CGuiOverlappingBox box_)
 			{
 				box_.Down = props.Text("axis") == "down";
+				PlaceBox(box_, props, new Rect2(control.OffsetLeft, control.OffsetTop, (float)rect.W, (float)rect.H));
 				if (props.Has("from"))
 				{
 					box_.Format = props.Text("from") switch
@@ -2584,6 +2589,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			list.ScrollFrom("");                            // every one scrolls, by its own height
 		}
+		list.Space(props.Get("gap") is { } between ? (float)Look.NumberOf(between) : 0f,
+			props.Get("border") is { } border ? (float)Look.NumberOf(border) : null);
 		CUiValue? rail = props.Get("rail");
 		float strip = 0f;
 		if (glides)
@@ -2621,6 +2628,52 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		list.StayWider = props.Has("pin") ? strip : 0f;
 		list.RowWidth = room.Size.X - strip - 2f * list.Border;
 		list.Relayout();                                    // cut to its new height, which its offsets may have set already
+	}
+
+	private readonly Dictionary<CGuiOverlappingBox, CUiRail> _boxRails = new();
+
+	/// <summary>
+	/// A box where layout puts it (section 10.3): with <c>scroll = glide</c> its elements whole beside one another and moved along
+	/// it, and with a <c>rail</c> a strip at its foot - at its right where it runs down - kept free for it.
+	/// </summary>
+	private void PlaceBox(CGuiOverlappingBox box, CUiProps props, Rect2 room)
+	{
+		bool glides = props.Text("scroll") == "glide";
+		box.Gap = glides && props.Get("gap") is { } gap ? (float)Look.NumberOf(gap) : 0f;
+		box.Glides = glides;
+		if (!glides || props.Get("rail")?.Block is not { } keys)
+		{
+			return;
+		}
+		float width = keys.Get("width") is { } w ? (float)Look.NumberOf(w) : 8f;
+		float strip = width + (keys.Get("gap") is { } g ? (float)Look.NumberOf(g) : 4f);
+		if (_boxRails.TryGetValue(box, out CUiRail? made) && made.Across == box.Down)
+		{
+			made.LetGo();                                   // it runs the other way now
+			made = null;
+		}
+		if (made is null)
+		{
+			_boxRails[box] = made = new CUiRail(_client, box) { Across = !box.Down };
+			(box.GetParent() ?? _window).AddChild(made);
+			if (_seatOf.TryGetValue(box, out CUiSeat? listed) && NodeOf(listed) is { } railed)
+			{
+				UnderLaterWindows(made, railed);
+			}
+		}
+		made.Style(keys.Text("style"), keys.Text("thumb"));
+		if (box.Down)
+		{
+			box.OffsetRight = box.OffsetLeft + room.Size.X - strip;
+			made.Stand(new Rect2(room.End.X - width, room.Position.Y, width, room.Size.Y));
+		}
+		else
+		{
+			box.OffsetBottom = box.OffsetTop + room.Size.Y - strip;
+			made.Stand(new Rect2(room.Position.X, room.End.Y - width, room.Size.X, width));
+		}
+		made.Visible = box.Visible;
+		made.Follow();
 	}
 
 	/// <summary>Whether a point of the window is in a node's hit area.</summary>
@@ -2905,10 +2958,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		return null;
 	}
 
-	/// <summary>What a node writes: an element's words as its screen wrote them; a part's, and a button's given a <c>text</c>, in the mod's words, bound.</summary>
+	/// <summary>What a node writes: an element's words as its screen wrote them; a part's, and an element's given a <c>text</c>, in the mod's words, bound.</summary>
 	private string? WordsFor(CUiTreeNode node)
 	{
-		if (node.IsElement && !(node.Kind.Name is "button" or "checkbox" && node.EffectiveProps(_conditions).Has("text")))
+		if (node.IsElement && !(node.Kind.Name is "button" or "checkbox" or "text" && node.EffectiveProps(_conditions).Has("text")))
 		{
 			return SeatOf(node) is { } seat && IsInstanceValid(seat.Control) ? WordsOf(seat.Control) : null;
 		}

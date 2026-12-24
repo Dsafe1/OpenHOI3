@@ -4,6 +4,7 @@ using System.Globalization;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Text;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Agreements;
@@ -155,13 +156,18 @@ public sealed partial class CLicenceDialog : Control
 		Refresh();
 	}
 
+	/// <summary>The money a unit its slider stands at.</summary>
+	private CFixedPoint CurrentMoney()
+	{
+		return _simulation.State.Country(_offer.Actor) is { } buyer
+			? CLicenceText.MoneyAt(_simulation.State, buyer, _money?.Value.Raw ?? 500)
+			: CFixedPoint.Zero;
+	}
+
 	/// <summary>The offer as the dialog stands: the chosen type, the runs and the money a unit.</summary>
 	private COffer Current()
 	{
-		CGameState state = _simulation.State;
-		CFixedPoint money = state.Country(_offer.Actor) is { } buyer
-			? CLicenceText.MoneyAt(state, buyer, _money?.Value.Raw ?? 500)
-			: CFixedPoint.Zero;
+		CFixedPoint money = CurrentMoney();
 		return _offer with
 		{
 			Licence = _chosen is null ? null : new CLicenceTerms(_chosen.Key, _serial, _parallel, money),
@@ -184,7 +190,7 @@ public sealed partial class CLicenceDialog : Control
 			return;
 		}
 		COffer offer = Current();
-		string key = string.Join(",", _chosen?.Key ?? "", _serial, _parallel, offer.Licence?.Money.Raw ?? 0, buyer.Manpower.Raw);
+		string key = string.Join(",", _chosen?.Key ?? "", _serial, _parallel, CurrentMoney().Raw, buyer.Manpower.Raw);
 		if (key == _shown)
 		{
 			return;
@@ -195,7 +201,9 @@ public sealed partial class CLicenceDialog : Control
 		Set("serial_value", _serial.ToString(CultureInfo.InvariantCulture));
 		Set("paralell_value", _parallel.ToString(CultureInfo.InvariantCulture));
 		Set("Description", CLicenceText.Description(localise, offer.Licence));
-		string chance = offer.Licence is null ? "" : CDiplomacyActions.Chance(localise, state, offer);
+		string chance = CDiplomacyRequestDialog.PublishAnswer(Window, offer.Licence is null ? null : CDiplomacyActions.Answer(state, offer), localise);
+		// What its slider stands at, for a mod's look to write beside it; the original says it in the description alone.
+		Window.Publish("money", CNumberText.Format(CurrentMoney(), 1));
 		if (Window.FindTextBox("chance_string") is { } chanceText)
 		{
 			chanceText.Text = chance;

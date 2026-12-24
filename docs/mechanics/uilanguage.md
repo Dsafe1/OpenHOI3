@@ -907,12 +907,16 @@ Keys every element takes, beside a child's own of 10.1:
 
 **A `list` drawn `face`** shows nothing of the ground its file gives it (`backGround`: the console's frame), its rows as ever.
 
-Kinds' own keys: a `text`'s are section 9.4's; an `icon`'s `as = meter` draws a progress icon's fill as a `meter` and
+Kinds' own keys: a `text`'s are section 9.4's, and `text`, the mod's words in place of its own as a button's, bound: `"[element:value.plain|signed]"`, its own figure
+with its sign; what its screen says of it - its tooltip, whether it is shown - stays; an `icon`'s `as = meter` draws a progress icon's fill as a `meter` and
 `as = ring` a pie's slices as a ring - with a `meter`'s `hole` and `sweep`, and `raise = 6`, how far the slice its screen chose
 (`CGuiIcon.ChosenSlice`) stands out of it, lit, and `lift` with `lift_under`, the colour a slice too dark to be seen is mixed towards - each in the colour its screen gave it (what `StateOf` gives a scene today as `value` and `slices`) - the value a
 progress icon's fill, and for any other icon its frame's share of its frames, unless it is given a `value`; a `list`'s are
-`scroll = glide`, `rows` or `none` (as high as all its rows, for a `scroll` it stands in to move), `rail` (a style), `row_height`, `columns`, `fill`, `pin` (section 16); a `box`'s `from` (`left`, `right`,
-`centre`: today's `openhoi_format`) and `axis` (`across`, `down`); a `scrollbar`'s are below; an `icon`'s `as = flag` the plain flag of the country it
+`scroll = glide`, `rows` or `none` (as high as all its rows, for a `scroll` it stands in to move), `gap` (the room between one row and the next, none where
+not given: a row's height is its card's alone) and `border` (how far in its rows begin, its file's where not given), `rail` (a style), `row_height`, `columns`, `fill`, `pin` (section 16); a `box`'s `from` (`left`, `right`,
+`centre`: today's `openhoi_format`), `axis` (`across`, `down`), and **`scroll = glide`**: its elements never laid over one another, as the original's
+box closes them up, but each whole and `gap` past the last, cut at the box and moved along it by the wheel and its `rail` - a list's block, at its foot, or at its right
+where it runs down, where each declared element with no width of its own is as wide as the box; a `scrollbar`'s are below; an `icon`'s `as = flag` the plain flag of the country it
 shows; a `window`'s are a window's (section 11); a `place`'s are a container's, for it
 *is* one (section 11.4).
 
@@ -1442,7 +1446,8 @@ A binding may be the whole of a key's value wherever the schema says "bindable":
 with `ramp = { name = threat at = { 0 @colour.dim } at = { 1 @colour.warn } at = { 60 @colour.bad } }` in a theme -
 the nations' threat figure, which the scene coloured in code. **`range:<least>:<most>`** gives a figure's share of the way
 between two, held to nought and one, which is what a `meter` takes: `value =
-"[element:label_relation_value.plain|range:-200:200]"`. **`letters`** sets a text's letters one under another. **`word:<n>`** is one of its words, counted from one, its colours taken out: a date's day in a column of its own. **`before:<sign>`** and **`from:<sign>`** are
+"[element:label_relation_value.plain|range:-200:200]"`. **`letters`** sets a text's letters one under another. **`tidy`** makes one gap of several spaces and leaves none before a full stop or a comma, whatever colours
+change between: a sentence the game puts together of parts. **`word:<n>`** is one of its words, counted from one, its colours taken out: a date's day in a column of its own. **`before:<sign>`** and **`from:<sign>`** are
 a text's parts by the first of a sign in it - `before:(` a stock without the day's change in brackets, `from:(` the change alone, nothing where it has none. **`mix:<colour>:<share>`** mixes so much of a theme's colour into a colour bound:
 `"[element:legend_color.colour|mix:white:0.45]"`. **`lift:<colour>:<least>`** mixes a colour darker than `least` (0.16 where not given, of
 Rec. 709's lightness) towards a theme's, as far as it is under it, so that a black party shows on a black well; a colour's formats follow one another
@@ -3956,3 +3961,17 @@ A window of 1024 by 768 (2026-12-23, the user's word that it has to work): `canv
 - **Tried in the game** at 1024 by 768, and the pages at 1280 by 720 and 1366 by 768: the pages, the builders, the automatons, the statistics, the strategic warfare, the unit panel, the order of battle, the
   leaders, an air unit and its orders, a guarantee, a battle, a province, the desk's windows, the menus, the lobby. **Left as it is**: the air orders stand under the outliner where that is open. **Not tried**: the
   orders of land units and fleets, the restructure and reorganise windows, the diplomatic dialogs with lists in them.
+
+### Found while taking the user's review to every screen
+
+The rules the user's review of the pictures gave for every screen (2026-12-24), put into BlackICE's shared styles and proved on Diplomacy. What the language had not, and now has:
+
+- **A list's `gap` and `border`** (10.3): a row is a card with room round it, no longer a strip with a hairline under it. The original's lists touch, and theirs do still.
+- **A box's `scroll = glide`** with its `gap` and `rail`: a faction of forty members was forty flags laid over each other.
+- **A text element's own `text`**, and the format **`tidy`** (13.3).
+- **A patch on a window inside another, by the name it is declared by** (`country_diplomacy/country_info`), was passed over where that window is laid out by the one it stands in: compact's
+  six figures were never the patch's.
+- **What the screens now tell** (13.4): a request's `answer`, how likely it is from nought to five; a licence's `money`; a war's `asks` (`war`, `goal`) and the `goal` set up; the chosen
+  country's `unity`; a goal's name and country in its own row, `goal` and `country`; `goals_by` and `goals_at`. A trade's sliders mark where they move nothing (`CGuiScrollbar.Mark`).
+- **A status line is one row of a declared list**, broken by its own text at the list's width - the screen broke it at the width of the original's box -, and none is said twice.
+

@@ -157,6 +157,20 @@ public class UiTreeTests
 	}
 
 	[Fact]
+	public void A_window_inside_another_is_patched_by_the_name_it_is_declared_by()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" column = { window = { name = "info" } } }
+			window = { name = "w/info" column = { row = { block = figures text = { name = "f1" } } } }
+			patch = { window = "w/info" replace = { block = figures row = { text = { name = "f2" } } } }
+			""");
+		CUiTree tree = Build(files, "w");
+		files.NoProblems();
+		Assert.Equal("window:w(column(window:info(column(row(text:f2)))))", Shape(tree.Root));
+		Assert.Empty(tree.Unapplied);
+	}
+
+	[Fact]
 	public void What_stands_in_a_container_a_when_puts_away_is_not_placed()
 	{
 		var files = new UiFiles("""

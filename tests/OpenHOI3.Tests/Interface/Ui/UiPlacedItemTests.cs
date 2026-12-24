@@ -89,6 +89,8 @@ public class UiPlacedItemTests
 	[InlineData("[element:x|word:2]", "JAN", "\u00a7Y1936 JAN  1 8:00")]
 	[InlineData("[element:x|word:4]", "8:00", "1936 JAN  1 8:00")]
 	[InlineData("[element:x|word:5]", "", "1936 JAN  1 8:00")]
+	[InlineData("[element:x|tidy]", "to \u00a7Y25.60 Fuel\u00a7W per day for \u00a7YA\u00a7W, B.", "to \u00a7Y25.60 Fuel\u00a7W  per day for \u00a7YA\u00a7W , B .")]
+	[InlineData("[element:x|tidy]", "a .5 inch gun", "a  .5 inch gun")]
 	public void A_figure_is_its_share_of_a_range_a_name_its_letters_and_a_text_its_part_by_a_sign(string text, string shown, string written)
 	{
 		var files = new UiFiles("window = { name = \"w\" }");
