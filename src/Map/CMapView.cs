@@ -770,24 +770,32 @@ public partial class CMapView : Node2D
 		{
 			AddChild(_provinceNames);
 		}
-		if (PlanSigns is not null)
-		{
-			AddChild(PlanSigns);
-		}
 		if (_counters is not null)
 		{
 			_counters.Selection = _units;
 			_counters.SelectionLost += () => UnitsChanged(keepGroup: true);
 			AddChild(_counters);
 		}
+		// The drag box, over the counters.
+		_box = new CSelectionBox { Name = "SelectionBox", Visible = false };
+		AddChild(_box);
+		// The battle plans over the counters and the box, their arrows and icons and then their words, as the original draws them
+		// after both (battleplans.md, section 11).
+		if (_surface is { } surface)
+		{
+			_planPicture = new CBattlePlanPicture { Name = "BattlePlanPicture", Visible = false };
+			_planPicture.Setup(surface.PlanPicture, new Vector2(_map.Width, _map.Height));
+			AddChild(_planPicture);
+		}
+		if (PlanSigns is not null)
+		{
+			AddChild(PlanSigns);
+		}
 		// The texts of messages are drawn late, over the counters.
 		if (_mapTexts is not null)
 		{
 			AddChild(_mapTexts);
 		}
-		// The drag box, over everything else on the map.
-		_box = new CSelectionBox { Name = "SelectionBox", Visible = false };
-		AddChild(_box);
 		SetZoom(MinZoom());
 		_viewHeight = GetViewportRect().Size.Y;
 		GetViewport().SizeChanged += ViewResized;
@@ -1518,6 +1526,20 @@ public partial class CMapView : Node2D
 
 	/// <summary>The words of battle plans; has to be given before the node enters the tree.</summary>
 	public CBattlePlanSigns? PlanSigns { get; set; }
+
+	/// <summary>The battle plans' arrows and icons, laid over the counters.</summary>
+	private CBattlePlanPicture? _planPicture;
+
+	/// <summary>The battle plans to be seen now, drawn over the counters.</summary>
+	public void DrawBattlePlans(IReadOnlyList<Sim.Plans.CPlanStroke> strokes, IReadOnlyList<Sim.Plans.CPlanIcon> icons,
+		Content.BattlePlans.CPlanObjectTypes types, Func<int, (float R, float G, float B)> palette, double time)
+	{
+		bool any = _surface?.DrawBattlePlans(strokes, icons, types, palette, time) == true;
+		if (_planPicture is not null)
+		{
+			_planPicture.Visible = any;
+		}
+	}
 
 	/// <summary>The surface, where the map is drawn on one.</summary>
 	public CMapSurface? Surface3D => _surface;

@@ -2,7 +2,7 @@
 
 *Spec for `battleplans_window` and drawing on the map: `reversing/findings/FINDINGS-battleplans.md`, `reversing/findings/FINDINGS-battleplandraw.md`. Read out of the original, tried with `--click`, and they have not been reviewed in play. Files: `tfh/interface/battleplansinterface.gui`, `.gfx`, `battlearrow.gfx`, `battleplans/bp_settings.txt`. Figures are exe-hardcoded unless a file is named.*
 
-`CBattlePlan`, `CPlanStroke`, `CPlanIcon`, `CPlanText` (`Sim/Plans`), `CBattlePlanFile`, `CBattlePlanSettings`, `CPlanObjectTypes` (`Content/BattlePlans`), `CBattlePlanBook`, `CPlanEditor`, `CArrowMesh`, `CBattlePlanText` (`Interface/BattlePlans`), `CBattlePlanWindow`, `CBattlePlanRow` (`src/Screens`), `CMapSurfaceBattlePlans.cs`, `CBattlePlanSigns` (`src/Map`).
+`CBattlePlan`, `CPlanStroke`, `CPlanIcon`, `CPlanText` (`Sim/Plans`), `CBattlePlanFile`, `CBattlePlanSettings`, `CPlanObjectTypes` (`Content/BattlePlans`), `CBattlePlanBook`, `CPlanEditor`, `CArrowMesh`, `CBattlePlanText` (`Interface/BattlePlans`), `CBattlePlanWindow`, `CBattlePlanRow` (`src/Screens`), `CMapSurfaceBattlePlans.cs`, `CBattlePlanPicture`, `CBattlePlanSigns` (`src/Map`).
 
 A plan is the player's drawing. **Nothing simulated reads it, so it changes without commands**, and the AI knows nothing of it.
 
@@ -57,6 +57,8 @@ The first point twice; a new point once the last but one is over 5 away; the las
 ## 11. Arrows, borders and icons on the map
 
 Through the install's `battlearrow.fx` (`BattleArrow`, two passes) and `mapinfo.fx` (`MapInfo`), at height 0.5 with no terrain, the depth tested and not written. A selected object pulses. Each is drawn where it is and a map's width east.
+
+**The plans lie over the units**: the original draws the map, the hierarchy's lines, the counters, the drag box, then every plan's arrows, icons and words, and then the interface (`reversing/findings/FINDINGS-battleplandraw.md`, section 8). Here the counters are 2D and lie over all the 3D, so the plans' meshes are in a 3D view of their own, transparent where there is no plan, the size of the window and drawn only while there is a plan to see. `CBattlePlanPicture` lays its picture over the counters and the drag box, and the words (section 12) go over that. The picture is blended in gamma space, as the original blends, where a plan drawn with the map's own 3D was blended in linear light and came out a little stronger.
 
 The arrows go a colour at a time, the stencil cleared between colours (`reversing/findings/FINDINGS-battleplandraw.md`), and the effect's stencil - equal to nought, incremented where it passes - lets a pixel be painted once in a colour: two arrows of one colour crossing paint the crossing once, the first pass's fill before the second's outline, and an arrow of another colour blends over them. The icons are drawn after every arrow. Godot clears its stencil once a frame, so each colour's passes write a value of their own (`shaders.md`, section 3.7), and each colour's fills and outlines have their own render priority, in the palette's order. Checked with `--click` on 2026-11-13: two red arrows crossing are one red where they cross (168,112,93, where the same run without the stencil gave a darker 193,85,72), and a blue arrow through them blends with both.
 
