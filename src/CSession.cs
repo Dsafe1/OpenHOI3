@@ -4103,22 +4103,37 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// While hours run beside the frame, every event but those that only move the camera - the pointer moving, the wheel
-	/// over the map, the middle button - is held, and given out again in its order once they are collected: what it
+	/// over the map, the middle button, a press on the minimap - is held, and given out again in its order once they are collected: what it
 	/// would do asks the game.
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
 		if (!GameBusy || MovesOnlyTheCamera(@event))
 		{
+			// A press given to the interface has its release there too, whatever became of the one before it.
+			_minimapPress &= GameBusy;
 			if (!GameBusy && WikiClick(@event))
 			{
 				GetViewport().SetInputAsHandled();
 			}
 			return;
 		}
-		_heldInput.Add(@event);
 		GetViewport().SetInputAsHandled();
+		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, AltPressed: false } button)
+		{
+			// A press on the minimap moves the camera alone, as the player's own hand on the map: at once, its release with it.
+			bool taken = button.Pressed ? _minimap?.PressWhileHeld(button) == true : _minimapPress;
+			_minimapPress = button.Pressed && taken;
+			if (taken)
+			{
+				return;
+			}
+		}
+		_heldInput.Add(@event);
 	}
+
+	/// <summary>Whether the left button went down on the minimap while hours ran: its coming up is nobody else's.</summary>
+	private bool _minimapPress;
 
 	/// <summary>Whether the left button went down with Alt on something the Wiki took: its coming up is the Wiki's too.</summary>
 	private bool _wikiPress;

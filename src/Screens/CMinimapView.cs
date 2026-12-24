@@ -138,15 +138,36 @@ public partial class CMinimapView : Control
 		{
 			return;
 		}
-		Rect2 rect = _picture.GetGlobalRect();
+		Go(_picture, press.Position);
+		_picture.AcceptEvent();
+	}
+
+	/// <summary>
+	/// The same press while the game's hours run beside the frame, when the interface is held and every other click waits for
+	/// them: this one moves the camera alone and asks nothing of the game, so it is taken at once. False where the picture is
+	/// not what lies under the pointer.
+	/// </summary>
+	public bool PressWhileHeld(InputEventMouseButton press)
+	{
+		if (_picture is null || !_picture.IsVisibleInTree() || GetViewport().GuiGetHoveredControl() != _picture)
+		{
+			return false;
+		}
+		Go(_picture, _picture.GetGlobalTransformWithCanvas().AffineInverse() * press.Position);
+		return true;
+	}
+
+	/// <summary>The camera taken to a point of the picture, in the picture's own pixels.</summary>
+	private void Go(CGuiIcon picture, Vector2 local)
+	{
+		Rect2 rect = picture.GetGlobalRect();
 		System.Numerics.Vector2 mapSize = _map.MapSize;
-		Vector2 mouse = _picture.GetGlobalTransform() * press.Position;
+		Vector2 mouse = picture.GetGlobalTransform() * local;
 		if (CMinimapFrame.Press(new System.Numerics.Vector2(mouse.X, mouse.Y),
 			new System.Numerics.Vector2(rect.Position.X, rect.Position.Y), new System.Numerics.Vector2(rect.Size.X, rect.Size.Y),
 			mapSize.X, mapSize.Y, out float x, out float y))
 		{
 			_map.JumpTo(x, y);
 		}
-		_picture.AcceptEvent();
 	}
 }
