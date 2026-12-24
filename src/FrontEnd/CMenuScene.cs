@@ -32,6 +32,8 @@ public partial class CMenuScene : Control
 
 	private const string OverlayShaderPath = "res://src/FrontEnd/MenuSceneOverlay.gdshader";
 
+	private Func<string, string> _picture = name => name;
+	private string _pictures = "";
 	private CMenuSceneLook _look = null!;
 	private CEntranceLook? _entrance;
 	private CDirectorySettings _directories = null!;
@@ -60,8 +62,11 @@ public partial class CMenuScene : Control
 	public Action<Rect2>? Lies { get; set; }
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
-	public void Setup(CMenuSceneLook look, CEntranceLook? entrance, CDirectorySettings directories, Func<CUserSettings> settings)
+	/// <param name="picture">The picture drawn where the look names one: what the theme of the declared interface has in its place.</param>
+	public void Setup(CMenuSceneLook look, CEntranceLook? entrance, CDirectorySettings directories, Func<CUserSettings> settings,
+		Func<string, string>? picture = null)
 	{
+		_picture = picture ?? (name => name);
 		_look = look;
 		_entrance = entrance;
 		_directories = directories;
@@ -118,24 +123,102 @@ public partial class CMenuScene : Control
 	{
 		Name = "openhoi_menu_scene";
 		MouseFilter = MouseFilterEnum.Ignore;
-		var textures = new CTextureManager(_directories);
 		// The layers stand on a stage of their own, which the slow push draws larger about its middle; what lies over them does not move.
 		_stage = new Control { Name = "Stage", MouseFilter = MouseFilterEnum.Ignore };
 		_stage.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		AddChild(_stage);
+		MakeLayers();
+		_overlay = new ShaderMaterial { Shader = GD.Load<Shader>(OverlayShaderPath) };
+		_overlay.SetShaderParameter(ShaderNamesMenuScene.N_shown, _entrance is null ? 1f : 0f);
+		SetOverlay();
+		var overlay = new ColorRect { Name = "Overlay", Material = _overlay, MouseFilter = MouseFilterEnum.Ignore };
+		overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		AddChild(overlay);
+		MakeLightning();
+		Cover();
+	}
+
+	/// <summary>Another scene in its place - another theme's - its clock, its entrance and where it stands going on; nothing where it is the one shown.</summary>
+	public void Show(CMenuSceneLook look)
+	{
+		if (ReferenceEquals(look, _look) && _pictures == Pictures(look))
+		{
+			return;
+		}
+		bool struck = !ReferenceEquals(look.Lightning, _look.Lightning);
+		_look = look;
+		if (_stage is null)
+		{
+			return;                                         // not in the tree yet: made as it is
+		}
+		MakeLayers();
+		SetOverlay();
+		if (struck)
+		{
+			MakeLightning();
+		}
+	}
+
+	/// <summary>Every picture a look names as the theme has it, to tell whether another theme draws another.</summary>
+	private string Pictures(CMenuSceneLook look)
+	{
+		var names = new List<string>();
+		foreach (CMenuLayerLook layer in look.Layers)
+		{
+			names.Add(_picture(layer.Texture));
+			names.Add(_picture(layer.Mask));
+			names.Add(_picture(layer.Clip));
+		}
+		return string.Join("|", names);
+	}
+
+	private void SetOverlay()
+	{
+		_overlay!.SetShaderParameter(ShaderNamesMenuScene.N_grain, _look.Grain);
+		_overlay.SetShaderParameter(ShaderNamesMenuScene.N_vignette, _look.Vignette);
+	}
+
+	private void MakeLightning()
+	{
+		_lightning = null;
+		foreach (AudioStreamPlayer? thunder in _thunders)
+		{
+			thunder?.QueueFree();
+		}
+		_thunders.Clear();
+		if (_look.Lightning is { } lightning)
+		{
+			_lightning = new CLightning(lightning, Random.Shared.NextDouble);
+			foreach (string sound in lightning.Sounds)
+			{
+				_thunders.Add(Thunder(sound));
+			}
+		}
+	}
+
+	private void MakeLayers()
+	{
+		foreach (CMenuSceneLayer layer in _layers)
+		{
+			_stage.RemoveChild(layer);
+			layer.QueueFree();
+		}
+		_layers.Clear();
+		_pictures = Pictures(_look);
+		var textures = new CTextureManager(_directories);
 		foreach (CMenuLayerLook look in _look.Layers)
 		{
-			if (textures.LoadFromGamePath(look.Texture) is not { } picture)
+			if (textures.LoadFromGamePath(_picture(look.Texture)) is not { } picture)
 			{
 				CDiagnostics.Problem(Content.Frontend.CFrontEndLookReader.FileName, 0, $"the scene's layer {look.Texture} could not be loaded");
 				continue;
 			}
-			Texture2D? mask = look.Mask.Length == 0 ? null : textures.LoadFromGamePath(look.Mask);
+			Texture2D? mask = look.Mask.Length == 0 ? null : textures.LoadFromGamePath(_picture(look.Mask));
 			if (look.Mask.Length > 0 && mask is null)
 			{
 				CDiagnostics.Problem(Content.Frontend.CFrontEndLookReader.FileName, 0, $"the scene's mask {look.Mask} could not be loaded");
 			}
-			Texture2D? clip = look.Clip.Length == 0 ? null : textures.LoadFromGamePath(look.Clip);
+			Texture2D? clip = look.Clip.Length == 0 ? null : textures.LoadFromGamePath(_picture(look.Clip));
 			if (look.Clip.Length > 0 && clip is null)
 			{
 				CDiagnostics.Problem(Content.Frontend.CFrontEndLookReader.FileName, 0, $"the scene's clip {look.Clip} could not be loaded");
@@ -146,22 +229,6 @@ public partial class CMenuScene : Control
 			_stage.AddChild(layer);
 			_layers.Add(layer);
 		}
-		_overlay = new ShaderMaterial { Shader = GD.Load<Shader>(OverlayShaderPath) };
-		_overlay.SetShaderParameter(ShaderNamesMenuScene.N_grain, _look.Grain);
-		_overlay.SetShaderParameter(ShaderNamesMenuScene.N_vignette, _look.Vignette);
-		_overlay.SetShaderParameter(ShaderNamesMenuScene.N_shown, _entrance is null ? 1f : 0f);
-		var overlay = new ColorRect { Name = "Overlay", Material = _overlay, MouseFilter = MouseFilterEnum.Ignore };
-		overlay.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		AddChild(overlay);
-		if (_look.Lightning is { } lightning)
-		{
-			_lightning = new CLightning(lightning, Random.Shared.NextDouble);
-			foreach (string sound in lightning.Sounds)
-			{
-				_thunders.Add(Thunder(sound));
-			}
-		}
-		Cover();
 	}
 
 	/// <summary>A thunder's player, or null where the file is missing or not a WAV, OGG or MP3.</summary>

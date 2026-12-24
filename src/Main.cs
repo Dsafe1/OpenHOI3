@@ -579,7 +579,10 @@ public partial class Main : Control
 	private CLoadingScreen OpenLoadingScreen(CLocalisation? localisation = null)
 	{
 		var screen = new CLoadingScreen { Name = "LoadingScreen" };
-		screen.Setup(_directories, firstOnly: _menuReached, _look.Slideshow);
+		// The pictures of the theme the player has chosen, where the mod gives it its own (frontendlook.md, section 2).
+		string theme = _look.ThemedSlideshows.Count == 0 ? "" : Content.Settings.CEnhancedSettingsFile.Read(
+			Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories), _ => { }).UiTheme;
+		screen.Setup(_directories, firstOnly: _menuReached, _look.SlideshowFor(theme));
 		AddChild(screen);
 		// Busy while anything loads, as the original's is through its load and a game's launch (cursors.md, section 2).
 		_cursors.Show(Content.Cursors.ECursor.Busy);
@@ -646,6 +649,7 @@ public partial class Main : Control
 		CLoadingScreen screen = OpenLoadingScreen(known);
 		FrontEnd.CFrontEndContent content = await FrontEnd.CFrontEndContent.Load(screen, _directories, _surfaces, _language);
 		content.Gui.Sounds = _sounds;
+		_sounds.InPlace = name => content.Gui.UiLanguage?.Look.Heard(name) ?? name;
 		content.Gui.Cursors = _cursors;
 		var frontEnd = new FrontEnd.CFrontEnd { Name = "FrontEnd", Surfaces = _surfaces, Look = _look };
 		frontEnd.Setup(_directories, content, first: !_frontEndShown);
@@ -1731,6 +1735,7 @@ public partial class Main : Control
 		// game's screens are built from are given the sounds.
 		_sounds.Enabled = false;
 		game.Gui.Sounds = _sounds;
+		_sounds.InPlace = name => game.Gui.UiLanguage?.Look.Heard(name) ?? name;
 		game.Gui.Cursors = _cursors;
 		// A game the switches started and hosted, loaded again at once to be recorded: the switches are that game's.
 		bool switchesAgain = _runSwitchesAgain;

@@ -194,6 +194,18 @@ public partial class CMainMenu : Control
 	private Interface.Frontend.CEntrance? _entrance;
 	private ulong _enteredAt;
 
+	/// <summary>The scene under the theme of the declared interface now in force (<c>frontendlook.md</c>, section 4.2).</summary>
+	private Content.Frontend.CMenuSceneLook? SceneNow() => _look?.SceneFor(_context.UiLanguage?.Look.Themes ?? System.Array.Empty<string>());
+
+	/// <summary>Another theme chosen in the options over the menu: its scene, or its pictures in the scene.</summary>
+	private void TakeLook()
+	{
+		if (_scene is not null && SceneNow() is { } scene)
+		{
+			_scene.Show(scene);
+		}
+	}
+
 	/// <summary>What the mod's look asks of the menu, once its window is made.</summary>
 	private void ApplyLook()
 	{
@@ -229,10 +241,15 @@ public partial class CMainMenu : Control
 				}
 			}
 		}
-		if (look.Scene is { } scene && _directories is not null)
+		if (SceneNow() is { } scene && _directories is not null)
 		{
 			_scene = new CMenuScene();
-			_scene.Setup(scene, look.Entrance, _directories, _settings);
+			_scene.Setup(scene, look.Entrance, _directories, _settings, name => _context.UiLanguage?.Look.Picture(name) ?? name);
+			if (_context.UiLanguage is { } language)
+			{
+				language.LookChanged += TakeLook;
+				TreeExiting += () => language.LookChanged -= TakeLook;
+			}
 			_scene.Lies = TellScene;
 			// In the backdrop's place, which it hides: over the map, under every panel.
 			if (_window.FindChild(BackdropName, true, false) is Control backdrop)

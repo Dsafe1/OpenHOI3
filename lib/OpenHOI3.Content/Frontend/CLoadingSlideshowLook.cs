@@ -10,6 +10,9 @@ namespace OpenHOI3.Content.Frontend;
 public sealed record CLoadingSlideshowLook(string Folder, float Hold, float Fade, bool Shuffled, CLoadingLineLook? Line = null,
 	string? Scene = null)
 {
+	/// <summary>The theme of the declared interface it is shown under in place of the slideshow that says none; empty for that one.</summary>
+	public string Theme { get; init; } = "";
+
 	public const string DefaultFolder = "gfx/loadingscreens/openhoi";
 	public const float DefaultHold = 2f;
 	public const float DefaultFade = 0.7f;

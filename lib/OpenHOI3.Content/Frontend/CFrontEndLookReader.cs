@@ -43,7 +43,10 @@ public static class CFrontEndLookReader
 			{
 				CFrontEndLook its = Read(ClausewitzParser.ParseFile(path), path, warn);
 				look = new CFrontEndLook(look.Slideshow ?? its.Slideshow, look.TitleMusic ?? its.TitleMusic, look.MainMenu ?? its.MainMenu,
-					look.Lobby ?? its.Lobby, look.GameStart ?? its.GameStart);
+					look.Lobby ?? its.Lobby, look.GameStart ?? its.GameStart)
+				{
+					ThemedSlideshows = look.ThemedSlideshows.Concat(its.ThemedSlideshows).ToList(),
+				};
 			}
 			catch (Exception e) when (e is IOException or FormatException)
 			{
@@ -62,6 +65,7 @@ public static class CFrontEndLookReader
 	private static CFrontEndLook Read(ClausewitzNode root, string file, Action<string> warn)
 	{
 		CLoadingSlideshowLook? slideshow = null;
+		var themed = new List<CLoadingSlideshowLook>();
 		CTitleMusicLook? music = null;
 		CMainMenuLook? menu = null;
 		CLobbyLook? lobby = null;
@@ -72,7 +76,13 @@ public static class CFrontEndLookReader
 			switch (node.Key?.ToLowerInvariant())
 			{
 				case SlideshowKey when node.IsBlock:
-					slideshow = Slideshow(block);
+					CLoadingSlideshowLook read = Slideshow(block);
+					if (read.Theme.Length > 0)
+					{
+						themed.Add(read);
+						break;
+					}
+					slideshow = read;
 					break;
 				case TitleMusicKey when node.IsBlock:
 					music = Music(block);
@@ -92,7 +102,7 @@ public static class CFrontEndLookReader
 					break;
 			}
 		}
-		return new CFrontEndLook(slideshow, music, menu, lobby, start);
+		return new CFrontEndLook(slideshow, music, menu, lobby, start) { ThemedSlideshows = themed };
 	}
 
 	private static CLoadingSlideshowLook Slideshow(CBlock block)
@@ -104,7 +114,10 @@ public static class CFrontEndLookReader
 			block.Float("fade", Math.Min(CLoadingSlideshowLook.DefaultFade, hold), 0f, hold),
 			block.Choice("order", "shuffled", "name", "shuffled") == "shuffled",
 			block.Block("line") is { } line ? Line(line) : null,
-			block.Text("scene", "") is { Length: > 0 } scene ? scene : null);
+			block.Text("scene", "") is { Length: > 0 } scene ? scene : null)
+		{
+			Theme = block.Text("theme", ""),
+		};
 		block.Done();
 		return look;
 	}
@@ -177,11 +190,13 @@ public static class CFrontEndLookReader
 
 	private static CMainMenuLook Menu(CBlock block)
 	{
+		List<CMenuSceneLook> scenes = block.Blocks("scene").Select(Scene).ToList();
 		var look = new CMainMenuLook
 		{
 			QuickStart = block.Bool("quick_start", true),
 			Hide = block.Words("hide"),
-			Scene = block.Block("scene") is { } scene ? Scene(scene) : null,
+			Scene = scenes.FirstOrDefault(scene => scene.Theme.Length == 0),
+			Themed = scenes.Where(scene => scene.Theme.Length > 0).ToList(),
 			Entrance = block.Block("entrance") is { } entrance ? Entrance(entrance) : null,
 		};
 		block.Done();
@@ -192,6 +207,7 @@ public static class CFrontEndLookReader
 	{
 		var look = new CMenuSceneLook
 		{
+			Theme = block.Text("theme", ""),
 			Darken = block.Float("darken", 0f, 0f, 1f),
 			Grain = block.Float("grain", 0f, 0f, 1f),
 			Vignette = block.Float("vignette", 0f, 0f, 1f),

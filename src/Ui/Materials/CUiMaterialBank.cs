@@ -204,7 +204,14 @@ public sealed class CUiMaterialBank
 			Report(name, $"interface language: the material {name}'s shader '{path}' is not there; its layers are filled with its fallback");
 			return null;
 		}
-		CShadeChecked result = CShadeChecker.Check(text, path, perNode);
+		// What a layer gives that this shader has no param for: a theme's material in another's place is still drawn, without it.
+		CShadeFile parsed = CShadeParser.Parse(text, path);
+		var known = parsed.Items.OfType<CShadeParam>().Select(param => param.Name).ToHashSet(StringComparer.Ordinal);
+		foreach (string unknown in perNode.Where(param => !known.Contains(param)))
+		{
+			Report($"{name} param {unknown}", $"interface language: a layer drawn with the material {name} sets `{unknown}`, and '{path}' has no param of that name; passed over");
+		}
+		CShadeChecked result = CShadeChecker.Check(parsed, perNode.Where(known.Contains).ToList());
 		foreach (CShadeProblem problem in result.Problems.Where(p => p.IsWarning))
 		{
 			Report(name + problem, "interface language: " + problem);
@@ -237,6 +244,7 @@ public sealed class CUiMaterialBank
 		if (_reported.Add(key))
 		{
 			CDiagnostics.Problem(message);
+			GD.Print(message);                                  // in the run's own log too: what is drawn is not what was asked
 		}
 	}
 
@@ -278,6 +286,7 @@ public sealed class CUiMaterialBank
 			{
 				EShadeType.Color => Colour(look.ColourOf(value)),
 				EShadeType.Vec4 when value.Form == EUiValueForm.Colour || value.Form == EUiValueForm.Token => Colour(look.ColourOf(value)),
+				EShadeType.Vec3 => Colour(look.ColourOf(value)) is var tone ? new Vector3(tone.R, tone.G, tone.B) : default,
 				EShadeType.Int => (int)look.NumberOf(value),
 				EShadeType.Bool => value.IsTrue,
 				_ => (float)look.NumberOf(value),

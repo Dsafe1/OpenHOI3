@@ -114,6 +114,9 @@ public partial class CSoundEffects : Node
 	/// <summary>Plays the sound on a free voice of its 64, or its one voice from the start; the event window's way.</summary>
 	public void Play(string name) => Play(name, world: false);
 
+	/// <summary>What the theme of the declared interface plays in place of a sound of the game's (<c>uilanguage.md</c>, section 8.2): another's name, or a file of the mod's.</summary>
+	public Func<string, string>? InPlace { get; set; }
+
 	/// <summary>
 	/// Plays the sound as <see cref="Play(string)"/>; a sound of the world - a battle - on the bus hushed with the music.
 	/// </summary>
@@ -122,6 +125,15 @@ public partial class CSoundEffects : Node
 		if (!Enabled || name.Length == 0)
 		{
 			return;
+		}
+		if (!world && InPlace?.Invoke(name) is { } other && other != name)
+		{
+			if (other.Contains('/'))
+			{
+				PlayFile(other);
+				return;
+			}
+			name = other;
 		}
 		OpenHOI3.Content.Frontend.CSoundLook? look = Looks.Find(name);
 		// A sound the mod has heard once: several windows coming up together sound it once, not on a voice each.

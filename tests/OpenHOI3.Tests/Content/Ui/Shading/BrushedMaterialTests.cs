@@ -25,7 +25,7 @@ public class BrushedMaterialTests
 		Assert.Empty(Reports(result));
 		Assert.Equal(new[] { "shade", "shade_edge", "shade_noise", "shade_states" }, result.Capabilities);
 		Assert.Contains("edge", result.UsedBuiltIns);
-		Assert.Equal(new[] { "hairline", "fire", "grain", "streak", "falloff", "lip", "foot" },
+		Assert.Equal(new[] { "hairline", "fire", "grain", "streak", "falloff", "lip", "foot", "lip_light" },
 			result.File.Items.OfType<CShadeParam>().Select(p => p.Name));
 		Assert.Equal(new CShadeCost(0, 0), result.Cost);
 	}

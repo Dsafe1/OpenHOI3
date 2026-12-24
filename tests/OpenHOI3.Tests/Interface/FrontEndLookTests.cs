@@ -660,4 +660,24 @@ public class FrontEndLookTests
 		Assert.Contains(problems, p => p.Contains("'windows'", StringComparison.Ordinal));
 		Assert.Equal(5, problems.Count);
 	}
+
+	[Fact]
+	public void A_scene_and_a_slideshow_of_a_themes_stand_beside_those_that_say_none()
+	{
+		var problems = new List<string>();
+		CFrontEndLook look = CFrontEndLookReader.Parse("""
+			loading_slideshow = { folder = "gfx/a" hold = 3 }
+			loading_slideshow = { theme = military folder = "gfx/b" }
+			main_menu = {
+				scene = { darken = 0.4 layer = { texture = "a.jpg" } }
+				scene = { theme = military darken = 0.1 layer = { texture = "b.jpg" } }
+			}
+			""", problems.Add);
+		Assert.Empty(problems);
+		Assert.Equal(("gfx/a", "gfx/b", "gfx/a"), (look.SlideshowFor("")!.Folder, look.SlideshowFor("Military")!.Folder, look.SlideshowFor("other")!.Folder));
+		CMainMenuLook menu = look.MainMenu!;
+		Assert.Equal(0.4f, menu.Scene!.Darken);
+		Assert.Same(menu.Scene, menu.SceneFor(new[] { "black_ice" }));
+		Assert.Same(menu.Themed[0], menu.SceneFor(new[] { "military_night", "military", "black_ice" }));
+	}
 }

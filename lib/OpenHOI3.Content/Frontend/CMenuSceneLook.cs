@@ -9,6 +9,9 @@ namespace OpenHOI3.Content.Frontend;
 /// </summary>
 public sealed record CMenuSceneLook
 {
+	/// <summary>The theme of the declared interface it is shown under in place of the scene that says none; empty for that one.</summary>
+	public string Theme { get; init; } = "";
+
 	public float Darken { get; init; }
 	public float Grain { get; init; }
 	public float Vignette { get; init; }

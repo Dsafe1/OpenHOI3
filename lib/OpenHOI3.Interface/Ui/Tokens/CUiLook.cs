@@ -175,6 +175,9 @@ public sealed class CUiLook
 
 	public string Density => Chosen("density");
 
+	/// <summary>The theme chosen and those it inherits from, nearest first.</summary>
+	public IEnumerable<string> Themes => Chain("theme").Reverse().Select(context => context.Name);
+
 	/// <summary>The chosen context's chain on an axis, its root first.</summary>
 	public IReadOnlyList<CUiAxisContext> Chain(string axis) => _chains.GetValueOrDefault(axis) ?? new List<CUiAxisContext>();
 
