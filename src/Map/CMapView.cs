@@ -2786,6 +2786,9 @@ public partial class CMapView : Node2D
 	/// </summary>
 	public bool EdgeScrolling { get; set; } = true;
 
+	/// <summary>Where a script's <c>edge:</c> step has the pointer for the edges, in the view's pixels, whatever <see cref="EdgeScrolling"/> says.</summary>
+	public Vector2? DrivenEdge { get; set; }
+
 	/// <summary>The player's <c>counter_distance</c>, which the counters and the battle markers go by.</summary>
 	public Func<float> CounterDistance { get; set; } = () => CMapCamera.CounterDistance;
 
@@ -2852,7 +2855,13 @@ public partial class CMapView : Node2D
 		// menu or a window over the whole screen - the lobby's map scrolls so, its wheel alone held. Asked of the screen
 		// and not of the window, which hears nothing of a pointer that has left it: past an edge, on a second screen, it
 		// scrolls on.
-		if (EdgeScrolling && WheelHeld?.Invoke() != true && GetWindow().HasFocus())
+		if (DrivenEdge is { } driven)
+		{
+			Vector2 seen = GetViewportRect().Size;
+			steps += CMapScroll.Edges(CMapEdgeScroll.Direction(new System.Numerics.Vector2(driven.X, driven.Y),
+				new System.Numerics.Vector2(seen.X, seen.Y)));
+		}
+		else if (EdgeScrolling && WheelHeld?.Invoke() != true && GetWindow().HasFocus())
 		{
 			Vector2I pointer = DisplayServer.MouseGetPosition() - GetWindow().Position;
 			Vector2I view = GetWindow().Size;

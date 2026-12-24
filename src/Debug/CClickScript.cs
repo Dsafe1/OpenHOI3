@@ -298,29 +298,24 @@ public sealed class CClickScript
 				await Frames(2);
 				continue;
 			}
-			// arrow:up:1.5 holds an arrow key that many seconds, through Input, which the map's scrolling asks each frame -
-			// repeating as a keyboard's held key does, after half a second and then thirty times a second, which is what
-			// once made a held arrow lag (Main._Input).
-			if (entry.StartsWith("arrow:", System.StringComparison.Ordinal))
+			// arrow:up:1.5 holds an arrow key that many seconds, edge:right:1.5 the pointer at the screen's edge - left, up and the
+			// rest, or two of them as edge:left+up:1 - and middle:900,500>1200,500@400 drags the map by the middle button for that
+			// many milliseconds; also: before one of them lets the steps after it go on meanwhile.
+			bool meanwhile = entry.StartsWith("also:", System.StringComparison.Ordinal);
+			if (Moving(meanwhile ? entry[5..] : entry) is { } moving)
 			{
-				string[] arrow = entry.Split(':');
-				Key held = arrow[1] switch { "up" => Key.Up, "down" => Key.Down, "left" => Key.Left, _ => Key.Right };
-				await Frames(2);
-				Input.ParseInputEvent(new InputEventKey { Keycode = held, PhysicalKeycode = held, Pressed = true });
-				double seconds = double.Parse(arrow[2], CultureInfo.InvariantCulture);
-				var heldFor = System.Diagnostics.Stopwatch.StartNew();
-				double nextRepeat = 0.5;
-				while (heldFor.Elapsed.TotalSeconds < seconds && _host.IsInsideTree())
+				if (!meanwhile)
 				{
-					if (heldFor.Elapsed.TotalSeconds >= nextRepeat)
-					{
-						Input.ParseInputEvent(new InputEventKey { Keycode = held, PhysicalKeycode = held, Pressed = true, Echo = true });
-						nextRepeat += 1.0 / 30.0;
-					}
-					await Frames(1);
+					await moving;
 				}
-				Input.ParseInputEvent(new InputEventKey { Keycode = held, PhysicalKeycode = held, Pressed = false });
-				await Frames(2);
+				continue;
+			}
+			// centre:1234 takes the map to that province, as every Go To does.
+			if (entry.StartsWith("centre:", System.StringComparison.Ordinal) && int.TryParse(entry[7..], out int province))
+			{
+				await Frames(1);
+				Map.CMapView.Shown?.CentreOn(province);
+				CCameraLog.Moving = "goes";
 				continue;
 			}
 			// key:Tab presses and lets go of any other key by the engine's name of it: key:Tab opens the chat between
@@ -556,6 +551,7 @@ public sealed class CClickScript
 			Ui.CUiSurface.DrivenPointer = at;
 			_host.GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
 			await Frames(1);
+			CCameraLog.Moving = "goes";                          // the minimap's press, say; a recording begun later knows nothing of it
 			_host.GetViewport().PushInput(new InputEventMouseButton
 			{
 				Position = at, GlobalPosition = at, ButtonIndex = which, Pressed = true, ShiftPressed = shift,
@@ -588,6 +584,101 @@ public sealed class CClickScript
 			}
 			await Frames(2);
 		}
+	}
+
+	/// <summary>One of the steps that move the map as a hand does, for a time; null for any other step.</summary>
+	private System.Threading.Tasks.Task? Moving(string entry)
+	{
+		string[] parts = entry.Split(':');
+		return parts[0] switch
+		{
+			"arrow" when parts.Length == 3 => Arrow(parts[1], double.Parse(parts[2], CultureInfo.InvariantCulture)),
+			"edge" when parts.Length == 3 => Edge(parts[1], double.Parse(parts[2], CultureInfo.InvariantCulture)),
+			"middle" when parts.Length == 2 => Middle(parts[1]),
+			_ => null,
+		};
+	}
+
+	/// <summary>
+	/// An arrow key held, through Input, which the map's scrolling asks each frame - repeating as a keyboard's held key does,
+	/// after half a second and then thirty times a second, which is what once made a held arrow lag (Main._Input).
+	/// </summary>
+	private async System.Threading.Tasks.Task Arrow(string way, double seconds)
+	{
+		Key held = way switch { "up" => Key.Up, "down" => Key.Down, "left" => Key.Left, _ => Key.Right };
+		await Frames(2);
+		Input.ParseInputEvent(new InputEventKey { Keycode = held, PhysicalKeycode = held, Pressed = true });
+		CCameraLog.Moving = "arrow";
+		var heldFor = System.Diagnostics.Stopwatch.StartNew();
+		double nextRepeat = 0.5;
+		while (heldFor.Elapsed.TotalSeconds < seconds && _host.IsInsideTree())
+		{
+			if (heldFor.Elapsed.TotalSeconds >= nextRepeat)
+			{
+				Input.ParseInputEvent(new InputEventKey { Keycode = held, PhysicalKeycode = held, Pressed = true, Echo = true });
+				nextRepeat += 1.0 / 30.0;
+			}
+			await Frames(1);
+		}
+		Input.ParseInputEvent(new InputEventKey { Keycode = held, PhysicalKeycode = held, Pressed = false });
+		CCameraLog.Moving = "";
+		await Frames(2);
+	}
+
+	/// <summary>The pointer at the screen's edge for a time, as the map's scrolling asks for it: the real one lies where it was left.</summary>
+	private async System.Threading.Tasks.Task Edge(string ways, double seconds)
+	{
+		if (Map.CMapView.Shown is not { } map)
+		{
+			return;
+		}
+		Vector2 pointer = map.GetViewportRect().Size / 2f;
+		foreach (string way in ways.Split('+'))
+		{
+			pointer = way switch
+			{
+				"left" => pointer with { X = 0 }, "up" => pointer with { Y = 0 }, "down" => pointer with { Y = pointer.Y * 2 },
+				_ => pointer with { X = pointer.X * 2 },
+			};
+		}
+		map.DrivenEdge = pointer;
+		CCameraLog.Moving = "edge";
+		await _host.ToSignal(_host.GetTree().CreateTimer(seconds), SceneTreeTimer.SignalName.Timeout);
+		CCameraLog.Moving = "";
+		if (GodotObject.IsInstanceValid(map))
+		{
+			map.DrivenEdge = null;
+		}
+	}
+
+	/// <summary>The map dragged by the middle button from a point to another in so many milliseconds, a movement a frame.</summary>
+	private async System.Threading.Tasks.Task Middle(string written)
+	{
+		string[] times = written.Split('@');
+		Vector2[] ends = times[0].Split('>').Select(end => end.Split(',')).Select(end => new Vector2(
+			float.Parse(end[0], CultureInfo.InvariantCulture), float.Parse(end[1], CultureInfo.InvariantCulture))).ToArray();
+		double lasts = double.Parse(times[1], CultureInfo.InvariantCulture);
+		Vector2 at = ends[0];
+		_host.GetViewport().PushInput(new InputEventMouseButton
+		{
+			Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Middle, Pressed = true, ButtonMask = MouseButtonMask.Middle,
+		}, true);
+		CCameraLog.Moving = "middle";
+		var began = System.Diagnostics.Stopwatch.StartNew();
+		while (at != ends[1] && _host.IsInsideTree())
+		{
+			await Frames(1);
+			Vector2 to = ends[0].Lerp(ends[1], (float)System.Math.Min(1, began.Elapsed.TotalMilliseconds / lasts));
+			Ui.CUiSurface.DrivenPointer = to;
+			_host.GetViewport().PushInput(new InputEventMouseMotion
+			{
+				Position = to, GlobalPosition = to, Relative = to - at, ButtonMask = MouseButtonMask.Middle,
+			}, true);
+			at = to;
+		}
+		CCameraLog.Moving = "";
+		_host.GetViewport().PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Middle, Pressed = false }, true);
+		await Frames(1);
 	}
 
 	/// <summary>The step <c>wheel:</c>'s notches, each in the first frame its time has come in.</summary>
