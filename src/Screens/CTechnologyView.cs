@@ -451,11 +451,16 @@ public partial class CTechnologyView : CCountryView
 			}
 			Place(entry.Window, category.Name);
 			_skillsWindow.AddBeside(entry.Window, category.Name + PositionSuffix);
-			entry.Window.SetTooltips(_ => new CTooltip
+			CTooltip Said() => new()
 			{
 				Text = CTechnologyTooltips.Skill(Context.Localisation.Localise, category) + entry.Grows(Simulation.State),
 				Delayed = CTechnologyTooltips.SkillShared(Context.Localisation.Localise, Player, category),
-			});
+			};
+			entry.Window.SetTooltips(_ => Said());
+			if (entry.Window.OwnSurface is not null)
+			{
+				entry.Window.Tooltip = Said;                 // a card of the mod's says it wherever the pointer is on it
+			}
 			_skills.Add(entry);
 		}
 	}
@@ -775,7 +780,7 @@ public partial class CTechnologyView : CCountryView
 		Select(Simulation.State.Technologies.GetValueOrDefault(key));
 	}
 
-	/// <summary>The tree's entry the panel is about, or was last, told so.</summary>
+	/// <summary>The tree's entry the panel is about, told so.</summary>
 	private CGuiWindow? _lookedAt;
 
 	private const string LookedAtFact = "looked_at";
@@ -783,10 +788,10 @@ public partial class CTechnologyView : CCountryView
 	/// <summary>Chooses the technology the panel is about, or none; a press makes the panel again, the same technology's too.</summary>
 	private void Select(CTechnology? technology)
 	{
-		if (technology is not null && HasPages)
+		if (HasPages)
 		{
-			_lookedAt?.Publish(LookedAtFact, "no");          // which card the panel is about, or was last
-			_lookedAt = Folder(technology.Folder).Find(entry => entry.Technology == technology)?.Window;
+			_lookedAt?.Publish(LookedAtFact, "no");          // which card the panel is about: none once it is shut
+			_lookedAt = technology is null ? null : Folder(technology.Folder).Find(entry => entry.Technology == technology)?.Window;
 			_lookedAt?.Publish(LookedAtFact, "yes");
 		}
 		_selected = technology;

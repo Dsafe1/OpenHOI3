@@ -306,9 +306,11 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
 - **What the screen says of itself** to a window a mod declares (`uilanguage.md`, 13.4), nothing of it shown by the original's: each entry of
   the tree the facts `technology`, its name, and `level`, the level worked towards of how many (`3/12`), the words for one had to its
   last, or nothing, `complete`, whether the country has all there is of it - the original shows one of many levels as one that
-  cannot be researched then -, and `looked_at`, the one the panel is about or was last; the screen `tree_folder`, the folder whose
+  cannot be researched then -, and `looked_at`, the one the panel is about while it is open; the screen `tree_folder`, the folder whose
   tree is up, which stays as a mod's home comes over it, `tech_page` (`tree`, `skills`), `tech_branch`, `tech_open`, whether a folder is, and
-  `leadership`, the figure of the heading alone; a theory or practical `skill_name` and `skill_kind` (`theory`, `practical`). Each theory and practical is put at its `<category>_position` (`AddBeside`).
+  `leadership`, the figure of the heading alone; a line of the queue `dated` (`yes`, `no`), whether there is a day it will be done, where the
+  original writes a question mark; a theory or practical `skill_name` and `skill_kind` (`theory`, `practical`). Each theory and practical is put at its `<category>_position` (`AddBeside`),
+  and in a window a mod draws says its tooltip wherever on it the pointer is, not on its picture, its bar and its figure alone.
 
 ## 9. Tooltips
 

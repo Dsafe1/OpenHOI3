@@ -29,6 +29,9 @@ public sealed class CCurrentResearchEntry
 	private readonly CGuiTextBox? _date;
 	private readonly string _localisedName;
 
+	/// <summary>What a declared window may say of it: whether there is a day it will be done, the original's question mark standing for none.</summary>
+	private const string DatedFact = "dated";
+
 	/// <summary>Raised when the line itself is clicked.</summary>
 	public event Action? Pressed;
 
@@ -103,6 +106,7 @@ public sealed class CCurrentResearchEntry
 		{
 			int days = CResearch.DaysToFinish(state, country, Technology, leadership);
 			_date.Text = CTechnologyScreenText.QueueDate(localise, state.Date, days);
+			Window.Publish(DatedFact, days < 0 ? "no" : "yes");
 		}
 		_progress?.SetProgress(CTechnologyScreenText.QueueProgress(
 			country.ResearchProgress.GetValueOrDefault(Technology.Name)));
