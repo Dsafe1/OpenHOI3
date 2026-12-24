@@ -38,6 +38,9 @@ public sealed class CLedgerPage
 	/// <summary>The four pies of a pie page; null on a table.</summary>
 	public IReadOnlyList<CLedgerPie>? Pies { get; }
 
+	/// <summary>The rows with no name put after all the others, which the original's order has first: a ship the AI never named.</summary>
+	public void NamelessLast() => Rows = Rows.OrderBy(row => row.Key.Length == 0).ToList();
+
 	/// <summary>The rows put in the order of one column, ties left as they stood.</summary>
 	public void Sort(int column, bool ascending)
 	{

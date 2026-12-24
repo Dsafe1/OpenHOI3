@@ -14,8 +14,9 @@ namespace OpenHOI3.Screens;
 
 /// <summary>
 /// The statistics as a mod declares them in the interface language (<c>docs/mechanics/statistics.md</c>, *Ours*): the page's
-/// table given to the window's <c>table</c> of the name <see cref="Table"/>, its pies each a window of the mod's put at one
-/// place, and an index of every page at another; what else the window shows of the page is published as facts.
+/// table given to the window's <c>table</c> of the name <see cref="Table"/>, without the columns that say nothing, its pies each a window of the
+/// mod's put at one place, and an index of every page at another, and of their groups at a third; what else the window shows of the page
+/// is published as facts.
 /// </summary>
 public sealed class CLedgerPagesView
 {
@@ -25,12 +26,21 @@ public sealed class CLedgerPagesView
 	private const string PiesPlace = "openhoi_ledger_pies";
 	private const string GroupWindow = "openhoi_ledger_group";
 	private const string PageWindow = "openhoi_ledger_page";
+
+	/// <summary>A group's tab, and where they stand: for a declaration that shows the pages of one group at a time.</summary>
+	private const string TabWindow = "openhoi_ledger_tab";
+	private const string TabsPlace = "openhoi_ledger_tabs";
+
+	/// <summary>The mod's words on a column, or on what a row is of, the key of either after them; and on what a press of a head does.</summary>
+	private const string TipPrefix = "OPENHOI_LED_TIP_";
+	private const string SortKey = "OPENHOI_LED_SORT_TIP";
 	private const string PieWindow = "openhoi_ledger_pie";
 	private const string SliceWindow = "openhoi_ledger_slice";
 
 	private readonly CGuiContext _context;
 	private readonly CGuiWindow _window;
-	private readonly List<CGuiWindow> _index = new();
+	private readonly List<(CGuiWindow Row, string Group)> _index = new();
+	private readonly List<(CGuiWindow Tab, string Group)> _tabs = new();
 	private readonly List<(CGuiWindow Window, CGuiIcon? Icon, List<CGuiWindow> Rows, IReadOnlyList<CLedgerSlice> Slices)> _pies = new();
 	private (int Pie, int Slice) _pointed = (-1, -1);
 
@@ -50,12 +60,18 @@ public sealed class CLedgerPagesView
 		{
 			return;
 		}
+		string group = "";
 		for (int page = 0; page < titles.Count; page++)
 		{
-			if (CLedgerPages.GroupFrom(page) is { } group && CGuiWindow.CreateEntry(_context, GroupWindow) is { } head)
+			if (CLedgerPages.GroupFrom(page) is { } begun)
 			{
-				head.Publish("group", group);
-				_window.AddBeside(head, IndexPlace);
+				group = begun;
+				MakeTab(group, page);
+				if (CGuiWindow.CreateEntry(_context, GroupWindow) is { } head)
+				{
+					head.Publish("group", group);
+					_window.AddBeside(head, IndexPlace);
+				}
 			}
 			if (CGuiWindow.CreateEntry(_context, PageWindow) is not { } row)
 			{
@@ -71,10 +87,33 @@ public sealed class CLedgerPagesView
 			{
 				button.Pressed += () => PageChosen?.Invoke(chosen);
 			}
-			_index.Add(row);
+			_index.Add((row, group));
 			_window.AddBeside(row, IndexPlace);
 		}
 	}
+
+	/// <summary>A group's tab, which turns to its first page, where the mod declares one.</summary>
+	private void MakeTab(string group, int first)
+	{
+		if (_context.Types.FindWindow(TabWindow) is null || CGuiWindow.CreateEntry(_context, TabWindow) is not { } tab)
+		{
+			return;
+		}
+		tab.Publish("group", group);
+		if (tab.FindButton("group") is { } button)
+		{
+			button.Pressed += () => PageChosen?.Invoke(first);
+		}
+		_tabs.Add((tab, group));
+		_window.AddBeside(tab, TabsPlace);
+	}
+
+	private string? Words(string key) => _context.Localisation.Find(key);
+
+	/// <summary>The columns a page is shown with: not one that is empty in every row - what the original writes there was not read -, and not a kind of which there is none anywhere.</summary>
+	private static List<int> Telling(CLedgerPage shown, int page) => Enumerable.Range(0, shown.Columns.Count).Where(column => column == 0 || shown.Rows.Count == 0
+		|| shown.Rows.Any(row => column < row.Cells.Count && row.Cells[column].Text.Length > 0
+			&& (!CLedgerPages.CountsKinds(page) || column == shown.Columns.Count - 1 && shown.Columns[column].Icon is null || row.Cells[column].SortInt is not 0))).ToList();
 
 	private static string Number(int page) => (page + 1).ToString("00", CultureInfo.InvariantCulture);
 
@@ -88,9 +127,15 @@ public sealed class CLedgerPagesView
 		_window.Publish("page_title", title);
 		_window.Publish("page_kind", shown.Pies is null ? "table" : "pies");
 		_window.Publish("rows", shown.Rows.Count.ToString(CultureInfo.InvariantCulture));
+		string group = page < _index.Count ? _index[page].Group : "";
 		for (int i = 0; i < _index.Count; i++)
 		{
-			_index[i].Publish("chosen", i == page ? "yes" : "no");
+			_index[i].Row.Publish("chosen", i == page ? "yes" : "no");
+			_index[i].Row.Publish("open", _index[i].Group == group ? "yes" : "no");
+		}
+		foreach ((CGuiWindow tab, string of) in _tabs)
+		{
+			tab.Publish("chosen", of == group ? "yes" : "no");
 		}
 		ClearPies();
 		if (shown.Pies is { } pies)
@@ -98,26 +143,29 @@ public sealed class CLedgerPagesView
 			MakePies(pies);
 			return;
 		}
+		List<int> telling = Telling(shown, page);
 		var columns = new List<CUiTableColumn>();
-		for (int column = 0; column < shown.Columns.Count; column++)
+		foreach (int at in telling)
 		{
-			int at = column;
 			bool figures = shown.Rows.Count > 0 && shown.Rows.All(row => at >= row.Cells.Count || row.Cells[at].Text.Length == 0
 				|| row.Cells[at].SortInt is not null || row.Cells[at].SortFloat is not null);
-			CLedgerColumn head = shown.Columns[column];
+			CLedgerColumn head = shown.Columns[at];
+			string name = string.Join("\n", new[] { head.Name, head.Key.Length > 0 ? Words(TipPrefix + head.Key) : null, Words(SortKey) }.Where(line => !string.IsNullOrEmpty(line)));
 			columns.Add(head.Icon is { } icon && _context.Types.Find(icon) is CGuiIconType type
-				? new CUiTableColumn(head.Header, figures, type.Sprite, Math.Max(1, type.Frame), head.Name) : new CUiTableColumn(head.Header, figures, Name: head.Name));
+				? new CUiTableColumn(head.Header, figures, type.Sprite, Math.Max(1, type.Frame), name) : new CUiTableColumn(head.Header, figures, Name: name));
 		}
-		List<CUiTableRow> rows = shown.Rows.Select(row => new CUiTableRow(row.Cells.Select(cell => cell.Text).ToArray(),
+		// A name the files begin with a blank stands in line with the others.
+		List<CUiTableRow> rows = shown.Rows.Select(row => new CUiTableRow(telling.Select(at => at < row.Cells.Count ? row.Cells[at].Text.TrimStart() : "").ToArray(),
 			row.Cells.Take(2).Any(cell => cell.Text == player), row.Unit is not null)).ToList();
 		_window.ShowTable(Table, new CUiTableData(columns, rows)
 		{
-			SortedBy = sort?.Column ?? -1,
+			SortedBy = sort is { } by ? telling.IndexOf(by.Column) : -1,
 			Ascending = sort?.Ascending ?? false,
 			FromTop = fromTop,
-			Sort = sortBy,
+			Sort = column => sortBy(telling[column]),
 			Press = choose,
-			Tip = (row, column) => row < shown.Rows.Count && column < shown.Rows[row].Cells.Count ? shown.Rows[row].Cells[column].Tooltip : null,
+			Tip = (row, column) => row < shown.Rows.Count && column < telling.Count && telling[column] < shown.Rows[row].Cells.Count
+				? shown.Rows[row].Cells[telling[column]] is { } cell ? cell.Tooltip ?? (cell.Key.Length > 0 ? Words(TipPrefix + cell.Key) : null) : null : null,
 		});
 	}
 
@@ -141,13 +189,14 @@ public sealed class CLedgerPagesView
 				return;
 			}
 			window.Publish("slices", pie.Slices.Count.ToString(CultureInfo.InvariantCulture));
+			window.Publish("pie", pie.Kind);
 			if (window.FindTextBox("heading") is { } heading)
 			{
 				heading.Text = pie.Heading;
 			}
 			int place = _pies.Count;
 			CGuiIcon? icon = window.FindIcon("pie");
-			icon?.SetSlices(pie.Slices.Select(slice => (slice.Percent, slice.Colour.ToGodot())).ToList());
+			icon?.SetShares(pie.Slices.Select(slice => (slice.Share, slice.Colour.ToGodot())).ToList());
 			if (icon is not null)
 			{
 				icon.Tooltip = () => Tip(place, _pointed.Pie == place ? _pointed.Slice : -1);
@@ -162,13 +211,15 @@ public sealed class CLedgerPagesView
 				}
 				CLedgerSlice slice = pie.Slices[i];
 				row.Publish("slice", (i + 1).ToString(CultureInfo.InvariantCulture));
+				row.Publish("name", slice.Name);
+				row.Publish("figure", slice.FigureText);
 				if (row.FindTextBox("label") is { } label)
 				{
 					label.Text = slice.Label;
 				}
 				if (row.FindTextBox("share") is { } share)
 				{
-					share.Text = slice.Percent.ToString(CultureInfo.InvariantCulture) + "%";
+					share.Text = slice.ShareText;
 				}
 				int at = i;
 				row.SetTooltips(_ => Tip(place, at));
@@ -181,7 +232,7 @@ public sealed class CLedgerPagesView
 	}
 
 	private CTooltip Tip(int pie, int slice) => pie < _pies.Count && slice >= 0 && slice < _pies[pie].Slices.Count
-		? new CTooltip { Text = $"{_pies[pie].Slices[slice].Label}: {_pies[pie].Slices[slice].Percent}%" } : CTooltip.Empty;
+		? new CTooltip { Text = $"{_pies[pie].Slices[slice].Name}: {_pies[pie].Slices[slice].FigureText} ({_pies[pie].Slices[slice].ShareText})" } : CTooltip.Empty;
 
 	/// <summary>The slice under the pointer lit in its ring and in the legend, each frame the pies are up.</summary>
 	public void Follow(Control? hovered)
@@ -215,7 +266,7 @@ public sealed class CLedgerPagesView
 			{
 				icon.ChosenSlice = slice;
 			}
-			window.Publish("pointed", slice < 0 ? "" : slices[slice].Percent.ToString(CultureInfo.InvariantCulture) + "%");
+			window.Publish("pointed", slice < 0 ? "" : slices[slice].ShareText);
 			for (int row = 0; row < rows.Count; row++)
 			{
 				rows[row].Publish("pointed", row == slice ? "yes" : "no");

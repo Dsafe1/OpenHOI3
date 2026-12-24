@@ -20,7 +20,9 @@ namespace OpenHOI3.Ui;
 /// <summary>
 /// A declared <c>table</c> on the client (<c>docs/mechanics/uilanguage.md</c>, section 10.2): the heads over the rows, each
 /// drawn in the mod's styles, the columns laid by what they hold (<see cref="CUiTableColumns"/>). A row is drawn once as it
-/// comes into view and moved after that; the wheel and the rail glide it. It stands at rest while nothing is over it.
+/// comes into view and moved after that; the wheel and the rail glide it. Where its declaration has it moved <c>across</c> and its columns
+/// are wider than it, the first stays and the others go by under a rail of their own at its foot, or the wheel with Shift: each row is then
+/// two lines, its ground with its name, and its cells. It stands at rest while nothing is over it.
 /// </summary>
 public partial class CUiTableView : Control, IUiMoving, IUiTips
 {
@@ -32,6 +34,11 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 	private readonly Control _rows = new() { Name = "rows", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
 	private readonly CUiTableLine _heads = new() { Name = "heads" };
 	private readonly List<CUiTableLine> _lines = new();
+	private readonly CUiScrollPane _side;
+	private readonly Control _cells = new() { Name = "cells", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+	private readonly Control _cellHeads = new() { Name = "cell_heads", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+	private readonly CUiTableLine _headLine = new() { Name = "heads" };
+	private readonly List<CUiTableLine> _cellLines = new();
 	private readonly CUiTreeNode _sheet;
 	private readonly CUiTreeNode _ground;
 	private readonly CUiTree _groundTree;
@@ -39,12 +46,18 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 	private CUiTableData? _data;
 	private CUiProps _props = CUiProps.Empty;
 	private CUiRail? _rail;
+	private CUiRail? _sideRail;
 	private IReadOnlyList<CUiTableWants>? _wants;
 	private IReadOnlyList<(double Left, double Right)> _spans = Array.Empty<(double, double)>();
 	private bool _dense;
 	private bool _stale = true;
 	private bool _headsStale = true;
+	/// <summary>From one row to the next, and what of it is kept between two.</summary>
 	private double _row = 32;
+	private double _gap;
+
+	/// <summary>Where the columns that are moved across begin; nought where none are.</summary>
+	private double _pinned;
 	private double _head = 36;
 	private int _overRow = -1;
 	private int _overColumn = -1;
@@ -58,10 +71,14 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		Name = "UiTable_" + name;
 		MouseFilter = MouseFilterEnum.Stop;
 		_pane = new CUiScrollPane(Wanted);
+		_side = new CUiScrollPane(Wanted) { Notch = 160 };
 		AddChild(_content);
 		_content.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		_content.AddChild(_rows);
+		_content.AddChild(_cells);
 		_content.AddChild(_heads);
+		_content.AddChild(_cellHeads);
+		_cellHeads.AddChild(_headLine);
 		_ground = new CUiTreeNode(client.Set.Registry.Kinds["free"], CUiProps.Empty, "", 0, Array.Empty<Content.Ui.CUiWhen>());
 		_sheet = new CUiTreeNode(client.Set.Registry.Kinds["free"], CUiProps.Empty, "", 0, Array.Empty<Content.Ui.CUiWhen>());
 		_sheet.Children.Add(_ground);
@@ -80,6 +97,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		if (data is null || data.FromTop)
 		{
 			_pane.Place.To(0, eased: false);
+			_side.Place.To(0, eased: false);
 			_enterSince = CUiAnimator.Now;
 		}
 		(_overRow, _overColumn, _overHead) = (-1, -1, -1);
@@ -90,7 +108,8 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 	public void Style(CUiProps props)
 	{
 		_props = props;
-		_row = Math.Max(1, Length("row", 32));
+		_gap = Length("gap", 0);
+		_row = Math.Max(1, Length("row", 32)) + _gap;
 		_head = Length("head", 36);
 		_pane.Notch = _row * 3;
 		_enter = CUiAnimationPlay.Read(props.Get("enter"), Look);
@@ -102,10 +121,13 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 			if (_rail is null)
 			{
 				_rail = new CUiRail(_client, _pane);
+				_sideRail = new CUiRail(_client, _side) { Across = true };
 				AddChild(_rail);
+				AddChild(_sideRail);
 			}
 			CUiProps keys = rail.Block ?? CUiProps.Empty;
 			_rail.Style(keys.Text("style"), rail.Block is null ? rail.Text : keys.Text("thumb"));
+			_sideRail!.Style(keys.Text("style"), rail.Block is null ? rail.Text : keys.Text("thumb"));
 		}
 		Wanted();
 	}
@@ -151,27 +173,31 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		{
 			LayOut();
 		}
-		bool moving = Glide(now);
+		bool moving = Glide(_pane, now);
+		moving |= Glide(_side, now);
+		float aside = _pinned > 0 ? (float)-_side.Place.At : 0f;
 		int count = _data?.Rows.Count ?? 0;
 		int first = (int)Math.Floor(_pane.Place.At / _row);
 		for (int i = 0; i < _lines.Count; i++)
 		{
 			// A row keeps its line for as long as it is in view.
 			int row = first + (((i - first) % _lines.Count) + _lines.Count) % _lines.Count;
-			CUiTableLine line = _lines[i];
-			line.Visible = row < count;
+			CUiTableLine line = _lines[i], cells = _cellLines[i];
+			line.Visible = cells.Visible = row < count;
 			if (row >= count)
 			{
 				line.Row = -1;
 				continue;
 			}
 			line.Position = new Vector2(0f, (float)(row * _row - _pane.Place.At));
+			cells.Position = new Vector2(aside, line.Position.Y);
 			if (line.Row != row)
 			{
 				line.Row = row;
-				PaintRow(line, row);
+				PaintRow(line, cells, row);
 			}
 		}
+		_headLine.Position = new Vector2(aside, 0f);
 		if (_headsStale)
 		{
 			_headsStale = false;
@@ -188,45 +214,70 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		double wide = _props.Has("rail") ? rail.Get("width") is { } w ? Look.NumberOf(w) : 8 : 0;
 		double strip = wide > 0 ? wide + (rail.Get("gap") is { } g ? Look.NumberOf(g) : 4) : 0;
 		float room = (float)Math.Max(1, Size.X - strip), high = (float)Math.Max(1, Size.Y - _head);
-		_rows.Position = new Vector2(0f, (float)_head);
-		_rows.Size = new Vector2(room, high);
-		_heads.Size = new Vector2(room, (float)_head);
-		_rail?.Stand(new Rect2(Size.X - (float)wide, (float)_head, (float)wide, high));
 		_wants ??= Measured();
-		(_spans, _dense) = CUiTableColumns.Lay(_wants, room, Length("least_names", 170), Length("least_words", 96));
-		_pane.Place.Laid(high, (_data?.Rows.Count ?? 0) * _row);
+		CUiTableLaid laid = CUiTableColumns.Lay(_wants, new CUiTableRoom(room, Length("least_names", 170), Length("least_words", 96))
+		{
+			MostNames = Length("most_names", double.PositiveInfinity), MostWords = Length("most_words", double.PositiveInfinity),
+			MostFigures = Length("most_figures", 0), After = Length("after", 0), Across = _props.Get("across")?.IsTrue == true,
+		});
+		(_spans, _dense) = (laid.Spans, laid.Dense);
+		// Wider than its room, all but the first are moved across over a rail at its foot; narrower, its rows end where its columns do.
+		bool across = laid.Width > room + 0.5 && _spans.Count > 1;
+		_pinned = across ? _spans[0].Right : 0;
+		high = across ? (float)Math.Max(1, high - strip) : high;
+		float shown = across ? room : (float)Math.Min(room, Math.Ceiling(laid.Width));
+		_rows.Position = new Vector2(0f, (float)_head);
+		_rows.Size = new Vector2(shown, high);
+		_heads.Size = new Vector2(shown, (float)_head);
+		_cells.Visible = _cellHeads.Visible = across;
+		_cells.Position = new Vector2((float)_pinned, (float)_head);
+		_cells.Size = new Vector2((float)Math.Max(0, room - _pinned), high);
+		_cellHeads.Position = new Vector2((float)_pinned, 0f);
+		_cellHeads.Size = new Vector2(_cells.Size.X, (float)_head);
+		_headLine.Size = new Vector2((float)Math.Max(0, laid.Width - _pinned), (float)_head);
+		_rail?.Stand(new Rect2(shown + (float)(strip - wide), (float)_head, (float)wide, high));
+		_sideRail?.Stand(new Rect2((float)_pinned, Size.Y - (float)wide, (float)Math.Max(1, room - _pinned), (float)wide));
+		_pane.Place.Laid(high, Math.Max(0, (_data?.Rows.Count ?? 0) * _row - _gap));
 		_pane.Moved();
+		_side.Place.Laid(across ? room - _pinned : 1, across ? laid.Width - _pinned : 1);
+		_side.Moved();
 		int lines = (int)Math.Ceiling(high / _row) + 1;
 		while (_lines.Count < lines)
 		{
 			var line = new CUiTableLine();
 			_lines.Add(line);
 			_rows.AddChild(line);
+			var cells = new CUiTableLine();
+			_cellLines.Add(cells);
+			_cells.AddChild(cells);
 		}
 		while (_lines.Count > lines)
 		{
 			_lines[^1].QueueFree();
 			_lines.RemoveAt(_lines.Count - 1);
+			_cellLines[^1].QueueFree();
+			_cellLines.RemoveAt(_cellLines.Count - 1);
 		}
-		foreach (CUiTableLine line in _lines)
+		for (int i = 0; i < _lines.Count; i++)
 		{
-			line.Row = -1;
-			line.Size = new Vector2(room, (float)_row);
+			_lines[i].Row = -1;
+			_lines[i].Size = new Vector2(shown, (float)(_row - _gap));
+			_cellLines[i].Size = new Vector2(_headLine.Size.X, (float)(_row - _gap));
 		}
 	}
 
-	private bool Glide(double now)
+	private static bool Glide(CUiScrollPane pane, double now)
 	{
-		if (_pane.Place.Arrived && !_pane.Dirty)
+		if (pane.Place.Arrived && !pane.Dirty)
 		{
-			_pane.Since = null;
+			pane.Since = null;
 			return false;
 		}
-		_pane.Place.Step(now - (_pane.Since ?? now - 1.0 / 60));
-		bool arrived = _pane.Place.Arrived;
-		_pane.Since = arrived ? null : now;
-		_pane.Dirty = false;
-		_pane.Moved();
+		pane.Place.Step(now - (pane.Since ?? now - 1.0 / 60));
+		bool arrived = pane.Place.Arrived;
+		pane.Since = arrived ? null : now;
+		pane.Dirty = false;
+		pane.Moved();
 		return !arrived;
 	}
 
@@ -318,24 +369,37 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 	private CUiTextStyle Words(int column, int states) =>
 		Face(_data!.Columns[column].Figures ? "figures" : column == 0 ? "names" : "words", states).Text;
 
-	private void PaintRow(CUiTableLine line, int index)
+	/// <param name="cells">What the cells that are moved across are drawn in, where any are: all but the first then.</param>
+	private void PaintRow(CUiTableLine line, CUiTableLine cells, int index)
 	{
 		CUiTableRow row = _data!.Rows[index];
 		int states = (index % 2 == 0 ? Odd : 0) | (index == _overRow ? Hovered : 0) | (row.Marked ? Chosen : 0);
-		var commands = new List<CUiDrawCommand>();
-		Ground(commands, Face(row.Presses && _props.Has("press_style") ? "press_style" : "row_style", states & ~(index == _overRow ? 0 : Hovered)), new CUiRect(0, 0, line.Size.X, _row));
+		List<CUiDrawCommand> commands = new(), moved = new();
+		Ground(commands, Face(row.Presses && _props.Has("press_style") ? "press_style" : "row_style", states & ~(index == _overRow ? 0 : Hovered)), new CUiRect(0, 0, line.Size.X, _row - _gap));
 		double smaller = _dense ? Length("dense", 2) : 0;
 		for (int column = 0; column < _spans.Count && column < row.Cells.Count; column++)
 		{
-			Write(commands, row.Cells[column], CellRoom(column), Words(column, states), smaller,
+			Write(IsMoved(column) ? moved : commands, row.Cells[column], CellRoom(column), Words(column, states), smaller,
 				_data.Columns[column].Figures);
 		}
 		line.Painter(_client).Paint(CUiCanvasPlan.Build(commands));
+		if (_pinned > 0)
+		{
+			cells.Painter(_client).Paint(CUiCanvasPlan.Build(moved));
+		}
 	}
+
+	private bool IsMoved(int column) => _pinned > 0 && column > 0;
+
+	/// <summary>How far left of its place on the table a column is drawn: on the line it stands in, that begins where the first ends.</summary>
+	private double Moved(int column) => IsMoved(column) ? _pinned : 0;
+
+	/// <summary>The same as it is seen, with how far the columns have been moved.</summary>
+	private double SeenLeft(int column) => _spans[column].Left - (IsMoved(column) ? _side.Place.At : 0);
 
 	private void PaintHeads()
 	{
-		var commands = new List<CUiDrawCommand>();
+		List<CUiDrawCommand> fixedOnes = new(), moved = new();
 		IReadOnlyList<CUiTableColumn> columns = _data?.Columns ?? Array.Empty<CUiTableColumn>();
 		double pad = Length("cell_pad", 8), size = Length("picture", 24);
 		for (int column = 0; column < _spans.Count && column < columns.Count; column++)
@@ -343,7 +407,8 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 			CUiTableColumn head = columns[column];
 			bool sorted = column == _data!.SortedBy;
 			CUiComputedStyle face = Face("head_style", (column == _overHead ? Hovered : 0) | (sorted ? Chosen : 0));
-			(double left, double right) = _spans[column];
+			double left = _spans[column].Left - Moved(column), right = _spans[column].Right - Moved(column);
+			List<CUiDrawCommand> commands = IsMoved(column) ? moved : fixedOnes;
 			Ground(commands, face, new CUiRect(left, 0, right - left, _head));
 			// Which way it is sorted is drawn at a head's right.
 			(double from, double to) = HeadRoom(head, column);
@@ -358,21 +423,27 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 			}
 			Write(commands, head.Head, new CUiRect(from, 0, Math.Max(0, to - from), _head), face.Text, 0, head.Figures && head.Sprite.Length == 0);
 		}
-		_heads.Painter(_client).Paint(CUiCanvasPlan.Build(commands));
+		_heads.Painter(_client).Paint(CUiCanvasPlan.Build(fixedOnes));
+		if (_pinned > 0)
+		{
+			_headLine.Painter(_client).Paint(CUiCanvasPlan.Build(moved));
+		}
 	}
+
+	/// <summary>The room kept after a column of figures that one of words follows.</summary>
+	private double After(int column) => _wants is { } wants && CUiTableColumns.FollowedByWords(wants, column) ? Length("after", 0) : 0;
 
 	/// <summary>Where a column's cells write, in a row.</summary>
 	private CUiRect CellRoom(int column)
 	{
-		(double left, double right) = _spans[column];
-		double pad = Length("cell_pad", 8);
-		return new CUiRect(left + pad, 0, Math.Max(0, right - left - 1.5 * pad), _row);
+		double left = _spans[column].Left - Moved(column), right = _spans[column].Right - Moved(column) - After(column), pad = Length("cell_pad", 8);
+		return new CUiRect(left + pad, 0, Math.Max(0, right - left - 1.5 * pad), _row - _gap);
 	}
 
 	/// <summary>Where a column's head writes: between its picture and the sign of which way the rows are sorted.</summary>
 	private (double From, double To) HeadRoom(CUiTableColumn head, int column)
 	{
-		(double left, double right) = _spans[column];
+		double left = _spans[column].Left - Moved(column), right = _spans[column].Right - Moved(column) - After(column);
 		double pad = Length("cell_pad", 8), size = Length("picture", 24), to = right - pad - (column == _data!.SortedBy ? WayWide : 0);
 		return (head.Sprite.Length == 0 ? left + pad : (head.Figures && head.Head.Length == 0 ? to : left + pad + size) + pad / 2, to);
 	}
@@ -418,7 +489,8 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		int column = -1;
 		for (int i = 0; i < _spans.Count; i++)
 		{
-			if (point.X >= _spans[i].Left && point.X < _spans[i].Right)
+			double left = SeenLeft(i);
+			if (point.X >= (IsMoved(i) ? Math.Max(left, _pinned) : left) && point.X < left + _spans[i].Right - _spans[i].Left)
 			{
 				column = i;
 			}
@@ -428,7 +500,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 			return (-1, -1, column);
 		}
 		int row = (int)Math.Floor((point.Y - _head + _pane.Place.At) / _row);
-		return point.X < _rows.Size.X && row >= 0 && row < (_data?.Rows.Count ?? 0) ? (row, column, -1) : (-1, -1, -1);
+		return point.X < _rows.Size.X && point.Y < _head + _rows.Size.Y && row >= 0 && row < (_data?.Rows.Count ?? 0) ? (row, column, -1) : (-1, -1, -1);
 	}
 
 	private void Over(int row, int column, int head)
@@ -462,8 +534,12 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 				(int row, int column, int head) = At(motion.Position);
 				Over(row, column, head);
 				break;
+			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelLeft or MouseButton.WheelRight } wheel:
+				_side.GlideNotches(wheel.ButtonIndex == MouseButton.WheelLeft ? -1 : 1);
+				AcceptEvent();
+				break;
 			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel:
-				_pane.GlideNotches(wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1);
+				(wheel.ShiftPressed && _side.Scrolls ? _side : _pane).GlideNotches(wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1);
 				AcceptEvent();
 				break;
 			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } button:
@@ -501,7 +577,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 			}
 			int column = _overHead >= 0 ? _overHead : _overColumn;
 			return _cutWords.Length == 0 ? null
-				: (_cutWords, GetGlobalTransform() * new Vector2((float)_spans[column].Left, _overHead >= 0 ? 0f : (float)(_head + _overRow * _row - _pane.Place.At)));
+				: (_cutWords, GetGlobalTransform() * new Vector2((float)SeenLeft(column), _overHead >= 0 ? 0f : (float)(_head + _overRow * _row - _pane.Place.At)));
 		}
 	}
 
@@ -524,7 +600,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 	/// <summary>A head's name in full, or what a cell says.</summary>
 	public (string Text, Vector2 At)? Tip => _overHead >= 0
 		? _overHead < _spans.Count && _overHead < _data?.Columns.Count && _data.Columns[_overHead].Name is { Length: > 0 } name
-			? (name, GetGlobalTransform() * new Vector2((float)_spans[_overHead].Left, 0f)) : null
+			? (name, GetGlobalTransform() * new Vector2((float)SeenLeft(_overHead), 0f)) : null
 		: _overRow >= 0 && _overColumn >= 0 && _overColumn < _spans.Count && _data?.Tip?.Invoke(_overRow, _overColumn) is { Length: > 0 } words
-			? (words, GetGlobalTransform() * new Vector2((float)_spans[_overColumn].Left, (float)(_head + _overRow * _row - _pane.Place.At))) : null;
+			? (words, GetGlobalTransform() * new Vector2((float)SeenLeft(_overColumn), (float)(_head + _overRow * _row - _pane.Place.At))) : null;
 }

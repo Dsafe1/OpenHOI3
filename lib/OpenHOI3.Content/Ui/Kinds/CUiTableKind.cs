@@ -12,6 +12,7 @@ public static class CUiTableKind
 		CUiSharedKeys.NodeKeys, CUiSharedKeys.ChildKeys, new[]
 		{
 			CUiKeys.Length("row") with { Default = "32", Doc = "how high a row is" },
+			CUiKeys.Length("gap") with { Default = "0", Doc = "the room between one row and the next" },
 			CUiKeys.Length("head") with { Default = "36", Doc = "how high the heads are" },
 			CUiKeys.Name("head_style") with { Doc = "a head's: `chosen` where the rows are sorted by it, the fact `sort_reversed` where the greatest stands first" },
 			CUiKeys.Name("row_style") with { Doc = "a row's: `odd`, `hover`, `chosen` where its screen marks it" },
@@ -24,6 +25,11 @@ public static class CUiTableKind
 			CUiKeys.Length("picture") with { Default = "24", Doc = "how large a head's picture is" },
 			CUiKeys.Length("least_names") with { Default = "170", Doc = "the least the first column of words is kept to" },
 			CUiKeys.Length("least_words") with { Default = "96", Doc = "the least any other is" },
+			CUiKeys.Length("most_names") with { Doc = "the most room to spare widens the first column of words to" },
+			CUiKeys.Length("most_words") with { Doc = "the most it widens any other to; the table is narrower than its room where no column takes more" },
+			CUiKeys.Length("most_figures") with { Default = "0", Doc = "the most it widens a column of figures to, once the words have theirs" },
+			CUiKeys.Length("after") with { Default = "0", Doc = "the room kept after a column of figures that one of words follows" },
+			CUiKeys.Bool("across") with { Default = "no", Doc = "whether columns that cannot all be read in its width are moved across, the first kept, by a rail at its foot or the wheel with Shift" },
 			CUiWindowKind.Animation("enter") with { Doc = "how a table newly given comes in" },
 			CUiKeys.Either(CUiKeys.Name("rail"), CUiKeys.Block("rail", _ => CUiListKind.Rail)) with { Doc = "its rail, as a list's" },
 		}))

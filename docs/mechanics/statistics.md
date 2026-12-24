@@ -19,7 +19,7 @@ The top bar's button toggles it, and it and a country screen shut each other. **
 | 0 | every country with land: faction and victory points held |
 | 1 | every province with points: holder, and its points under the holder's faction or Neutral |
 | 2, 3, 4 | the player, its allies and its puppets: brigades of each buildable type of the kind |
-| 5 | every ship sunk, and what sank it |
+| 5 | every ship sunk, and what sank it: the ship or the wing, by its own number and not its fleet's, while it is in the game or among the ships sunk itself (`CLedgerPages.Sinkers`; `sunk_by` in the save). Until 2026-12-24 it was looked for among the fleets' numbers, and the three columns were always empty |
 | 6, 7 | the provinces held: resources, men and leadership; each building's level |
 | 8 | a row for each of the country's goods pools |
 | 9, 10 | a province for each strategic resource, the holder's flag under the resource: the first nine, then the rest |
@@ -93,7 +93,20 @@ Not built: whether a slice has a tooltip - the original's pie can say which slic
 - **A legend longer than about eleven lines runs into the heading of the pie under it**: the pies are 240 apart and a label is 16 high. BlackICE has that many land types.
 - **A colour's two ends are both at `pie_line_offset_two`'s height**; `pie_line_offset`'s is read and not used.
 
-*Ours*, in a mod that declares the window with a `table` called `openhoi_ledger_table` ([`uilanguage.md`](uilanguage.md), section 10.2; `CLedgerPagesView`): the screen makes none of its own nodes for the pages. It gives the table the page's columns and rows, puts a window `openhoi_ledger_pie` for each pie at the place `openhoi_ledger_pies` (`heading`, `pie`, the list `legend` of `openhoi_ledger_slice` rows with `label` and `share`) and an index of every page at the place `openhoi_ledger_pages` (`openhoi_ledger_page` rows, a key `page` and a text `title`, each group begun by an `openhoi_ledger_group`), and publishes the facts `page`, `page_count`, `page_title`, `page_kind` (`table`, `pies`) and `rows`; a page's row `number` and `chosen`; a group's `group` (`overview`, `economy`, `misc`, `military`, `charts`); a pie's `slices` and `pointed`, the share of the slice under the pointer; a slice's `slice`, counted from one, and `pointed`. These windows are the mod's own (`interface/openhoi/`). What is shown and what each key does are unchanged; a table scrolls by the pixel, and its columns stand by what they hold and not at the file's spans.
+*Ours*, in a mod that declares the window with a `table` called `openhoi_ledger_table` ([`uilanguage.md`](uilanguage.md), section 10.2; `CLedgerPagesView`): the screen makes none of its own nodes for the pages. It gives the table the page's columns and rows, puts a window `openhoi_ledger_pie` for each pie at the place `openhoi_ledger_pies` (`heading`, `pie`, the list `legend` of `openhoi_ledger_slice` rows with `label` and `share`) and an index of every page at the place `openhoi_ledger_pages` (`openhoi_ledger_page` rows, a key `page` and a text `title`, each group begun by an `openhoi_ledger_group`), and publishes the facts `page`, `page_count`, `page_title`, `page_kind` (`table`, `pies`) and `rows`; a page's row `number` and `chosen`; a group's `group` (`overview`, `economy`, `misc`, `military`, `charts`); a pie's `slices` and `pointed`, the share of the slice under the pointer; a slice's `slice`, counted from one, and `pointed`. These windows are the mod's own (`interface/openhoi/`). What each key does is unchanged; a table scrolls by the pixel, and its columns stand by what they hold and not at the file's spans.
+
+By the user's review (2026-12-24) such a window is also told, and shows, what the original's does not:
+
+- **A column that is empty in every row is left out** - the units' `Order`, a brigade's model, which nobody has read - and, on the pages that count kinds (2, 3, 4 and 7: `CLedgerPages.CountsKinds`), a kind of which there
+  is none in any row: BlackICE has some 150 kinds of brigade and 60 of building. The total stays.
+- **A page is shown sorted by the names it is made in the order of** (`CLedgerPages.OrderedBy`), so the first press of that head turns it round; any other sorts words from their beginning and figures from the
+  greatest. Rows with no name - ships the AI never named - stand last and not first.
+- **A pie's slices are its figures' true shares** (`CLedgerSlice.Share`, `CGuiIcon.SetShares`) and not the original's whole percents cut off, so the ring is whole; a figure or a share that would read nought is
+  written `<0.1`, a small one to one place. Its facts: a pie's `pie` (`units`, `supplies`, `fuel`, `reinforcement`), which the mod heads in its own words; a slice's `name` and `figure`.
+- **The mod's words**: a page's title `OPENHOI_LED_PAGE_<its number from one>`; `OPENHOI_LED_TIP_<key>` in the tooltip of the column whose head has that localisation key, and of a pool of goods on page 8;
+  `OPENHOI_LED_SORT_TIP` under every head's.
+- **The groups as tabs**: a window `openhoi_ledger_tab` (a key `group`; facts `group`, `chosen`) for each at the place `openhoi_ledger_tabs`, turning to its first page, and a page's row told `open`, whether it is of the group
+  shown: BlackICE's compact has the tabs over one line of pages, and the table the whole width.
 
 ## 5. What is saved
 

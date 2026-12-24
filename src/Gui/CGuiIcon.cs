@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Gui;
@@ -537,6 +538,10 @@ public partial class CGuiIcon : CGuiObject
 	{
 		get
 		{
+			if (_turn > 0)
+			{
+				return _turn;
+			}
 			if (!ClosesRing)
 			{
 				return 100;
@@ -596,8 +601,23 @@ public partial class CGuiIcon : CGuiObject
 	public void SetSlices(System.Collections.Generic.IReadOnlyList<(int Percent, Color Colour)> slices)
 	{
 		_slices = slices;
+		_turn = 0;
 		QueueRedraw();
 		TellSurface();
+	}
+
+	/// <summary>What the slices come to together where they are true shares and no whole percents; nought where they are.</summary>
+	private int _turn;
+
+	/// <summary>
+	/// A declared window's ring given its slices by their true shares, each held in parts so small that none a pixel wide is lost: the ring is
+	/// whole however many there are. The original's whole percents, cut off, leave a part of it out for every slice.
+	/// </summary>
+	public void SetShares(System.Collections.Generic.IReadOnlyList<(double Share, Color Colour)> shares)
+	{
+		const int Parts = 100_000;
+		SetSlices(shares.Select(slice => ((int)System.Math.Round(slice.Share * Parts), slice.Colour)).ToList());
+		_turn = _slices.Sum(slice => slice.Percent);
 	}
 
 	/// <summary>

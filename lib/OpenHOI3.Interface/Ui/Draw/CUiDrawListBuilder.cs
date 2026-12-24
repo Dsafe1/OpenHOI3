@@ -782,12 +782,14 @@ public sealed class CUiDrawListBuilder
 			share *= sweep;
 			double from = start, to = Math.Min(1, start + share);
 			start += share;
-			if (to - from <= 2 * gap)
+			if (to - from <= 0)
 			{
 				continue;
 			}
+			// A slice too thin for a hair at either side has less of one: many of them side by side are no hole in the ring.
+			double hair = Math.Min(gap, (to - from) / 5);
 			CUiRgba lit = i == chosen ? CUiRgba.Mix(colour, CUiRgba.White with { A = colour.A }, ChosenLight) : colour;
-			into.Add(new CUiDrawPolygon(id, Band(rect, i == chosen ? radius + raise : radius, inner, 0.25 - to + gap, to - from - 2 * gap), lit.TimesAlpha(alpha)));
+			into.Add(new CUiDrawPolygon(id, Band(rect, i == chosen ? radius + raise : radius, inner, 0.25 - to + hair, to - from - 2 * hair), lit.TimesAlpha(alpha)));
 		}
 	}
 

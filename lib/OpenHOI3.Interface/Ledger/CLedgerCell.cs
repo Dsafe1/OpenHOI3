@@ -4,9 +4,9 @@ namespace OpenHOI3.Interface.Ledger;
 
 /// <summary>
 /// One cell of a ledger table: its words and what it sorts by - a whole number, a figure or text, tried in that order as the original's cell does. A cell may
-/// carry a tooltip. See <c>docs/mechanics/statistics.md</c>, section 3.
+/// carry a tooltip, and the localisation key its words are of, where a declared window has something to say of them. See <c>docs/mechanics/statistics.md</c>, section 3.
 /// </summary>
-public sealed record CLedgerCell(string Text, long? SortInt = null, float? SortFloat = null, string? Tooltip = null)
+public sealed record CLedgerCell(string Text, long? SortInt = null, float? SortFloat = null, string? Tooltip = null, string Key = "")
 {
 	public static CLedgerCell Of(string text) => new(text);
 

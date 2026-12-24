@@ -114,18 +114,50 @@ public class UiPlacedItemTests
 		CUiTableWants Words(double wide) => new(false, wide, wide * 0.9, 40);
 		CUiTableWants Figures(double wide) => new(true, wide, wide * 0.8, 30);
 		// Room for all: figures as wide as they need, what is spare to the words evenly.
-		var (spans, dense) = CUiTableColumns.Lay(new[] { Words(200), Words(100), Figures(60) }, 500, 170, 96);
-		Assert.False(dense);
-		Assert.Equal(new[] { (0.0, 270.0), (270.0, 440.0), (440.0, 500.0) }, spans);
+		CUiTableLaid laid = CUiTableColumns.Lay(new[] { Words(200), Words(100), Figures(60) }, new CUiTableRoom(500, 170, 96));
+		Assert.False(laid.Dense);
+		Assert.Equal(new[] { (0.0, 270.0), (270.0, 440.0), (440.0, 500.0) }, laid.Spans);
 		// Crowded: the smaller type, the words about their least - all narrowed in measure by the little that runs over.
-		(spans, dense) = CUiTableColumns.Lay(new[] { Words(400), Words(300), Figures(100), Figures(100) }, 440, 170, 96);
-		Assert.True(dense);
-		Assert.True(spans[0].Right - spans[0].Left >= 165 && spans[1].Right - spans[1].Left >= 96);
-		Assert.Equal(440, spans[^1].Right, 6);
+		laid = CUiTableColumns.Lay(new[] { Words(400), Words(300), Figures(100), Figures(100) }, new CUiTableRoom(440, 170, 96));
+		Assert.True(laid.Dense);
+		Assert.True(laid.Spans[0].Right - laid.Spans[0].Left >= 165 && laid.Spans[1].Right - laid.Spans[1].Left >= 96);
+		Assert.Equal(440, laid.Width, 6);
 		// More than it can hold: every column in measure, none past the edge.
-		(spans, _) = CUiTableColumns.Lay(new[] { Words(400), Figures(100), Figures(100), Figures(100) }, 200, 170, 96);
-		Assert.Equal(200, spans[^1].Right, 6);
-		Assert.Empty(CUiTableColumns.Lay(System.Array.Empty<CUiTableWants>(), 200, 170, 96).Spans);
+		Assert.Equal(200, CUiTableColumns.Lay(new[] { Words(400), Figures(100), Figures(100), Figures(100) }, new CUiTableRoom(200, 170, 96)).Width, 6);
+		Assert.Empty(CUiTableColumns.Lay(System.Array.Empty<CUiTableWants>(), new CUiTableRoom(200, 170, 96)).Spans);
+	}
+
+	[Fact]
+	public void A_tables_columns_are_widened_no_further_than_their_most_and_figures_keep_off_the_words_after_them()
+	{
+		CUiTableWants Words(double wide) => new(false, wide, wide * 0.9, 40);
+		CUiTableWants Figures(double wide) => new(true, wide, wide * 0.8, 30);
+		var room = new CUiTableRoom(2000, 170, 96) { MostNames = 300, MostWords = 200, MostFigures = 120, After = 20 };
+		// The words to their most, then the figures to theirs; the rest is nobody's.
+		CUiTableLaid laid = CUiTableColumns.Lay(new[] { Words(200), Figures(60), Words(150), Figures(60) }, room);
+		Assert.Equal(new[] { (0.0, 300.0), (300.0, 420.0), (420.0, 620.0), (620.0, 740.0) }, laid.Spans);
+		// With no room to spare the figures before words are wider by what is kept after them.
+		laid = CUiTableColumns.Lay(new[] { Figures(60), Words(100) }, room with { Width = 180 });
+		Assert.Equal(new[] { (0.0, 80.0), (80.0, 180.0) }, laid.Spans);
+	}
+
+	[Fact]
+	public void A_tables_words_share_what_those_at_their_least_leave_of_the_room()
+	{
+		CUiTableWants Words(double wide) => new(false, wide, wide, 40);
+		CUiTableLaid laid = CUiTableColumns.Lay(new[] { Words(600), Words(100), Words(300) }, new CUiTableRoom(500, 170, 96) { Across = true });
+		Assert.Equal(500, laid.Width, 6);
+		Assert.Equal(96, laid.Spans[1].Right - laid.Spans[1].Left, 6);
+	}
+
+	[Fact]
+	public void A_table_moved_across_narrows_no_figure()
+	{
+		CUiTableWants[] wants = System.Linq.Enumerable.Repeat(new CUiTableWants(true, 50, 40, 24), 20).Prepend(new CUiTableWants(false, 400, 360, 40)).ToArray();
+		CUiTableLaid laid = CUiTableColumns.Lay(wants, new CUiTableRoom(600, 170, 96) { Across = true });
+		Assert.True(laid.Dense);
+		Assert.Equal(170 + 20 * 40, laid.Width, 6);
+		Assert.All(laid.Spans.Skip(1), span => Assert.Equal(40, span.Right - span.Left, 6));
 	}
 
 	private sealed class One : IUiSources

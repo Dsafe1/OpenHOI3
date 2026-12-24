@@ -276,6 +276,8 @@ public sealed partial class CWarfareView : Control
 		{
 			_window?.TryFindButton("duration_" + (duration + 1))?.SetFrame(duration == _duration ? 1 : 2);
 		}
+		// How far back the charts go, for a declared window to say: a month, a year, the game's years.
+		_window?.Publish("duration", (_duration + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
 	}
 
 	private List<CWarfareSeries> Lines(int category, int column)

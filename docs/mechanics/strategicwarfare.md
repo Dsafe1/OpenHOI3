@@ -62,7 +62,7 @@ Every chart and tab has a tooltip of its own, `SWM_TOOLTIP_*`; nothing else in t
 
 A `LineChartType` is drawn by the install's own `gfx/FX/linechart.fx`, translated like any effect: the effect places each vertex from a table of 40 colours and heights, so it runs in a 3D viewport of its own, twice the chart's size, whose picture stands in the interface. Each segment is the original's two triangles, six vertices of four small numbers: the point, the way to the other end, the side, whether it is the outline. The table's height is percent / 100; `bIsOutline`, the file's `outline`; `vHalfLineWidthScale` half the file's `linewidth`, and the width over the points.
 
-*Ours*, in a mod that declares the window in the interface language ([`uilanguage.md`](uilanguage.md), section 10.3, `as = lines`): the screen makes none of its own nodes for the charts and gives each chart's icon its lines; what is shown and what each key does are unchanged.
+*Ours*, in a mod that declares the window in the interface language ([`uilanguage.md`](uilanguage.md), section 10.3, `as = lines`): the screen makes none of its own nodes for the charts and gives each chart's icon its lines; what is shown and what each key does are unchanged. It is told `duration`, 1 to 3, how far back the charts go: the mod writes it under them. BlackICE's declaration heads the air's two bands "Their raids on us" and "Our raids on them": under the original's "Our losses" stands what *their* bombers lost.
 
 ## 6. The save
 

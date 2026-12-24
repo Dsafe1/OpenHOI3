@@ -205,6 +205,15 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		}
 	}
 
+	/// <summary>Let off the width it was given: as wide as what it holds again, where a density places it as it comes and another in a column.</summary>
+	private void AskAgain()
+	{
+		_given = _givenHeight = null;
+		_client.LastGiven.Remove(_type.Name);
+		_rebuild = true;
+		_client.Animator(this).Want(this);
+	}
+
 	/// <summary>A fact published under the window, or one it stands in (<see cref="CGuiWindow.Publish"/>).</summary>
 	public string? FactOf(string name) => _window.FactOf(name);
 
@@ -2449,10 +2458,17 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				seat.PutSize = put.LaidSize;
 				seat.PutKeys = put.OwnKeys;
 				// As wide as it asked to be, it is left to ask again: given that, it could never come narrower.
-				if (put._given is not null || props.Has("width") || props.Has("height") || Math.Abs(rect.W - put.LaidSize.X) > 0.51)
+				bool sized = props.Has("width") || props.Has("height");
+				if (!sized && seat.Sized)
+				{
+					put.AskAgain();
+				}
+				// On whole pixels a width is up to one off what was asked, in a small window a unit and a third: that is no width given.
+				else if (put._given is not null || sized || Math.Abs(rect.W - put.LaidSize.X) > 1.01 / Math.Max(0.01, PixelScale()))
 				{
 					put.Give(rect.W, props.Has("height") ? rect.H : null);
 				}
+				seat.Sized = sized;
 				control.Position += put._motionDelta;       // coming or going meanwhile, it goes on from where it is
 			}
 			else if (control is CGuiTextBox { Editor: not null } edit && props.Text("style").Length > 0)

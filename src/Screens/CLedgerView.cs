@@ -218,6 +218,10 @@ public sealed partial class CLedgerView : Control
 		_page = page;
 		_firstRow = 0;
 		_shown = new CLedgerPages(_simulation.State, _player, _context.Localisation.Localise).Build(page);
+		if (_declared is not null)
+		{
+			_shown.NamelessLast();
+		}
 		if (_sorts.TryGetValue(page, out (int Column, bool Ascending) sort))
 		{
 			_shown.Sort(sort.Column, sort.Ascending);
@@ -365,6 +369,10 @@ public sealed partial class CLedgerView : Control
 	private void SortBy(int column)
 	{
 		bool ascending = !_sorts.TryGetValue(_page, out (int Column, bool Ascending) sort) || sort.Column != column || !sort.Ascending;
+		if (_declared is not null)
+		{
+			ascending = NextWay(column);
+		}
 		_sorts[_page] = (column, ascending);
 		_shown?.Sort(column, ascending);
 		_firstRow = 0;
@@ -495,9 +503,27 @@ public sealed partial class CLedgerView : Control
 
 	private CLedgerPagesView? _declared;
 
-	/// <summary>A page's title; where the page beside it has the same - the two of strategic resources - which of them it is.</summary>
+	/// <summary>The column the page shown is sorted by and which way: as it was made, where no head of it was pressed; -1 for none.</summary>
+	private (int Column, bool Ascending) SortedNow => _sorts.TryGetValue(_page, out (int Column, bool Ascending) sort) ? sort : (CLedgerPages.OrderedBy(_page), true);
+
+	/// <summary>
+	/// Which way a press of a declared window's head sorts: the other way where the rows stand by it already - they are shown so from the
+	/// first, by the names a page is made in the order of -, else words from their beginning and figures from the greatest.
+	/// </summary>
+	private bool NextWay(int column) => SortedNow is var (by, ascending) && by == column ? !ascending
+		: _shown?.Rows.Select(row => column < row.Cells.Count ? row.Cells[column] : null).FirstOrDefault(cell => cell is { Text.Length: > 0 }) is not { } cell
+			|| (cell.SortInt is null && cell.SortFloat is null);
+
+	/// <summary>The keys a mod words a page's title by, the page's number after it, for its declared window.</summary>
+	private const string TitlePrefix = "OPENHOI_LED_PAGE_";
+
+	/// <summary>A page's title, the mod's own where it has one; where the page beside it has the same - the two of strategic resources - which of them it is.</summary>
 	private string Title(CLedgerPages pages, int page)
 	{
+		if (_context.Localisation.Find(TitlePrefix + (page + 1).ToString(CultureInfo.InvariantCulture)) is { } worded)
+		{
+			return worded;
+		}
 		string title = pages.Title(page);
 		return page > 0 && pages.Title(page - 1) == title ? title + " II" : page + 1 < CLedgerPages.Count && pages.Title(page + 1) == title ? title + " I" : title;
 	}
@@ -510,7 +536,7 @@ public sealed partial class CLedgerView : Control
 		}
 		var pages = new CLedgerPages(_simulation.State, _player, _context.Localisation.Localise);
 		_declared.MakeIndex(Enumerable.Range(0, CLedgerPages.Count).Select(each => Title(pages, each)).ToList());
-		_declared.Show(page, _page, Title(pages, _page), _player.Name, _sorts.TryGetValue(_page, out (int Column, bool Ascending) sort) ? sort : null, fromTop, SortBy, row =>
+		_declared.Show(page, _page, Title(pages, _page), _player.Name, SortedNow, fromTop, SortBy, row =>
 		{
 			if (page.Rows[row].Unit is { } unit)
 			{
