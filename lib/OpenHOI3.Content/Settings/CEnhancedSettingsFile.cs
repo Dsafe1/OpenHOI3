@@ -63,6 +63,7 @@ public static class CEnhancedSettingsFile
 	private const string UiDensityKey = "ui_density";
 	private const string InterfaceSwayKey = "interface_sway";
 	private const string CameraLeanKey = "camera_lean";
+	private const string UnitMotionKey = "unit_motion";
 	private const string WikiThemeKey = "wiki_theme";
 	private const string FormerWikiGalleriesKey = "wiki_galleries";
 	private const string WikiFontSizeKey = "wiki_font_size";
@@ -157,6 +158,9 @@ public static class CEnhancedSettingsFile
 				case CameraLeanKey when value is "yes" or "no":
 					settings = settings with { CameraLean = value == "yes" };
 					break;
+				case UnitMotionKey when value is "yes" or "no":
+					settings = settings with { UnitMotion = value == "yes" };
+					break;
 				case GameCursorsKey when value is "yes" or "no":
 					settings = settings with { GameCursors = value == "yes" };
 					break;
@@ -232,6 +236,7 @@ public static class CEnhancedSettingsFile
 		// How a mod's interface sways with the camera, and whether the camera leans where its map look asks.
 		text.Append(CultureInfo.InvariantCulture, $"{InterfaceSwayKey} = {held.InterfaceSway:0.###}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{CameraLeanKey} = {(held.CameraLean ? "yes" : "no")}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{UnitMotionKey} = {(held.UnitMotion ? "yes" : "no")}\n");
 		// The look of the Wiki window's own controls.
 		text.Append(CultureInfo.InvariantCulture, $"{WikiThemeKey} = {held.WikiTheme}\n");
 		// And the rest of its window's own: the text's size, the explanations, and where the window was left once it was.

@@ -118,8 +118,13 @@ public partial class CUnitCounters : Node2D
 	private CSelection _selection = new();
 	private readonly HashSet<CUnit> _selectedSet = new();
 
-	/// <summary>Each unit with a counter: its province and its place in the province's list, made again with the stacks.</summary>
-	private readonly Dictionary<CUnit, (int Province, int Index)> _listPlaces = new();
+	/// <summary>
+	/// Each unit with a counter: its province, its place in the province's list and its stack's kind and number among
+	/// <see cref="_stacks"/>, made again with the stacks.
+	/// </summary>
+	private Dictionary<CUnit, CListPlace> _listPlaces = new();
+
+	private readonly record struct CListPlace(int Province, int Index, EMapStack Kind, int Stack);
 
 	/// <summary>
 	/// Where the counters are drawn: two canvas items to a counter, in the order drawn - its plate through
@@ -406,6 +411,7 @@ public partial class CUnitCounters : Node2D
 	/// <summary>Takes up what the selection now holds: the rings, the lines of the hierarchy and the air map's rings.</summary>
 	public void SelectionChanged()
 	{
+		AnswerSelected();
 		_selectedSet.Clear();
 		_selectedSet.UnionWith(_selection.Units);
 		_cursors = null;
@@ -498,14 +504,17 @@ public partial class CUnitCounters : Node2D
 		}
 		// Each counter's pointer, shown and in which frame, by what changed since the last time (mapunits.md, section 2).
 		_pointers.Update(_stacks.SelectMany(stack => stack.Counters).Select(counter => counter.Unit), Player);
+		KeepPlacesBefore();
 		_listPlaces.Clear();
-		foreach (CMapStack stack in _stacks)
+		for (int index = 0; index < _stacks.Count; index++)
 		{
+			CMapStack stack = _stacks[index];
 			foreach (CMapCounter counter in stack.Counters)
 			{
-				_listPlaces[counter.Unit] = (stack.Province, counter.ListIndex);
+				_listPlaces[counter.Unit] = new CListPlace(stack.Province, counter.ListIndex, stack.Kind, index);
 			}
 		}
+		_motion?.Looked(Time.GetTicksMsec() / 1000.0, _state.TotalHours);
 		_cursors = null;
 		_pathsStale = true;
 		// A fleet in port and an air unit at its base have no counter and stay selected
@@ -614,6 +623,7 @@ public partial class CUnitCounters : Node2D
 			return;
 		}
 		_releant = Lean is not null;
+		LayWaysLeant();
 		foreach ((int first, int end, Vector2 here) in _drawnStacks)
 		{
 			Transform2D moved = Transform2D.Identity;
@@ -626,10 +636,12 @@ public partial class CUnitCounters : Node2D
 				RenderingServer.CanvasItemSetTransform(_items[at], moved);
 			}
 		}
+		PlaceMoved();
 	}
 
 	public override void _Process(double delta)
 	{
+		StepMotion(delta);
 		if (_selected is not null)
 		{
 			// A selected counter's ring pulses by the clock's seconds, one figure for every counter.
@@ -687,6 +699,7 @@ public partial class CUnitCounters : Node2D
 			RenderingServer.FreeRid(item);
 		}
 		_items.Clear();
+		_tinted.Clear();
 		_itemsUsed = 0;
 		_arrows.Free();
 		_paths.Free();
@@ -704,8 +717,15 @@ public partial class CUnitCounters : Node2D
 			RenderingServer.CanvasItemSetDrawIndex(made, _items.Count);
 			RenderingServer.CanvasItemSetDefaultTextureFilter(made, RenderingServer.CanvasItemTextureFilter.LinearWithMipmaps);
 			_items.Add(made);
+			_tinted.Add(false);
 		}
-		Rid item = _items[_itemsUsed++];
+		Rid item = _items[_itemsUsed];
+		if (_tinted[_itemsUsed])
+		{
+			_tinted[_itemsUsed] = false;
+			RenderingServer.CanvasItemSetModulate(item, Colors.White);
+		}
+		_itemsUsed++;
 		RenderingServer.CanvasItemClear(item);
 		RenderingServer.CanvasItemSetMaterial(item, new Rid());
 		RenderingServer.CanvasItemSetTransform(item, Transform2D.Identity);
@@ -751,14 +771,16 @@ public partial class CUnitCounters : Node2D
 	private Vector2 PlaceOf(CMapStack stack, CCounterKind kind) => PlaceOf(stack);
 
 	/// <summary>Where a stack stands, whatever its counters are drawn as: the place is the map's and the province's.</summary>
-	private Vector2 PlaceOf(CMapStack stack)
+	private Vector2 PlaceOf(CMapStack stack) => PlaceOf(stack.Province, stack.Kind);
+
+	private Vector2 PlaceOf(int province, EMapStack stack)
 	{
-		CMapPosition position = _map.Positions[stack.Province];
+		CMapPosition position = _map.Positions[province];
 		var place = new Vector2(position.X + 0.5f, _map.DisplayRow(position.Y) + 0.5f);
 		// The stack of aircraft and a land battle's two sides stand on the province's own point, as the standing stack
 		// does, and are drawn after it - so over it, the stacks being drawn in the original's order. Only the stack on the
 		// move has a point of its own on land; at sea a battle's sides stand to either side.
-		System.Numerics.Vector2 offset = CCounterLayout.StackOffset(stack.Kind, _state.Province(stack.Province).IsSea);
+		System.Numerics.Vector2 offset = CCounterLayout.StackOffset(stack, _state.Province(province).IsSea);
 		return place + new Vector2(offset.X, -offset.Y);
 	}
 
@@ -768,27 +790,34 @@ public partial class CUnitCounters : Node2D
 	/// going, and turned to point that way - green as a way is given, red for a support attack in a battle of the
 	/// player's, none after a battle joined otherwise or on arriving (<see cref="Interface.Map.CMovePointers"/>).
 	/// </summary>
-	private void DrawPointer(Rid item, CCounterKind kind, CMapCounter counter, Rect2 rect)
+	private void DrawPointer(Rid item, float heading, int shown, Vector2 counter)
 	{
-		CUnit unit = counter.Unit;
-		if (_pointer is null || _pointerTexture is null || !unit.IsMoving || unit.Location <= 0
-			|| _pointers.FrameOf(unit) is not { } shown)
+		if (_pointer is null || _pointerTexture is null)
 		{
 			return;
 		}
-		CMapPosition here = _map.Positions[unit.Location];
-		CMapPosition next = _map.Positions[unit.Path[0]];
-		float heading = CCounterLayout.Heading(here.X, here.Y, next.X, next.Y, _map.Width);
 		System.Numerics.Vector2 at = CCounterLayout.PointerPlace(_pointer, heading);
 		float half = CCounterLayout.PointerHalfSize(_pointer);
 
 		// North is up on the map and down on the screen, so the angle turns the other way.
-		Vector2 middle = rect.GetCenter() + new Vector2(at.X, -at.Y);
+		Vector2 middle = counter + new Vector2(at.X, -at.Y);
 		float frame = _pointerTexture.GetWidth() / (float)_pointer.Frames;
 		RenderingServer.CanvasItemAddSetTransform(item, new Transform2D(-heading, middle));
 		_pointerTexture.DrawRectRegion(item, new Rect2(-half, -half, 2f * half, 2f * half),
 			new Rect2(System.Math.Min(shown, _pointer.Frames - 1) * frame, 0f, frame, _pointerTexture.GetHeight()));
 		RenderingServer.CanvasItemAddSetTransform(item, Transform2D.Identity);
+	}
+
+	/// <summary>The frame a unit's pointer shows, or null where it has none to be seen.</summary>
+	private int? PointerOf(CUnit unit) =>
+		unit.IsMoving && unit.Location > 0 && _pointer is not null && _pointerTexture is not null ? _pointers.FrameOf(unit) : null;
+
+	/// <summary>The direction a unit on the move is going: from its province's point to that of the next, the short way round.</summary>
+	private float HeadingOf(CUnit unit)
+	{
+		CMapPosition here = _map.Positions[unit.Location];
+		CMapPosition next = _map.Positions[unit.Path[0]];
+		return CCounterLayout.Heading(here.X, here.Y, next.X, next.Y, _map.Width);
 	}
 
 	/// <summary>
@@ -810,6 +839,7 @@ public partial class CUnitCounters : Node2D
 		_pathsStale = false;
 		_pathsExecuted = executed;
 		_paths.Clear();
+		_ways.Clear();
 		// Every selected unit on the move shows its way (selection.md, section 4).
 		foreach (CUnit unit in _selection.Units)
 		{
@@ -933,7 +963,10 @@ public partial class CUnitCounters : Node2D
 
 		// The share of the whole way walked: the effect fills every cut up to the first not yet reached.
 		float walked = CMovement.WalkedShare(_state, unit) / (float)CFixedPoint.Scale;
-		_paths.Draw(CArrowBand.Build(points), arrowTexture, walked, _map.Width);
+		var way = new CWay(unit.Id, points, arrowTexture, walked);
+		way.Arrow = _paths.Draw(BandOf(way, out float filled), arrowTexture, filled, _map.Width);
+		way.LaidFor = Lean;
+		_ways.Add(way);
 	}
 
 	private Vector2 PointOf(int province)
@@ -992,7 +1025,7 @@ public partial class CUnitCounters : Node2D
 		_cursors = new Dictionary<int, int>();
 		foreach (CUnit selected in _selection.Units)
 		{
-			if (_listPlaces.TryGetValue(selected, out (int Province, int Index) place))
+			if (_listPlaces.TryGetValue(selected, out CListPlace place))
 			{
 				_cursors[place.Province] = place.Index;
 			}
@@ -1003,8 +1036,12 @@ public partial class CUnitCounters : Node2D
 	private Rect2 RectOf(CCounterKind kind, CMapCounter counter, Vector2 place, int drawn)
 	{
 		System.Numerics.Vector2 fan = CCounterLayout.FanOffset(drawn);
+		return RectAbout(kind, counter, new Vector2(place.X + fan.X, place.Y - fan.Y));
+	}
+
+	private Rect2 RectAbout(CCounterKind kind, CMapCounter counter, Vector2 middle)
+	{
 		float half = CCounterLayout.HalfHeight(kind.Type, counter.Size, CounterScale);
-		var middle = new Vector2(place.X + fan.X, place.Y - fan.Y);
 		return new Rect2(middle.X - half * kind.Aspect, middle.Y - half, 2f * half * kind.Aspect, 2f * half);
 	}
 
@@ -1024,14 +1061,17 @@ public partial class CUnitCounters : Node2D
 		_arrows.Clear();
 		DrawConvoyArrows();
 		DrawPlanArrows();
+		_moved.Clear();
+		_movingStacks.Clear();
 		if (Kind() is not { } kind)
 		{
 			_pathLayer.Visible = false;
+			_motion?.Clear();
 			return;
 		}
 		float reach = kind.Type.Scale * 4f * Math.Max(1f, CounterScale); // further than any counter of a stack is from its place
 		Rect2 view = _view.Grow(reach);
-		DrawPath(kind);
+		BeginMotion(view);
 		for (int index = 0; index < _stacks.Count; index++)
 		{
 			CMapStack stack = _stacks[index];
@@ -1039,10 +1079,10 @@ public partial class CUnitCounters : Node2D
 			for (int copy = -1; copy <= 1; copy++)
 			{
 				var here = new Vector2(place.X + copy * _map.Width, place.Y);
-				if (view.HasPoint(here))
+				if (view.HasPoint(here) || StillIn(view, index, place, copy))
 				{
 					int first = _itemsUsed;
-					DrawStack(kind, stack, here);
+					DrawStack(kind, stack, index, here, copy);
 					_drawnStacks.Add((first, _itemsUsed, here));
 					// Leant: the stack's items moved and scaled about its place to where the place shows.
 					if (Lean?.Place(new System.Numerics.Vector2(here.X, here.Y)) is ({ } flat, float scale))
@@ -1056,59 +1096,94 @@ public partial class CUnitCounters : Node2D
 				}
 			}
 		}
+		EndMotion(kind, view);
+		DrawPath(kind);
+		LayWaysLeant();
 	}
 
-	private void DrawStack(CCounterKind kind, CMapStack stack, Vector2 place)
+	private void DrawStack(CCounterKind kind, CMapStack stack, int number, Vector2 place, int copy)
 	{
 		List<CMapCounter> drawn = Drawn(stack);
 		for (int index = 0; index < drawn.Count; index++)
 		{
 			CMapCounter counter = drawn[index];
+			bool top = index == drawn.Count - 1;
 			Rect2 rect = RectOf(kind, counter, place, index);
 			// The counter through counter.fx, its corner's mark and its ring with it: white on a selected unit's counter
 			// and the counter type's second colour on that of every unit under one, pulsing.
 			ECounterRing worn = CMapCounters.RingOf(counter.Unit, _selectedSet);
 			ECounterMark mark = CCounterShading.MarkOf(counter.Unit, Player);
-			Rid plate = NextItem();
-			RenderingServer.CanvasItemSetMaterial(plate, kind.Material(_gui, counter, mark, worn).GetRid());
-			kind.Plate.DrawRect(plate, rect, false);
-
-			// What goes over it, under the next counter: the pointer where the unit's counter shows one - in whichever stack,
-			// a support attack's red one standing with its battle - a plain billboard drawn through billboard.fx, and then the
-			// flag and the figures.
-			if (counter.Unit.IsMoving && _pointers.FrameOf(counter.Unit) is not null)
+			// The pointer where the unit's counter shows one - in whichever stack, a support attack's red one standing with its
+			// battle.
+			int? frame = PointerOf(counter.Unit);
+			float heading = frame is null ? 0f : HeadingOf(counter.Unit);
+			CCounterGlide? glide = Motion is null ? null : Take(stack, counter, rect.GetCenter() - new Vector2(copy * _map.Width, 0f), frame, heading, top);
+			if (glide is not null)
 			{
-				Rid pointer = NextItem();
-				RenderingServer.CanvasItemSetMaterial(pointer, _pointerMaterial?.GetRid() ?? new Rid());
-				DrawPointer(pointer, kind, counter, rect);
+				(frame, heading, top) = (glide.Frame, glide.Heading, glide.Dress > 0f);
 			}
-			Rid item = NextItem();
-			if (index != drawn.Count - 1)
+			(int plate, int pointer, int dress) = DrawCounter(kind, counter, rect, mark, worn, frame, heading, top);
+			if (glide is { Moves: true })
 			{
-				continue;
-			}
-
-			// Only the one on top carries a flag and figures.
-			Vector2 middle = rect.GetCenter();
-			if (kind.Type.HasFlag && Flag(counter.Unit.Lender ?? counter.Unit.Owner) is { } flag)
-			{
-				System.Numerics.Vector2 at = CCounterLayout.FlagPlace(kind.Type, counter.Size, CounterScale);
-				System.Numerics.Vector2 size = CCounterLayout.FlagSize(kind.Type);
-				var where = new Rect2(middle.X + at.X - size.X / 2f, middle.Y - at.Y - size.Y / 2f, size.X, size.Y);
-				RenderingServer.CanvasItemAddRect(item, where.Grow(CCounterLayout.FlagFrame(kind.Type)), Colors.Black);
-				flag.DrawRect(item, where, false);
-			}
-			float figures = CCounterLayout.FiguresHeight(kind.Type, counter.Size, CounterScale);
-			System.Numerics.Vector2 start = CCounterLayout.FiguresPlace(kind.Type, counter.Size, CounterScale);
-			DrawText(item, kind, counter.Figures, new Vector2(middle.X + start.X, middle.Y - start.Y), figures, 0f);
-			if (kind.CarriesName)
-			{
-				// Turned a quarter: it runs down the counter's right edge.
-				float name = CCounterLayout.NameHeight(kind.Type, counter.Size, CounterScale);
-				start = CCounterLayout.NamePlace(kind.Type, counter.Size, CounterScale);
-				DrawText(item, kind, counter.Name, new Vector2(middle.X + start.X, middle.Y - start.Y), name, Mathf.Pi / 2f);
+				_moved.Add(new CMoved(glide, plate, pointer, dress, place, rect.GetCenter()));
+				if (glide.Travels)
+				{
+					_movingStacks.Add(number);
+				}
 			}
 		}
+	}
+
+	/// <summary>
+	/// One counter in the items next free: its plate, then its pointer where it shows one, then its flag and figures where it
+	/// carries them, each an item of its own - the numbers of the three, the pointer's below nought where there is none.
+	/// </summary>
+	private (int Plate, int Pointer, int Dress) DrawCounter(CCounterKind kind, CMapCounter counter, Rect2 rect, ECounterMark mark,
+		ECounterRing worn, int? frame, float heading, bool dressed)
+	{
+		int plateAt = _itemsUsed;
+		Rid plate = NextItem();
+		RenderingServer.CanvasItemSetMaterial(plate, kind.Material(_gui, counter, mark, worn).GetRid());
+		kind.Plate.DrawRect(plate, rect, false);
+
+		// What goes over it, under the next counter: the pointer, a plain billboard drawn through billboard.fx, and then the
+		// flag and the figures.
+		int pointerAt = -1;
+		if (frame is { } shown)
+		{
+			pointerAt = _itemsUsed;
+			Rid pointer = NextItem();
+			RenderingServer.CanvasItemSetMaterial(pointer, _pointerMaterial?.GetRid() ?? new Rid());
+			DrawPointer(pointer, heading, shown, rect.GetCenter());
+		}
+		int dressAt = _itemsUsed;
+		Rid item = NextItem();
+		if (!dressed)
+		{
+			return (plateAt, pointerAt, dressAt);
+		}
+
+		// Only the one on top carries a flag and figures.
+		Vector2 middle = rect.GetCenter();
+		if (kind.Type.HasFlag && Flag(counter.Unit.Lender ?? counter.Unit.Owner) is { } flag)
+		{
+			System.Numerics.Vector2 at = CCounterLayout.FlagPlace(kind.Type, counter.Size, CounterScale);
+			System.Numerics.Vector2 size = CCounterLayout.FlagSize(kind.Type);
+			var where = new Rect2(middle.X + at.X - size.X / 2f, middle.Y - at.Y - size.Y / 2f, size.X, size.Y);
+			RenderingServer.CanvasItemAddRect(item, where.Grow(CCounterLayout.FlagFrame(kind.Type)), Colors.Black);
+			flag.DrawRect(item, where, false);
+		}
+		float figures = CCounterLayout.FiguresHeight(kind.Type, counter.Size, CounterScale);
+		System.Numerics.Vector2 start = CCounterLayout.FiguresPlace(kind.Type, counter.Size, CounterScale);
+		DrawText(item, kind, counter.Figures, new Vector2(middle.X + start.X, middle.Y - start.Y), figures, 0f);
+		if (kind.CarriesName)
+		{
+			// Turned a quarter: it runs down the counter's right edge.
+			float name = CCounterLayout.NameHeight(kind.Type, counter.Size, CounterScale);
+			start = CCounterLayout.NamePlace(kind.Type, counter.Size, CounterScale);
+			DrawText(item, kind, counter.Name, new Vector2(middle.X + start.X, middle.Y - start.Y), name, Mathf.Pi / 2f);
+		}
+		return (plateAt, pointerAt, dressAt);
 	}
 
 	/// <summary>
@@ -1160,11 +1235,16 @@ public partial class CUnitCounters : Node2D
 	/// province's - and it selects the unit on top, then with each further click the
 	/// next unit of the stack.
 	/// </summary>
-	public CUnit? Click(Vector2 point)
+	/// <param name="held">
+	/// The unit that was under the pointer as the button was let go, where the game's hours ran beside the frame and the click
+	/// waited for them: its counter may have travelled on since (<see cref="TopAt"/>).
+	/// </param>
+	public CUnit? Click(Vector2 point, CUnit? held = null)
 	{
 		// The stack is stepped through only from the one selected unit's own counter (selection.md, section 2.1); any other
 		// stack gives the unit drawn on top of it.
-		if (StackAt(point) is not { } stack)
+		CMapStack? hit = held is not null && _listPlaces.TryGetValue(held, out CListPlace stands) ? _stacks[stands.Stack] : StackAt(point);
+		if (hit is not { } stack)
 		{
 			return null;
 		}
@@ -1209,6 +1289,11 @@ public partial class CUnitCounters : Node2D
 		{
 			// Every stack is tested, several times a frame under the pointer: its place as made with the stacks.
 			Vector2 place = _places[index];
+			bool travels = _movingStacks.Count > 0 && _movingStacks.Contains(index);
+			if (travels)
+			{
+				place += TopOffset(_stacks[index]);
+			}
 			float across = System.MathF.Abs(place.X - x);
 			if (System.MathF.Min(across, width - across) > reach || System.MathF.Abs(place.Y - point.Y) > reach)
 			{

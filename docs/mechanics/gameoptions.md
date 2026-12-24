@@ -260,7 +260,7 @@ were declared, greyed and saying why, and puts away the scale's heading and figu
 the whole window was put away then, the box left as its file has it.
 
 **How the interface and the camera move, ours** - asked for by the user, 2026-12-20: "Make the UI tilting editable in
-settings ... like a slider for the tilting level. Ah also on/off for camera tilting": two rows a mod's interface files
+settings ... like a slider for the tilting level. Ah also on/off for camera tilting": rows a mod's interface files
 declare on the Controls tab, in the window `openhoi_controls_options` (`CMotionRow`), made as a part of
 `menu_settings_CONTROLS` - or of `menu_settings_VIDEO`, where a mod's declaration of that tab has a place for it, how things
 move being a matter of looks more than of controls (the user, 2026-12-24):
@@ -271,7 +271,9 @@ move being a matter of looks more than of controls (the user, 2026-12-24):
   In force as the slider moves; Back puts the old one back.
 - **The camera's lean**, the box `openhoi_camera_lean_checkbox`: ticked, the camera leans as it comes down where the
   mod's map look asks (`mapdraw.md`, section 9); unticked, it looks straight down.
-- **Apply keeps both** as `interface_sway` and `camera_lean` in `openhoi_settings.txt` - in an enhanced game always,
+- **The unit counters' motion** (2026-12-24), the box `openhoi_unit_motion_checkbox`: ticked, the counters travel, turn and fade
+  where the mod's map look asks (`mapunits.md`, section 13); unticked, each is where its unit is at once.
+- **Apply keeps them** as `interface_sway`, `camera_lean` and `unit_motion` in `openhoi_settings.txt` - in an enhanced game always,
   in any other where they differ from the file's - and puts them in force at once (`CInterfaceMotion`). With no window
   declared the file alone sets them.
 

@@ -759,6 +759,65 @@ adoption gives Prepare and the air and naval stances lowest.
 
 **Ours**: the route is `CRouteFinder`'s, where the original searches differently - read, not built. The click's search is the movement search with a planned finder that keeps only the step's own tests (edge kind, the coast, where the unit may stand) and drops the supply, fuel and relation tests, and asks nothing of the goal, so an axis into a neutral country's land finds no way here where the original's does. The AI's own axis (`CPlanAxis`) is a land route of its own in the original: a neighbour is stepped to only where the country may walk on it, no step is taken out of a sea province, and the estimate is the movement search's. The name's size on the map is a reading of the type's scale. A headquarters' `army_role` is not tested, there being none here.
 
+## 13. The counters on their way
+
+*Ours*, 2026-12-24, at the user's asking ("rn units just snap ... It should be a fast thing, sure, but it should also feel
+good"), where a mod's map look asks - `openhoi_counter_motion` in `interface/openhoi/maplook.txt`, in an enhanced game alone;
+without it, and with the player's box off (`unit_motion`, `gameoptions.md` section 3), a counter is where its unit is at once,
+as the original's.
+
+    openhoi_counter_motion = {
+        move = 0.30     # the seconds a counter takes to its new place, at the most
+        turn = 0.24     # a pointer's turning, coming out and going in
+        fade = 0.18     # a counter appearing or going, its flag and figures too
+        touch = 0.22    # a counter answering as it is selected
+        way = 160       # over a longer way than so many map pixels nothing travels
+    }
+
+**What moves.** The counter goes from where it is drawn to where it comes to stand: to the next province, to the moving stack's
+place as an order is given and back as it is cancelled, to a battle's side, and by the step of a fan as a stack makes room. The
+pointer turns about its counter the shorter way round to a new direction, comes out as a way is given and goes in as it
+ends. A counter fades in where its unit is new to the map and out where it has gone; the player's and his friends' fleets come
+out of the port they leave and go into the one they reach, their aircraft the same with their base - of another's nothing is
+shown but what the original shows. The flag, the figures and the name of the counter on top fade as another comes on top.
+A counter selected grows by a fourteenth and brightens, for a fifth of a second.
+
+**The rules** (`CGlide`, `CCounterGlide`, `CCounterPace`, `CCounterMotion`, tested in `CounterMotionTests`):
+
+- **A way is run by one curve**: what is left of it is `(1 - s)^3 (1 + 3s)` of the whole at the share `s` of its time, so it
+  answers within a frame or two, is quickest a third of the way and stops softly. Begun again on the way - an order changed, the
+  next province reached - it goes on **from where the counter is drawn, with the speed it has**, held to what does not carry it
+  past its end.
+- **A short way takes three quarters of the time**, a province's the whole.
+- **The game's speed cuts the times**: up to six hours a second not at all - the four slower speeds run at most two - and
+  beyond by the root of it, to 0.45 at the least; and a unit's way to another province takes no more than 0.6 of the time since
+  its last, so that **no counter is on its way to a province its unit has left**. Under a thirtieth of a second it is not made.
+- **A jump is not travelled**: over a longer way than `way` the counter fades out here and in there, and where the game itself
+  jumped - backwards, or more than 48 hours between two looks - everything is where it is.
+- **Only counters in view have a motion**, one on its way out of the view among them; one the camera comes upon is simply
+  there. Six hundred move at once at the most.
+
+**How it is drawn** (`src/Map/CUnitCountersMotion.cs`). The counters are drawn at the places they come to stand, as ever; one
+that moves has its canvas items moved, turned and faded over that each frame, in the map's own space - so it neither swims nor
+shakes as the camera moves or leans - and **nothing is drawn again and nothing of the game asked**: the motion goes on while the
+hours run beside the frame. While nothing moves it costs a test of a count.
+
+**What follows a counter.** The arrow of a selected unit's way starts at the counter where it is drawn; out of another province
+it runs through the place the counter comes to, that leg walked, until it is there. The ends of a hierarchy's lines travel as
+their units do (`CPointGlides`), a line growing as a unit leaves its commander's province. A battle's marker glides where its
+sides' first units change.
+
+**The pointer finds a counter where it is drawn** - a click, the tooltip, the box - on its way too. A click given while the hours
+run beside the frame waits for them, and is for the counter that was under it then (`CMapView.UnderClick`), wherever it has gone
+since.
+
+**The arrows on the leant ground** are laid again as the leant camera moves, from what was last read (`LayWaysLeant`), those in
+the view: they had been laid once an order or an hour and slid over the ground as the camera moved between.
+
+Only what is drawn: no command, no save, no hash knows of it. Of `--click=`, `units:/folder/name.csv` writes down where each
+counter that moves is drawn, a line a frame, and `counter:Name` clicks that unit's counter where it is drawn in that frame
+(`scounter:` with Shift): so a click on one in the middle of its way was checked, leant and not.
+
 ## What is not built
 
 - ~~**A leader's name on a counter**, and the orange corner of a unit with a brigade being

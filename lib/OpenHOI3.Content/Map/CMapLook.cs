@@ -51,11 +51,13 @@ namespace OpenHOI3.Content.Map;
 /// Ours: how far the leant camera turns for a moment as it moves east or west, in radians at the most, looking on the way
 /// it goes and settling as it stops; nought, never turned.
 /// </param>
+/// <param name="CounterMotion">Ours: how the unit counters move from place to place; null, as the original's, at once.</param>
 public sealed record CMapLook(bool NearAtEveryHeight = false, float? BorderCutoff = null,
 	IReadOnlyDictionary<string, Sim.CColor>? CountryColours = null, float TiltClose = 0f, float TiltFrom = 300f,
 	float TiltTo = 60f, bool DayNight = false, (float Greenwich, float Equator, float DegreeX, float DegreeY) Globe = default,
 	float TiltShift = 0f, float Vignette = 0f, float Grain = 0f, float Grade = 0f, float LayerFade = 0f, float TiltSway = 0f,
-	float ScreensBlur = 0f, float ScreensDark = 0f, float TurnSway = 0f)
+	float ScreensBlur = 0f, float ScreensDark = 0f, float TurnSway = 0f,
+	CCounterMotionLook? CounterMotion = null)
 {
 	/// <summary>Nothing declared: the map as <c>default.map</c> says.</summary>
 	public static readonly CMapLook None = new();

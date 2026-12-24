@@ -62,6 +62,10 @@ namespace OpenHOI3.Content.Settings;
 /// Whether the map's camera leans back as it comes down, where a mod's map look asks it to (mapdraw.md, section 9): off,
 /// it looks straight down at every height.
 /// </param>
+/// <param name="UnitMotion">
+/// Whether the unit counters travel, turn and fade on the map, where a mod's map look asks (mapunits.md, section 13): off,
+/// each is where its unit is at once.
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
@@ -69,7 +73,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
 	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
 	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled, bool LegacyMap = false, float InterfaceSway = 1f,
-	bool CameraLean = true, string UiTheme = "", string UiDensity = "")
+	bool CameraLean = true, string UiTheme = "", string UiDensity = "", bool UnitMotion = true)
 {
 	/// <summary>
 	/// Whether a save of a game is written compressed: as the player chose, and where nothing is chosen an enhanced

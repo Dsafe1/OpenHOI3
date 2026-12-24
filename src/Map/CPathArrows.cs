@@ -34,7 +34,7 @@ public sealed class CPathArrows
 	private readonly CGodotShader? _translation;
 	private readonly Dictionary<string, Texture2D?> _textures = new(StringComparer.OrdinalIgnoreCase);
 	private readonly List<(Rid Item, ShaderMaterial Material)> _items = new();
-	private readonly List<ArrayMesh> _meshes = new();
+	private readonly List<ArrayMesh?> _meshes = new();
 	private Node2D? _parent;
 	private int _used;
 
@@ -83,16 +83,43 @@ public sealed class CPathArrows
 	/// One arrow: its band, its picture, the share of its way walked and the shifts it is drawn at - one copy of the map
 	/// to each side as well as the middle one.
 	/// </summary>
-	public void Draw(List<CArrowSample> band, Texture2D texture, float walked, float mapWidth)
+	/// <returns>The arrow's number, for <see cref="Redraw"/>; -1 where nothing was drawn.</returns>
+	public int Draw(List<CArrowSample> band, Texture2D texture, float walked, float mapWidth)
 	{
 		if (_shader is null || _translation is null || _parent is null || band.Count < 2)
 		{
+			return -1;
+		}
+		_meshes.Add(null);
+		Next();
+		Lay(_used - 1, band, texture, walked, mapWidth);
+		return _used - 1;
+	}
+
+	/// <summary>An arrow drawn before laid again in its place among the others; a band of nothing takes it away until the next.</summary>
+	public void Redraw(int arrow, List<CArrowSample> band, Texture2D texture, float walked, float mapWidth)
+	{
+		if (arrow < 0 || arrow >= _used)
+		{
 			return;
 		}
-		ArrayMesh mesh = Strip(band, _translation, Lean);
-		_meshes.Add(mesh);
-		(Rid item, ShaderMaterial material) = Next();
-		foreach (CShaderUniform uniform in _translation.Uniforms.Where(u => u.FxName == "CurrentProgress" && !u.Shared))
+		RenderingServer.CanvasItemClear(_items[arrow].Item);
+		if (band.Count < 2)
+		{
+			_meshes[arrow]?.Dispose();
+			_meshes[arrow] = null;
+			return;
+		}
+		Lay(arrow, band, texture, walked, mapWidth);
+	}
+
+	private void Lay(int arrow, List<CArrowSample> band, Texture2D texture, float walked, float mapWidth)
+	{
+		ArrayMesh mesh = Strip(band, _translation!, Lean);
+		_meshes[arrow]?.Dispose();
+		_meshes[arrow] = mesh;
+		(Rid item, ShaderMaterial material) = _items[arrow];
+		foreach (CShaderUniform uniform in _translation!.Uniforms.Where(u => u.FxName == "CurrentProgress" && !u.Shared))
 		{
 			material.SetShaderParameter(uniform.Name, walked);
 		}
@@ -116,7 +143,7 @@ public sealed class CPathArrows
 		_used = 0;
 	}
 
-	private (Rid Item, ShaderMaterial Material) Next()
+	private void Next()
 	{
 		if (_used == _items.Count)
 		{
@@ -128,7 +155,7 @@ public sealed class CPathArrows
 			RenderingServer.CanvasItemSetMaterial(item, material.GetRid());
 			_items.Add((item, material));
 		}
-		return _items[_used++];
+		_used++;
 	}
 
 	/// <summary>

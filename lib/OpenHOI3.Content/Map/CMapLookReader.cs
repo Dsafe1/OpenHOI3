@@ -20,6 +20,9 @@ public static class CMapLookReader
 
 	public const string LookKey = "map_look";
 
+	/// <summary>The block of the look that says how the unit counters move (<see cref="CCounterMotionLook"/>).</summary>
+	public const string CounterMotionKey = "openhoi_counter_motion";
+
 	public static CMapLook Read(CDirectorySettings directories, Action<string>? warn = null)
 	{
 		warn ??= CDiagnostics.Problem;
@@ -81,6 +84,19 @@ public static class CMapLookReader
 		return colours;
 	}
 
+	/// <summary><c>openhoi_counter_motion = { move = 0.28 turn = 0.22 fade = 0.18 touch = 0.2 way = 160 }</c>; null where it is not written.</summary>
+	private static CCounterMotionLook? CounterMotion(CFrontEndLookReader.CBlock? block)
+	{
+		if (block is null)
+		{
+			return null;
+		}
+		var motion = new CCounterMotionLook(block.Float("move", 0f, 0f, 2f), block.Float("turn", 0f, 0f, 2f),
+			block.Float("fade", 0f, 0f, 2f), block.Float("touch", 0f, 0f, 2f), block.Float("way", 160f, 0f, 5000f));
+		block.Done();
+		return motion;
+	}
+
 	private static CMapLook? Read(ClausewitzNode root, string file, Action<string> warn)
 	{
 		CMapLook? look = null;
@@ -106,7 +122,8 @@ public static class CMapLookReader
 					block.Float("tilt_sway", 0f, 0f, 0.5f),
 					block.Float("screens_blur", 0f, 0f, 8f),
 					block.Float("screens_dark", 0f, 0f, 1f),
-					block.Float("turn_sway", 0f, 0f, 0.6f));
+					block.Float("turn_sway", 0f, 0f, 0.6f),
+					CounterMotion(block.Block(CounterMotionKey)));
 				block.Done();
 				continue;
 			}

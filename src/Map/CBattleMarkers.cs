@@ -43,7 +43,25 @@ public partial class CBattleMarkers : Node2D
 
 	private sealed record Picture(CBillboardType Type, Texture2D Texture, CGuiFont? Font);
 
-	private sealed record Marker(CCombat Combat, Vector2 Place, float Turn, int Frame, string Text);
+	private sealed record Marker(CCombat Combat, (int Province, int Nth) Key, Vector2 Place, float Turn, int Frame, string Text);
+
+	/// <summary>
+	/// Ours, where a mod's map look has the counters travel (<c>mapunits.md</c>, section 13): a marker whose sides' first units
+	/// change travels to its new place with them. Null, it is there at once.
+	/// </summary>
+	public CCounterMotion? Motion { get; set; }
+
+	private readonly CPointGlides<(int Province, int Nth)> _glides = new();
+	private readonly HashSet<(int Province, int Nth)> _keys = new();
+
+	/// <summary>Where a marker is drawn: on its way to its place, where it travels.</summary>
+	private Vector2 PlaceOf(Marker marker) => _glides.Runs ? marker.Place + ShiftOf(marker.Key) : marker.Place;
+
+	private Vector2 ShiftOf((int, int) key)
+	{
+		System.Numerics.Vector2 shift = _glides.ShiftOf(key);
+		return new Vector2(shift.X, shift.Y);
+	}
 
 	private CMap _map = null!;
 	private CGameState _state = null!;
@@ -124,6 +142,10 @@ public partial class CBattleMarkers : Node2D
 
 	public override void _Process(double delta)
 	{
+		if (_glides.Step((float)delta) && !_declared && _scene is null)
+		{
+			QueueRedraw();
+		}
 		if (!IsVisibleInTree())
 		{
 			return;
@@ -147,11 +169,8 @@ public partial class CBattleMarkers : Node2D
 		var there = new HashSet<(int, int)>();
 		foreach (Marker marker in _markers)
 		{
-			(int, int) key = (marker.Combat.Province, 0);
-			while (!there.Add(key))
-			{
-				key.Item2++;
-			}
+			(int, int) key = marker.Key;
+			there.Add(key);
 			if (!_seats.TryGetValue(key, out CUiMarkerSeat? seat))
 			{
 				if (CUiMarkerSeat.Make(_gui, SceneName) is not { } made)
@@ -201,23 +220,23 @@ public partial class CBattleMarkers : Node2D
 	private void PlaceSeats()
 	{
 		_going.RemoveAll(seat => !IsInstanceValid(seat) || seat.IsQueuedForDeletion());
-		foreach (CUiMarkerSeat seat in _seats.Values)
+		foreach (((int, int) key, CUiMarkerSeat seat) in _seats)
 		{
-			PlaceSeat(seat);
+			PlaceSeat(seat, _glides.Runs ? ShiftOf(key) : Vector2.Zero);
 		}
 		foreach (CUiMarkerSeat seat in _going)
 		{
-			PlaceSeat(seat);
+			PlaceSeat(seat, Vector2.Zero);
 		}
 	}
 
-	private void PlaceSeat(CUiMarkerSeat seat)
+	private void PlaceSeat(CUiMarkerSeat seat, Vector2 shift)
 	{
 		float zoom = Mathf.Max(_zoom, 0.0001f);
 		Rect2 near = _view.Grow(seat.Span / zoom);
 		for (int copy = -1; copy <= 1; copy++)
 		{
-			var here = new Vector2(seat.Place.X + copy * _map.Width, seat.Place.Y);
+			var here = new Vector2(seat.Place.X + shift.X + copy * _map.Width, seat.Place.Y + shift.Y);
 			if (near.HasPoint(here) && CLeanDraw.Place(Lean, here) is ({ } at, float scale))
 			{
 				seat.Stand(at, scale / zoom);
@@ -341,10 +360,10 @@ public partial class CBattleMarkers : Node2D
 		_scene.Size = over.Size;
 		for (int k = 0; k < _markers.Count; k++)
 		{
-			Marker marker = _markers[k];
+			Vector2 place = PlaceOf(_markers[k]);
 			for (int copy = -1; copy <= 1; copy++)
 			{
-				var here = new Vector2(marker.Place.X + copy * _map.Width, marker.Place.Y);
+				var here = new Vector2(place.X + copy * _map.Width, place.Y);
 				if (_view.Grow(reach).HasPoint(here) && CLeanDraw.Place(Lean, here) is ({ } at, float scale))
 				{
 					places[k] = new Vector3(at.X - over.Position.X, at.Y - over.Position.Y, scale);
@@ -369,6 +388,7 @@ public partial class CBattleMarkers : Node2D
 	public void Refresh()
 	{
 		_markers.Clear();
+		_keys.Clear();
 		if (Player is { } player && _placeOf is not null)
 		{
 			foreach (CCombat combat in _state.Combats)
@@ -386,11 +406,17 @@ public partial class CBattleMarkers : Node2D
 				to.X += Mathf.Round((from.X - to.X) / _map.Width) * _map.Width;
 
 				long share = CCombatViewText.Share(combat);
-				_markers.Add(new Marker(combat, (from + to) / 2f, Turn(attacker, to - from),
+				(int, int) key = (combat.Province, 0);
+				while (!_keys.Add(key))
+				{
+					key.Item2++;
+				}
+				_markers.Add(new Marker(combat, key, (from + to) / 2f, Turn(attacker, to - from),
 					CCombatViewText.MarkerFrame(share, CCombatViewText.Defends(combat, player)),
 					CCombatViewText.MarkerText(share)));
 			}
 		}
+		TellGlides();
 		if (_declared)
 		{
 			TellSeats();
@@ -398,6 +424,21 @@ public partial class CBattleMarkers : Node2D
 		}
 		TellScene();
 		QueueRedraw();
+	}
+
+	private void TellGlides()
+	{
+		if (Motion is not { } motion)
+		{
+			_glides.Clear();
+			return;
+		}
+		_glides.Begin();
+		foreach (Marker marker in _markers)
+		{
+			_glides.Tell(marker.Key, new System.Numerics.Vector2(marker.Place.X, marker.Place.Y), motion.WaySeconds, motion.LongestWay, _map.Width);
+		}
+		_glides.End();
 	}
 
 	/// <summary>
@@ -452,9 +493,10 @@ public partial class CBattleMarkers : Node2D
 		{
 			int frame = Math.Clamp(marker.Frame, 0, picture.Type.Frames - 1);
 			var source = new Rect2(frame * frameWidth, 0f, frameWidth, picture.Texture.GetHeight());
+			Vector2 place = PlaceOf(marker);
 			for (int copy = -1; copy <= 1; copy++)
 			{
-				var here = new Vector2(marker.Place.X + copy * _map.Width, marker.Place.Y);
+				var here = new Vector2(place.X + copy * _map.Width, place.Y);
 				if (!_view.Grow(half).HasPoint(here) || CLeanDraw.Place(Lean, here) is not ({ } at, float scale))
 				{
 					continue;
@@ -511,7 +553,7 @@ public partial class CBattleMarkers : Node2D
 		CCombat? found = null;
 		foreach (Marker marker in _markers)
 		{
-			Vector2 middle = own ? marker.Place : marker.Place + (BadgeMiddle * half).Rotated(marker.Turn);
+			Vector2 middle = own ? PlaceOf(marker) : PlaceOf(marker) + (BadgeMiddle * half).Rotated(marker.Turn);
 			float across = Mathf.Abs(Mathf.PosMod(middle.X, _map.Width) - x);
 			across = Mathf.Min(across, _map.Width - across);
 			if (across * across + (middle.Y - point.Y) * (middle.Y - point.Y) <= reach * reach)

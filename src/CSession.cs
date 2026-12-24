@@ -4111,7 +4111,7 @@ public partial class CSession : Node
 	private bool _interfaceHeld;
 
 	/// <summary>What was pressed or typed while hours ran beside the frame, in its order: given to the interface once they are collected.</summary>
-	private readonly List<InputEvent> _heldInput = new();
+	private readonly List<(InputEvent Event, CUnit? Under)> _heldInput = new();
 
 	/// <summary>
 	/// While hours run beside the frame, every event but those that only move the camera - the pointer moving, the wheel
@@ -4141,7 +4141,7 @@ public partial class CSession : Node
 				return;
 			}
 		}
-		_heldInput.Add(@event);
+		_heldInput.Add((@event, _mapView.UnderClick(@event)));
 	}
 
 	/// <summary>Whether the left button went down on the minimap while hours ran: its coming up is nobody else's.</summary>
@@ -4216,12 +4216,15 @@ public partial class CSession : Node
 		{
 			return;
 		}
-		List<InputEvent> held = new(_heldInput);
+		List<(InputEvent Event, CUnit? Under)> held = new(_heldInput);
 		_heldInput.Clear();
-		foreach (InputEvent @event in held)
+		foreach ((InputEvent @event, CUnit? under) in held)
 		{
+			// A click for a counter is for the one that was under it, wherever it is by now (mapunits.md, section 13).
+			_mapView.UnderHeldClick = under;
 			GetViewport().PushInput(@event, true);
 		}
+		_mapView.UnderHeldClick = null;
 	}
 
 	/// <summary>
@@ -4660,6 +4663,8 @@ public partial class CSession : Node
 	/// film:/folder/name,1.2,0.03 a picture every 0.03 seconds for 1.2 of them, while the steps after it are played,
 	/// wheel:900,500:+8@60,-8@60 turns the wheel there by the clock, eight notches in 60 ms apart and eight out, and
 	/// cam:/folder/name.csv writes each frame's time and how the map's camera stands in it until cam:end,
+	/// units:/folder/name.csv likewise where the unit counters that move are drawn until units:end, counter:Luftflotte II clicks
+	/// that unit's counter where it is drawn in that frame and scounter: with Shift,
 	/// press:window/button presses the button of that name by the interface files, wherever it stands, and click:, dclick:, rclick: and over:
 	/// click, double-click, right-click and point at the middle of whatever has the name - #2 after it the second such seen, #-1 the last, @France the one whose window says France -
 	/// a key a declared window draws itself by the name its declaration gives it,

@@ -14,8 +14,12 @@ public static class CInterfaceMotion
 	/// <summary>Whether the map's camera leans as it comes down, where the mod's map look asks.</summary>
 	public static bool Lean { get; private set; } = true;
 
-	public static void Set(float sway, bool lean)
+	/// <summary>Whether the unit counters travel on the map, where the mod's map look asks (mapunits.md, section 13).</summary>
+	public static bool Units { get; private set; } = true;
+
+	public static void Set(float sway, bool lean, bool units)
 	{
+		Units = units;
 		Sway = float.IsFinite(sway) ? System.Math.Clamp(sway, 0f, 1f) : 1f;
 		Lean = lean;
 	}

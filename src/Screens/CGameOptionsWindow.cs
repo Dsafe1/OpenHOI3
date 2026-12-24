@@ -542,6 +542,7 @@ public sealed partial class CGameOptionsWindow : Control
 		CGuiWindow row = CGuiWindow.Create(_context, CMotionRow.WindowName);
 		tab.AddChild(row);
 		_leanBox = row.TryFindButton(CMotionRow.LeanBox);
+		_unitsBox = row.TryFindButton(CMotionRow.UnitsBox);
 		_swayValue = row.TryFindElement(CMotionRow.SwayValue) as CGuiTextBox;
 		_swaySlider = row.TryFindScrollbar(CMotionRow.SwaySlider);
 		if (_swaySlider is null)
@@ -560,7 +561,7 @@ public sealed partial class CGameOptionsWindow : Control
 		_swaySlider.Moved += value =>
 		{
 			_sway = Math.Clamp(Float(value), 0f, 1f);
-			CInterfaceMotion.Set(_sway, CInterfaceMotion.Lean);
+			CInterfaceMotion.Set(_sway, CInterfaceMotion.Lean, CInterfaceMotion.Units);
 			ShowValues();
 		};
 	}
@@ -572,12 +573,17 @@ public sealed partial class CGameOptionsWindow : Control
 
 	private CGuiButton? _leanBox;
 
+	/// <summary>The box for the counters' motion.</summary>
+	private CGuiButton? _unitsBox;
+
 	/// <summary>The sway as the slider stands, and as the file held it at the last opening: what leaving without Apply puts back.</summary>
 	private float _sway = 1f;
 
 	private float _storedSway = 1f;
 
 	private bool _storedLean = true;
+
+	private bool _storedUnits = true;
 
 	/// <summary>The window up on the tab last chosen, every control but the autosave frequency's made again from the settings.</summary>
 	public void Open()
@@ -603,7 +609,7 @@ public sealed partial class CGameOptionsWindow : Control
 			ApplyUiScale(GetTree().Root, before);
 		}
 		// So does a sway tried.
-		CInterfaceMotion.Set(_storedSway, CInterfaceMotion.Lean);
+		CInterfaceMotion.Set(_storedSway, CInterfaceMotion.Lean, CInterfaceMotion.Units);
 		// And a theme or a density.
 		if (_theme != _storedTheme || _density != _storedDensity)
 		{
@@ -669,6 +675,7 @@ public sealed partial class CGameOptionsWindow : Control
 		// The interface's sway and the camera's lean: the file's, or - none read - as they are in force.
 		_storedSway = own?.InterfaceSway ?? CInterfaceMotion.Sway;
 		_storedLean = own?.CameraLean ?? CInterfaceMotion.Lean;
+		_storedUnits = own?.UnitMotion ?? CInterfaceMotion.Units;
 		_sway = _storedSway;
 		if (_swaySlider is not null)
 		{
@@ -677,6 +684,10 @@ public sealed partial class CGameOptionsWindow : Control
 		if (_leanBox is not null)
 		{
 			_leanBox.Checked = _storedLean;
+		}
+		if (_unitsBox is not null)
+		{
+			_unitsBox.Checked = _storedUnits;
 		}
 		// The cursors: the file's choice, or - none read - the ones shown.
 		_storedCursors = own?.GameCursors ?? _context.Cursors?.Enabled ?? true;
@@ -972,8 +983,10 @@ public sealed partial class CGameOptionsWindow : Control
 		// The interface's sway and the camera's lean, at once, and kept where they are otherwise than the file.
 		float sway = _swaySlider is null ? _storedSway : _sway;
 		bool lean = _leanBox?.Checked ?? _storedLean;
-		bool keepMotion = OwnSettingsPath.Length > 0 && (!Mathf.IsEqualApprox(sway, _storedSway) || lean != _storedLean);
-		CInterfaceMotion.Set(sway, lean);
+		bool units = _unitsBox?.Checked ?? _storedUnits;
+		bool keepMotion = OwnSettingsPath.Length > 0 && (!Mathf.IsEqualApprox(sway, _storedSway) || lean != _storedLean
+			|| units != _storedUnits);
+		CInterfaceMotion.Set(sway, lean, units);
 		// Compressed saves, kept where the box says otherwise than the file: the next save goes by the file.
 		bool compress = _compressBox?.Checked ?? _storedCompress;
 		bool keepCompress = OwnSettingsPath.Length > 0 && compress != _storedCompress;
@@ -1001,7 +1014,7 @@ public sealed partial class CGameOptionsWindow : Control
 				enhanced = enhanced with { UiScale = scale };
 				_storedScale = scale;
 			}
-			enhanced = enhanced with { GameCursors = cursors, InterfaceSway = sway, CameraLean = lean };
+			enhanced = enhanced with { GameCursors = cursors, InterfaceSway = sway, CameraLean = lean, UnitMotion = units };
 			if (keepLook)
 			{
 				enhanced = enhanced with { UiTheme = _theme, UiDensity = _density };
@@ -1009,6 +1022,7 @@ public sealed partial class CGameOptionsWindow : Control
 			_storedCursors = cursors;
 			_storedSway = sway;
 			_storedLean = lean;
+			_storedUnits = units;
 			// Compressed saves only where the player changed the box: a key not chosen is not written, since one file may
 			// be an enhanced mod's and a faithful game's alike, and the faithful game's saves stay the original's by it.
 			if (keepCompress)
@@ -1037,7 +1051,8 @@ public sealed partial class CGameOptionsWindow : Control
 			{
 				_storedSway = sway;
 				_storedLean = lean;
-				kept = kept with { InterfaceSway = sway, CameraLean = lean };
+				_storedUnits = units;
+				kept = kept with { InterfaceSway = sway, CameraLean = lean, UnitMotion = units };
 			}
 			if (keepCursors)
 			{

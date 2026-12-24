@@ -166,6 +166,25 @@ public sealed class CClickScript
 				_event?.Invoke(entry);
 				continue;
 			}
+			// counter:Name clicks a unit's counter where it is drawn in that frame, on its way or not, scounter:Name with Shift held.
+			if (entry.StartsWith("counter:", System.StringComparison.Ordinal) || entry.StartsWith("scounter:", System.StringComparison.Ordinal))
+			{
+				if (Map.CMapView.Shown?.CounterOnScreen(entry[(entry.IndexOf(':') + 1)..]) is not { } drawn)
+				{
+					GD.Print($"--click: no counter in view for {entry}");
+					continue;
+				}
+				foreach (bool down in new[] { true, false })
+				{
+					_host.GetViewport().PushInput(new InputEventMouseButton
+					{
+						ButtonIndex = MouseButton.Left, Pressed = down, Position = drawn, GlobalPosition = drawn, ShiftPressed = entry[0] == 's',
+					}, true);
+				}
+				GD.Print($"--click: {entry} at {drawn}");
+				await Frames(1);
+				continue;
+			}
 			// who says in the log what the pointer stands on - the control that would take a press there, and all it stands in.
 			if (entry == "who")
 			{
@@ -379,6 +398,13 @@ public sealed class CClickScript
 			{
 				await Frames(1);
 				CCameraLog.Step(_host, entry[4..]);
+				await Frames(1);
+				continue;
+			}
+			// units:/path.csv records where each unit's counter is drawn every frame until units:end, which writes the file (CUnitsLog).
+			if (entry.StartsWith("units:", System.StringComparison.Ordinal))
+			{
+				CUnitsLog.Step(_host, entry[6..]);
 				await Frames(1);
 				continue;
 			}

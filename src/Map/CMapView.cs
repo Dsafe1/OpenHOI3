@@ -241,6 +241,7 @@ public partial class CMapView : Node2D
 	{
 		_counters = new CUnitCounters { Name = "Counters", CounterDistance = () => CounterDistance() };
 		_counters.Setup(_map, _state, gui, types, billboards, arrows);
+		_counters.MotionLook = gui.MapLook.CounterMotion;
 		_planMarkers = new CPlanMarkerLayer { Name = "PlanMarkers" };
 		_planMarkers.Setup(_map, _state, gui, billboards);
 		AddChild(_planMarkers);
@@ -1872,6 +1873,27 @@ public partial class CMapView : Node2D
 	}
 
 	/// <summary>
+	/// Where on the screen a unit's counter is drawn in this frame, on its way or not, by the unit's name: for a script's
+	/// <c>counter:</c>, which presses it there; null where none of the name is in view.
+	/// </summary>
+	public Vector2? CounterOnScreen(string unit)
+	{
+		Vector2? found = null;
+		_counters?.Log((drawn, place, _) =>
+		{
+			if (found is null && drawn.Name == unit)
+			{
+				float x = _camera.Position.X + Mathf.PosMod(place.X - _camera.Position.X + _map.Width / 2f, _map.Width) - _map.Width / 2f;
+				if (CLeanDraw.Place(_counters.Lean, new Vector2(x, place.Y)) is ({ } at, _))
+				{
+					found = (at - _camera.Position) * _camera.Zoom + GetViewportRect().Size / 2f;
+				}
+			}
+		});
+		return found;
+	}
+
+	/// <summary>
 	/// The settings the zoom and the scrolling go by: <c>zoom_speed</c>, <c>scroll_speed</c> and <c>use_legacy_camera</c>
 	/// [mod: settings.txt].
 	/// </summary>
@@ -2623,6 +2645,17 @@ public partial class CMapView : Node2D
 	}
 
 	/// <summary>
+	/// The unit whose counter is under a click that waits for the game's hours, or null: the click is for it wherever its
+	/// counter has travelled by the time it is given out (<see cref="UnderHeldClick"/>). Asks nothing of the game.
+	/// </summary>
+	public CUnit? UnderClick(InputEvent @event) =>
+		@event is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left } release
+			? _counters?.TopAt(ScreenToMap(release.Position)) : null;
+
+	/// <summary>While a click that waited is given out, what stood under it as the button was let go; else null.</summary>
+	public CUnit? UnderHeldClick { get; set; }
+
+	/// <summary>
 	/// The release of the left button where it was no drag: what is under the pointer is selected, or with Shift added
 	/// or taken out, or with Ctrl brings the land units under it (selection.md, section 2.1).
 	/// </summary>
@@ -2670,7 +2703,7 @@ public partial class CMapView : Node2D
 			unit = CMapBuildings.Next(_state, Picker, airfield, EMapBuilding.Airfield, lone);
 			building = true;
 		}
-		if (unit is null && _places is null && _counters?.Click(clicked) is { } counter)
+		if (unit is null && _places is null && _counters?.Click(clicked, UnderHeldClick) is { } counter)
 		{
 			unit = counter;
 			building = false;
@@ -2775,7 +2808,7 @@ public partial class CMapView : Node2D
 			var box = Debug.CFrameSections.Start();
 			CBoxSelection.Take(_state, player, _map.Positions, _map.BuildingPositions,
 				from.X - 0.5f, _map.Height - 0.5f - from.Y, to.X - 0.5f, _map.Height - 0.5f - to.Y, _map.Width, _units,
-				_map.LabelPositions);
+				_map.LabelPositions, _counters is { } drawn ? drawn.ShiftOf : null);
 			Debug.CFrameSections.Stop(BoxSection, box);
 		}
 		UnitsChanged();

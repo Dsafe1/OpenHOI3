@@ -2002,3 +2002,7 @@ wrong before the font's own arithmetic was read.
   `wheel:` and `cam:` of `--click=` ([`mapdraw.md`](mechanics/mapdraw.md), 9; [`performance.md`](performance.md), 34).
 - **The player's movement of the map wins over a zoom** (2026-12-24): from the first frame of an arrow, the screen's edge, a drag, the minimap or a Go To the spot under the pointer is let go of, the height easing on about the
   middle; the wheel turned during any of them zooms and leaves the place to it. With it, the steps `edge:`, `middle:`, `centre:` and `also:` of `--click=` ([`mapdraw.md`](mechanics/mapdraw.md), 9).
+- **The unit counters on their way** (2026-12-24): under BlackICE's map look a counter travels to where it comes to stand - the next province, the side of an order, a battle's side, a fan making room - its pointer turning the shorter
+  way and coming out and going in, a counter fading as it comes or goes and answering as it is selected, the arrows, the hierarchy's lines and the battle markers with it; quick, cut as the game runs faster, never
+  late at the top speed, asked of nothing in the game; clicked where it is drawn. A selected unit's arrow keeps to the leant ground as the camera moves. The player's box switches it off. With it, the steps `units:`
+  and `counter:` of `--click=` ([`mapunits.md`](mechanics/mapunits.md), 13).
