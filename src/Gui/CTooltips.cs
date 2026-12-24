@@ -75,6 +75,10 @@ public partial class CTooltips : CanvasLayer
 		{
 			_mouse = mouse.Position;
 		}
+		if (@event is not InputEventMouseMotion)
+		{
+			_touched++;
+		}
 		// With Alt held the wheel is a scrollable tooltip's, and is kept from the list or the map under it.
 		if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
 			&& _box is { Visible: true } && _scroll.Scrollable && Scrolling && Input.IsKeyPressed(Key.Alt))
@@ -104,7 +108,7 @@ public partial class CTooltips : CanvasLayer
 		Vector2 screen = GetViewport().GetVisibleRect().Size;
 
 		CTooltip tooltip = Aside(Ask((int)screen.Y), (int)screen.Y);
-		string text = CTooltipText.Compose(tooltip, still);
+		string text = Composed(tooltip, still);
 		_box.Show(text);
 		if (text.Length == 0)
 		{
@@ -121,6 +125,21 @@ public partial class CTooltips : CanvasLayer
 		(int x, int y) = CTooltipPlacement.Place(tooltip, (int)_box.Size.X, (int)_box.Size.Y, (int)screen.X, (int)screen.Y,
 			KeepOnScreen?.Invoke() == true);
 		_box.Position = new Vector2(x, y);
+	}
+
+	private (string Text, string Delayed, string Extra, bool Still) _composedOf = ("", "", "", false);
+	private string _composed = "";
+
+	/// <summary>The text the box shows, put together again only of other words.</summary>
+	private string Composed(CTooltip tooltip, bool still)
+	{
+		var of = (tooltip.Text, tooltip.Delayed, tooltip.DelayedExtra, still);
+		if (of != _composedOf)
+		{
+			_composedOf = of;
+			_composed = CTooltipText.Compose(tooltip, still);
+		}
+		return _composed;
 	}
 
 	/// <summary>The line that stands for so many left out; nothing for none.</summary>
@@ -246,34 +265,69 @@ public partial class CTooltips : CanvasLayer
 				}
 				return CTooltip.Empty;
 			}
-			// A node above it may answer for it first.
-			if (AnsweredFor(element) is { } answer)
-			{
-				Vector2 at = element.GetGlobalRect().Position;
-				return CTooltipPlacement.AtElement(WithDeclared(answer, element), (int)at.X, (int)at.Y, screenHeight);
-			}
-			CTooltip tooltip;
-			if (Above(element) is { } passive)
-			{
-				element = passive;
-				tooltip = passive.PassiveTooltip!.Invoke();
-			}
-			else
-			{
-				tooltip = element.Tooltip?.Invoke() ?? CTooltip.Empty;
-			}
-			tooltip = WithDeclared(tooltip, element);
-			if (element is CGuiButton button)
-			{
-				tooltip = CTooltipText.WithShortcut(tooltip, button.ShortcutText, _shortcutLabel);
-			}
-			Vector2 corner = Ui.CUiLeanPane.Seen(element, Vector2.Zero);
-			return CTooltipPlacement.AtElement(tooltip, (int)corner.X, (int)corner.Y, screenHeight);
+			(CTooltip said, CGuiObject of, bool answered) = SaidOf(element);
+			Vector2 corner = answered ? of.GetGlobalRect().Position : Ui.CUiLeanPane.Seen(of, Vector2.Zero);
+			return CTooltipPlacement.AtElement(said, (int)corner.X, (int)corner.Y, screenHeight);
 		}
 		CTooltip province = MapTooltip?.Invoke(_mouse) ?? CTooltip.Empty;
 		// It stands over the minimap's corner wherever the mouse is; with no minimap - the front end - over the mouse.
 		Vector2 anchor = MapTooltipAnchor?.Invoke() ?? _mouse;
 		return CTooltipPlacement.AtMinimap(province, (int)anchor.X, (int)anchor.Y);
+	}
+
+	/// <summary>How many commands the game has run, asked by a game's tooltips: another count, and what is said may be another. Null in the front end.</summary>
+	public Func<long>? Ran { get; set; }
+
+	/// <summary>How long words are kept with nothing touched and nothing run, in milliseconds: what else they may tell of - the time, another player - is no older.</summary>
+	public const ulong Kept = 100;
+
+	/// <summary>The keys pressed, the buttons and the wheel turned so far: any of them may be answered in other words.</summary>
+	private int _touched;
+
+	private (ulong Element, Vector2 Mouse, int Touched, long Ran) _saidFor;
+	private ulong _saidUntil;
+	private (CTooltip Words, CGuiObject Of, bool Answered)? _said;
+
+	/// <summary>
+	/// What is said of a hovered element, the element whose words they are - it, or one drawn over it - and whether a node over it
+	/// answered. A pointer at rest is told what it was told as long as nothing is touched and no command has run (docs/performance.md, 33).
+	/// </summary>
+	private (CTooltip Words, CGuiObject Of, bool Answered) SaidOf(CGuiObject element)
+	{
+		var asked = (element.GetInstanceId(), _mouse, _touched, Ran?.Invoke() ?? 0);
+		ulong now = Time.GetTicksMsec();
+		if (_said is { } kept && asked == _saidFor && now < _saidUntil && IsInstanceValid(kept.Of))
+		{
+			return kept;
+		}
+		(_saidFor, _saidUntil) = (asked, now + Kept);
+		_said = AskNow(element);
+		return _said.Value;
+	}
+
+	private (CTooltip Words, CGuiObject Of, bool Answered) AskNow(CGuiObject element)
+	{
+		// A node above it may answer for it first.
+		if (AnsweredFor(element) is { } answer)
+		{
+			return (WithDeclared(answer, element), element, true);
+		}
+		CTooltip tooltip;
+		if (Above(element) is { } passive)
+		{
+			element = passive;
+			tooltip = passive.PassiveTooltip!.Invoke();
+		}
+		else
+		{
+			tooltip = element.Tooltip?.Invoke() ?? CTooltip.Empty;
+		}
+		tooltip = WithDeclared(tooltip, element);
+		if (element is CGuiButton button)
+		{
+			tooltip = CTooltipText.WithShortcut(tooltip, button.ShortcutText, _shortcutLabel);
+		}
+		return (tooltip, element, false);
 	}
 
 	/// <summary>What a node over an element answers for it.</summary>

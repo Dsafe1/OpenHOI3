@@ -243,6 +243,10 @@ public sealed partial class CWikiMapRenderer : Node
 			GD.Print($"Wiki map: stripped in {_stripTook:0.0} ms, the frame after it {ms - _strippedAt} ms");
 			_strippedAt = 0;
 		}
+		if (_pictures.Count == 0 && _rasters.Count == 0)
+		{
+			return;                                         // nothing kept, as in a game whose Wiki shows no map
+		}
 		foreach (Kept kept in _pictures.Values)
 		{
 			if (!kept.Stripped && kept.Picture.Drawn && ms - kept.DrawnMs > (kept.Stepped ? SteppedStripAfterMs : StripAfterMs))

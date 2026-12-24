@@ -1945,12 +1945,8 @@ public partial class CSession : Node
 		// Over a counter the map's tooltip is the unit's own, else the province's (tooltips.md, section 7.1).
 		// None while the game menu is up: the map behind it is out of reach, the pointer off the window or not
 		// (ingamemenu.md, section 1) - the province last under it was still named over the menu.
-		tooltips.MapTooltip = _ => _menu is { IsOpen: true } ? null
-			: _mapView.HoveredBase is { } hoveredBase
-			? new CTooltip { Text = CBaseTooltip.Build(_localisation.Localise, State, hoveredBase.Province, hoveredBase.Kind, Player?.Tag) }
-			: _mapView.HoveredUnit is { } unit
-				? new CTooltip { Text = CUnitCounterTooltip.Build(_localisation.Localise, State, unit, Player?.Tag) }
-				: ProvinceTooltip(_mapView.HoveredProvince);
+		tooltips.MapTooltip = _ => _menu is { IsOpen: true } ? null : MapTooltip();
+		tooltips.Ran = () => _simulation.Executed;
 		// A mod's look may move it, the minimap having more about it (tooltips.md, section 7).
 		Vector2 offset = new(gui.HudLook.MapTooltipOffset.X, gui.HudLook.MapTooltipOffset.Y);
 		tooltips.MapTooltipAnchor = () => _minimap?.Corner + offset;
@@ -2002,6 +1998,31 @@ public partial class CSession : Node
 
 	/// <summary>The game options' resolutions: <see cref="CGameOptionsWindow.DisplayModes"/>.</summary>
 	private List<CDisplayMode> DisplayModes() => CGameOptionsWindow.DisplayModes(Settings);
+
+	private ((int, EMapBuilding)? Base, CUnit? Unit, int Province, CMapView.MapMode Mode, CUnit? First, int Selected, long Executed) _mapSaidFor;
+	private CTooltip? _mapSaid;
+	private ulong _mapSaidUntil;
+
+	/// <summary>
+	/// The tooltip of what is under the mouse on the map: a base's, a unit's, else the province's. Kept while the mouse is over
+	/// the same and no command has run, as an element's is (<see cref="CTooltips"/>): the map moving under it makes none again.
+	/// </summary>
+	private CTooltip? MapTooltip()
+	{
+		var asked = (_mapView.HoveredBase, _mapView.HoveredUnit, _mapView.HoveredProvince, _mapView.Mode, _mapView.Units.First,
+			_mapView.SelectedProvince, _simulation.Executed);
+		ulong now = Time.GetTicksMsec();
+		if (asked != _mapSaidFor || now >= _mapSaidUntil)
+		{
+			(_mapSaidFor, _mapSaidUntil) = (asked, now + CTooltips.Kept);
+			_mapSaid = asked.HoveredBase is { } hoveredBase
+				? new CTooltip { Text = CBaseTooltip.Build(_localisation.Localise, State, hoveredBase.Province, hoveredBase.Kind, Player?.Tag) }
+				: asked.HoveredUnit is { } unit
+					? new CTooltip { Text = CUnitCounterTooltip.Build(_localisation.Localise, State, unit, Player?.Tag) }
+					: ProvinceTooltip(asked.HoveredProvince);
+		}
+		return _mapSaid;
+	}
 
 	/// <summary>The tooltip of a province under the mouse, in the map mode shown: <c>docs/mechanics/tooltips.md</c>, section 7.</summary>
 	private CTooltip? ProvinceTooltip(int provinceId)
@@ -3086,6 +3107,8 @@ public partial class CSession : Node
 	private CMessageLogView? _modeButtons;
 	private int _shownModeButton = -1;
 	private long _diplomacyColoured;
+	private long _diplomacyFigure;
+	private long _diplomacyAskedAt = -1;
 	private long _navalMissions;
 	private bool _fogOfWarShown = true;
 
@@ -3362,10 +3385,15 @@ public partial class CSession : Node
 			or CMapView.MapMode.Theatre or CMapView.MapMode.Infrastructure or CMapView.MapMode.VictoryPoints
 			or CMapView.MapMode.Strength or CMapView.MapMode.Supply)
 		{
-			long diplomacy = CMapModeTriggers.DiplomacyFigure(State);
-			if (diplomacy != _diplomacyColoured)
+			// The figure walks every country beside every other: asked where a command has run since, and not each frame.
+			if (_diplomacyAskedAt != _simulation.Executed)
 			{
-				_diplomacyColoured = diplomacy;
+				_diplomacyAskedAt = _simulation.Executed;
+				_diplomacyFigure = CMapModeTriggers.DiplomacyFigure(State);
+			}
+			if (_diplomacyFigure != _diplomacyColoured)
+			{
+				_diplomacyColoured = _diplomacyFigure;
 				_mapView.RefreshColours();
 			}
 		}
@@ -5562,7 +5590,7 @@ public partial class CSession : Node
 		{
 			bool theme = look.StartsWith("theme=", System.StringComparison.Ordinal);
 			_gui?.UiLanguage?.Choose(theme ? look["theme=".Length..] : null, theme ? null : look);
-		}, FireBySwitch).Run(points);
+		}, FireBySwitch) { Aimed = () => _frameLog?.StartAfterWriting() }.Run(points);
 	}
 
 	/// <summary>The player's units of those names, several apart by '|', selected in turn, the first first; none for no name.</summary>

@@ -152,6 +152,10 @@ public partial class CMapSurface
 	/// </summary>
 	public bool DrawBattlePlans(IReadOnlyList<CPlanStroke> strokes, IReadOnlyList<CPlanIcon> icons, CPlanObjectTypes types, Func<int, (float R, float G, float B)> palette, double time)
 	{
+		if (strokes.Count == 0 && icons.Count == 0 && _planDrawn.Count == 0)
+		{
+			return false;                                   // no plan drawn and none to take away, as in most frames of a game
+		}
 		var seen = new HashSet<object>();
 		// Within each pass a colour's arrows go in the original's sorted order, the first taking a crossing.
 		Dictionary<CPlanStroke, int> ranks = Interface.BattlePlans.CPlanArrowOrder.Ranks(strokes,
