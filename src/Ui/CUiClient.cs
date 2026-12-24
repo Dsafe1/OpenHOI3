@@ -365,6 +365,24 @@ public sealed class CUiClient
 		}
 	}
 
+	/// <summary>A script's <c>look:</c>: <c>compact</c>, a density; <c>theme=military</c>, a theme; both in one, a comma between, for one switch.</summary>
+	public void ChooseByStep(string look)
+	{
+		string? theme = null, density = null;
+		foreach (string part in look.Split(','))
+		{
+			if (part.StartsWith("theme=", StringComparison.Ordinal))
+			{
+				theme = part["theme=".Length..];
+			}
+			else
+			{
+				density = part;
+			}
+		}
+		Choose(theme, density);
+	}
+
 	/// <summary>The canvas changed its shape: a density chosen by width, or a width condition, may now be another.</summary>
 	public void CanvasResized(double width)
 	{

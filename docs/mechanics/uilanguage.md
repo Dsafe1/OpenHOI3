@@ -482,6 +482,21 @@ chooses how to draw it - outlines, or distance fields where the text is drawn sc
 - A theme may also hold `style = { ... }` blocks: a style given inside a theme stands, under that theme and its
   children, before the style of that name given at the top level. So a theme may change *how* a key is built, not only
   its colours - sparingly.
+- **What else a theme may have in place of the top level's**, each under it and its children, nearest the chosen theme first; what it does not
+  give is as it was. By its name, so no window says anything of it:
+
+  | key | what it does |
+  | --- | --- |
+  | `material = { name = brushed shader = "..." params = { ... } fallback = ... }` | the material of that name - the engine's too. **With no `shader`** it is the next of its name behind it, its own `params` and `fallback` over that one's: `material = { name = bi_slab params = { fire = "#D8B45A" } }`. A key a layer gives that its shader has no param for is said once, and passed over |
+  | `effect`, `animation` | the named effect, the named animation; an inline one is reached by its tokens and by `motion_pace` |
+  | `picture = { name = "gfx/openhoi/signs/close.png" file = "gfx/openhoi/x/close.png" }` | the picture drawn wherever a window, a style or a material names the first: a sprite or a file, for a sprite or a file; as many frames side by side as the one it stands for; laid out as large as that one is. A mask stands for a mask: list it in `masks`. The main menu's scene asks it too (`frontendlook.md`, section 4.2) |
+  | `sound = { name = "click" file = "sound/openhoi/x/click.wav" }` | the sound played for the first, a file of the mod's or a name of the game's, whoever plays it: a declaration, or the engine for one of the game's own |
+  | `codes = theme` | every text that keeps the original's colour escapes (`codes = keep`, or none given) has each letter in the theme's `colour.code_X` instead: for a theme whose grounds the original's yellow cannot be read on |
+  | `ground` | section 8.6 |
+
+- **Tokens the engine reads by their names**, each where the theme gives it: `colour.code_R` and the other letters (9.4), `colour.veil` (what a
+  window's veil and the backdrop of the country screens go towards; black), `size.rail_width`, `size.rail_gap`, `number.least_text`,
+  `number.least_hit`, `number.tooltip_share`, `number.motion_pace` (every time and delay of a motion times it: 1), and the style `tooltip`.
 - `title` is the localisation key of the name the options show. `default = yes` marks the one taken where the player
   has chosen none; where no theme says it, the first declared in the rearmost layer that declares any.
 - **`dates = day_first`** has every date a declared window or a tooltip shows written as the top bar writes it, "15 February 1936" (`CDayFirst`,
@@ -550,6 +565,32 @@ patch that replaces a window's root.
   15) - BlackICE tones the original's signs and prints its photographs so - because a material is a window's choice,
   made once, not a theme's colour.
 - The map, and everything on it, is not the interface's and is not themed here.
+
+### 8.6 Grounds: ink on what it stands on
+
+A theme whose plates are all dark needs one ink. One that has dark iron, light keys and paper needs three, and a window names its words by
+what they are - `rest`, `caption`, `good` - and not by what they lie on. So **a theme says which of its plates another ink stands on, and what its
+tokens are there**; no window's file knows of it:
+
+    theme = {
+        name = "military"
+        ground = { name = "paper" tokens = {
+            colour = { rest = "#2B2416" white = "#14100A" good = "#2F6B1E" bad = "#A3200F" }
+            font = { stencil = { file = "gfx/fonts/typed.ttf" } }
+        } }
+        style = { name = "event_card" parent = "event_card" ground = paper  layers = { ... } }
+    }
+
+- **`ground = <name>` in a style** begins it: for the node with the style - its own words, its signs -, for all that is inside it, **for all that is
+  laid over it in a `stack`**, where it fills the stack (a key or a row's card with its words over it), and for the rows of a list, the windows put
+  at a place and the rail that stand on it. A child of a style has its parent's. A node may say it itself, **`stands_on = <name>`**, which stands
+  before its style's. The nearest is had; `none` is the theme's own again (a dark well let into paper).
+- **There every token is the ground's where that gives it**, and one that names another is followed anew: `code_G = @colour.good` is the ground's
+  good, a ramp's stop and `alpha(@colour.lit, 0.5)` too. Colours, typefaces, ways of writing and numbers; a layout's lengths are not asked of it.
+- A child theme's ground of a name is laid over its parent's. A name the theme has no ground of changes nothing, so a window may say `stands_on`
+  for whichever theme has it.
+- **A theme with no ground costs nothing**: what stands on what is asked once, as a tree is made, and only where there is one (`CUiGrounds`,
+  `CUiLook.On`).
 
 ## 9. Styles
 
@@ -1775,6 +1816,7 @@ its name:
 - **Which parameters are a node's own.** One a layer or a state sets is set for each node; one only the material
   sets is the material's, set once for all its nodes. The first kind is counted against a budget (15.4), and a
   picture can only be the second kind.
+- **A theme may have another in its place** (8.2): what a window names is what the material is for, not its shader.
 - `fallback` is the colour the layer is filled with where the shader cannot be used: it failed its check, it needs a
   capability the engine lacks, or the renderer refused it. Magenta where none is given, and the cause reported once.
 - A material laid on a picture layer shades the picture; on a fill, the shape.
@@ -2235,6 +2277,8 @@ A file of `script/openhoi/ui/` answers a table for one window, named by the wind
   list's rows are restyled where they stand; its place is kept as a share of its length where the rows' height
   changed. The mod's own states and facts are kept by name. A window's `enter` does not play; the change cross-fades
   over `@motion.quick` where the theme gives it.
+- **What is no surface and has a colour of the theme's hears `CUiClient.LookChanged`**: the country screens' backdrop, the main menu's scene. A
+  material's parameters are taken from the new look where it stands. The loading screen takes the choice from the player's file as it comes up.
 - **A change of the screen's shape** - a window resized, the interface's scale moved - runs step 2's width conditions
   and step 3.
 

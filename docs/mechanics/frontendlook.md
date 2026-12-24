@@ -53,6 +53,9 @@ files' pixels, on the canvas 1080 high (`interface.md`). A path is relative to t
 
 ## 2. The loading slideshow
 
+**A theme of the declared interface may have its own** (`uilanguage.md`, section 8): another `loading_slideshow` with `theme = <name>` in it is shown,
+whole, in place of the one that says none while that theme is the player's choice, read from his file as the loading screen comes up.
+
 Where `loading_slideshow` is declared, **every loading screen** - the program's start, entering a game, the return to the
 menu - shows the folder's pictures one after another by the clock, in place of the original's stepping by lines
 (`loadingscreen.md`, sections 1 and 3, which still hold for everything else: the strip, the line and its font).
@@ -224,6 +227,10 @@ and its searchlights, guns and snow go into the dark with the scene.
 
 `scene` draws a picture of layers in the place of the backdrop, `frontend_backdrop`, which it hides: over the map, under
 every panel. It covers the screen, each layer's picture fitted as the slideshow's are (section 2).
+
+**A theme of the declared interface may have its own** (`uilanguage.md`, section 8): another `scene` with `theme = <name>` is shown in place of the
+one that says none under that theme and its children, at once where the theme is chosen over the menu, the entrance and the clock going on. Where
+only its pictures are other ones, the theme's `picture = { name file }` is enough: every texture, mask and clip of a layer is asked of it.
 
     scene = {
         darken = 0.35        # how much darker every layer is drawn than its picture, 0 to 1

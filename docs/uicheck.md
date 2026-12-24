@@ -5,7 +5,7 @@ client does, opens every window the mod's `.ui` files declare under every theme,
 every language the mod has words in, lays each out with `CUiLayout` and runs every rule of `CUiCheck` on it - the very
 code the client runs - with no window and no engine. It references `OpenHOI3.Content` and `OpenHOI3.Interface` alone:
 words are measured from the typefaces' own files and pictures from their headers (section 4). It reads the install and
-writes nothing but the `json=` file.
+writes nothing but the `json=` and the `faces=` file.
 
 ## 1. Running it
 
@@ -23,6 +23,7 @@ writes nothing but the `json=` file.
 | `languages=<english,german>` or `languages=all` | the languages measured; where not given, every language a field of the mod's own tables (`localisation/openhoi/*.csv`) has words in, English where none has |
 | `fonts=<folder>` | the shipped typefaces; the repository's `fonts/`, found up from the tool, where not given |
 | `json=<file>` | the findings written as JSON too: the exit code, the reports at load, the windows, the looks, and each finding with its looks |
+| `faces=<file>` | every window's face written into a file, node by node: what it draws, its style in every state, its materials' parameters, its motions and sounds, **every token followed to its figure**. Two such files are the same where the looks are, so that a token given a new name, a figure made one, or a style parted in two is shown to have changed nothing: `theme=black_ice faces=before.txt`, the change, `faces=after.txt`, `cmp` |
 | `every` | every look of each finding listed, not the first three |
 
 The run's own lines - the install, the layers, what was read, the typeface chosen for each font and the time - go to the

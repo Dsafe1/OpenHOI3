@@ -1307,11 +1307,7 @@ public partial class CFrontEnd : Node
 			{
 				AddChild(watch = new Debug.CFrameWatch(seconds));
 			}
-			await new Debug.CClickScript(this, perf: watch is null ? null : watch.Phase, look: look =>
-			{
-				bool theme = look.StartsWith("theme=", StringComparison.Ordinal);
-				_gui.UiLanguage?.Choose(theme ? look["theme=".Length..] : null, theme ? null : look);
-			}).Run(clicks["--click=".Length..]);
+			await new Debug.CClickScript(this, perf: watch is null ? null : watch.Phase, look: look => _gui.UiLanguage?.ChooseByStep(look)).Run(clicks["--click=".Length..]);
 		}
 		if (screenshot is null || !IsInsideTree())
 		{
