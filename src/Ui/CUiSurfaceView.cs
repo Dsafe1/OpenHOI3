@@ -255,10 +255,10 @@ public partial class CUiSurface
 	/// </summary>
 	public void ResetScrolls(string window)
 	{
-		string within = window.Equals(_type.Name, StringComparison.OrdinalIgnoreCase) ? "" : window;
+		// A node bears the name of the window whose declaration placed it, this one's own among them.
 		foreach (CUiTreeNode node in _views.Concat(_scrolls))
 		{
-			if (node.Window.Equals(within, StringComparison.OrdinalIgnoreCase) && _life.TryGetValue(node.Id, out CUiNodeLife? life))
+			if (node.Window.Equals(window, StringComparison.OrdinalIgnoreCase) && _life.TryGetValue(node.Id, out CUiNodeLife? life))
 			{
 				life.View?.Reset();
 				life.Pane?.GlideTo(0f, eased: false);
