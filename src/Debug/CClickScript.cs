@@ -55,7 +55,7 @@ public sealed class CClickScript
 			if (Aim(entry) is var (how, name) && how.Length > 0)
 			{
 				await Frames(2);
-				if (CClickAims.Find(_host, name) is not { } aim)
+				if (CClickAims.Find(_host, name) is not var (aim, middle))
 				{
 					continue;
 				}
@@ -68,7 +68,6 @@ public sealed class CClickScript
 					await Frames(2);
 					continue;
 				}
-				Vector2 middle = CClickAims.Middle(aim);
 				if (how == "dclick")
 				{
 					await DoubleClick(middle);

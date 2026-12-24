@@ -4005,6 +4005,8 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
   page's opener as a part of its host's window (`productionscreen.md`, section 10). A counter's picture (64 by 64) has its art in the upper middle of it: drawn at its own
   size it wants a margin of 8.5 over it to stand in the middle of a row. A template whose height is `fill` in a window with no height of its own is nought high and
   the window is centred by that.
+- **A script's `press:`, `click:` and `over:` find a `key` of a window's own** by the `name` its declaration gives it (`CClickAims`), after whatever elements have the name: `openhoi_bice_window/part_trade`,
+  the second such in a list `good#2`. Such keys had to be pressed at a place before, another in each density.
 - **Technology done again by his mock-up** (`technologyscreen.md`, sections 7 and 8), and nothing new in the language for it: pages, branches, a tree of each folder drawn in panels with
   its arrows from data, a panel over the screen, a search. Found on the way: in a `free` a child's place is written in shares (`"33.333% + 8"`), `parent.width` being nought there; a
   window a screen puts in hears its own facts by a surface of its own, so by an `enter`; **the pointer at rest under a panel that comes up is told of it** by the screen

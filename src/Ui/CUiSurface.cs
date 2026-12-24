@@ -2710,6 +2710,19 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		made.Follow();
 	}
 
+	/// <summary>The middles of the <c>key</c>s of a name that can be pressed now, in the order they are drawn: what a script aims at (<c>CClickAims</c>).</summary>
+	public IEnumerable<Vector2> KeysNamed(string name)
+	{
+		foreach (CUiHitArea area in _hits?.Areas ?? Array.Empty<CUiHitArea>())
+		{
+			if (area.Presses && area.Outline.Count > 0 && _tree.Nodes[area.Node] is { IsElement: false } node && node.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+			{
+				yield return new Vector2((area.Outline.Min(point => point.X) + area.Outline.Max(point => point.X)) / 2f,
+					(area.Outline.Min(point => point.Y) + area.Outline.Max(point => point.Y)) / 2f);
+			}
+		}
+	}
+
 	/// <summary>Whether a point of the window is in a node's hit area.</summary>
 	private bool HitBy(int node, Vector2 point)
 	{
