@@ -4620,7 +4620,7 @@ public partial class CSession : Node
 	/// <c>memory</c> writes a memory report at that place in the script (docs/mechanics/logs.md, section 7),
 	/// size:1024x768 makes the window that large, shot:/folder/name.png saves what is on screen there,
 	/// press:window/button presses the button of that name by the interface files, wherever it stands, and click:, dclick:, rclick: and over:
-	/// click, double-click, right-click and point at the middle of whatever has the name - #2 after it the second such seen, #-1 the last -
+	/// click, double-click, right-click and point at the middle of whatever has the name - #2 after it the second such seen, #-1 the last, @France the one whose window says France -
 	/// a key a declared window draws itself by the name its declaration gives it,
 	/// and w2 waits two seconds of real time, which is
 	/// what a tooltip's second half waits on - once everything else is done,

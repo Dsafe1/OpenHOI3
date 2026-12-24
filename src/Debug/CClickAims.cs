@@ -11,7 +11,8 @@ namespace OpenHOI3.Debug;
 /// What a script's <c>press:</c>, <c>click:</c>, <c>rclick:</c> and <c>over:</c> name, found on screen by the interface files' own
 /// names, so that a script is the same at every size of the window and under every density: <c>alert_button</c>;
 /// <c>menu/save_button</c>, the one within the other however deep; <c>unit_entry/name#3</c> the third such seen, in the order they
-/// stand in the tree, and <c>#-1</c> the last. A <c>key</c> of a declared window's own is found by the <c>name</c> its declaration gives it, after
+/// stand in the tree, and <c>#-1</c> the last; <c>country_entry/button@France</c> the one in the window that says so, whatever place its
+/// list has given it. A <c>key</c> of a declared window's own is found by the <c>name</c> its declaration gives it, after
 /// whatever controls have the name: it is drawn on its window and is no control itself.
 /// </summary>
 public static class CClickAims
@@ -27,6 +28,13 @@ public static class CClickAims
 			which = asked;
 			path = written[..hash];
 		}
+		string? says = null;
+		int saying = path.LastIndexOf('@');
+		if (saying >= 0)
+		{
+			says = path[(saying + 1)..];
+			path = path[..saying];
+		}
 		string[] names = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
 		var found = new List<(Control Control, Vector2 Middle)>();
 		var keys = new List<(Control Control, Vector2 Middle)>();
@@ -34,6 +42,10 @@ public static class CClickAims
 		{
 			Gather(host.GetTree().Root, names, 0, found, keys);
 			found.AddRange(keys);
+		}
+		if (says is not null)
+		{
+			found.RemoveAll(aim => !Says(aim.Control, says));
 		}
 		int at = which > 0 ? which - 1 : found.Count + which;
 		if (at < 0 || at >= found.Count)
@@ -72,6 +84,19 @@ public static class CClickAims
 		{
 			Gather(child, names, matched, found, keys);
 		}
+	}
+
+	/// <summary>Whether the window an element stands in has a text or a key with those words, whatever their case.</summary>
+	private static bool Says(Node aim, string words)
+	{
+		Node? window = aim;
+		while (window is not null and not CGuiWindow)
+		{
+			window = window.GetParent();
+		}
+		return window is not null && window.FindChildren("*", "", true, false).Append(aim)
+			.Select(child => child is CGuiTextBox text ? text.Text : (child as CGuiButton)?.CaptionText)
+			.Any(text => text is not null && text.Contains(words, StringComparison.OrdinalIgnoreCase));
 	}
 
 	private static string NameOf(Node node) => node is CGuiObject { GuiType.Name: { Length: > 0 } name } ? name : node.Name.ToString();

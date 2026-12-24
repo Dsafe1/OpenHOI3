@@ -4008,6 +4008,7 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
   page's opener as a part of its host's window (`productionscreen.md`, section 10). A counter's picture (64 by 64) has its art in the upper middle of it: drawn at its own
   size it wants a margin of 8.5 over it to stand in the middle of a row. A template whose height is `fill` in a window with no height of its own is nought high and
   the window is centred by that.
+- **A script finds a row by what it says**: `press:diplomatic_country_entry/country_button@France` is the one whose window has those words, whatever place a list that keeps its rows has given it.
 - **A script's `press:`, `click:` and `over:` find a `key` of a window's own** by the `name` its declaration gives it (`CClickAims`), after whatever elements have the name: `openhoi_bice_window/part_trade`,
   the second such in a list `good#2`. Such keys had to be pressed at a place before, another in each density.
 - **What the statistics wanted of a `table`** (10.2): rows with a gap, columns with a most, and columns moved `across` under the first where sixty cannot be read side by side. The words share the room as they need it, one
