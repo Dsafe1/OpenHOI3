@@ -187,9 +187,14 @@ The original's, none raised for a decision but the first:
 ## Ours
 
 - **What the screen tells a declared window** (`uilanguage.md`, section 13.4), facts that change nothing of the original's: the pie's shares, the
-  largest first, as `party_1_share` (`45%`), `party_1_colour` (`#RRGGBB`) and on, empty for a party with none; `party_pointed`, `place_<n>`
-  for the slice the pointer is on or `none`; `party_share` and `party_colour`, that slice's, the largest's where it is on none. The
+  largest first, as `party_1_share` (`45%`), `party_1_colour` (`#RRGGBB`), `party_1_name` and on, empty for a party with none; `party_pointed`, `place_<n>`
+  for the slice the pointer is on or `none`; `party_share`, `party_colour` and `party_name`, that slice's, the largest's where it is on none. The
   button the list was last filled by, and the row of the chosen country, are marked `Chosen` (`CGuiButton`), as the diplomacy screen's.
+- **What the spies see built** tells a declared row its `progress`, whole percents of the bar the original draws, and `done`, the day it is
+  done at its present pace as the production screen writes it; the original's row has the bar alone.
+- **A search over the list**, where a mod declares `openhoi_espionage_search`, works as the diplomacy screen's (`diplomacyscreen.md`,
+  section 3.5). In a list a mod declares the screen opens with the row of the country it is about in view. `all_button` is marked
+  `Chosen` from the first, the list being every country's.
 - **The country list's rows are kept** between fillings (`CEspionageView.MakeRows`): a country's row the list holds
   is taken again, renewed as a row just made - unchecked, its spies whole, its priority the presence's - and put in its
   new place, and the list starts at its top as the original's emptied and filled again does. Made anew, the 150-odd

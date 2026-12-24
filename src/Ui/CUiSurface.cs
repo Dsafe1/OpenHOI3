@@ -2093,8 +2093,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			Pictures = this,
 			Sources = _sources,
 			Conditions = _conditions,
-			Slices = node => SeatOf(node)?.Control is CGuiIcon { Slices: { Count: > 0 } slices }
-				? slices.Select(slice => (slice.Percent / 100.0, new CUiRgba(slice.Colour.R, slice.Colour.G, slice.Colour.B, slice.Colour.A))).ToList() : null,
+			Slices = node => SeatOf(node)?.Control is CGuiIcon { Slices: { Count: > 0 } slices } pie
+				? slices.Select(slice => (slice.Percent / (double)pie.WholeTurn, new CUiRgba(slice.Colour.R, slice.Colour.G, slice.Colour.B, slice.Colour.A))).ToList() : null,
 			ChosenSlice = node => (SeatOf(node)?.Control as CGuiIcon)?.ChosenSlice ?? -1,
 			Lines = node => (SeatOf(node)?.Control as CGuiIcon)?.Lines?.Select(line => ((IReadOnlyList<double>)line.Heights.Select(height => height / 100.0).ToList(),
 				new CUiRgba(line.Colour.R, line.Colour.G, line.Colour.B, line.Colour.A))).ToList(),
@@ -2477,6 +2477,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				CGuiObject.MarkBare(control);
 				(control as CGuiButton)?.TurnShield();      // upright: what turned it is not drawn
 				(control as CGuiIcon)?.StandUpright();
+			}
+			if (control is CGuiIcon ring)
+			{
+				ring.ClosesRing = props.Text("as") == "ring";
 			}
 			if (control is CGuiIcon flag && props.Text("as") == "flag")
 			{

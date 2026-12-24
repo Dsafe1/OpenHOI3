@@ -529,6 +529,31 @@ public partial class CGuiIcon : CGuiObject
 	public System.Collections.Generic.IReadOnlyList<(int Percent, Color Colour)> Slices => _slices;
 
 	/// <summary>
+	/// What the slices come to a whole turn by: a hundred, and in a declared window's ring what they add up to where rounding each to a
+	/// whole percent left them a little short of it or past it, so that the ring closes (uilanguage.md, section 10.3). The original's
+	/// pie keeps its gap.
+	/// </summary>
+	public int WholeTurn
+	{
+		get
+		{
+			if (!ClosesRing)
+			{
+				return 100;
+			}
+			int sum = 0;
+			foreach ((int percent, Color _) in _slices)
+			{
+				sum += percent;
+			}
+			return sum is >= 90 and <= 110 ? sum : 100;
+		}
+	}
+
+	/// <summary>Whether a declared window draws the slices as a ring.</summary>
+	internal bool ClosesRing { get; set; }
+
+	/// <summary>
 	/// The slice of a pie its screen has chosen, by its place in the list - the one the pointer is on, there or in the legend;
 	/// -1 for none. The original's pie shows nothing of it; a declared window's ring may (uilanguage.md, section 10.3).
 	/// </summary>
@@ -591,7 +616,7 @@ public partial class CGuiIcon : CGuiObject
 			return -1;
 		}
 		// From three o'clock, against the clock, in percent.
-		float turn = Mathf.PosMod(Mathf.Atan2(-offset.Y, offset.X) / Mathf.Tau, 1f) * 100f;
+		float turn = Mathf.PosMod(Mathf.Atan2(-offset.Y, offset.X) / Mathf.Tau, 1f) * WholeTurn;
 		float start = 0f;
 		for (int i = 0; i < _slices.Count; i++)
 		{

@@ -3997,6 +3997,10 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
 - **A status line is one row of a declared list**, broken by its own text at the list's width - the screen broke it at the width of the original's box -, and none is said twice.
 - **A rail goes with its list as its screen hides it**, and **an element's `tooltip` is the one of the variant on screen**: the first was left standing beside a hidden list, the second stayed
   the default density's in compact.
+- **A ring closes** (10.3): slices of whole percents that rounding left a little short of a hundred, or past it, are drawn over the whole turn
+  and pointed at so (`CGuiIcon.WholeTurn`); the original's pie keeps its gap.
+- **A template of several nodes is a `stack`**: rows of a part used in a `row` need a `row` of their own in the template. **A parameter must not have the
+  name of a child's key** (`align`, `gap`): the `use` takes it as its own.
 - **What Production and the builders wanted**: a list's `across`, for technologies in columns; the formats `after`, `trim`, `first`, `places` and `change`; a native
   page's opener as a part of its host's window (`productionscreen.md`, section 10). A counter's picture (64 by 64) has its art in the upper middle of it: drawn at its own
   size it wants a margin of 8.5 over it to stand in the middle of a row. A template whose height is `fill` in a window with no height of its own is nought high and

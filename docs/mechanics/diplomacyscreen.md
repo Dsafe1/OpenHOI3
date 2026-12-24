@@ -95,6 +95,21 @@ country: its marker is brought to the front, the drift list is made again, the p
 **the panel goes back to Info** - the relation and goal windows hidden, the status list shown. **The
 country list is not touched**, so "Selected" does not follow a later choice until pressed again.
 
+### 3.5 A search, and the filters in a window of their own
+
+*Ours*, and only where a mod declares them. **`openhoi_diplomacy_search`** is put into the screen's window (`CNationSearch`): its edit box
+`search_text` leaves in the list the rows whose nation's name holds what is typed, capitals and accents aside. It narrows what the list
+holds and neither fills nor sorts it: no row is made by it, the markers stay, and it is empty again as the screen closes. Its button
+`filters` opens **`openhoi_diplomacy_filters`**, where the five tabs are looked for before the `alignment` window, and at whose places the
+factions' and the continents' buttons are put - a faction's from the mod's row `openhoi_diplomacy_filter_faction`. One pressed fills the list as ever and shuts the window; so does its button `close`.
+
+What fills the list is told a declared window as the fact `filter`: `all`, `majors`, `neighbours`, `unaligned`, `self`, a faction's tag or a
+continent's name in its file; every button that would fill it so is marked `Chosen`.
+
+**The rows are kept** between fillings, as the intelligence screen's (`espionagescreen.md`, *Ours*): a row the list holds is written again as one
+just made and given its new place. In a list a mod declares, the screen opened **on a country** - its province selected, or asked for by the
+right button - moves the list to that country's row.
+
 ## 4. The triangle
 
 ### 4.1 The markers

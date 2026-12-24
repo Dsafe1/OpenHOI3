@@ -364,6 +364,11 @@ who has a posting for the post, in the pool's order, the holder among them**; a 
 post is not changeable, and posts `CChangeMinisterCommand` (section 9) with nothing asked. `cancel` brings the cabinet
 back.
 
+*Ours, for a declared window*: each row tells `minister_note`, the mod's words for the holder's type, `OPENHOI_MINISTER_<type>`, nothing where
+it has none - in BlackICE the buildings he works towards, as `decisions/Minister_count.txt` counts them. A row of the choice tells
+`in_office`, and the holder's own, where a mod declares it, is no choice, where the original gives him a SELECT with the rest. A row of
+`liberate_select` tells `returns`, the provinces it gets back, which the original says in the question alone.
+
 **The laws.** A row for every law group, in the file's order: the group's name, the country's law's
 `<law>_<TAG>` text where there is one, else its name, and a button that opens the choice. **The choice lists every law
 of the group**, each with its name and its price in brackets - `§G` where the money is there and `§R` where not, one

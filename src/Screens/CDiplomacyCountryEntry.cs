@@ -134,6 +134,17 @@ public sealed class CDiplomacyCountryEntry
 		_flag?.SetCountry(Country);
 	}
 
+	/// <summary>The row taken into the list again instead of being made anew (ours): unchecked, and written as a row just made is.</summary>
+	public void Renew()
+	{
+		if (_box is not null)
+		{
+			_box.Checked = false;
+		}
+		WriteAgain();
+		Refresh();
+	}
+
 	/// <summary>Every frame while it can be seen: each icon white where its good is in surplus, else light red.</summary>
 	public void Refresh()
 	{

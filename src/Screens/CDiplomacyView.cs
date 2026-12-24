@@ -76,6 +76,17 @@ public sealed partial class CDiplomacyView : CCountryView
 	private CGuiListBox? _countryList;
 	private bool _sortFlag;
 
+	/// <summary>The rows made so far, kept from one filling to the next, and each row's window with its nation's name, for the search.</summary>
+	private readonly Dictionary<CCountry, CDiplomacyCountryEntry> _made = new();
+	private readonly Dictionary<Control, string> _rowNames = new();
+
+	// Ours, where a mod declares them: a search over the list, and its filters in a window of their own.
+	private const string SearchName = "openhoi_diplomacy_search";
+	private const string FiltersName = "openhoi_diplomacy_filters";
+	private const string FactionFilterName = "openhoi_diplomacy_filter_faction";
+	private CNationSearch? _search;
+	private CGuiWindow? _filters;
+
 	// The triangle.
 	private CGuiWindow? _alignment;
 	private CGuiButtonType? _markerType;
@@ -163,13 +174,14 @@ public sealed partial class CDiplomacyView : CCountryView
 		}
 
 		_alignment = window.FindWindow("alignment");
+		BuildSearch(window);
 		if (_alignment is not null)
 		{
-			Tab("majors_button", () => CDiplomacyLists.Majors(State));
-			Tab("neighbours_button", () => CDiplomacyLists.Neighbours(State, Player));
-			Tab("unaligned_button", () => CDiplomacyLists.Unaligned(State));
-			Tab("self_button", () => new List<CCountry> { _chosen });
-			Tab("all_button", () => CDiplomacyLists.All(State));
+			Tab("majors_button", "majors", () => CDiplomacyLists.Majors(State));
+			Tab("neighbours_button", "neighbours", () => CDiplomacyLists.Neighbours(State, Player));
+			Tab("unaligned_button", "unaligned", () => CDiplomacyLists.Unaligned(State));
+			Tab("self_button", "self", () => new List<CCountry> { _chosen });
+			Tab("all_button", AllFilter, () => CDiplomacyLists.All(State));
 		}
 		foreach ((string name, EDiplomacySort sort) in SortButtons)
 		{
@@ -188,35 +200,74 @@ public sealed partial class CDiplomacyView : CCountryView
 		BuildPanel(window);
 	}
 
-	/// <summary>A tab: the list emptied and filled, its rows made, and the markers.</summary>
-	private void Tab(string name, Func<List<CCountry>> fill)
+	/// <summary>
+	/// Ours, where a mod declares them (diplomacyscreen.md, section 3.5): the search over the list, put into the screen's
+	/// window, and the window its filters stand in, which a key of the search's opens and a filter pressed, or its own key, shuts.
+	/// </summary>
+	private void BuildSearch(CGuiWindow window)
 	{
-		if (_alignment?.FindButton(name) is { } button)
+		_search = CNationSearch.Create(Context, window, SearchName);
+		if (_search is null)
 		{
-			Lists(button);
+			return;
+		}
+		_search.Changed += () => _search.Narrow(_countryList, _rowNames);
+		if (_search.Filters is not { } opener || CGuiWindow.CreateDeclared(Context, FiltersName) is not { } filters)
+		{
+			return;
+		}
+		_filters = filters;
+		window.AddChild(filters);
+		filters.ShowQuietly(false);
+		opener.Pressed += () =>
+		{
+			filters.ShowAgain();
+			filters.MoveToFront();
+		};
+		if (filters.TryFindButton("close") is { } close)
+		{
+			close.Pressed += filters.HideGoing;
+		}
+	}
+
+	/// <summary>A tab, from the filters' window where a mod has one: the list emptied and filled, its rows made, and the markers.</summary>
+	private void Tab(string name, string filter, Func<List<CCountry>> fill)
+	{
+		if ((_filters?.TryFindButton(name) ?? _alignment?.FindButton(name)) is { } button)
+		{
+			Lists(button, filter);
 			button.Pressed += () => Fill(fill());
 		}
 	}
 
 	/// <summary>The buttons that each fill the country list with countries of their own: a tab, a continent, a faction's.</summary>
-	private readonly List<CGuiButton> _listers = new();
+	private readonly List<(CGuiButton Button, string Filter)> _listers = new();
+
+	/// <summary>The filter that leaves every country in the list.</summary>
+	private const string AllFilter = "all";
 
 	/// <summary>
-	/// Ours: the button the list was last filled by marked the chosen one of them. Nothing of the original's shows it; a
-	/// mod's look may (<see cref="CGuiButton.Chosen"/>).
+	/// Ours: the button the list was last filled by marked the chosen one of them, and what it fills the list with told as the fact
+	/// <c>filter</c> - two buttons may fill it with one faction. Nothing of the original's shows it; a mod's look may
+	/// (<see cref="CGuiButton.Chosen"/>).
 	/// </summary>
-	private void Lists(CGuiButton lister)
+	private void Lists(CGuiButton lister, string filter)
 	{
-		_listers.Add(lister);
-		lister.Pressed += () => MarkLister(lister);
+		_listers.Add((lister, filter));
+		lister.Pressed += () =>
+		{
+			MarkLister(filter);
+			_filters?.HideGoing();
+		};
 	}
 
-	private void MarkLister(CGuiButton? lister)
+	private void MarkLister(string filter)
 	{
-		foreach (CGuiButton button in _listers)
+		foreach ((CGuiButton button, string of) in _listers)
 		{
-			button.Chosen = button == lister;
+			button.Chosen = of == filter;
 		}
+		Window?.Publish("filter", filter);
 	}
 
 	/// <summary>A faction's button for each faction, listing its members by name.</summary>
@@ -226,6 +277,10 @@ public sealed partial class CDiplomacyView : CCountryView
 		Vector2 step = Named("diplomacy_sort_faction_offset");
 		foreach (CIdeologyGroup group in State.IdeologyGroups.Where(group => group.Faction.Length > 0))
 		{
+			if (_filters is not null && AddFactionFilter(group))
+			{
+				continue;
+			}
 			if (CGuiWindow.CreateEntry(Context, "diplomacy_faction_sort_window") is not { } sorter)
 			{
 				continue;
@@ -245,10 +300,28 @@ public sealed partial class CDiplomacyView : CCountryView
 			// these windows and the faction boxes (CFactionBox).
 			if ((sorter.TryFindButton("faction_symbol_button") ?? button) is { } lister)
 			{
-				Lists(lister);
+				Lists(lister, faction.Faction);
 				lister.Pressed += () => Fill(CDiplomacyLists.FactionMembers(State, faction.Faction));
 			}
 		}
+	}
+
+	/// <summary>
+	/// A faction's filter in the filters' window, from the mod's own row <c>openhoi_diplomacy_filter_faction</c>: the screen's
+	/// window for it has in BlackICE a button with no font, which draws nothing and takes no press.
+	/// </summary>
+	private bool AddFactionFilter(CIdeologyGroup faction)
+	{
+		if (CGuiWindow.CreateDeclared(Context, FactionFilterName) is not { } row || row.FindButton("faction") is not { } button)
+		{
+			return false;
+		}
+		_filters!.AddBeside(row, "diplomacy_sort_faction_start");
+		button.SetText(Localise(faction.Faction));
+		button.Tooltip = () => CDiplomacyTooltips.Faction(Localise, faction);
+		Lists(button, faction.Faction);
+		button.Pressed += () => Fill(CDiplomacyLists.FactionMembers(State, faction.Faction));
+		return true;
 	}
 
 	/// <summary>A continent's button for each continent but the lake and Greenland, listing the countries whose capital is on it.</summary>
@@ -270,11 +343,11 @@ public sealed partial class CDiplomacyView : CCountryView
 			var button = new CGuiButton();
 			button.Initialise(type, Context);
 			button.Name = "cont_button_" + i;
-			window.AddBeside(button, "continent_offset");
+			(_filters ?? window).AddBeside(button, "continent_offset");
 			PutAt(button, places[i].X, places[i].Y);
 			string continent = continents[i];
 			button.SetText(Localise(continent));
-			Lists(button);
+			Lists(button, continent);
 			button.Pressed += () => Fill(CDiplomacyLists.OnContinent(State, continent));
 		}
 	}
@@ -296,7 +369,7 @@ public sealed partial class CDiplomacyView : CCountryView
 			box.Chosen += Choose;
 			if (box.Lister is { } boxLister)
 			{
-				Lists(boxLister);
+				Lists(boxLister, group.Faction);
 			}
 			box.Listed += faction => Fill(CDiplomacyLists.FactionMembers(State, faction.Faction));
 			_factionBoxes.Add(box);
@@ -393,6 +466,7 @@ public sealed partial class CDiplomacyView : CCountryView
 		if (IsOpen)
 		{
 			Choose(country);
+			ShowRowOfChosen();
 			return;
 		}
 		_openOn = country;
@@ -400,6 +474,7 @@ public sealed partial class CDiplomacyView : CCountryView
 
 	protected override void Opened()
 	{
+		bool onAnother = _openOn is not null;
 		if (_openOn is { } asked)
 		{
 			_chosen = asked;
@@ -409,10 +484,11 @@ public sealed partial class CDiplomacyView : CCountryView
 			&& State.Country(State.Province(province).Owner) is { } owner)
 		{
 			_chosen = owner;
+			onAnother = true;
 		}
 		if (_countries.Count == 0)
 		{
-			MarkLister(_alignment?.TryFindButton("all_button"));
+			MarkLister(AllFilter);
 			Fill(CDiplomacyLists.All(State));
 		}
 		else
@@ -425,6 +501,27 @@ public sealed partial class CDiplomacyView : CCountryView
 		}
 		ShowChosen();
 		FillDecisions();
+		if (onAnother)
+		{
+			ShowRowOfChosen();
+		}
+	}
+
+	/// <summary>
+	/// Ours, in a list a mod declares: opened on a country - the one selected on the map, or asked for - the list is moved to
+	/// that country's row.
+	/// </summary>
+	private void ShowRowOfChosen()
+	{
+		if (Window is not { IsDeclared: true } || _countryList is null)
+		{
+			return;
+		}
+		int at = _rows.FindIndex(row => row.Country == _chosen);
+		if (at >= 0)
+		{
+			_countryList.ScrollTo(System.Math.Max(0, at - _countryList.Rows / 2));
+		}
 	}
 
 	/// <summary>Which countries own a province, as <see cref="CRelations.Owning"/> gave it when so many commands had run.</summary>
@@ -524,6 +621,11 @@ public sealed partial class CDiplomacyView : CCountryView
 	protected override void Closing()
 	{
 		base.Closing();
+		if (_search?.Clear() == true)
+		{
+			_search.Narrow(_countryList, _rowNames);
+		}
+		_filters?.ShowQuietly(false);
 		_askedQuiet.Clear();
 		_request?.Invoke();
 	}
@@ -544,6 +646,11 @@ public sealed partial class CDiplomacyView : CCountryView
 		MakeRows(CDiplomacyLists.Sorted(State, Player, _countries, sort, _sortFlag));
 	}
 
+	/// <summary>
+	/// The list made of these countries' rows, at its top as the original's emptied and filled again is. A row the list already
+	/// holds is taken again, written as if made, and only given its new place (ours): made anew, the 130 rows of every
+	/// country stalled each sort and each filter.
+	/// </summary>
 	private void MakeRows(IReadOnlyList<CCountry> countries)
 	{
 		_rows.Clear();
@@ -551,18 +658,38 @@ public sealed partial class CDiplomacyView : CCountryView
 		{
 			return;
 		}
-		_countryList.Clear();
+		var windows = new List<Control>(countries.Count);
+		var listed = new HashSet<CCountry>(countries);
+		foreach (CCountry gone in _made.Keys.Where(country => !listed.Contains(country)).ToList())
+		{
+			_rowNames.Remove(_made[gone].Window);
+			_made.Remove(gone);
+		}
 		foreach (CCountry country in countries)
 		{
-			if (CDiplomacyCountryEntry.Create(Context, country, Player) is { } row)
+			if (_made.TryGetValue(country, out CDiplomacyCountryEntry? row))
 			{
-				row.Chosen += Choose;
-				row.Mark(country == _chosen);
-				_rows.Add(row);
-				_countryList.Add(row.Window);
+				row.Renew();
 			}
+			else if (CDiplomacyCountryEntry.Create(Context, country, Player) is { } made)
+			{
+				row = made;
+				row.Chosen += Choose;
+				_made[country] = row;
+			}
+			else
+			{
+				continue;
+			}
+			row.Mark(country == _chosen);
+			_rows.Add(row);
+			_rowNames[row.Window] = country.Name;
+			windows.Add(row.Window);
 		}
+		_countryList.Arrange(windows);
+		_countryList.ScrollTo(0);
 		_countryList.Relayout();
+		_search?.Narrow(_countryList, _rowNames);
 	}
 
 	/// <summary>A marker for each country of the list but the chosen one, and then the chosen one's, made last.</summary>

@@ -24,6 +24,12 @@ public sealed class CMinisterEntry
 	private const string PortraitFolder = "gfx/pictures/portraits/";
 	private const string EmptyPortrait = "empty_position";
 
+	/// <summary>
+	/// What a mod says beside a type of minister's own figures, by its name: the words a declared row's <c>minister_note</c> are
+	/// (docs/mechanics/politics.md, section 11).
+	/// </summary>
+	private const string NotePrefix = "OPENHOI_MINISTER_";
+
 	private readonly CGuiContext _context;
 	private readonly CGameState _state;
 	private readonly CCountry _country;
@@ -71,7 +77,11 @@ public sealed class CMinisterEntry
 		else if (_button is not null)
 		{
 			_button.SetText(localise("SELECT"));
-			_button.Disabled = !post.Changeable;
+			// Ours, in a row a mod declares: the minister who holds the post is told as in office, and is no choice; the
+			// original gives him a SELECT with the rest.
+			bool holds = country.Government.TryGetValue(post.Name, out CMinister? holder) && holder == own;
+			window.Publish("in_office", holds ? "yes" : "no");
+			_button.Disabled = !post.Changeable || holds && window.IsDeclared;
 			_button.Pressed += () => SelectPressed?.Invoke(_own!);
 		}
 		Refresh();
@@ -120,6 +130,7 @@ public sealed class CMinisterEntry
 		_drawn = minister;
 		Func<string, string> localise = _context.Localisation.Localise;
 		CGuiIcon? legend = Window.TryFindIcon("legend_color");
+		Window.Publish("minister_note", minister?.TypeIn(_post.Name) is { } type ? _context.Localisation.Find(NotePrefix + type.Name) ?? "" : "");
 		if (minister is null)
 		{
 			// The photo is left as it was.
