@@ -1038,6 +1038,15 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			}
 			_entries.Add(entry);
 		}
+		// A row of the original's may reach a little over the next - a flag's ring in the diplomacy screen's -, and a later one lies over
+		// an earlier: a row kept is put in its place among them too. A declared list's stand clear of one another.
+		for (int index = 0; Surface is null && index < _entries.Count; index++)
+		{
+			if (_entries[index].GetParent() == _content && _entries[index].GetIndex() != index)
+			{
+				_content.MoveChild(_entries[index], index);
+			}
+		}
 		if (_entries.Count > 0)
 		{
 			_rows = CGuiLayout.ListRows(Mathf.RoundToInt(Size.Y + Gap), _entries[^1].Size.Y + Gap);
