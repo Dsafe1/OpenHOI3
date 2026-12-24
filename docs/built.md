@@ -2006,3 +2006,7 @@ wrong before the font's own arithmetic was read.
   way and coming out and going in, a counter fading as it comes or goes and answering as it is selected, the arrows, the hierarchy's lines and the battle markers with it; quick, cut as the game runs faster, never
   late at the top speed, asked of nothing in the game; clicked where it is drawn. A selected unit's arrow keeps to the leant ground as the camera moves. The player's box switches it off. With it, the steps `units:`
   and `counter:` of `--click=` ([`mapunits.md`](mechanics/mapunits.md), 13).
+- **A second theme can be built and chosen** (2026-12-24): a theme has, beside its tokens and styles, materials, effects, animations, pictures and sounds in place of others by their names, the original's colour escapes in its own colours, a pace for every
+  motion, the colour its veils go towards, its own scene for the main menu and its own loading pictures; and **grounds**, what its tokens are on some of its plates - dark ink on a light key and on paper - for all that stands on them, no window's file
+  knowing of it. Chosen in the options, in the menu and in a game, every window restyled where it stands. What proves a look unchanged and finds words on the wrong ground, over every window with none opened: `UiCheck`'s `faces=` and `contrast=`
+  ([`uilanguage.md`](mechanics/uilanguage.md), 8.2, 8.6 and 18; [`uicheck.md`](uicheck.md); [`frontendlook.md`](mechanics/frontendlook.md), 2 and 4.2).
