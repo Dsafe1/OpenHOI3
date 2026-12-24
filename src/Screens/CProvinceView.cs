@@ -53,7 +53,9 @@ public sealed partial class CProvinceView : Control
 	private readonly List<CCovertOpsEntry> _operations = new();
 	private readonly List<CAlliedObjectiveEntry> _allies = new();
 	private int _askedCount = -1;
-	private ulong _operationsAsked;
+
+	/// <summary>The game, the commands it had run and whether it took any, when the view was last made again (<see cref="UpdateFrame"/>).</summary>
+	private (CGameState? State, long Executed, bool LooksOn) _updatedFor;
 
 	public void Setup(CGuiContext context, CSimulation simulation, CCountry? player)
 	{
@@ -219,7 +221,10 @@ public sealed partial class CProvinceView : Control
 				_writtenHour = State.TotalHours;
 				ShowOne(province);
 			}
-			UpdateFrame();
+			if (_updatedFor != (State, _simulation.Executed, LooksOn))
+			{
+				UpdateFrame();
+			}
 		}
 	}
 
@@ -386,9 +391,13 @@ public sealed partial class CProvinceView : Control
 		}
 	}
 
-	/// <summary>What is made again every frame: the weather, the rows, the underground, the points and the asked allies.</summary>
+	/// <summary>
+	/// What the original makes again every frame: the weather, the rows, the underground, the points and the asked allies. All of
+	/// it is read of the game alone, so it is made again where a command has run since - an hour is one - and shows the same.
+	/// </summary>
 	private void UpdateFrame()
 	{
+		_updatedFor = (State, _simulation.Executed, LooksOn);
 		if (_window is null || _province is not { } province)
 		{
 			return;
@@ -408,10 +417,8 @@ public sealed partial class CProvinceView : Control
 		UpdateUnderground(province);
 		SetText("cov_ops_points", CProvinceCovertOpsText.Points(State, _viewer, _controller)
 			.ToString(System.Globalization.CultureInfo.InvariantCulture));
-		// What each mission asks of the province is worked out four times a second and not each frame.
-		if (_covertOps is { Visible: true } && Time.GetTicksMsec() - _operationsAsked >= 250)
+		if (_covertOps is { Visible: true })
 		{
-			_operationsAsked = Time.GetTicksMsec();
 			foreach (CCovertOpsEntry row in _operations)
 			{
 				row.Show(!LooksOn && CProvinceCovertOpsText.Enabled(State, _viewer, province, row.Operation));
@@ -523,6 +530,7 @@ public sealed partial class CProvinceView : Control
 		}
 		int frame = CProvinceUndergroundText.Step(CProvinceUndergroundText.MissionFrame(State, about), forward);
 		mission.SetFrame(frame);
+		_updatedFor = default;                              // until the order has run, or where it does not, it shows the mission there is
 		foreach (CProvince province in Targets())
 		{
 			if (province.UndergroundOwner == _viewer.Tag && CUndergrounds.Has(State, province))

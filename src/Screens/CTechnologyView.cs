@@ -854,6 +854,7 @@ public partial class CTechnologyView : CCountryView
 	protected override void Closing()
 	{
 		Send(_sliders?.Flush());
+		_finder?.Clear();                                   // opened again it is about nothing searched for, as the screens of nations are
 	}
 
 	/// <summary>

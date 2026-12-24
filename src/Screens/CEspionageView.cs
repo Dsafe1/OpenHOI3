@@ -136,10 +136,10 @@ public sealed partial class CEspionageView : CCountryView
 			}
 		}
 		BuildFactionButtons(window);
-				BuildContinentButtons(window);
-				// It opens on every country.
-				MarkLister(window.TryFindButton("all_button"));
-				BuildOwn(window);
+		BuildContinentButtons(window);
+		// It opens on every country.
+		MarkLister(window.TryFindButton("all_button"));
+		BuildOwn(window);
 		BuildPanel(window);
 	}
 
@@ -173,16 +173,16 @@ public sealed partial class CEspionageView : CCountryView
 	private void Lists(CGuiButton lister)
 	{
 		_listers.Add(lister);
-				lister.Pressed += () => MarkLister(lister);
-			}
+		lister.Pressed += () => MarkLister(lister);
+	}
 
-			private void MarkLister(CGuiButton? lister)
-			{
-				foreach (CGuiButton button in _listers)
-				{
-					button.Chosen = button == lister;
-				}
-			}
+	private void MarkLister(CGuiButton? lister)
+	{
+		foreach (CGuiButton button in _listers)
+		{
+			button.Chosen = button == lister;
+		}
+	}
 
 	/// <summary>A faction's button for each faction, listing its members by name.</summary>
 	private void BuildFactionButtons(CGuiWindow window)
@@ -360,32 +360,32 @@ public sealed partial class CEspionageView : CCountryView
 		RefreshOwn();
 		// The list is made again from nothing at every opening.
 		Fill(_list);
-				ShowChosen();
-				ShowRowOfChosen();
-			}
+		ShowChosen();
+		ShowRowOfChosen();
+	}
 
-			/// <summary>Ours, in a list a mod declares: as the screen opens the list is moved to the row of the country it is about.</summary>
-			private void ShowRowOfChosen()
-			{
-				if (Window is not { IsDeclared: true } || _countryList is null)
-				{
-					return;
-				}
-				int at = _rows.FindIndex(row => row.Country == _chosen);
-				if (at >= 0)
-				{
-					_countryList.ScrollTo(Math.Max(0, at - _countryList.Rows / 2));
-				}
-			}
+	/// <summary>Ours, in a list a mod declares: as the screen opens the list is moved to the row of the country it is about.</summary>
+	private void ShowRowOfChosen()
+	{
+		if (Window is not { IsDeclared: true } || _countryList is null)
+		{
+			return;
+		}
+		int at = _rows.FindIndex(row => row.Country == _chosen);
+		if (at >= 0)
+		{
+			_countryList.ScrollTo(Math.Max(0, at - _countryList.Rows / 2));
+		}
+	}
 
-			protected override void Closing()
-			{
-				base.Closing();
-				if (_search?.Clear() == true)
-				{
-					_search.Narrow(_countryList, _rowNames);
-				}
-			}
+	protected override void Closing()
+	{
+		base.Closing();
+		if (_search?.Clear() == true)
+		{
+			_search.Narrow(_countryList, _rowNames);
+		}
+	}
 
 	protected override void Refresh()
 	{
@@ -523,8 +523,8 @@ public sealed partial class CEspionageView : CCountryView
 		MarkRows();
 		_countryList.Arrange(windows);
 		_countryList.ScrollTo(0);
-				_countryList.Relayout();
-				_search?.Narrow(_countryList, _rowNames);
+		_countryList.Relayout();
+		_search?.Narrow(_countryList, _rowNames);
 	}
 
 	/// <summary>A country chosen - never the player - and its panel filled, back on Production.</summary>

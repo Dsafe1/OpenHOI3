@@ -99,6 +99,9 @@ While the view is up, every frame:
 **Also every frame**: each building row (section 4), the `underground` window (section 5), `cov_ops_points` and the
 covert operations' buttons (section 6), and the allied-objectives box when its count changes.
 
+*Ours:* all of it is read of the game alone, so it is made again where a command has run since it last was - an hour is one -
+and not every frame, which comes to the same (`CProvinceView.UpdateFrame`).
+
 ## 4. Buildings
 
 **The rows** are made once, the first time the view is filled, and only their province changes after. The buildings

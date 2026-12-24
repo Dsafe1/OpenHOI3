@@ -221,7 +221,7 @@ public static class CBrigadeCardText
 		return row.Value.Length > 0;
 	}
 
-	private static string TechnologyValue(Func<string, string> localise,Func<string, string?> find, CCountry owner, CSubUnit subUnit,
+	private static string TechnologyValue(Func<string, string> localise, Func<string, string?> find, CCountry owner, CSubUnit subUnit,
 		CTechnology technology, int level)
 	{
 		var text = new StringBuilder();

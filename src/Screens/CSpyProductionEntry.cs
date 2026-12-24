@@ -41,9 +41,9 @@ public sealed class CSpyProductionEntry
 		Set("unit_name", CBuildQueueText.Name(construction));
 		Set("unit_target", "");
 		Update(today);
-			}
+	}
 
-			public CGuiWindow Window { get; }
+	public CGuiWindow Window { get; }
 
 	public static CSpyProductionEntry? Create(CGuiContext context, CConstruction construction, CDate today)
 	{
@@ -52,18 +52,18 @@ public sealed class CSpyProductionEntry
 	}
 
 	/// <summary>
-		/// The progress and the series, as the line moves on. Ours, as facts for a mod's look: how far it is in whole percent and the day
-		/// it is done at this pace, which the original's row says by its bar alone.
-		/// </summary>
-		public void Update(CDate today)
+	/// The progress and the series, as the line moves on. Ours, as facts for a mod's look: how far it is in whole percent and the day
+	/// it is done at this pace, which the original's row says by its bar alone.
+	/// </summary>
+	public void Update(CDate today)
+	{
+		int progress = CBuildQueueText.Progress(_construction);
+		if (Window.IsDeclared && (progress != _progress || today != _today))
 		{
-			int progress = CBuildQueueText.Progress(_construction);
-			if (Window.IsDeclared && (progress != _progress || today != _today))
-			{
-				(_progress, _today) = (progress, today);
-				Window.Publish("progress", progress.ToString(CultureInfo.InvariantCulture));
-				Window.Publish("done", CBuildQueueText.Date(_localise, today, _construction));
-			}
+			(_progress, _today) = (progress, today);
+			Window.Publish("progress", progress.ToString(CultureInfo.InvariantCulture));
+			Window.Publish("done", CBuildQueueText.Date(_localise, today, _construction));
+		}
 		Set("series_info", CBuildQueueText.Series(_construction));
 		Window.FindIcon("prodqueue_progress")?.SetProgress(progress);
 	}

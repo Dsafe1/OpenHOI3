@@ -634,9 +634,9 @@ public sealed partial class CPoliticsView : CCountryView
 					continue;
 				}
 				Set(row.FindTextBox("name"), target.Name);
-								// Ours, for a mod's look: what it gets back, which the original says in the question alone.
-								row.Publish("returns", CPuppetRowsText.LiberateDialogText(Localise, State, Player, target));
-								if (row.TryFindButton("selection_button") is { } flag)
+				// Ours, for a mod's look: what it gets back, which the original says in the question alone.
+				row.Publish("returns", CPuppetRowsText.LiberateDialogText(Localise, State, Player, target));
+				if (row.TryFindButton("selection_button") is { } flag)
 				{
 					flag.SetCountry(target);
 					flag.Pressed += () => Confirm(target, CPuppetRowsText.LiberateDialogText(Localise, State, Player, target),

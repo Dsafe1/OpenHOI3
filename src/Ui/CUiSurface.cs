@@ -1285,10 +1285,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		Build(_now);
 	}
 
-	/// <summary>The height a window with no place of its own declares as a figure; null for any other.</summary>
 	/// <summary>Whether its declaration says how wide it is, whatever holds it would give it.</summary>
 	internal bool SaysWidth => _declared.Props.Has("width");
 
+	/// <summary>The height a window with no place of its own declares as a figure; null for any other.</summary>
 	private double? OwnHeight() => _window.LaidBy is null && _givenHeight is null && _declared.Props.Get("place") is null
 		&& _declared.Props.Get("height") is { Form: EUiValueForm.Number or EUiValueForm.Token } height ? Look.NumberOf(height) : null;
 
@@ -2724,17 +2724,19 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		bool glides = props.Text("scroll") == "glide";
 		box.Gap = glides && props.Get("gap") is { } gap ? (float)Look.NumberOf(gap) : 0f;
 		box.Glides = glides;
-		if (!glides || props.Get("rail")?.Block is not { } keys)
+		CUiProps? keys = glides ? props.Get("rail")?.Block : null;
+		if (_boxRails.TryGetValue(box, out CUiRail? made) && (keys is null || made.Across == box.Down))
+		{
+			made.LetGo();                                   // it has none under this look, or runs the other way
+			_boxRails.Remove(box);
+			made = null;
+		}
+		if (keys is null)
 		{
 			return;
 		}
 		float width = keys.Get("width") is { } w ? (float)Look.NumberOf(w) : 8f;
 		float strip = width + (keys.Get("gap") is { } g ? (float)Look.NumberOf(g) : 4f);
-		if (_boxRails.TryGetValue(box, out CUiRail? made) && made.Across == box.Down)
-		{
-			made.LetGo();                                   // it runs the other way now
-			made = null;
-		}
 		if (made is null)
 		{
 			_boxRails[box] = made = new CUiRail(_client, box) { Across = !box.Down };

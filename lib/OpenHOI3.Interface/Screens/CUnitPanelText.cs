@@ -645,7 +645,8 @@ public static class CUnitPanelText
 					("FIGHTER", Count(wing => !wing.Type.Flag("is_bomber"))),
 					("BOMBER", Count(wing => wing.Type.Flag("is_bomber"))));
 			default:
-				return CTextTemplate.Fill(CCountWord.Of(localise, LandCountKey, unit.SubUnits.Count),("NUM", unit.SubUnits.Count.ToString(CultureInfo.InvariantCulture)));
+				return CTextTemplate.Fill(CCountWord.Of(localise, LandCountKey, unit.SubUnits.Count),
+					("NUM", unit.SubUnits.Count.ToString(CultureInfo.InvariantCulture)));
 		}
 	}
 

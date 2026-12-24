@@ -131,7 +131,10 @@ public sealed class CUnitStatusEntry : CUnitPanelEntry
 		{
 			_width?.SetFrame(CUnitPanelText.WidthFrame(CUnitPanelText.Width(_unit)));
 		}
-		TellFacts(isLand);
+		if (Window.IsDeclared)
+		{
+			TellFacts(isLand);
+		}
 		_supply?.SetProgress(CUnitPanelText.SupplyBar(_state, _owner, _unit, EGoods.Supplies));
 		_fuel?.SetProgress(CUnitPanelText.SupplyBar(_state, _owner, _unit, EGoods.Fuel));
 

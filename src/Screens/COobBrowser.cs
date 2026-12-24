@@ -667,8 +667,8 @@ public partial class COobBrowser : Control
 			TellWidth();                                    // another density of a mod's, another width
 			_foundAgain = 2;
 		}
-		// The list shows another number of rows: another density, or the player's window made larger or smaller.
-		if (_main.List.Rows != _rowsShown)
+		// Another number of rows shows in a list a mod declares: another density, or the player's window made larger or smaller.
+		if (_main.Window.IsDeclared && _main.List.Rows != _rowsShown)
 		{
 			_rowsShown = _main.List.Rows;
 			_foundAgain = 2;
