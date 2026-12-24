@@ -2231,3 +2231,23 @@ next to nothing; the GPU 0.6.
 
 **Left**, at the top speed: the hours' own garbage, whose young collections hold a frame 10 to 20 ms five to eight times a second; the frame
 after a run of hours, some 6 ms, of it the top bar laid out again 2.5; and the frame a day turns in, up to 45.
+
+## 35. The unit counters on their way (2026-12-24)
+
+What the counters' motion (`mechanics/mapunits.md`, section 13) costs, one export of BlackICE with the player's box off and on, on
+the save of 1960 as the United States, over Italy with some sixty stacks in view, silent, `--perf`; the frame's median, 95th and
+worst in ms:
+
+| | off | on |
+| --- | --- | --- |
+| standing still, paused | 1.31 / 1.52 / 16 | 1.31 / 1.61 / 16 |
+| the memory a frame there | 8 KB | 8 KB |
+| panned by the arrows; of it the counters drawn, median | 2.13 / 2.77 / 19; 0.24 | 2.16 / 2.36 / 18; 0.30 |
+| the clock at the top speed for 40 s, twelve days | 1.61 / 4.80 / 137 | 1.79 / 4.97 / 138 |
+| the moving itself there (`counters moved`), median, 95th, 99th and worst | - | 0.00 / 0.01 / 0.01 / 0.46 |
+
+In 1936, with the build before it beside: still 1.00 and 0.95 ms, panned 1.88 and 1.80, the top speed 1.68 and 1.64. A motion draws nothing again:
+it moves the canvas items of the counters that travel, a few microseconds each, and laying a selected unit's arrow again is some 25;
+what is new in a drawing is one look in a table for each counter in view. At rest it is a test of a count.
+
+The midnight hashes are the same with it on, off and in the build before it - five of 1936, and off and on eleven of 1960 at the top speed.
