@@ -14,7 +14,7 @@ namespace OpenHOI3.Interface.Ui.Bindings;
 /// A text's bindings written out (<c>docs/mechanics/uilanguage.md</c>, section 13.3): each <c>[source:path|format]</c>
 /// replaced by what its source answers, the bindings nested in a path first (<c>[loc:OPENHOI_FOCUS_[item.key]]</c>), the
 /// formats applied in the order written - <c>signed</c> (a sign before a figure above nought), <c>percent</c> (a share
-/// as a whole percentage, a half going up), <c>whole</c> (rounded, a half going up), <c>upper</c>, <c>letters</c>, <c>range</c> (a
+/// as a whole percentage, a half going up), <c>whole</c> (rounded, a half going up), <c>upper</c>, <c>sentence</c>, <c>letters</c>, <c>range</c> (a
 /// figure's share of the way between two), <c>mix</c> (a colour with a theme's mixed into it), <c>lift</c> (one too dark to be seen, lightened) - and a <c>ramp</c> made a
 /// colour by a theme's stops, mixed premultiplied between two. **A path that leads nowhere shows as nothing and is
 /// reported once.** A figure is read from the text with its colour escapes taken out.
@@ -121,6 +121,9 @@ public static class CUiBindingEval
 				case "letters":
 					value = Letters(value);
 					break;
+				case "sentence":
+					value = Sentence(value);
+					break;
 				case "before" when argument.Length > 0:
 					value = value.IndexOf(argument, StringComparison.Ordinal) is var end and >= 0 ? value[..end].TrimEnd() : value;
 					break;
@@ -217,6 +220,41 @@ public static class CUiBindingEval
 			tidy.Append(text[i]);
 		}
 		return tidy.ToString();
+	}
+
+	/// <summary>
+	/// A caption whose every word has a capital as a sentence has them: the first letter of each line a capital, of any other word the
+	/// small one - a word that has more capitals than its first, as an abbreviation has, left as it is, and colour escapes passed over.
+	/// </summary>
+	private static string Sentence(string text)
+	{
+		var sentence = new StringBuilder(text.Length);
+		bool begins = true;                                 // no letter on the line yet
+		for (int i = 0; i < text.Length; i++)
+		{
+			if (text[i] == CColouredText.Escape && i + 1 < text.Length)
+			{
+				sentence.Append(text[i]).Append(text[++i]);
+				continue;
+			}
+			if (!char.IsLetter(text[i]))
+			{
+				begins |= text[i] == '\n';
+				sentence.Append(text[i]);
+				continue;
+			}
+			int end = i;
+			while (end < text.Length && (char.IsLetter(text[end]) || text[end] == '\''))
+			{
+				end++;
+			}
+			string word = text[i..end];
+			bool named = word.Length > 1 && word[1..].Any(char.IsUpper);
+			sentence.Append(named ? word : (begins ? char.ToUpperInvariant(word[0]) : char.ToLowerInvariant(word[0])) + word[1..]);
+			begins = false;
+			i = end - 1;
+		}
+		return sentence.ToString();
 	}
 
 	/// <summary>The figure in a text's brackets, a minus before one above nought that has no sign; nothing where it has no brackets.</summary>

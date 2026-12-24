@@ -61,6 +61,9 @@ public sealed class CUiLayoutBuilder
 	/// </summary>
 	public Func<CUiTreeNode, bool>? Shown { get; init; }
 
+	/// <summary>Whether a scroll kept the strip of its rail free as it was last laid out; not where not given.</summary>
+	public Func<CUiTreeNode, bool>? Stripped { get; init; }
+
 	/// <summary>Each node's box, by the node's id.</summary>
 	public Dictionary<int, CUiBox> Boxes { get; } = new();
 
@@ -124,6 +127,11 @@ public sealed class CUiLayoutBuilder
 			string axis = props.Text("axis", "down");
 			box.ClipX |= axis is "across" or "both";
 			box.ClipY |= axis is "down" or "both";
+			if (axis == "down" && props.Get("rail") is { } rail && CUiRailRoom.Of(rail, Look) is var room && box.Pad.Right < room.Strip)
+			{
+				box.Strip = room.Strip;                 // a pad that has room for it holds the rail
+				box.Stripped = Stripped?.Invoke(node) == true;
+			}
 		}
 		else if (node.Kind.Name == "view")
 		{

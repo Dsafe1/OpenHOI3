@@ -91,6 +91,9 @@ public class UiPlacedItemTests
 	[InlineData("[element:x|word:5]", "", "1936 JAN  1 8:00")]
 	[InlineData("[element:x|tidy]", "to \u00a7Y25.60 Fuel\u00a7W per day for \u00a7YA\u00a7W, B.", "to \u00a7Y25.60 Fuel\u00a7W  per day for \u00a7YA\u00a7W , B .")]
 	[InlineData("[element:x|tidy]", "a .5 inch gun", "a  .5 inch gun")]
+	[InlineData("[element:x|sentence]", "Refresh rate", "Refresh Rate")]
+	[InlineData("[element:x|sentence]", "UI scale\nNew units: 2", "UI Scale\nnew Units: 2")]
+	[InlineData("[element:x|sentence]", "We need \u00a7Ynothing\u00a7W", "We need \u00a7YNothing\u00a7W")]
 	[InlineData("[element:x|after::]", "\u00a7YModel 1936\u00a7W", "Radio : \u00a7YModel 1936\u00a7W")]
 	[InlineData("[element:x|after::]", "", "Radio")]
 	[InlineData("[element:x|trim:,]", "31 \u00a3tank, 2 \u00a3gun", "31 \u00a3tank, 2 \u00a3gun, ")]
@@ -136,6 +139,9 @@ public class UiPlacedItemTests
 		// The words to their most, then the figures to theirs; the rest is nobody's.
 		CUiTableLaid laid = CUiTableColumns.Lay(new[] { Words(200), Figures(60), Words(150), Figures(60) }, room);
 		Assert.Equal(new[] { (0.0, 300.0), (300.0, 420.0), (420.0, 620.0), (620.0, 740.0) }, laid.Spans);
+		// Or it stands between them, the last ending where the table does.
+		laid = CUiTableColumns.Lay(new[] { Words(200), Figures(60), Words(150), Figures(60) }, room with { Width = 1040, Between = true });
+		Assert.Equal(new[] { (0.0, 300.0), (400.0, 520.0), (620.0, 820.0), (920.0, 1040.0) }, laid.Spans);
 		// With no room to spare the figures before words are wider by what is kept after them.
 		laid = CUiTableColumns.Lay(new[] { Figures(60), Words(100) }, room with { Width = 180 });
 		Assert.Equal(new[] { (0.0, 80.0), (80.0, 180.0) }, laid.Spans);

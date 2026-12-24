@@ -25,6 +25,9 @@ public sealed class CUiTableData
 
 	public bool Ascending { get; init; }
 
+	/// <summary>Whether the first column names the rows, and is written so; in a table of lists side by side it is one list like the others.</summary>
+	public bool FirstNames { get; init; } = true;
+
 	/// <summary>Whether it is another table than the one before, shown from its top, and not the same in another order.</summary>
 	public bool FromTop { get; init; } = true;
 

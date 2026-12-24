@@ -32,7 +32,41 @@ public static class CUiLayout
 	private const double Epsilon = 1e-9;
 
 	/// <summary>Lays a box out in a rectangle: a fixed size is its own, a <c>fill</c> the room given, a <c>fit</c> its wish.</summary>
+	/// <remarks>
+	/// What scrolls beside a rail (<see cref="CUiBox.Strip"/>) is laid out as it was before, and all once more where that
+	/// shows its strip wanted or not wanted: it is known only once its content's height is.
+	/// </remarks>
 	public static void Run(CUiBox root, CUiLayoutOptions options, double width, double height, double x = 0, double y = 0)
+	{
+		Once(root, options, width, height, x, y);
+		if (Settle(root, false))
+		{
+			Once(root, options, width, height, x, y);
+			if (Settle(root, true))
+			{
+				Once(root, options, width, height, x, y);
+			}
+		}
+	}
+
+	/// <summary>Every strip kept or let go by what its box holds; whether one changed.</summary>
+	/// <param name="more">Only kept, never let go: the second time round, so that it ends.</param>
+	private static bool Settle(CUiBox box, bool more)
+	{
+		bool changed = false;
+		if (box.Strip > 0 && CUiScrolling.Most(box) > CUiScrolling.LeastRoom is var wanted && wanted != box.Stripped && (wanted || !more))
+		{
+			box.Stripped = wanted;
+			changed = true;
+		}
+		foreach (CUiBox child in box.Children)
+		{
+			changed |= Settle(child, more);
+		}
+		return changed;
+	}
+
+	private static void Once(CUiBox root, CUiLayoutOptions options, double width, double height, double x, double y)
 	{
 		var run = new Pass(options);
 		Clear(root);
@@ -94,7 +128,7 @@ public static class CUiLayout
 	private static double Least(CUiBox b, bool h) => h ? b.LeastW : b.LeastH;
 	private static double Size(CUiBox b, bool h) => h ? b.W : b.H;
 	private static double PadStart(CUiBox b, bool h) => h ? b.Pad.Left : b.Pad.Top;
-	private static double PadSum(CUiBox b, bool h) => h ? b.Pad.Across : b.Pad.Down;
+	private static double PadSum(CUiBox b, bool h) => h ? b.Pad.Across + (b.Stripped ? b.Strip : 0) : b.Pad.Down;
 	private static double MarginStart(CUiBox b, bool h) => h ? b.Margin.Left : b.Margin.Top;
 	private static double MarginSum(CUiBox b, bool h) => h ? b.Margin.Across : b.Margin.Down;
 	private static bool Clips(CUiBox b, bool h) => h ? b.ClipX : b.ClipY;
@@ -836,7 +870,7 @@ public static class CUiLayout
 		public void Place(CUiBox box, double x, double y)
 		{
 			box.Exact = new CUiRect(x, y, box.W, box.H);
-			CUiRect inner = box.Exact.Inside(box.Pad);
+			CUiRect inner = box.Exact.Inside(box.Stripped ? box.Pad with { Right = box.Pad.Right + box.Strip } : box.Pad);
 			switch (box.Kind)
 			{
 				case EUiBoxKind.Row:

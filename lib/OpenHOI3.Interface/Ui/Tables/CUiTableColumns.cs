@@ -70,12 +70,12 @@ public static class CUiTableColumns
 		}
 		double used = widths.Sum(), fit = room.Across || used <= room.Width || used <= 0 ? 1 : room.Width / used;
 		var spans = new (double, double)[count];
-		double x = 0;
+		double x = 0, between = room.Between && count > 1 ? Math.Max(0, room.Width - used) / (count - 1) : 0;
 		for (int i = 0; i < count; i++)
 		{
 			double to = x + widths[i] * fit;
 			spans[i] = (x, to);
-			x = to;
+			x = to + between;
 		}
 		return new CUiTableLaid(spans, dense);
 	}

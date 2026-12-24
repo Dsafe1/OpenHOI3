@@ -15,6 +15,8 @@ public static class CUiTableKind
 			CUiKeys.Length("gap") with { Default = "0", Doc = "the room between one row and the next" },
 			CUiKeys.Length("head") with { Default = "36", Doc = "how high the heads are" },
 			CUiKeys.Name("head_style") with { Doc = "a head's: `chosen` where the rows are sorted by it, the fact `sort_reversed` where the greatest stands first" },
+			CUiKeys.Name("sort_style") with { Doc = "the sign right behind the words of the head the rows are sorted by, `chosen` there, by the same fact" },
+			CUiKeys.Word("justify", "start", "between") with { Default = "start", Doc = "where room is left that no column takes: past the last, or `between` them all" },
 			CUiKeys.Name("row_style") with { Doc = "a row's: `odd`, `hover`, `chosen` where its screen marks it" },
 			CUiKeys.Name("press_style") with { Doc = "a row's that a press does something with; the others' where not given" },
 			CUiKeys.Name("names") with { Doc = "the first column's words, by the row's states" },

@@ -117,6 +117,12 @@ public sealed class CUiLook
 	/// <summary>The chosen context's chain on an axis, its root first.</summary>
 	public IReadOnlyList<CUiAxisContext> Chain(string axis) => _chains.GetValueOrDefault(axis) ?? new List<CUiAxisContext>();
 
+	private bool? _dayFirst;
+
+	/// <summary>Whether the theme has every date written with the day first (<c>dates</c>, section 8.2): the nearest of its chain that says.</summary>
+	public bool DayFirst => _dayFirst ??= Chain("theme").Reverse().Select(context => (context.Declaration as CUiTheme)?.Props.Text("dates"))
+		.FirstOrDefault(written => !string.IsNullOrEmpty(written)) == "day_first";
+
 	/// <summary>Whether a context is chosen on an axis, a child counting as its parent (section 13.2).</summary>
 	public bool Is(string axis, string name) => Chain(axis).Any(context => context.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 

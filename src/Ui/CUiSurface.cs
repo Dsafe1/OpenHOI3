@@ -1511,7 +1511,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				layout |= !Rewrite(seat, words);
 				if (NodeOf(seat) is { } node && _life.TryGetValue(node.Id, out CUiNodeLife? life) && life.Change is { } change)
 				{
-					change.Write(words ?? "", now, atOnce: !seat.Control.IsVisibleInTree());
+					change.Write(_client.Drawn(words ?? ""), now, atOnce: !seat.Control.IsVisibleInTree());
 					_active.Add(node.Id);
 				}
 			}
@@ -1694,6 +1694,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			return false;
 		}
+		words = _client.Drawn(words);
 		box.Text = box.TextStyle.Upper ? words.ToUpperInvariant() : words;
 		CUiLayout.Relayout(box, _options);
 		TakeCut(node.Id, box);
@@ -2131,6 +2132,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			Own = node => SeatOf(node)?.Control is CGuiWindow { OwnSurface: { } put } ? put.OwnKeys : null,
 			StatesOf = node => _life.TryGetValue(node.Id, out CUiNodeLife? life) ? life.States : NoStates,
 			Anchors = _anchors,
+			Stripped = node => _life.TryGetValue(node.Id, out CUiNodeLife? life) && life.Pane?.Stripped == true,
 			// A window its screen has not put in yet is not there.
 			Shown = node => !node.IsElement || (SeatOf(node) is { } seat ? seat.Control.Visible || seat.HiddenByVariant || node.Props.Get("keeps_room")?.IsTrue == true
 				: !PutsIn(node.Name, node.Window.Length == 0 ? null : node.Window)),
@@ -2728,9 +2730,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		}
 		if (glides && rail is not null)
 		{
-			CUiProps keys = rail.Block ?? CUiProps.Empty;
-			float width = keys.Get("width") is { } w ? (float)Look.NumberOf(w) : 8f;
-			strip = width + (keys.Get("gap") is { } g ? (float)Look.NumberOf(g) : 4f);
+			CUiRailRoom written = CUiRailRoom.Of(rail, Look);
+			float width = (float)written.Width;
+			strip = (float)written.Strip;
 			if (!_rails.TryGetValue(list, out CUiRail? made))
 			{
 				list.DropBar();
@@ -2744,24 +2746,60 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 					UnderLaterWindows(made, railed);
 				}
 			}
-			made.Style(keys.Text("style"), rail.Block is null ? rail.Text : keys.Text("thumb"));
+			made.Style(written.Track, written.Thumb);
 			made.Stand(new Rect2(room.End.X - width, room.Position.Y, width, room.Size.Y));
 			made.Visible = list.Visible;
+			made.First = () => Settled(list);
 			made.Follow();
 		}
 		else if (rail is not null)
 		{
 			_client.NotBuilt("rail", "a rail for a list scrolled by the row: with `scroll = glide` alone");
 		}
-		list.OffsetRight = list.OffsetLeft + room.Size.X - strip;
-		list.Resize(new Vector2(room.Size.X - strip, room.Size.Y));
-		list.StayWider = props.Has("pin") ? strip : 0f;
 		// Rows side by side share the width, the gap between them; a list scrolled by the row or by its rows' heights has one.
 		int across = glides && !props.Has("pin") && props.Get("uneven")?.IsTrue != true && props.Get("across") is { } beside
 			? Math.Max(1, (int)Look.NumberOf(beside)) : 1;
-		list.Across = across;
-		list.RowWidth = Mathf.Floor((room.Size.X - strip - 2f * list.Border - (across - 1) * list.Gap) / across);
-		list.Relayout();                                    // cut to its new height, which its offsets may have set already
+		if (strip > 0f)
+		{
+			bool before = list.ScrollsBesideRail;
+			CUiStrip kept = new(!_strips.TryGetValue(list, out CUiStrip? was) || was.Kept, () => list.Count > 0, () => list.Scrolls, Widen);
+			_strips[list] = kept;
+			kept.Lay();
+			if (list.ScrollsBesideRail != before && _seatOf.TryGetValue(list, out CUiSeat? asked) && _watched.ContainsKey(asked.Name))
+			{
+				Told(asked);                                // laid out by what it was: looked at again once this layout is done
+			}
+			return;
+		}
+		Widen(false);
+
+		void Widen(bool kept)
+		{
+			float beside = kept ? strip : 0f;
+			list.ScrollsBesideRail = kept;
+			list.OffsetRight = list.OffsetLeft + room.Size.X - beside;
+			list.Resize(new Vector2(room.Size.X - beside, room.Size.Y));
+			list.StayWider = props.Has("pin") ? beside : 0f;
+			list.Across = across;
+			list.RowWidth = Mathf.Floor((room.Size.X - beside - 2f * list.Border - (across - 1) * list.Gap) / across);
+			list.Relayout();                                // cut to its new height, which its offsets may have set already
+		}
+	}
+
+	/// <summary>The strips of the lists and the boxes with a rail: each kept free only while there is more than shows (<see cref="CUiStrip"/>).</summary>
+	private readonly Dictionary<Control, CUiStrip> _strips = new();
+
+	/// <summary>
+	/// A list's strip kept or let go as its rows came or went, before its rail is drawn; whatever stands in the window by whether
+	/// it scrolls - the head over its columns - laid out again.
+	/// </summary>
+	private void Settled(Control beside)
+	{
+		if (IsInstanceValid(beside) && _strips.TryGetValue(beside, out CUiStrip? strip) && strip.Settle() && _seatOf.TryGetValue(beside, out CUiSeat? seat)
+			&& _watched.ContainsKey(seat.Name))
+		{
+			Told(seat);
+		}
 	}
 
 	/// <summary>A rail hidden and shown with what it stands beside: its screen hides a list without a layout after it.</summary>
@@ -2798,8 +2836,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			return;
 		}
-		float width = keys.Get("width") is { } w ? (float)Look.NumberOf(w) : 8f;
-		float strip = width + (keys.Get("gap") is { } g ? (float)Look.NumberOf(g) : 4f);
+		CUiRailRoom rail = CUiRailRoom.Of(props.Get("rail")!, Look);
+		(float width, float strip) = ((float)rail.Width, (float)rail.Strip);
 		if (made is null)
 		{
 			_boxRails[box] = made = new CUiRail(_client, box) { Across = !box.Down };
@@ -2810,10 +2848,14 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				UnderLaterWindows(made, railed);
 			}
 		}
-		made.Style(keys.Text("style"), keys.Text("thumb"));
+		made.Style(rail.Track, rail.Thumb);
 		if (box.Down)
 		{
-			box.OffsetRight = box.OffsetLeft + room.Size.X - strip;
+			var kept = new CUiStrip(!_strips.TryGetValue(box, out CUiStrip? was) || was.Kept, () => box.Count > 0, () => box.Scrolls,
+				beside => box.OffsetRight = box.OffsetLeft + room.Size.X - (beside ? strip : 0f));
+			_strips[box] = kept;
+			kept.Lay();
+			made.First = () => Settled(box);
 			made.Stand(new Rect2(room.End.X - width, room.Position.Y, width, room.Size.Y));
 		}
 		else
@@ -3121,7 +3163,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	}
 
 	/// <summary>What a node writes: an element's words as its screen wrote them; a part's, and an element's given a <c>text</c>, in the mod's words, bound.</summary>
-	private string? WordsFor(CUiTreeNode node)
+	private string? WordsFor(CUiTreeNode node) => WrittenIn(node) is { } words ? _client.Drawn(words) : null;
+
+	private string? WrittenIn(CUiTreeNode node)
 	{
 		if (node.IsElement && !(node.Kind.Name is "button" or "checkbox" or "text" && node.EffectiveProps(_conditions).Has("text")))
 		{
@@ -3190,6 +3234,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			case CGuiListBox list:
 				Add("disabled", list.IsGreyed);
 				Add("empty", list.Count == 0);
+				Add("scrolls", list.ScrollsBesideRail);
 				break;
 			case CGuiIcon icon:
 				Add("disabled", icon.IsGreyed || icon.Look == EButtonLook.Disabled);

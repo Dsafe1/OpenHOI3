@@ -26,6 +26,9 @@ public sealed class CUiScrollPane : IUiScrolled
 
 	public CUiRail? Rail { get; set; }
 
+	/// <summary>Whether its rail's strip was kept free as it was last laid out: it begins so the next time.</summary>
+	public bool Stripped { get; set; }
+
 	/// <summary>What holds the elements that stand in it; null while none does.</summary>
 	public CUiScrollHold? Hold { get; set; }
 

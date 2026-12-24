@@ -141,6 +141,12 @@ public sealed class CUiClient
 		StyleChains.Clear();
 	}
 
+	private Interface.Text.CDayFirst? _dates;
+
+	/// <summary>Words as they are drawn: the dates in them the day first where the theme has them so (section 8.2), the game's own words otherwise.</summary>
+	public string Drawn(string words) => !Look.DayFirst ? words
+		: (_dates ??= new Interface.Text.CDayFirst(_context.Localisation.Localise)).Written(words);
+
 	/// <summary>Where the minimap rests, handed in by the game's session: the anchor <c>minimap</c>; null with no game.</summary>
 	public Func<Rect2?>? Minimap { get; set; }
 

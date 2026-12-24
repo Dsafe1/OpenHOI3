@@ -104,6 +104,9 @@ public partial class CUiRail : Control, IUiMoving
 
 	private Rect2 _strip;
 
+	/// <summary>What is looked at before it is drawn: whether what it stands beside still wants a strip kept free for it.</summary>
+	public Action? First { get; set; }
+
 	/// <summary>The strip kept free for it, in what holds it: it stands in all of it, or beside the part that scrolls.</summary>
 	public void Stand(Rect2 strip)
 	{
@@ -131,6 +134,7 @@ public partial class CUiRail : Control, IUiMoving
 
 	public bool Resolve(double now)
 	{
+		First?.Invoke();
 		StandNow();
 		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem());
 		bool scrolls = _list.Scrolls;

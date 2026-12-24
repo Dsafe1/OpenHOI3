@@ -23,7 +23,10 @@ public sealed class CUiScrolling
 
 	public double Aim { get; private set; }
 
-	public bool Moves => Room > 0.5;
+	/// <summary>Less than this past its box is a rounding, not something to scroll to.</summary>
+	public const double LeastRoom = 0.5;
+
+	public bool Moves => Room > LeastRoom;
 
 	public bool Arrived => At == Aim;
 

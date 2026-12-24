@@ -36,6 +36,33 @@ public class UiScrollTests
 		return (tree, builder, root, files, builder.Boxes.Values.Single(box => tree.Nodes[box.Node].Name == "text"));
 	}
 
+	/// <summary>A scroll with a rail holding a row so high, in a hundred: how wide the row is laid, and whether the strip is kept.</summary>
+	private static (double Width, bool Stripped) Beside(string pad, string rail, int high)
+	{
+		var files = new UiFiles($$"""
+			theme = { name = "t" default = yes tokens = { size = { rail_width = 6 rail_gap = 5 } } }
+			style = { name = "key" layers = { body = { kind = fill colour = "#202020" } } }
+			window = { name = "w" column = { width = 200 height = 100
+				scroll = { name = "text" width = fill height = fill {{pad}} rail = {{rail}}
+					key = { name = "a" style = key width = fill height = {{high}} } } } }
+			""");
+		(CUiTree tree, CUiLayoutBuilder builder, _) = UiLayoutBuilderTests.Lay(files, "w");
+		CUiBox Box(string name) => builder.Boxes.Values.Single(box => tree.Nodes[box.Node].Name == name);
+		return (Box("a").W, Box("text").Stripped);
+	}
+
+	[Fact]
+	public void A_rails_strip_is_kept_only_while_there_is_more_than_shows()
+	{
+		const string themes = "{ style = key thumb = key }", own = "{ style = key thumb = key width = 8 gap = 2 }";
+		Assert.Equal((200.0, false), Beside("", themes, 100));
+		Assert.Equal((189.0, true), Beside("", themes, 101));
+		Assert.Equal((190.0, true), Beside("", own, 101));
+		// A pad with room for the rail holds it, and nothing moves; one without keeps the strip before it.
+		Assert.Equal((185.0, false), Beside("pad = { 0 15 0 0 }", themes, 101));
+		Assert.Equal((185.0, true), Beside("pad = { 0 4 0 0 }", themes, 101));
+	}
+
 	[Fact]
 	public void Its_room_is_what_it_holds_with_its_pad_less_what_shows()
 	{

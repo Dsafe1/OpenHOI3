@@ -132,9 +132,9 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 				AddChild(_rail);
 				AddChild(_sideRail);
 			}
-			CUiProps keys = rail.Block ?? CUiProps.Empty;
-			_rail.Style(keys.Text("style"), rail.Block is null ? rail.Text : keys.Text("thumb"));
-			_sideRail!.Style(keys.Text("style"), rail.Block is null ? rail.Text : keys.Text("thumb"));
+			CUiRailRoom written = CUiRailRoom.Of(rail, Look);
+			_rail.Style(written.Track, written.Thumb);
+			_sideRail!.Style(written.Track, written.Thumb);
 		}
 		Wanted();
 	}
@@ -234,20 +234,30 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		return Enter(now) || moving || waits;
 	}
 
+	private CUiTableLaid Columns(float room) => CUiTableColumns.Lay(_wants!, new CUiTableRoom(room, Length("least_names", 170), Length("least_words", 96))
+	{
+		MostNames = Length("most_names", double.PositiveInfinity), MostWords = Length("most_words", double.PositiveInfinity),
+		MostFigures = Length("most_figures", 0), After = Length("after", 0), Across = _props.Get("across")?.IsTrue == true,
+		Between = _props.Text("justify") == "between",
+	});
+
 	private void LayOut()
 	{
 		_stale = false;
 		_headsStale = true;
-		CUiProps rail = _props.Get("rail")?.Block ?? CUiProps.Empty;
-		double wide = _props.Has("rail") ? rail.Get("width") is { } w ? Look.NumberOf(w) : 8 : 0;
-		double strip = wide > 0 ? wide + (rail.Get("gap") is { } g ? Look.NumberOf(g) : 4) : 0;
-		float room = (float)Math.Max(1, Size.X - strip), high = (float)Math.Max(1, Size.Y - _head);
+		CUiRailRoom rail = _props.Get("rail") is { } written ? CUiRailRoom.Of(written, Look) : default;
+		(double wide, double strip) = (rail.Width, rail.Strip);
+		float high = (float)Math.Max(1, Size.Y - _head);
+		double length = Math.Max(0, (_data?.Rows.Count ?? 0) * _row - _gap);
+		// The rail's strip is kept free only where there are more rows than show; a rail at its foot may be what hides the last of them.
+		float room = (float)Math.Max(1, Size.X - (length > high ? strip : 0));
 		_wants ??= Measured();
-		CUiTableLaid laid = CUiTableColumns.Lay(_wants, new CUiTableRoom(room, Length("least_names", 170), Length("least_words", 96))
+		CUiTableLaid laid = Columns(room);
+		if (laid.Width > room + 0.5 && length <= high && length > high - strip)
 		{
-			MostNames = Length("most_names", double.PositiveInfinity), MostWords = Length("most_words", double.PositiveInfinity),
-			MostFigures = Length("most_figures", 0), After = Length("after", 0), Across = _props.Get("across")?.IsTrue == true,
-		});
+			room = (float)Math.Max(1, Size.X - strip);
+			laid = Columns(room);
+		}
 		(_spans, _dense) = (laid.Spans, laid.Dense);
 		// Wider than its room, all but the first are moved across over a rail at its foot; narrower, its rows end where its columns do.
 		bool across = laid.Width > room + 0.5 && _spans.Count > 1;
@@ -265,7 +275,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		_headLine.Size = new Vector2((float)Math.Max(0, laid.Width - _pinned), (float)_head);
 		_rail?.Stand(new Rect2(shown + (float)(strip - wide), (float)_head, (float)wide, high));
 		_sideRail?.Stand(new Rect2((float)_pinned, Size.Y - (float)wide, (float)Math.Max(1, room - _pinned), (float)wide));
-		_pane.Place.Laid(high, Math.Max(0, (_data?.Rows.Count ?? 0) * _row - _gap));
+		_pane.Place.Laid(high, length);
 		_pane.Moved();
 		_side.Place.Laid(across ? room - _pinned : 1, across ? laid.Width - _pinned : 1);
 		_side.Moved();
@@ -365,7 +375,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 	}
 
 	/// <summary>The room at a head's right for the sign of which way the rows are sorted by it.</summary>
-	private const double WayWide = 12;
+	private const double WayWide = 14;
 
 	private const int Odd = 1, Hovered = 2, Chosen = 4;
 
@@ -396,7 +406,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 	}
 
 	private CUiTextStyle Words(int column, int states) =>
-		Face(_data!.Columns[column].Figures ? "figures" : column == 0 ? "names" : "words", states).Text;
+		Face(_data!.Columns[column].Figures ? "figures" : column == 0 && _data.FirstNames ? "names" : "words", states).Text;
 
 	/// <param name="cells">What the cells that are moved across are drawn in, where any are: all but the first then.</param>
 	private void PaintRow(CUiTableLine line, CUiTableLine cells, int index)
@@ -461,7 +471,14 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 					commands.Add(picture);
 				}
 			}
-			Write(commands, head.Head, new CUiRect(from, 0, Math.Max(0, to - from), _head), face.Text, 0, head.Figures && head.Sprite.Length == 0);
+			bool toTheRight = head.Figures && head.Sprite.Length == 0;
+			Write(commands, head.Head, new CUiRect(from, 0, Math.Max(0, to - from), _head), face.Text, 0, toTheRight);
+			if (sorted && _props.Has("sort_style"))
+			{
+				// Right behind the words, wherever in the column those end: beside the next head it read as that one's.
+				double ends = toTheRight ? to : Math.Min(to, from + Wide(head.Head, face.Text, face.Text.Size));
+				Ground(commands, Face("sort_style", Chosen), new CUiRect(ends + 2, 0, WayWide, _head));
+			}
 		}
 		_heads.Painter(_client).Paint(CUiCanvasPlan.Build(fixedOnes));
 		if (_pinned > 0)

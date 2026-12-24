@@ -385,6 +385,9 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 	}
 
+	/// <summary>Whether a strip at its right is kept free of its rows for a rail, as a declared window laid it out: it holds more than it shows.</summary>
+	public bool ScrollsBesideRail { get; set; }
+
 	/// <summary>How much wider than the rest the entries that stay are: over the strip kept free for a rail beside the others alone.</summary>
 	public float StayWider { get; set; }
 
@@ -1072,6 +1075,24 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		_entries.Clear();
 		Settle();
 		return entries;
+	}
+
+	/// <summary>
+	/// The entries of this list that are not among some taken out and not freed, for another list to hold: a row that goes from
+	/// one list of a window to another stays the row it is. Laid out by whatever is arranged in it next (<see cref="Arrange"/>).
+	/// </summary>
+	public void LetGo(IReadOnlySet<Control> kept)
+	{
+		MakeAll();
+		DropFilter();
+		foreach (Control entry in _entries)
+		{
+			if (!kept.Contains(entry))
+			{
+				entry.GetParent()?.RemoveChild(entry);
+			}
+		}
+		_entries.RemoveAll(entry => !kept.Contains(entry));
 	}
 
 	/// <summary>

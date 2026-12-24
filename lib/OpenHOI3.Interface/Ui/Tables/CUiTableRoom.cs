@@ -18,4 +18,7 @@ public sealed record CUiTableRoom(double Width, double LeastNames, double LeastW
 
 	/// <summary>Whether what cannot be read in the width runs past it, to be moved across, rather than being narrowed.</summary>
 	public bool Across { get; init; }
+
+	/// <summary>Whether room that no column takes stands between them, so that the last ends where the table does; past the last where not.</summary>
+	public bool Between { get; init; }
 }

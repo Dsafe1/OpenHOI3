@@ -212,6 +212,11 @@ public partial class CTooltipBox : Control
 		{
 			_tables.Add(CTooltipTableLayout.Lay(_font is null ? table : table.Map(_font.Shown), Measure));
 		}
+		// The dates in it as the mod's theme has them (uilanguage.md, section 8.2).
+		if (_look is not null)
+		{
+			text = _look.Drawn(text);
+		}
 		// Held as the game holds it; laid out as it is drawn (CGuiFont.Shown).
 		if (_font is not null)
 		{

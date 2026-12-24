@@ -9,11 +9,12 @@ namespace OpenHOI3.Content.Ui.Kinds;
 /// </summary>
 public static class CUiListKind
 {
-	/// <summary>A list's rail: the strip kept free at its right, the track's style, the thumb's, its width and the room before it.</summary>
+	/// <summary>A list's rail: the strip kept free at its right while it scrolls, the track's style, the thumb's, its width and the room before it.</summary>
 	public static readonly CUiSchema Rail = new("a list's rail", new[]
 	{
 		CUiKeys.Name("style") with { Doc = "the track's" }, CUiKeys.Name("thumb") with { Doc = "the thumb's" },
-		CUiKeys.Number("width", least: 1) with { Default = "8" }, CUiKeys.Number("gap", least: 0) with { Default = "4" },
+		CUiKeys.Number("width", least: 1) with { Default = "@size.rail_width", Doc = "8 where the theme has no such token" },
+		CUiKeys.Number("gap", least: 0) with { Default = "@size.rail_gap", Doc = "4 where the theme has no such token" },
 	});
 
 	public static readonly CUiKind Kind = CUiElements.Make("list", "CGuiListBox", new[] { "listboxtype" },

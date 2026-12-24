@@ -39,6 +39,7 @@ public partial class CUiSurface
 			CUiProps props = node.EffectiveProps(_conditions);
 			pane.Notch = props.Get("wheel") is { } wheel ? Look.NumberOf(wheel) : 72;
 			pane.Place.Laid(box);
+			pane.Stripped = box.Stripped;
 			if (props.Text("restart") is { Length: > 0 } shows)
 			{
 				string now = shows.Contains('[') ? Interface.Ui.Bindings.CUiBindingEval.Text(shows, _sources.Within(node.Window), Look) : shows;
@@ -51,16 +52,20 @@ public partial class CUiSurface
 			CoverHold(node, box, pane);
 			if (props.Get("rail") is { } rail)
 			{
-				LayRail(node, pane, rail, box.Rect);
+				LayRail(node, pane, CUiRailRoom.Of(rail, Look), box);
 			}
 			pane.Moved();
 		}
 	}
 
-	private void LayRail(CUiTreeNode node, CUiScrollPane pane, CUiValue rail, CUiRect rect)
+	/// <summary>
+	/// A scroll's rail: in the strip kept free for it at the right of what scrolls, its pad past it; or, where the pad has room
+	/// for it - a text's well -, in that, its gap off the scroll's edges.
+	/// </summary>
+	private void LayRail(CUiTreeNode node, CUiScrollPane pane, CUiRailRoom rail, CUiBox box)
 	{
-		CUiProps keys = rail.Block ?? CUiProps.Empty;
-		double width = keys.Get("width") is { } w ? Look.NumberOf(w) : 8, gap = keys.Get("gap") is { } g ? Look.NumberOf(g) : 0;
+		CUiRect rect = box.Rect;
+		(double width, double right, double end) = box.Strip > 0 ? (rail.Width, box.Pad.Right, 0) : (rail.Width, rail.Gap, rail.Gap);
 		if (pane.Rail is null)
 		{
 			pane.Rail = new CUiRail(_client, pane);
@@ -68,9 +73,9 @@ public partial class CUiSurface
 			UnderLaterWindows(pane.Rail, node);
 		}
 		Vector2 origin = StandsIn(node, null).Origin;
-		pane.Rail.Style(keys.Text("style"), rail.Block is null ? rail.Text : keys.Text("thumb"));
-		pane.Rail.Position = new Vector2((float)(rect.Right - gap - width), (float)(rect.Y + gap)) - origin;
-		pane.Rail.Size = new Vector2((float)width, (float)Math.Max(0, rect.H - 2 * gap));
+		pane.Rail.Style(rail.Track, rail.Thumb);
+		pane.Rail.Position = new Vector2((float)(rect.Right - right - width), (float)(rect.Y + end)) - origin;
+		pane.Rail.Size = new Vector2((float)width, (float)Math.Max(0, rect.H - 2 * end));
 		pane.Rail.Visible = true;
 	}
 

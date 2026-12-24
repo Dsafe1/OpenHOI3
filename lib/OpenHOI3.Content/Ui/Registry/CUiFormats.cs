@@ -11,6 +11,7 @@ public static class CUiFormats
 		new CUiFormat("percent") { Doc = "a share as a percentage" },
 		new CUiFormat("whole") { Doc = "a figure rounded to a whole number" },
 		new CUiFormat("upper") { Doc = "written in capitals" },
+		new CUiFormat("sentence") { Doc = "a caption whose every word begins with a capital, as a sentence has them: the first letter of a line alone, abbreviations left", Capability = "format_sentence" },
 		new CUiFormat("tidy") { Doc = "gaps of several spaces made one, and none left before a full stop or a comma: a sentence the game puts together of parts", Capability = "format_tidy" },
 		new CUiFormat("letters") { Doc = "its letters one under another, a line each: a name down a badge's side" },
 		new CUiFormat("range") { TakesName = true, Doc = "a figure as its share of the way from one to another, nought to one: `range:-200:200`" },

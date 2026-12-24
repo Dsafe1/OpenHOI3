@@ -89,6 +89,7 @@ public sealed class CUiRegistry
 		ThemeSchema = new CUiSchema("a theme", new[]
 		{
 			CUiKeys.Name("name"), CUiKeys.Text("title"), CUiKeys.Name("parent"), CUiKeys.Bool("default"),
+			CUiKeys.Word("dates", "as_written", "day_first") with { Doc = "every date a window or a tooltip shows: as the game writes it, or as the top bar's, `15 February 1936`" },
 			CUiKeys.Block("tokens", r => r.TokensSchema),
 			CUiKeys.Block("style", r => r.StyleSchema) with { Repeats = true, Doc = "a style standing, under this theme, before the top level's" },
 			CUiKeys.Block("density", r => r.DensitySchema) with { Repeats = true, Doc = "what a density changes under this theme alone" },

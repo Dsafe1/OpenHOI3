@@ -34,6 +34,12 @@ public sealed class CUiBox
 
 	public CUiEdges Pad { get; set; }
 
+	/// <summary>The room a rail takes at its right while what it holds runs past it (section 16); nought for none, or where its pad has it.</summary>
+	public double Strip { get; set; }
+
+	/// <summary>Whether that room is kept: as it was before to begin with, then by what it holds.</summary>
+	public bool Stripped { get; set; }
+
 	public double Gap { get; set; }
 
 	/// <summary>A flow's gap between its lines.</summary>
