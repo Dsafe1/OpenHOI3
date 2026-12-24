@@ -4011,6 +4011,11 @@ The rules the user's review of the pictures gave for every screen (2026-12-24), 
   that would come under its least having that and the others the rest: scaled together they ran past a table they fitted.
 - **A window put at a place that one density fills and another leaves to itself** is let off the width it was given as the look changes (`CUiSurface.AskAgain`): the pages' rows of a column are keys as wide as
   their words in compact.
+- **A table's rows are drawn for four milliseconds a frame** and the rest in the next, with only the columns moved across that are near sight, and a chart's legend is made as it comes near. Measured on an export, the USA of 1960
+  - 13,500 brigades, 55 allies, 3,900 ships sunk -, paused, milliseconds a frame, median / 99th hundredth / worst, the worst the one frame a page is worked out in: no screen 1.4 / 1.9 / 26; the statistics
+  opened 1.8 / 6 / 43; at rest 1.5 / 1.9 / 2.1, 8 to 16 KB as without them; the allied armies 1.6 / 2.3 / 95, the buildings 1.7 / 2.3 / 64, the brigades 1.6 / 2.6 / 80, scrolled 1.6 / 2.0 / 5.8, sorted 1.9 / 4.5 / 20,
+  moved across 1.7 / 3.0 / 4.2; the charts 2.8 / 4.1 / 48; the ships sunk 1.8 / 3.3 / 29, from 144 before; the warfare opened again 1.5 / 1.9 / 19, a kind 1.4 / 2.0 / 41 to 68. The BICE screen opened 1.6 / 12 / 30, a
+  part 1.5 / 5 / 34 to 63, the tutorial 1.6 / 28 / 52, both at rest as without them.
 - **Technology done again by his mock-up** (`technologyscreen.md`, sections 7 and 8), and nothing new in the language for it: pages, branches, a tree of each folder drawn in panels with
   its arrows from data, a panel over the screen, a search. Found on the way: in a `free` a child's place is written in shares (`"33.333% + 8"`), `parent.width` being nought there; a
   window a screen puts in hears its own facts by a surface of its own, so by an `enter`; **the pointer at rest under a panel that comes up is told of it** by the screen

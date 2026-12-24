@@ -497,6 +497,13 @@ public sealed class CLedgerPages
 		return "";
 	}
 
+	/// <summary>The cell of a brigade's type, one for all of the type: its name is looked up once.</summary>
+	private Func<CSubUnit, CLedgerCell> TypeCells()
+	{
+		var cells = new Dictionary<CSubUnitType, CLedgerCell>();
+		return brigade => cells.TryGetValue(brigade.Type, out CLedgerCell? cell) ? cell : cells[brigade.Type] = CLedgerCell.Of(_localise(brigade.Type.Key));
+	}
+
 	private CLedgerPage Brigades()
 	{
 		var columns = new[]
@@ -504,16 +511,18 @@ public sealed class CLedgerPages
 			"LEDGER_NAME", "LEDGER_TYPE", "LEDGER_STRENGTH", "LEDGER_ORG", "LEDGER_LOCATION", "LEDGER_DIVISION", "LEDGER_CORP", "LEDGER_ARMY", "LEDGER_ARMYGROUP", "LEDGER_THEATRE", "LEDGER_ORDER",
 		}.Select(Column).ToList();
 		var rows = new List<CLedgerRow>();
+		Func<CSubUnit, CLedgerCell> type = TypeCells();
 		foreach (CUnit unit in PlayerUnits(IsLand))
 		{
+			// Where a unit stands and what is above it is one for all its brigades.
+			CLedgerCell where = CLedgerCell.Of(unit.Location > 0 ? _state.Province(unit.Location).Name : ""), division = CLedgerCell.Of(Higher(unit, EUnitKind.Division)),
+				corps = CLedgerCell.Of(Higher(unit, EUnitKind.Corps)), army = CLedgerCell.Of(Higher(unit, EUnitKind.Army)),
+				group = CLedgerCell.Of(Higher(unit, EUnitKind.ArmyGroup)), theatre = CLedgerCell.Of(Higher(unit, EUnitKind.Theatre)), order = CLedgerCell.Of("");
 			foreach (CSubUnit brigade in unit.SubUnits)
 			{
 				rows.Add(new CLedgerRow(brigade.Name, new[]
 				{
-					CLedgerCell.Of(brigade.Name), CLedgerCell.Of(_localise(brigade.Type.Key)), Figure(brigade.Strength), Figure(brigade.Organisation),
-					CLedgerCell.Of(unit.Location > 0 ? _state.Province(unit.Location).Name : ""), CLedgerCell.Of(Higher(unit, EUnitKind.Division)),
-					CLedgerCell.Of(Higher(unit, EUnitKind.Corps)), CLedgerCell.Of(Higher(unit, EUnitKind.Army)), CLedgerCell.Of(Higher(unit, EUnitKind.ArmyGroup)),
-					CLedgerCell.Of(Higher(unit, EUnitKind.Theatre)), CLedgerCell.Of(""),
+					CLedgerCell.Of(brigade.Name), type(brigade), Figure(brigade.Strength), Figure(brigade.Organisation), where, division, corps, army, group, theatre, order,
 				}));
 			}
 		}
@@ -524,13 +533,14 @@ public sealed class CLedgerPages
 	{
 		var columns = new[] { "LEDGER_NAME", "LEDGER_TYPE", "LEDGER_STRENGTH", "LEDGER_ORG", "LEDGER_LOCATION", groupColumn, "LEDGER_BASE", "LEDGER_ORDER" }.Select(Column).ToList();
 		var rows = new List<CLedgerRow>();
+		Func<CSubUnit, CLedgerCell> type = TypeCells();
 		foreach (CUnit unit in PlayerUnits(each => each.Kind == kind))
 		{
 			foreach (CSubUnit ship in unit.SubUnits)
 			{
 				rows.Add(new CLedgerRow(ship.Name, new[]
 				{
-					CLedgerCell.Of(ship.Name), CLedgerCell.Of(_localise(ship.Type.Key)), Figure(ship.Strength), Figure(ship.Organisation),
+					CLedgerCell.Of(ship.Name), type(ship), Figure(ship.Strength), Figure(ship.Organisation),
 					CLedgerCell.Of(unit.Location > 0 ? _state.Province(unit.Location).Name : ""), CLedgerCell.Of(unit.Name),
 					CLedgerCell.Of(unit.Base > 0 ? _state.Province(unit.Base).Name : ""), CLedgerCell.Of(""),
 				}));
@@ -551,11 +561,12 @@ public sealed class CLedgerPages
 			columns.Add(Column("LEDGER_EXPERIENCE2"));
 		}
 		var rows = new List<CLedgerRow>();
+		Func<CSubUnit, CLedgerCell> type = TypeCells();
 		foreach (CUnit unit in PlayerUnits(kind))
 		{
 			foreach (CSubUnit brigade in unit.SubUnits)
 			{
-				var cells = new List<CLedgerCell> { CLedgerCell.Of(brigade.Name), CLedgerCell.Of(_localise(brigade.Type.Key)), CLedgerCell.Of("") };
+				var cells = new List<CLedgerCell> { CLedgerCell.Of(brigade.Name), type(brigade), CLedgerCell.Of("") };
 				cells.AddRange(stats.Select(stat => Figure(brigade.Stats[stat.Stat])));
 				if (withExperience)
 				{

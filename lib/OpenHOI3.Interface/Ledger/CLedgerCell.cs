@@ -8,12 +8,15 @@ namespace OpenHOI3.Interface.Ledger;
 /// </summary>
 public sealed record CLedgerCell(string Text, long? SortInt = null, float? SortFloat = null, string? Tooltip = null, string Key = "")
 {
-	public static CLedgerCell Of(string text) => new(text);
+	public static CLedgerCell Of(string text) => text.Length == 0 ? Blank : new(text);
 
-	public static CLedgerCell Int(long value) => new(value.ToString(System.Globalization.CultureInfo.InvariantCulture), SortInt: value);
+	/// <summary>Nothing, nought and 0.0, which a page of a hundred columns holds ten thousands of: one cell each.</summary>
+	private static readonly CLedgerCell Blank = new(""), Nought = new("0", SortInt: 0), NoFigure = new("0.0", SortFloat: 0f);
+
+	public static CLedgerCell Int(long value) => value == 0 ? Nought : new(value.ToString(System.Globalization.CultureInfo.InvariantCulture), SortInt: value);
 
 	/// <summary>A figure written to one place.</summary>
-	public static CLedgerCell Float(float value) => new(value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), SortFloat: value);
+	public static CLedgerCell Float(float value) => value == 0f ? NoFigure : new(value.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), SortFloat: value);
 
 	/// <summary>A share written as a whole percent.</summary>
 	public static CLedgerCell Percent(float value) =>
