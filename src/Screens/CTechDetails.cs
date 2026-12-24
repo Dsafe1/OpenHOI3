@@ -41,6 +41,21 @@ public sealed class CTechDetails
 	/// <summary>Raised when the panel's own close button is pressed.</summary>
 	public event Action? ClosePressed;
 
+	/// <summary>Raised when a technology the one shown asks for is pressed, where a mod lists them.</summary>
+	public event Action<CTechnology>? NeedPressed;
+
+	/// <summary>
+	/// What a declared panel may say in its own words (technologyscreen.md, section 7): how the technology stands, the level the
+	/// rows are for, the days it takes with a whole leadership, what a level of it adds to, whether anything makes it cheaper.
+	/// </summary>
+	private const string StandingFact = "standing", LevelFact = "level", DaysFact = "days", AddsFact = "adds_to", CheaperFact = "cheaper",
+		DoesFact = "does", NameFact = "technology";
+
+	/// <summary>A mod's row of what the level does: the units it speaks of by their whole names, and all of it at once.</summary>
+	private const string EffectName = "openhoi_tech_effect_entry", OfFact = "of";
+
+	private readonly CTechNeeds? _needs;
+
 	public CTechDetails(CGuiContext context, CGuiWindow window)
 	{
 		_context = context;
@@ -55,6 +70,11 @@ public sealed class CTechDetails
 		_difficulty = window.FindTextBox("difficulty");
 		_year = window.FindTextBox("year");
 		_effects = window.FindListBox("effects");
+		_needs = CTechNeeds.Create(context, window);
+		if (_needs is not null)
+		{
+			_needs.Chosen += technology => NeedPressed?.Invoke(technology);
+		}
 		_start = window.FindButton("start");
 		if (_start is not null)
 		{
@@ -103,13 +123,13 @@ public sealed class CTechDetails
 		_state = state;
 		_country = country;
 		_shown = technology;
-		ShowOnce(state, country, technology);
-
 		if (_levelName is not null)
 		{
 			_levelName.Text = CTechnologyScreenText.LevelName(_context.Localisation.Find, country.Tag.Value, technology,
 				name, technology.IsSingleLevel ? level : level + 1);
 		}
+		ShowOnce(state, country, technology);
+
 		if (_technologyName is not null)
 		{
 			_technologyName.Text = CTechnologyScreenText.DetailName(name, technology, level);
@@ -149,6 +169,7 @@ public sealed class CTechDetails
 		{
 			_researching.Visible = queued;
 		}
+		_window.Publish(StandingFact, CTechnologyScreenText.Standing(technology, level, queued, CResearch.MayResearchNext(state, country, technology)));
 		if (_start is not null)
 		{
 			// The one button starts a project and stops it.
@@ -187,11 +208,26 @@ public sealed class CTechDetails
 		// width and cut into rows - a piece under two characters dropped, and an empty row always last. Each row goes into
 		// the list before its text is set, so the list counts its rows by the window's own height; a row given a piece is
 		// then made 180 wide and as tall as its text, and the list lays its rows out a first row's height apart.
+		int shownLevel = CTechnologyTooltips.EntryLevel(country, technology);
+		// The technology's own name where its level has another, a model's; nothing where the heading says it already.
+		string own = _context.Localisation.Localise(technology.Name);
+		_window.Publish(NameFact, _levelName?.Text.Contains(own, StringComparison.OrdinalIgnoreCase) == true ? "" : own);
+		_needs?.Show(state, country, technology);
+		_window.Publish(LevelFact, technology.IsSingleLevel ? "" : Math.Min(shownLevel, technology.HighestLevel).ToString(CultureInfo.InvariantCulture)
+			+ "/" + technology.HighestLevel.ToString(CultureInfo.InvariantCulture));
+		_window.Publish(DaysFact, (CTechnologyTooltips.EstimatedDays(state, country, technology) / CFixedPoint.Scale).ToString(CultureInfo.InvariantCulture));
+		_window.Publish(AddsFact, technology.OnCompletion.Length == 0 ? "" : _context.Localisation.Localise(technology.OnCompletion));
+		_window.Publish(CheaperFact, technology.ResearchBonusFrom.Count > 0 ? "yes" : "no");
 		if (_effects is null)
 		{
 			return;
 		}
 		_effects.Clear();
+		if (_context.Types.FindWindow(EffectName) is not null)
+		{
+			ShowRows(state, country, technology, Math.Min(shownLevel, technology.HighestLevel));
+			return;
+		}
 		if (CGuiWindow.CreateEntry(_context, "detail_entry") is not { } first)
 		{
 			return;
@@ -216,5 +252,28 @@ public sealed class CTechDetails
 			}
 		}
 		_effects.Relayout();
+	}
+
+	/// <summary>
+	/// What the level does in a mod's own rows, where it declares them: the unit types by their whole names, those it does the
+	/// same for in one row, its words broken by the row itself. One had to its last level is said at that and not a level past it.
+	/// </summary>
+	private void ShowRows(CGameState state, CCountry country, CTechnology technology, int level)
+	{
+		IReadOnlyList<(string Of, string Text)> rows = CTechnologyEffectsText.Rows(_context.Localisation.Localise, state, country, technology, level);
+		foreach ((string of, string text) in rows)
+		{
+			if (CGuiWindow.CreateEntry(_context, EffectName) is not { } line)
+			{
+				break;
+			}
+			line.Publish(OfFact, of);
+			if (line.FindTextBox("text") is { } said)
+			{
+				said.Text = text;
+			}
+			_effects!.Add(line);
+		}
+		_window.Publish(DoesFact, rows.Count > 0 ? "yes" : "no");
 	}
 }

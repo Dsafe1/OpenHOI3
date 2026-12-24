@@ -3246,12 +3246,13 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// Whether a window of the host screen's own stands over part of it - the production screen's convoy windows and
-	/// its confirm dialog: a page's opener, which is drawn over the screen, is put away while one is up, and comes back
+	/// its confirm dialog, the technology screen's panel for one technology where a mod lays it over the screen: a page's opener, which is drawn over the screen, is put away while one is up, and comes back
 	/// with the page's window as it was.
 	/// </summary>
 	private bool HostScreenCovered(string host)
 	{
-		return host.Equals("production", System.StringComparison.OrdinalIgnoreCase) && _production is { IsOpen: true, DialogOpen: true };
+		return host.Equals("production", System.StringComparison.OrdinalIgnoreCase) && _production is { IsOpen: true, DialogOpen: true }
+			|| host.Equals("technology", System.StringComparison.OrdinalIgnoreCase) && _technology is { IsOpen: true, PanelOver: true };
 	}
 
 	/// <summary>A map mode button pressed: its mode set, as the game has it - a custom source goes.</summary>

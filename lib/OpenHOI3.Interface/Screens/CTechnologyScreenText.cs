@@ -82,6 +82,15 @@ public static class CTechnologyScreenText
 	}
 
 	/// <summary>
+	/// How a technology stands, in one word for a window that says it in its own: <c>done</c>, had to its last level;
+	/// <c>queued</c>; <c>open</c>, its next level may be researched; <c>locked</c>.
+	/// </summary>
+	public static string Standing(CTechnology technology, int level, bool queued, bool mayResearch)
+	{
+		return queued ? "queued" : level >= technology.HighestLevel ? "done" : mayResearch ? "open" : "locked";
+	}
+
+	/// <summary>
 	/// The part of <see cref="EntryName"/> after the name, for a declared window that sets the two apart: the level worked
 	/// towards of how many, the word for one had to its last, and nothing for a technology of one level.
 	/// </summary>

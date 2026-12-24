@@ -220,6 +220,15 @@ its folder.
     were until something is pressed - the original's, kept (`docs/enhanced.md`). The width, the font and the row's
     size are the `.gui`'s; the two characters and the rule are the executable's.
 
+*Ours, where a mod declares them* (2026-12-24): **`openhoi_tech_effect_entry`** in place of `detail_entry`, a row for each thing the
+level does it to: the fact `of`, the unit types by their whole names, those it does the same for in one row, and its text `text`, all
+of the figures, broken by the row itself (`CTechnologyEffectsText.Rows`) - the original's short names and lines cut to 180 wide could not
+be made out ("Gar: Weight -9000.00"). A technology had to its last level is said at that and not a level past it. **The place
+`openhoi_tech_needs`**, a window `openhoi_tech_need_entry` in it for each technology the `allow` block asks for, each once at the
+highest level asked, none of a "none of" (`CTechnologyNeed`): its facts `technology`, `level` (`1/3`), `met`, `one_of`, and a press of its
+key `open` goes to it. And the panel's own facts: `standing` (`open`, `queued`, `done`, `locked`), `level`, `days` at one leadership a
+day, `adds_to`, `cheaper`, `asks` (`no`, `few`, `yes`), `does`, and `technology`, its name where the heading has a model's.
+
 *Ours:* `start` puts the technology on the end of the queue, or takes it off; the panel's own `close` goes back to the
 theories and practicals. `start` and the two status icons are kept up to date as the panel stands, the original's
 routine for them past the panel's making not being read.
@@ -268,6 +277,25 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
   mod's `openhoi_tech_home`, no folder chosen, and its tiles open the folders, a back key on `openhoi_tech_bar` leading
   home. Nothing the game holds changes: the folder open is the screen's, as the original's is, and the queue, the
   choice and the tooltips are as without it. Without the window, the original's folder buttons, one folder always open.
+- **That home in branches, and the screen in pages** (2026-12-24, asked for by the user in his review: "the technology tab has
+  to be redone entirely"), by what the mod declares in `interface/openhoi/` and nothing without it. Everything the game holds
+  is as it was.
+  - `openhoi_tech_tabs` [gui]: the window of the keys over the screen - `openhoi_tech_page_tree` and `openhoi_tech_page_skills`,
+    its two pages, and `openhoi_tech_tab_<branch>`. A branch is a window of the home's, `openhoi_tech_branch_<branch>`, with the
+    tiles of its folders; which folder is whose is read off that. **With a skills page the theories and practicals have
+    that page to themselves and the panel for one technology no longer takes their place**: the mod lays it over the screen, and
+    Escape shuts it first (`CTechnologyView.HasPages`).
+  - A branch's window is told of each of its folders `<folder>_open`, how many of its technologies may be researched now,
+    `<folder>_queued`, how many are, and `<folder>_known`, the share of all its levels the country has (`CTechBranch`). Counted
+    behind the loading screen, and again as a day turns or the queue changes, **a folder a frame**, those in sight first.
+  - `openhoi_techtree_<folder>` [gui]: a window that draws the folder's tree, its groups, headings and arrows, in place of the
+    folder's picture, **each technology at the declaration's place `<technology>_position`** in place of the files' position of that
+    name; one it names no place for goes to its `openhoi_tech_others`, so that a technology a file adds is never lost. Made once
+    and kept, as the trees are. A folder without one is drawn as before.
+  - `openhoi_tech_search`, the box `search_text` and the key `clear`, and `openhoi_tech_found`, its list `lines` of
+    `openhoi_tech_found_entry` windows with a key `open` (`CTechFinder`, `CTechnologySearch`): what is typed is looked for in
+    every technology's name and folder, all its words, the names that begin with it first, twenty-four at the most, in lines made
+    once. A press, or Enter for the first, chooses the technology, its folder coming up with it.
 - **Each folder's tree is made once and kept** (2026-12-19), the folders not open hidden: the original empties the tree
   and makes it again for each folder chosen, which shows the same entries; here every folder's is made where the screen
   is first made - behind the loading screen, with a mod's scene (`CCountryView.DrawUnseen`, `FilledUnseen`) - so that
@@ -276,8 +304,10 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
 
 - **What the screen says of itself** to a window a mod declares (`uilanguage.md`, 13.4), nothing of it shown by the original's: each entry of
   the tree the facts `technology`, its name, and `level`, the level worked towards of how many (`3/12`), the words for one had to its
-  last, or nothing; the screen `tree_folder`, the folder whose tree is up, which stays as a mod's home comes over it, and
-  `leadership`, the figure of the heading alone. Each theory and practical is put at its `<category>_position` (`AddBeside`).
+  last, or nothing, `complete`, whether the country has all there is of it - the original shows one of many levels as one that
+  cannot be researched then -, and `looked_at`, the one the panel is about or was last; the screen `tree_folder`, the folder whose
+  tree is up, which stays as a mod's home comes over it, `tech_page` (`tree`, `skills`), `tech_branch`, `tech_open`, whether a folder is, and
+  `leadership`, the figure of the heading alone; a theory or practical `skill_name` and `skill_kind` (`theory`, `practical`). Each theory and practical is put at its `<category>_position` (`AddBeside`).
 
 ## 9. Tooltips
 
@@ -307,7 +337,9 @@ since sharing was built (`aid.md`, section 2; `CTechnologyTooltips`).
 - the third part, under its own line once the mouse is still: `TECH_DC_TO_STOP` for one on the queue,
   else `TECH_DC_TO_START`.
 
-**A theory or practical** says its name. Where another country shares it, the second half is
+**A theory or practical** says its name - and, *ours, where the mod words it* (`OPENHOI_SKILL_GROWS` and its kind,
+`CSkillGrowthText`), how it grows: the technologies whose levels add to it, the units and buildings that do as they are finished, the
+battles that do (`research.md`, sections 4 and 10), how many technologies it makes cheaper, and that it fades by the month. Where another country shares it, the second half is
 `TW_SKILL_SHARE` with the sharer and both levels, built (`CTechnologyTooltips.SkillShared`).
 
 **A line of the queue** answers by its element: `tech_prio_maxup` `PEN_MAX_PRIO`, `tech_prio_up`

@@ -257,4 +257,16 @@ public class TechnologyScreenTextTests
 		Assert.False(CTechnologyScreenText.StartsLocked(new int[6], 0));
 		Assert.False(CTechnologyScreenText.StartsLocked(System.Array.Empty<int>(), 3));
 	}
+
+	[Theory]
+	[InlineData(0, false, true, "open")]
+	[InlineData(0, false, false, "locked")]
+	[InlineData(1, true, true, "queued")]
+	[InlineData(3, false, false, "done")]
+	public void How_a_technology_stands_is_one_word(int level, bool queued, bool mayResearch, string standing)
+	{
+		var technology = new CTechnology("smallarms_technology", 3, new CModifier("smallarms_technology")) { AdditionalOffset = 2 };
+
+		Assert.Equal(standing, CTechnologyScreenText.Standing(technology, level, queued, mayResearch));
+	}
 }

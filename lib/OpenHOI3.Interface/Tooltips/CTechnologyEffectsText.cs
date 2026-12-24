@@ -219,6 +219,76 @@ public static class CTechnologyEffectsText
 	}
 
 	/// <summary>
+	/// The same text as rows for a window that has room for them (<c>docs/mechanics/technologyscreen.md</c>, section 7): what a
+	/// row speaks of - the unit types by their whole names, those the levels do the same for in one row, or nothing for the
+	/// whole country - and what the levels do for it, a figure after another on one line. Figures, order and colours are
+	/// <see cref="For"/>'s.
+	/// </summary>
+	public static IReadOnlyList<(string Of, string Text)> Rows(Func<string, string> localise, CGameState state, CCountry country,
+		CTechnology technology, int levels)
+	{
+		var rows = new List<(string Of, string Text)>();
+		if (levels is 0 or 1 or -1)
+		{
+			foreach (string key in technology.ActivatesUnits)
+			{
+				if (state.SubUnitTypes.TryGetValue(key, out CSubUnitType? type) && CUnitAvailability.IsUsableBy(country, type))
+				{
+					rows.Add(("", localise("ENABLE_UNIT_TECH") + " §Y" + localise(key) + "§W"));
+				}
+			}
+			if (technology.ActivatesBuilding.Length != 0 && HasBuilding(state, technology.ActivatesBuilding))
+			{
+				rows.Add(("", localise("ENABLE_BUILDING_TECH") + " §Y" + localise(technology.ActivatesBuilding) + "§W"));
+			}
+		}
+		levels = Math.Max(levels, 1);
+		var places = new Dictionary<string, int>(StringComparer.Ordinal);
+		foreach ((string key, CSubUnitStats stats) in technology.UnitEffects)
+		{
+			if (!state.SubUnitTypes.TryGetValue(key, out CSubUnitType? type) || !CUnitAvailability.IsUsableBy(country, type))
+			{
+				continue;
+			}
+			string figures = OneLine(UnitFigures(localise, state, stats, levels));
+			if (figures.Length == 0)
+			{
+				continue;
+			}
+			if (places.TryGetValue(figures, out int at))
+			{
+				rows[at] = (rows[at].Of + ", " + localise(key), figures);
+				continue;
+			}
+			places[figures] = rows.Count;
+			rows.Add((localise(key), figures));
+		}
+		foreach (string line in CountryFigures(localise, state, technology, levels).Split('\n'))
+		{
+			if (line.Trim() is { Length: > 1 } said)
+			{
+				rows.Add(("", said));
+			}
+		}
+		return rows;
+	}
+
+	/// <summary>Lines of figures as one, a comma between and no room before it.</summary>
+	private static string OneLine(string lines)
+	{
+		var text = new StringBuilder();
+		foreach (string line in lines.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+		{
+			if (line.Trim(' ', '\t', '\r') is not { Length: > 0 } figure)
+			{
+				continue;
+			}
+			text.Append(text.Length == 0 ? "" : ", ").Append(figure.Replace("§W  ", "§W "));
+		}
+		return text.ToString();
+	}
+
+	/// <summary>
 	/// What levels add to a unit type: a line for each figure that is not nothing, and then a
 	/// line for each circumstance and each terrain whose adjuster is not.
 	/// </summary>

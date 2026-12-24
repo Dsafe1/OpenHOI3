@@ -85,6 +85,35 @@ public partial class CTechnologyView : CCountryView
 	/// <summary>The country's leadership alone, of the heading's words and figure.</summary>
 	private const string LeadershipFact = "leadership";
 
+	/// <summary>
+	/// Ours, in a mod's home whose folders stand in branches (<see cref="CTechBranch"/>): the window of the keys over the screen -
+	/// one a branch, and one each for the tree and the theories and practicals, which then have a page of their own - and the
+	/// windows that draw each folder's tree, the technologies put at its places in place of the files' positions.
+	/// </summary>
+	public const string TabsWindowName = "openhoi_tech_tabs";
+	public const string BranchPrefix = "openhoi_tech_branch_";
+	public const string BranchTabPrefix = "openhoi_tech_tab_";
+	public const string TreePageName = "openhoi_tech_page_tree";
+	public const string SkillsPageName = "openhoi_tech_page_skills";
+	public const string TreePrefix = "openhoi_techtree_";
+
+	/// <summary>Where a folder's own window has a technology its declaration names no place for: one a file added since.</summary>
+	public const string OthersPlace = "openhoi_tech_others";
+
+	/// <summary>What the screen tells of itself: which page and which branch are up, and whether a folder is open.</summary>
+	private const string PageFact = "tech_page", BranchFact = "tech_branch", OpenFact = "tech_open";
+
+	private readonly List<CTechBranch> _branches = new();
+	private readonly Dictionary<string, CGuiWindow> _treeWindows = new(StringComparer.OrdinalIgnoreCase);
+	private CGuiWindow? _tabs;
+	private CGuiButton? _treePage;
+	private CGuiButton? _skillsPage;
+	private CTechFinder? _finder;
+	private int _branch;
+	private bool _onSkills;
+	private int _countedDay = int.MinValue;
+	private string _countedFor = "";
+
 	private CGuiWindow? _home;
 	private CGuiWindow? _bar;
 	private CGuiTextBox? _folderTitle;
@@ -119,7 +148,7 @@ public partial class CTechnologyView : CCountryView
 				button.Greying = usable;
 			}
 		}
-		foreach (CGuiObject? part in new CGuiObject?[] { _treeWindow, _skillsWindow, _queueList, _home, _bar })
+		foreach (CGuiObject? part in new CGuiObject?[] { _treeWindow, _skillsWindow, _queueList, _home, _bar, _tabs })
 		{
 			if (part is not null)
 			{
@@ -143,6 +172,7 @@ public partial class CTechnologyView : CCountryView
 			_details = new CTechDetails(Context, details) { Visible = false };
 			_details.StartPressed += () => ToggleResearch(_selected);
 			_details.ClosePressed += () => Select(null);
+			_details.NeedPressed += Select;
 		}
 
 		// A folder is a button named after it and a picture named after it; a mod's
@@ -205,21 +235,167 @@ public partial class CTechnologyView : CCountryView
 				back.Pressed += () => _folder = "";
 			}
 		}
+		BuildBranches(window, home);
 		foreach ((string folder, CGuiButton? button, CGuiIcon? _) in _folders)
 		{
 			if (button is not null)
 			{
 				button.Visible = false;
 			}
-			if (home.TryFindButton(HomeTilePrefix + folder) is { } tile)
+			CGuiWindow holder = _branches.FirstOrDefault(branch => branch.Window.TryFindButton(HomeTilePrefix + folder) is not null)?.Window ?? home;
+			if (holder.TryFindButton(HomeTilePrefix + folder) is { } tile)
 			{
 				tile.Pressed += () => _folder = folder;
 				_homeTiles.Add(tile);
+				_branches.FirstOrDefault(branch => branch.Window == holder)?.Add(folder,
+					Simulation.State.Technologies.Values.Where(technology => technology.Folder.Equals(folder, StringComparison.OrdinalIgnoreCase)));
 			}
+		}
+		_finder = CTechFinder.Create(Context, window, Simulation.State.Technologies.Values.Where(technology => technology.Folder.Length > 0),
+			FolderName, Standing);
+		if (_finder is not null)
+		{
+			_finder.Chosen += Select;
+		}
+		// The panel over the screen is what Escape shuts first.
+		if (HasPages && _detailsWindow?.TryFindButton("close") is { } shut)
+		{
+			shut.SetShortcut("ESCAPE");
 		}
 		_folder = "";
 		window.View?.Show(false, quietly: true);
 	}
+
+	/// <summary>The branches a mod's home stands in, and the window of the keys that bring them up; nothing where it has none.</summary>
+	private void BuildBranches(CGuiWindow window, CGuiWindow home)
+	{
+		if (home.GuiType is not Content.Gui.CGuiWindowType type || CGuiWindow.CreateDeclared(Context, TabsWindowName) is not { } tabs)
+		{
+			return;
+		}
+		_tabs = tabs;
+		window.AddChild(tabs);
+		foreach (Content.Gui.CGuiType child in type.Children)
+		{
+			if (!child.Name.StartsWith(BranchPrefix, StringComparison.OrdinalIgnoreCase) || home.FindWindow(child.Name) is not { } held)
+			{
+				continue;
+			}
+			string name = child.Name[BranchPrefix.Length..];
+			int place = _branches.Count;
+			var branch = new CTechBranch(name, held, tabs.TryFindButton(BranchTabPrefix + name));
+			_branches.Add(branch);
+			held.Visible = place == 0;
+			if (branch.Tab is { } tab)
+			{
+				tab.Pressed += () => (_branch, _folder, _onSkills) = (place, "", false);
+			}
+		}
+		_treePage = tabs.TryFindButton(TreePageName);
+		_skillsPage = tabs.TryFindButton(SkillsPageName);
+		if (_treePage is not null)
+		{
+			_treePage.Pressed += () => _onSkills = false;
+		}
+		if (_skillsPage is not null)
+		{
+			_skillsPage.Pressed += () => _onSkills = true;
+		}
+	}
+
+	/// <summary>Whether the theories and practicals have a page of their own, the panel for one technology lying over the screen.</summary>
+	private bool HasPages => _skillsPage is not null;
+
+	/// <summary>Whether that panel lies over the screen now.</summary>
+	public bool PanelOver => HasPages && _selected is not null;
+
+	/// <summary>A folder in the mod's words, or the game's.</summary>
+	private string FolderName(string folder) => Context.Localisation.Find(FolderNamePrefix + folder) ?? Context.Localisation.Localise(folder);
+
+	/// <summary>How a technology stands, for a window that says it in the mod's words: <c>done</c>, <c>queued</c>, <c>open</c> or <c>locked</c>.</summary>
+	private (string Level, string Standing) Standing(CTechnology technology)
+	{
+		int level = Player.TechnologyLevels.GetValueOrDefault(technology.Name);
+		return (CTechnologyScreenText.EntryLevel(Context.Localisation.Localise, technology, level),
+			CTechnologyScreenText.Standing(technology, level, Player.ResearchQueue.Contains(technology.Name),
+				CResearch.MayResearchNext(Simulation.State, Player, technology)));
+	}
+
+	/// <summary>The branch, the page and the keys as they were last pressed; how the branch's folders stand, counted a folder a frame.</summary>
+	private void ShowBranches()
+	{
+		if (_branches.Count == 0)
+		{
+			return;
+		}
+		if (_folder.Length > 0)
+		{
+			int holds = _branches.FindIndex(branch => branch.Has(_folder));
+			_branch = holds >= 0 ? holds : _branch;
+		}
+		for (int place = 0; place < _branches.Count; place++)
+		{
+			CTechBranch branch = _branches[place];
+			if (branch.Window.Visible != (place == _branch))
+			{
+				branch.Window.Visible = place == _branch;
+			}
+			if (branch.Tab is { } tab)
+			{
+				tab.Chosen = place == _branch;
+			}
+		}
+		if (_treePage is not null)
+		{
+			_treePage.Chosen = !_onSkills;
+		}
+		if (_skillsPage is not null)
+		{
+			_skillsPage.Chosen = _onSkills;
+		}
+		Window?.Publish(PageFact, _onSkills ? "skills" : "tree");
+		Window?.Publish(BranchFact, _branches[_branch].Name);
+		Window?.Publish(OpenFact, _folder.Length > 0 ? "yes" : "no");
+		CountBranches(all: false);
+	}
+
+	/// <summary>
+	/// How the folders stand counted again as a day turns, the queue changes or a level is had: a folder a frame, those in sight
+	/// first, so that nothing waits for it.
+	/// </summary>
+	private void CountBranches(bool all)
+	{
+		CGameState state = Simulation.State;
+		int day = state.Date.DayNumber;
+		if (day != _countedDay || _countedFor != Player.Tag.Value + _queueSaid)
+		{
+			(_countedDay, _countedFor) = (day, Player.Tag.Value + _queueSaid);
+			foreach (CTechBranch branch in _branches)
+			{
+				branch.Recount();
+			}
+		}
+		if (all)
+		{
+			foreach (CTechBranch branch in _branches)
+			{
+				branch.Count(state, Player, all: true);
+			}
+		}
+		else if (!_branches[_branch].Count(state, Player))
+		{
+			foreach (CTechBranch branch in _branches)
+			{
+				if (branch.Count(state, Player))
+				{
+					break;
+				}
+			}
+		}
+	}
+
+	/// <summary>The queue as it was last shown, in words: another says that the folders stand otherwise.</summary>
+	private string _queueSaid = "";
 
 	/// <summary>The home shown or the open folder's tree, zooming one into the other as the mod's looks say.</summary>
 	private void ShowHome()
@@ -234,6 +410,10 @@ public partial class CTechnologyView : CCountryView
 			return;
 		}
 		_homeShown = home;
+		if (!home && _folderTitle is not null)
+		{
+			_folderTitle.Text = FolderName(_folder);
+		}
 		if (home)
 		{
 			_home.ShowAgain();                              // called back while it went, from where it had got to
@@ -252,10 +432,6 @@ public partial class CTechnologyView : CCountryView
 			{
 				_bar.ShowAgain();
 			}
-		}
-		if (!home && _folderTitle is not null)
-		{
-			_folderTitle.Text = Context.Localisation.Find(FolderNamePrefix + _folder) ?? Context.Localisation.Localise(_folder);
 		}
 		Window?.View?.Show(!home);
 	}
@@ -277,7 +453,7 @@ public partial class CTechnologyView : CCountryView
 			_skillsWindow.AddBeside(entry.Window, category.Name + PositionSuffix);
 			entry.Window.SetTooltips(_ => new CTooltip
 			{
-				Text = CTechnologyTooltips.Skill(Context.Localisation.Localise, category),
+				Text = CTechnologyTooltips.Skill(Context.Localisation.Localise, category) + entry.Grows(Simulation.State),
 				Delayed = CTechnologyTooltips.SkillShared(Context.Localisation.Localise, Player, category),
 			});
 			_skills.Add(entry);
@@ -309,14 +485,26 @@ public partial class CTechnologyView : CCountryView
 		}
 		_treeFolder = _folder;
 		Window?.Publish(TreeFact, _folder);
+		if (_folderTitle is not null && _home is not null)
+		{
+			_folderTitle.Text = FolderName(_folder);
+		}
 		foreach (CTechTreeEntry old in _tree)
 		{
-			old.Window.Visible = false;
+			old.Window.Visible = old.Placed;
+		}
+		foreach (CGuiWindow drawn in _treeWindows.Values)
+		{
+			drawn.Visible = false;
 		}
 		_tree = Folder(_folder);
 		foreach (CTechTreeEntry entry in _tree)
 		{
 			entry.Window.Visible = true;
+		}
+		if (_treeWindows.TryGetValue(_folder, out CGuiWindow? shown))
+		{
+			shown.Visible = true;
 		}
 	}
 
@@ -333,6 +521,15 @@ public partial class CTechnologyView : CCountryView
 		{
 			return tree;
 		}
+		// A mod's own window for the folder, its technologies at the places it has for them; else each where the files put it.
+		CGuiWindow? drawn = _home is null ? null : CGuiWindow.CreateDeclared(Context, TreePrefix + folder);
+		if (drawn is not null)
+		{
+			drawn.MoveTo(Vector2.Zero);
+			drawn.Visible = false;
+			_treeWindow.AddChild(drawn);
+			_treeWindows[folder] = drawn;
+		}
 		foreach (CTechnology technology in Simulation.State.Technologies.Values)
 		{
 			if (!technology.Folder.Equals(folder, StringComparison.OrdinalIgnoreCase)
@@ -340,9 +537,18 @@ public partial class CTechnologyView : CCountryView
 			{
 				continue;
 			}
-			Place(entry.Window, technology.Name);
-			entry.Window.Visible = false;
-			_treeWindow.AddChild(entry.Window);
+			string place = technology.Name + PositionSuffix;
+			if (drawn is not null && (drawn.HasPlace(place) || drawn.HasPlace(OthersPlace)))
+			{
+				entry.Placed = true;
+				drawn.AddBeside(entry.Window, drawn.HasPlace(place) ? place : OthersPlace);
+			}
+			else
+			{
+				Place(entry.Window, technology.Name);
+				entry.Window.Visible = false;
+				_treeWindow.AddChild(entry.Window);
+			}
 			entry.Pressed += () => Select(technology);
 			entry.DoublePressed += () => ToggleResearch(technology);
 			// The whole entry answers alike, whichever of its elements is under the mouse.
@@ -359,6 +565,10 @@ public partial class CTechnologyView : CCountryView
 		foreach ((string folder, CGuiButton? _, CGuiIcon? _) in _folders)
 		{
 			Folder(folder);
+		}
+		if (_branches.Count > 0)
+		{
+			CountBranches(all: true);
 		}
 	}
 
@@ -380,6 +590,7 @@ public partial class CTechnologyView : CCountryView
 			button?.SetFrame(chosen ? 2 : 1);
 		}
 		BuildTree();
+		ShowBranches();
 		ShowHome();
 
 		foreach (CTechSkillEntry skill in _skills)
@@ -403,7 +614,7 @@ public partial class CTechnologyView : CCountryView
 		bool detailed = _selected is not null && _details is not null;
 		if (_skillsWindow is not null)
 		{
-			_skillsWindow.Visible = !detailed;
+			_skillsWindow.Visible = HasPages ? _onSkills : !detailed;
 		}
 		if (_details is not null)
 		{
@@ -471,6 +682,7 @@ public partial class CTechnologyView : CCountryView
 			// The original puts the research queue's scrollbar back where it was (docs/mechanics/interface.md, section 2).
 			_queueList.ClearKeepingPlace();
 			_queue.Clear();
+			_queueSaid = string.Join(' ', country.ResearchQueue);
 			foreach (string name in country.ResearchQueue)
 			{
 				if (!state.Technologies.TryGetValue(name, out CTechnology? technology)
@@ -507,9 +719,20 @@ public partial class CTechnologyView : CCountryView
 		Select(Simulation.State.Technologies.GetValueOrDefault(key));
 	}
 
+	/// <summary>The tree's entry the panel is about, or was last, told so.</summary>
+	private CGuiWindow? _lookedAt;
+
+	private const string LookedAtFact = "looked_at";
+
 	/// <summary>Chooses the technology the panel is about, or none; a press makes the panel again, the same technology's too.</summary>
 	private void Select(CTechnology? technology)
 	{
+		if (technology is not null && HasPages)
+		{
+			_lookedAt?.Publish(LookedAtFact, "no");          // which card the panel is about, or was last
+			_lookedAt = Folder(technology.Folder).Find(entry => entry.Technology == technology)?.Window;
+			_lookedAt?.Publish(LookedAtFact, "yes");
+		}
 		_selected = technology;
 		// A mod's view over the panel (its description scrolled) back at its top for another technology.
 		_detailsWindow?.ResetView();
@@ -518,6 +741,7 @@ public partial class CTechnologyView : CCountryView
 			&& _folders.Any(folder => folder.Folder.Equals(technology.Folder, StringComparison.OrdinalIgnoreCase)))
 		{
 			_folder = technology.Folder;                     // chosen from the queue, its folder comes up
+			_onSkills = false;
 		}
 	}
 

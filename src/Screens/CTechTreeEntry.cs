@@ -33,6 +33,9 @@ public sealed class CTechTreeEntry
 	/// <summary>What a declared window may set apart of the entry's one text (technologyscreen.md, section 8): the name, and the level.</summary>
 	private const string NameFact = "technology", LevelFact = "level";
 
+	/// <summary>Whether the country has all there is of it: a technology of many levels is never shown finished by its background.</summary>
+	private const string CompleteFact = "complete";
+
 	private int _levelSaid = -1;
 
 	/// <summary>Raised when the entry is clicked, and when it is clicked twice.</summary>
@@ -72,6 +75,9 @@ public sealed class CTechTreeEntry
 
 	public CTechnology Technology { get; }
 
+	/// <summary>Whether it stands at a place of a mod's window for its folder, and is shown and hidden with that.</summary>
+	public bool Placed { get; set; }
+
 	public static CTechTreeEntry? Create(CGuiContext context, CTechnology technology)
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, "tech_entry");
@@ -100,6 +106,7 @@ public sealed class CTechTreeEntry
 		{
 			_levelSaid = level;
 			Window.Publish(LevelFact, CTechnologyScreenText.EntryLevel(localise, Technology, level));
+			Window.Publish(CompleteFact, level >= Technology.HighestLevel ? "yes" : "no");
 		}
 		if (_name is not null)
 		{
