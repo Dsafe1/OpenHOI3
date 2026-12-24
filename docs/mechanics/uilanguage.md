@@ -564,6 +564,8 @@ patch that replaces a window's root.
   icons, a unit's counter. A `tint` on a part showing one is reported. A material may still be laid on one (section
   15) - BlackICE tones the original's signs and prints its photographs so - because a material is a window's choice,
   made once, not a theme's colour.
+- **An element drawn `own`** - the original's small icon of a good, a strength bar, a portrait - shows what its screen gave it, under every theme: a theme's
+  `picture` reaches what a window draws, not that. Where such a sign must change with a theme, the window draws it through a layer (`source = own`, a material).
 - The map, and everything on it, is not the interface's and is not themed here.
 
 ### 8.6 Grounds: ink on what it stands on
