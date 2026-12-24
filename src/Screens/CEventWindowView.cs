@@ -74,6 +74,9 @@ public sealed partial class CEventWindowView : Control
 	/// <summary>Whether its option has been chosen here, before the answer has run.</summary>
 	public bool Answered => _answered;
 
+	/// <summary>Whether a mod's card is playing its way out.</summary>
+	public bool IsShutting => _window is { } window && IsInstanceValid(window) && window.IsLeaving;
+
 	public override void _Ready()
 	{
 		MouseFilter = MouseFilterEnum.Ignore;

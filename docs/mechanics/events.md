@@ -240,7 +240,8 @@ interface: where a mod draws the window with a scene (`frontendlook.md`, section
 scene's host of the options' place, the scene laying them out, and a window put away or answered waits for the
 scene's own way out before it goes (`CEventWindowView.Dismiss`); where a mod declares it in the interface language
 (`uilanguage.md`, section 11.8), the option taken is marked `chosen`, the window told `answered`, and it goes by its own
-`leave` as it is answered. *Ours*: the
+`leave` as it is answered - and while it goes, some 0.4 seconds, no card of another event is made, and after it one a
+frame, since making one held the frames the answered one was shut in. *Ours*: the
 offers' icons, the menu and what else the session keeps on top stay over a new window, where the
 original has it over the icons too until the next screen is opened or shut; and a window a screen
 has been opened over is under the panels here from then on, where the original leaves it over
