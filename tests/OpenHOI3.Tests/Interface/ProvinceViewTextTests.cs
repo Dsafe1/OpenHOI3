@@ -224,4 +224,17 @@ public class ProvinceViewTextTests
 		Assert.Equal(2, CProvinceUndergroundText.Step(3, forward: false));
 		Assert.Equal(3, CProvinceUndergroundText.Step(1, forward: false));
 	}
+
+	[Fact]
+	public void What_stands_in_the_province_is_listed_apart_from_what_may_be_added_and_that_from_what_may_not()
+	{
+		(bool, bool)[] rows = { (true, false), (false, true), (true, true), (false, false), (true, true), (false, true) };
+		(List<int> left, List<int> right, List<int> others) = CProvinceBuildingRows.Apart(rows);
+		Assert.Equal(new[] { 0, 2 }, left);
+		Assert.Equal(new[] { 4 }, right);
+		Assert.Equal(new[] { 1, 5, 3 }, others);
+		Assert.True(CProvinceBuildingRows.Stands(new[] { CProvinceBuildingRows.FrameOnly, CProvinceBuildingRows.Hidden }));
+		Assert.True(CProvinceBuildingRows.Stands(new[] { 3, CProvinceBuildingRows.Hidden }));    // on its way there
+		Assert.False(CProvinceBuildingRows.Stands(new[] { CProvinceBuildingRows.Hidden, CProvinceBuildingRows.Hidden }));
+	}
 }

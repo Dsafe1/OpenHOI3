@@ -159,6 +159,15 @@ three places and MAX the built to none, rounded - and then, where **the holder**
 *Ours*: a building's row has the fact `name`, the building's own name, for a row a mod declares: the original's says it in the
 button's tooltip alone.
 
+*Ours, asked for by the user (2026-12-24), where a mod's view places the two windows* `openhoi_province_add_key` (the key `open`) and
+`openhoi_province_add` (`list`, `close`; BlackICE's are `interface/openhoi/province.gui`): **the view's two lists hold only the buildings that
+stand in the province or are on their way there**, as far as their pips say so to the player, in two halves of the file's order; the others are
+in the list the key opens, those that may be ordered now first and then those that may not, each with the tooltip above
+(`CProvinceBuildingRows.Apart`). A row is one and the same in either place: it goes from one list to the other as its building is ordered or
+gone, says which by the fact `to_add`, and keeps its shortcut, which works while the row is on screen. The view says by the fact `standing`
+whether there is any. The list stays open from one province to the next, and shuts the covert missions' and the allies' as they shut it; the key is
+off in a province the player does not hold.
+
 ## 5. The underground
 
 **The `underground` window is up** for the province the view shows where it has an underground and either P's or one
