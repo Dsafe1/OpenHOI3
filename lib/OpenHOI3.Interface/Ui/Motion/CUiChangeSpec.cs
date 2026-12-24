@@ -89,10 +89,10 @@ public sealed record CUiChangeSpec(string Kind, CUiMotionSpec Motion)
 		string kind = props.Text("kind", implied).ToLowerInvariant();
 		CUiMotionSpec basis = props.Get("as") is { } motion ? look.MotionOf(motion) : new CUiMotionSpec(DefaultTime, CUiEaseSpec.Linear);
 		var spec = new CUiChangeSpec(kind.Length == 0 ? (parts.Count > 0 ? "together" : "none") : kind,
-			new CUiMotionSpec(props.Get("time") is { } time ? look.NumberOf(time) : basis.Time,
+			new CUiMotionSpec(props.Get("time") is { } time ? look.Seconds(time) : basis.Time,
 				props.Get("ease") is { } ease ? CUiEaseSpec.Of(ease) : basis.Ease)
 			{
-				Delay = props.Get("delay") is { } delay ? look.NumberOf(delay) : basis.Delay,
+				Delay = props.Get("delay") is { } delay ? look.Seconds(delay) : basis.Delay,
 			})
 		{
 			Stagger = props.Get("stagger") is { } stagger ? look.NumberOf(stagger) : 0,

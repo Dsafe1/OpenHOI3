@@ -169,7 +169,7 @@ internal sealed class CUiCheckFaces : IDisposable
 		{
 			yield return "delay=" + motion.Delay.ToString(CultureInfo.InvariantCulture);
 		}
-		string ease = motion.Ease.ToString()!;
+		string ease = motion.Ease.Name;
 		if (ease is not ("linear" or ""))
 		{
 			yield return "ease=" + ease;

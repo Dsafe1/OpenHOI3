@@ -520,6 +520,14 @@ public sealed class CUiLook
 		expr.Kind == EUiExprKind.Percent || (expr.Kind == EUiExprKind.Anchor && expr.Name.Equals("parent", StringComparison.OrdinalIgnoreCase))
 		|| expr.Operands.Any(FromParent);
 
+	private double? _pace;
+
+	/// <summary>How long every motion takes beside what is written of it: the theme's <c>number.motion_pace</c>, one where it gives none.</summary>
+	public double Pace => _pace ??= Has("number", "motion_pace") ? Math.Max(0, Number("motion_pace")) : 1;
+
+	/// <summary>A time of a motion's or its delay as it is had: what is written, at the theme's <see cref="Pace"/>.</summary>
+	public double Seconds(CUiValue written) => NumberOf(written) * Pace;
+
 	/// <summary>A motion as written: a token, or a block of a time, an ease and a delay, or an approach.</summary>
 	public CUiMotionSpec MotionOf(CUiValue value)
 	{
@@ -533,9 +541,9 @@ public sealed class CUiLook
 		}
 		double? approach = block.Get("approach") is { } rate ? NumberOf(rate) : null;
 		bool spring = block.Has("spring");
-		return new CUiMotionSpec(block.Get("time") is { } time ? NumberOf(time) : 0, CUiEaseSpec.Of(block.Get("ease")))
+		return new CUiMotionSpec(block.Get("time") is { } time ? Seconds(time) : 0, CUiEaseSpec.Of(block.Get("ease")))
 		{
-			Delay = block.Get("delay") is { } delay ? NumberOf(delay) : 0,
+			Delay = block.Get("delay") is { } delay ? Seconds(delay) : 0,
 			Approach = spring ? approach ?? 12 : approach,
 			Spring = spring,
 		};

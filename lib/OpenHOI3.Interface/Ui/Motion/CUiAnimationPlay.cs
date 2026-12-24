@@ -59,10 +59,10 @@ public static class CUiAnimationPlay
 			kind = parts.Count > 0 ? "together" : "fade";
 		}
 		CUiMotionSpec basis = props.Get("as") is { } motion ? look.MotionOf(motion) : CUiMotionSpec.Instant;
-		var spec = new CUiMotionSpec(props.Get("time") is { } time ? look.NumberOf(time) : basis.Time,
+		var spec = new CUiMotionSpec(props.Get("time") is { } time ? look.Seconds(time) : basis.Time,
 			props.Get("ease") is { } ease ? CUiEaseSpec.Of(ease) : basis.Ease)
 		{
-			Delay = props.Get("delay") is { } delay ? look.NumberOf(delay) : basis.Delay,
+			Delay = props.Get("delay") is { } delay ? look.Seconds(delay) : basis.Delay,
 		};
 		int loop = props.Get("loop") is { } loops ? loops.Form == EUiValueForm.Bool ? (loops.IsTrue ? -1 : 0) : (int)loops.Number : 0;
 		if (kind == "pulse" && loop == 0)

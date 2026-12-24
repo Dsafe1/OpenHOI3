@@ -156,4 +156,22 @@ public class UiThemeTests
 		files.Single("a ground needs a name");
 		files.Single("material bare names no shader");
 	}
+
+	[Fact]
+	public void A_themes_pace_stretches_every_motion_written_or_by_its_token()
+	{
+		var files = new UiFiles("""
+			theme = { name = "t" tokens = { motion = { come = { time = 0.2 ease = out_cubic } } } }
+			theme = { name = "slow" parent = "t" tokens = { number = { motion_pace = 2 } } }
+			animation = { name = "both" kind = together fade = { as = @motion.come delay = 0.1 } rise = { from = 10 time = 0.3 } }
+			""");
+		(double, double, double) Times(string theme)
+		{
+			var spec = OpenHOI3.Interface.Ui.Motion.CUiAnimationPlay.Read(files.Set.Animations["both"].Props.All.Count > 0
+				? new OpenHOI3.Content.Ui.Values.CUiValue { Text = "both", Form = OpenHOI3.Content.Ui.Values.EUiValueForm.Text } : null, files.Look(theme))!;
+			return (spec.Parts[0].Motion.Time, spec.Parts[0].Motion.Delay, spec.Parts[1].Motion.Time);
+		}
+		Assert.Equal((0.2, 0.1, 0.3), Times("t"));
+		Assert.Equal((0.4, 0.2, 0.6), Times("slow"));
+	}
 }
