@@ -2,8 +2,8 @@ namespace OpenHOI3.Interface.Map;
 
 /// <summary>
 /// Ours, for a mod's map look (<c>docs/mechanics/mapdraw.md</c>, section 9): the camera brought to where it is wanted by a
-/// critically damped spring - its speed built up from nought and let down to it, never past the place, the same at any
-/// frame rate - in place of the original's fixed share of the gap a frame, which jumps to full speed at once. A step of
+/// critically damped spring - its speed built up from nought and let down to it, never past a place that stays, the same at
+/// any frame rate - in place of the original's fixed share of the gap a frame, which jumps to full speed at once. A step of
 /// the closed form's usual approximation, exact to a few parts in a thousand for steps under the spring's time.
 /// </summary>
 public static class CCameraSpring
@@ -12,14 +12,28 @@ public static class CCameraSpring
 	public const float PanSeconds = 0.18f;
 
 	/// <summary>
-	/// The same for the height a turn of the wheel or a zoom key wants - the pan's, so that a notch's pull towards the
-	/// pointer keeps step with its zoom.
+	/// The same for the height a turn of the wheel or a zoom key wants, after <see cref="LeadSeconds"/>: the two together come
+	/// half the way as soon as a spring of 0.18 seconds alone, and the rest of it sooner.
 	/// </summary>
-	public const float ZoomSeconds = 0.18f;
+	public const float ZoomSeconds = 0.14f;
+
+	/// <summary>
+	/// How long the height the spring goes to takes to come to the one wanted (<see cref="Lead"/>): a notch of the wheel is
+	/// a jump of what is wanted, and the spring alone answers each with a jump of its pull, felt as a knock a notch.
+	/// </summary>
+	public const float LeadSeconds = 0.035f;
+
+	/// <summary>What the spring goes to brought a step of <paramref name="seconds"/> nearer to what is wanted.</summary>
+	public static float Lead(float at, float wanted, float seconds)
+	{
+		return wanted + (at - wanted) * System.MathF.Exp(-seconds / LeadSeconds);
+	}
 
 	/// <summary>
 	/// One step of <paramref name="seconds"/>: the value moved towards <paramref name="target"/> and its speed, per
-	/// second, carried in <paramref name="speed"/>, with the spring taking about <paramref name="time"/> to close the gap.
+	/// second, carried in <paramref name="speed"/>, with the spring taking about <paramref name="time"/> to close the gap. A
+	/// place moved the other way on the way there is passed by as much as the speed asks and come back to: stopped on it, as
+	/// it was, the camera jerked each time the wheel turned round.
 	/// </summary>
 	public static float Step(float current, float target, ref float speed, float time, float seconds)
 	{
@@ -30,14 +44,7 @@ public static class CCameraSpring
 		float gap = current - target;
 		float pull = (speed + omega * gap) * seconds;
 		speed = (speed - omega * pull) * decay;
-		float next = target + (gap + pull) * decay;
-		// Never past the place: where the step would cross it, it stops on it.
-		if ((target - current > 0f) == (next > target))
-		{
-			next = target;
-			speed = 0f;
-		}
-		return next;
+		return target + (gap + pull) * decay;
 	}
 
 	/// <summary>Whether the spring has come to rest: within <paramref name="near"/> of the place, and all but still.</summary>

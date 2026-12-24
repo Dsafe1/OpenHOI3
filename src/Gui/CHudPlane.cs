@@ -96,7 +96,7 @@ public partial class CHudPlane : Node
 		System.Numerics.Vector3 camera = default;
 		if (Map.CMapView.Shown is { } map && IsInstanceValid(map))
 		{
-			(Vector2 centre, float zoom) = map.View;
+			(Vector2 centre, float zoom) = map.Felt;
 			camera = new System.Numerics.Vector3(centre.X, centre.Y, zoom);
 		}
 		bool moved = _motion.Advance(camera, delta, CInterfaceMotion.Sway, screen.X, screen.Y);

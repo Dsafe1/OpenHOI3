@@ -675,17 +675,31 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
 - **The camera eases by a spring** (the user's word, 2026-12-18: the original's ease is "smooth but extremely sharp"):
   where the original closes 0.197 of the gap to the height and the look point wanted every frame - full speed at once,
   and quicker the higher the frame rate (`docs/enhanced.md`) - the camera here is brought there by a critically damped
-  spring (`CCameraSpring`, `CMapView.EaseCamera`): its speed built up from nought and let down to it, never past the
-  place, about 0.18 seconds to come most of the way, the same at any frame rate; the height's on its logarithm, so every
-  notch alike, and the pan's on the same time, so a notch's pull towards the pointer keeps step with its zoom. What is
-  wanted is the original's throughout - a notch's target and pull, the keys' and the screen's edges' steps - only how
-  the camera comes to it is ours. A frame's step is held to a twentieth. With the player's Legacy map on, or without
-  the mod's look, the original's ease.
+  spring (`CCameraSpring`, `CMapView.EaseCamera`): its speed built up from nought and let down to it, never past a
+  place that stays, about 0.18 seconds to come most of the way, the same at any frame rate; the height's on its logarithm,
+  so every notch alike. The keys' and the screen's edges' steps are the original's, and a notch's of the wheel at rest: a
+  tenth in and a fifth out at the default `zoom_speed`, to the same limits. A frame's step is held to a twentieth. With
+  the player's Legacy map on, or without the mod's look, the original's ease.
+- **The wheel turned fast, and to and fro** (the user, 2026-12-24: "the game doesn't feel smooth for some reason when
+  zooming in and zooming out. Like cycling it"). Four things were ours, all under the same conditions as the spring:
+  - *A notch is sized by the height wanted*, not by the one the camera has got to. The original's camera has all but
+    arrived when the next notch comes; the spring lags, and a tenth of a height still far above took several tenths off
+    the one wanted: twelve quick notches in ended at 40 where they make 146. Every notch counts, two in a frame too.
+  - *The height the spring goes to is itself eased* (`CCameraSpring.Lead`, 0.035 seconds, the spring then 0.14): a
+    notch jumps what is wanted, and the spring alone answered each with a knock. Half the way takes as long as before.
+  - *The wheel turned round on the way no longer stops the camera dead*: the spring used to stop on a place it would
+    pass, which a place moved the other way made it do with its speed still up. It passes and comes back.
+  - *The map's point under the pointer stays under it*, in and out (`CMapView.HoldSpot`), worked from the zoom and the
+    lean as they stand in the frame, in place of the original's pull of 0.133 of the way a notch towards it - which
+    moved it by up to a thousand pixels over some turns of the wheel, and out as well as in. What sways with the camera
+    (`CMapView.Felt`) feels the zoom and not these moves: they turn round with the wheel, and swung the interface.
 - **The camera moves by a paced frame time** (the user, 2026-12-18: the whole map "jittery" scrolling at the screen's
-  edges, on a screen of 180 Hz): the scroll's step and the spring take the frame's time held to 1.15 times the median of
-  the last 31 frames' (`CFramePace`). After a slow frame the engine's smoothed frame time pays the time back over the
-  next frames - seven of 21.6 and 8.3 ms where 5.5 were shown, measured - and the map lurched with it. A frame rate that
-  falls and stays down moves the median after it within sixteen frames. Under the same conditions as the spring.
+  edges, on a screen of 180 Hz): the scroll's step and the spring take not the frame's time but the median of the last 31
+  frames' (`CFramePace`), and make up what that falls behind the clock by an eighth of it a frame, at most three tenths
+  of the median. After a slow frame those kept ready are drawn in a burst - 28 ms told and then six of 2.5 where 5.5 were
+  shown, measured - and the map lurched with it; held only from above, as it was until 2026-12-24, it halved its speed
+  over the burst and lost the time. A frame rate that falls and stays down moves the median after it within sixteen
+  frames. Under the same conditions as the spring.
 
 With no file, or a key not given, the map is drawn as default.map says. The player's *Legacy map* does not
 touch it: it is the effect files' colours alone (`shaders.md`, section 2).

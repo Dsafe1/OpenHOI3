@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using OpenHOI3.Interface.Map;
 
 namespace OpenHOI3.Tests.Interface;
@@ -38,6 +40,36 @@ public class CameraSpringTests
 			Assert.True(value <= 100f);
 		}
 		Assert.Equal(100f, value, 2);
+	}
+
+	/// <summary>The wheel's notches played into the zoom's law at 180 frames a second: each frame's speed.</summary>
+	private static List<float> Zoomed(params (int Frame, float Wanted)[] notches)
+	{
+		var speeds = new List<float>();
+		float at = 0f, lead = 0f, speed = 0f, wanted = 0f;
+		for (int frame = 0; frame < 400; frame++)
+		{
+			foreach ((int when, float to) in notches)
+			{
+				wanted = when == frame ? to : wanted;
+			}
+			lead = CCameraSpring.Lead(lead, wanted, 1 / 180f);
+			at = CCameraSpring.Step(at, lead, ref speed, CCameraSpring.ZoomSeconds, 1 / 180f);
+			speeds.Add(speed);
+		}
+		Assert.Equal(wanted, at, 3);
+		return speeds;
+	}
+
+	[Fact]
+	public void The_wheel_turned_round_on_the_way_changes_the_zooms_speed_without_a_jerk()
+	{
+		List<float> speeds = Zoomed((0, 0.5f), (20, 0.1f), (40, 0.6f), (60, 0.2f));
+		float most = speeds.Max(System.MathF.Abs);
+		for (int frame = 1; frame < speeds.Count; frame++)
+		{
+			Assert.InRange(System.MathF.Abs(speeds[frame] - speeds[frame - 1]), 0f, most * 0.12f);
+		}
 	}
 
 	[Fact]

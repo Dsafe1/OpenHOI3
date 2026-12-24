@@ -363,6 +363,21 @@ public sealed class CClickScript
 				await Frames(2);
 				continue;
 			}
+			// cam:/path.csv records the camera's every frame until cam:end, which writes the file (CCameraLog).
+			if (entry.StartsWith("cam:", System.StringComparison.Ordinal))
+			{
+				await Frames(1);
+				CCameraLog.Step(_host, entry[4..]);
+				await Frames(1);
+				continue;
+			}
+			// wheel:900,500:+8@60,-8@60 turns the wheel over that point by the clock, as a hand does: eight notches in, one every
+			// 60 ms, then at once eight out.
+			if (entry.StartsWith("wheel:", System.StringComparison.Ordinal))
+			{
+				await Wheel(entry[6..]);
+				continue;
+			}
 			// zin:900,500 turns the wheel a notch towards the map over that point, zout:900,500 a notch away.
 			if (entry.StartsWith("zin:", System.StringComparison.Ordinal) || entry.StartsWith("zout:", System.StringComparison.Ordinal))
 			{
@@ -562,6 +577,42 @@ public sealed class CClickScript
 				Input.ParseInputEvent(new InputEventKey { Keycode = Key.Alt, PhysicalKeycode = Key.Alt, Pressed = false });
 			}
 			await Frames(2);
+		}
+	}
+
+	/// <summary>The step <c>wheel:</c>'s notches, each in the first frame its time has come in.</summary>
+	private async System.Threading.Tasks.Task Wheel(string written)
+	{
+		string[] parts = written.Split(':');
+		string[] over = parts[0].Split(',');
+		var at = new Vector2(float.Parse(over[0], CultureInfo.InvariantCulture), float.Parse(over[1], CultureInfo.InvariantCulture));
+		var notches = new Queue<(double At, bool Inwards)>();
+		double time = 0;
+		foreach (string run in parts[1].Split(','))
+		{
+			string[] figures = run[1..].Split('@');
+			double apart = double.Parse(figures[1], CultureInfo.InvariantCulture);
+			for (int notch = int.Parse(figures[0], CultureInfo.InvariantCulture); notch > 0; notch--)
+			{
+				notches.Enqueue((time, run[0] == '+'));
+				time += apart;
+			}
+		}
+		Ui.CUiSurface.DrivenPointer = at;
+		_host.GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
+		await Frames(2);
+		ulong began = Time.GetTicksMsec();
+		while (notches.Count > 0 && _host.IsInsideTree())
+		{
+			while (notches.Count > 0 && notches.Peek().At <= Time.GetTicksMsec() - began)
+			{
+				bool inwards = notches.Dequeue().Inwards;
+				MouseButton button = inwards ? MouseButton.WheelUp : MouseButton.WheelDown;
+				CCameraLog.Notch(inwards);
+				_host.GetViewport().PushInput(new InputEventMouseButton { ButtonIndex = button, Pressed = true, Position = at, GlobalPosition = at }, true);
+				_host.GetViewport().PushInput(new InputEventMouseButton { ButtonIndex = button, Pressed = false, Position = at, GlobalPosition = at }, true);
+			}
+			await Frames(1);
 		}
 	}
 

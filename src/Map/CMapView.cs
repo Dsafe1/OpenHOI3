@@ -1635,18 +1635,26 @@ public partial class CMapView : Node2D
 	{
 		float tilt = ShownTilt;
 		CLeanView? lean = null;
-		if (tilt > 0f)
+		// Asked some times a frame, by each step that may have moved the camera: made again only where one has.
+		var stands = (_camera.Position, _camera.Zoom.X, GetViewportRect().Size, tilt, ShownTurn);
+		bool moved = _leanMade is null || stands != _leanStands;
+		if (tilt > 0f && !moved)
+		{
+			lean = _leanMade;
+		}
+		else if (tilt > 0f)
 		{
 			Vector2 size = GetViewportRect().Size;
 			lean = new CLeanView(new System.Numerics.Vector2(_camera.Position.X, _camera.Position.Y), _camera.Zoom.X,
 				new System.Numerics.Vector2(size.X, size.Y), _map.Width, _map.Height, tilt, ShownTurn);
 		}
+		(_leanMade, _leanStands) = (lean, stands);
 		if (_counters is not null)
 		{
 			_counters.Lean = lean;
 		}
 		bool drape = lean is not null && Tilt <= 0f;
-		if (drape)
+		if (drape && (moved || !_draped))
 		{
 			_leanMaterial ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://src/Map/MapLean.gdshader") };
 			CMapSurfaceCamera camera = lean!.Camera;
@@ -1684,6 +1692,10 @@ public partial class CMapView : Node2D
 	}
 
 	private ShaderMaterial? _leanMaterial;
+
+	/// <summary>The leant view last made, and how the camera stood for it.</summary>
+	private CLeanView? _leanMade;
+	private (Vector2 Position, float Zoom, Vector2 Size, float Tilt, float Turn) _leanStands;
 
 	/// <summary>Whether the layers are laid on the leant ground now.</summary>
 	private bool _draped;
@@ -1745,11 +1757,14 @@ public partial class CMapView : Node2D
 		}
 		float diving = Mathf.Log(Mathf.Max(_camera.Zoom.X, 1e-6f) / Mathf.Max(zoomBefore, 1e-6f)) / seconds;
 		float want = most * (0.6f * Mathf.Clamp(north / 2400f, -1f, 1f) + 0.4f * Mathf.Clamp(diving / 3f, -1f, 1f));
-		_sway += (want - _sway) * Mathf.Min(1f, seconds * 3.5f);
+		_sway = Settle(_sway + (want - _sway) * Mathf.Min(1f, seconds * 3.5f), want);
 		// Turned the way it goes, as one turns one's head: looking on east as it goes east.
 		float wantTurn = turns * Mathf.Clamp(east / 2400f, -1f, 1f);
-		_turn += (wantTurn - _turn) * Mathf.Min(1f, seconds * 3f);
+		_turn = Settle(_turn + (wantTurn - _turn) * Mathf.Min(1f, seconds * 3f), wantTurn);
 	}
+
+	/// <summary>What is left of a sway let go, too small to see - a hundredth of a pixel - is nought: the camera then stands still.</summary>
+	private static float Settle(float at, float to) => to == 0f && Mathf.Abs(at) < 1e-5f ? 0f : at;
 
 	private float _overlaysShown = 1f;
 	private float _overlaysLaid = 1f;
@@ -1889,11 +1904,15 @@ public partial class CMapView : Node2D
 	/// target landed on a limit or the pointer is within six pixels of an edge, the look target pulled about an eighth of
 	/// the way towards the point under the pointer, in or out. Both are then eased to, a frame at a time
 	/// (<see cref="EaseCamera"/>). With <c>use_legacy_camera</c> the height is taken at once and nothing is pulled.
+	/// *Ours*, where the camera goes by the spring (<see cref="Springs"/>): every notch counts, each sized by the height wanted
+	/// and not by the one the camera has got to - which lags, so that a quick turn went far past its notches - and the spot
+	/// under the pointer is held there in place of the pull (<see cref="HoldSpot"/>).
 	/// </summary>
 	private void WheelNotch(Vector2 screen, bool inwards)
 	{
 		StopOpening();
-		if (_notched)
+		bool springs = Springs;
+		if (_notched && !springs)
 		{
 			return;
 		}
@@ -1903,7 +1922,8 @@ public partial class CMapView : Node2D
 		float height = CameraHeight;
 		float lowest = _leastHeight;
 		float highest = HighestHeight();
-		float wanted = CMapZoom.NotchTarget(_heightWanted ?? height, height, speed, inwards, lowest, highest);
+		float from = _heightWanted ?? height;
+		float wanted = CMapZoom.NotchTarget(from, springs ? from : height, speed, inwards, lowest, highest);
 		if (legacy)
 		{
 			_heightWanted = null;
@@ -1911,6 +1931,11 @@ public partial class CMapView : Node2D
 			return;
 		}
 		_heightWanted = wanted;
+		if (springs)
+		{
+			_spot = new Rect2(Vector2.Zero, size).Grow(-CMapZoom.PullMargin).HasPoint(screen) ? screen : null;
+			return;
+		}
 		bool inside = inwards ? wanted > lowest : highest > wanted;
 		if (inside && screen.X > CMapZoom.PullMargin && screen.Y > CMapZoom.PullMargin
 			&& screen.X < size.X - CMapZoom.PullMargin && screen.Y < size.Y - CMapZoom.PullMargin)
@@ -1936,6 +1961,50 @@ public partial class CMapView : Node2D
 	private float _heightSpeed;
 	private Vector2 _aimSpeed;
 
+	/// <summary>The logarithm of the height the spring goes to, on its way to the one wanted (<see cref="CCameraSpring.Lead"/>); null at rest.</summary>
+	private float? _heightLead;
+
+	/// <summary>Whether the camera goes by a spring and a paced clock: under a mod's map look, the player's Legacy map off.</summary>
+	private bool Springs => NewLook && CameraSettings?.Invoke().Legacy != true;
+
+	/// <summary>
+	/// The place on the screen the map is held at while the wheel zooms: where the pointer was at the last notch. Null once
+	/// the zoom and the lean's sway have come to rest, or the camera is put somewhere.
+	/// </summary>
+	private Vector2? _spot;
+
+	/// <summary>How far <see cref="HoldSpot"/> has moved the camera in all, so that <see cref="Felt"/> can leave it out.</summary>
+	private Vector2 _heldBy;
+
+	/// <summary>
+	/// The camera as what sways with it feels it: its zoom, and its place without the moves that only hold a spot still under
+	/// the pointer while it zooms. Those turn round with the wheel at some thousand pixels a second, and swung the interface
+	/// from side to side.
+	/// </summary>
+	public (Vector2 Centre, float Zoom) Felt => (_camera.Position - _heldBy, _camera.Zoom.X);
+
+	/// <summary>
+	/// The camera moved so that <paramref name="ground"/>, the map's point that was at the <see cref="_spot"/> before the frame's
+	/// zoom, lean and scroll, is there after them. Worked from the lean as it is now, so it holds while that changes too.
+	/// </summary>
+	private void HoldSpot(Vector2 ground)
+	{
+		if (_spot is not { } spot)
+		{
+			return;
+		}
+		Vector2 off = ground - ScreenToMap(spot), from = _camera.Position;
+		off.X = Mathf.Wrap(off.X, -_map.Width / 2f, _map.Width / 2f);
+		_camera.Position += off;
+		ClampCamera();
+		HoldAim();
+		_heldBy += _camera.Position - from;
+		if (_heightWanted is null && _sway == 0f && _turn == 0f)
+		{
+			_spot = null;
+		}
+	}
+
 	/// <summary>
 	/// One frame of the original's ease: the height and the look point each close 0.197 of the gap to the ones wanted -
 	/// a frame, not a second, as the original's does (<c>docs/enhanced.md</c>). A few thousandths short is taken as there.
@@ -1948,11 +2017,12 @@ public partial class CMapView : Node2D
 		if (_heightWanted is null && _aimWanted is null)
 		{
 			_heightSpeed = 0f;
+			_heightLead = null;
 			_aimSpeed = Vector2.Zero;
 			return;
 		}
 		Vector2 size = GetViewportRect().Size;
-		bool springs = NewLook && CameraSettings?.Invoke().Legacy != true;
+		bool springs = Springs;
 		// A long frame - the colours made again, a window filled - taken as a twentieth, so the camera does not leap.
 		float step = Mathf.Min((float)delta, 1f / 20f);
 		if (_heightWanted is { } wanted)
@@ -1960,13 +2030,21 @@ public partial class CMapView : Node2D
 			float next;
 			if (springs)
 			{
-				float target = Mathf.Log(wanted);
-				float now = CCameraSpring.Step(Mathf.Log(CameraHeight), target, ref _heightSpeed, CCameraSpring.ZoomSeconds, step);
+				float target = Mathf.Log(wanted), at = Mathf.Log(CameraHeight);
+				float lead = CCameraSpring.Lead(_heightLead ?? at, target, step);
+				_heightLead = lead;
+				float now = CCameraSpring.Step(at, lead, ref _heightSpeed, CCameraSpring.ZoomSeconds, step);
 				next = Mathf.Exp(now);
 				if (CCameraSpring.Settled(now, target, _heightSpeed, 2e-4f))
 				{
 					next = wanted;
 					_heightWanted = null;
+					_heightLead = null;
+					_heightSpeed = 0f;
+				}
+				else if (next < _leastHeight || next > HighestHeight())
+				{
+					// Turned round at a limit: it stops there, and does not press on past it unseen.
 					_heightSpeed = 0f;
 				}
 			}
@@ -2010,6 +2088,10 @@ public partial class CMapView : Node2D
 			}
 			_camera.Position = next;
 		}
+		if (_spot is not null)
+		{
+			return;                                             // held under the pointer and to the map once it has leant, in ProcessFrame
+		}
 		ClampCamera();
 		HoldAim();
 	}
@@ -2046,9 +2128,11 @@ public partial class CMapView : Node2D
 		_aimWanted = null;
 		_aimSpeed = Vector2.Zero;
 		_glide = null;
+		_spot = null;
 		if (height)
 		{
 			_heightWanted = null;
+			_heightLead = null;
 			_heightSpeed = 0f;
 		}
 	}
@@ -2069,6 +2153,7 @@ public partial class CMapView : Node2D
 			return;
 		}
 		_heightWanted = wanted;
+		_spot = null;
 	}
 
 	/// <summary>Puts a province in the middle of the screen, using its bounding box.</summary>
@@ -2831,15 +2916,21 @@ public partial class CMapView : Node2D
 		StepScreen();
 		Vector2 before = _camera.Position;
 		float zoomBefore = _camera.Zoom.X;
-		// Under the new look the camera moves by the frame's time held to its recent median, so a slow frame's time paid
-		// back over the next frames does not make the map lurch (CFramePace); the original's look keeps the frame's own.
-		double moving = NewLook && CameraSettings?.Invoke().Legacy != true ? _pace.Next(delta) : delta;
+		// Under the new look the camera moves by the recent frames' median time, a slow frame's made up little by little, so
+		// that the burst after it does not make the map lurch (CFramePace); the original's look keeps the frame's own.
+		double moving = Springs ? _pace.Next(delta) : delta;
+		Vector2? ground = _spot is { } spot ? ScreenToMap(spot) : null;
 		if (!_pulled)
 		{
 			Scroll(moving);
 		}
 		EaseCamera(moving);
 		StepSway(moving, before, zoomBefore);
+		if (ground is { } under)
+		{
+			// What was under the pointer goes with the frame's scroll, and stays there through its zoom and its lean.
+			HoldSpot(under + _camera.Position - before);
+		}
 		_notched = false;
 		_pulled = false;
 		_keyDown = false;

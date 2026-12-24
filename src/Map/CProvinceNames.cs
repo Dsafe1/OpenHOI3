@@ -82,6 +82,8 @@ public partial class CProvinceNames : Node2D
 				_tileProvinces[tile].Add(id);
 			}
 		}
+		// Their font is made now, with the map: some 200 ms of it was the first frame a zoom came low enough for them.
+		Font();
 	}
 
 	/// <summary>

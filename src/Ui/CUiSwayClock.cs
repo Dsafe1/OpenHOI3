@@ -44,7 +44,7 @@ public partial class CUiSwayClock : Node
 		System.Numerics.Vector3 camera = default;
 		if (Map.CMapView.Shown is { } map && IsInstanceValid(map))
 		{
-			(Vector2 centre, float zoom) = map.View;
+			(Vector2 centre, float zoom) = map.Felt;
 			camera = new System.Numerics.Vector3(centre.X, centre.Y, zoom);
 		}
 		// And the front end's scene, that a `with_scene` group stays on.
