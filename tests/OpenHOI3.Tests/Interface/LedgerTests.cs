@@ -33,6 +33,15 @@ public class LedgerTests
 		Assert.Equal(pies, CLedgerPages.IsPies(page));
 	}
 
+	[Theory]
+	[InlineData("soft_attack", "SOFT_ATTACK")]
+	[InlineData("max_strength", "MAX_STRENGTH")]
+	[InlineData("default_organisation", "DEFAULT_ORG")]
+	public void AFiguresColumnIsNamedAsTheBrigadesCardNamesIt(string stat, string key)
+	{
+		Assert.Equal(key, CLedgerPages.StatKey(stat));
+	}
+
 	[Fact]
 	public void ATableStartsInTheOrderOfItsRowNames()
 	{

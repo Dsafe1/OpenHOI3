@@ -264,6 +264,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_walks.Clear();
 		_walked = null;
 		_animated.Clear();
+		_worded.Clear();
+		_edits.Clear();
 		foreach (CUiTreeNode node in _tree.Nodes)
 		{
 			if (node.Kind.Name == "scroll")
@@ -287,6 +289,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				_groups.Add(node);
 			}
 			FindRaiser(node);
+			FindWorded(node);
 			if (node.Props.Get("walk")?.IsTrue == true)
 			{
 				_walks.Add(node);
@@ -1589,6 +1592,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		}
 		box.Text = box.TextStyle.Upper ? words.ToUpperInvariant() : words;
 		CUiLayout.Relayout(box, _options);
+		TakeCut(node.Id, box);
 		LifeOf(node.Id);
 		_active.Add(node.Id);
 		return true;
@@ -2118,6 +2122,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		LaySliders();
 		PlayShown(now);
 		_list = _drawer.Build();
+		TakeCut();
 		TakeHits();
 		if (_hover >= 0 && !_hits!.Areas.Any(area => area.Node == _hover && area.Presses))
 		{
@@ -2488,9 +2493,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				int id = node.Id;
 				Vector2 at = new Vector2(control.OffsetLeft, control.OffsetTop) + origin;
 				CUiTreeNode stands = node;
-				if (props.Has("tooltip"))
+				if (element.Declared is null && (Gives(node, "tooltip") || Gives(node, "off_tooltip")))
 				{
-					element.Tooltip ??= () => new Interface.Tooltips.CTooltip { Text = TipOf(NodeOf(seat) ?? stands) };     // of the variant on screen as it is asked
+					element.Declared = () => WordsOn(seat);
 				}
 				element.HitShape = point => HitBy(id, DrawnAt(stands, point * fitted + at));
 			}
@@ -2840,9 +2845,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	}
 
 	/// <summary>What a node's <c>tooltip</c> says now, in the mod's words; nothing where it has none.</summary>
-	private string TipOf(CUiTreeNode node)
+	private string TipOf(CUiTreeNode node, string key = "tooltip")
 	{
-		string words = node.EffectiveProps(_conditions).Text("tooltip");
+		string words = node.EffectiveProps(_conditions).Text(key);
 		string text = words.Contains('[') ? CUiBindingEval.Text(words, _sources.Within(node.Window), Look) : words;
 		return text.Length > 0 ? _client.Context.Localisation.Localise(text) : "";
 	}

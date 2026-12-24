@@ -694,6 +694,27 @@ public partial class CGuiTextBox : CGuiObject
 		return new List<string> { lines[^1] };
 	}
 
+	/// <summary>
+	/// The whole text of an edit box the interface language lays out, where it is not on one line and nobody types in it: it is
+	/// drawn cut then, with three dots, and not by the line its caret was left on. Null where all of it is seen.
+	/// </summary>
+	public string? CutText => CentresLine && !HasKeyboard && Editor is { } editor && _font is not null && editor.Lines().Count > 1
+		&& _text.Length > 0 ? _text : null;
+
+	private string Shortened(string text, float room)
+	{
+		text = text.Replace('\n', ' ');
+		for (int keep = text.Length; keep > 0; keep--)
+		{
+			string tried = keep == text.Length ? text : text[..Interface.Ui.Layout.CUiTextPictures.Cut(text, keep)].TrimEnd() + "...";
+			if (LineWidth(CColouredText.Parse(_font!.Shown(tried))) <= room)
+			{
+				return tried;
+			}
+		}
+		return "";
+	}
+
 	/// <summary>The box's <c>maxWidth</c> as its file gives it, border and all.</summary>
 	public float MaxWidth => ((CGuiTextBoxType)GuiType).MaxWidth;
 
@@ -768,7 +789,7 @@ public partial class CGuiTextBox : CGuiObject
 				// brigade's name of BlackICE's, `§RBenito Mussolini§W`, red on the brigade card (section 8).
 				// The box edits its text as the game holds it, a byte at a time; what it draws is that text as it is drawn,
 				// so a Chinese name shows as itself and the caret, counted in bytes, may stand inside a character.
-				string shown = Editor.ShownLine;
+				string shown = CutText is null ? Editor.ShownLine : Shortened(_text, Size.X - left - type.BorderSize.X);
 				// Ours: what is selected of the line, behind its letters, while the box has the keyboard.
 				if (HasKeyboard && Editor.ShownSelection is var (from, to))
 				{

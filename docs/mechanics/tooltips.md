@@ -64,6 +64,17 @@ table styles, a row a line (`builtin.md`, section 8). The original's tooltips ar
    (`docs/compatibility.md`, entry 58);
 8. the box is placed (section 8).
 
+*An enhanced game's, where a mod has the box in a look of its own* - the style `tooltip` of its interface language
+(`uilanguage.md`, section 16) - and nowhere else, the original's dashes standing without it (2026-12-24):
+
+- **A line of nothing but six dashes or more is a divider** (`CTooltipDivider`): a line drawn across the box, in the style
+  `tooltip_divider` where the mod has one and else in the words' colour at three tenths. The line of step 2 and 3, the one a
+  screen writes itself and a localisation's own dashes are all one. It is a line high, as any line of the box, so that the
+  text scrolls by it; the colour set on it runs on; several under one another are one, and none stands before the first
+  words or after the last.
+- **A colour escape is the theme's** `code_` for its letter where the theme has one, as in a window's words with
+  `codes = theme` (`uilanguage.md`, section 9.4).
+
 ## 4. The delay
 
 The moment the mouse last moved is kept **truncated to a whole second** of a clock that counts
@@ -100,6 +111,20 @@ always none). Then:
 So **a tooltip hangs 64 below the top of the element it belongs to, from its left edge** - or, for
 an element in the lowest fifth of the screen, stands on its top. `confirmed` for the arithmetic;
 that the corner is in screen coordinates is `inferred`.
+
+*An enhanced game's, in a window a mod declares in the interface language* (`uilanguage.md`, section 16; 2026-12-24), in
+this order over what the element's screen says:
+
+1. the mod's own words on the element, where its screen says nothing, and under whatever is said **why it is off** while it is
+   (`CTooltipText.WithDeclared`);
+2. the words of a part of the mod's own under the mouse, where that is drawn over what is hovered or what is hovered says
+   nothing (`CTooltipUnder.Part`);
+3. **the whole of words that are drawn cut under the mouse** (`CTooltipCut`): by themselves where nothing is said; over what is
+   said, as a yellow heading where they are one line and as they are written with a divider under them where they are more;
+   and not at all where what is said has them already, whatever their case, their colours and where their lines are broken.
+   They hang from the words' own corner where nothing else is said.
+
+Parts and cut words take no mouse: what they lie on keeps its presses.
 
 ## 6. A button's shortcut
 
@@ -242,6 +267,11 @@ with more lines than the screen has room for shows as many as fit and is moved t
 - **The place is kept while the text stays the same** and starts again at the top when it changes; it stops where
   the text's last line shows.
 - **Any tooltip**, where BiceLib's is a requirement's alone. A box with room for fewer than three lines is left be.
+
+*Where a mod has the box in a look of its own* (section 3) **no tooltip is higher than half the screen**, or than the share of
+it the theme's `number` token `tooltip_share` gives - its density another, nought or one the whole screen - and one with more
+lines is scrolled in the same way, with or without that fix: the two lines that stand for what is left out are the mod's words,
+and where they say how to scroll the player is told so in every tooltip that scrolls.
 
 ## 9. The interface files' own keys
 

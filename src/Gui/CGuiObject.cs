@@ -137,6 +137,29 @@ public partial class CGuiObject : Control
 	/// </summary>
 	public Func<CTooltip>? PassiveTooltip { get; set; }
 
+	private Func<(string Words, string WhyOff)>? _declared;
+
+	/// <summary>
+	/// What a mod's declared window says on the element (<c>docs/mechanics/uilanguage.md</c>, section 10.3): the words for where
+	/// its screen says nothing, and those under whatever is said of it while it is off. Setting it makes an element that let the
+	/// mouse through take it, as setting its tooltip does.
+	/// </summary>
+	public Func<(string Words, string WhyOff)>? Declared
+	{
+		get => _declared;
+		set
+		{
+			_declared = value;
+			if (value is not null && MouseFilter == MouseFilterEnum.Ignore)
+			{
+				MouseFilter = MouseFilterEnum.Pass;
+			}
+		}
+	}
+
+	/// <summary>Whether it is off: greyed, or a button that cannot be pressed.</summary>
+	public bool IsOff => IsGreyed || this is CGuiButton { Disabled: true } or CGuiScrollbar { Locked: true };
+
 	private EGreying _greying;
 
 	/// <summary>

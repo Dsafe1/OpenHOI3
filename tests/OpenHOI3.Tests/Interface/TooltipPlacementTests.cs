@@ -8,6 +8,17 @@ namespace OpenHOI3.Tests.Interface;
 /// </summary>
 public class TooltipPlacementTests
 {
+	[Theory]
+	[InlineData(0.5, 540)]
+	[InlineData(0.35, 378)]
+	[InlineData(0, 1080)]
+	[InlineData(1, 1080)]
+	[InlineData(-1, 1080)]
+	public void A_tooltip_is_no_higher_than_the_share_of_the_screen_a_mod_gives_it(double share, double height)
+	{
+		Assert.Equal(height, CTooltipScroll.Tallest(1080, share), 3);
+	}
+
 	[Fact]
 	public void A_text_that_fits_is_shown_whole_and_one_that_does_not_is_moved_through_three_lines_a_notch()
 	{

@@ -224,7 +224,7 @@ public sealed class CLedgerPages
 	{
 		List<CSubUnitType> types = _state.SubUnitTypes.Values.Where(type => type.Branch == branch && CUnitAvailability.IsBuildableType(type)).ToList();
 		var columns = new List<CLedgerColumn> { Column("LEDGER_COUNTRY") };
-		columns.AddRange(types.Select(type => new CLedgerColumn(_localise(type.Key + "_short"))));
+		columns.AddRange(types.Select(type => new CLedgerColumn(_localise(type.Key + "_short"), null, _localise(type.Key))));
 		columns.Add(Column("LEDGER_TOTAL"));
 		var rows = new List<CLedgerRow>();
 		foreach (CCountry country in Compared())
@@ -305,7 +305,7 @@ public sealed class CLedgerPages
 	private CLedgerPage Buildings()
 	{
 		var columns = new List<CLedgerColumn> { Column("LEDGER_PROVINCE") };
-		columns.AddRange(_state.Buildings.Select(building => new CLedgerColumn("", building.Key + "_icon")));
+		columns.AddRange(_state.Buildings.Select(building => new CLedgerColumn("", building.Key + "_icon", _localise(building.Key))));
 		var rows = new List<CLedgerRow>();
 		foreach (CProvince province in Controlled)
 		{
@@ -483,10 +483,13 @@ public sealed class CLedgerPages
 		return new CLedgerPage(_localise(title), columns, rows);
 	}
 
+	/// <summary>The localisation's key of a figure's name, as the brigade's card has it: its own in capitals, but for the organisation.</summary>
+	public static string StatKey(string stat) => stat == CSubUnitType.DefaultOrganisation ? "DEFAULT_ORG" : stat.ToUpperInvariant();
+
 	private CLedgerPage UnitStats(string title, Func<CUnit, bool> kind, (string Icon, string Stat)[] stats, bool withExperience)
 	{
 		var columns = new List<CLedgerColumn> { Column("LEDGER_NAME"), Column("LEDGER_TYPE"), Column("LEDGER_MODELNAME") };
-		columns.AddRange(stats.Select(stat => new CLedgerColumn("", stat.Icon)));
+		columns.AddRange(stats.Select(stat => new CLedgerColumn("", stat.Icon, _localise(StatKey(stat.Stat)))));
 		if (withExperience)
 		{
 			columns.Add(Column("LEDGER_EXPERIENCE2"));

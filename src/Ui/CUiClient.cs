@@ -243,6 +243,7 @@ public sealed class CUiClient
 	internal void Made(CUiSurface surface)
 	{
 		_surfaces.Add(surface);
+		KeepWords(surface);
 		double width = surface.CanvasWidth();
 		if (Math.Abs(width - _canvasWidth) > 0.5)
 		{
@@ -253,7 +254,29 @@ public sealed class CUiClient
 		}
 	}
 
-	internal void Gone(CUiSurface surface) => _surfaces.Remove(surface);
+	internal void Gone(CUiSurface surface)
+	{
+		_surfaces.Remove(surface);
+		_worded.Remove(surface);
+	}
+
+	private readonly List<CUiSurface> _worded = new();
+
+	/// <summary>The surfaces with words drawn cut or parts with a tooltip, the last to come last: the few the tooltips look through (<see cref="CTooltipUnder"/>).</summary>
+	internal IReadOnlyList<CUiSurface> WithWords => _worded;
+
+	/// <summary>A surface laid out, or put back in the tree: kept among those where it has any.</summary>
+	internal void KeepWords(CUiSurface surface)
+	{
+		if (!surface.HasWords)
+		{
+			_worded.Remove(surface);
+		}
+		else if (!_worded.Contains(surface))
+		{
+			_worded.Add(surface);
+		}
+	}
 
 	/// <summary>
 	/// Another theme or density, live (section 18): the tokens resolved again and every surface restyled in place - its

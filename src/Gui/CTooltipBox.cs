@@ -26,6 +26,15 @@ public partial class CTooltipBox : Control
 	/// <summary>The style of a mod's interface language its ground is drawn in, where the mod declares one.</summary>
 	public const string StyleName = "tooltip";
 
+	/// <summary>
+	/// The style of it a divider is drawn in, a unit high and as wide as the text, where the mod has a style for the box; a
+	/// quiet line of the words' own colour where it has none for this.
+	/// </summary>
+	public const string DividerStyleName = "tooltip_divider";
+
+	/// <summary>How much of the words' colour a divider has where the mod has no style for it.</summary>
+	private const float PlainDivider = 0.3f;
+
 	private CGuiTextBoxType _type = null!;
 	private CGuiFont? _font;
 	private CGuiContext _context = null!;
@@ -38,12 +47,17 @@ public partial class CTooltipBox : Control
 	private string _aboveText = "";
 	private string _belowText = "";
 	private float _widest;
+	private Ui.CUiClient? _look;
+	private readonly List<Control> _dividers = new();
 
 	/// <summary>
 	/// A line of the box: a line of text in its runs, or a row of one of the text's tables
-	/// (<see cref="CTooltipTableText"/>), which is a line high like any other.
+	/// (<see cref="CTooltipTableText"/>), or a divider (<see cref="CTooltipDivider"/>), each a line high like any other.
 	/// </summary>
-	private readonly record struct CLine(List<CTextRun>? Runs, int Table, int Row);
+	private readonly record struct CLine(List<CTextRun>? Runs, int Table, int Row)
+	{
+		public bool Divides => Runs is null && Table < 0;
+	}
 
 	/// <summary>The box the install declares, or null - said once - where it declares none.</summary>
 	public static CTooltipBox? Create(CGuiContext context)
@@ -73,6 +87,7 @@ public partial class CTooltipBox : Control
 		// A mod's style of the interface language behind the text in the picture's place (uilanguage.md, section 16).
 		if (context.UiLanguage is { } language && language.Set.Styles.ContainsKey(StyleName))
 		{
+			_look = language;
 			AddChild(new Ui.CUiPlate(language, StyleName));
 			return;
 		}
@@ -131,6 +146,13 @@ public partial class CTooltipBox : Control
 	private Texture2D? _picture;
 
 	/// <summary>
+	/// How high the box may be on a screen so high: a share of it where a mod declares the box's look - its theme's, or
+	/// <see cref="CTooltipScroll.Share"/> - and null, the whole screen, where none does.
+	/// </summary>
+	public float? Tallest(float screen) => _look is null ? null
+		: (float)CTooltipScroll.Tallest(screen, _look.Look.Number(CTooltipScroll.ShareToken, CTooltipScroll.Share));
+
+	/// <summary>
 	/// Shows a text, or hides the box for an empty one. The text it shows already is left
 	/// as it is.
 	/// </summary>
@@ -156,6 +178,11 @@ public partial class CTooltipBox : Control
 		{
 			text = _font.Shown(text);
 		}
+		// A line of dashes is a line drawn across the box where a mod has the box in a look of its own.
+		if (_look is not null)
+		{
+			text = CTooltipDivider.Marked(text);
+		}
 		// The original lays the text out at the box's most less three borders and sets what that gives into the box, whose
 		// font draws it as one text: no line is broken again there, and a colour runs on over a break. Ours: a line cut for
 		// its width keeps its indent, so an indented condition, effect or unit type's figures stay indented.
@@ -171,6 +198,11 @@ public partial class CTooltipBox : Control
 				widest = Mathf.Max(widest, _tables[table].Width);
 				continue;
 			}
+			if (_look is not null && CTooltipDivider.Is(line))
+			{
+				_lines.Add(new CLine(null, -1, -1));
+				continue;
+			}
 			List<CTextRun> runs = CColouredText.Parse(line);
 			_lines.Add(new CLine(runs, -1, -1));
 			widest = Mathf.Max(widest, Width(runs));
@@ -179,6 +211,9 @@ public partial class CTooltipBox : Control
 		_widest = widest;
 		ShowLines(CTooltipWindow.Whole(_lines.Count), "", "");
 	}
+
+	/// <summary>The text shown, whole.</summary>
+	public string Words => _text;
 
 	/// <summary>How many lines the text shown is laid out in.</summary>
 	public int LineCount => _lines.Count;
@@ -230,7 +265,50 @@ public partial class CTooltipBox : Control
 		Size = new Vector2(Mathf.Ceil(widest) + 2 * _type.BorderSize.X,
 			Mathf.Ceil(shown * lineHeight) + 2 * _type.BorderSize.Y);
 		_sized = true;
+		PlaceDividers();
 		QueueRedraw();
+	}
+
+	/// <summary>The dividers among the lines shown, each in the mod's style across the middle of its line, no thinner than a pixel of the screen.</summary>
+	private void PlaceDividers()
+	{
+		int placed = 0;
+		if (_look is { } look && _font is not null && look.Set.Styles.ContainsKey(DividerStyleName))
+		{
+			float top = _type.BorderSize.Y + (_above is null ? 0f : _font.LineHeight);
+			for (int index = _window.First; index < _window.First + _window.Count && index < _lines.Count; index++, top += _font.LineHeight)
+			{
+				if (!_lines[index].Divides)
+				{
+					continue;
+				}
+				if (placed == _dividers.Count)
+				{
+					// The plate is as large as what it stands in.
+					var made = new Control { Name = "Divider" + placed, MouseFilter = MouseFilterEnum.Ignore };
+					made.AddChild(new Ui.CUiPlate(look, DividerStyleName));
+					AddChild(made);
+					_dividers.Add(made);
+				}
+				Control divider = _dividers[placed++];
+				Rect2 line = DividerAt(top);
+				divider.Position = line.Position;
+				divider.Size = line.Size;
+				divider.Visible = true;
+			}
+		}
+		for (; placed < _dividers.Count; placed++)
+		{
+			_dividers[placed].Visible = false;
+		}
+	}
+
+	/// <summary>Where a divider is drawn in the line whose top is given.</summary>
+	private Rect2 DividerAt(float top)
+	{
+		float pixel = IsInsideTree() ? 1f / Mathf.Max(0.01f, GetViewportTransform().Scale.Y) : 1f;
+		float high = Mathf.Max(1f, pixel);
+		return new Rect2(_type.BorderSize.X, Mathf.Round(top + (_font!.LineHeight - high) / 2f), Size.X - 2 * _type.BorderSize.X, high);
 	}
 
 	private bool _sized;
@@ -283,6 +361,13 @@ public partial class CTooltipBox : Control
 			{
 				DrawRuns(runs, _type.BorderSize.X, top);
 			}
+			else if (line.Divides)
+			{
+				if (!_look!.Set.Styles.ContainsKey(DividerStyleName))
+				{
+					DrawRect(DividerAt(top), _font.Color with { A = _font.Color.A * PlainDivider });
+				}
+			}
 			else
 			{
 				DrawTableRow(_tables[line.Table], line.Row, top);
@@ -291,13 +376,27 @@ public partial class CTooltipBox : Control
 		}
 	}
 
+	/// <summary>
+	/// An escape's colour: the font's, or where the mod has the box in a look of its own its theme's <c>code_</c> for the letter,
+	/// as its windows write the same words with <c>codes = theme</c>.
+	/// </summary>
+	private Color RunColour(char letter, Color current)
+	{
+		if (_look is { } client && !CTextColours.IsPlain(letter) && client.Look.Has("colour", "code_" + letter))
+		{
+			Interface.Ui.Tokens.CUiRgba own = client.Look.Colour("code_" + letter);
+			return new Color((float)own.R, (float)own.G, (float)own.B, (float)own.A);
+		}
+		return _font!.RunColour(letter, current, _font.Color);
+	}
+
 	/// <summary>A line's runs from x, each in its colour: the font's own before any escape.</summary>
 	private void DrawRuns(List<CTextRun> runs, float x, float top)
 	{
 		Color colour = _font!.Color;
 		foreach (CTextRun run in runs)
 		{
-			colour = _font.RunColour(run.Colour, colour, _font.Color);
+			colour = RunColour(run.Colour, colour);
 			x = _context.TextIcons.Draw(this, _font, run.Text, x, top, colour);
 		}
 	}

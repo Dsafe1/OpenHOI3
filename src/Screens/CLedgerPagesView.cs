@@ -106,7 +106,7 @@ public sealed class CLedgerPagesView
 				|| row.Cells[at].SortInt is not null || row.Cells[at].SortFloat is not null);
 			CLedgerColumn head = shown.Columns[column];
 			columns.Add(head.Icon is { } icon && _context.Types.Find(icon) is CGuiIconType type
-				? new CUiTableColumn(head.Header, figures, type.Sprite, Math.Max(1, type.Frame)) : new CUiTableColumn(head.Header, figures));
+				? new CUiTableColumn(head.Header, figures, type.Sprite, Math.Max(1, type.Frame), head.Name) : new CUiTableColumn(head.Header, figures, Name: head.Name));
 		}
 		List<CUiTableRow> rows = shown.Rows.Select(row => new CUiTableRow(row.Cells.Select(cell => cell.Text).ToArray(),
 			row.Cells.Take(2).Any(cell => cell.Text == player), row.Unit is not null)).ToList();

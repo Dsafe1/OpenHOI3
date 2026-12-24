@@ -74,9 +74,16 @@ public static class CUiTextPictures
 		return upper.ToString();
 	}
 
-	/// <summary>Where a text cut to so many characters is cut instead, so that none of its pictures loses a part of its name.</summary>
+	/// <summary>
+	/// Where a text cut to so many characters is cut instead, so that none of its pictures loses a part of its name and no
+	/// colour escape its letter, which would take the ellipsis after it for one.
+	/// </summary>
 	public static int Cut(string text, int keep)
 	{
+		if (keep > 0 && keep < text.Length && text[keep - 1] == CColouredText.Escape)
+		{
+			keep--;
+		}
 		if (!Any(text))
 		{
 			return keep;

@@ -39,6 +39,9 @@ public partial class CTooltips : CanvasLayer
 	/// <summary>Whether a tooltip taller than the screen is scrolled: an enhanced game's fix (<see cref="CTooltipScroll"/>).</summary>
 	public System.Func<bool>? Scrolls { get; set; }
 
+	/// <summary>Scrolled by that fix, or because a mod's look has a tooltip less high than the screen.</summary>
+	private bool Scrolling => _box?.Tallest(1f) is not null || Scrolls?.Invoke() == true;
+
 	private readonly CTooltipScroll _scroll = new();
 	private string _moreAbove = CTooltipScroll.NoWords;
 	private string _moreBelow = CTooltipScroll.NoWords;
@@ -73,7 +76,7 @@ public partial class CTooltips : CanvasLayer
 		}
 		// With Alt held the wheel is a scrollable tooltip's, and is kept from the list or the map under it.
 		if (@event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
-			&& _box is { Visible: true } && _scroll.Scrollable && Scrolls?.Invoke() == true && Input.IsKeyPressed(Key.Alt))
+			&& _box is { Visible: true } && _scroll.Scrollable && Scrolling && Input.IsKeyPressed(Key.Alt))
 		{
 			_scroll.Wheel(wheel.ButtonIndex == MouseButton.WheelDown ? 1 : -1);
 			GetViewport().SetInputAsHandled();
@@ -106,24 +109,22 @@ public partial class CTooltips : CanvasLayer
 		{
 			return;
 		}
-		if (Scrolls?.Invoke() == true)
+		if (Scrolling)
 		{
 			bool alt = Input.IsKeyPressed(Key.Alt);
 			_scroll.Keys(alt && Input.IsKeyPressed(Key.Up), alt && Input.IsKeyPressed(Key.Down), delta);
-			CTooltipWindow window = _scroll.Window(text, _box.LineCount, _box.Room(screen.Y));
-			_box.ShowLines(window,
-				OpenHOI3.Interface.Text.CTextTemplate.Fill(_moreAbove, ("COUNT", window.Above.ToString(System.Globalization.CultureInfo.InvariantCulture))),
-				OpenHOI3.Interface.Text.CTextTemplate.Fill(_moreBelow, ("COUNT", window.Below.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+			CTooltipWindow window = _scroll.Window(text, _box.LineCount, _box.Room(_box.Tallest(screen.Y) ?? screen.Y));
+			_box.ShowLines(window, More(_moreAbove, window.Above), More(_moreBelow, window.Below));
 		}
 		(int x, int y) = CTooltipPlacement.Place(tooltip, (int)_box.Size.X, (int)_box.Size.Y, (int)screen.X, (int)screen.Y,
 			KeepOnScreen?.Invoke() == true);
 		_box.Position = new Vector2(x, y);
 	}
 
-	/// <summary>
-	/// The tooltip of what is under the mouse, with its point: an element's, from its
-	/// corner; else the map's, from the mouse.
-	/// </summary>
+	/// <summary>The line that stands for so many left out; nothing for none.</summary>
+	private static string More(string words, int count) => count == 0 ? ""
+		: OpenHOI3.Interface.Text.CTextTemplate.Fill(words, ("COUNT", count.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
 	/// <summary>The console's <c>debug tooltips</c>: none at all where off.</summary>
 	public bool Enabled { get; set; } = true;
 
@@ -169,7 +170,44 @@ public partial class CTooltips : CanvasLayer
 
 	private const string AsideMeta = "openhoi_tips_at";
 
+	/// <summary>
+	/// The tooltip of what is under the mouse, with its point: an element's, from its corner; else the map's, from the
+	/// mouse. A part of a declared window with words of its own says them where it lies over what is hovered or that says
+	/// nothing; and over whatever is said, or by itself, stands the whole of words drawn cut there (<see cref="CTooltipCut"/>).
+	/// </summary>
 	private CTooltip Ask(int screenHeight)
+	{
+		CTooltip tooltip = Said(screenHeight);
+		if (!Enabled)
+		{
+			return tooltip;
+		}
+		if (CTooltipUnder.Part(GetViewport(), _mouse, tooltip.Text.Length > 0 || tooltip.Delayed.Length > 0) is { } part)
+		{
+			tooltip = At(new CTooltip { Text = part.Words, DelayedExtra = tooltip.DelayedExtra }, part.At, screenHeight);
+		}
+		if (CTooltipUnder.Cut(GetViewport(), _mouse) is not { } cut)
+		{
+			return tooltip;
+		}
+		var asked = (tooltip, cut.Words, cut.At, screenHeight);
+		if (_cutAsked != asked)
+		{
+			_cutAsked = asked;
+			bool alone = tooltip.Text.Length == 0 && tooltip.Delayed.Length == 0;
+			tooltip = CTooltipCut.Over(tooltip, cut.Words);
+			_cutSaid = alone ? At(tooltip with { X = 0, Y = 0, Below = true }, cut.At, screenHeight) : tooltip;
+		}
+		return _cutSaid;
+
+		static CTooltip At(CTooltip said, Vector2 at, int screenHeight) => CTooltipPlacement.AtElement(said, (int)at.X, (int)at.Y, screenHeight);
+	}
+
+	/// <summary>What was put together last, and of what: nothing is made again while the pointer rests on the same words.</summary>
+	private (CTooltip, string, Vector2, int) _cutAsked;
+	private CTooltip _cutSaid = CTooltip.Empty;
+
+	private CTooltip Said(int screenHeight)
 	{
 		if (!Enabled)
 		{
@@ -207,13 +245,10 @@ public partial class CTooltips : CanvasLayer
 				return CTooltip.Empty;
 			}
 			// A node above it may answer for it first.
-			for (Node? node = element; node is not null; node = node.GetParent())
+			if (AnsweredFor(element) is { } answer)
 			{
-				if (node is ITooltipOwner owner && owner.Answer(element) is { } answer)
-				{
-					Vector2 at = element.GetGlobalRect().Position;
-					return CTooltipPlacement.AtElement(answer, (int)at.X, (int)at.Y, screenHeight);
-				}
+				Vector2 at = element.GetGlobalRect().Position;
+				return CTooltipPlacement.AtElement(WithDeclared(answer, element), (int)at.X, (int)at.Y, screenHeight);
 			}
 			CTooltip tooltip;
 			if (Above(element) is { } passive)
@@ -225,6 +260,7 @@ public partial class CTooltips : CanvasLayer
 			{
 				tooltip = element.Tooltip?.Invoke() ?? CTooltip.Empty;
 			}
+			tooltip = WithDeclared(tooltip, element);
 			if (element is CGuiButton button)
 			{
 				tooltip = CTooltipText.WithShortcut(tooltip, button.ShortcutText, _shortcutLabel);
@@ -237,6 +273,35 @@ public partial class CTooltips : CanvasLayer
 		Vector2 anchor = MapTooltipAnchor?.Invoke() ?? _mouse;
 		return CTooltipPlacement.AtMinimap(province, (int)anchor.X, (int)anchor.Y);
 	}
+
+	/// <summary>What a node over an element answers for it.</summary>
+	private static CTooltip? AnsweredFor(CGuiObject element)
+	{
+		for (Node? node = element; node is not null; node = node.GetParent())
+		{
+			if (node is ITooltipOwner owner && owner.Answer(element) is { } answer)
+			{
+				return answer;
+			}
+		}
+		return null;
+	}
+
+	/// <summary>What is said of an element with what the mod's window declares on it.</summary>
+	private static CTooltip WithDeclared(CTooltip tooltip, CGuiObject element) => element.Declared?.Invoke() is not { } declared ? tooltip
+		: CTooltipText.WithDeclared(tooltip, declared.Words, element.IsOff ? declared.WhyOff : "");
+
+	/// <summary>All an element would say with the pointer on it, its shortcut apart: for a script's <c>tips</c>.</summary>
+	public string Words(CGuiObject element)
+	{
+		CTooltip tooltip = AnsweredFor(element) ?? Above(element)?.PassiveTooltip?.Invoke() ?? element.Tooltip?.Invoke() ?? element.PassiveTooltip?.Invoke()
+			?? CTooltip.Empty;
+		tooltip = WithDeclared(tooltip, element);
+		return CTooltipText.Trim(tooltip.Text + "\n" + tooltip.Delayed);
+	}
+
+	/// <summary>What the box shows now: for a script's <c>tip</c>.</summary>
+	public string Shown => _box is { Visible: true } box ? box.Words : "";
 
 	/// <summary>
 	/// The topmost element beside the hovered one, drawn over it, that lets the mouse through

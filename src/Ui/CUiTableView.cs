@@ -324,11 +324,10 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		int states = (index % 2 == 0 ? Odd : 0) | (index == _overRow ? Hovered : 0) | (row.Marked ? Chosen : 0);
 		var commands = new List<CUiDrawCommand>();
 		Ground(commands, Face(row.Presses && _props.Has("press_style") ? "press_style" : "row_style", states & ~(index == _overRow ? 0 : Hovered)), new CUiRect(0, 0, line.Size.X, _row));
-		double pad = Length("cell_pad", 8), smaller = _dense ? Length("dense", 2) : 0;
+		double smaller = _dense ? Length("dense", 2) : 0;
 		for (int column = 0; column < _spans.Count && column < row.Cells.Count; column++)
 		{
-			(double left, double right) = _spans[column];
-			Write(commands, row.Cells[column], new CUiRect(left + pad, 0, Math.Max(0, right - left - 1.5 * pad), _row), Words(column, states), smaller,
+			Write(commands, row.Cells[column], CellRoom(column), Words(column, states), smaller,
 				_data.Columns[column].Figures);
 		}
 		line.Painter(_client).Paint(CUiCanvasPlan.Build(commands));
@@ -347,21 +346,40 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 			(double left, double right) = _spans[column];
 			Ground(commands, face, new CUiRect(left, 0, right - left, _head));
 			// Which way it is sorted is drawn at a head's right.
-			double from = left + pad, to = right - pad - (sorted ? WayWide : 0);
+			(double from, double to) = HeadRoom(head, column);
 			if (head.Sprite.Length > 0)
 			{
-				var box = new CUiRect(head.Figures && head.Head.Length == 0 ? to - size : from, (_head - size) / 2, size, size);
+				var box = new CUiRect(head.Figures && head.Head.Length == 0 ? to - size : left + pad, (_head - size) / 2, size, size);
 				if (Drawer(face, box).Picture(_ground.Id, head.Sprite, "", head.Frame, "contain", (head.Figures && head.Head.Length == 0 ? 1 : 0, 0.5), null, null, box,
 					CUiShape.Rectangle, face.Text.Colour.A) is { } picture)
 				{
 					commands.Add(picture);
 				}
-				from = box.Right + pad / 2;
 			}
 			Write(commands, head.Head, new CUiRect(from, 0, Math.Max(0, to - from), _head), face.Text, 0, head.Figures && head.Sprite.Length == 0);
 		}
 		_heads.Painter(_client).Paint(CUiCanvasPlan.Build(commands));
 	}
+
+	/// <summary>Where a column's cells write, in a row.</summary>
+	private CUiRect CellRoom(int column)
+	{
+		(double left, double right) = _spans[column];
+		double pad = Length("cell_pad", 8);
+		return new CUiRect(left + pad, 0, Math.Max(0, right - left - 1.5 * pad), _row);
+	}
+
+	/// <summary>Where a column's head writes: between its picture and the sign of which way the rows are sorted.</summary>
+	private (double From, double To) HeadRoom(CUiTableColumn head, int column)
+	{
+		(double left, double right) = _spans[column];
+		double pad = Length("cell_pad", 8), size = Length("picture", 24), to = right - pad - (column == _data!.SortedBy ? WayWide : 0);
+		return (head.Sprite.Length == 0 ? left + pad : (head.Figures && head.Head.Length == 0 ? to : left + pad + size) + pad / 2, to);
+	}
+
+	/// <summary>Whether words are wider than their room as they are drawn there.</summary>
+	private bool IsCut(string text, CUiTextStyle style, double smaller, double room) =>
+		text.Length > 0 && room > 0 && Wide(text, style, Math.Max(1, style.Size - smaller)) > room + 0.5;
 
 	private void Write(List<CUiDrawCommand> into, string text, CUiRect box, CUiTextStyle style, double smaller, bool toTheRight)
 	{
@@ -371,7 +389,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		}
 		double size = Math.Max(1, style.Size - smaller);
 		CUiTextStyle written = style with { Align = toTheRight ? EUiTextAlign.Right : EUiTextAlign.Left, Fit = EUiTextFit.Ellipsis };
-		into.Add(new CUiDrawText(_ground.Id, text, box, written, size, 1, style.Colour) { Cut = Wide(text, style, size) > box.W + 0.5 });
+		into.Add(new CUiDrawText(_ground.Id, text, box, written, size, 1, style.Colour) { Cut = IsCut(text, style, smaller, box.W) });
 	}
 
 	private CUiDrawListBuilder Drawer(CUiComputedStyle face, CUiRect rect)
@@ -463,7 +481,50 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 		}
 	}
 
-	public (string Text, Vector2 At)? Tip =>
-		_overRow >= 0 && _overColumn >= 0 && _overColumn < _spans.Count && _data?.Tip?.Invoke(_overRow, _overColumn) is { Length: > 0 } words
+	private string _cutWords = "";
+	private (CUiTableData? Data, object? Spans, int Row, int Column, int Head) _cutOf;
+
+	/// <summary>A cell, or a head, that is drawn cut under the pointer: worked out as the pointer comes to it, or the table is another or laid otherwise.</summary>
+	public (string Whole, Vector2 At)? Cut
+	{
+		get
+		{
+			if (_data is not { } data || _overColumn < 0 && _overHead < 0)
+			{
+				return null;
+			}
+			var of = (data, (object)_spans, _overRow, _overColumn, _overHead);
+			if (_cutOf != of)
+			{
+				_cutOf = of;
+				_cutWords = CutWords(data);
+			}
+			int column = _overHead >= 0 ? _overHead : _overColumn;
+			return _cutWords.Length == 0 ? null
+				: (_cutWords, GetGlobalTransform() * new Vector2((float)_spans[column].Left, _overHead >= 0 ? 0f : (float)(_head + _overRow * _row - _pane.Place.At)));
+		}
+	}
+
+	private string CutWords(CUiTableData data)
+	{
+		if (_overHead >= 0 && _overHead < _spans.Count && _overHead < data.Columns.Count)
+		{
+			CUiTableColumn head = data.Columns[_overHead];
+			(double from, double to) = HeadRoom(head, _overHead);
+			return IsCut(head.Head, Face("head_style", Hovered | (_overHead == data.SortedBy ? Chosen : 0)).Text, 0, to - from) ? head.Head : "";
+		}
+		if (_overRow < 0 || _overRow >= data.Rows.Count || _overColumn < 0 || _overColumn >= _spans.Count || _overColumn >= data.Rows[_overRow].Cells.Count)
+		{
+			return "";
+		}
+		string cell = data.Rows[_overRow].Cells[_overColumn];
+		return IsCut(cell, Words(_overColumn, 0), _dense ? Length("dense", 2) : 0, CellRoom(_overColumn).W) ? cell : "";
+	}
+
+	/// <summary>A head's name in full, or what a cell says.</summary>
+	public (string Text, Vector2 At)? Tip => _overHead >= 0
+		? _overHead < _spans.Count && _overHead < _data?.Columns.Count && _data.Columns[_overHead].Name is { Length: > 0 } name
+			? (name, GetGlobalTransform() * new Vector2((float)_spans[_overHead].Left, 0f)) : null
+		: _overRow >= 0 && _overColumn >= 0 && _overColumn < _spans.Count && _data?.Tip?.Invoke(_overRow, _overColumn) is { Length: > 0 } words
 			? (words, GetGlobalTransform() * new Vector2((float)_spans[_overColumn].Left, (float)(_head + _overRow * _row - _pane.Place.At))) : null;
 }

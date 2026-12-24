@@ -7,4 +7,7 @@ public interface IUiTips
 {
 	/// <summary>What is under the pointer says, and where it stands on the screen; null where it says nothing.</summary>
 	(string Text, Vector2 At)? Tip { get; }
+
+	/// <summary>The whole of words of its own that are drawn cut under the pointer, and where they stand; null where none are.</summary>
+	(string Whole, Vector2 At)? Cut => null;
 }

@@ -29,6 +29,18 @@ public sealed class CTooltipScroll
 	/// <summary>What either line is where the localisation has none.</summary>
 	public const string NoWords = "\u00A7Y...\u00A7W";
 
+	/// <summary>
+	/// The greatest share of the screen's height a tooltip takes where a mod declares the box's look in the interface
+	/// language and no <c>number</c> token <see cref="ShareToken"/> of its theme says another.
+	/// </summary>
+	public const double Share = 0.5;
+
+	/// <summary>The token by which a mod's theme, or its density, says how much of the screen's height a tooltip takes at most.</summary>
+	public const string ShareToken = "tooltip_share";
+
+	/// <summary>How high a box may be on a screen so high, by the share of it: the whole screen by one of nought or less, or of one or more.</summary>
+	public static double Tallest(double screen, double share) => share > 0 && share < 1 ? screen * share : screen;
+
 	private string _text = "";
 	private int _position;
 	private int _pending;

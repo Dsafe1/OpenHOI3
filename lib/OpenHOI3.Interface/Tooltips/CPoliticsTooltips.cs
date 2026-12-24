@@ -24,7 +24,7 @@ public static class CPoliticsTooltips
 	public static CTooltip Slice(Func<string, string> localise, CGameState state, CCountry country, int ideology, int percent)
 	{
 		string name = CPartyText.Qualified(localise, state.Ideologies[ideology].Name, country.Tag.Value);
-		string delayed = Factors(localise, country.Popularity, ideology) + "\n--------------\n"
+		string delayed = Factors(localise, country.Popularity, ideology) + "\n" + CTooltipText.Rule + "\n"
 			+ Drift(localise, state, country, ideology) + "\n"
 			+ CTextTemplate.Fill(localise("QUALIFIES_FOR_CABINET"),
 				("COUNT", CCabinet.Seats(country, ideology).ToString(CultureInfo.InvariantCulture)));

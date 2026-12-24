@@ -148,6 +148,49 @@ public sealed class CClickScript
 				GD.Print($"--click who: {(under is null ? "nothing" : $"{under.GetType().Name} {under.GetPath()} at {under.GetGlobalRect()}")}");
 				continue;
 			}
+			// say:words writes the words in the log, to tell what follows them there.
+			if (entry.StartsWith("say:", System.StringComparison.Ordinal))
+			{
+				GD.Print("--click say: " + entry["say:".Length..]);
+				continue;
+			}
+			// tip says in the log what the tooltip shows; tips every key and icon on screen that says nothing under the pointer; cuts
+			// every text drawn cut and where, and cut:2 moves the pointer to the second of them (CTipCheck).
+			if (entry is "tip" or "tips" or "cuts" || entry.StartsWith("cut:", System.StringComparison.Ordinal))
+			{
+				await Frames(2);
+				Gui.CTooltips? tooltips = _host.GetTree().Root.FindChildren("Tooltips", "CanvasLayer", true, false).OfType<Gui.CTooltips>().LastOrDefault();
+				if (entry == "tip")
+				{
+					GD.Print($"--click tip: '{tooltips?.Shown.Replace("\n", "\\n")}'");
+				}
+				else if (entry == "tips" && tooltips is not null)
+				{
+					foreach (string silent in CTipCheck.Silent(_host, tooltips))
+					{
+						GD.Print("--click tips: " + silent);
+					}
+				}
+				List<(string Whole, Vector2 At)> cut = entry.StartsWith("cut", System.StringComparison.Ordinal) ? CTipCheck.Cut(_host) : new();
+				if (entry == "cuts")
+				{
+					foreach ((string whole, Vector2 stands) in cut)
+					{
+						GD.Print(string.Create(CultureInfo.InvariantCulture, $"--click cuts: {stands.X:0},{stands.Y:0} '{whole.Replace("\n", "\\n")}'"));
+					}
+				}
+				if (!entry.StartsWith("cut:", System.StringComparison.Ordinal))
+				{
+					continue;
+				}
+				int nth = int.Parse(entry["cut:".Length..], CultureInfo.InvariantCulture);
+				if (nth < 1 || nth > cut.Count)
+				{
+					GD.Print($"--click: {cut.Count} texts are cut, no {nth}.");
+					continue;
+				}
+				entry = string.Create(CultureInfo.InvariantCulture, $"m{cut[nth - 1].At.X:0.#},{cut[nth - 1].At.Y:0.#}");
+			}
 			// h48 is not a click: it lets that many hours go by, so that what a click set
 			// going can be seen further on.
 			if (entry.StartsWith('h') && int.TryParse(entry[1..], NumberStyles.Integer, CultureInfo.InvariantCulture, out int hours))

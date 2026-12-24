@@ -1993,3 +1993,7 @@ wrong before the font's own arithmetic was read.
 - **The user's review taken to every screen, begun with Diplomacy** (2026-12-24): what the shared rules of BlackICE's look wanted of the interface language - a list's `gap` and `border`, a box
   whose elements are whole and scrolled, a text element's own words, sentences tidied, a patch on a window inside another - and what the diplomacy screens now tell a declaration of
   ([`uilanguage.md`](mechanics/uilanguage.md), 10.3, 13.3 and 24, its last part).
+- **A declared interface's tooltips** (2026-12-24): where a mod has the tooltip's box in a style of its interface language, a line drawn in place of the dashes, the theme's colours in the text, and none higher
+  than half the screen, or the share a theme gives, the rest scrolled with Alt and the wheel. In every declared window the words that are drawn cut say the whole of themselves under the pointer, over whatever else is
+  said there; a picture, a figure or a row may have words of the mod's without taking a press from what it lies on; and a key may say why it is off. With it, steps of `--click=` that write what the tooltip says,
+  what on screen says nothing and which words are cut ([`tooltips.md`](mechanics/tooltips.md), 3, 5 and 8; [`uilanguage.md`](mechanics/uilanguage.md), 10.3 and 16).

@@ -864,10 +864,12 @@ A part is the mod's own: it draws and binds nothing of the original's.
 | `slider` | a figure of the mod's own, set by hand | `value`, `least`, `most` (each may be bound), `step`; drawn part by part as a `scrollbar`: `style`, `fill`, `thumb`, `thick`, `inset`; **where it stands is the fact of its `name`**, told as it is dragged, and `press` is done as it is let go: `press = { act = investment value = "[fact.payback]" }`. What a hand set stands until its `value` says something else |
 | `field` | a box typed into, of the mod's own | `name`, `style`, `hint`; read by a controller |
 | `meter` | a share shown: a bar, blocks, a ring | `value`, `form` (`bar`, `blocks`, `ring`), `count`, `axis` (`across`, `up`: a bar filled from its foot), `tip` (a colour: a line across a bar's end of what is lit, standing `tip_past` past either side, 3 where not given), `colours` (`{ lit unlit edge }`, bindable each; `edge` a line round an unlit block; the blocks in the shape of the node's `style`), `hot` (a block just lit comes in that colour and cools over `cool` seconds), `glow` (a light round each lit block, stronger while it is hot), `next` (the block after the last lit swells in that colour), `hole` (a ring's, a share of its breadth; two thirds), `sweep = yes` (drawn out as its window arrives) |
-| `table` | rows and columns its screen gives under its `name` (`CGuiWindow.ShowTable`): **the columns stand by what they hold** - figures as wide as they need and to the right, the words sharing the rest, in a smaller type where it is crowded -, a press of a head sorts, a press of a row does what its screen says, the rows in view alone are drawn, each once | `row` and `head`, their heights; the styles `head_style` (`chosen` where sorted by it, the fact `sort_reversed`), `row_style` (`odd`, `hover`, `chosen` where its screen marks it), `press_style` for a row that a press does something with, and for the words by the row's states `names` (the first column), `words`, `figures`; `dense`, how much smaller; `cell_pad`, `picture`, `least_names`, `least_words`; `rail`, as a list's; `enter`, how a table newly given comes in |
+| `table` | rows and columns its screen gives under its `name` (`CGuiWindow.ShowTable`): **the columns stand by what they hold** - figures as wide as they need and to the right, the words sharing the rest, in a smaller type where it is crowded -, a head that is a picture or an abbreviation says its name in full in a tooltip where its screen gives one, a press of a head sorts, a press of a row does what its screen says, the rows in view alone are drawn, each once | `row` and `head`, their heights; the styles `head_style` (`chosen` where sorted by it, the fact `sort_reversed`), `row_style` (`odd`, `hover`, `chosen` where its screen marks it), `press_style` for a row that a press does something with, and for the words by the row's states `names` (the first column), `words`, `figures`; `dense`, how much smaller; `cell_pad`, `picture`, `least_names`, `least_words`; `rail`, as a list's; `enter`, how a table newly given comes in |
 | `canvas` | a picture a controller paints | `paint`, `inputs` (section 17.3) |
 | `effect` | an effect of section 15 filling its rectangle | `kind` or `use`, its keys |
 | `use` | a template, here | `template`, its parameters and blocks (section 12) |
+
+**Any part or container may have a `tooltip`** (section 16): a picture that is a bare sign, a figure, a row.
 
 A part needs a `name` only where something refers to it: a patch, a controller, a condition, an anchor.
 
@@ -901,6 +903,9 @@ Keys every element takes, beside a child's own of 10.1:
 - **`keeps_room = yes`** - its place is kept in the layout while its screen hides it: the cabinet's lists, hidden while a minister
   is chosen, come back scrolled where they were.
 - **`tooltip`** - words of the mod's for an element whose screen says nothing of it: the land orders' missions. Where its screen answers, that is what is said.
+- **`off_tooltip`** - why it is off, in the mod's words: written under whatever is said of it, its screen's words or the mod's, while
+  it is off or greyed, and not twice where that says it already. A key that may be off for one reason has a key of the localisation;
+  for several, `when` gives another, or it is bound.
 - **`hit`** (section 16), and **`states_of = "<element>"`** on any node: its style follows that element's states -
   a row lit as its button is. **It may name a container of the window** that has a `name`: the words of a row, lit wherever on the
   row the pointer is.
@@ -2044,8 +2049,16 @@ material *looks* right is seen in the client.
   `screens_dark`) is the map look's, as now.
 - **Tooltips stay the engine's**: every tooltip of an element is its screen's, chosen by the element's name
   (`tooltips.md`). A part of the mod's carries `tooltip = "<key or bound text>"`, drawn in the engine's box. The box's
-  own ground is the style `tooltip`, where a mod declares one, coming in over its `transition`'s time (`CUiPlate`). A window's
+  own ground is the style `tooltip`, where a mod declares one, coming in over its `transition`'s time (`CUiPlate`); with that style the lines between a tooltip's parts are drawn, in the
+  style `tooltip_divider`, the colour escapes are the theme's, and no tooltip is higher than half the screen or the `number` token
+  `tooltip_share` of it: what is more is scrolled with Alt and the wheel (`tooltips.md`, sections 3 and 8). A window's
   `tooltips = aside` puts its tooltips where a province's stand.
+- **A `tooltip` on what is nothing to press** - a `picture`, a `label`, a `row` with a sign and a figure - is said while the pointer is
+  on its rectangle, in what is in sight of a scroll, the uppermost one's. It takes no pointer: a key under it is pressed through it, and
+  its words stand before the key's, being drawn over it.
+- **Words drawn cut say the whole of themselves**, by themselves: a text cut with an ellipsis, at its edge or to its `lines`, a key's
+  words, an element's drawn by its style, a table's cell and head. Nothing is declared for it. Where something else is said there the
+  whole words stand over it as a heading, unless it has them already.
 - **The keyboard.** A container with `walk = yes` lets the arrows move a choice among its pressable children and
   Enter or Space press the chosen one; the `focus` state shows it, on what is chosen and on every container with a face that it
   stands on; the pointer and the keys share the one choice: nothing else there is in `hover` until the pointer moves, which takes it

@@ -51,7 +51,7 @@ public static class CUiSharedKeys
 		CUiKeys.Bool("over"),
 		CUiKeys.Name("states_of") with { Doc = "an element of the window's, or a named container, whose states its face follows" },
 		CUiKeys.Number("opacity", 0, 1) with { Default = "1", Bindable = true },
-		CUiKeys.Text("tooltip") with { Since = CUiVersion.Later },
+		CUiKeys.Text("tooltip") with { Bindable = true, Doc = "words of the mod's for the engine's tooltip while the pointer is over it; it takes no pointer for them", Capability = "part_tooltip" },
 		CUiKeys.Word("snap", "pixel", "unit", "none") with { Default = "pixel" },
 		CUiKeys.Word("moving", "snapped", "unsnapped") with { Default = "unsnapped" },
 		Press("on_press"),
@@ -141,6 +141,7 @@ public static class CUiSharedKeys
 		CUiKeys.Bool("keeps_room") with { Doc = "its place kept in the layout while its screen hides it" },
 		CUiKeys.Name("material"),
 		CUiKeys.Text("tooltip") with { Bindable = true, Doc = "words of the mod's for the engine's tooltip, where its screen says nothing of it" },
+		CUiKeys.Text("off_tooltip") with { Bindable = true, Doc = "why it is off, in the mod's words: under what is said of it while it is", Capability = "off_tooltip" },
 	};
 
 	/// <summary>A schema of these sets, in order: a later key of one name stands before an earlier.</summary>
