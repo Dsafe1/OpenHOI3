@@ -35,9 +35,22 @@ public sealed class CSimulation
 	/// <param name="state">The game.</param>
 	/// <param name="discardEntryOrders">For a tool setting an hour beside a save the original wrote after its own entering:
 	/// the AI's first pass still makes what it makes, and its orders, which that save already holds, are thrown away.</param>
-	public CSimulation(CGameState state, bool discardEntryOrders = false)
+	/// <param name="arriving">The countries of players waiting to join this game at its first frame: no AI runs them as
+	/// the game is entered, so that none is sent to its player with orders of the AI's (docs/multiplayer.md, section 7).
+	/// They are the AI's until they are joined.</param>
+	public CSimulation(CGameState state, bool discardEntryOrders = false,
+		IEnumerable<Countries.CCountryTag>? arriving = null)
 	{
 		State = state;
+		var held = new List<Countries.CCountry>();
+		foreach (Countries.CCountryTag tag in arriving ?? Array.Empty<Countries.CCountryTag>())
+		{
+			if (!state.Played.Contains(tag) && state.Country(tag) is { } country)
+			{
+				CSetPlayedCommand.Take(state, country);
+				held.Add(country);
+			}
+		}
 		state.Executing(begins: true);
 		try
 		{
@@ -63,6 +76,10 @@ public sealed class CSimulation
 		finally
 		{
 			state.Executing(begins: false);
+		}
+		foreach (Countries.CCountry country in held)
+		{
+			CSetPlayedCommand.Leave(state, country);
 		}
 	}
 

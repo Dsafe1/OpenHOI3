@@ -27,6 +27,7 @@ ones for testing and have no section of their own.
 - A plains province without its own picture no longer shows the last province's.
 - A fleet with every ship on upgrade no longer disappears; the ships rejoin it.
 - Upgrading a carrier sends its air groups to the nearest air base.
+- In multiplayer, the AI no longer runs players' armies after a load.
 - In enhanced games, the AI no longer storms fortress lines at hopeless odds.
 - In enhanced games, military access no longer stops attacks out of an ally's land.
 

@@ -75,9 +75,8 @@ public class HeadquartersHandOverTests
 		Run(state);
 		Assert.True(corps.Plan.Active);
 		new CAutomateUnitCommand(germany.Tag, corps.Id).Execute(state);
-		// The plan is switched off by the command the agent's end posts, as the original's.
-		Assert.IsType<CActivatePlanCommand>(Assert.Single(state.Outbox));
-		Run(state);
+		// Off at once, with nothing posted: the AI's pass may come before an order would run, and take it up again.
+		Assert.Empty(state.Outbox);
 		Assert.False(corps.Plan.Active);
 		Assert.Null(corps.Agent);
 		Assert.Empty(germany.UnitAi.Agents);

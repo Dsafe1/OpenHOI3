@@ -312,7 +312,9 @@ each - what a join and a parted machine both come down to (section 2). Tried wit
 
 **Who plays a country, changed in play** (built the same day): `CSetPlayedCommand`, *ours* - the original changes
 it in its lobby alone. A country taken up is played, the AI runs its units no longer, and every headquarters the AI
-ran is let go, its plan switched off; one left is the AI's again, its ministers starting at their next hour. The
+ran is let go, its plan switched off **at once** and not by an order posted for later - the AI's pass came between the two,
+found the plan on with no agent, and took the headquarters up again, so a player's armies stayed the AI's after every
+load; one left is the AI's again, its ministers starting at their next hour. The
 host posts it: `CHostSession.Drop` for a client gone, with the pause; `Assign` for a player given a country nobody
 plays - any that owns land (`Unplayed`), so one who comes back chooses among them all, the one he had or another -
 the country he held going to the AI, and the client told which is his (`a`).
@@ -430,7 +432,9 @@ Decided with the network (section 4.1). The menu before it is `mechanics/fronten
   player's case, NOT_SELECT or NOT_EXIST, as a client's greyed Play's does (`CLobbyText.WhyNotPlayers`;
   the original's CanStart). Pressed, it makes the game as a game of one's is
   made, the host's country played; the machines in the lobby wait to join with what they chose, and **at the game's
-  first frame it is saved, sent and loaded by every machine** - section 6's join, nothing new. So a game from the
+  first frame it is saved, sent and loaded by every machine** - section 6's join, nothing new. **The countries they
+  chose are run by no AI as the host enters the game** (`CNetHost.Arriving`, `CSimulation`): entering runs the AI's
+  passes, whose orders would else be in the save each player is sent. So a game from the
   lobby is loaded twice on the host.
 - A client's Back leaves the lobby and the connection; the host's closes the lobby for every machine, each of which
   is back at its connect log with CONNECTION_FAILED.

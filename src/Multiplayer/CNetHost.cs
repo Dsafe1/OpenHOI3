@@ -91,6 +91,10 @@ public sealed class CNetHost : CNetGame
 		_options = null;
 	}
 
+	/// <summary>The countries chosen by the machines waiting to join the host's game, none of them in it yet.</summary>
+	public IReadOnlyList<CCountryTag> Arriving => _peers.Where(peer => peer.WaitsToJoin && peer.Wanted is not null)
+		.Select(peer => peer.Wanted!.Value).Distinct().ToList();
+
 	/// <summary>Counts the choices of a country as they are made, the host's and the others'.</summary>
 	private long _choices;
 

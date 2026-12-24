@@ -775,7 +775,7 @@ public partial class Main : Control
 				hosted.ReplayOptions = FrontEnd.CLobbyOptions.Values(game.State.GamePlay, game.State.Automation);
 			}
 		}
-		await StartSession(screen, game, replayFile: recording);
+		await StartSession(screen, game, replayFile: recording, arriving: (_net as Multiplayer.CNetHost)?.Arriving);
 	}
 
 	/// <summary>The lobby's Watch replay: the game that led to the save played back in the front end's place.</summary>
@@ -1631,8 +1631,9 @@ public partial class Main : Control
 	/// </summary>
 	/// <param name="switched">Whether the developer switches made the game, rather than the front end: the switches' clicks
 	/// are then the game's to play, where the front end played them itself.</param>
+	/// <param name="arriving">The countries of players waiting to join a game its host has just begun.</param>
 	private async Task StartSession(CLoadingScreen screen, FrontEnd.CPreparedGame game, Debug.CSessionCarry? carried = null,
-		CReplayFile? replayFile = null, bool switched = false)
+		CReplayFile? replayFile = null, bool switched = false, IReadOnlyList<CCountryTag>? arriving = null)
 	{
 		// The songs, read against the game's own names; a session made again around the same game keeps the music as it is.
 		IReadOnlyList<CSong>? songs = null;
@@ -1653,7 +1654,7 @@ public partial class Main : Control
 		{
 			Name = "Session", Music = _music, PlaysClicks = switched, Surfaces = _surfaces, Net = _net,
 			SwitchesAgain = switched && _replayChain is not null && _replayAt > 0 || switchesAgain,
-			LookThrough = _replayLook,
+			LookThrough = _replayLook, Arriving = arriving ?? System.Array.Empty<CCountryTag>(),
 		};
 		session.Setup(_directories, game, carried, replayFile);
 		session.LookChosen += tag => _replayLook = tag;

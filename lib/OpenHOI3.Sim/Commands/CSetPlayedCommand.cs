@@ -49,11 +49,19 @@ public sealed class CSetPlayedCommand : CCommand
 	{
 		state.Played.Add(country.Tag);
 		country.UnitAi.RunsUnits = false;
+		foreach (CUnit unit in country.AllUnits())
+		{
+			if (unit.Plan.Active || unit.Agent is not null)
+			{
+				CAgents.TakeBack(unit);
+			}
+		}
+		// An order of the AI's last pass that switches a theatre's plan on may still wait to run: this one runs after it.
 		foreach (CTheatre theatre in country.Strategy.Theatres)
 		{
 			if (CTheatres.Headquarters(state, theatre) is { } headquarters)
 			{
-				CAgents.LetGo(state, headquarters);
+				state.Outbox.Add(new CActivatePlanCommand(country.Tag, headquarters.Id, active: false, headquarters.Plan.AllowHqReorg));
 			}
 		}
 		country.UnitAi.Agents.Clear();

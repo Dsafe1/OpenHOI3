@@ -215,7 +215,7 @@ public partial class CSession : Node
 		State.EngineVersion = Content.Launch.CEngineFile.VersionBeside(OS.GetExecutablePath());
 		// A session made again around a playback goes on with its simulation: a new one would enter the game again and
 		// lose what waits in its queue, and the playback would no longer be the game recorded.
-		_simulation = _carried?.Simulation ?? new CSimulation(State);
+		_simulation = _carried?.Simulation ?? new CSimulation(State, arriving: Arriving);
 		// From here on screens look at the game between its commands, and a look keeps nothing in it: who stands where and
 		// the supply network are made by a running command alone (docs/multiplayer.md, section 3).
 		State.ScreensLook = true;
@@ -394,6 +394,12 @@ public partial class CSession : Node
 	/// in a game of one. Set before the node enters the tree.
 	/// </summary>
 	public Multiplayer.CNetGame? Net { get; init; }
+
+	/// <summary>
+	/// On a host whose lobby's game begins, the countries of the players waiting to join it, which no AI runs as it is
+	/// entered; empty for any other game, one sent to every machine among them, which each has to enter alike.
+	/// </summary>
+	public IReadOnlyList<CCountryTag> Arriving { get; init; } = System.Array.Empty<CCountryTag>();
 
 	/// <summary>What shows what the game between machines is waiting for; made when there is first something to say.</summary>
 	private Label? _netStatus;

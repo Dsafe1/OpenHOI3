@@ -57,6 +57,55 @@ public class MultiplayerCountryTests
 		Assert.True(germany.PoliticsCountdown >= 1);
 	}
 
+	/// <summary>A theatre of Germany's whose headquarters the AI runs.</summary>
+	private static OpenHOI3.Sim.Units.CUnit Theatre(CGameState state)
+	{
+		CCountry germany = state.Country(Ger)!;
+		var unit = new OpenHOI3.Sim.Units.CUnit(OpenHOI3.Sim.Units.EUnitKind.Theatre, Ger) { Id = 7, Location = 1 };
+		germany.Units.Add(unit);
+		var theatre = new OpenHOI3.Sim.Theatres.CTheatre(5, Ger) { Headquarters = 7 };
+		state.Theatres[5] = theatre;
+		germany.Strategy.Theatres.Add(theatre);
+		unit.Plan.Active = true;
+		return unit;
+	}
+
+	[Fact]
+	public void ACountryTakenUpHasItsHeadquartersBackBeforeTheAisNextPass()
+	{
+		CGameState state = State();
+		OpenHOI3.Sim.Units.CUnit headquarters = Theatre(state);
+		CSetPlayedCommand.Take(state, state.Country(Ger)!);
+		// Off at once: the AI's pass takes up every headquarters it finds switched on with no agent.
+		Assert.False(headquarters.Plan.Active);
+		OpenHOI3.Sim.Agents.CAgents.Adopt(state, state.Country(Ger)!);
+		Assert.Empty(state.Country(Ger)!.UnitAi.Agents);
+	}
+
+	[Fact]
+	public void AHeadquartersTakenBackFromTheAiIsNotTakenUpAgain()
+	{
+		CGameState state = State();
+		OpenHOI3.Sim.Units.CUnit headquarters = Theatre(state);
+		state.Played.Add(Ger);
+		new CAutomateUnitCommand(Ger, 7).Execute(state);
+		Assert.False(headquarters.Plan.Active);
+		OpenHOI3.Sim.Agents.CAgents.Adopt(state, state.Country(Ger)!);
+		Assert.Null(headquarters.Agent);
+	}
+
+	[Fact]
+	public void ACountryWaitedForIsRunByNoAiAsTheGameIsEnteredAndIsNobodysAfter()
+	{
+		CGameState state = State();
+		OpenHOI3.Sim.Units.CUnit headquarters = Theatre(state);
+		_ = new CSimulation(state, arriving: new[] { Ger });
+		Assert.False(headquarters.Plan.Active);
+		Assert.Empty(state.Country(Ger)!.UnitAi.Agents);
+		Assert.DoesNotContain(Ger, state.Played);
+		Assert.True(state.Country(Ger)!.UnitAi.RunsUnits);
+	}
+
 	[Fact]
 	public void APlayerIsGivenACountryNobodyPlaysAndToldSo()
 	{
