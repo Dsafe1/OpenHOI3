@@ -77,6 +77,33 @@ public sealed class LuaPagesTests : IDisposable
 		return state;
 	}
 
+	/// <summary>
+	/// Between machines each player's page is about their own country, whichever of the played comes first; the game's own
+	/// scripts are told the same country on every machine.
+	/// </summary>
+	[Fact]
+	public void APageIsToldTheCountryPlayedOnThisMachineAndTheGamesOwnScriptsTheFirstPlayed()
+	{
+		Page("mine", "return { Collect = function() seen = tostring(CCurrentGameState.GetPlayer()) end, Draw = function() end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			var england = new CCountryTag("ENG");
+			var state = new CGameState(new CDate(1936, 1, 1), new[] { new CProvince(0, "", false) },
+				new[] { new CCountry { Tag = Ger, Name = "", DefinitionFile = "" }, new CCountry { Tag = england, Name = "", DefinitionFile = "" } });
+			state.Played.Add(Ger);
+			state.Played.Add(england);
+
+			windows.Collect(state, windows.Pages.Single(), england);
+			Assert.Equal("ENG", scripts.Ask(state, "seen"));
+			Assert.Equal("GER", scripts.Ask(state, "tostring(CCurrentGameState.GetPlayer())"));
+
+			windows.Collect(state, windows.Pages.Single(), Ger);
+			Assert.Equal("GER", scripts.Ask(state, "seen"));
+			Assert.Empty(_reports);
+		}
+	}
+
 	[Fact]
 	public void EachFileOfTheFolderIsAPageInTheMenusOrder()
 	{
