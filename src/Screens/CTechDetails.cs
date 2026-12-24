@@ -56,6 +56,9 @@ public sealed class CTechDetails
 
 	private readonly CTechNeeds? _needs;
 
+	/// <summary>Whether the mod has rows of its own for what the level does: the panel is then about a level there is, never one past the last.</summary>
+	private readonly bool _ownRows;
+
 	public CTechDetails(CGuiContext context, CGuiWindow window)
 	{
 		_context = context;
@@ -70,6 +73,7 @@ public sealed class CTechDetails
 		_difficulty = window.FindTextBox("difficulty");
 		_year = window.FindTextBox("year");
 		_effects = window.FindListBox("effects");
+		_ownRows = context.Types.FindWindow(EffectName) is not null;
 		_needs = CTechNeeds.Create(context, window);
 		if (_needs is not null)
 		{
@@ -126,7 +130,7 @@ public sealed class CTechDetails
 		if (_levelName is not null)
 		{
 			_levelName.Text = CTechnologyScreenText.LevelName(_context.Localisation.Find, country.Tag.Value, technology,
-				name, technology.IsSingleLevel ? level : level + 1);
+				name, technology.IsSingleLevel ? level : _ownRows ? Math.Min(level + 1, technology.HighestLevel) : level + 1);
 		}
 		ShowOnce(state, country, technology);
 
@@ -223,7 +227,7 @@ public sealed class CTechDetails
 			return;
 		}
 		_effects.Clear();
-		if (_context.Types.FindWindow(EffectName) is not null)
+		if (_ownRows)
 		{
 			ShowRows(state, country, technology, Math.Min(shownLevel, technology.HighestLevel));
 			return;
