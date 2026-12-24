@@ -459,7 +459,10 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 			CUiComputedStyle face = Face("head_style", (column == _overHead ? Hovered : 0) | (sorted ? Chosen : 0));
 			double left = _spans[column].Left - Moved(column), right = _spans[column].Right - Moved(column);
 			List<CUiDrawCommand> commands = IsMoved(column) ? moved : fixedOnes;
-			Ground(commands, face, new CUiRect(left, 0, right - left, _head));
+			// Where the columns stand apart its ground runs on to the next one's: the heads are one strip.
+			double ground = column + 1 < _spans.Count && column + 1 < columns.Count && IsMoved(column + 1) == IsMoved(column)
+				? Math.Max(right, _spans[column + 1].Left - Moved(column + 1)) : right;
+			Ground(commands, face, new CUiRect(left, 0, ground - left, _head));
 			// Which way it is sorted is drawn at a head's right.
 			(double from, double to) = HeadRoom(head, column);
 			if (head.Sprite.Length > 0)

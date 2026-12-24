@@ -620,6 +620,9 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 		float top = border;
 		float below = 0f;
+		// Side by side where all of it scrolls: each line of rows as high as the highest of them.
+		int across = ScrollsWhole ? Math.Max(1, Across) : 1;
+		float line = 0f;
 		for (int index = 0; index < _entries.Count; index++)
 		{
 			Control entry = _entries[index];
@@ -637,8 +640,13 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 				{
 					Hold(entry, held);
 				}
-				entry.Position = new Vector2(border, below);
-				below += entry.Size.Y + Gap;
+				int beside = (index - split) % across;
+				entry.Position = new Vector2(border + beside * ((RowWidth ?? 0f) + Gap), below);
+				line = beside == 0 ? entry.Size.Y : Math.Max(line, entry.Size.Y);
+				if (beside == across - 1 || index == _entries.Count - 1)
+				{
+					below += line + Gap;
+				}
 			}
 		}
 		below -= below > 0f ? Gap : 0f;

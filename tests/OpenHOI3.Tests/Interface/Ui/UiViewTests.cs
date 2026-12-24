@@ -44,6 +44,15 @@ public class UiViewTests
 	}
 
 	[Fact]
+	public void With_all_it_holds_in_sight_its_pad_alone_is_nothing_to_move_to()
+	{
+		Assert.False(Of(new CUiRect(0, 0, 400, 208)).Moves);     // 10 + 208 in 220, two units short of the pad under it
+		CUiViewing past = Of(new CUiRect(0, 0, 400, 212));
+		Assert.True(past.Moves);
+		Assert.Equal((0.0, 10 + 212 + 10 - 220), past.Room);
+	}
+
+	[Fact]
 	public void Its_content_begins_at_its_pad_wherever_its_files_put_it_and_stands_in_the_middle_where_it_is_narrower()
 	{
 		var view = new CUiRect(100, 200, 420, 220);

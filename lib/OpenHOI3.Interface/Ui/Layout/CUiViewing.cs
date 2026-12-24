@@ -36,10 +36,13 @@ public sealed class CUiViewing
 		(_content, _width, _height, _pad) = (content, width, height, pad);
 		double across = width - pad.Across;
 		Zoom = content.W > 0 && across > 0 ? Math.Clamp(across / content.W, least, Math.Max(least, most)) : least;
-		Room = (Math.Max(0, content.W * Zoom + pad.Across - width), Math.Max(0, content.H * Zoom + pad.Down - height));
+		Room = (Past(content.W * Zoom + pad.Left - width, pad.Right), Past(content.H * Zoom + pad.Top - height, pad.Bottom));
 		Aim = Held(Aim);
 		At = Held(At);
 	}
+
+	/// <summary>What runs past the view, its pad with it: a pad alone that has not its whole room is nothing to move to.</summary>
+	private static double Past(double content, double pad) => content > CUiScrolling.LeastRoom ? content + pad : 0;
 
 	/// <summary>How much of the content shows, across and down, one where all of it does.</summary>
 	public (double X, double Y) Share => (_width <= 0 ? 1 : _width / (_width + Room.X), _height <= 0 ? 1 : _height / (_height + Room.Y));

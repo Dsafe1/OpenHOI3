@@ -447,6 +447,8 @@ public sealed partial class CPoliticsView : CCountryView
 			}
 			_parties[row] = ideology.Index - 1;
 			legend.Add(row);
+			// What lies over a declared table's lines - each party's bar of its organisation - is as high as its name needs.
+			window.Publish("party_" + ideology.Name, CPartyText.Name(Localise, ideology.Name, Player.Tag.Value));
 		}
 	}
 

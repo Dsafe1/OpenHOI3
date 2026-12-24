@@ -192,6 +192,31 @@ public partial class CUiSurface
 		}
 	}
 
+	/// <summary>
+	/// Every text of the window in sight that is drawn smaller than its style asks, so that it has room: its words, the size it is
+	/// drawn at and the one asked for, and where its middle is on the canvas. For a script's <c>small</c>.
+	/// </summary>
+	public IEnumerable<(string Words, double Drawn, double Asked, Vector2 At)> SmallWords()
+	{
+		if (_leaving || _layout is null)
+		{
+			yield break;
+		}
+		foreach ((int id, CUiBox box) in _layout.Boxes)
+		{
+			if (box.Text is not { Length: > 0 } text || id >= _tree.Nodes.Count || box.TextSize <= 0 || box.TextSize > box.TextStyle.Size - 0.01)
+			{
+				continue;
+			}
+			CUiTreeNode node = _tree.Nodes[id];
+			Vector2 seen = OnCanvas(node, DrawnAt(node, new Vector2((float)box.Rect.CentreX, (float)box.Rect.CentreY)));
+			if (CornerUnder(node, box, CUiLeanPane.Local(this, seen)) is not null)
+			{
+				yield return (text, box.TextSize, box.TextStyle.Size, seen);
+			}
+		}
+	}
+
 	/// <summary>The window's own parts to press that say nothing in a tooltip, by their names or their styles, and their words: for a script's <c>tips</c>.</summary>
 	public IEnumerable<string> SilentKeys()
 	{

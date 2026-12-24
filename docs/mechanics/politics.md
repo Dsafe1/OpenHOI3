@@ -346,7 +346,8 @@ names of the country played when the screen was made.
 *Ours, for a window declared in the interface language* (`uilanguage.md`): the screen publishes, as facts that change nothing of
 the original's look, each legend row's `party_share`, `party_organisation` (whole percents) and `party_pointed`, and on the
 screen the `party_name`, `party_colour`, `party_share` and `party_organisation` of the party the pointer is on - in the pie, the
-legend or its bar - or the ruling one's, with `party_pointed` saying which; and the pie's chosen slice is that party's.
+legend or its bar - or the ruling one's, with `party_pointed` saying which; and the pie's chosen slice is that party's. The
+screen also tells every party's name, `party_<ideology>`, so that what lies over the legend's rows - each party's bar - may be as high as they are.
 
 **The cabinet.** The posts in their file's order, the first half - `count / 2` of them - in `minister_list1` and the
 rest in `minister_list2`. A row shows the post's name, the holder's name, his personality in that post and what it

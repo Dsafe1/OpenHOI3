@@ -30,14 +30,18 @@ public sealed class CUiScrolling
 
 	public bool Arrived => At == Aim;
 
-	/// <summary>How far a laid out scroll's content runs past it.</summary>
+	/// <summary>
+	/// How far a laid out scroll's content runs past it, the pad at its foot with it. Where all of it is in sight and only that pad
+	/// has not its whole room, there is nothing to scroll to.
+	/// </summary>
 	public static double Most(CUiBox box)
 	{
 		if (box.Children.Count == 0)
 		{
 			return 0;
 		}
-		return Math.Max(0, box.Children.Max(child => child.Exact.Bottom + child.Margin.Bottom) + box.Pad.Bottom - box.Exact.Bottom);
+		double past = box.Children.Max(child => child.Exact.Bottom + child.Margin.Bottom) - box.Exact.Bottom;
+		return past > LeastRoom ? past + box.Pad.Bottom : 0;
 	}
 
 	/// <summary>Laid out again: its room taken, its place kept as far as there is still room for it.</summary>

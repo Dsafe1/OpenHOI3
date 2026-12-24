@@ -9,9 +9,9 @@ using OpenHOI3.Ui;
 namespace OpenHOI3.Debug;
 
 /// <summary>
-/// What a script's <c>tips</c> and <c>cuts</c> write in the log of what is on screen, for whoever words a mod's tooltips: every
+/// What a script's <c>tips</c>, <c>cuts</c> and <c>small</c> write in the log of what is on screen, for whoever words a mod's tooltips: every
 /// key, icon and part to press that says nothing under the pointer - with the words it has -, every key that is off with what
-/// it says, and every text drawn cut, with where it stands.
+/// it says, and every text drawn cut, with where it stands; and its <c>small</c>, every text drawn smaller than its style asks.
 /// </summary>
 public static class CTipCheck
 {
@@ -51,6 +51,21 @@ public static class CTipCheck
 			}
 		});
 		return cut;
+	}
+
+	/// <summary>Every text on screen drawn smaller than its style asks, in the order the windows were made.</summary>
+	public static List<(string Words, double Drawn, double Asked, Vector2 At)> Small(Node host)
+	{
+		var small = new List<(string, double, double, Vector2)>();
+		Rect2 screen = host.GetViewport().GetVisibleRect();
+		Walk(host.GetTree().Root, node =>
+		{
+			if (node is CUiSurface surface)
+			{
+				small.AddRange(surface.SmallWords().Where(words => screen.HasPoint(words.At)));
+			}
+		});
+		return small;
 	}
 
 	private static string PathOf(CGuiObject element)

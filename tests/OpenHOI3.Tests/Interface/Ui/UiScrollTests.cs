@@ -75,6 +75,14 @@ public class UiScrollTests
 	}
 
 	[Fact]
+	public void With_all_it_holds_in_sight_the_pad_at_its_foot_alone_is_nothing_to_scroll_to()
+	{
+		const string rail = "{ style = key thumb = key }";
+		Assert.Equal((200.0, false), Beside("pad = { 10 0 }", rail, 85));     // 10 + 85 in 100, five units short of the pad under it
+		Assert.Equal((189.0, true), Beside("pad = { 10 0 }", rail, 91));
+	}
+
+	[Fact]
 	public void It_glides_where_it_was_sent_no_further_than_its_room_the_same_at_any_frame_rate()
 	{
 		CUiBox scroll = Laid().Scroll;

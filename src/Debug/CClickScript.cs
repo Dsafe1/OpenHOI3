@@ -211,6 +211,16 @@ public sealed class CClickScript
 				}
 				entry = string.Create(CultureInfo.InvariantCulture, $"m{cut[nth - 1].At.X:0.#},{cut[nth - 1].At.Y:0.#}");
 			}
+			// small says in the log every text drawn smaller than its style asks, at what size, and where.
+			if (entry == "small")
+			{
+				await Frames(2);
+				foreach ((string words, double drawn, double asked, Vector2 stands) in CTipCheck.Small(_host))
+				{
+					GD.Print(string.Create(CultureInfo.InvariantCulture, $"--click small: {stands.X:0},{stands.Y:0} {drawn:0.#} of {asked:0.#} '{words.Replace("\n", "\\n")}'"));
+				}
+				continue;
+			}
 			// h48 is not a click: it lets that many hours go by, so that what a click set
 			// going can be seen further on.
 			if (entry.StartsWith('h') && int.TryParse(entry[1..], NumberStyles.Integer, CultureInfo.InvariantCulture, out int hours))

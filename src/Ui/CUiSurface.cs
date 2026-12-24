@@ -2756,8 +2756,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			_client.NotBuilt("rail", "a rail for a list scrolled by the row: with `scroll = glide` alone");
 		}
-		// Rows side by side share the width, the gap between them; a list scrolled by the row or by its rows' heights has one.
-		int across = glides && !props.Has("pin") && props.Get("uneven")?.IsTrue != true && props.Get("across") is { } beside
+		// Rows side by side share the width, the gap between them; a list scrolled by the row, or with rows that stay, has one.
+		int across = glides && !props.Has("pin") && props.Get("across") is { } beside
 			? Math.Max(1, (int)Look.NumberOf(beside)) : 1;
 		if (strip > 0f)
 		{
