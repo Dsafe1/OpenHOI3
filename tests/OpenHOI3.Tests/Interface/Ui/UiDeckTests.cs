@@ -135,6 +135,19 @@ public class UiDeckTests
 	}
 
 	[Fact]
+	public void An_animation_may_wake_the_materials_as_it_begins()
+	{
+		var files = new UiFiles("""
+			animation = { name = light kind = fade time = 0 wakes = yes }
+			window = { name = "w" enter = light leave = { kind = fade time = 0.4 } label = { text = "x" } }
+			""");
+		files.NoProblems();
+		CUiLook look = files.Look();
+		Assert.True(CUiAnimationPlay.Wakes(CUiAnimationPlay.Read(files.Set.Windows["w"].Props.Get("enter"), look)!));
+		Assert.False(CUiAnimationPlay.Wakes(CUiAnimationPlay.Read(files.Set.Windows["w"].Props.Get("leave"), look)!));
+	}
+
+	[Fact]
 	public void The_line_a_card_is_shut_into_may_draw_together_to_a_point()
 	{
 		var files = new UiFiles("""

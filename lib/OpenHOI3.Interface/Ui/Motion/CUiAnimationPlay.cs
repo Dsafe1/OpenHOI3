@@ -83,6 +83,9 @@ public static class CUiAnimationPlay
 	/// <summary>Whether it is played out while what it is <c>on</c> holds and back as that holds no longer (<c>back = yes</c>, <see cref="CUiHeldPlay"/>).</summary>
 	public static bool GoesBack(Spec spec) => spec.Props.Get("back")?.IsTrue == true;
 
+	/// <summary>Whether it starts the clock the materials read as <c>woken_for</c> as it begins (<c>wakes = yes</c>).</summary>
+	public static bool Wakes(Spec spec) => spec.Props.Get("wakes")?.IsTrue == true;
+
 	/// <summary>How long it plays, its <c>then</c> with it; infinity where it loops forever; for a stagger, over so many children.</summary>
 	public static double Length(Spec spec, int children = 1)
 	{
