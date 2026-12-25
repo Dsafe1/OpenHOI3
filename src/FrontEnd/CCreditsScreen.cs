@@ -183,7 +183,9 @@ public sealed partial class CCreditsScreen : Control
 		int size = Math.Max(1, (int)Math.Round(style.Size));
 		box.ChangeFont(new CGuiFont
 		{
-			Name = name, Font = face, Size = size, Ascent = face.GetAscent(size), LineHeight = face.GetHeight(size), SharedColours = look.Colours,
+			Name = name, Font = face, Size = size, SharedColours = look.Colours,
+			// Its letters stand on the line the box's own stood on, one row over the next.
+			Ascent = box.Font?.Ascent ?? face.GetAscent(size), LineHeight = box.Font?.LineHeight ?? face.GetHeight(size),
 			Color = new Color((float)style.Colour.R, (float)style.Colour.G, (float)style.Colour.B, (float)style.Colour.A),
 		});
 		return style.Upper;
