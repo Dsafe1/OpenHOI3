@@ -23,6 +23,14 @@ public sealed class CPathArrows
 	private const string Technique = "tec0";
 	private const string DrawnTexture = "tex0";
 
+	/// <summary>
+	/// Ours: a parameter an arrow's effect may have (<c>docs/mechanics/mapunits.md</c>, section 14) - nought, and the arrow is
+	/// filled cut by cut as the original's; above it, the fill ends anywhere between two cuts, softly, that many times the
+	/// place along the arrow going from empty to full.
+	/// </summary>
+	private const string FillParameter = "OpenhoiFill";
+	private const string ProgressParameter = "CurrentProgress";
+
 	/// <summary>The device's states around the map's objects (<c>FINDINGS-movement.md</c>, section 11.6).</summary>
 	private static readonly Dictionary<string, string> States = new()
 	{
@@ -35,6 +43,8 @@ public sealed class CPathArrows
 	private readonly Dictionary<string, Texture2D?> _textures = new(StringComparer.OrdinalIgnoreCase);
 	private readonly List<(Rid Item, ShaderMaterial Material)> _items = new();
 	private readonly List<ArrayMesh?> _meshes = new();
+	private readonly StringName[] _progressNames;
+	private readonly StringName[] _fillNames;
 	private Node2D? _parent;
 	private int _used;
 
@@ -54,7 +64,16 @@ public sealed class CPathArrows
 		{
 			CDiagnostics.Problem($"map: the arrows' effect '{arrows.EffectFile}' gives no '{Technique}', so no unit's way is drawn");
 		}
+		_progressNames = NamesOf(ProgressParameter);
+		_fillNames = NamesOf(FillParameter);
 	}
+
+	private StringName[] NamesOf(string parameter) => _translation is null
+		? Array.Empty<StringName>()
+		: _translation.Uniforms.Where(u => u.FxName == parameter && !u.Shared).Select(u => new StringName(u.Name)).ToArray();
+
+	/// <summary>Whether the effect can end the fill between two cuts.</summary>
+	public bool FillsBetweenCuts => _fillNames.Length > 0;
 
 	/// <summary>Where the arrows' canvas items hang. Has to be given before the first is drawn.</summary>
 	public void SetParent(Node2D parent) => _parent = parent;
@@ -118,16 +137,63 @@ public sealed class CPathArrows
 		ArrayMesh mesh = Strip(band, _translation!, Lean);
 		_meshes[arrow]?.Dispose();
 		_meshes[arrow] = mesh;
-		(Rid item, ShaderMaterial material) = _items[arrow];
-		foreach (CShaderUniform uniform in _translation!.Uniforms.Where(u => u.FxName == "CurrentProgress" && !u.Shared))
-		{
-			material.SetShaderParameter(uniform.Name, walked);
-		}
+		Rid item = _items[arrow].Item;
+		Give(arrow, _progressNames, walked);
+		Give(arrow, _fillNames, 0f);
 		// Leant, the edges are already on the copy nearest the camera.
 		for (int copy = Lean is null ? -1 : 0; copy <= (Lean is null ? 1 : 0); copy++)
 		{
 			RenderingServer.CanvasItemAddMesh(item, mesh.GetRid(), new Transform2D(0f, new Vector2(copy * mapWidth, 0f)),
 				Colors.White, texture.GetRid());
+		}
+	}
+
+	/// <summary>
+	/// Ours: the arrow of a number laid, new or in the place of what was drawn under it, filled up to a place between two cuts;
+	/// a band of nothing leaves the number empty.
+	/// </summary>
+	/// <param name="edge">How many times the place along the arrow the fill's soft end takes (<see cref="FillParameter"/>).</param>
+	public void Put(int arrow, List<CArrowSample> band, Texture2D texture, float walked, float edge, float mapWidth)
+	{
+		if (_shader is null || _translation is null || _parent is null)
+		{
+			return;
+		}
+		while (_used <= arrow)
+		{
+			_meshes.Add(null);
+			Next();
+		}
+		Redraw(arrow, band, texture, walked, mapWidth);
+		Give(arrow, _fillNames, edge);
+	}
+
+	/// <summary>Ours: how far an arrow that stays as it is laid is filled - a figure of its material and nothing else.</summary>
+	public void Fill(int arrow, float walked)
+	{
+		if (arrow >= 0 && arrow < _used)
+		{
+			Give(arrow, _progressNames, walked);
+		}
+	}
+
+	/// <summary>Ours: only so many arrows are left, the others taken away.</summary>
+	public void Keep(int count)
+	{
+		while (_used > count)
+		{
+			_used--;
+			RenderingServer.CanvasItemClear(_items[_used].Item);
+			_meshes[_used]?.Dispose();
+			_meshes.RemoveAt(_used);
+		}
+	}
+
+	private void Give(int arrow, StringName[] names, float figure)
+	{
+		foreach (StringName name in names)
+		{
+			_items[arrow].Material.SetShaderParameter(name, figure);
 		}
 	}
 

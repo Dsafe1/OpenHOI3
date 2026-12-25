@@ -515,6 +515,7 @@ public partial class CUnitCounters : Node2D
 			}
 		}
 		_motion?.Looked(Time.GetTicksMsec() / 1000.0, _state.TotalHours);
+		LookAtHours();
 		_cursors = null;
 		_pathsStale = true;
 		// A fleet in port and an air unit at its base have no counter and stay selected
@@ -641,6 +642,7 @@ public partial class CUnitCounters : Node2D
 
 	public override void _Process(double delta)
 	{
+		StepWays(delta);
 		StepMotion(delta);
 		if (_selected is not null)
 		{
@@ -703,6 +705,7 @@ public partial class CUnitCounters : Node2D
 		_itemsUsed = 0;
 		_arrows.Free();
 		_paths.Free();
+		_ways.Clear();
 		_pathsStale = true;
 		_convoyDrawer.Free();
 	}
@@ -838,8 +841,14 @@ public partial class CUnitCounters : Node2D
 		}
 		_pathsStale = false;
 		_pathsExecuted = executed;
+		if (Motion is { } motion)
+		{
+			LayFlowing(kind, motion);
+			return;
+		}
 		_paths.Clear();
 		_ways.Clear();
+		_fills.Clear();
 		// Every selected unit on the move shows its way (selection.md, section 4).
 		foreach (CUnit unit in _selection.Units)
 		{
@@ -947,19 +956,7 @@ public partial class CUnitCounters : Node2D
 		{
 			return;
 		}
-		// From where its counter is, which for a unit on the move is beside the province's
-		// point - or, for a fleet still in port, from the port.
-		Vector2 from = CMapCounters.HasCounter(_state, unit)
-			? PlaceOf(new CMapStack(unit.Location, CMapCounters.StackOf(_state, unit)), kind)
-			: WayPointOf(unit, unit.Location);
-		var points = new List<System.Numerics.Vector2> { new(from.X, from.Y) };
-		foreach (int province in unit.Path)
-		{
-			Vector2 next = WayPointOf(unit, province);
-			// The short way round: the east edge of the map is beside the west.
-			next.X += Mathf.Round((points[^1].X - next.X) / _map.Width) * _map.Width;
-			points.Add(new System.Numerics.Vector2(next.X, next.Y));
-		}
+		List<System.Numerics.Vector2> points = PointsOf(kind, unit, new List<System.Numerics.Vector2>());
 
 		// The share of the whole way walked: the effect fills every cut up to the first not yet reached.
 		float walked = CMovement.WalkedShare(_state, unit) / (float)CFixedPoint.Scale;
@@ -967,6 +964,26 @@ public partial class CUnitCounters : Node2D
 		way.Arrow = _paths.Draw(BandOf(way, out float filled), arrowTexture, filled, _map.Width);
 		way.LaidFor = Lean;
 		_ways.Add(way);
+	}
+
+	/// <summary>The points a unit's way is drawn through, put in the list given: its counter's place and each province ahead.</summary>
+	private List<System.Numerics.Vector2> PointsOf(CCounterKind kind, CUnit unit, List<System.Numerics.Vector2> points)
+	{
+		// From where its counter is, which for a unit on the move is beside the province's
+		// point - or, for a fleet still in port, from the port.
+		Vector2 from = CMapCounters.HasCounter(_state, unit)
+			? PlaceOf(new CMapStack(unit.Location, CMapCounters.StackOf(_state, unit)), kind)
+			: WayPointOf(unit, unit.Location);
+		points.Clear();
+		points.Add(new System.Numerics.Vector2(from.X, from.Y));
+		foreach (int province in unit.Path)
+		{
+			Vector2 next = WayPointOf(unit, province);
+			// The short way round: the east edge of the map is beside the west.
+			next.X += Mathf.Round((points[^1].X - next.X) / _map.Width) * _map.Width;
+			points.Add(new System.Numerics.Vector2(next.X, next.Y));
+		}
+		return points;
 	}
 
 	private Vector2 PointOf(int province)

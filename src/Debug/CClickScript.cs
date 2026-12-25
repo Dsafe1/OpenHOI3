@@ -408,6 +408,13 @@ public sealed class CClickScript
 				await Frames(1);
 				continue;
 			}
+			// ways:/path.csv records how far each selected unit's arrow is filled every frame until ways:end, which writes the file (CWaysLog).
+			if (entry.StartsWith("ways:", System.StringComparison.Ordinal))
+			{
+				CWaysLog.Step(_host, entry[5..]);
+				await Frames(1);
+				continue;
+			}
 			// wheel:900,500:+8@60,-8@60 turns the wheel over that point by the clock, as a hand does: eight notches in, one every
 			// 60 ms, then at once eight out.
 			if (entry.StartsWith("wheel:", System.StringComparison.Ordinal))

@@ -818,6 +818,47 @@ Only what is drawn: no command, no save, no hash knows of it. Of `--click=`, `un
 counter that moves is drawn, a line a frame, and `counter:Name` clicks that unit's counter where it is drawn in that frame
 (`scounter:` with Shift): so a click on one in the middle of its way was checked, leant and not.
 
+## 14. A unit's arrow filling between the hours
+
+*Ours*, 2026-12-25, at the user's asking ("For now the arrow fills tick by tick but it isn't smooth"), with the counters' motion
+(section 13) and switched by the same: the mod's `openhoi_counter_motion` and the player's box. Without either the arrow is
+filled as the original's, cut by cut, once an hour (`movement.md`, section 7).
+
+**What is filled.** The original counts the unit's progress over the distances of its whole way, while each leg has twenty cuts
+however long it is: on a way of a long leg and short ones the filling ends elsewhere than where the unit is, and starts again from
+nothing in each province. Here it ends **on the leg the unit is on, as far as it has walked that leg** - where all legs are of a
+length, the same - so that it is at the next province as the unit comes into it, and what follows goes on from there.
+
+**How it flows** (`CHourFlow`, `CWayFill`, tested in `WayFillTests`):
+
+- **At the four slower speeds it goes on to where the next hour will find it**, evenly, and is there as the hour is: what the next
+  hour adds is worked out as the hour itself does (`CMapArrows.NextHourOfLeg`) - nothing for an attack's delay, an hour given to
+  start at, a support attack, a unit cut off before an enemy's ground - and the time is the clock's, with that the last hours took
+  to be worked out. So it is ahead of the game by a part of one hour and never by more.
+- **At the top speed, and in a game followed from another machine whose hours come as often**, it follows the game a quarter of a
+  second behind, closer the faster the unit is, and never passes it. The hours come there some four to six at a time, unevenly, and the
+  one a day turns in takes three times as long: it slows for that and does not stand.
+- **It never goes back while its unit goes on**: slowed, by a battle or by mud, what was shown too soon waits until it is true. A unit
+  that is to wait is put right within a tenth of a second.
+- **The game standing, it stands**, where it is.
+- **Another way is shown as it is at once**: a new order, a way begun anew, a retreat. One added to at its end goes on.
+- **Into the next province with the counter**: the arrow then begins at the counter where it is drawn (section 13), with the leg
+  behind it filled; the bend goes over from the province's point, through which the arrow ran, to where the counter comes to stand.
+  Units of several provinces an hour the same, with what is left of the last leg alone.
+- **Where the game jumped** - a save, a playback gone back - every arrow is as if new.
+
+**What is drawn.** The end of the filling lies anywhere between two cuts, soft over half a map pixel, by a parameter of the arrows'
+effect: **`OpenhoiFill`** in the mod's `gfx/FX/arrow.fx`, nought in the file and set by the engine for these arrows alone. An effect
+without it - the base game's - is filled up to a whole cut, as ever, by the same flowing figure. Between two hours only
+`CurrentProgress` of each arrow in view is set, by the frame, from what was read as the arrows were laid; **nothing of the game is asked while
+its hours run**, and an arrow whose way is as it was is not laid again as an hour passes, as each was before.
+
+An arrow of a strategic redeployment, a retreat, an attack, a landing, a fleet and an aircraft is the same arrow. The convoys' and the plans' are
+drawn whole and fill nothing. The battle markers' bar and the hierarchy's lines show no progress of a march and are left.
+
+Only what is drawn: no command, no save, no hash knows of it. Of `--click=`, `ways:/folder/name.csv` writes down how far each selected unit's
+arrow is filled, a line a frame, and `ways:end` ends it.
+
 ## What is not built
 
 - ~~**A leader's name on a counter**, and the orange corner of a unit with a brigade being

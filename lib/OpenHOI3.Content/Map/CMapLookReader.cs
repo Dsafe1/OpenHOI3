@@ -33,7 +33,7 @@ public static class CMapLookReader
 	/// <summary>The parameters so named that the engine itself sets.</summary>
 	private static readonly HashSet<string> EnginesOwn = new(StringComparer.Ordinal)
 	{
-		"OpenhoiTime", "OpenhoiSun", "OpenhoiGlobe", "OpenhoiPolitical", "OpenhoiFieldsFresh", "OpenhoiLightShare",
+		"OpenhoiTime", "OpenhoiSun", "OpenhoiGlobe", "OpenhoiPolitical", "OpenhoiFieldsFresh", "OpenhoiLightShare", "OpenhoiFill",
 	};
 
 	/// <summary>

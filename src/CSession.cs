@@ -315,6 +315,7 @@ public partial class CSession : Node
 			drawn.ShowUnitNames = UnitNamesShown(Settings);
 			// The selected units' ways are laid again only where a command has run since, or the selection changed.
 			drawn.Executed = () => _simulation.Executed;
+			drawn.Hours = HoursNow;
 		}
 		CMapCache cache = _mapCache ??= CMapView.OpenCache(_directories, Map);
 		_quadTiles ??= CQuadCache.Load(cache, problem => GD.PushWarning($"map: {problem}"));
@@ -4043,6 +4044,19 @@ public partial class CSession : Node
 		var startStart = Debug.CFrameSections.Start();
 		UnlessTheReplayEnds(() => _simulation.BeginAdvance(owed));
 		Debug.CFrameSections.Stop(StartSection, startStart);
+	}
+
+	/// <summary>
+	/// How the hours come, for what flows between them on the map (<see cref="Map.CUnitCounters.Hours"/>): of the clock alone,
+	/// the time of the frames since hours last started counted in.
+	/// </summary>
+	private (Interface.Map.EHourPace, bool, float) HoursNow()
+	{
+		CClock clock = _simulation.Clock;
+		bool stands = clock.Paused || _replayEnded || State.GameFinished;
+		return Net is { IsHost: false }
+			? (Interface.Map.EHourPace.Follows, false, 0f)
+			: (clock.IsTopSpeed ? Interface.Map.EHourPace.Bursts : Interface.Map.EHourPace.Timed, stands, (float)System.Math.Max(clock.SecondsUntilDue - _owedSeconds, 0));
 	}
 
 	/// <summary>The hours started after the frame is drawn - and, with none due, the queue drained (docs/performance.md, section 15).</summary>

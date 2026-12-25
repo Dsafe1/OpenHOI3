@@ -48,6 +48,15 @@ public partial class CUnitCounters
 			}
 		}
 
+		/// <summary>How much of it is walked, flowing between the hours (<see cref="CUnitCounters.StepWays"/>); null where it does not.</summary>
+		public CWayFill? Fill;
+
+		/// <summary>The point of the province the unit is in that the way before led to; the map units its arrow is long and the legs it has; how far it is filled now.</summary>
+		public System.Numerics.Vector2 Through;
+		public float Length;
+		public int Legs = 1;
+		public float Filled;
+
 		public readonly int Unit;
 		public readonly List<System.Numerics.Vector2> Points;
 		public readonly Texture2D Texture;
@@ -361,6 +370,10 @@ public partial class CUnitCounters
 	/// </summary>
 	private List<CArrowSample> BandOf(CWay way, out float filled)
 	{
+		if (way.Fill is not null)
+		{
+			return FlowingBandOf(way, out filled);
+		}
 		filled = way.Walked;
 		way.Followed = false;
 		if (Motion?.Find(way.Unit) is not { Travels: true } glide)
@@ -385,7 +398,15 @@ public partial class CUnitCounters
 
 	private void LayWay(CWay way)
 	{
-		_paths.Redraw(way.Arrow, BandOf(way, out float filled), way.Texture, filled, _map.Width);
+		List<CArrowSample> band = BandOf(way, out float filled);
+		if (way.Fill is null)
+		{
+			_paths.Redraw(way.Arrow, band, way.Texture, filled, _map.Width);
+		}
+		else
+		{
+			_paths.Put(way.Arrow, band, way.Texture, filled, way.Length / SoftEnd, _map.Width);
+		}
 		way.LaidFor = Lean;
 		way.Away = false;
 	}

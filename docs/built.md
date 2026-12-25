@@ -2013,3 +2013,6 @@ wrong before the font's own arithmetic was read.
 - **The map belongs to the theme** (2026-12-25): a further `map_look` for a theme of the declared interface, laid over the first and taken at once as the theme is switched, in a game and in the lobby - the countries' colours, the names' one
   colour, the grade and the vignette, the minimap's, what lies behind a screen, and figures for the parameters of the mod's effect files, so that one file serves every theme. With it, a lamp over the political map: the player's own land in the light,
   his friends' nearly, the rest in the dusk, the light run out softly over the borders and moving as they do; in the lobby on the chosen country ([`mapdraw.md`](mechanics/mapdraw.md), 9).
+- **The arrows of units' ways fill evenly** (2026-12-25): under BlackICE's map look the filling goes on between two hours at the pace the unit has, at every speed of the game, stands as it stands, never goes back while the unit
+  goes on, and runs into the next province with the counter as one motion. A figure of the arrow's material a frame; an arrow whose way is as it was is no longer laid again each hour. With it, the step `ways:` of `--click=`
+  ([`mapunits.md`](mechanics/mapunits.md), 14).

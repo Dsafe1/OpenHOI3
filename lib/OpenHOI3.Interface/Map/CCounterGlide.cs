@@ -90,6 +90,11 @@ public sealed class CCounterGlide
 	/// </summary>
 	public bool Crosses { get; private set; }
 
+	/// <summary>How much of that way it has gone, 0 to 1, by what is left of it.</summary>
+	public float Gone => _whole > 0f ? Math.Clamp(1f - Offset.Length() / _whole, 0f, 1f) : 1f;
+
+	private float _whole;
+
 	/// <summary>When its unit last changed its province, by the clock <see cref="CCounterMotion"/> counts; nothing before it has.</summary>
 	internal double? LastLeg { get; set; }
 
@@ -103,6 +108,10 @@ public sealed class CCounterGlide
 	internal void Send(Vector2 goal, Vector2 from, float seconds, bool crosses)
 	{
 		Crosses = crosses || (Crosses && _place.Runs);
+		if (crosses)
+		{
+			_whole = from.Length();
+		}
 		Goal = goal;
 		_place.Start(from, seconds);
 	}
