@@ -395,6 +395,11 @@ public sealed class CUiCrossCheck
 			CheckTree(marker.Content, marker.Faults, ownStates);
 			CheckWindowAnimations(marker.Props, marker.File);
 			CheckFields(marker);
+			CheckViews(marker);
+		}
+		foreach (CUiWindow window in _set.Windows.Values)
+		{
+			ReportFar(window.Content, "stands in no marker");
 		}
 		foreach (CUiPatch patch in _set.Patches)
 		{
@@ -425,6 +430,32 @@ public sealed class CUiCrossCheck
 					Report(node.File, node.Line, $"`{marker.Name}` is handed no `{field}`; its data are {string.Join(", ", fields)}" + CUiNearest.Suggest(field, fields));
 				}
 			}
+		}
+	}
+
+	/// <summary>A marker's two views: closed higher than opened, with a box of their own; and what is declared of the far one only where there is one.</summary>
+	private void CheckViews(CUiMarker marker)
+	{
+		if (marker.Props.Get("views") is not { Block: { } views } written)
+		{
+			ReportFar(marker.Content, "its marker has no `views`");
+			return;
+		}
+		if (views.Get("opens") is not { } opens || views.Get("size") is null)
+		{
+			Report(marker.File, written.Line, $"the `views` of `{marker.Name}` need `opens` and `size`; it has the near one alone");
+		}
+		else if (opens.Form == EUiValueForm.Number && views.Get("closes") is { Form: EUiValueForm.Number } closes && closes.Number < opens.Number)
+		{
+			Report(marker.File, written.Line, $"`{marker.Name}` closes at a height under the one it opens at; it closes where it opens");
+		}
+	}
+
+	private void ReportFar(IReadOnlyList<CUiNode> content, string why)
+	{
+		foreach (CUiNode node in CUiNode.WalkAll(content).Where(node => node.Props.Has("far") || node.Props.Has("seen_from")))
+		{
+			Report(node.File, node.Line, $"a `{node.Kind.Name}` has a far view and {why}; it is as it is laid out");
 		}
 	}
 

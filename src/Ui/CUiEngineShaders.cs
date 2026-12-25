@@ -18,6 +18,11 @@ public static class CUiEngineShaders
 
 	public static ShaderMaterial Mask => _mask ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://src/Ui/UiMask.gdshader") };
 
+	private static ShaderMaterial? _squeeze;
+
+	/// <summary>The fills and the lines of a marker's plate that is narrowed between its two views.</summary>
+	public static ShaderMaterial Squeeze => _squeeze ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://src/Ui/UiSqueeze.gdshader") };
+
 	private static Shader? _lean;
 	private static Shader? _raise;
 	private static Shader? _lights;

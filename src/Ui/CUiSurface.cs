@@ -2346,6 +2346,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_drawer = new CUiDrawListBuilder(_tree, _root, _layout.Styles, look)
 		{
 			Pictures = this,
+			Views = _declared.IsMarker && _declared.Props.Has("views"),
 			Sources = _sources,
 			Conditions = _conditions,
 			Slices = node => SeatOf(node)?.Control is CGuiIcon { Slices: { Count: > 0 } slices } pie
@@ -2397,6 +2398,22 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		Paint();
 	}
 
+	private double _open = 1;
+
+	/// <summary>How open the marker it draws is, of the two views it declares (section 11.7): one the near, nought the far; nothing laid out or painted for it.</summary>
+	public double Open
+	{
+		get => _open;
+		set
+		{
+			_open = value;
+			if (_painter is not null)
+			{
+				_painter.Open = value;
+			}
+		}
+	}
+
 	/// <summary>
 	/// The painter told what it asks the surface: at each layout, and as it is made again for a window taken out of the tree and
 	/// put back - a row of a list that keeps its rows - which is not laid out again.
@@ -2405,6 +2422,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	{
 		if (_painter is not null)
 		{
+			_painter.Open = _open;
 			_painter.Pixel = 1 / PixelScale();
 			_painter.OwnPicture = OwnPicture;
 			_painter.Enlarged = Enlarged;

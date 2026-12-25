@@ -58,6 +58,14 @@ public static class CUiSharedKeys
 		Press("on_press"),
 	};
 
+	/// <summary>Where a part of a marker stands in its second view, the one from far off (section 11.7).</summary>
+	public static readonly CUiSchema FarBlock = new("a far view", new[]
+	{
+		CUiKeys.Point("at") with { Doc = "from the upper left corner of what holds it; its middle where it is where not given" },
+		CUiKeys.Point("size") with { Doc = "its size there: a plate is narrowed, its corners and its lines as they are; anything else is scaled" },
+		CUiKeys.Number("opacity", 0, 1) with { Default = "1" },
+	});
+
 	/// <summary>A child's own, read by its parent (section 10.1), and where a <c>free</c> or a <c>grid</c> places it.</summary>
 	public static IReadOnlyList<CUiKey> ChildKeys { get; } = new[]
 	{
@@ -82,6 +90,8 @@ public static class CUiSharedKeys
 		CUiKeys.Number("turn") with { Bindable = true, Doc = "turned about its middle, in degrees clockwise" },
 		CUiKeys.Integer("span", least: 1) with { Default = "1" },
 		CUiKeys.Name("col"),
+		CUiKeys.Block("far", _ => FarBlock) with { Doc = "in a marker of two `views`: where it stands in the one from far off", Capability = "marker_views" },
+		CUiKeys.Word("seen_from", "both", "near", "far") with { Default = "both", Doc = "in a marker of two `views`: the one it is seen in, gone in the other", Capability = "marker_views" },
 	};
 
 	/// <summary>Every container's (section 10.1), with <c>each</c> and its <c>key</c> (13.3) and <c>walk</c> (16).</summary>

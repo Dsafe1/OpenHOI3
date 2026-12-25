@@ -256,6 +256,7 @@ public partial class CMapView : Node2D
 		_planMarkers.Setup(_map, _state, gui, billboards);
 		AddChild(_planMarkers);
 		_counters.Markers.Player = _player;
+		_counters.Markers.Pointer = PointerOnMap;
 		_counters.Player = _player;
 		_counters.AirMap.Player = _player;
 		_counters.NavalMap.Player = _player;
@@ -2535,6 +2536,9 @@ public partial class CMapView : Node2D
 			return (picture.Province, picture.Kind);
 		}
 	}
+
+	/// <summary>Where on the map the pointer is, with no window under it and the map not dragged by it; null otherwise. Asks nothing of the game.</summary>
+	private Vector2? PointerOnMap() => _mouseOnMap && !_dragging && GetViewport().GuiGetHoveredControl() is null ? ScreenToMap(_mouse) : null;
 
 	private Vector2 _mouse;
 	private bool _mouseOnMap;

@@ -77,6 +77,9 @@ public sealed class CUiDrawListBuilder
 	/// <summary>For a roll's characters, each set where the text's own advances put it; the whole text where none is given.</summary>
 	public IUiTextMeasure? Measure { get; init; }
 
+	/// <summary>Whether it is a marker that declares two views, whose parts stand in groups that go from the one to the other (<see cref="CUiFarView"/>).</summary>
+	public bool Views { get; init; }
+
 	/// <summary>The window's fade as it comes and goes.</summary>
 	public double Fade { get; set; } = 1;
 
@@ -191,6 +194,12 @@ public sealed class CUiDrawListBuilder
 		double scale = style.Scale * (change is { ScaleOf: "node" } ? change.Scale : 1) * (play?.Scale ?? 1);
 		(double dx, double dy) = ((play?.Dx ?? 0) + style.Shift.X, (play?.Dy ?? 0) + style.Shift.Y - lift);
 		bool transformed = dx != 0 || dy != 0 || scale != 1 || turn != 0;
+		CUiFarView? far = Views && _parents.TryGetValue(id, out int holder)
+			? CUiFarView.Of(node, node.EffectiveProps(Conditions), style, rect, _boxes[holder].Rect, _look) : null;
+		if (far is not null)
+		{
+			before.Add(new CUiDrawGroup(id, true, "far") { Far = far });
+		}
 		if (transformed)
 		{
 			before.Add(new CUiDrawTransform(id, true) { Dx = dx, Dy = dy, Scale = scale, Turn = turn, About = (rect.CentreX, rect.CentreY) });
@@ -289,6 +298,10 @@ public sealed class CUiDrawListBuilder
 		if (transformed)
 		{
 			after.Add(new CUiDrawTransform(id, false));
+		}
+		if (far is not null)
+		{
+			after.Add(new CUiDrawGroup(id, false, "far"));
 		}
 		return (before, after, passed);
 	}

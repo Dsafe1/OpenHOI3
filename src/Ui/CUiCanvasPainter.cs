@@ -92,6 +92,72 @@ public sealed class CUiCanvasPainter
 		}
 	}
 
+	/// <summary>
+	/// The groups of a marker's parts that stand elsewhere in its far view, each with the items of a plate that is narrowed
+	/// (<see cref="CUiFarView"/>).
+	/// </summary>
+	private readonly Dictionary<Rid, List<Rid>> _far = new();
+	private readonly HashSet<Rid> _squeezed = new();
+	private readonly List<(Rid Group, CUiFarView View, Rid[] Narrowed)> _farPoses = new();
+	private double _open = 1;
+
+	private static readonly StringName SqueezeParameter = "ui_squeeze";
+
+	/// <summary>How open a marker of two views is, one the near view: set, each of its parts is put where it stands so - calls to the renderer alone, nothing drawn again and nothing made.</summary>
+	public double Open
+	{
+		get => _open;
+		set
+		{
+			if (_open == value)
+			{
+				return;
+			}
+			_open = value;
+			foreach ((Rid group, CUiFarView view, Rid[] narrowed) in _farPoses)
+			{
+				PoseFar(group, view, narrowed);
+			}
+		}
+	}
+
+	private void PoseFar(Rid group, CUiFarView view, Rid[] narrowed)
+	{
+		CUiFarPose pose = view.At(_open);
+		bool shown = pose.Alpha > 0;
+		RenderingServer.CanvasItemSetVisible(group, shown);
+		if (!shown)
+		{
+			return;
+		}
+		float scale = (float)pose.Scale;
+		var middle = new Vector2((float)view.Middle.X, (float)view.Middle.Y);
+		RenderingServer.CanvasItemSetTransform(group, new Transform2D(0f, new Vector2(scale, scale), 0f,
+			middle * (1f - scale) + new Vector2((float)pose.Dx, (float)pose.Dy)));
+		RenderingServer.CanvasItemSetModulate(group, new Color(1f, 1f, 1f, (float)pose.Alpha));
+		var squeeze = new Vector4(middle.X, middle.Y, (float)pose.NarrowX, (float)pose.NarrowY);
+		foreach (Rid item in narrowed)
+		{
+			RenderingServer.CanvasItemSetInstanceShaderParameter(item, SqueezeParameter, squeeze);
+		}
+	}
+
+	/// <summary>The far groups' poses gathered again: a plan made, or a group's far view another.</summary>
+	private void GatherFar(CUiCanvasItem item)
+	{
+		if (item.Effect?.Far is { } view)
+		{
+			Rid group = _rids[item];
+			Rid[] narrowed = view.Narrows && _far.TryGetValue(group, out List<Rid>? items) ? items.ToArray() : Array.Empty<Rid>();
+			_farPoses.Add((group, view, narrowed));
+			PoseFar(group, view, narrowed);
+		}
+		foreach (CUiCanvasItem child in item.Children)
+		{
+			GatherFar(child);
+		}
+	}
+
 	public CUiCanvasPainter(CUiClient client, Rid parent)
 	{
 		_client = client;
@@ -141,11 +207,20 @@ public sealed class CUiCanvasPainter
 				Apply(fresh, _rids[fresh]);
 			}
 			LastDrawn = changed.Count;
+			if (_far.Count > 0 && changed.Any(pair => pair.New.Effect?.Far is not null))
+			{
+				_farPoses.Clear();
+				GatherFar(plan);
+			}
 		}
 		else
 		{
 			Free();
-			Make(plan, _parent, 0);
+			Make(plan, _parent, 0, null);
+			if (_far.Count > 0)
+			{
+				GatherFar(plan);
+			}
 			LastDrawn = _rids.Count;
 		}
 		_plan = plan;
@@ -165,6 +240,9 @@ public sealed class CUiCanvasPainter
 		_swaying.Clear();
 		_withScene.Clear();
 		_effects.Clear();
+		_far.Clear();
+		_squeezed.Clear();
+		_farPoses.Clear();
 		foreach (Rid rid in _rids.Values)
 		{
 			RenderingServer.FreeRid(rid);
@@ -183,12 +261,23 @@ public sealed class CUiCanvasPainter
 		}
 	}
 
-	private void Make(CUiCanvasItem item, Rid parent, int index)
+	/// <param name="narrowed">The items of the plate it is of that is narrowed in its marker's far view, or null.</param>
+	private void Make(CUiCanvasItem item, Rid parent, int index, List<Rid>? narrowed)
 	{
 		Rid rid = RenderingServer.CanvasItemCreate();
 		RenderingServer.CanvasItemSetParent(rid, parent);
 		RenderingServer.CanvasItemSetDrawIndex(rid, index);
 		_rids[item] = rid;
+		if (item.Effect?.Far is { } far)
+		{
+			narrowed = far.Narrows ? new List<Rid>() : null;
+			_far[rid] = narrowed ?? new List<Rid>();
+		}
+		else if (narrowed is not null && item.Kind is EUiCanvasItem.Plain or EUiCanvasItem.Shadow)
+		{
+			narrowed.Add(rid);
+			_squeezed.Add(rid);
+		}
 		Rid holds = rid;
 		if (item.Effect is { Lean: not null } leant && PaneOf(leant.Node) is { } pane)
 		{
@@ -200,12 +289,16 @@ public sealed class CUiCanvasPainter
 		Apply(item, rid);
 		for (int i = 0; i < item.Children.Count; i++)
 		{
-			Make(item.Children[i], holds, i);
+			Make(item.Children[i], holds, i, narrowed);
 		}
 	}
 
 	private void Apply(CUiCanvasItem item, Rid rid)
 	{
+		if (item.Effect?.Far is not null)
+		{
+			return;                                         // where it stands is its marker's view's (GatherFar)
+		}
 		if (item.Kind == EUiCanvasItem.Group)
 		{
 			RenderingServer.CanvasItemSetClip(rid, item.Clip.HasValue);
@@ -245,6 +338,7 @@ public sealed class CUiCanvasPainter
 			EUiCanvasItem.Shadow => CUiEngineShaders.Shadow.GetRid(),
 			EUiCanvasItem.Mask => CUiEngineShaders.Mask.GetRid(),
 			EUiCanvasItem.Blend => Blend(item.Blend),
+			EUiCanvasItem.Plain when _squeezed.Contains(rid) => CUiEngineShaders.Squeeze.GetRid(),
 			_ => new Rid(),
 		});
 		foreach (CUiDrawCommand command in item.Commands)

@@ -107,7 +107,84 @@ public partial class CBattleMarkers : Node2D
 	private static readonly Vector2 PlainSize = new(64f, 64f);
 
 	/// <summary>The friend's battle whose marker is at a point of the map, or null: it is pointed at, and takes no press.</summary>
-	public CAlliedBattle? AlliedAt(Vector2 point) => _allied.At(point, _zoom, Height());
+	public CAlliedBattle? AlliedAt(Vector2 point) => _allied.At(point, _zoom, Height(), Lean);
+
+	/// <summary>Where the pointer is on the map, or null where it is on none of it: what a small marker opens under (<c>uilanguage.md</c>, section 11.7).</summary>
+	public Func<Vector2?> Pointer { get; set; } = () => null;
+
+	/// <summary>
+	/// Whether a counter stands at a point of the map, asking nothing of the game: one that a marker opened under the pointer lies over keeps its
+	/// own clicks, and the marker closes as the pointer goes to it.
+	/// </summary>
+	public Func<Vector2, bool> CounterAt { get; set; } = _ => false;
+
+	/// <summary>Whether a marker opened under the pointer is still what is at a point: its small view's place, or else what of it lies over no counter.</summary>
+	internal bool StaysOpen(CUiMarkerSeat opened, Vector2 point, Vector2 drawn) =>
+		opened.Holds(drawn, far: true) || (opened.Holds(drawn) && !CounterAt(point));
+
+	private readonly CMarkerPointer<CUiMarkerSeat> _pointer = new();
+
+	/// <summary>Whether the camera is so near that the markers of two views stand open.</summary>
+	private bool _nearView;
+
+	/// <summary>The two views the markers have, as the first of them has it; null where the mod gives them one, or there is none.</summary>
+	private CMarkerViews? Views()
+	{
+		foreach (CUiMarkerSeat seat in _seats.Values)
+		{
+			return seat.Views;
+		}
+		return null;
+	}
+
+	/// <summary>
+	/// Each marker of two views sent the way the camera's height has it, or opened under the pointer, over its neighbours. The friend's one
+	/// pointed at gives way to one of the player's own under the pointer.
+	/// </summary>
+	private void LookFrom(float height, double now)
+	{
+		if (Views() is not { } views)
+		{
+			return;
+		}
+		_nearView = views.IsNear(height, _nearView);
+		_pointer.Take(!_nearView && Pointer() is { } point ? SeatAt(point) : null, now, views.Wait);
+		foreach (CUiMarkerSeat seat in _seats.Values)
+		{
+			bool pointed = ReferenceEquals(seat, _pointer.Opened);
+			seat.Look(_nearView || pointed, now);
+			seat.ZIndex = pointed || (seat.ZIndex > 0 && !_nearView && seat.IsOpen) ? 1 : 0;
+		}
+		foreach (CUiMarkerSeat seat in _going)
+		{
+			seat.ZIndex = 0;
+		}
+	}
+
+	/// <summary>The marker drawn at a point of the map: the one opened under the pointer, else the one drawn last.</summary>
+	private CUiMarkerSeat? SeatAt(Vector2 point)
+	{
+		if (CLeanDraw.Place(Lean, point) is not ({ } drawn, _))
+		{
+			return null;
+		}
+		CUiMarkerSeat? opened = _pointer.Opened, found = null;
+		foreach (CUiMarkerSeat seat in _seats.Values)
+		{
+			if (ReferenceEquals(seat, opened))
+			{
+				if (StaysOpen(seat, point, drawn))
+				{
+					return seat;
+				}
+			}
+			else if (seat.Holds(drawn, far: !_nearView))
+			{
+				found = seat;
+			}
+		}
+		return found;
+	}
 
 	/// <summary>A file of the mod's by its path in the game, for the scene's fonts and sounds.</summary>
 	public string ModFile(string gameRelative) => _gui.Directories?.Resolve(gameRelative) ?? gameRelative;
@@ -126,7 +203,7 @@ public partial class CBattleMarkers : Node2D
 		// its own over it, which the effect does not draw.
 		Material = CBillboardMaterial.Make(gui, billboards);
 		_numbers = RenderingServer.CanvasItemCreate();
-		_allied = new CAlliedBattleMarkers { Name = "Allied" };
+		_allied = new CAlliedBattleMarkers { Name = "Allied", StaysOpen = StaysOpen };
 		_allied.Setup(map, state, gui);
 		AddChild(_allied);
 		_declared = gui.UiLanguage?.Set.FindMarker(SceneName) is not null;
@@ -165,6 +242,7 @@ public partial class CBattleMarkers : Node2D
 		}
 		if (_declared)
 		{
+			LookFrom(Height(), CUiAnimator.Now);
 			PlaceSeats();
 		}
 		else if (_scene is not null)
@@ -185,7 +263,7 @@ public partial class CBattleMarkers : Node2D
 		foreach (Marker marker in _markers)
 		{
 			CUiMarkerSeat? seat = _declared ? _seats.GetValueOrDefault(marker.Key) : null;
-			Vector2 size = seat?.Size ?? PlainSize, place = PlaceOf(marker);
+			Vector2 size = seat?.SizeIn(_nearView) ?? PlainSize, place = PlaceOf(marker);
 			float lift = seat?.LiftAt(Height()) ?? 0f;
 			for (int copy = -1; copy <= 1; copy++)
 			{
@@ -197,7 +275,7 @@ public partial class CBattleMarkers : Node2D
 				}
 			}
 		}
-		_allied.Step(seconds, _zoom, Height(), _view, Lean, _stand);
+		_allied.Step(seconds, _zoom, Height(), _view, Lean, _stand, _pointer.Opened is null ? Pointer() : null);
 	}
 
 	/// <summary>
@@ -237,6 +315,7 @@ public partial class CBattleMarkers : Node2D
 		CCombat combat = marker.Combat;
 		CCountry? attacker = CCombatViewText.Flag(_state, combat.Attacker) is { } a ? _state.Country(a) : null;
 		CCountry? defender = CCombatViewText.Flag(_state, combat.Defender) is { } d ? _state.Country(d) : null;
+		bool defends = Player is { } player && CCombatViewText.Defends(combat, player);
 		return new Dictionary<string, object>
 		{
 			["attacker"] = attacker?.Tag.ToString() ?? "",
@@ -244,11 +323,12 @@ public partial class CBattleMarkers : Node2D
 			["attacker_flag"] = attacker?.FlagFile ?? "",
 			["defender_flag"] = defender?.FlagFile ?? "",
 			["share"] = CCombatViewText.Progress(CCombatViewText.Share(combat)) / 100.0,
+			["ours"] = (defends ? 100 - CCombatViewText.Progress(CCombatViewText.Share(combat)) : CCombatViewText.Progress(CCombatViewText.Share(combat))) / 100.0,
 			["percent"] = marker.Text,
 			["good"] = marker.Frame == CCombatViewText.MarkerGood,
 			["even"] = marker.Frame is not (CCombatViewText.MarkerGood or CCombatViewText.MarkerBad),
 			["bad"] = marker.Frame == CCombatViewText.MarkerBad,
-			["defends"] = Player is { } player && CCombatViewText.Defends(combat, player),
+			["defends"] = defends,
 			["turn"] = Math.Round(Mathf.RadToDeg(marker.Turn), 1),
 		};
 	}
@@ -575,6 +655,18 @@ public partial class CBattleMarkers : Node2D
 		RenderingServer.CanvasItemAddSetTransform(_numbers, Transform2D.Identity);
 	}
 
+	private CCombat? BattleOf(CUiMarkerSeat seat)
+	{
+		foreach (Marker marker in _markers)
+		{
+			if (_seats.GetValueOrDefault(marker.Key) == seat)
+			{
+				return marker.Combat;
+			}
+		}
+		return null;
+	}
+
 	/// <summary>The battle whose marker is at a point of the map, or null: of two that overlap, the one drawn later.</summary>
 	public CCombat? At(Vector2 point)
 	{
@@ -586,6 +678,10 @@ public partial class CBattleMarkers : Node2D
 		}
 		float half = picture?.Type.Scale ?? 0f;
 		float reach = half * BadgeShare;
+		if (_declared && Views() is not null)
+		{
+			return SeatAt(point) is { } seat ? BattleOf(seat) : null;
+		}
 		if (_declared)
 		{
 			CUiMarkerSeat? any = _seats.Values.FirstOrDefault();

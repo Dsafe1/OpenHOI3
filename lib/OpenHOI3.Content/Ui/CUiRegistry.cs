@@ -145,6 +145,7 @@ public sealed class CUiRegistry
 			CUiKeys.Pair("lifts") with { Doc = "the camera's heights between which it goes up by `lift` as the camera rises: `{ 190 330 }`" },
 			CUiKeys.Integer("most", 0) with { Doc = "how many are shown at once at the most, the largest battles; of the allied battles' marker" },
 			CUiKeys.Pair("fades") with { Doc = "the camera's heights between which it is gone as the camera rises: `{ 300 420 }`; of the allied battles' marker" },
+			CUiKeys.Block("views", _ => MarkerViews) with { Doc = "a second view from far off, and the camera's heights it is opened and closed at", Capability = "marker_views" },
 			CUiWindowKind.Animation("enter") with { Doc = "how it comes, the first time it is there to be seen" },
 			CUiWindowKind.Animation("leave") with { Doc = "how it goes, as what it marks is over" },
 		}) { TakesNodes = true };
@@ -235,6 +236,19 @@ public sealed class CUiRegistry
 	public CUiSchema MaterialSchema { get; }
 	public CUiSchema EffectSchema { get; }
 	public CUiSchema MarkerSchema { get; }
+
+	/// <summary>A marker's second view (section 11.7).</summary>
+	public static readonly CUiSchema MarkerViews = new("a marker's views", new[]
+	{
+		CUiKeys.Number("opens", least: 0) with { Doc = "the camera's height it opens under, coming down: from there it stands as it is laid out" },
+		CUiKeys.Number("closes", least: 0) with { Doc = "the height it closes over, rising; higher than `opens`, so that it never goes to and fro at one height" },
+		CUiKeys.Point("size") with { Doc = "its box in the far view, in the middle of its own: what is pressed and pointed at there" },
+		CUiKeys.Length("grip") with { Default = "3", Doc = "how far past its box, in either view, it is still pressed and pointed at" },
+		CUiKeys.Motion("as") with { Doc = "a `motion` token for the way from the one to the other" },
+		CUiKeys.Time("time") with { Default = "0.22" },
+		CUiKeys.Ease("ease") with { Default = "in_out_cubic" },
+		CUiKeys.Time("wait") with { Default = "0.08", Doc = "how long the pointer has to be on a small one before it opens under it" },
+	});
 
 	public static readonly CUiSchema Ramp = new("a ramp", new[]
 	{

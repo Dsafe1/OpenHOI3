@@ -16,4 +16,7 @@ public sealed record CUiDrawGroup(int Node, bool Push, string Effect) : CUiDrawC
 
 	/// <summary>What the renderer's group swells and ebbs by; null for any other group.</summary>
 	public Motion.CUiPulse? Pulse { get; init; }
+
+	/// <summary>Where what the group holds stands in its marker's far view; null for any other group.</summary>
+	public CUiFarView? Far { get; init; }
 }

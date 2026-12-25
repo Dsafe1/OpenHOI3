@@ -204,7 +204,7 @@ public partial class CUnitCounters : Node2D
 		AddChild(_plates);
 
 		// Over the counters: the markers of the battles the player has a part in.
-		_markers = new CBattleMarkers { Name = "Battles", CounterDistance = () => CounterDistance() };
+		_markers = new CBattleMarkers { Name = "Battles", CounterDistance = () => CounterDistance(), CounterAt = point => TopAt(point) is not null };
 		_markers.Setup(map, state, gui, billboards, PlaceOfUnit);
 		AddChild(_markers);
 

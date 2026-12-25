@@ -13,6 +13,7 @@ instance uniform vec4 ui_cuts = vec4(0.0);                         // its corner
 instance uniform vec4 ui_own = vec4(0.0, 0.0, 100.0, 100.0);       // the node's own shape
 instance uniform vec4 ui_own_cuts = vec4(0.0);
 instance uniform vec4 ui_colour = vec4(0.0, 0.0, 0.0, 0.5);
+instance uniform vec4 ui_squeeze = vec4(0.0);                      // a plate narrowed (UiSqueeze): how far in each side is, z across and w down
 instance uniform vec4 ui_blur = vec4(0.0, 1.0, 0.0, 0.0);          // deviation, a screen pixel in units, inner, a glow's side
 
 varying vec2 ui_at;
@@ -52,20 +53,22 @@ float ui_erf(float x) {
 
 void fragment() {
 	float pixel = max(ui_blur.y, 0.0001);
-	float dist = ui_distance(ui_at, ui_box, ui_cuts);
+	vec4 narrowed = vec4(ui_squeeze.zw, -2.0 * ui_squeeze.zw);
+	vec4 own_box = ui_own + narrowed;
+	float dist = ui_distance(ui_at, ui_box + narrowed, ui_cuts);
 	float sigma = ui_blur.x;
 	float cover = sigma < 0.01 ? clamp(0.5 - dist / pixel, 0.0, 1.0) : 0.5 * (1.0 - ui_erf(dist / (sigma * 1.41421356)));
-	float own = clamp(0.5 - ui_distance(ui_at, ui_own, ui_own_cuts) / pixel, 0.0, 1.0);
+	float own = clamp(0.5 - ui_distance(ui_at, own_box, ui_own_cuts) / pixel, 0.0, 1.0);
 	float shown = ui_blur.z > 0.5 ? (1.0 - cover) * own : cover * (1.0 - own);
 	int side = int(ui_blur.w + 0.5);
 	if (side == 1) {
-		shown *= clamp((ui_own.y - ui_at.y) / pixel + 0.5, 0.0, 1.0);
+		shown *= clamp((own_box.y - ui_at.y) / pixel + 0.5, 0.0, 1.0);
 	} else if (side == 2) {
-		shown *= clamp((ui_at.x - ui_own.x - ui_own.z) / pixel + 0.5, 0.0, 1.0);
+		shown *= clamp((ui_at.x - own_box.x - own_box.z) / pixel + 0.5, 0.0, 1.0);
 	} else if (side == 3) {
-		shown *= clamp((ui_at.y - ui_own.y - ui_own.w) / pixel + 0.5, 0.0, 1.0);
+		shown *= clamp((ui_at.y - own_box.y - own_box.w) / pixel + 0.5, 0.0, 1.0);
 	} else if (side == 4) {
-		shown *= clamp((ui_own.x - ui_at.x) / pixel + 0.5, 0.0, 1.0);
+		shown *= clamp((own_box.x - ui_at.x) / pixel + 0.5, 0.0, 1.0);
 	}
 	COLOR = vec4(ui_colour.rgb, ui_colour.a * shown * ui_fade.a);
 }

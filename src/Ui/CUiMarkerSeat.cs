@@ -4,6 +4,9 @@ using Godot;
 using OpenHOI3.Content.Gui;
 using OpenHOI3.Content.Ui.Values;
 using OpenHOI3.Gui;
+using OpenHOI3.Interface.Map;
+using OpenHOI3.Interface.Ui.Motion;
+using OpenHOI3.Interface.Ui.Tokens;
 
 namespace OpenHOI3.Ui;
 
@@ -49,7 +52,7 @@ public partial class CUiMarkerSeat : Node2D
 		}
 		var window = new CGuiWindow();
 		window.Initialise(new CGuiWindowType { Name = name }, context);
-		var seat = new CUiMarkerSeat { Name = name, Window = window, Visible = false };
+		var seat = new CUiMarkerSeat { Name = name, _name = name, Window = window, Visible = false };
 		seat.TakeKeys(declared.Props, context.UiLanguage);
 		seat.AddChild(window);
 		return seat;
@@ -57,6 +60,9 @@ public partial class CUiMarkerSeat : Node2D
 
 	private void TakeKeys(CUiProps props, CUiClient client)
 	{
+		(_client, _props, _look) = (client, props, client.Look);
+		_views = CMarkerViews.Of(props, client.Look);
+		_way = new CUiToAndFro(_views?.Way.Time ?? 0, isOut: _way?.Out ?? true);
 		Reach = (float)(props.Get("reach") is { } reach ? client.Look.NumberOf(reach)
 			: double.Parse(DefaultReach, System.Globalization.CultureInfo.InvariantCulture));
 		if (props.Get("lift") is { } lift && props.Get("lifts") is { Items.Count: 2 } lifts)
@@ -71,6 +77,70 @@ public partial class CUiMarkerSeat : Node2D
 
 	/// <summary>Its own box, in units, once it has been laid out.</summary>
 	public Vector2 Size => _laid.X > 0f ? _laid : Vector2.Zero;
+
+	/// <summary>What the declaration is called: a node's own name is made another where a second marker of it stands beside it.</summary>
+	private string _name = "";
+	private CUiClient _client = null!;
+	private CUiProps _props = null!;
+	private CUiLook _look = null!;
+	private CMarkerViews? _views;
+	private CUiToAndFro _way = null!;
+	private double _open = 1;
+
+	/// <summary>Its two views, where its declaration has two; null for one that has the one it is laid out as.</summary>
+	public CMarkerViews? Views => _views;
+
+	/// <summary>Whether it is drawn open now, or on its way: larger than its far view.</summary>
+	public bool IsOpen => _open > 0;
+
+	/// <summary>
+	/// The view it goes to, from where it stands; at once where it is not seen. Nothing is laid out, painted or made as it goes: each of its
+	/// parts is moved by the renderer (<see cref="CUiCanvasPainter.Open"/>), and once it is there nothing is done.
+	/// </summary>
+	public void Look(bool near, double now)
+	{
+		if (_views is null)
+		{
+			return;
+		}
+		if (!ReferenceEquals(_client.Look, _look))
+		{
+			TakeKeys(_client.Set.FindMarker(_name)?.Props ?? _props, _client);      // another theme, whose motions have another pace, or the files read again
+			if (_views is null)
+			{
+				return;
+			}
+		}
+		if (!Visible)
+		{
+			_way.Rest(near);
+		}
+		else
+		{
+			_way.Turn(near, now);
+		}
+		double open = _way.Moving(now) ? _views.OpenAt(_way.At(now)) : near ? 1 : 0;
+		if (open == _open || Window.OwnSurface is not { } surface)
+		{
+			return;
+		}
+		_open = open;
+		surface.Open = open;
+	}
+
+	/// <summary>The room it has of the screen in a view, in units.</summary>
+	public Vector2 SizeIn(bool near) => near || _views is not { } views ? Size : new Vector2(views.Size.X, views.Size.Y);
+
+	/// <summary>Whether a point of the map's plane, as it is drawn on the screen, is on it as it is drawn now; or <paramref name="far"/>, on its far view's box alone.</summary>
+	public bool Holds(Vector2 drawn, bool far = false)
+	{
+		if (!Visible || _views is not { } views)
+		{
+			return false;
+		}
+		Vector2 off = (drawn - Position) / Mathf.Max(Scale.X, 0.000001f) - _offset;
+		return views.Holds(new System.Numerics.Vector2(off.X, off.Y), new System.Numerics.Vector2(_laid.X, _laid.Y), far ? 0 : _open);
+	}
 
 	/// <summary>Drawn so clear, whole at 1.</summary>
 	public void FadeTo(float clear)

@@ -320,6 +320,9 @@ public class BattleKnowledgeTests
 			Assert.Equal(level >= 2 ? 1 : 0, shown.Count);
 			Assert.All(shown, battle => Assert.Equal((allied, new Vector2(30f, 0f), Ita, Eng), (battle.Combat, battle.Place, battle.Attacker, battle.Defender)));
 			Assert.All(shown, battle => Assert.Equal(level >= 8, battle.Share is not null));
+			// How it goes for his friend is told of the share alone, and where that is not known neither is this.
+			Assert.All(shown, battle => Assert.Equal((false, battle.Share), (battle.Defends, battle.Friend)));
+			Assert.All(shown, battle => Assert.Equal(level >= 8 ? 63 : null, (battle with { Defends = true, Share = battle.Share is null ? null : 37 }).Friend));
 		}
 		Assert.Equal(50, Allied(state, Ger)[0].Share);
 		allied.Duration = 3;

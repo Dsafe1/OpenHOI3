@@ -7,6 +7,7 @@ using OpenHOI3.Content.Ui;
 using OpenHOI3.Gfx;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Map;
+using OpenHOI3.Interface.Screens;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Units;
@@ -125,6 +126,8 @@ public partial class CAlliedBattleMarkers : Node2D
 	private void Tell(CUiMarkerSeat seat, CAlliedBattle battle)
 	{
 		seat.Place = new Vector2(battle.Place.X, battle.Place.Y);
+		// How it goes is told where the share is, and of that alone.
+		int mood = battle.Share is { } share ? CCombatViewText.MarkerFrame(share * 10L, battle.Defends) : -1;
 		seat.Take(new Dictionary<string, object>
 		{
 			["attacker"] = battle.Attacker.ToString(),
@@ -133,14 +136,20 @@ public partial class CAlliedBattleMarkers : Node2D
 			["defender_flag"] = _state.Country(battle.Defender)?.FlagFile ?? "",
 			["known"] = battle.Share is not null,
 			["share"] = (battle.Share ?? 50) / 100.0,
+			["ours"] = (battle.Friend ?? 50) / 100.0,
+			["good"] = mood == CCombatViewText.MarkerGood,
+			["even"] = battle.Share is not null && mood is not (CCombatViewText.MarkerGood or CCombatViewText.MarkerBad),
+			["bad"] = mood == CCombatViewText.MarkerBad,
 			["percent"] = battle.Share?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "",
 		});
 	}
 
 	/// <summary>Each frame, after the camera has moved: which there is room for, and those where their battles are.</summary>
 	/// <param name="height">The camera's height.</param>
+	/// <param name="pointed">Where the pointer is on the map, or null where it is on none of it, or on a marker of the player's own.</param>
 	/// <param name="own">The player's own markers in view, as they stand: their places and sizes in units of the screen's.</param>
-	public void Step(float seconds, float zoom, float height, Rect2 view, CLeanView? lean, List<(System.Numerics.Vector2, System.Numerics.Vector2)> own)
+	public void Step(float seconds, float zoom, float height, Rect2 view, CLeanView? lean, List<(System.Numerics.Vector2, System.Numerics.Vector2)> own,
+		Vector2? pointed)
 	{
 		_glides.Step(seconds);
 		float clear = CInterfaceMotion.Allies ? CAlliedBattles.ClearAt(height, _from, _to) : 0f;
@@ -152,6 +161,12 @@ public partial class CAlliedBattleMarkers : Node2D
 		_taken.Clear();
 		_taken.AddRange(own);
 		zoom = Mathf.Max(zoom, 0.0001f);
+		double now = CUiAnimator.Now;
+		if (Views() is { } views)
+		{
+			_nearView = views.IsNear(height, _nearView);
+			_pointer.Take(!_nearView && pointed is { } point ? SeatAt(point, lean)?.Seat : null, now, views.Wait);
+		}
 		int shown = 0, made = 0;
 		foreach (CSeat seat in _order)
 		{
@@ -181,9 +196,14 @@ public partial class CAlliedBattleMarkers : Node2D
 			{
 				continue;
 			}
+			// It has the room its view takes at this height: one opened under the pointer lies over its neighbours, which stay.
+			bool under = ReferenceEquals(drawn, _pointer.Opened);
+			drawn.Look(_nearView || under, now);
+			drawn.ZIndex = under || (drawn.ZIndex > 0 && !_nearView && drawn.IsOpen) ? 1 : 0;
 			float lift = drawn.LiftAt(height);
 			var on = new System.Numerics.Vector2(at.X * zoom, at.Y * zoom - lift * scale);
-			System.Numerics.Vector2 size = new(drawn.Size.X * scale, drawn.Size.Y * scale);
+			Vector2 box = drawn.SizeIn(_nearView);
+			System.Numerics.Vector2 size = new(box.X * scale, box.Y * scale);
 			bool room = shown < _most && CAlliedBattles.HasRoom(on, size, _taken);
 			if (room)
 			{
@@ -209,6 +229,54 @@ public partial class CAlliedBattleMarkers : Node2D
 		}
 	}
 
+	private readonly CMarkerPointer<CUiMarkerSeat> _pointer = new();
+	private bool _nearView;
+
+	/// <summary>The two views the markers have, as the first one made has it; null where the mod gives them one.</summary>
+	private CMarkerViews? Views()
+	{
+		foreach (CSeat seat in _order)
+		{
+			if (seat.Seat is { } made)
+			{
+				return made.Views;
+			}
+		}
+		return null;
+	}
+
+	/// <summary>The marker drawn at a point of the map: the one opened under the pointer, else the first that is.</summary>
+	private CSeat? SeatAt(Vector2 point, CLeanView? lean)
+	{
+		if (CLeanDraw.Place(lean, point) is not ({ } drawn, _))
+		{
+			return null;
+		}
+		CSeat? found = null;
+		foreach (CSeat seat in _order)
+		{
+			if (seat.Seat is not { } made || seat.Clear < 0.5f)
+			{
+				continue;
+			}
+			if (ReferenceEquals(made, _pointer.Opened))
+			{
+				if (StaysOpen(made, point, drawn))
+				{
+					return seat;
+				}
+			}
+			else if (made.Holds(drawn, far: !_nearView))
+			{
+				found ??= seat;
+			}
+		}
+		return found;
+	}
+
+	/// <summary>As for the player's own: what is still the marker's of one opened under the pointer (<see cref="CBattleMarkers.StaysOpen"/>).</summary>
+	public Func<CUiMarkerSeat, Vector2, Vector2, bool> StaysOpen { get; set; } = (seat, _, drawn) => seat.Holds(drawn);
+
 	/// <summary>Where a place shows, on the copy of the map in view, and the lean's scale there; null out of the view.</summary>
 	private (Vector2 At, float Scale)? Standing(Vector2 place, float span, float zoom, Rect2 view, CLeanView? lean)
 	{
@@ -225,11 +293,15 @@ public partial class CAlliedBattleMarkers : Node2D
 	}
 
 	/// <summary>The battle whose marker is seen at a point of the map, or null.</summary>
-	public CAlliedBattle? At(Vector2 point, float zoom, float height)
+	public CAlliedBattle? At(Vector2 point, float zoom, float height, CLeanView? lean)
 	{
 		if (!Declared || !IsVisibleInTree())
 		{
 			return null;
+		}
+		if (Views() is not null)
+		{
+			return SeatAt(point, lean)?.Battle;
 		}
 		float x = Mathf.PosMod(point.X, _map.Width);
 		foreach (CSeat seat in _order)
