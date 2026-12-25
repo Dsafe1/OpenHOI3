@@ -10,6 +10,7 @@ using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Replay;
 using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Tests.Interface;
@@ -121,6 +122,17 @@ public class BattleEffectsTests
 		Assert.Equal(Point(Imi), scenes[3].To);
 		Assert.Equal((CBattleScenes.MostRoom, 0f), (scenes[0].Room, scenes[2].Room));
 		Assert.All(scenes, scene => Assert.True(scene.Defends));
+	}
+
+	[Fact]
+	public void Reading_the_battles_changes_nothing_of_the_game()
+	{
+		CGameState state = State();
+		Battle(state, ECombatKind.Land, Imi, new[] { Unit(state, Ita, Dolo), Unit(state, Ita, Goba) }, Unit(state, Eth, Imi));
+		Battle(state, ECombatKind.Air, Imi, new[] { Unit(state, Ita, Imi, EUnitKind.Air) }, Unit(state, Eth, Imi, EUnitKind.Air));
+		ulong[] before = CStateHash.Of(state);
+		Assert.Equal(3, Read(state, Ita).Count);
+		Assert.Equal(before, CStateHash.Of(state));
 	}
 
 	[Fact]
