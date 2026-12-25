@@ -576,7 +576,7 @@ costs nothing: every figure is set as a material is made and as the look changes
 - **`grade_shadows`**, **`grade_lights`**: what the screen pass's `grade` multiplies the map's shadows and its lights by, red,
   green and blue; without them the cold and the warm it always had. **`vignette_from`**: how far from the middle of the screen
   the vignette begins, 0.35 without it.
-- **`name_colour`** - `{ 0.93 0.88 0.74 }`, each from 0 to 1: the one colour the countries' names are written in, in place of each font's own.
+- **`name_colour`** - `{ 0.93 0.88 0.74 }`, each from 0 to 1: the one colour the countries' names are written in, in place of each font's own; not with the player's Legacy map on.
 - **`minimap`** - `{ dark = { r g b } light = { r g b } }`: its picture drawn from the one colour in its darkest to the other
   in its lightest, its day and night and the camera's frame over it as ever.
 - **`lamp`**: the light on the political map, as it were a lamp over a table. The land the player **holds** - what he occupies

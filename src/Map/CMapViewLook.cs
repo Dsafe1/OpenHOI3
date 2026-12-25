@@ -75,12 +75,12 @@ public partial class CMapView
 		}
 	}
 
-	/// <summary>The countries' names in the look's one colour, or each in its own.</summary>
+	/// <summary>The countries' names in the look's one colour, or each in its own - under the player's Legacy map too.</summary>
 	private void TakeNameColour()
 	{
 		if (_names is not null)
 		{
-			_names.Ink = _mapLook.NameColour is { } ink ? new Color(ink.X, ink.Y, ink.Z) : null;
+			_names.Ink = NewLook && _mapLook.NameColour is { } ink ? new Color(ink.X, ink.Y, ink.Z) : null;
 		}
 	}
 
