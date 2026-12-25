@@ -683,9 +683,12 @@ public sealed class CUiCanvasPainter
 						tone = CUiRgba.Mix(tone, command.Over.Colour with { A = tone.A }, command.Over.Strength);
 					}
 					Color colour = ToColor(tone);
+					double rule = RuleUnder(run.Colour, run.Text, style);
+					double from = x;
 					if (!CUiTextPictures.Any(run.Text))
 					{
 						Words(run.Text, colour);
+						Rule(rule, from, colour);
 						continue;
 					}
 					foreach (CTextPiece piece in CTextIcons.Split(run.Text))
@@ -703,6 +706,14 @@ public sealed class CUiCanvasPainter
 						}
 						x += advance + style.Spacing;
 					}
+				}
+			}
+
+			void Rule(double thick, double from, Color colour)
+			{
+				if (thick > 0)
+				{
+					RenderingServer.CanvasItemAddRect(rid, new Rect2((float)from, (float)(baseline + fontSize * 0.12), (float)(x - from), (float)thick), colour);
 				}
 			}
 
@@ -750,6 +761,21 @@ public sealed class CUiCanvasPainter
 			return new CUiRgba(colour.R / 255.0, colour.G / 255.0, colour.B / 255.0, plain.A);
 		}
 		return plain;
+	}
+
+	/// <summary>
+	/// How thick a line stands under a run of the letter's, where the theme rules one (<c>number.code_line_X</c>): under a
+	/// figure whose colour alone says that it is bad - one with a digit in it and no sign before it.
+	/// </summary>
+	private double RuleUnder(char letter, string words, CUiTextStyle style)
+	{
+		if (style.Codes != "theme" || CTextColours.IsPlain(letter) || words.AsSpan().IndexOfAnyInRange('0', '9') < 0 || words.AsSpan().IndexOfAny('+', '-') >= 0)
+		{
+			return 0;
+		}
+		CUiLook look = _client.Look.On(style.Ground);
+		string token = "code_line_" + letter;
+		return look.Has("number", token) ? look.Number(token) : 0;
 	}
 
 	private string Shortened(string line, CUiTextStyle style, double size, double width)

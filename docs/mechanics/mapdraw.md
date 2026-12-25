@@ -575,7 +575,8 @@ that may read the game (`CMapViewLook`), the minimap and what lies behind a coun
 costs nothing: every figure is set as a material is made and as the look changes.
 
 - **`effect_figures`** - `OpenhoiInner = 0.5`, `OpenhoiSeaDeep = { 0.05 0.07 0.07 }`, one figure or two to four: given to
-  every effect of the map's - the land's, its beaches' and borders', the sea's, the rivers' - that has a parameter of that name, in place
+  every effect of the map's - the land's, its beaches' and borders', the sea's, the rivers', and `billboard.fx` and `counter.fx`, which
+  draw the small pictures and the counters' plates (`CMapEffectFigures`) - that has a parameter of that name, in place
   of the value the effect file gives it. The names are the mod's own, each beginning with `Openhoi`; those the engine sets
   (`OpenhoiTime`, `OpenhoiSun`, the arrows' `OpenhoiFill` and the like) are refused. So one effect file serves every theme, and a switch compiles nothing.
 - **`grade_shadows`**, **`grade_lights`**: what the screen pass's `grade` multiplies the map's shadows and its lights by, red,

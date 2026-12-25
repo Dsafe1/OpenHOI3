@@ -33,7 +33,7 @@ public partial class CMapSurface
 		}
 	}
 
-	private static Variant Figure(IReadOnlyList<float> values) => values.Count switch
+	internal static Variant Figure(IReadOnlyList<float> values) => values.Count switch
 	{
 		1 => values[0],
 		2 => new Vector2(values[0], values[1]),

@@ -700,7 +700,9 @@ unit's counter (`£infantry_brigade`), a strength bar. Each picture is as large 
 of 16, larger or smaller with them, in the middle of their capitals; it wraps as a word does, no cut goes through one, and `case =
 upper` leaves its name alone. `codes` says what a colour escape does: `keep` (the
 original's colours), `strip`, or `theme` - each escape letter taken from the theme's `colour.code_R`, `code_G`,
-`code_Y`... where it gives them, so a theme's red is the text's red.
+`code_Y`... where it gives them, so a theme's red is the text's red. A theme that
+gives `number.code_line_R` has a line that thick drawn under a run of that letter's which has a figure in it and neither plus nor
+minus: so a figure whose colour alone said that it is bad says so to an eye that does not see the colour.
 
 An ellipsis cuts at the end. A cut in the middle or at the start (a long unit's name with its number at the end) is
 a later capability, by section 21.

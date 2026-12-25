@@ -171,6 +171,7 @@ public sealed class CCounterKind
 		}
 		Set(material, "Selected", ring == ECounterRing.None ? 0f : 1f);
 		Set(material, "CounterScale", 1f);
+		CMapEffectFigures.Follow(gui, material, _translation);
 		_materials[key] = material;
 		return material;
 	}
