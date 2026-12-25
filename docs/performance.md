@@ -2286,3 +2286,17 @@ there can be - 1920 by 1080, silent, `--perf` with every other window kept out; 
 So a fiftieth of a millisecond on either side; the top speed's frames differ from run to run by what happens in the game, on and off alike. The
 memory a frame is the same, 8 KB. Every shot is worked out in the vertex shader from its number and the clock: a frame sets three
 figures, and the fights' own vectors only as one of them changes or the camera moves. With no battle in view the layer is hidden.
+
+Measured again the same day, with a battle made larger at the heights one plays at and a hundred and eighteen quads to a fight, at 2560 by 1080; medians in ms:
+
+| | the frame, off | on | the graphics card, off | on |
+| --- | --- | --- | --- | --- |
+| the eighteen fights, all in view, paused | 0.90 | 0.92 | 0.70 | 0.74 |
+| running slowly; panned | 0.91; 1.69 | 0.92; 1.69 | 0.70 | 0.75 |
+| from close by, paused | 0.87 | 0.91 | 0.65 | 0.77 |
+| running slowly; panned | 0.87; 2.11 | 0.91; 2.14 | 0.65 | 0.78; 0.76 |
+| the save of 1960, none of the player's battles in view, paused | 1.20 | 1.20 | 0.56 | 0.56 |
+| running slowly; panned; the top speed | 1.20; 2.81; 2.20 | 1.20; 2.83; 2.18 | 0.56; 0.55; 0.66 | the same |
+
+**The first battle of a game** holds no frame: over twenty seconds in which the first one appears, a frame's worst was 86 and 89 ms with it
+and 92 and 80 without - the hours' own - and its own step's worst 0.22.
