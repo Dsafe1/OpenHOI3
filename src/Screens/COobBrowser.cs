@@ -115,7 +115,12 @@ public partial class COobBrowser : Control
 	{
 		if (_window is not null)
 		{
-			_window.MoveTo(new Vector2(_baseX + x, _baseY));
+			if (_window.IsDeclared)
+			{
+				_window.MoveTo(new Vector2(_baseX + x, _baseY));
+				return;
+			}
+			_window.Position = new Vector2(_baseX + x, _window.Position.Y);     // as high as Resize made it, which MoveTo would undo
 		}
 	}
 
@@ -131,7 +136,7 @@ public partial class COobBrowser : Control
 		}
 		AddChild(_window);
 		_window.Visible = false;
-		(_baseX, _baseY) = _window.GuiType is Content.Gui.CGuiWindowType { Position: var place } ? (place.X, place.Y) : (_window.Position.X, _window.Position.Y);
+		(_baseX, _baseY) = _window.IsDeclared && _window.GuiType is Content.Gui.CGuiWindowType { Position: var place } ? (place.X, place.Y) : (_window.Position.X, _window.Position.Y);
 		CGuiWindow? split = _window.FindWindow(COobBrowserText.SplitName);
 		// A mod's X in either view's corner: the browser's shuts it, the second's that one alone.
 		_window.CloseAsked += Close;
