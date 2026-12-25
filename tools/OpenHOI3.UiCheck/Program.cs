@@ -4,7 +4,7 @@
 //
 // Loads the install and the mod as the client does, opens every window the mod's .ui files declare under every theme,
 // density, screen and language, lays each out and runs every rule of the check on it. Reads the install and writes
-// nothing but the json= file. Exit: 0 clean, 1 findings, 2 reports at load or the run could not start.
+// nothing but the json=, faces= and accept= files. Exit: 0 clean or all accepted, 1 findings, 2 reports at load or the run could not start.
 using System;
 using System.IO;
 using OpenHOI3.Content;
@@ -39,12 +39,23 @@ var started = System.Diagnostics.Stopwatch.StartNew();
 CUiCheckInputs inputs = CUiCheckInputs.Load(directories, fonts, options.Languages, report);
 Console.Error.WriteLine($"read:     {inputs.Set.Windows.Count} windows declared, {inputs.Words.Count} languages, in {started.ElapsedMilliseconds} ms");
 new CUiCheckRun(inputs, options, report).Run();
+if (options.Accepted is not null)
+{
+	foreach (string gone in CUiCheckAccepted.Read(options.Accepted).Take(report.Entries))
+	{
+		report.Remarks.Add("no longer found, take it out of the accepted: " + gone);
+	}
+}
 report.Print(Console.Out, options.Every);
 foreach (string typeface in report.Typefaces)
 {
 	Console.Error.WriteLine("typeface: " + typeface);
 }
 Console.Error.WriteLine($"checked in {started.ElapsedMilliseconds} ms");
+if (options.Accept is not null)
+{
+	CUiCheckAccepted.Read(options.Accept).Write(options.Accept, report.Entries);
+}
 if (options.Json is not null)
 {
 	report.WriteJson(options.Json);

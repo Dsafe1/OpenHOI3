@@ -12,8 +12,8 @@ public sealed record CUiFinding(EUiFinding Kind, string Window, string Name, str
 
 	public int Line { get; init; }
 
-	/// <summary>Whether it alone gates nothing: <c>close</c> and <c>not themeable</c> (the tool's exit ignores them).</summary>
-	public bool IsNote => Kind is EUiFinding.Close or EUiFinding.NotThemeable or EUiFinding.HardToRead;
+	/// <summary>Whether it alone gates nothing: <c>close</c>, <c>not themeable</c> and <c>no sample</c> (the tool's exit ignores them).</summary>
+	public bool IsNote => Kind is EUiFinding.Close or EUiFinding.NotThemeable or EUiFinding.NoSample or EUiFinding.HardToRead;
 
 	public override string ToString() =>
 		(File.Length > 0 ? CDiagnostics.Located(File, Line, "") : "") + $"{Kind.ToString().ToLowerInvariant()}: window {Window}: {Message}";

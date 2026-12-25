@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using OpenHOI3.Content.Ui;
+using OpenHOI3.Content.Ui.Kinds;
 using OpenHOI3.Content.Ui.Values;
 using OpenHOI3.Interface.Ui.Hits;
 using OpenHOI3.Interface.Ui.Layout;
@@ -23,6 +24,9 @@ public static class CUiCheck
 
 	/// <summary>A hit area's least side, in the screen's pixels, where a theme's <c>least_hit</c> gives none.</summary>
 	public const double LeastHit = 16;
+
+	/// <summary>The share of a type's size that is air over its capitals in a line: a room less high than the line by no more cuts no letter.</summary>
+	public const double LineAir = 0.25;
 
 	private static CUiFinding Found(EUiFinding kind, CUiLaidWindow window, CUiTreeNode? node, string message) =>
 		new(kind, window.Window, node?.Name ?? "", message) { File = node?.File ?? "", Line = node?.Line ?? 0 };
@@ -61,31 +65,40 @@ public static class CUiCheck
 	/// Does not fit: a text wider or taller than its room after its fit; a container whose children overflow it once every
 	/// one is at its least; a <c>fill</c> with nothing left to take. Close: a text within two units of its room.
 	/// Cut off: a text cut by its ellipsis, its clip or its <c>lines</c>; one held to the least size and wrapped, as a note.
+	/// Words drawn in no colour or not at all are not words to be read, and not judged. No sample: the same of a text whose words
+	/// are the check's guess, and of a container only such a text makes too large.
 	/// </summary>
-	public static List<CUiFinding> Fits(CUiLaidWindow window)
+	/// <param name="guessed">The nodes whose words nothing says, measured by a guess; none where not given.</param>
+	/// <param name="anyHeight">Whether what holds the window says how high it is, which only that knows: a <c>fill</c> down it is not judged.</param>
+	public static List<CUiFinding> Fits(CUiLaidWindow window, IReadOnlySet<int>? guessed = null, bool anyHeight = false)
 	{
 		var findings = new List<CUiFinding>();
+		bool Guess(CUiBox box) => guessed is not null && (guessed.Contains(box.Node) || box.Children.Any(Guess));
+		CUiFinding Fault(EUiFinding kind, CUiBox box, string message) => Guess(box)
+			? Found(EUiFinding.NoSample, window, window.Node(box), message + " by a guess at words nothing gives a sample of")
+			: Found(kind, window, window.Node(box), message);
 		foreach (CUiBox box in window.Boxes.Values.OrderBy(box => box.Node))
 		{
 			CUiTreeNode node = window.Node(box);
 			if (box.Overflows && box.Text is null)
 			{
-				findings.Add(Found(EUiFinding.DoesNotFit, window, node, $"what {Of(node)} holds is larger than it even with every child at its least"));
+				findings.Add(Fault(EUiFinding.DoesNotFit, box, $"what {Of(node)} holds is larger than it even with every child at its least"));
 			}
-			if (box.Starved)
+			if (box.Starved && !(anyHeight && box.H <= 1e-6 && box.W > 1e-6))
 			{
 				findings.Add(Found(EUiFinding.DoesNotFit, window, node, $"{Of(node)} fills, and nothing is left to take"));
 			}
-			if (box.Text is null)
+			if (box.Text is null || box.TextStyle.Colour.A <= 0 || node.Props.Get("opacity") is { Form: EUiValueForm.Number, Number: <= 0 })
 			{
 				continue;
 			}
 			double room = Math.Max(0, box.W - box.Pad.Across);
 			double tall = box.H - box.Pad.Down;
+			// The line of a typeface is higher than its letters: air above the capitals, a quarter of the size and more.
+			double air = box.TextSize * LineAir;
 			if (box.Overflows || box.TextWidth > room + 1e-6)
 			{
-				findings.Add(Found(EUiFinding.DoesNotFit, window, node,
-					$"{Of(node)}'s words are {Units(box.TextWidth)} wide in a room of {Units(room)}"));
+				findings.Add(Fault(EUiFinding.DoesNotFit, box, $"{Of(node)}'s words are {Units(box.TextWidth)} wide in a room of {Units(room)}"));
 			}
 			// A box as wide as its words want is sized by them and cannot be close: its room is its words' own width.
 			else if (!box.TextCut && box.Lines == 1 && room - box.TextWidth <= CloseBy
@@ -96,36 +109,60 @@ public static class CUiCheck
 			}
 			if (box.TextCut)
 			{
-				findings.Add(Found(EUiFinding.CutOff, window, node, $"{Of(node)}'s words are cut at {Units(room)} units"));
+				findings.Add(Fault(EUiFinding.CutOff, box, $"{Of(node)}'s words are cut at {Units(room)} units"));
 			}
 			// Raised to the floor and still one line - a word wider than its room - is reported as not fitting, above.
 			if (box.Wrapped && box.Lines > 1)
 			{
-				findings.Add(Found(EUiFinding.CutOff, window, node,
+				findings.Add(Fault(EUiFinding.CutOff, box,
 					$"{Of(node)}'s words are held to the least size and wrap onto {box.Lines} lines: a design to look at"));
 			}
-			if (box.TextHeight > tall + 1e-6)
+			if (box.TextHeight > tall + air + 1e-6)
 			{
-				findings.Add(Found(EUiFinding.DoesNotFit, window, node,
+				findings.Add(Fault(EUiFinding.DoesNotFit, box,
 					$"{Of(node)}'s words are {Units(box.TextHeight)} high in a room of {Units(tall)}"));
 			}
 		}
 		return findings;
 	}
 
-	/// <summary>Cut off: a node, or part of one, outside the clip of a container above it, or outside the screen.</summary>
-	public static List<CUiFinding> Outside(CUiLaidWindow window, CUiRect screen)
+	/// <summary>
+	/// Cut off: a node, or part of one, outside the clip of a container above it, or outside the screen, by more than the
+	/// pixel its edges are rounded by. **Of a container it is what it holds that counts**, and a <c>rule</c> holds nothing: a
+	/// plate that runs under the screen's edge, or a row higher than the room of its words, cuts nothing where all in it is
+	/// seen. A window put in the one checked is checked by itself.
+	/// </summary>
+	/// <param name="screen">The screen; null for a window that stands in another, which alone knows where.</param>
+	/// <param name="turned">How far a node is turned, in degrees; not at all where not given.</param>
+	public static List<CUiFinding> Outside(CUiLaidWindow window, CUiRect? screen, Func<CUiTreeNode, double>? turned = null)
 	{
 		var findings = new List<CUiFinding>();
-		Visit(window.Root, screen);
+		double pixel = Math.Max(1, 1 / Math.Max(1e-6, window.Scale)) + 1e-3;
+		Visit(window.Root, screen ?? new CUiRect(-1e9, -1e9, 2e9, 2e9));
 		return findings;
+
+		// As it is drawn: turned about its middle.
+		CUiRect Drawn(CUiBox box)
+		{
+			double turn = turned?.Invoke(window.Node(box)) ?? 0;
+			if (turn == 0)
+			{
+				return box.Rect;
+			}
+			double cos = Math.Abs(Math.Cos(turn * Math.PI / 180)), sin = Math.Abs(Math.Sin(turn * Math.PI / 180));
+			double w = box.Rect.W * cos + box.Rect.H * sin, h = box.Rect.W * sin + box.Rect.H * cos;
+			return new CUiRect(box.Rect.CentreX - w / 2, box.Rect.CentreY - h / 2, w, h);
+		}
+
+		bool Holds(CUiRect within, CUiRect drawn) => drawn.Left >= within.Left - pixel && drawn.Top >= within.Top - pixel
+			&& drawn.Right <= within.Right + pixel && drawn.Bottom <= within.Bottom + pixel;
 
 		void Visit(CUiBox box, CUiRect within)
 		{
 			CUiTreeNode node = window.Node(box);
-			if (box != window.Root && !within.Holds(box.Rect, 0.5) && box.Rect.W > 0 && box.Rect.H > 0)
+			if (box != window.Root && box.Children.Count == 0 && node.Kind.Family != EUiKindFamily.Container && node.Kind.Name is not ("rule" or "window" or "place") && box.Rect.W > 0 && box.Rect.H > 0 && Drawn(box) is var drawn && !Holds(within, drawn))
 			{
-				findings.Add(Found(EUiFinding.CutOff, window, node, $"{Of(node)} at {box.Rect} runs outside {within}"));
+				findings.Add(Found(EUiFinding.CutOff, window, node, $"{Of(node)} at {drawn} runs outside {within}"));
 				return;
 			}
 			if (node.Kind.Name == "view")
@@ -144,10 +181,19 @@ public static class CUiCheck
 		}
 	}
 
-	/// <summary>Overlap: two siblings' rectangles in a <c>free</c>; two siblings' hit areas where the later does not say <c>over = yes</c>.</summary>
+	/// <summary>
+	/// Overlap: two siblings' rectangles in a <c>free</c>; two siblings' hit areas, one of them to be pressed, where the later
+	/// does not say <c>over = yes</c>. A line that crosses another or ends on what it leads to is drawn so on purpose, unless it runs
+	/// through words; and two texts that take the pointer for their tooltips alone take no press from each other. What overlaps by no more than the pixel its edges are rounded by does not.
+	/// </summary>
 	public static List<CUiFinding> Overlaps(CUiLaidWindow window, CUiHits hits)
 	{
 		var findings = new List<CUiFinding>();
+		double pixel = Math.Max(1, 1 / Math.Max(1e-6, window.Scale)) + 1e-3;
+		bool Overlap(CUiRect a, CUiRect b) => Math.Min(a.Right, b.Right) - Math.Max(a.Left, b.Left) > pixel
+			&& Math.Min(a.Bottom, b.Bottom) - Math.Max(a.Top, b.Top) > pixel;
+		bool Lines(CUiBox a, CUiBox b) => window.Node(a).Kind.Name == "rule" && b.Text is null || window.Node(b).Kind.Name == "rule" && a.Text is null;
+		bool Press(CUiHitArea area) => Pressed.Contains(window.Tree.Nodes[area.Node].Kind.Name);
 		foreach (CUiBox free in window.Boxes.Values.Where(box => box.Kind == EUiBoxKind.Free && window.Node(box).Kind.Name != "view"))
 		{
 			for (int i = 0; i < free.Children.Count; i++)
@@ -156,7 +202,7 @@ public static class CUiCheck
 				{
 					CUiBox a = free.Children[i], b = free.Children[j];
 					CUiTreeNode later = window.Node(b);
-					if (a.Rect.Overlaps(b.Rect) && later.Props.Get("over")?.IsTrue != true)
+					if (Overlap(a.Rect, b.Rect) && !Lines(a, b) && later.Props.Get("over")?.IsTrue != true)
 					{
 						findings.Add(Found(EUiFinding.Overlap, window, later, $"{Of(window.Node(a))} and {Of(later)} overlap in a free"));
 					}
@@ -165,6 +211,10 @@ public static class CUiCheck
 		}
 		foreach ((CUiHitArea earlier, CUiHitArea later) in hits.Overlaps())
 		{
+			if (!Press(earlier) && !Press(later) || !Overlap(CUiPolygon.Bounds(earlier.Outline), CUiPolygon.Bounds(later.Outline)))
+			{
+				continue;
+			}
 			CUiTreeNode node = window.Tree.Nodes[later.Node];
 			findings.Add(Found(EUiFinding.Overlap, window, node,
 				$"the hit areas of {Of(window.Tree.Nodes[earlier.Node])} and {Of(node)} overlap; the later may say over = yes"));

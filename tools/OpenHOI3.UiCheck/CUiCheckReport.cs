@@ -37,7 +37,7 @@ internal sealed partial class CUiCheckReport
 	/// <summary>Why nothing was checked, where nothing was: a faithful game, or no file.</summary>
 	public string Nothing { get; set; } = "";
 
-	public int Gating => Entries.Count(entry => !entry.Note);
+	public int Gating => Entries.Count(entry => !entry.Note && !entry.Accepted);
 
 	public int ExitCode => LoadProblems.Count > 0 || Entries.Any(entry => entry.Kind == "report") ? 2 : Gating > 0 ? 1 : 0;
 
@@ -47,7 +47,7 @@ internal sealed partial class CUiCheckReport
 	/// </summary>
 	public void Add(string kind, string window, string file, int line, string message, bool note, CUiCheckContext context)
 	{
-		var key = (kind, window, file, line, Figures().Replace(message, "#"));
+		var key = (kind, window, file, line, WithoutFigures(message));
 		if (!_byKey.TryGetValue(key, out CUiCheckEntry? entry))
 		{
 			entry = new CUiCheckEntry(kind, window, file, line, message, note);
@@ -61,7 +61,7 @@ internal sealed partial class CUiCheckReport
 		}
 	}
 
-	/// <param name="every">Every look of each finding listed, not the first three.</param>
+	/// <param name="every">Every look of each finding listed, not the first three, and the findings accepted with them.</param>
 	public void Print(TextWriter output, bool every = false)
 	{
 		foreach (string problem in LoadProblems)
@@ -79,25 +79,28 @@ internal sealed partial class CUiCheckReport
 		}
 		foreach ((string window, string file, int line) in Windows)
 		{
-			List<CUiCheckEntry> found = Entries.Where(entry => entry.Window.Equals(window, StringComparison.OrdinalIgnoreCase)).ToList();
+			List<CUiCheckEntry> found = Entries.Where(entry => entry.Window.Equals(window, StringComparison.OrdinalIgnoreCase) && (every || !entry.Accepted)).ToList();
 			output.WriteLine(Short(CDiagnostics.Located(file, line, $"window {window}: " + (found.Count == 0 ? "clean" : $"{found.Count} found"))));
 			foreach (CUiCheckEntry entry in found)
 			{
 				string at = entry.File.Length > 0 ? CDiagnostics.Located(entry.File, entry.Line, "") : "";
-				output.WriteLine($"  {Short(at)}{entry.Kind}: {Short(entry.Message)}{(entry.Varies ? " (the figures vary by look)" : "")} [{Under(entry, every)}]");
+				output.WriteLine($"  {Short(at)}{(entry.Accepted ? "accepted: " : "")}{entry.Kind}: {Short(entry.Message)}{(entry.Varies ? " (the figures vary by look)" : "")} [{Under(entry, every)}]");
 			}
 		}
 		foreach (string remark in Remarks)
 		{
 			output.WriteLine("note: " + remark);
 		}
-		int notes = Entries.Count - Gating;
-		output.WriteLine($"{Windows.Count} windows under {Looks.Count} looks: {Gating} found, {notes} notes, "
+		int accepted = Entries.Count(entry => entry.Accepted), notes = Entries.Count - Gating - accepted;
+		output.WriteLine($"{Windows.Count} windows under {Looks.Count} looks: {Gating} found, {(accepted > 0 ? $"{accepted} accepted, " : "")}{notes} notes, "
 			+ $"{LoadProblems.Count} reports at load - exit {ExitCode}");
 	}
 
 	[GeneratedRegex(@"-?\d+(\.\d+)?")]
 	private static partial Regex Figures();
+
+	/// <summary>A finding's words with <c>#</c> for every figure: what tells it from another whatever the look.</summary>
+	public static string WithoutFigures(string message) => Figures().Replace(message, "#");
 
 	/// <summary>
 	/// A file outside the install, as a mod's checkout is, is written by the reader relative to the install - a run of
@@ -143,6 +146,7 @@ internal sealed partial class CUiCheckReport
 				line = entry.Line,
 				message = entry.Message,
 				note = entry.Note,
+				accepted = entry.Accepted,
 				looks = entry.Contexts.Select(context => context.ToString()),
 			}),
 		};

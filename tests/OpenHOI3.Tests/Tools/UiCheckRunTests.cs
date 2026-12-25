@@ -226,9 +226,63 @@ public sealed class UiCheckRunTests : IDisposable
 		Assert.Equal(new[] { "1920x1080", "1366x768@0.75" }, options.Shapes.Select(shape => shape.ToString()));
 		Assert.Equal(new[] { CLocalisation.Language.English, CLocalisation.Language.German }, options.Languages);
 		Assert.True(options.Every);
-		Assert.Equal(10, CUiCheckOptions.Parse(Array.Empty<string>(), error)!.Shapes.Count);
+		Assert.Equal(new[] { "1920x1080", "1366x768", "2560x1080", "1680x1050", "1280x1024", "3840x2160@0.5" },
+			CUiCheckOptions.Parse(Array.Empty<string>(), error)!.Shapes.Select(shape => shape.ToString()));
+		Assert.Equal(10, CUiCheckOptions.Parse(new[] { "scales=1,0.5" }, error)!.Shapes.Count);
 		Assert.Null(CUiCheckOptions.Parse(new[] { "shapes=wide" }, error));
 		Assert.Null(CUiCheckOptions.Parse(new[] { "install", "other" }, error));
 		Assert.Contains("is not understood", error.ToString());
+	}
+
+	private const string Bound = Look + """
+		window = {
+			name = "fake_window"
+			omit = { fake_icon fake_button }
+			column = {
+				gap = @size.gap
+				text = { name = "fake_text" sample = "Ten letters" as = @text.body width = fill }
+				label = { name = "known" text = "[loc:FAKE_SHORT] [element:fake_text.plain|upper]" as = @text.body width = @size.field }
+				label = { name = "figure" text = "[fact.some_very_long_name_of_a_fact]" as = @text.body width = @size.small fit = overflow }
+				spacer = { name = "part" width = "node:fake_window/fake_text.width - minimap.width" height = @size.gap }
+			}
+		}
+		""";
+
+	/// <summary>A binding is measured as what it says, never as it is written; what only a game knows is a guess, and a note.</summary>
+	[Fact]
+	public void Bindings_are_written_out_as_far_as_they_are_known_and_an_anchor_of_the_engines_is_stood_in_for()
+	{
+		CUiCheckReport report = Run(Bound, new CUiCheckShape(1920, 1080, 1));
+		Assert.Empty(Found(report, "does not fit"));
+		Assert.Empty(Found(report, "cut off"));
+		Assert.Empty(Found(report, "report"));
+		Assert.Equal(new[] { "figure" }, Found(report, "no sample"));
+	}
+
+	[Fact]
+	public void Findings_a_file_accepts_gate_nothing_and_one_more_of_a_kind_or_one_gone_is_told()
+	{
+		string file = Path.Combine(_root, "accepted.txt");
+		CUiCheckReport first = Run(Breaking);
+		Assert.Equal(1, first.ExitCode);
+		int found = first.Gating;
+		CUiCheckAccepted.Read(file).Write(file, first.Entries);
+		// A reason written beside a line is kept as the file is written anew.
+		string[] lines = File.ReadAllLines(file);
+		lines[^1] += "\tso it is drawn";
+		File.WriteAllLines(file, lines);
+		CUiCheckAccepted.Read(file).Write(file, first.Entries);
+		Assert.EndsWith("\tso it is drawn", File.ReadAllLines(file)[^1]);
+
+		CUiCheckReport second = Run(Breaking);
+		Assert.Empty(CUiCheckAccepted.Read(file).Take(second.Entries));
+		Assert.Equal((0, found, 0), (second.Gating, second.Entries.Count(entry => entry.Accepted), second.ExitCode));
+
+		// The same finding once more, and a file that has one no longer found.
+		CUiCheckReport third = Run(Breaking.Replace("key = { name = \"two\"", "key = { name = \"one\" at = { 60 0 } width = @size.small height = @size.small }\nkey = { name = \"two\""));
+		CUiCheckAccepted.Read(file).Take(third.Entries);
+		Assert.True(third.Gating > 0);
+		File.AppendAllText(file, "1\tcut off\tfake_window\tinterface/openhoi/ui/fake.ui\tnothing's words are cut at # units\n");
+		Assert.Contains("0 found", Assert.Single(CUiCheckAccepted.Read(file).Take(second.Entries)));
 	}
 }

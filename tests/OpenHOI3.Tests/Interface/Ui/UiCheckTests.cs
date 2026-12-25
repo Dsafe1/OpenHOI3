@@ -177,4 +177,74 @@ public class UiCheckTests
 		Assert.Contains("width is a bare length, 300", findings[0].Message);
 		Assert.Contains("colour is a colour written out", findings[1].Message);
 	}
+
+	[Fact]
+	public void A_line_a_little_higher_than_its_room_and_words_nobody_sees_are_not_faults()
+	{
+		// The fake measure's line is as high as the size: 20 in 16 loses the air over its capitals, in 14 its letters.
+		(CUiLaidWindow window, _, _) = Check("""
+			window = { name = "w" column = {
+				label = { name = "air" text = "ab" size = 20 height = 16 }
+				label = { name = "letters" text = "ab" size = 20 height = 14 }
+				label = { name = "clear" text = "abcdefgh" size = 20 width = 50 fit = ellipsis colour = "#00000000" }
+				label = { name = "gone" text = "abcdefgh" size = 20 width = 50 fit = ellipsis opacity = 0 }
+			} }
+			""");
+		Assert.Equal(new[] { "letters" }, CUiCheck.Fits(window).Select(finding => finding.Name));
+	}
+
+	[Fact]
+	public void Words_that_are_a_guess_are_a_note_and_so_is_what_only_they_make_too_large()
+	{
+		(CUiLaidWindow window, _, _) = Check("""
+			window = { name = "w" column = {
+				label = { name = "guess" text = "abcdefgh" size = 20 fit = overflow width = 50 }
+				label = { name = "said" text = "abcdefgh" size = 20 fit = overflow width = 50 }
+				row = { name = "around" width = 50 label = { name = "wide" text = "abcdefgh" size = 20 fit = overflow } spacer = { width = 40 } }
+			} }
+			""");
+		int[] guessed = window.Tree.Nodes.Where(node => node.Name is "guess" or "wide").Select(node => node.Id).ToArray();
+		List<CUiFinding> findings = CUiCheck.Fits(window, guessed.ToHashSet());
+		Assert.Contains("guess", Of(findings, EUiFinding.NoSample));
+		Assert.Contains("around", Of(findings, EUiFinding.NoSample));
+		Assert.Equal(new[] { "said" }, Of(findings, EUiFinding.DoesNotFit));
+		Assert.All(findings.Where(finding => finding.Kind == EUiFinding.NoSample), finding => Assert.True(finding.IsNote));
+	}
+
+	[Fact]
+	public void A_plate_past_the_screens_edge_cuts_nothing_and_a_turned_node_is_where_it_is_drawn()
+	{
+		(CUiLaidWindow window, _, _) = Check("""
+			window = { name = "w" width = 1920 height = 1080 free = { width = fill height = fill
+				column = { name = "plate" left = -16 top = 0 width = 200 height = 200 pad = { 0 0 0 16 }
+					rule = { name = "seam" width = 4000 height = 1 } key = { name = "in" width = 20 height = 20 } }
+				label = { name = "turned" left = 1850 top = 500 width = 90 height = 20 turn = 90 }
+				key = { name = "past" left = 1910 top = 700 width = 20 height = 20 }
+			} }
+			""");
+		var screen = new CUiRect(0, 0, 1920, 1080);
+		double Turned(CUiTreeNode node) => node.Name == "turned" ? 90 : 0;
+		Assert.Equal(new[] { "past" }, CUiCheck.Outside(window, screen, Turned).Select(finding => finding.Name));
+		Assert.Equal(new[] { "turned", "past" }, CUiCheck.Outside(window, screen).Select(finding => finding.Name));
+		Assert.Empty(CUiCheck.Outside(window, null));
+	}
+
+	[Fact]
+	public void Lines_that_meet_and_texts_that_only_have_tooltips_do_not_overlap()
+	{
+		(CUiLaidWindow window, CUiHits hits, _) = Check("""
+			window = { name = "w" free = { width = 200 height = 200
+				rule = { name = "across" left = 0 top = 20 width = 100 height = 4 }
+				rule = { name = "down" left = 50 top = 0 width = 4 height = 100 }
+				stack = { name = "card" left = 90 top = 0 width = 40 height = 40 }
+				label = { name = "words" text = "ab" left = 40 top = 60 width = 40 height = 20 }
+			} }
+			""");
+		Assert.Equal(new[] { "words" }, CUiCheck.Overlaps(window, hits).Select(finding => finding.Name));
+
+		(CUiLaidWindow texts, CUiHits areas, _) = Check("""
+			window = { name = "w" stack = { text = { name = "a" size = { 50 50 } } text = { name = "b" size = { 50 50 } } } }
+			""");
+		Assert.Empty(CUiCheck.Overlaps(texts, areas));
+	}
 }

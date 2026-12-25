@@ -13,7 +13,8 @@ internal sealed class CUiCheckOptions
 	public const string Usage =
 		"OpenHOI3.UiCheck [<install>] [mod=<name>|<A|B>] [userdir=<folder>] [window=<a,b>] [theme=<a,b>] [density=<a,b>]\n" +
 		"                 [shapes=<1920x1080,1366x768@0.75>] [scales=<1,0.5>] [languages=<english,german|all>]\n" +
-		"                 [fonts=<folder>] [json=<file>] [faces=<file>] [contrast=<3>] [every]";
+		"                 [fonts=<folder>] [json=<file>] [accepted=<file>] [accept=<file>]\n" +
+		"                 [faces=<file>] [contrast=<3>] [every]";
 
 	public string? Install { get; private set; }
 
@@ -36,6 +37,12 @@ internal sealed class CUiCheckOptions
 
 	public string? Json { get; private set; }
 
+	/// <summary>The file of the findings accepted, which gate nothing (<see cref="CUiCheckAccepted"/>).</summary>
+	public string? Accepted { get; private set; }
+
+	/// <summary>The file this run's findings are written into as accepted.</summary>
+	public string? Accept { get; private set; }
+
 	/// <summary>A file every window's face is written into, every token followed (<see cref="CUiCheckFaces"/>).</summary>
 	public string? Faces { get; private set; }
 
@@ -47,13 +54,14 @@ internal sealed class CUiCheckOptions
 
 	public static List<CUiCheckShape> Default() =>
 		CUiCheckShape.DefaultScreens.SelectMany(screen => CUiCheckShape.DefaultScales.Select(scale => new CUiCheckShape(screen.Width, screen.Height, scale)))
-			.ToList();
+			.Append(CUiCheckShape.Large).ToList();
 
 	/// <summary>The arguments read; null with the fault written where one is not understood.</summary>
 	public static CUiCheckOptions? Parse(IReadOnlyList<string> args, TextWriter error)
 	{
 		var options = new CUiCheckOptions();
 		string? shapes = null;
+		bool scaled = false;
 		List<double> scales = CUiCheckShape.DefaultScales.ToList();
 		foreach (string argument in args)
 		{
@@ -88,6 +96,7 @@ internal sealed class CUiCheckOptions
 					shapes = value;
 					break;
 				case "scales":
+					scaled = true;
 					scales = new List<double>();
 					foreach (string figure in List())
 					{
@@ -133,12 +142,18 @@ internal sealed class CUiCheckOptions
 				case "json":
 					options.Json = value;
 					break;
+				case "accepted":
+					options.Accepted = value;
+					break;
+				case "accept":
+					options.Accept = value;
+					break;
 				default:
 					error.WriteLine($"'{argument}' is not understood\n{Usage}");
 					return null;
 			}
 		}
-		if (shapes is not null || scales.Count != CUiCheckShape.DefaultScales.Length || !scales.SequenceEqual(CUiCheckShape.DefaultScales))
+		if (shapes is not null || scaled)
 		{
 			string screens = shapes ?? string.Join(",", CUiCheckShape.DefaultScreens.Select(screen => $"{screen.Width}x{screen.Height}"));
 			List<CUiCheckShape>? parsed = CUiCheckShape.Parse(screens, scales, out string fault);

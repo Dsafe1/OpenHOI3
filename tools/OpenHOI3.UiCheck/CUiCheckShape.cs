@@ -23,8 +23,14 @@ internal sealed record CUiCheckShape(int ScreenWidth, int ScreenHeight, double I
 		(1920, 1080), (1366, 768), (2560, 1080), (1680, 1050), (1280, 1024),
 	};
 
-	/// <summary>The interface scales tried where <c>scales=</c> does not say: as it comes, and the least the slider gives.</summary>
-	public static readonly double[] DefaultScales = { 1, 0.5 };
+	/// <summary>The interface scale each screen is tried at where <c>scales=</c> does not say: as it comes.</summary>
+	public static readonly double[] DefaultScales = { 1 };
+
+	/// <summary>
+	/// What is tried beside them where neither <c>shapes=</c> nor <c>scales=</c> says: the least the slider gives, on a screen it is
+	/// for. On one of a thousand lines half the scale leaves a key half its room and its words no smaller than can be read.
+	/// </summary>
+	public static readonly CUiCheckShape Large = new(3840, 2160, 0.5);
 
 	/// <summary>The canvas's stretch: the smaller ratio of the screen to the base, or the least the mod allows.</summary>
 	public double Stretch => CUiCanvasSize.Stretch(ScreenWidth, ScreenHeight, LeastScale);

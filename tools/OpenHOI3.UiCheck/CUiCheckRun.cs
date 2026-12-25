@@ -7,6 +7,7 @@ using OpenHOI3.Content.Ui;
 using OpenHOI3.Content.Ui.Values;
 using OpenHOI3.Interface;
 using OpenHOI3.Interface.Ui;
+using OpenHOI3.Interface.Ui.Bindings;
 using OpenHOI3.Interface.Ui.Check;
 using OpenHOI3.Interface.Ui.Conditions;
 using OpenHOI3.Interface.Ui.Hits;
@@ -118,56 +119,33 @@ internal sealed class CUiCheckRun
 		return names.Count > 0 ? names : new List<string> { found?.Default ?? "" };
 	}
 
+	/// <summary>The parts of other windows that windows of one look measure from, each window laid out once; those being laid out now.</summary>
+	private readonly Dictionary<(CUiLook, string), CUiCheckLaid> _others = new();
+	private readonly HashSet<string> _laying = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>Where a named part of another declared window stands under a look; null where there is none, or where the two measure from each other.</summary>
+	private CUiRect? PartOf(string name, string part, CUiCheckContext context, CUiLook look)
+	{
+		if (!_others.TryGetValue((look, name), out CUiCheckLaid? other))
+		{
+			if (Set.FindWindow(name) is not { Failed: false } window || !_laying.Add(name))
+			{
+				return null;
+			}
+			other = _others[(look, name)] = Lay(window, context, look);
+			_laying.Remove(name);
+		}
+		return other.Tree.Nodes.FirstOrDefault(node => node.Name.Equals(part, StringComparison.OrdinalIgnoreCase)) is { } found
+			&& other.Builder.Boxes.TryGetValue(found.Id, out CUiBox? box) ? box.Rect : null;
+	}
+
 	/// <summary>One window under one look: built, laid out where it stands, and checked.</summary>
 	private void Open(CUiWindow window, CUiCheckContext context, CUiLook look)
 	{
+		CUiCheckLaid made = Lay(window, context, look);
+		(CUiTree tree, CUiBox root, CUiLayoutBuilder builder, CUiConditionSet conditions, CGuiWindowType? type) =
+			(made.Tree, made.Root, made.Builder, made.Conditions, made.Type);
 		CUiCheckShape shape = context.Shape;
-		var screen = new CUiRect(0, 0, shape.CanvasWidth, shape.CanvasHeight);
-		CLocalisation? words = _inputs.Words.GetValueOrDefault(context.Language);
-		var conditions = new CUiConditionSet(look, shape.CanvasWidth);
-		void Problem(string message) => _report.Add("report", window.Name, "", 0, message, false, context);
-
-		CGuiWindowType? type = _inputs.Gui is null ? null : CUiElementCheck.TypeOf(_inputs.Gui, window);
-		// What holds a row or a window put in another says where it stands: it is laid out by itself, at the corner.
-		// A marker stands on the map, which has no edges to be cut at: in the middle.
-		CUiRect host = window.IsMarker ? new CUiRect(screen.CentreX, screen.CentreY, 0, 0) : window.Props.Has("sample_width") ? new CUiRect(0, 0, 0, 0) : Host(type, screen);
-		var anchors = new CUiCheckAnchors(screen, host);
-		CUiTree tree = CUiTreeBuilder.Build(Set, window, conditions, Problem, look);
-		CUiLayoutBuilder? builder = null;
-		builder = new CUiLayoutBuilder(new CUiStyleSheet(look), conditions)
-		{
-			Pictures = _inputs.Pictures,
-			Anchors = anchors,
-			Words = node => Words(node, conditions, words, builder!, type, tree),
-			Declared = node => Declared(node, type, tree),
-		};
-		CUiBox root = builder.Build(tree);
-		// An element whose style names no typeface is written in its .gui declaration's font (11.1).
-		foreach (CUiBox box in builder.Boxes.Values.Where(box => box.Text is not null))
-		{
-			string gui = GuiFont(tree.Nodes[box.Node], type, tree);
-			if (box.TextStyle.Font.IsShipped && gui.Length > 0)
-			{
-				box.TextStyle = box.TextStyle with { Font = new CUiFontToken("", "", gui) };
-			}
-		}
-		// A row, or a window its screen puts in another, is as wide as what holds it gives it, which only it can say here.
-		if (window.Props.Get("sample_width") is { } sampleWidth)
-		{
-			root.Width = CUiLength.Units(look.NumberOf(sampleWidth));
-		}
-		var options = new CUiLayoutOptions(_measure)
-		{
-			Scale = shape.PixelScale,
-			LeastText = look.Number("least_text", 11),
-		};
-		CUiProps? placing = window.Props.Get("place")?.Block;
-		// A window that is the screen, whatever its file's size, is laid out to it.
-		bool full = type?.FullScreen == true && placing is null;
-		CUiRect place = CUiWindowPlace.Lay(root, options, screen, full || CUiWindowPlace.SizesHeight(placing),
-			() => full ? screen : CUiWindowPlace.Rect(placing, look, anchors, host, (root.W, root.H)));
-		CUiLayout.Run(root, options, place.W, place.H, place.X, place.Y);
-
 		var laid = new CUiLaidWindow(tree, root, builder.Styles, shape.PixelScale);
 		_faces?.Write($"{context.Theme}/{context.Density}/{shape.CanvasWidth:0}x{shape.CanvasHeight:0}/{context.Language}", tree, root, builder.Styles, look, conditions, _inputs.Pictures);
 		CUiHits hits = CUiHits.Build(tree, root, builder.Styles, look, grip: window.Props.Text("grip"));
@@ -178,10 +156,11 @@ internal sealed class CUiCheckRun
 				.Concat(Set.PutIn.Where(put => put.StartsWith(window.Window + "/", StringComparison.OrdinalIgnoreCase))
 					.Select(put => put[(window.Window.Length + 1)..])).ToList()));
 		}
-		findings.AddRange(CUiCheck.Fits(laid));
-		findings.AddRange(CUiCheck.Outside(laid, screen));
+		findings.AddRange(CUiCheck.Fits(laid, made.Guessed, anyHeight: made.Screen is null));
+		findings.AddRange(CUiCheck.Outside(laid, made.Screen, node => CUiBindingEval.Turn(node, node.EffectiveProps(conditions), null, look)));
 		findings.AddRange(CUiCheck.Overlaps(laid, hits));
-		findings.AddRange(CUiCheck.Sizes(laid, hits, options.LeastText, look.Number("least_hit", CUiCheck.LeastHit)));
+		// The least size of words is the screen's; of what is pressed it is the interface's, at the scale the player gave it.
+		findings.AddRange(CUiCheck.Sizes(laid, hits, look.Number("least_text", 11), look.Number("least_hit", CUiCheck.LeastHit) * shape.InterfaceScale));
 		findings.AddRange(CUiCheck.ScreenInGroups(laid, Set));
 		// Where the engine puts an element is where layout put its box (section 5's CUiBuilder): set beside where its
 		// drawn shape takes the pointer, a style's lift, scale or turn moving it.
@@ -216,6 +195,75 @@ internal sealed class CUiCheckRun
 		}
 	}
 
+	/// <summary>One window under one look, built and laid out where it stands.</summary>
+	private CUiCheckLaid Lay(CUiWindow window, CUiCheckContext context, CUiLook look)
+	{
+		CUiCheckShape shape = context.Shape;
+		var screen = new CUiRect(0, 0, shape.CanvasWidth, shape.CanvasHeight);
+		CLocalisation? words = _inputs.Words.GetValueOrDefault(context.Language);
+		var conditions = new CUiConditionSet(look, shape.CanvasWidth);
+		void Problem(string message) => _report.Add("report", window.Name, "", 0, message, false, context);
+
+		CGuiWindowType? type = _inputs.Gui is null ? null : CUiElementCheck.TypeOf(_inputs.Gui, window);
+		// What holds a row or a window put in another says where it stands: it is laid out by itself, at the corner.
+		// A marker stands on the map, which has no edges to be cut at: in the middle.
+		bool standsInAnother = window.Props.Has("sample_width") || (type is not null && !window.IsMarker && !window.Props.Has("place") && _inputs.Gui?.FindWindow(type.Name) != type);
+		CUiRect host = window.IsMarker ? new CUiRect(screen.CentreX, screen.CentreY, 0, 0) : window.Props.Has("sample_width") ? new CUiRect(0, 0, 0, 0) : Host(type, screen);
+		var anchors = new CUiCheckAnchors(screen, host, (name, part) => PartOf(name, part, context, look));
+		CUiTree tree = CUiTreeBuilder.Build(Set, window, conditions, Problem, look);
+		var guessed = new HashSet<int>();
+		CUiLayoutBuilder? builder = null;
+		builder = new CUiLayoutBuilder(new CUiStyleSheet(look), conditions)
+		{
+			Pictures = _inputs.Pictures,
+			Anchors = anchors,
+			Words = node =>
+			{
+				string? said = Words(node, conditions, words, builder!, type, tree, look, out bool guess);
+				if (guess)
+				{
+					guessed.Add(node.Id);
+				}
+				return said;
+			},
+			Declared = node => Declared(node, type, tree),
+		};
+		CUiBox root = builder.Build(tree);
+		// An element whose style names no typeface is written in its .gui declaration's font (11.1).
+		foreach (CUiBox box in builder.Boxes.Values.Where(box => box.Text is not null))
+		{
+			string gui = GuiFont(tree.Nodes[box.Node], type, tree);
+			if (box.TextStyle.Font.IsShipped && gui.Length > 0)
+			{
+				box.TextStyle = box.TextStyle with { Font = new CUiFontToken("", "", gui) };
+			}
+		}
+		// A row, or a window its screen puts in another, is as wide as what holds it gives it, which only it can say here.
+		if (window.Props.Get("sample_width") is { } sampleWidth)
+		{
+			root.Width = CUiLength.Units(look.NumberOf(sampleWidth));
+		}
+		var options = new CUiLayoutOptions(_measure)
+		{
+			Scale = shape.PixelScale,
+			LeastText = look.Number("least_text", 11),
+		};
+		CUiProps? placing = window.Props.Get("place")?.Block;
+		// A window that is the screen, whatever its file's size, is laid out to it.
+		bool full = type?.FullScreen == true && placing is null;
+		CUiRect place = CUiWindowPlace.Lay(root, options, screen, full || CUiWindowPlace.SizesHeight(placing),
+			() => full ? screen : CUiWindowPlace.Rect(placing, look, anchors, host, (root.W, root.H)));
+		double height = place.H;
+		if (standsInAnother && type is not null && !window.Props.Has("height") && root.Children.All(child => child.Height.Kind == EUiLength.Fill))
+		{
+			height = Math.Max(height, type.Size.Y);     // it fills what holds it, down too: as high as the .gui file has it
+			root.Height = CUiLength.Units(height);
+		}
+		CUiLayout.Run(root, options, place.W, height, place.X, place.Y);
+
+		return new CUiCheckLaid(tree, root, builder, conditions, type, guessed, standsInAnother ? null : screen);
+	}
+
 	/// <summary>A kind of the check's in words, as the tool prints it.</summary>
 	public static string Kind(EUiFinding kind) => kind switch
 	{
@@ -229,6 +277,7 @@ internal sealed class CUiCheckRun
 		EUiFinding.BlurInGroup => "blur in a group",
 		EUiFinding.HitNotDrawn => "hit not drawn",
 		EUiFinding.NotThemeable => "not themeable",
+		EUiFinding.NoSample => "no sample",
 		EUiFinding.HardToRead => "hard to read",
 		_ => kind.ToString().ToLowerInvariant(),
 	};
@@ -282,38 +331,72 @@ internal sealed class CUiCheckRun
 	};
 
 	/// <summary>
-	/// What a node is measured writing (20.2): its <c>sample</c>; its <c>text</c>; an element's <c>.gui</c> declaration's
-	/// text; each the language's words where the key is one, as written where not - and where none, a <c>text</c> element is
-	/// measured as twelve of its typeface's widest capital.
+	/// What a node is measured writing (20.2): its <c>sample</c>; its <c>text</c>, the bindings in it written out as far as
+	/// they are known here (<see cref="CUiCheckSources"/>); an element's own words (<see cref="Own"/>).
 	/// </summary>
+	/// <param name="guess">Whether some of it is only known to a running game, and a guess.</param>
 	private string? Words(CUiTreeNode node, IUiConditions conditions, CLocalisation? words, CUiLayoutBuilder builder,
-		CGuiWindowType? type, CUiTree tree)
+		CGuiWindowType? type, CUiTree tree, CUiLook look, out bool guess)
 	{
+		guess = false;
 		CUiProps props = node.EffectiveProps(conditions);
 		string Localised(string key) => words?.Find(key) ?? key;
 		if (props.Get("sample")?.Text is { Length: > 0 } sample)
 		{
 			return Localised(sample);
 		}
-		if (props.Get("text") is { Form: EUiValueForm.Text } text)
+		if (props.Get("text") is not { Form: EUiValueForm.Text or EUiValueForm.Binding } text)
 		{
-			return text.Text.Length > 0 ? Localised(text.Text) : null;      // an empty one takes the .gui file's words away
+			return Own(node, conditions, words, builder, type, tree, out guess);
 		}
-		string declared = Element(node, type, tree) switch
+		if (text.Text.Length == 0)
 		{
-			CGuiTextBoxType box => box.Text,
-			CGuiButtonType { Text: not CGuiButtonType.NoTextPlaceholder } button => button.Text,
-			_ => "",
-		};
-		if (declared.Length > 0)
+			return null;                                    // an empty one takes the .gui file's words away
+		}
+		if (!text.Text.Contains('['))
 		{
-			return Localised(declared);
+			return Localised(text.Text);
+		}
+		var sources = new CUiCheckSources(key => words?.Find(key), name =>
+		{
+			CUiTreeNode? named = tree.Nodes.FirstOrDefault(other => other.IsElement && other.Window == node.Window && other.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+				?? tree.Nodes.FirstOrDefault(other => other.IsElement && other.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+			string? said = named is null ? null : Own(named, conditions, words, builder, type, tree, out bool unknown) is { } own && !unknown ? own : null;
+			return said ?? (GuiWindow(node.Window.Length > 0 ? node.Window : tree.Window, type)?.Find<CGuiType>(name) is { } element && Declared(element) is { Length: > 0 } written
+				? Localised(written) : null);
+		});
+		string bound = Localised(CUiBindingEval.Text(text.Text, sources, look));
+		guess = sources.Guessed;
+		return bound;
+	}
+
+	/// <summary>The words an element's <c>.gui</c> declaration gives it; empty for none.</summary>
+	private static string Declared(CGuiType? element) => element switch
+	{
+		CGuiTextBoxType box => box.Text,
+		CGuiButtonType { Text: not CGuiButtonType.NoTextPlaceholder } button => button.Text,
+		_ => "",
+	};
+
+	/// <summary>
+	/// An element's words by themselves: its <c>sample</c>, or its <c>.gui</c> declaration's text, each the language's words where the
+	/// key is one and as written where not - and where none, a <c>text</c>, which its screen fills, is measured by a guess, as
+	/// twelve of its typeface's widest capital.
+	/// </summary>
+	private string? Own(CUiTreeNode node, IUiConditions conditions, CLocalisation? words, CUiLayoutBuilder builder, CGuiWindowType? type, CUiTree tree, out bool guess)
+	{
+		guess = false;
+		string said = node.EffectiveProps(conditions).Get("sample")?.Text is { Length: > 0 } sample ? sample : Declared(Element(node, type, tree));
+		if (said.Length > 0)
+		{
+			return words?.Find(said) ?? said;
 		}
 		// A button that says nothing draws its picture; a text a screen fills is measured with a sample.
 		if (!node.IsElement || node.Kind.Name != "text")
 		{
 			return null;
 		}
+		guess = true;
 		CUiFontToken font = builder.Styles.TryGetValue(node.Id, out CUiComputedStyle? style) ? style.Text.Font : CUiFontToken.Shipped;
 		IUiCheckFace face = _inputs.Typefaces.For(font, GuiFont(node, type, tree));
 		char widest = 'A';

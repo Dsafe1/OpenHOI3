@@ -364,7 +364,8 @@ drawn separately**, so where children overlap the lower shows through the upper;
 multiplies the alpha in itself as it hands a colour to the renderer; a mod never writes a multiplied colour, and a
 material cannot forget its window's fade, because the engine applies it after the material's own colour (15.4).
 
-An expression is parsed once at load into a tree, checked for names that do not exist, and evaluated only when one of
+An expression may nest 200 brackets, functions and signs in each other and join 300 operators - far past what anybody
+writes -, and is reported past that. It is parsed once at load into a tree, checked for names that do not exist, and evaluated only when one of
 its terms changes. There are no variables, no conditions and no loops in it: a choice is a `when` (section 13) and a
 repetition is an `each` (section 13).
 
@@ -2385,15 +2386,15 @@ Everything is checked as it is read, each report with its file and line, in the 
 A tool that needs no window, beside the savegame tool, in `tools/OpenHOI3.UiCheck`. It loads an install and a mod as
 the client does (`mod=<name>`, or a player's folder as `savecheck.md` has it), resolves every declared window under
 **every theme, every density and each of a list of screens** - 1920 by 1080, 1366 by 768, 2560 by 1080, 1680 by 1050
-and 1280 by 1024, each at the interface scale of 1 and at the least, 0.5, the canvas stretched as the client's; `shapes=`
-gives others (decided while building it: *Found while building UiCheck*) - and in every language the mod has words in,
-lays each out, and reports as below. **The tool as built - its options, what it reads, measures and reports, and what
+and 1280 by 1024, and 3840 by 2160 at the least interface scale, 0.5, the canvas stretched as the client's; `shapes=`
+gives others - and in every language the mod has words in, lays each out, and reports as below. **The tool as built - its options, what it reads, measures and reports, and what
 it gave - is `docs/uicheck.md`.**
 
 | report | |
 | --- | --- |
 | missing | a name placed that the type lacks; a name of the type's neither placed nor omitted |
 | does not fit | a text wider or taller than its room after its `fit`; a child that overflows its container; a `fill` with nothing left to take |
+| no sample | the same of words only a running game knows, measured by a guess |
 | too small | a text under `least_text` in the screen's pixels at that shape and scale; a hit area smaller than `least_hit` (a theme's `number`; 16) |
 | cut off | a node, or part of one, outside its window's clip or the screen |
 | overlap | two siblings' rectangles in a `free`; two hit areas of siblings without `over = yes` |
@@ -2410,7 +2411,8 @@ it gave - is `docs/uicheck.md`.**
   unit or two on a long line - more where ligatures form (`docs/uicheck.md`, section 4, measured); a text within two
   units of its room is reported as *close*, not as fitting.
 - It writes its findings as lines, one each, and with `json=` as a file; it ends with a count and a non-zero exit
-  where anything but *close*, *unused* and *not themeable* was found, so it can gate a pull request to the mod.
+  where anything but *close*, *unused*, *not themeable* and *no sample* was found that the mod's file of accepted findings
+  (`accepted=`) has not, so it can gate a pull request to the mod.
 - `reference` writes `docs/uireference.md` from the registry (section 21) - with, for whoever arrives knowing them,
   a table of "in CSS / in the later Paradox GUI / here" for the words that differ.
 - **If the *close* findings prove many**, the tool may shape text with the library Godot's own text shaping is built

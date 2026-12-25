@@ -32,6 +32,9 @@ internal sealed class CUiCheckEntry
 	/// <summary>Whether it gates nothing: <c>close</c> and <c>not themeable</c> (20.2).</summary>
 	public bool Note { get; }
 
+	/// <summary>Whether the mod's file of accepted findings has it: it gates nothing then (<see cref="CUiCheckAccepted"/>).</summary>
+	public bool Accepted { get; set; }
+
 	/// <summary>Whether a later look said it with other figures than <see cref="Message"/>'s.</summary>
 	public bool Varies { get; set; }
 
