@@ -33,6 +33,7 @@ ones for testing and have no section of their own.
 - Battle plans are drawn over the units' counters, as in the original.
 - In enhanced games, the AI no longer storms fortress lines at hopeless odds.
 - In enhanced games, military access no longer stops attacks out of an ally's land.
+- Loading screens show Chinese text correctly and centre lines that end in an ellipsis.
 
 ## [1.1.1] - 2026-12-21
 
