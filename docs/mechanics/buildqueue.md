@@ -139,7 +139,8 @@ another type: built (`upgrades.md`, section 3).
   that do not include this one, if the country has not unlocked it or may have no more of
   it, if the brigades are not all of one branch or are more land brigades than a division
   may have, or if equipment is asked for that is better than the country's. The original's
-  command refuses none of this; its windows do (`builders.md`, section 9).
+  command refuses none of this; its windows do (`builders.md`, section 9). **A licence's order is refused for none
+  of it either** but a type that does not exist: no window of these is passed, and its fee is paid already.
 - The original's command also takes a province and a unit to join, and has a byte that builds the unit at once for
   nothing. A unit to join is built, for a line a brigade's change of type or the theatres screen's
   Build makes (section 6). **The other two do nothing in the original** [exe], so there is nothing to build
