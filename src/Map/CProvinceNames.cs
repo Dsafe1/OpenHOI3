@@ -53,6 +53,22 @@ public partial class CProvinceNames : Node2D
 	/// </summary>
 	public float FadeSeconds { get; set; }
 
+	/// <summary>The one colour the names are written in, the mod's map look's <c>province_name_colour</c>; null for the font's own. *Ours*.</summary>
+	public Color? Ink
+	{
+		get => _ink;
+		set
+		{
+			if (_ink != value)
+			{
+				_ink = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	private Color? _ink;
+
 	/// <summary>How much of the layer shows: one under the height, nought above, eased between over <see cref="FadeSeconds"/>.</summary>
 	private float _layerAlpha;
 	private double _clock;
@@ -267,7 +283,7 @@ public partial class CProvinceNames : Node2D
 			}
 			// The copy of the map nearest the view, by the name's first letter.
 			float copy = MathF.Round((view.X - (letters[0].X + 0.5f)) / _map.Width) * _map.Width;
-			Color ink = font.Ink with { A = font.Ink.A * alpha / 255f };
+			Color ink = (_ink ?? font.Ink) with { A = font.Ink.A * alpha / 255f };
 			foreach (CMapNameLetter letter in letters)
 			{
 				DrawLetter(letter, font.Font, font.Descriptor, ink, copy);

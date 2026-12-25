@@ -302,9 +302,9 @@ public partial class CMapView : Node2D
 		_textures ??= gui.Textures;
 		_names = new CCountryMapNames { Name = "CountryNames", Visible = false };
 		_names.Setup(_map, _state, gui.Fonts);
-		TakeNameColour();
 		_provinceNames = new CProvinceNames { Name = "ProvinceNames" };
 		_provinceNames.Setup(_map, _state, gui.Fonts);
+		TakeNameColour();
 		_mapTexts = new CMapTexts
 		{
 			Name = "MapTexts", GameSpeed = () => MapTextSpeed(),

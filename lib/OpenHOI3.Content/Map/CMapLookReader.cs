@@ -306,6 +306,7 @@ public static class CMapLookReader
 			Lamp = Lamp(block.Block("lamp"), over.Lamp),
 			NameColour = block.Has("name_colour") ? block.Triple("name_colour", Vector3.One, 0f, 1f) : over.NameColour,
 			NameColourLit = block.Has("name_colour_lit") ? block.Triple("name_colour_lit", Vector3.One, 0f, 1f) : over.NameColourLit,
+			ProvinceNameColour = block.Has("province_name_colour") ? block.Triple("province_name_colour", Vector3.One, 0f, 1f) : over.ProvinceNameColour,
 			Minimap = Minimap(block.Block("minimap"), over.Minimap),
 			Battles = BattleEffects(block.Block(BattleEffectsKey), over.Battles),
 		};
