@@ -1250,7 +1250,7 @@ The rules the user's review of the pictures gave for every screen, put into Blac
   after a switch: the height it wanted was compared with the one last told, not with the one it was laid out by (`CUiSurface.PlaceList`).
 - **The events, the dialogs, the desk's windows, the victory conditions, a playback's bar, the chat and the console** (their own documents, *Ours*): the child's key `yields`
   and a grid's count of columns out of a fact (10.1). What the screens now tell (13.4): an event's `options`, how many, `option_letters`, how long the longest is, and `at_left`, 1 where the player has
-  events there; **a yes-or-no dialog's `asks`** - `DISBAND`, `DISBAND_ALL`, `CONSTRUCTION`, `CONSTRUCTIONS`, `TRADE`, `LEND_LEASE`, `DELETE_PLAN`, `OVERWRITE`, `NOT_SAVED`, `LEADERS`, `PRIDE`, `LAW`,
+  events there - and a message's popup the same, by the options' *Message popups*; **a yes-or-no dialog's `asks`** - `DISBAND`, `DISBAND_ALL`, `CONSTRUCTION`, `CONSTRUCTIONS`, `TRADE`, `LEND_LEASE`, `DELETE_PLAN`, `OVERWRITE`, `NOT_SAVED`, `LEADERS`, `PRIDE`, `LAW`,
   `RESIGN`, `QUIT`, `PUPPET`, `LIBERATE`; an offer's none - **and what it is asked of**, `subject`, `subject_about`, `subject_sign` (a sprite) and `subject_size` (a frame of `GFX_counter_size`), each `none`
   where there is nothing to tell (`CDialogSubject`), so that a mod's keys say what they do; the plans' `plans`, `naming` and `tool`, a plan's `file`; the go-to box's `found`
   and `more`, a province's `province`, `region`, `country` and `owner`; the replay lists' rows (`docs/replay.md`). A plan's colours are pictures of their own (`CGuiButton.Swatch`), its sprite having four frames.

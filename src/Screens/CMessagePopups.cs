@@ -70,7 +70,9 @@ public sealed partial class CMessagePopups : Control
 		MoveChild(popup, 0);
 		if (popup.Window is not { } window || window.IsDeclared)
 		{
-			return;                                         // a declared popup stands where its declaration and its deck say
+			// A declared popup stands where its declaration and its deck say, which is told of the player's option as an event's window is.
+			popup.Window?.Publish("at_left", Place?.Invoke() == OpenHOI3.Content.Settings.EEventWindowPlace.Left ? "1" : "0");
+			return;
 		}
 		_count = (_count + 1) % CPopupPlacement.Places;
 		Vector2 screen = GetViewportRect().Size;

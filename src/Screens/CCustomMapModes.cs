@@ -265,7 +265,7 @@ public partial class CCustomMapModes : Control
 		// a game just loaded has none of its figures yet.
 		if (window.IsDeclared)
 		{
-			window.Publish("shows", source.Ramp is not null || AnyHasAny(source) ? "some" : source.Kind == ECustomMapKind.Supply ? "no_supply" : "none");
+			window.Publish("shows", source.Ramp is not null || source.Factions is not null || AnyHasAny(source) ? "some" : source.Kind == ECustomMapKind.Supply ? "no_supply" : "none");
 		}
 		if (window.TryFindButton("palette") is { } palette)
 		{

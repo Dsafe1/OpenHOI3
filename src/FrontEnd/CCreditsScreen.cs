@@ -185,7 +185,7 @@ public sealed partial class CCreditsScreen : Control
 		{
 			Name = name, Font = face, Size = size, SharedColours = look.Colours,
 			// Its letters stand on the line the box's own stood on, one row over the next.
-			Ascent = box.Font?.Ascent ?? face.GetAscent(size), LineHeight = box.Font?.LineHeight ?? face.GetHeight(size),
+			Ascent = box.Font?.Ascent ?? CGuiFonts.OwnAscent(face, size), LineHeight = box.Font?.LineHeight ?? CGuiFonts.OwnHeight(face, size),
 			Color = new Color((float)style.Colour.R, (float)style.Colour.G, (float)style.Colour.B, (float)style.Colour.A),
 		});
 		return style.Upper;

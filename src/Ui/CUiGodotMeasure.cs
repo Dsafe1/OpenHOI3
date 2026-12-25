@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Godot;
+using OpenHOI3.Gfx;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Interface.Ui.Layout;
 using OpenHOI3.Interface.Ui.Styles;
@@ -35,11 +36,11 @@ public sealed class CUiGodotMeasure : IUiTextMeasure
 	public double LineHeight(CUiTextStyle style, double size) => style.LineHeight(size, Own(style, size));
 
 	/// <summary>The typeface's own height of a line.</summary>
-	private double Own(CUiTextStyle style, double size) => _faces.For(style.Font).GetHeight(FontSize(size));
+	private double Own(CUiTextStyle style, double size) => CGuiFonts.OwnHeight(_faces.For(style.Font), FontSize(size));
 
 	/// <summary>How far a line's letters stand below its top.</summary>
 	public double Ascent(CUiTextStyle style, double size) =>
-		_faces.For(style.Font).GetAscent(FontSize(size)) + (LineHeight(style, size) - Own(style, size)) / 2;
+		CGuiFonts.OwnAscent(_faces.For(style.Font), FontSize(size)) + (LineHeight(style, size) - Own(style, size)) / 2;
 
 	/// <summary>How wide a run of text is drawn, its escapes passed over.</summary>
 	public double Width(string text, CUiTextStyle style, double size)

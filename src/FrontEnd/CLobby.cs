@@ -919,7 +919,8 @@ public partial class CLobby : Control
 		{
 			return;
 		}
-		row.AddChild(mark);
+		// In a row a mod declares, at the place of the window's name, where the declaration has one; and the row is told.
+		row.AddBeside(mark, CLobbyText.SaveCompatWindowName);
 		Func<CTooltip> tooltip = () => new CTooltip { Text = CLobbyText.SaveCompatTooltip(Localise, compatible.UserDir) };
 		if (mark.TryFindButton(CLobbyText.SaveCompatMarkName) is { } button)
 		{
