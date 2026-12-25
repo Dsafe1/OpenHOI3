@@ -19,6 +19,9 @@ public static class CUiEarly
 	private static Task<CUiSet>? _reading;
 	private static CGuiContext? _context;
 
+	/// <summary>Whose game is being loaded, by tag, so that the loading screen has the look it will be played in (section 8.2); empty for the front end's.</summary>
+	public static string Nation { get; set; } = "";
+
 	/// <summary>The reading begun, where it has not been for these layers.</summary>
 	public static void Begin(CDirectorySettings directories)
 	{
@@ -57,6 +60,7 @@ public static class CUiEarly
 			{
 				_context.UiLanguage?.TakeChoice();
 			}
+			_context.UiLanguage?.TakeNation(Nation);
 			return _context;
 		}
 	}

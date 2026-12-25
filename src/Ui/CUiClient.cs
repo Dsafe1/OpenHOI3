@@ -525,6 +525,10 @@ public sealed class CUiClient
 				Faces.Fields(face);                         // what a view enlarges, made before a page of it is first opened
 			}
 		}
+		foreach (string picture in Look.Prepared)
+		{
+			Pictures.Find(picture);
+		}
 		foreach (CUiWindow declared in Set.Windows.Values)
 		{
 			if (declared.Within.Length > 0 || _context.Types.FindWindow(declared.Window) is null

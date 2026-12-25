@@ -1233,6 +1233,7 @@ public partial class CFrontEnd : Node
 		}
 		// The Lua goes with the game from here: the front end leaves the tree as the game is made, and keeps it alive.
 		_handedOver = true;
+		Ui.CUiEarly.Nation = chosen.ToString();
 		PlayRequested?.Invoke(chosen);
 	}
 

@@ -185,6 +185,9 @@ public sealed class CUiLook
 	/// <summary>The theme chosen and those it inherits from, nearest first.</summary>
 	public IEnumerable<string> Themes => Chain("theme").Reverse().Select(context => context.Name);
 
+	/// <summary>The pictures the theme and those it descends from have read while a game loads (<c>prepare</c>, section 8.2).</summary>
+	public IEnumerable<string> Prepared => Chain("theme").Select(context => context.Declaration).OfType<CUiTheme>().SelectMany(theme => theme.Prepare);
+
 	/// <summary>The chosen context's chain on an axis, its root first.</summary>
 	public IReadOnlyList<CUiAxisContext> Chain(string axis) => _chains.GetValueOrDefault(axis) ?? new List<CUiAxisContext>();
 

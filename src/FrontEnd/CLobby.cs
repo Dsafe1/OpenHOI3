@@ -321,6 +321,7 @@ public partial class CLobby : Control
 		Visible = false;
 		Stay();
 		ClearShields();
+		_context.UiLanguage?.TakeNation("");
 	}
 
 	/// <summary>A click on the map, while the lobby is up: the owner of the province chosen, where it has one.</summary>
@@ -1178,6 +1179,8 @@ public partial class CLobby : Control
 	/// <summary>The year label, and the chosen country's panel - hidden with none chosen.</summary>
 	private void RefreshPanel()
 	{
+		// The look as the country chosen has it, where the theme has one for it: what the game will be seen in (uilanguage.md, section 8.2).
+		_context.UiLanguage?.TakeNation(_chosen?.ToString() ?? "");
 		ChosenChanged?.Invoke();
 		MarkChosen();
 		string name = _frontEnd.SaveLoaded || !_startChosen ? Localise(CLobbyText.SavedGameKey)

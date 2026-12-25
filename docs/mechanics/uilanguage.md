@@ -473,9 +473,12 @@ chooses how to draw it - outlines, or distance fields where the text is drawn sc
   has chosen none; where no theme says it, the first declared in the rearmost layer that declares any.
 - **`by_nation = { SOV = poster_brick GER = poster_spruce }`**: while that nation is played, the theme it names stands in this one's place - as a rule a child of it
   (`parent`) with a few tokens of its own, so that the look's colours are the country's one plays. Taken as a game is entered, before anything is drawn
-  (`CUiClient.TakeNation`, `CUiLook.Resolve`); the front end, where nobody plays, has the theme chosen itself, and so has a nation it does not name. The map's look follows
+  (`CUiClient.TakeNation`, `CUiLook.Resolve`); the lobby has the look of the country chosen in it, and the loading screen after Play that of the one it loads (`CUiEarly.Nation`); the main menu, where
+  there is none, has the theme chosen itself, and so has a nation it does not name. The map's look follows
   (`mapdraw.md`, section 9: a `map_look` of the child's name is laid over its parent's). The player's choice stays the parent's name: nothing of it is written to his settings.
 - **`offered = no`**: the options do not show it - such a child. Its name in the settings or in a script takes it all the same. `look:nation=SOV` in a script shows the look as that nation has it.
+- **`prepare = { "gfx/openhoi/x/room.png" ... }`**: pictures read while a game loads. The windows are drawn once behind the loading screen, but what a style draws only
+  under a condition - a page's picture by `screen_open` - is not seen then, and was read as the page first opened: 20 to 40 ms of that frame for one of 1300 by 1080.
 - **`dates = day_first`** has every date a declared window or a tooltip shows written as the top bar writes it, "15 February 1936" (`CDayFirst`,
   `CUiClient.Drawn`): the original writes "1936 Feb 15", "15 February, 1936", "15, February 1936", "February 15, 1936" and "1936.2.15". The month's own word stays, long or
   short. **What the game holds and what a binding reads stay as they were**: the words are changed as they are drawn. A line of more than 160 letters is the mod's prose, and left.

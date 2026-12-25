@@ -195,7 +195,7 @@ public class UiThemeTests
 
 	private static readonly UiFiles Nations = new("""
 		theme = { name = "dark" default = yes tokens = { colour = { ink = "#000001" } } }
-		theme = { name = "poster" parent = "dark" by_nation = { SOV = brick den = brick FRA = nowhere } tokens = { colour = { ink = "#0000FF" } } }
+		theme = { name = "poster" parent = "dark" prepare = { "gfx/a.png" "gfx/b.png" } by_nation = { SOV = brick den = brick FRA = nowhere } tokens = { colour = { ink = "#0000FF" } } }
 		theme = { name = "brick" parent = "poster" offered = no tokens = { colour = { ink = "#FF0000" } } }
 		""");
 
@@ -218,5 +218,12 @@ public class UiThemeTests
 	{
 		Assert.Equal(new[] { "dark", "poster" }, OpenHOI3.Interface.Screens.CInterfaceLookRow.Themes(Nations.Set));
 		Assert.Contains(Nations.Problems, problem => problem.Contains("`nowhere`"));
+	}
+
+	[Fact]
+	public void The_pictures_a_theme_has_read_while_a_game_loads_are_its_childrens_too()
+	{
+		Assert.Equal(new[] { "gfx/a.png", "gfx/b.png" }, Nations.Look("brick").Prepared);
+		Assert.Empty(Nations.Look("dark").Prepared);
 	}
 }

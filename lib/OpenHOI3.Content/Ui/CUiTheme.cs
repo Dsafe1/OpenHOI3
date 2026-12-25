@@ -90,6 +90,9 @@ public sealed class CUiTheme : CUiDeclaration
 		return given;
 	}
 
+	/// <summary>The pictures read while a game loads: what its styles draw only under a condition is not seen as the windows are drawn once behind the loading screen.</summary>
+	public IReadOnlyList<string> Prepare => Props.Names("prepare");
+
 	/// <summary>Whether a cycle of parents was cut at this theme: its parent is not followed (section 8.2).</summary>
 	public bool ParentCut { get; internal set; }
 }
