@@ -2423,6 +2423,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		if (_painter is not null)
 		{
 			_painter.Open = _open;
+			_painter.EdgesTogether = _declared.IsMarker;
 			_painter.Pixel = 1 / PixelScale();
 			_painter.OwnPicture = OwnPicture;
 			_painter.Enlarged = Enlarged;

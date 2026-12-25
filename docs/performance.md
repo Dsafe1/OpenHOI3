@@ -2333,3 +2333,20 @@ at 2560 by 1080 with every other window kept out, Europe whole with some hundred
 
 At rest nothing is looked at. A frame in which a counter travels puts the stacks in order again, 0.1 ms with Europe in view. The memory a drawing takes is the same:
 266 KB, 84 close by.
+
+## 39. A battle's marker in two views (2026-12-25)
+
+What the small view of the battles' markers and the way between the two cost (`mechanics/uilanguage.md`, 11.7, `views`): one export with BlackICE's markers as they
+were, the plate at every height, and with two views, by turns, three runs of the one and one of the other as it ended up, twenty-four markers put there by hand beside the real ones, eight of them going badly and so swelling, the war of 1942 at 2560 by 1080 with every
+other window kept out; medians in ms:
+
+| | the frame, one view | two | the processor's drawing, one | two | the graphics card, one | two | memory a frame |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| from far off, paused | 1.25, 1.26, 1.26 | 1.23 | 0.57 to 0.59 | 0.58 | 0.73 | 0.71 | 16 KB, the same |
+| running slowly | 1.29, 1.29, 1.28 | 1.25 | 0.59 | 0.59 | 0.73 | 0.71 | the same |
+| moved | 2.03 | 2.08 | 0.52 | 0.52 | 0.68 | 0.68 | 88 KB, the same |
+| zoomed to and fro through the height they open at, seven times | 2.03 (99th 3.03 to 3.20) | 2.04 (3.12) | 0.60 | 0.60 | 0.75 | 0.74 | 96 KB, the same |
+| from close by, paused | 2.00 | 2.01 | 0.63 | 0.63 | 0.77 | 0.77 | the same |
+
+**A ring was a hundred and ninety-four smoothed lines**: each edge of a polygon that is neither across nor down has a smoothed line of its own, three commands of the renderer's, and two dozen
+badges cost the drawing 1.6 ms a frame, at rest, before their edges were smoothed in one piece (`CUiCanvasPainter.EdgesTogether`). That is done for the markers alone: a window has a ring or two, and its look stays to the pixel.

@@ -233,6 +233,14 @@ by the scene.
 Found then: with BlackICE's interface the billboard draws nothing on screen though its markers are made and placed;
 why is not established (BlackICE draws them by its own marker).
 
+*Ours*, **two views of a marker** (the user, 2026-12-25: "I'm not sold on these huge battle bubbles. They looked good when very zoomed in, not so much when zoomed out"),
+where a mod's `marker` has `views` (`uilanguage.md`, section 11.7); the heights, the sizes and what is drawn are the mod's. BlackICE's: close by, under a height
+of 115 of the camera's, the plate with the flags and the number; from further off a round badge of twenty units, crossed swords in a ring that fills with the player's own share, in
+the colour of how it goes for him, a point at its top where it goes well and one at its foot where it goes badly, so that the three are told apart without their colours.
+It opens and closes between the two in a quarter of a second, and opens under the pointer. It stands on its place at every height: a small one hides neither
+the counters beside it nor the fight, and the 16 units the large one was raised by from far off are gone. A friend's battle is a flat tag of fourteen units with the swords alone, and a point only where
+he can tell who is winning.
+
 *Ours*, **the battles of the player's friends** (the user, 2026-12-25: "Yeah I want them. And they have to look different from the ones my
 country is involved in"), where a mod declares the marker `openhoi_allied_battle_marker` beside the other; without it there is none, as in
 the original. The original has nothing at all for such a battle: no marker, no row in the outliner, no message, and no unit's panel with a
@@ -247,8 +255,8 @@ row for it, since only the player's own units are selected - so nothing there ca
 - **Under his own markers, and never on one**: it gives way where its box would touch one of his or a larger friend's battle's, the
   larger by the brigades he knows of, and past `most` of them in view it is not shown. Between the camera's heights `fades` it goes as
   the camera rises, before the counters and his own markers do. One is made only as it first comes into the view, two a frame.
-- **From far off it stands a little over its place**, as his own markers do, so that the fire of a small battle is seen under it (`lift`,
-  `uilanguage.md`, section 11.7).
+- **From far off it may stand a little over its place** where the mod asks it (`lift`, `uilanguage.md`, section 11.7).
+- **It has two views where the mod gives it two**, as his own have (below); the small one says how it goes only where `known` is so.
 - **Pointed at**, it says in the mod's words whose battle it is and where - `OPENHOI_ALLIED_BATTLE_TIP` with `$NAME$`, `$PROV$`,
   `$ATTACKER$` and `$DEFENDER$`, the countries of the units he is shown; then `OPENHOI_ALLIED_BATTLE_TIP_SHARE` with `$SHARE$`, or
   `OPENHOI_ALLIED_BATTLE_TIP_UNKNOWN` (`CAlliedBattleTooltip`). Without the first key the tooltip is what lies under it.

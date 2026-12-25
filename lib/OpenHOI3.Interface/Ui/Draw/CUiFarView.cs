@@ -27,7 +27,7 @@ public sealed record CUiFarView((double X, double Y) Middle, (double X, double Y
 	/// By which share of the way open what is seen from close by has come, and from which it begins to; and by which what is seen from
 	/// far off is gone: the one is nearly away before the other shows, so that the two never lie on each other half clear.
 	/// </summary>
-	private const double NearFrom = 0.35, FarUntil = 0.5;
+	private const double NearFrom = 0.25, FarUntil = 0.55;
 
 	/// <summary>Whether its sides are drawn nearer its middle.</summary>
 	public bool Narrows => Narrow.X != 0 || Narrow.Y != 0;

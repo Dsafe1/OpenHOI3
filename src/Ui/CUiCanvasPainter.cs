@@ -424,6 +424,11 @@ public sealed class CUiCanvasPainter
 			return;
 		}
 		RenderingServer.CanvasItemAddPolygon(rid, points, from is null ? new[] { colours[0] } : colours);
+		if (EdgesTogether && points.Length >= RoundFrom)
+		{
+			Feather(rid, points, colours);
+			return;
+		}
 		// A cut corner's edge smoothed: a line a pixel wide along each edge that is neither across nor down.
 		for (int i = 0; i < points.Length; i++)
 		{
@@ -433,6 +438,42 @@ public sealed class CUiCanvasPainter
 				RenderingServer.CanvasItemAddLine(rid, p, q, colours[i], (float)Pixel, true);
 			}
 		}
+	}
+
+	/// <summary>
+	/// Whether a round outline's edge is smoothed in one piece: for a marker, of which a map has dozens. Each edge's own smoothed line is three commands of the
+	/// renderer's, and a ring has ninety-six edges: two dozen of them cost it a millisecond and a half a frame.
+	/// </summary>
+	public bool EdgesTogether { get; set; }
+
+	/// <summary>An outline of so many points is round: a plate's cut corners are fewer, and stay as every window's are.</summary>
+	private const int RoundFrom = 16;
+
+	/// <summary>A strip a pixel wide outside an outline, fading to nothing: one command, whatever its points.</summary>
+	private void Feather(Rid rid, Vector2[] points, Color[] colours)
+	{
+		float turning = 0f;
+		for (int i = 0; i < points.Length; i++)
+		{
+			Vector2 p = points[i] - points[0], q = points[(i + 1) % points.Length] - points[0];
+			turning += p.X * q.Y - q.X * p.Y;
+		}
+		float outwards = (float)Pixel * (turning > 0f ? 1f : -1f);
+		var corners = new Vector2[points.Length * 4];
+		var shades = new Color[points.Length * 4];
+		var triangles = new int[points.Length * 6];
+		for (int i = 0; i < points.Length; i++)
+		{
+			int next = (i + 1) % points.Length, at = i * 4, first = i * 6;
+			Vector2 p = points[i], q = points[next], along = (q - p).Normalized();
+			Vector2 off = new Vector2(along.Y, -along.X) * outwards;
+			(corners[at], corners[at + 1], corners[at + 2], corners[at + 3]) = (p, q, q + off, p + off);
+			(shades[at], shades[at + 1]) = (colours[i], colours[next]);
+			(shades[at + 2], shades[at + 3]) = (colours[next] with { A = 0f }, colours[i] with { A = 0f });
+			(triangles[first], triangles[first + 1], triangles[first + 2]) = (at, at + 1, at + 2);
+			(triangles[first + 3], triangles[first + 4], triangles[first + 5]) = (at, at + 2, at + 3);
+		}
+		RenderingServer.CanvasItemAddTriangleArray(rid, triangles, corners, shades);
 	}
 
 	/// <summary>A gradient's colour at a point: its place along the line from start to end, the two mixed premultiplied.</summary>

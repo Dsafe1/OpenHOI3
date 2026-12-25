@@ -2028,3 +2028,5 @@ wrong before the font's own arithmetic was read.
   ([`uilanguage.md`](mechanics/uilanguage.md), 14).
 - **A loading slideshow's groups, and one that carries on** (2026-12-25): a shuffled `loading_slideshow` keeps the pictures of a group the mod names apart, all the way round, and goes on in the next loading screen where the last one stopped, where
   the mod says so ([`frontendlook.md`](mechanics/frontendlook.md), 2).
+- **A battle's marker has two views** (2026-12-25, where a mod's `marker` declares `views`): the plate it was from close by, a small badge from far off that says with its ring, its point and its colour how the battle goes, the one opening into the
+  other as the camera crosses a height, or under the pointer, by the renderer alone; a friend's battle likewise, and one that ends now goes as it came ([`uilanguage.md`](mechanics/uilanguage.md), 11.7; [`combatview.md`](mechanics/combatview.md), 8).

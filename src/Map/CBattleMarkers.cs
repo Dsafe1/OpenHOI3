@@ -155,10 +155,6 @@ public partial class CBattleMarkers : Node2D
 			seat.Look(_nearView || pointed, now);
 			seat.ZIndex = pointed || (seat.ZIndex > 0 && !_nearView && seat.IsOpen) ? 1 : 0;
 		}
-		foreach (CUiMarkerSeat seat in _going)
-		{
-			seat.ZIndex = 0;
-		}
 	}
 
 	/// <summary>The marker drawn at a point of the map: the one opened under the pointer, else the one drawn last.</summary>

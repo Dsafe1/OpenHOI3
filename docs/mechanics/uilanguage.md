@@ -1296,7 +1296,7 @@ and stands it over the battle's province (`openhoi_battle_marker`; `combatview.m
 
 - A `marker`'s content is a tree as a window's is, made once and instantiated for each thing marked; its `data` (13.3) is
   what the engine hands for that one as it collects the hours, never read by the mod. **For a battle**: `attacker` and `defender`,
-  the two sides' tags, `attacker_flag` and `defender_flag`, their flags' files; `share`, the attacker's, nought to one, and `percent`, the
+  the two sides' tags, `attacker_flag` and `defender_flag`, their flags' files; `share`, the attacker's, nought to one, `ours`, the player's own side's, and `percent`, the
   number written; which of `good`, `even` and `bad` it goes for the player, and `defends`, whether he does - only a battle he has a part
   in has a marker -; and `turn`, the way of the attack in degrees clockwise from north. A name it is not handed is reported at load.
 - **The engine places it** with its middle on the place, or `offset` from it, as large on the screen at any zoom, after the camera has moved
@@ -1305,11 +1305,37 @@ and stands it over the battle's province (`openhoi_battle_marker`; `combatview.m
   `leave` are its own keys. It comes once: brought back into the view with the map, it is there. Out of the view it is hidden and costs nothing.
 - **A battle of the player's allies** is a marker of its own, `openhoi_allied_battle_marker`; declaring it is what gives such battles a marker
   (`combatview.md`, section 8). Its `data` is `attacker`, `defender`, `attacker_flag`, `defender_flag`, and `known`: whether the player can tell who
-  is winning; only then do `share` and `percent` say it, being a half and nothing otherwise. Two keys are its alone: `most`, how many are shown at
+  is winning; only then do `share`, `ours` - his friend's side's - and `percent` say it, being a half and nothing otherwise, and only then is one of `good`, `even`, `bad` so. Two keys are its alone: `most`, how many are shown at
   once, and `fades = { 300 400 }`, the camera's heights over which they are gone as it rises. `reach` is how far from its place it is pointed at.
 - **`lift` and `lifts`** (2026-12-25): from far off a small battle lies under its own marker, so a marker may stand `lift = 16` units over its place from
   the camera's second height of `lifts = { 190 330 }` up, none below the first, eased between: close by it would lie on the counter over it. It is
   pressed and pointed at where it is drawn.
+- **`views`** (2026-12-25, the user: "I'm not sold on these huge battle bubbles. They looked good when very zoomed in, not so much when zoomed out. We need like 2 views
+  based on zoom"; the capability `marker_views`): a second view, small, from far off. Without it a marker is as it always was.
+
+      marker = {
+          name = "openhoi_battle_marker"
+          views = { opens = 115 closes = 130 size = { 20 20 } grip = 3 as = @motion.marker_view }
+          free = { width = 92  height = 34
+              spacer = { style = battle_plate at = { 0 0 } size = { 92 34 }  far = { size = { 14 14 } } }          # narrowed about its middle
+              label  = { text = "[data.percent]%" at = { 22 3 } size = { 48 22 }  seen_from = near }               # gone in the far one
+              meter  = { form = ring value = "[data.ours]" at = { 36 7 } size = { 20 20 }  seen_from = far }        # there in the far one alone
+          }
+      }
+
+  - **What the marker is laid out as is the near view**; a part says what is otherwise in the far one: `far = { at = { x y } size = { w h } opacity = n }`, each where it
+    differs, `at` from the upper left corner of what holds it and its middle where it is without it, and `seen_from = near` or `far` for a part seen in the one alone.
+    **A plate - a `spacer` whose style draws fills, lines, shadows, glows and bars - is narrowed**, each side so much nearer its middle, its corners' cuts and its lines as wide
+    as they are; anything else is scaled, by the lesser of the two ratios. `size` in `views` is the far view's own box, in the middle of the marker's: what is pressed there, and the room it takes.
+  - **It opens as the camera comes down under the height `opens`, and closes as it rises over `closes`**; between the two it stays as it is, so that it never goes to and fro at
+    one height. The way is `time` through `ease`, 0.22 seconds in and out by a cube where not said, or a `motion` token's, by the theme's pace; **turned in the middle it goes back from
+    where it stands**. What is seen from close by has gone before what is seen from far off comes, but for a moment both are faint. One out of the view, or made, is at once as the height has it.
+  - **The pointer on a small one opens it**, over its neighbours, once it has been there for `wait` (0.08 seconds: nothing opens under a pointer swept over the map), and it closes
+    as the pointer leaves it. An opened one takes the pointer on the small one's place and wherever it lies over no counter: a counter under it keeps its clicks.
+  - **It is pressed on what is drawn**: its box as it is now, and `grip` past it (3 units), not a circle of `reach`, which such a marker does not ask.
+  - **Nothing is laid out, painted or made as it goes.** Each part with a far view stands in a group of the renderer's, whose transform, alpha and visibility are set, and a plate's
+    items are moved in by their vertex shader (`UiSqueeze.gdshader`, and the shadow's own); at either end nothing is done at all (`CUiFarView`, `CMarkerViews`, tested; `CUiCanvasPainter.Open`).
+  - A `far` or a `seen_from` in a window, or in a marker without `views`, is reported and does nothing; so is a `closes` under its `opens`.
 - **`turn` may be bound** on any node, and is of what is drawn and pressed alike.
 - A marker takes a press only where it holds a `key`; the map is clicked through the rest of it, and a click within `reach` of
   the place is the engine's own: the battle's window.
