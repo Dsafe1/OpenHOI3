@@ -1065,6 +1065,8 @@ window **a `place` of that name is a container, and what the screen makes there 
 **A place may also be an icon of the window's own** that is there only to say where: the battle window's `left_pos` and `right_pos`,
 where each side's window hangs, whichever kind of battle's it is. The icon itself is not made.
 
+**A save's row** has the mark of an earlier version's save (`openhoi_lobby_save_compat`, `frontend.md`) at a place of that name.
+
 `as` is any container kind. **`item`** is the style every such child is given, or a block of the keys it is given:
 `style`, `draw`, `fit`, `least`, `width`, `height`, `text` - a button's words, where **`[element:self.country]`** is what the element put there shows - and `verbatim`, never a template: a window made there is drawn by its own type's
 declaration, and an element is one element. A `place` the declaration omits leaves what the screen makes where the files
@@ -2349,7 +2351,7 @@ A file of `script/openhoi/ui/` answers a table for one window, named by the wind
 ### 19.2 Budgets
 
 What each window was built to keep, set against what a scene had cost. What was measured of them on an export is in
-`docs/performance.md`, sections 33 to 39; a figure not there is an aim and not a fact.
+`docs/performance.md`, sections 39 to 45; a figure not there is an aim and not a fact.
 
 | | target | the scenes' figure it is set against |
 | --- | --- | --- |

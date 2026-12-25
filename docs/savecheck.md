@@ -1013,7 +1013,7 @@ table made once, saves written whole beside their files): the same run to 1960.1
 end hash and the record's digest (`393602E66B428443`) of the build before.
 
 **A paused client's frames, with no client** (2026-12-24, after a drain of an empty queue was made to keep what a screen
-was shown, `performance.md`, section 33): a scratch probe in `headless` and `twomachines`, not kept in the tree, sets
+was shown, `performance.md`, section 39): a scratch probe in `headless` and `twomachines`, not kept in the tree, sets
 `CGameState.ScreensLook` as a client does and after every hour drains the queue four times, each time asking who stands where of
 every unit and the supply network. On the build before the interface's work of that day and after it: the base game's September
 and October 1939 (`from=1939.9.1`) and BlackICE's September, with orders given between the hours - a unit split, then one moved,

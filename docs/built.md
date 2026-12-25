@@ -1970,7 +1970,7 @@ wrong before the font's own arithmetic was read.
   what on screen says nothing and which words are cut ([`tooltips.md`](mechanics/tooltips.md), 3, 5 and 8; [`uilanguage.md`](mechanics/uilanguage.md), 10.3 and 16).
 - **The zoom's motion, and what held the frames at speed**: the wheel turned fast and to and fro moves the camera by one speed that changes evenly, each notch sized by the height wanted,
   the map's point under the pointer staying there through the zoom and the lean; the interface held for the hours in under half a millisecond again; no event's card made while another is shut. With it, the steps
-  `wheel:` and `cam:` of `--click=` ([`mapdraw.md`](mechanics/mapdraw.md), 9; [`performance.md`](performance.md), 34).
+  `wheel:` and `cam:` of `--click=` ([`mapdraw.md`](mechanics/mapdraw.md), 9; [`performance.md`](performance.md), 40).
 - **The player's movement of the map wins over a zoom**: from the first frame of an arrow, the screen's edge, a drag, the minimap or a Go To the spot under the pointer is let go of, the height easing on about the
   middle; the wheel turned during any of them zooms and leaves the place to it. With it, the steps `edge:`, `middle:`, `centre:` and `also:` of `--click=` ([`mapdraw.md`](mechanics/mapdraw.md), 9).
 - **The unit counters on their way**: under BlackICE's map look a counter travels to where it comes to stand - the next province, the side of an order, a battle's side, a fan making room - its pointer turning the shorter
@@ -1988,7 +1988,7 @@ wrong before the font's own arithmetic was read.
   goes on, and runs into the next province with the counter as one motion. A figure of the arrow's material a frame; an arrow whose way is as it was is no longer laid again each hour. With it, the step `ways:` of `--click=`
   ([`mapunits.md`](mechanics/mapunits.md), 14).
 - **The battles shown on the map**: fire exchanged between the counters, shells, smoke, ships, bombers and fighters over the player's own battles, by who is winning, who fights and the hour of the day; one instanced drawing, every shot
-  worked out in the shader from a seed and a clock ([`mapbattles.md`](mechanics/mapbattles.md); [`performance.md`](performance.md), 37).
+  worked out in the shader from a seed and a clock ([`mapbattles.md`](mechanics/mapbattles.md); [`performance.md`](performance.md), 43).
 - **What the battles on the map tell** (the user: "I hope they are only rendered for battles that we are aware of"): held to what the rest of the interface tells the player at the same hour, by one rule, `CBattleSight` - no raid on a convoy, no
   fight before its message or after his last unit has left it, no artillery told of behind a counter that does not say so; and the battles of his allies where he sees the province, with a marker of their own kind where a mod declares it and a box in the
   options ([`mapbattles.md`](mechanics/mapbattles.md), 1; [`combatview.md`](mechanics/combatview.md), 8).

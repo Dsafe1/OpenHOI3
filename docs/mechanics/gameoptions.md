@@ -372,15 +372,15 @@ original would draw, its contents never hidden.
 - **The mod's interface files declare them**, as they declare every element (the user's word: "it should
   become its own elements in the .gui files", the utility's windows having to come the same way): one window,
   `openhoi_game_options`, which the engine makes as a part of `menu_settings_GAME`, so that its position is measured
-  from that tab's corner. In it, for each of the rows `premonth`, `timed`, `edge`, `event` and `legacy`: `openhoi_<row>_label`,
+  from that tab's corner. In it, for each of the rows `premonth`, `timed`, `edge`, `event`, `popup` and `legacy`: `openhoi_<row>_label`,
   whose text is the file's own; `openhoi_<row>_value`, which the screen writes; and the arrows
   `decrease_openhoi_<row>_button` and `increase_openhoi_<row>_button` (`CEnhancedOptionRows`). The names are the
   contract, as everywhere; the layout is the mod's. With no file declaring the window there are no rows, reported as
   any missing window is. The first shape of it, the engine copying the tab's autosave row, lasted an hour. The same
   window holds the port's row (section 3), which any game shows; a game that is not enhanced makes
-  the window where a file declares it, these five rows' elements put away.
+  the window where a file declares it, these six rows' elements put away.
 - In a window declared in the interface language each row's choice is a fact under the row's name (`uilanguage.md`, section 13.4): `edge` and `legacy` `on` or `off`,
-  `premonth`, `timed`, `event` likewise by the end of their value's key (`event_left`).
+  `premonth`, `timed`, `event`, `popup` likewise by the end of their value's key (`event_left`).
 - **A mod keeps such files in `interface/openhoi/`**, a folder of its own, read after `interface/*.gui` and only in an
   enhanced game (`CGuiTypes.EnhancedDirectory`). They are not in `settings.gui` because the original reads that and
   draws what it finds in a window it makes - every child a window declares is built, shown and drawn with it, asked
@@ -408,7 +408,6 @@ original would draw, its contents never hidden.
     there (`CEnhancedOptions.OptionalRows`). BlackICE's port row stands on one line, its name left of its box, to
     keep the compressed saves' box above the window's buttons.
   - *Legacy map* (the user's names for it: Daltonic map colours, then Legacy map): Off, On - **Off lets the mod's effect files draw the
-  - *Daltonic map colours* (the user's name for it): Off, On - **Off lets the mod's effect files draw the
     map in colours of their own, On keeps the colours they draw without** (the row `legacy`, the key
     `legacy_map`, off until chosen). The engine defines `OPENHOI3_MAP_COLOURS` for the effect files unless it
     is on (`shaders.md`, section 2), and Apply has the map's ways of drawing the land take the files again at once, in
@@ -426,9 +425,9 @@ original would draw, its contents never hidden.
   value has the width between the two arrows and no more.
 - **Made again from their file at every opening and stored by Apply**, after `settings.txt` is written: in force at
   once and written to **`openhoi_settings.txt`** in the player's folder, beside `settings.txt` and not in it - the
-  original reads that one too and has to find it as it wrote it (`CEnhancedSettingsFile`; UTF-8, five keys:
-  `premonth_autosave_days`, `timed_autosave_minutes`, `edge_scrolling`, `event_window`, `popup_window` - the last two
-  `default`, `left` or `centre`, `legacy_map`). A failure to write is told as
+  original reads that one too and has to find it as it wrote it (`CEnhancedSettingsFile`; UTF-8, six keys:
+  `premonth_autosave_days`, `timed_autosave_minutes`, `edge_scrolling`, `event_window` and `popup_window`,
+  these two `default`, `left` or `centre`, and `legacy_map`). A failure to write is told as
   the settings' own is. **Two more keys are in that file and no row shows them**: `window_key` and
   `window_theme`, the key and the look of a mod's own windows, set from a page of theirs (`modwindows.md`, section
   6.4); the rows are made from the file and Apply writes those two back as they were (`CEnhancedOptions`). And

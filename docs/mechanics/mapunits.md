@@ -894,7 +894,7 @@ The flag and the figures go with their counter; the lines, the arrows, the battl
 
 `CCounterDepth` and `CCounterOrder` say it, tested in `CounterOrderTests`; `src/Map/CUnitCountersOrder.cs` draws by it. The stacks in the view are
 put in order as they are drawn, and drawn in it; between two drawings nothing is looked at unless a counter travels, and then the canvas
-items are told a place only where it is another than before. The cost: `docs/performance.md`, section 38.
+items are told a place only where it is another than before. The cost: `docs/performance.md`, section 44.
 
 ## What is not built
 

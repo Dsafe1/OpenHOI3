@@ -258,7 +258,7 @@ public partial class CTooltips : CanvasLayer
 
 	/// <summary>
 	/// What is said of a hovered element, the element whose words they are - it, or one drawn over it - and whether a node over it
-	/// answered. A pointer at rest is told what it was told as long as nothing is touched and no command has run (docs/performance.md, 33).
+	/// answered. A pointer at rest is told what it was told as long as nothing is touched and no command has run (docs/performance.md, 39).
 	/// </summary>
 	private (CTooltip Words, CGuiObject Of, bool Answered) SaidOf(CGuiObject element)
 	{

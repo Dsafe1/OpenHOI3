@@ -600,7 +600,7 @@ public sealed class CSimulation
 		_turn++;
 		int executed = 0;
 		// Nothing waits, as in nearly every frame of a paused game: nothing runs, and what screens were shown still holds. Thrown
-		// away here all the same, who stands where was made again every frame for the cursor over a sea (docs/performance.md, 33).
+		// away here all the same, who stands where was made again every frame for the cursor over a sea (docs/performance.md, 39).
 		if (_queue.Count == 0)
 		{
 			return executed;
