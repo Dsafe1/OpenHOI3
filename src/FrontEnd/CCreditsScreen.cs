@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Gui;
+using OpenHOI3.Gfx;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Ui.Styles;
 
 namespace OpenHOI3.FrontEnd;
 
@@ -20,6 +22,10 @@ public sealed partial class CCreditsScreen : Control
 	private const string WindowName = "CreditsWindow";
 	private const string PlainBox = "CreditsText";
 	private const string BoldBox = "CreditsTextBold";
+
+	/// <summary>The styles a theme may write its lines and its headings in.</summary>
+	private const string LineStyle = "credits_line";
+	private const string HeadStyle = "credits_head";
 
 	private readonly CGuiContext _context;
 	private readonly Func<byte[]?> _readFile;
@@ -157,6 +163,32 @@ public sealed partial class CCreditsScreen : Control
 		}
 	}
 
+	/// <summary>
+	/// Ours: a line in the letters and the colour a theme of the declared interface gives it, by a style of this name
+	/// (<c>frontend.md</c>, section 10); in its box's own font where no theme has one. Answers whether it is in capitals.
+	/// </summary>
+	private bool TakeStyle(CGuiTextBox box, string name)
+	{
+		if (_context.UiLanguage is not { } look)
+		{
+			return false;
+		}
+		var sheet = new CUiStyleSheet(look.Look);
+		if (sheet.Chain(name).Count == 0)
+		{
+			return false;
+		}
+		CUiTextStyle style = sheet.Compute(name).Text;
+		Font face = look.Faces.For(style.Font);
+		int size = Math.Max(1, (int)Math.Round(style.Size));
+		box.ChangeFont(new CGuiFont
+		{
+			Name = name, Font = face, Size = size, Ascent = face.GetAscent(size), LineHeight = face.GetHeight(size), SharedColours = look.Colours,
+			Color = new Color((float)style.Colour.R, (float)style.Colour.G, (float)style.Colour.B, (float)style.Colour.A),
+		});
+		return style.Upper;
+	}
+
 	private CGuiTextBox? Box(CCreditsLine line)
 	{
 		if (_context.Types.Find(line.Bold ? BoldBox : PlainBox) is not CGuiTextBoxType type)
@@ -165,7 +197,8 @@ public sealed partial class CCreditsScreen : Control
 		}
 		var box = new CGuiTextBox();
 		box.Initialise(type, _context);
-		box.Text = line.Text;
+		bool upper = TakeStyle(box, line.Bold ? HeadStyle : LineStyle);
+		box.Text = upper ? line.Text.ToUpperInvariant() : line.Text;
 		box.Visible = false;
 		AddChild(box);
 		return box;
