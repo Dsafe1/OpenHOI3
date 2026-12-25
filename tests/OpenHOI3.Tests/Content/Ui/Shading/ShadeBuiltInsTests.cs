@@ -25,7 +25,7 @@ public class ShadeBuiltInsTests
 		string[] engine =
 		{
 			"uv", "at", "size", "pixel", "time", "base", "seed", "hover", "held", "chosen", "checked", "disabled", "urgent",
-			"focus", "open", "changed", "edge", "tint", "picture_pixel", "flash", "lit_for", "screen_uv", "picture", "picture_blurred",
+			"focus", "open", "changed", "edge", "tint", "picture_pixel", "flash", "lit_for", "woken_for", "screen_uv", "picture", "picture_blurred",
 			"noise", "hash", "screen", "screen_blurred", "content",
 		};
 		Assert.Equal(engine, CShadeBuiltIns.All.Where(b => b.Capability != CShadeBuiltIns.Language || b.Is != "GLSL ES 3.00's")
@@ -43,7 +43,7 @@ public class ShadeBuiltInsTests
 			new[]
 			{
 				"shade", "shade_seed", "shade_states", "shade_changed", "shade_edge", "shade_tint", "shade_picture", "shade_flash",
-				"shade_lit_for", "shade_screen", "shade_noise", "shade_group",
+				"shade_lit_for", "shade_woken_for", "shade_screen", "shade_noise", "shade_group",
 			},
 			CShadeBuiltIns.Capabilities);
 	}

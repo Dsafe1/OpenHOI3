@@ -26,7 +26,7 @@ public class MapLookThemeTests
 			vignette = 0.5 vignette_from = 0.6 grade_shadows = { 1.1 1 0.9 } grade_lights = { 1.2 1 0.8 }
 			name_colour = { 0.9 0.8 0.7 } name_colour_lit = { 0.1 0.2 0 } province_name_colour = { 0.5 0.6 0.7 }
 			minimap = { dark = { 0.1 0.1 0 } light = { 1 0.9 0.8 } }
-			lamp = { allies = 0.6 spread = 20 }
+			lamp = { allies = 0.6 spread = 20 nobody = 0.25 }
 			openhoi_counter_motion = { move = 0.1 }
 			country_colours = { GER = { 100 101 74 } }
 			effect_figures = { OpenhoiSeaDeep = { 0 0 0 } OpenhoiDusk = { 0.7 0.7 0.6 } }
@@ -47,7 +47,7 @@ public class MapLookThemeTests
 		Assert.Equal((new Vector3(0.9f, 0.8f, 0.7f), new Vector3(0.1f, 0.2f, 0f)), (look.NameColour, look.NameColourLit));
 		Assert.Equal(new Vector3(0.5f, 0.6f, 0.7f), look.ProvinceNameColour);
 		Assert.Equal((new Vector3(0.1f, 0.1f, 0f), new Vector3(1f, 0.9f, 0.8f)), look.Minimap);
-		Assert.Equal(new CMapLampLook(Allies: 0.6f, Spread: 20f), look.Lamp);
+		Assert.Equal(new CMapLampLook(Allies: 0.6f, Spread: 20f, Nobody: 0.25f), look.Lamp);
 		// What it does not is the plain one's, inside its blocks too.
 		Assert.Equal((3000f, 0.6f, 0.45f, 0.4f, true), (look.BorderCutoff, look.TiltClose, look.Grade, look.ScreensDark, look.DayNight));
 		Assert.Equal((2758f, 15.6f), (look.Globe.Greenwich, look.Globe.DegreeX));
@@ -189,5 +189,7 @@ public class MapLookThemeTests
 		// Land nobody holds; and nobody's map is lit everywhere.
 		Assert.Equal(0f, On(null, "GER", false));
 		Assert.Equal(1f, On("FRA", null, false));
+		// Unless the look has it otherwise.
+		Assert.Equal(0.2f, CMapLight.On(state, Tag("FRA"), null, true, Lamp with { Nobody = 0.2f }));
 	}
 }

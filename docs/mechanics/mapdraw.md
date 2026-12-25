@@ -589,7 +589,8 @@ costs nothing: every figure is set as a material is made and as the look changes
 - **`lamp`**: the light on the political map, as it were a lamp over a table. The land the player **holds** - what he occupies
   too, and not what is occupied of his - lies in the whole light; what his faction, his allies, his puppets or his overlord hold
   in `allies` of it; other land he knows at 2 or more in `seen` of it; the rest in the dusk (`CMapLight.On`). In the lobby it is
-  the chosen country's, and everything is lit until one is chosen; so it is where nobody plays. The light runs out softly over the
+  the chosen country's, and everything is lit until one is chosen; so it is where nobody plays - or lies in `nobody` of the light, where
+  the look gives that (1 without it): a map that is dark in the game is dark there too. The light runs out softly over the
   land about it, by some `spread` map pixels, the sea neither lit nor lighting, and comes to where it now belongs in `time`
   seconds. An effect that would draw by it has `OpenhoiLight`, a quarter of the map's size, the light run out, and
   `OpenhoiLightOf`, each province's own laid out as the lookups; in each the light so far in red and the light to come to in

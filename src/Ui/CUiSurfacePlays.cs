@@ -175,9 +175,13 @@ public partial class CUiSurface
 
 	// ---- its sounds -------------------------------------------------------------------------------------------------
 
-	/// <summary>The sound an animation names, played as it begins.</summary>
+	/// <summary>The sound an animation names, played as it begins; and the materials' clock started, where it <c>wakes</c> them.</summary>
 	private void Sound(CUiAnimationPlay.Spec animation)
 	{
+		if (animation.Props.Text("wakes").Equals("yes", StringComparison.OrdinalIgnoreCase))
+		{
+			Materials.CUiShadeCompiler.Wake();
+		}
 		if (animation.Props.Get("sound") is not { } sound)
 		{
 			return;

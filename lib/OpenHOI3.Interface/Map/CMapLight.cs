@@ -45,11 +45,15 @@ public sealed class CMapLight
 
 	/// <summary>
 	/// The light on what a country holds, 0 to 1, for the one whose map it is: his own the whole, his friends' and what he
-	/// sees by the look. Everything is lit for nobody's map.
+	/// sees by the look. Nobody's map lies in the look's <c>nobody</c>, the whole light where it says none.
 	/// </summary>
 	public static float On(CGameState state, CCountryTag? holder, CCountryTag? whose, bool seen, CMapLampLook lamp)
 	{
-		if (whose is not { } us || holder == us)
+		if (whose is not { } us)
+		{
+			return lamp.Nobody;
+		}
+		if (holder == us)
 		{
 			return 1f;
 		}

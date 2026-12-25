@@ -23,6 +23,9 @@ public sealed class CShadeGodotShader
 	/// <summary>The global uniform of how long the front end's scene has been lit, added with it.</summary>
 	public const string LitForUniform = "ui_lit_for";
 
+	/// <summary>The global uniform of how long ago an animation last woke the materials, added with them.</summary>
+	public const string WokenForUniform = "ui_woken_for";
+
 	/// <summary>The prefix of the per-instance uniforms, numbered from nought.</summary>
 	public const string InstancePrefix = "ui_node";
 

@@ -10,4 +10,5 @@ namespace OpenHOI3.Content.Map;
 /// <param name="Seen">The light on other land he knows well: what his units and his neighbours' borders let him see.</param>
 /// <param name="Spread">How many map pixels the light runs out over beyond what is lit.</param>
 /// <param name="Time">The seconds the light takes to come to where it now belongs.</param>
-public sealed record CMapLampLook(float Allies = 0.7f, float Seen = 0.35f, float Spread = 16f, float Time = 0.6f);
+/// <param name="Nobody">The light on all land where the map is nobody's: the lobby's until a country is chosen.</param>
+public sealed record CMapLampLook(float Allies = 0.7f, float Seen = 0.35f, float Spread = 16f, float Time = 0.6f, float Nobody = 1f);

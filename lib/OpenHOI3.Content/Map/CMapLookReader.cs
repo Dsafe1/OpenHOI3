@@ -206,7 +206,7 @@ public static class CMapLookReader
 		return figures;
 	}
 
-	/// <summary><c>lamp = { allies = 0.7 seen = 0.35 spread = 16 time = 0.6 }</c>; the look's it is laid over where it is not written.</summary>
+	/// <summary><c>lamp = { allies = 0.7 seen = 0.35 spread = 16 time = 0.6 nobody = 1 }</c>; the look's it is laid over where it is not written.</summary>
 	private static CMapLampLook? Lamp(CFrontEndLookReader.CBlock? block, CMapLampLook? over)
 	{
 		if (block is null)
@@ -215,7 +215,7 @@ public static class CMapLookReader
 		}
 		over ??= new CMapLampLook();
 		var lamp = new CMapLampLook(block.Float("allies", over.Allies, 0f, 1f), block.Float("seen", over.Seen, 0f, 1f),
-			block.Float("spread", over.Spread, 0f, 200f), block.Float("time", over.Time, 0f, 10f));
+			block.Float("spread", over.Spread, 0f, 200f), block.Float("time", over.Time, 0f, 10f), block.Float("nobody", over.Nobody, 0f, 1f));
 		block.Done();
 		return lamp;
 	}

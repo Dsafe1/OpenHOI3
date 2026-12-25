@@ -34,6 +34,7 @@ public static class CUiAnimations
 		CUiKeys.Either(CUiKeys.Bool("loop"), CUiKeys.Integer("loop", least: 1)),
 		CUiKeys.Sound("sound") with { Doc = "played as it begins: a name of the game's, or a file of the mod's" },
 		CUiKeys.Number("volume", 0, 1) with { Default = "1", Doc = "how loud a file of the mod's is, beside the player's volume" },
+		CUiKeys.Bool("wakes") with { Doc = "as it begins it starts the clock the materials read as `woken_for`: a page's light coming on, drawn by the shaders alone", Capability = "animation_wakes" },
 		CUiKeys.Bool("stay") with { Doc = "a node's own: what it ended at stays until another plays - what has gone is gone", Capability = "animation_stay" },
 		CUiKeys.Bool("back") with { Doc = "a node's own: played out while what it is `on` holds - a fact that is `yes`, a state - and back as it holds no longer, from where it stands", Capability = "animation_back" },
 		CUiKeys.Block("then", r => r.AnimationSchema) with { Doc = "what plays after it, each under its kind's name" },

@@ -1617,6 +1617,10 @@ The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name
 
 **`each_row`**, a time beside a row's window's `enter`: it begins so much later for each row over it in its list, a dozen at most.
 
+**`wakes = yes`** on an animation starts, as it begins, the clock every material reads as `woken_for` (15.4): a page whose light comes on - its edges one after
+another, a beam going round behind it - drawn by the shaders by that clock alone, nothing painted again for it. One clock for the interface, told anew before each
+frame for five seconds and then not at all.
+
 An animation's `sound`, at a `volume` where it is a file of the mod's, plays as it begins. **A node's `animate`** is started
 by `on = shown` - the node come to be there, its window opened or a variant that has it - by a state it comes into, or by a
 fact (13.4) as it **changes**; what a window's `facts` begin with is no change, and plays and sounds nothing (`leaving = no`
@@ -1995,6 +1999,7 @@ with the version that has it:
 | `noise(vec2)`, `hash(vec2)`, `hash(float)` | `float` | value noise and a hash, the engine's. **The same on every renderer because they are integer hashes** the writer adds (bit operations on whole numbers, which GLSL ES 3.00 and Godot both have); the familiar `fract(sin(x) * 43758.5)` differs between GPUs with the precision of `sin`. Whole-number types need not enter the mod's language for it |
 | `flash` | `float` | how bright the front end's lightning is this frame (`CLightning`) |
 | `lit_for` | `float` | seconds since the front end's scene was first lit up, on the title music's drop; nought before it, a great many where there is none |
+| `woken_for` | `float` | seconds since an animation with `wakes = yes` last began (section 14); a great many where none has, and again five seconds after |
 | `screen_uv` | `vec2` | where the pixel is on the screen, nought to one. **Only with `reads screen;`** |
 | `screen(vec2)`, `screen_blurred(vec2, float)` | `vec4` | what is behind, at a place on the screen nought to one - `screen(screen_uv)` is what is behind this pixel; blurred by so many units. **Only in a file whose head says `reads screen;`** |
 

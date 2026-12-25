@@ -69,6 +69,7 @@ public static class CUiShadeCompiler
 		// Nothing else adds it, and asking the renderer for its list is for the editor alone: it says so as an error.
 		RenderingServer.GlobalShaderParameterAdd(CShadeGodotShader.FlashUniform, RenderingServer.GlobalShaderParameterType.Float, 0f);
 		RenderingServer.GlobalShaderParameterAdd(CShadeGodotShader.LitForUniform, RenderingServer.GlobalShaderParameterType.Float, NoScene);
+		RenderingServer.GlobalShaderParameterAdd(CShadeGodotShader.WokenForUniform, RenderingServer.GlobalShaderParameterType.Float, NoScene);
 	}
 
 	/// <summary>How long the scene has been lit where there is none: past anything a shader does as it comes on.</summary>
@@ -81,6 +82,40 @@ public static class CUiShadeCompiler
 		{
 			RenderingServer.GlobalShaderParameterSet(CShadeGodotShader.LitForUniform, seconds ?? NoScene);
 		}
+	}
+
+	/// <summary>How long after a waking its clock is told on, in seconds: what a material does with it has long ended.</summary>
+	private const double WakingTold = 5;
+
+	private static double _wokenAt = -1;
+
+	/// <summary>
+	/// An animation with <c>wakes = yes</c> has begun: from this frame on the materials' <c>woken_for</c> counts from nought, told anew before
+	/// each frame is drawn for a few seconds and then no more, so that it costs nothing at rest.
+	/// </summary>
+	public static void Wake()
+	{
+		if (!_flashAdded)
+		{
+			return;
+		}
+		if (_wokenAt < 0)
+		{
+			RenderingServer.FramePreDraw += TellWaking;
+		}
+		_wokenAt = CUiAnimator.Now;
+	}
+
+	private static void TellWaking()
+	{
+		double since = CUiAnimator.Now - _wokenAt;
+		if (since > WakingTold)
+		{
+			RenderingServer.FramePreDraw -= TellWaking;
+			_wokenAt = -1;
+			since = NoScene;
+		}
+		RenderingServer.GlobalShaderParameterSet(CShadeGodotShader.WokenForUniform, (float)since);
 	}
 
 	/// <summary>Sets the lightning's brightness this frame.</summary>

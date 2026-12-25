@@ -190,6 +190,16 @@ vec4 surface() {
 	}
 
 	[Fact]
+	public void What_the_engine_tells_every_material_at_once_is_a_global_and_only_where_it_is_read()
+	{
+		CShadeGodotShader shader = Write("shade 1\nvec4 surface() { return base * smoothstep(0.0, 0.2, woken_for); }");
+
+		Assert.Contains("global uniform float ui_woken_for;\n", shader.Code);
+		Assert.Contains("return ui_base * smoothstep(0.0, 0.2, ui_woken_for);", Body(shader));
+		Assert.DoesNotContain("ui_lit_for", shader.Code);
+	}
+
+	[Fact]
 	public void Only_the_engines_functions_a_file_uses_are_written()
 	{
 		string code = Write("shade 1\nvec4 surface() { return vec4(hash(1.0)); }").Code;
