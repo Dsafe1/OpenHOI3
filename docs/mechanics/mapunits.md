@@ -834,7 +834,8 @@ length, the same - so that it is at the next province as the unit comes into it,
 - **At the four slower speeds it goes on to where the next hour will find it**, evenly, and is there as the hour is: what the next
   hour adds is worked out as the hour itself does (`CMapArrows.NextHourOfLeg`) - nothing for an attack's delay, an hour given to
   start at, a support attack, a unit cut off before an enemy's ground - and the time is the clock's, with that the last hours took
-  to be worked out. So it is ahead of the game by a part of one hour and never by more.
+  to be worked out. So it is ahead of the game by a part of one hour and never by more. An
+  hour that takes the unit past the next province takes the filling on over the leg after it, but not into an enemy's.
 - **At the top speed, and in a game followed from another machine whose hours come as often**, it follows the game a quarter of a
   second behind, closer the faster the unit is, and never passes it. The hours come there some four to six at a time, unevenly, and the
   one a day turns in takes three times as long: it slows for that and does not stand.
@@ -843,7 +844,8 @@ length, the same - so that it is at the next province as the unit comes into it,
 - **The game standing, it stands**, where it is.
 - **Another way is shown as it is at once**: a new order, a way begun anew, a retreat. One added to at its end goes on.
 - **Into the next province with the counter**: the arrow then begins at the counter where it is drawn (section 13), with the leg
-  behind it filled; the bend goes over from the province's point, through which the arrow ran, to where the counter comes to stand.
+  behind it filled; the bend goes over from the province's point, through which the arrow ran, to where the counter comes to stand,
+  and the leg behind bends no wider than it is long (`CArrowBand.Build`, `shortFirst`), where the spline threw it out in a loop as it shrank.
   Units of several provinces an hour the same, with what is left of the last leg alone.
 - **Where the game jumped** - a save, a playback gone back - every arrow is as if new.
 
