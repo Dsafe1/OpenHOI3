@@ -181,7 +181,8 @@ public partial class CAlliedBattleMarkers : Node2D
 			{
 				continue;
 			}
-			var on = new System.Numerics.Vector2(at.X * zoom, at.Y * zoom);
+			float lift = drawn.LiftAt(height);
+			var on = new System.Numerics.Vector2(at.X * zoom, at.Y * zoom - lift * scale);
 			System.Numerics.Vector2 size = new(drawn.Size.X * scale, drawn.Size.Y * scale);
 			bool room = shown < _most && CAlliedBattles.HasRoom(on, size, _taken);
 			if (room)
@@ -196,14 +197,14 @@ public partial class CAlliedBattleMarkers : Node2D
 				continue;
 			}
 			drawn.FadeTo(seat.Clear * clear);
-			drawn.Stand(at, scale / zoom);
+			drawn.Stand(at, scale / zoom, lift);
 		}
 		_going.RemoveAll(seat => !IsInstanceValid(seat) || seat.IsQueuedForDeletion());
 		foreach (CUiMarkerSeat seat in _going)
 		{
 			if (Standing(seat.Place, seat.Span, zoom, view, lean) is ({ } at, float scale))
 			{
-				seat.Stand(at, scale / zoom);
+				seat.Stand(at, scale / zoom, seat.LiftAt(height));
 			}
 		}
 	}
@@ -224,7 +225,7 @@ public partial class CAlliedBattleMarkers : Node2D
 	}
 
 	/// <summary>The battle whose marker is seen at a point of the map, or null.</summary>
-	public CAlliedBattle? At(Vector2 point, float zoom)
+	public CAlliedBattle? At(Vector2 point, float zoom, float height)
 	{
 		if (!Declared || !IsVisibleInTree())
 		{
@@ -239,7 +240,7 @@ public partial class CAlliedBattleMarkers : Node2D
 			}
 			float reach = drawn.Reach / Mathf.Max(zoom, 0.0001f), across = Mathf.Abs(Mathf.PosMod(seat.Battle.Place.X, _map.Width) - x);
 			across = Mathf.Min(across, _map.Width - across);
-			float down = seat.Battle.Place.Y - point.Y;
+			float down = seat.Battle.Place.Y - drawn.LiftAt(height) / Mathf.Max(zoom, 0.0001f) - point.Y;
 			if (across * across + down * down <= reach * reach)
 			{
 				return seat.Battle;

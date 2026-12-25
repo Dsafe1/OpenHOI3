@@ -141,6 +141,8 @@ public sealed class CUiRegistry
 			CUiKeys.Name("name"), CUiKeys.Name("style"),
 			CUiKeys.Length("reach") with { Default = "24", Doc = "how far from its place a click on the map is a click on what it marks" },
 			CUiKeys.Pair("offset") with { Doc = "how far from its place its middle stands: `{ 0 -30 }`, over it" },
+			CUiKeys.Length("lift") with { Default = "0", Doc = "how far above its place it stands once the camera is at `lifts`' second height, so that what is there is seen under it" },
+			CUiKeys.Pair("lifts") with { Doc = "the camera's heights between which it goes up by `lift` as the camera rises: `{ 190 330 }`" },
 			CUiKeys.Integer("most", 0) with { Doc = "how many are shown at once at the most, the largest battles; of the allied battles' marker" },
 			CUiKeys.Pair("fades") with { Doc = "the camera's heights between which it is gone as the camera rises: `{ 300 420 }`; of the allied battles' marker" },
 			CUiWindowKind.Animation("enter") with { Doc = "how it comes, the first time it is there to be seen" },

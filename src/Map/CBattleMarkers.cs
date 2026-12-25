@@ -107,7 +107,7 @@ public partial class CBattleMarkers : Node2D
 	private static readonly Vector2 PlainSize = new(64f, 64f);
 
 	/// <summary>The friend's battle whose marker is at a point of the map, or null: it is pointed at, and takes no press.</summary>
-	public CAlliedBattle? AlliedAt(Vector2 point) => _allied.At(point, _zoom);
+	public CAlliedBattle? AlliedAt(Vector2 point) => _allied.At(point, _zoom, Height());
 
 	/// <summary>A file of the mod's by its path in the game, for the scene's fonts and sounds.</summary>
 	public string ModFile(string gameRelative) => _gui.Directories?.Resolve(gameRelative) ?? gameRelative;
@@ -184,18 +184,20 @@ public partial class CBattleMarkers : Node2D
 		_stand.Clear();
 		foreach (Marker marker in _markers)
 		{
-			Vector2 size = _declared && _seats.TryGetValue(marker.Key, out CUiMarkerSeat? seat) ? seat.Size : PlainSize, place = PlaceOf(marker);
+			CUiMarkerSeat? seat = _declared ? _seats.GetValueOrDefault(marker.Key) : null;
+			Vector2 size = seat?.Size ?? PlainSize, place = PlaceOf(marker);
+			float lift = seat?.LiftAt(Height()) ?? 0f;
 			for (int copy = -1; copy <= 1; copy++)
 			{
 				var here = new Vector2(place.X + copy * _map.Width, place.Y);
 				if (_view.Grow(size.X / zoom).HasPoint(here) && CLeanDraw.Place(Lean, here) is ({ } at, float scale))
 				{
-					_stand.Add((new System.Numerics.Vector2(at.X * zoom, at.Y * zoom), new System.Numerics.Vector2(size.X * scale, size.Y * scale)));
+					_stand.Add((new System.Numerics.Vector2(at.X * zoom, at.Y * zoom - lift * scale), new System.Numerics.Vector2(size.X * scale, size.Y * scale)));
 					break;
 				}
 			}
 		}
-		_allied.Step(seconds, _zoom, CMapCamera.HeightAt(_zoom, GetViewportRect().Size.Y), _view, Lean, _stand);
+		_allied.Step(seconds, _zoom, Height(), _view, Lean, _stand);
 	}
 
 	/// <summary>
@@ -268,6 +270,8 @@ public partial class CBattleMarkers : Node2D
 		}
 	}
 
+	private float Height() => CMapCamera.HeightAt(_zoom, GetViewportRect().Size.Y);
+
 	private void PlaceSeat(CUiMarkerSeat seat, Vector2 shift)
 	{
 		float zoom = Mathf.Max(_zoom, 0.0001f);
@@ -277,7 +281,7 @@ public partial class CBattleMarkers : Node2D
 			var here = new Vector2(seat.Place.X + shift.X + copy * _map.Width, seat.Place.Y + shift.Y);
 			if (near.HasPoint(here) && CLeanDraw.Place(Lean, here) is ({ } at, float scale))
 			{
-				seat.Stand(at, scale / zoom);
+				seat.Stand(at, scale / zoom, seat.LiftAt(Height()));
 				return;
 			}
 		}
@@ -584,7 +588,10 @@ public partial class CBattleMarkers : Node2D
 		float reach = half * BadgeShare;
 		if (_declared)
 		{
-			reach = (_seats.Values.FirstOrDefault()?.Reach ?? 0f) / Mathf.Max(_zoom, 0.0001f);
+			CUiMarkerSeat? any = _seats.Values.FirstOrDefault();
+			reach = (any?.Reach ?? 0f) / Mathf.Max(_zoom, 0.0001f);
+			// It is pressed where it is drawn.
+			point.Y += (any?.LiftAt(Height()) ?? 0f) / Mathf.Max(_zoom, 0.0001f);
 		}
 		// A scene's markers reach as far as it says, in screen pixels, about their place.
 		if (_scene is not null)

@@ -247,6 +247,8 @@ row for it, since only the player's own units are selected - so nothing there ca
 - **Under his own markers, and never on one**: it gives way where its box would touch one of his or a larger friend's battle's, the
   larger by the brigades he knows of, and past `most` of them in view it is not shown. Between the camera's heights `fades` it goes as
   the camera rises, before the counters and his own markers do. One is made only as it first comes into the view, two a frame.
+- **From far off it stands a little over its place**, as his own markers do, so that the fire of a small battle is seen under it (`lift`,
+  `uilanguage.md`, section 11.7).
 - **Pointed at**, it says in the mod's words whose battle it is and where - `OPENHOI_ALLIED_BATTLE_TIP` with `$NAME$`, `$PROV$`,
   `$ATTACKER$` and `$DEFENDER$`, the countries of the units he is shown; then `OPENHOI_ALLIED_BATTLE_TIP_SHARE` with `$SHARE$`, or
   `OPENHOI_ALLIED_BATTLE_TIP_UNKNOWN` (`CAlliedBattleTooltip`). Without the first key the tooltip is what lies under it.

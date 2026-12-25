@@ -1307,6 +1307,9 @@ and stands it over the battle's province (`openhoi_battle_marker`; `combatview.m
   (`combatview.md`, section 8). Its `data` is `attacker`, `defender`, `attacker_flag`, `defender_flag`, and `known`: whether the player can tell who
   is winning; only then do `share` and `percent` say it, being a half and nothing otherwise. Two keys are its alone: `most`, how many are shown at
   once, and `fades = { 300 400 }`, the camera's heights over which they are gone as it rises. `reach` is how far from its place it is pointed at.
+- **`lift` and `lifts`** (2026-12-25): from far off a small battle lies under its own marker, so a marker may stand `lift = 16` units over its place from
+  the camera's second height of `lifts = { 190 330 }` up, none below the first, eased between: close by it would lie on the counter over it. It is
+  pressed and pointed at where it is drawn.
 - **`turn` may be bound** on any node, and is of what is drawn and pressed alike.
 - A marker takes a press only where it holds a `key`; the map is clicked through the rest of it, and a click within `reach` of
   the place is the engine's own: the battle's window.

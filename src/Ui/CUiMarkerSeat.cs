@@ -59,6 +59,10 @@ public partial class CUiMarkerSeat : Node2D
 	{
 		Reach = (float)(props.Get("reach") is { } reach ? client.Look.NumberOf(reach)
 			: double.Parse(DefaultReach, System.Globalization.CultureInfo.InvariantCulture));
+		if (props.Get("lift") is { } lift && props.Get("lifts") is { Items.Count: 2 } lifts)
+		{
+			(_lift, _liftFrom, _liftTo) = ((float)client.Look.NumberOf(lift), (float)client.Look.NumberOf(lifts.Items[0]), (float)client.Look.NumberOf(lifts.Items[1]));
+		}
 		if (props.Get("offset") is { Items.Count: 2 } offset)
 		{
 			_offset = new Vector2((float)client.Look.NumberOf(offset.Items[0]), (float)client.Look.NumberOf(offset.Items[1]));
@@ -80,6 +84,11 @@ public partial class CUiMarkerSeat : Node2D
 
 	private float _clear = 1f;
 
+	private float _lift, _liftFrom, _liftTo;
+
+	/// <summary>How far over its place it stands with the camera at a height, in units: none close by, where it would lie on a counter.</summary>
+	public float LiftAt(float height) => _lift == 0f ? 0f : _lift * (1f - Interface.Map.CAlliedBattles.ClearAt(height, _liftFrom, _liftTo));
+
 	/// <summary>What it says of the thing marked; the same as it had, nothing is laid out again.</summary>
 	public void Take(IReadOnlyDictionary<string, object> data)
 	{
@@ -91,9 +100,10 @@ public partial class CUiMarkerSeat : Node2D
 		}
 	}
 
-	/// <summary>Put at a point of the map and shown, a unit of it so many of the map's pixels.</summary>
-	public void Stand(Vector2 at, float unit)
+	/// <summary>Put at a point of the map, or so many units over it, and shown, a unit of it so many of the map's pixels.</summary>
+	public void Stand(Vector2 at, float unit, float lift = 0f)
 	{
+		at.Y -= lift * unit;
 		if (Window.OwnSurface is { } surface && surface.LaidSize != _laid)
 		{
 			_laid = surface.LaidSize;
