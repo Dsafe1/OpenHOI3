@@ -49,7 +49,11 @@ public static class CAlliedBattles
 			into.Add(new CAlliedBattle(combat, (combat.Province, nth), (from + to) / 2f, sight.Attacker.Owner, defender.Owner,
 				sight.TellsShare ? CCombatViewText.Progress(CCombatViewText.Share(combat)) : null,
 				CBattleSight.Count(state, combat.Attacker, played, own: false) + CBattleSight.Count(state, combat.Defender, played, own: false),
-				sight.Defends));
+				sight.Defends)
+			{
+				AttackerFlag = state.Country(sight.Attacker.Owner)?.FlagFile ?? "",
+				DefenderFlag = state.Country(defender.Owner)?.FlagFile ?? "",
+			});
 		}
 		into.Sort(static (a, b) => a.Size != b.Size ? b.Size.CompareTo(a.Size) : a.Key.CompareTo(b.Key));
 	}

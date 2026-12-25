@@ -132,8 +132,8 @@ public partial class CAlliedBattleMarkers : Node2D
 		{
 			["attacker"] = battle.Attacker.ToString(),
 			["defender"] = battle.Defender.ToString(),
-			["attacker_flag"] = _state.Country(battle.Attacker)?.FlagFile ?? "",
-			["defender_flag"] = _state.Country(battle.Defender)?.FlagFile ?? "",
+			["attacker_flag"] = battle.AttackerFlag,
+			["defender_flag"] = battle.DefenderFlag,
 			["known"] = battle.Share is not null,
 			["share"] = (battle.Share ?? 50) / 100.0,
 			["ours"] = (battle.Friend ?? 50) / 100.0,

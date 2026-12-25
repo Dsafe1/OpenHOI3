@@ -97,6 +97,9 @@ public partial class CSession : Node
 	private Audio.CSoundEffects? Sounds => _gui?.Sounds;
 	private FrontEnd.CEndGameScreen? _endGame;
 	private bool _gameWasFinished;
+
+	/// <summary>Whether the game was over as its hours were last collected: what may be asked while others run.</summary>
+	private bool _overAsCollected;
 	private bool _victoryDialogShown;
 	private CProvinceView? _provinceView;
 	private CEventWindows? _events;
@@ -1539,13 +1542,9 @@ public partial class CSession : Node
 				if (gui.UiLanguage is { } look)
 				{
 					backdrop.TakeInto(look.VeilColour);
-					look.LookChanged += () =>
-					{
-						if (IsInstanceValid(backdrop))
-						{
-							backdrop.TakeInto(look.VeilColour);
-						}
-					};
+					void TakeBackdropVeil() => backdrop.TakeInto(look.VeilColour);
+					look.LookChanged += TakeBackdropVeil;
+					backdrop.TreeExiting += () => look.LookChanged -= TakeBackdropVeil;
 				}
 				layer.AddChild(backdrop);
 				layer.MoveChild(backdrop, under + 1);
@@ -2692,6 +2691,10 @@ public partial class CSession : Node
 		}
 		double simulation = hours > 0 ? _simulation.LastRunMilliseconds : 0;
 		bool busy = _simulation.IsBusy;
+		if (!busy)
+		{
+			_overAsCollected = State.GameFinished;
+		}
 		if (draining && !busy)
 		{
 			_frameLog?.DrainCollected(_simulation.LastRunMilliseconds);
@@ -4050,7 +4053,7 @@ public partial class CSession : Node
 	private (Interface.Map.EHourPace, bool, float) HoursNow()
 	{
 		CClock clock = _simulation.Clock;
-		bool stands = clock.Paused || _replayEnded || State.GameFinished;
+		bool stands = clock.Paused || _replayEnded || _overAsCollected;
 		return Net is { IsHost: false }
 			? (Interface.Map.EHourPace.Follows, false, 0f)
 			: (clock.IsTopSpeed ? Interface.Map.EHourPace.Bursts : Interface.Map.EHourPace.Timed, stands, (float)System.Math.Max(clock.SecondsUntilDue - _owedSeconds, 0));

@@ -19,6 +19,10 @@ namespace OpenHOI3.Interface.Map;
 public sealed record CAlliedBattle(CCombat Combat, (int Province, int Nth) Key, Vector2 Place, CCountryTag Attacker, CCountryTag Defender,
 	int? Share, int Size, bool Defends)
 {
+	/// <summary>The files of their flags, read with the battle: a marker may first be made while the hours run beside the frame.</summary>
+	public string AttackerFlag { get; init; } = "";
+	public string DefenderFlag { get; init; } = "";
+
 	/// <summary>His friend's side's share, or null as <see cref="Share"/> is.</summary>
 	public int? Friend => Share is { } share ? Defends ? 100 - share : share : null;
 }
