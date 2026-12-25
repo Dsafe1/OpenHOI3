@@ -178,8 +178,13 @@ longer found is said as a note, to be taken out. Reports (section 5) cannot be a
 
 ## 7. What it gives on BlackICE
 
-384 windows under 20 looks, in 7 seconds: every `.ui` file read clean, 135 findings. Nearly half are keys a pixel or
-two under the least on the two smallest screens.
+    dotnet run --project tools/OpenHOI3.UiCheck -- mod="BlackICE GitHub" accepted=<the mod>/tools/openhoi/uicheck_accepted.txt
+
+384 windows under 20 looks, in some seven seconds: every `.ui` file read clean, 58 findings, all of them in the mod's
+file with their reasons, exit 0. More than half are keys a pixel to three under the least on screens of 1050 lines and
+fewer; seven, marked *OPEN* there, are words cut on such a screen, whole in their tooltip; the rest is meant so. The first run
+gave 1,725: most were the tool's own faults - bindings measured as they are written, plates that bleed over the edge -
+or half scale on small screens, and some eighty were the mod's and are mended.
 
 The tests, `tests/.../Tools/UiCheckRunTests`, `Interface/Ui/UiCheckTests` and `Content/OpenTypeReaderTests`, write a fake
 install of their own - a window made to break the rules, one that keeps them, one with faults at load, one with bindings,

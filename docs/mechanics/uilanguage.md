@@ -2617,7 +2617,7 @@ game's feature and no departure from the original, so it has no entry in `docs/c
 
 1. **Faces are built from building blocks** - the primitives of section 9 - wherever possible, declared by the mod.
    The engine has widgets only for what has behaviour of its own (list, scroll, view, deck, chart).
-2. **Proved step by step**: the confirmation dialog, then the leader window, then Diplomacy at both densities (22.2).
+2. **Proved step by step**: the confirmation dialog, then the leader window, then Diplomacy at both densities (section 22).
 3. **A live switch restyles in place** (section 18).
 4. **The player chooses between `default`**, which a new player has, **and `compact`**; on a canvas too narrow for them a compact
    one is had by itself, whatever is chosen, and the canvas is not shrunk under 0.75 (section 18). The interface's scale

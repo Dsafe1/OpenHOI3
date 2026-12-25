@@ -218,7 +218,7 @@ wrong; each is how it is built, to be confirmed or changed.
   declaration, a switch made or freed an element, or a finding is more than a note. Nothing fills the elements there, so
   it also does what a screen and the pointer would - each text written, each button hovered - then sets them back and
   waits for rest; reads the files again with the window up; and tries a refused shader (below). Its run of the dialog of
-  22.2 is the stage's proof. In a game, as 20.2 has it, it is not built.
+  section 22 is the stage's proof. In a game, as 20.2 has it, it is not built.
 - **Godot 4.7.1 compiles a shader when its uniforms are first asked for, not as `Shader.Code` is set** (headless;
   15.4 step 3 has it at the setting): the logger listens until `GetShaderUniformList()` has answered. Godot
   names the line where it noticed the fault - after a missing semicolon, the next statement's - which the writer's map
@@ -512,7 +512,7 @@ country with actions open to it is chosen).
 declaration gives an element measured in its place; the page is told it runs past the screen's edge, which it does on purpose.
 Left to do: compact's figure titles on a canvas under 1600, and French and German sort heads.
 
-**The `lean` sketch** (22.2), beside it: three keys on a leant plate in the page's header, no art, tried in a game and not kept.
+**The `lean` sketch** (section 22), beside it: three keys on a leant plate in the page's header, no art, tried in a game and not kept.
 A `group` with `effect = lean` is drawn flat into a buffer of its own (`src/Ui/CUiLeanBuffer.cs`), as large as the group and some
 room round it, and shown through `UiLean.gdshader`; its keys lit under the pointer and were pressed where they are drawn. **The hit
 areas need no reading back**: a perspective keeps straight lines straight, so each outline's corners go through the same mapping
