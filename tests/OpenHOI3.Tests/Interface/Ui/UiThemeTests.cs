@@ -20,7 +20,7 @@ public class UiThemeTests
 			font = { plain = { file = "a.ttf" } }
 			sound = { lift = "sound/lift.wav" }
 		} ramp = { name = signed at = { 0 @colour.rest } at = { 1 @colour.good } } }
-		theme = { name = "bright" parent = "dark" codes = theme
+		theme = { name = "bright" parent = "dark" codes = theme tokens = { number = { code_line_R = 1.5 } }
 			ground = { name = "paper" tokens = { colour = { rest = "#111111" good = "#006600" } font = { plain = { file = "b.ttf" } } } }
 			ground = { name = "khaki" tokens = { colour = { rest = "#222222" } } }
 			style = { name = "card" parent = "card" ground = paper }
@@ -63,6 +63,20 @@ public class UiThemeTests
 
 	private static Dictionary<string, string> GroundsOf(CUiTree tree) =>
 		tree.Nodes.Where(node => node.Name.Length > 0).ToDictionary(node => node.Name, node => node.Ground);
+
+	[Theory]
+	[InlineData("bright", 'R', "16730", 1.5)]
+	[InlineData("bright", 'R', "85%", 1.5)]
+	[InlineData("bright", 'R', "-159", 0)]      // its sign says it
+	[InlineData("bright", 'R', "+4.00", 0)]
+	[InlineData("bright", 'R', "NO IC", 0)]     // its words say it
+	[InlineData("bright", 'G', "7500", 0)]      // no line asked for this letter
+	[InlineData("bright", '!', "7500", 0)]
+	[InlineData("dark", 'R', "16730", 0)]       // nor under this theme
+	public void AThemeMayRuleALineUnderAFigureWhoseColourAloneSaysItIsBad(string theme, char letter, string words, double thick)
+	{
+		Assert.Equal(thick, OpenHOI3.Interface.Text.CCodeLine.Under(new UiFiles(Files).Look(theme), letter, words));
+	}
 
 	[Fact]
 	public void A_ground_is_had_by_what_is_in_its_plate_and_by_what_is_laid_over_it_in_a_stack()
