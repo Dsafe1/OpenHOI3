@@ -12,8 +12,18 @@ ones for testing and have no section of their own.
 
 - In enhanced games, a mod can keep the AI from attacking or massing on stretches of front.
 - In enhanced games, a mod can have the AI line up along a border before a war.
-- The launcher has a choice of graphics driver: Direct3D 12, Vulkan, Direct3D 11 or OpenGL.
 - In enhanced games, a mod can group the outliner's fleets and air units by command.
+
+### Fixed
+
+- In enhanced games, the AI no longer storms fortress lines at hopeless odds.
+
+## [1.1.2] - 2026-12-25
+
+### Added
+
+- The launcher has a choice of graphics driver: Direct3D 12, Vulkan, Direct3D 11 or OpenGL.
+- In enhanced games, a mod can offer a map mode that colours the land by faction.
 - A mod's new version can take over your settings from the version you played last.
 
 ### Fixed
@@ -31,7 +41,6 @@ ones for testing and have no section of their own.
 - In multiplayer, headquarters a player gave to the AI stay with it after a load.
 - In multiplayer, a mod's pages show each player their own country.
 - Battle plans are drawn over the units' counters, as in the original.
-- In enhanced games, the AI no longer storms fortress lines at hopeless odds.
 - In enhanced games, military access no longer stops attacks out of an ally's land.
 - Loading screens show Chinese text correctly and centre lines that end in an ellipsis.
 - In a Chinese translation, text in Western fonts is no longer drawn too small.
@@ -84,7 +93,7 @@ ones for testing and have no section of their own.
   - **Replays of a whole game**: recorded beside its saves, watched through any country, taken over at any hour
     and given to somebody else as one file.
   - **Windows of a mod's own**, drawn by the mod's Lua, and pages of a mod's inside the game's own screens.
-  - **More map modes**: a building's level, a resource's amount, supply, the weather, the factions.
+  - **More map modes**: a building's level, a resource's amount, the supply's and the weather's figures.
   - **Units dealt out again as units of one template**, from three or more selected in one province.
   - **A search in the leader window**, with a tick that lists the leaders already commanding a unit.
   - **The decision list folded into groups**, and a tick that takes a decision out of the alert.
