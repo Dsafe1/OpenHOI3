@@ -124,47 +124,33 @@ screen opens - BlackICE's two openers wait for its production page to have dropp
 
 **A window of the screen's own that stands over part of it puts the openers away**: the production screen's convoy windows - the convoys' settings, a convoy's details, the making of one - and the dialog an order is confirmed in. An opener is drawn in the pages' layer, over the country screens, so it showed through those windows where it stood: BlackICE's Sliders AI and Trade AI buttons lay on the convoy settings' three boxes. While one is up the openers are hidden and come back as it shuts; a page's window that is open stays as it is (`CProductionView.DialogOpen`, `CSession.HostScreenCovered`). Seen under BlackICE with `--click`: both buttons gone with the settings and with a convoy's details up, and back after Close.
 
-## 7. A page drawn by a scene, docked in a screen
-
-**A page whose window a mod declares in the interface language** (`uilanguage.md`, section 17.1) is handed nothing: what `Collect` answers is
-the window's `data`, `[data.rows.1.name]`, repeated over by `each`, and a key's `press = { act = <action> value = ... }` is the page's
-`Act`. A docked one stands where its host's declaration places its window, and reads the facts its host publishes - the diplomacy and
-the intelligence screens their `chosen_country`. BlackICE's ten are such. The rest of this section is a scene's.
+## 7. A page whose window the mod declares, docked in a screen
 
 Asked by the user, 2026-12-20, for BlackICE's utility to be "integrated into our new UI ... native": the Insert key's
-Country Info pages shown in the country screens and the top bar, each drawn by the mod's own scene. Three additions,
-each a page's choice:
+Country Info pages shown in the country screens and the top bar. BlackICE's ten are such.
 
-- **`dock = "<node>"`** with a `host`: the page's window is made as its host comes up and put **inside the host's
-  scene**, at the node of that name, filling it, so that it moves, leans and goes with the screen; it is kept after,
+- **What the window shows.** A page's window declared in the interface language (`uilanguage.md`, section 17.1) has what the page's
+  `Collect` last answered as its `data`: `[data.rows.1.name]`, repeated over by `each`. It is handed over after each gathering where it
+  changed: a table whose keys run 1 to n is an array, any other an object; numbers, texts and truths as they are; what else a table may
+  hold is null. **The window never reads the game**: it shows what it is handed.
+- **`dock = "<name>"`** with a `host`: the page's window is made as its host comes up and put **inside the host's window**,
+  where the host's declaration places the page's window by its name, so that it moves, leans and goes with the screen; it is kept after,
   hidden with the host, and gathered only while the host is up. `host = "hud"` is the in-game interface's top bar, up
-  the whole game. Where the host has no scene or no such node the window stands over the screen at its own position.
-  A docked page has no opener and no close.
-- **`Scene(data, player)`**: a page's window drawn by a mod's scene (`window_scene`) is handed, after each gathering
-  where it changed, what `Scene` answers from what `Collect` last answered - or that answer itself where the page has
-  no `Scene` - as JSON, which the engine reads into a dictionary and gives the scene's root's
-  **`openhoi_page(data)`**. A table whose keys run 1 to n is an array, any other an object; numbers, texts and
-  truths as they are; what JSON cannot hold is null. **The scene never reads the game**: it shows what it is handed.
-- **`Act(action, value, player)`**: the scene asks with **`window.PageAct(action, value)`**, the value made a text
-  (a truth `1` or `0`). It is done where the game may be read, as a `Collect` is - what the mod's Lua posts there is
-  the player's order - and the page gathers again a quarter of a second later.
+  the whole game. Where the host places no such window it stands over the screen at its own position.
+  A docked page has no opener and no close. It reads the facts its host publishes: the diplomacy and the intelligence screens their
+  `chosen_country`, the page having gathered for every country it may be.
+- **`Act(action, value, player)`**: a key's `press = { act = <action> value = ... }` asks it. It is done where the game may be read, as a
+  `Collect` is - what the mod's Lua posts there is the player's order - and the page gathers again a quarter of a second later.
 
-A page with a window needs a `Fill`, a `Collect`, a `Scene` or an `Act`: one drawn by a scene that only shows
-what it gathers needs only its `Collect`. And for any scene: **`window.OpenScreen(name)`** opens a
-country screen by the name a host is given, as its tab would; **`window.TogglePage(name)`** opens or shuts a native
-page's window by its page's name - a window that is no part of a screen raised as a screen is as it comes up, an
-event's window that stood over it put under it (`countryviews.md`, section 4) - (`CNativePages`, `CGuiWindow.FindSceneControl`). **`window.PageOpen(name)`** says whether a page's window is up, for a tab drawn for it.
-**A page's own window - neither host nor dock - stands as a screen**: it shuts the country screens and the Statistics as
-it opens, an opening country screen shuts it, what lies behind it is blurred as behind a screen, and a scene that goes
-(`openhoi_going`) plays its going as it is shut. **`window.GamePicture(path)`** reads a picture of the
-game's or the mod's by its path - a `.dds`, a `.tga` - as the game's textures are read, for a scene to draw. **`window.SetTip(text)`** is what the window says in the game's tooltip while the
-mouse is over it, set by the scene for what of its drawing is under the mouse; empty for none.
-**`window.ChosenCountry()`** is the tag of the country the open country screen is about - the diplomacy's or the
-intelligence's chosen country (`CCountryView.ChosenCountry`) - else empty: what a page docked in that screen shows of it,
-the page having gathered for every country it may be (BlackICE's puppet focus in the diplomacy's dossier, 2026-12-20).
+A page with a window needs a `Fill`, a `Collect` or an `Act`: one whose window only shows what it gathers needs only its `Collect`. A
+declared window opens a country screen by the name a host is given (`open_screen`), as its tab would, and opens or shuts a native page's
+window by its page's name (`toggle_page`); a condition says whether one is up (`page_open`), for a tab drawn for it.
+**A page's own window - neither host nor dock - stands as a screen**: it shuts the country screens and the Statistics as it opens, an
+opening country screen shuts it, an event's window that stood over it goes under it (`countryviews.md`, section 4), what lies behind it
+is blurred as behind a screen, and its `leave` plays as it is shut.
 
-*Ours, 2026-12-22*: where the host screen is made ready behind the loading screen (`uilanguage.md`, `prepare = at_load`, or a
-scene's), its docked pages are gathered and filled there with it: a page's first `Collect` reads the mod's files once, and held the
+*Ours, 2026-12-22*: where the host screen is made ready behind the loading screen (`uilanguage.md`, `prepare = at_load`),
+its docked pages are gathered and filled there with it: a page's first `Collect` reads the mod's files once, and held the
 frame the politics screen was first opened in some 90 ms.
 
 ## 8. A mod's own screen
@@ -174,10 +160,10 @@ under the impression that the code would have been reused". **`screen = "<name>"
 makes that window a country screen of its own, after the six (`CModScreenView`, a `CCountryView`): made, opened and
 closed by the same code - under the top bar with them, the picture or blur behind it, the minimap and the outliner
 standing aside, shut by Escape, by its close button and by another screen's opening, opening it shutting the others and
-the Statistics, an event's window going under it, and its scene's going played as it shuts. The native pages serve the
+the Statistics, an event's window going under it, and its `leave` played as it shuts. The native pages serve the
 page into the screen's window while it is open, as a docked page's (section 7). A page may name it as its `host` and
-dock in it; a scene opens it with **`window.ToggleScreen(name)`**, as a tab does, and asks **`window.ScreenOpen(name)`**
-to light its tab - both for the six too, by the names a host gives them.
+dock in it; a key opens it with **`toggle_screen = <name>`**, as a tab does, and the condition **`screen_open`**
+lights its tab - both for the six too, by the names a host gives them.
 
 **`shortcut = "<key>"`** on such a page is the key that opens and shuts the screen, as F1 to F6 do the six's (asked by
 the user, 2026-12-20: "a key for the tab, F9"). It is the engine's name for a key and only one no screen or game key

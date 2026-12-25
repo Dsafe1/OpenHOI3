@@ -72,9 +72,6 @@ The same as the first, with its own rows, scroll and expansion.
   the panel as far.
 - **A row tinted by its unit's kind**: `drag_button`'s picture with 14 frames or more shows its unit's kind's two (the
   row and the row lit), in `CUnitTint`'s order (`unitpanel.md`, *Ours*); with fewer, its first two, as before.
-- **A window drawn with a scene** (`frontendlook.md`, section 10) holds its elements in the scene's nodes rather than as
-  its children: the browser finds its list and its buttons there too (`CGuiWindow.TryFindOwn`), each view its own
-  (2026-12-20, BlackICE's order of battle as scenes).
 - **A browser a mod declares in the interface language** (`uilanguage.md`): each view its own window, the second beside the first by its
   own `place`; a row has the fact `level`, how deep in the command its unit stands, for the declaration to stand it in by. The unit panel
   follows the browser's width as that changes. BlackICE's is `interface/openhoi/ui/oob.ui` (2026-12-22).

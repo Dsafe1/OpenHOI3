@@ -266,8 +266,8 @@ declare on the Controls tab, in the window `openhoi_controls_options` (`CMotionR
 move being a matter of looks more than of controls (the user, 2026-12-24):
 
 - **The interface's sway**, the slider `openhoi_interface_sway_slider` with `openhoi_interface_sway_label` and
-  `openhoi_interface_sway_value` ("75%"), 0 to 1: how much a mod's interface scenes sway and lean with the map's camera.
-  A scene's script reads it with `InterfaceSway()` and multiplies its own motion by it; nought holds the interface still.
+  `openhoi_interface_sway_value` ("75%"), 0 to 1: how much a mod's interface sways and leans with the map's camera
+  (`CInterfaceMotion`): its plane's and its groups' motion is multiplied by it, and nought holds the interface still.
   In force as the slider moves; Back puts the old one back.
 - **The camera's lean**, the box `openhoi_camera_lean_checkbox`: ticked, the camera leans as it comes down where the
   mod's map look asks (`mapdraw.md`, section 9); unticked, it looks straight down.

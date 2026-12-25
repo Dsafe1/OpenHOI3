@@ -15,7 +15,7 @@ not coming back. `confirmed` unless marked. **[exe]** a rule the executable hold
 
 ## 2. The main menu
 
-**A mod may give the main menu a scene of its own**, an enhanced game's - layers that drift and are lit by lightning in
+**A mod may give the main menu a scene of its own**, an enhanced game's - pictures in layers that drift and are lit by lightning in
 the backdrop's place, an entrance, elements hidden and no Quick Start (`frontendlook.md`, sections 4 and 5). What
 follows is the original's, and what a mod that declares none gets.
 
@@ -74,8 +74,8 @@ frame 1. `scenario_tab` and `cgm_tab` are hidden (*Ours*).
 game just freezes. There is no feedback"): the save and the countries it is loaded on are read off the main thread - the
 lobby goes on drawing - and the world made the lobby's, shown on the map and its options laid on the main thread after.
 While it reads, every save's row, the map's countries, the bookmarks, the two tabs, Back and Play wait - a world built
-meanwhile would be built on the Lua the read is using - and a mod's scene may show it by the lobby's
-`LoadingSave()` (the save's name, empty while none is read). A read that ends after the lobby has shown another world
+meanwhile would be built on the Lua the read is using - and a lobby a mod declares is told by the
+facts `save_loading` and `save_name` (`uilanguage.md`, section 24). A read that ends after the lobby has shown another world
 or been left is let go, its record's file with it, not shown (`CFrontEnd.LoadSaveAsync`, counting the worlds shown);
 a front end gone while it reads lets its Lua go once the read is done. A save of BlackICE's in 1960 read in 37.6 s and was shown in
 0.1 s.

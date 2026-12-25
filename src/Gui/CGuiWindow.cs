@@ -130,7 +130,7 @@ public partial class CGuiWindow : CGuiObject
 
 	/// <param name="within">
 	/// The window it is made for, where it is made apart and put in that one by its screen - a list's row - so that a mod
-	/// may declare it for that one alone (<c>window = within/name</c>; uilanguage.md, section 11).
+	/// may declare it for that one alone (<c>name = "within/name"</c>; uilanguage.md, section 11.2).
 	/// </param>
 	public static CGuiWindow? Create(CGuiContext context, string name, string? within = null)
 	{

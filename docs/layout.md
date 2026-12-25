@@ -3,7 +3,7 @@
 Every folder and what it is for. A folder is a namespace, and a new type goes in the folder of its subject.
 
 ```
-scenes/Main.tscn        main scene (run/main_scene)
+scenes/Main.tscn        the program's one scene (run/main_scene)
 fonts/                  the open typefaces all text is drawn in, with their licences
 ui/shaders/             ours: the engine's own materials, written in the interface's shading language (.shade;
                         docs/mechanics/uilanguage.md, sections 15.2 and 15.4)

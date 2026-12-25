@@ -1351,11 +1351,10 @@ history: `git show 257ed568:CLAUDE.md`.
   a motion's `zoom`): a mod's home of the folders the screen opens on, its tiles opening a folder's tree and a back key
   leading home, the two zooming one into the other "similar to phone apps", and the tree dragged with the left button
   too - at the user's word and sketch - `frontendlook.md`, sections 8 to 8.2; `technologyscreen.md`, section 8
-- Battle markers by a scene, a swaying lean and a blur behind the screens, 2026-12-20, ours and an enhanced game's
-  (`CBattleMarkers.MakeScene`, `CMapView.StepSway`, `CScreensBackdrop`): a mod's scene drawing the map's battle markers
-  from the battles handed to it, the leant camera leaning a little more or less as it moves, and what lies under a
+- A swaying lean and a blur behind the screens, 2026-12-20, ours and an enhanced game's
+  (`CMapView.StepSway`, `CScreensBackdrop`): the leant camera leaning a little more or less as it moves, and what lies under a
   country screen blurred and darkened with the minimap and the outliner kept up - at the user's word -
-  `combatview.md`, section 8; `mapdraw.md`, section 9; `countryviews.md`, section 6
+  `mapdraw.md`, section 9; `countryviews.md`, section 6
 
 ## The diary
 
@@ -1806,82 +1805,55 @@ what was wrong is mended - the worklist's *Next up* and *Loose ends* say what is
 **When something on screen is a unit or two from the original, measure a screenshot
 against the art and read the routine**; two guesses at where centred text goes were
 wrong before the font's own arithmetic was read.
-- a mod's windows drawn with Godot scenes of its own, 2026-12-19, in an enhanced game, at the user's word ("giving mods
-  the ability to replace every part of the UI via tscn ... don't do anything that would cut off scripting"):
-  `interface/openhoi/scenes.txt` names the windows, each a `.tscn` filling the window in place of its `.gui` elements,
-  bound by the original's names, its scripts free and handed the window - `frontendlook.md`, section 10. First used for
-  BlackICE's main menu keys.
-- a scene hosting its window's declared elements, 2026-12-19, in an enhanced game: a node with the meta
-  `openhoi_element` holds the element of its name as declared, or bare under the scene's own face, every screen binding
-  it as before, and `State(name)` tells a script how it stands - `frontendlook.md`, section 10. First used for BlackICE's
-  single-player lobby and its rows.
-- a country screen's scene going where it stands, 2026-12-19: `CGuiWindow.GoInPlace` asks the scene how long it takes
-  with its window still shown and hides the window once it has gone, nothing of the scene moved - `frontendlook.md`,
+- a mod's windows drawn with Godot scenes of its own, 2026-12-19 to 2026-12-25, in an enhanced game: BlackICE's whole interface was
+  found in them, window by window; the interface language took their place and the engine's support for them is gone -
+  `uilanguage.md`, sections 1 and 22. What came with them and stayed is below.
+- a country screen going where it stands, 2026-12-19: `CGuiWindow.GoInPlace` - `frontendlook.md`,
   section 10; and the technology screen's folders' trees made once, behind the loading screen, and kept -
-  `technologyscreen.md`, section 8. First used for BlackICE's technology screen as scenes.
-- an icon's tint and a pie chart's slices told to a scene, 2026-12-20: `colour` and `slices` in `StateOf`, and a bare
-  icon's picture kept hidden when a screen tints the icon - `frontendlook.md`, section 10. First used for BlackICE's
-  politics screen as scenes, its parties' ring and table.
-- a scene for a window inside a named window alone, 2026-12-20: `window = "country_espionage/country_info"` in a mod's
-  `scenes.txt` - `frontendlook.md`, section 10; the intelligence screen's country list keeping its rows between fillings
+  `technologyscreen.md`, section 8.
+- the intelligence screen's country list keeping its rows between fillings, 2026-12-20
   - `espionagescreen.md`, *Ours*; and a window hidden by its own flag not processed, so that holding the interface while
-  hours run passes over the hidden screens (each hold some 70 ms down to 4-7) - `tick.md`, section 2. First used for
-  BlackICE's intelligence screen as scenes.
+  hours run passes over the hidden screens (each hold some 70 ms down to 4-7) - `tick.md`, section 2.
 - the theatres screen's list of forces keeping its rows between theatres, 2026-12-20 - `theatresscreen.md`, section 9.
-  First used for BlackICE's theatres screen as scenes, where choosing the Italian supreme command took about twenty
-  milliseconds and now one to three.
-- a battle window drawn by a scene freed only after its scene has gone, 2026-12-20 - `frontendlook.md`, section 8; and
-  the developer switch `--combat=land|naval|air`, bringing up the window of the game's first battle of that kind
-  (above `RunDeveloperArguments`). First used for BlackICE's province view and battle window as scenes.
-- the unit panel, the order of battle and the cards drawn by scenes, 2026-12-20: the unit panel going in place as the last
-  unit is let go, a card let go by `Leave` freed once its scene has gone (`frontendlook.md`, section 8), the order of
-  battle finding its parts in a scene window (`CGuiWindow.TryFindOwn`, `oobbrowser.md`, *Ours*), and a brigade row's
+  Choosing BlackICE's Italian supreme command took about twenty milliseconds and now one to three.
+- the developer switch `--combat=land|naval|air`, bringing up the window of the game's first battle of that kind
+  (above `RunDeveloperArguments`), 2026-12-20.
+- the unit panel going in place as the last unit is let go, a card let go by `Leave` freed once it has gone, 2026-12-20
+  (`frontendlook.md`, section 8), and a brigade row's
   model level written once an hour instead of every frame - the panel's steady allocation, some 22 MB a second with a
   division selected and a collection about every second, back to what the game makes with nothing selected
-  (`unitpanel.md`, *Ours*). First used for BlackICE's unit panel, order of battle and cards as scenes.
+  (`unitpanel.md`, *Ours*).
 - the Wiki's window coming in and going by a mod's `window_motion` for `openhoi_wiki`, 2026-12-20 - `frontendlook.md`,
   section 8 (`CImGuiWindowMotion`). First used by BlackICE: it rises and fades in, and sinks away.
-- the statistics and strategic warfare screens drawn by a mod's scene, 2026-12-20 - `frontendlook.md`, section 10: the
-  ledger's pages handed over as data (`openhoi_draws`, `CLedgerView.Page`, `CLedgerPages.Title`, tested against the built
-  pages), a line chart's lines answered to the scene, both screens drawn once behind the loading screen. First used for
-  BlackICE's ledger (an index of every page, one scroll, columns laid from what they hold) and its strategic warfare
-  window (charts drawn in the scene).
+- the statistics and strategic warfare screens drawn once behind the loading screen, 2026-12-20 - `frontendlook.md`, section 10;
+  a ledger page's title without the page (`CLedgerPages.Title`, tested against the built pages).
 - a list of entries' own heights scrolled in part, `CGuiListBox.ScrollFrom`, 2026-12-20 - `frontendlook.md`, section 10;
   and the reorganise window let go by `Leave`. First used for BlackICE's unit panel, which keeps its head in view over
   its brigades and the units under it.
-- event windows and message popups drawn by a mod's scenes, 2026-12-20 - `frontendlook.md`, section 10; `events.md`,
-  section 10; `messages.md`, section 4: an event's options put in the scene's host of their place, the option a playback
-  took marked by `chosen`, an icon's `picture` for a scene, both kinds waiting for the scene's way out. First used for
-  BlackICE's event cards (photograph, text that scrolls, options as wide keys, a deck of the events under the top one)
-  and its report and battle popups.
-- the loading slideshow carried on through the main thread's work, the mod's scenes loaded a slice at a time between frames;
+- event windows and message popups of a mod's look, 2026-12-20 - `events.md`, section 10; `messages.md`, section 4: the option a
+  playback took marked by `chosen`, both kinds waiting for their way out.
+- the loading slideshow carried on through the main thread's work;
   the options' Controls tab's interface sway and camera lean; the leant camera turned as it goes east or west,
   2026-12-20 - `frontendlook.md`, section 2; `gameoptions.md`, section 3; `mapdraw.md`, section 9: `CLoadingScreen.Breathe`,
-  `CGuiContext.LoadScenes`, `CMotionRow`, `CInterfaceMotion`, a scene's `InterfaceSway()`, `turn_sway` in the map look.
-- native pages drawn by scenes and docked in a screen's or the top bar's scene - a page's `dock`, `Scene`, `Act`, a
-  scene's `openhoi_page`, `PageAct`, `OpenScreen`, `TogglePage`, `GamePicture`, `SetTip` - 2026-12-20 -
+  `CMotionRow`, `CInterfaceMotion`, `turn_sway` in the map look.
+- native pages docked in a screen's or the top bar's window - a page's `dock` and `Act` - 2026-12-20 -
   `nativepages.md`, section 7. First used for BlackICE's utility made native: the national focus, war exhaustion and
   IC days on the top bar, the focus card in politics, the industry card in production, the research efficiency, the
   readiness in theatres and the BlackICE window behind its key; the Insert key's pages kept as they were.
-- a mod's own screen among the country screens - a native page's `screen`, `CModScreenView` - and a scene's
-  `ToggleScreen`/`ScreenOpen`; a scene's tooltips standing over the minimap's corner as a province's, 2026-12-20 -
+- a mod's own screen among the country screens - a native page's `screen`, `CModScreenView` -; a window's
+  tooltips standing over the minimap's corner as a province's, 2026-12-20 -
   `nativepages.md`, section 8; `frontendlook.md`, section 10. First used for BlackICE's BICE screen and tab.
-- a mod's screen opened by a key of its own (a page's `shortcut`, F9 for BlackICE's) and a docked scene told the
-  country the open screen is about (`window.ChosenCountry()`), 2026-12-20 - `nativepages.md`, sections 7 and 8. First
+- a mod's screen opened by a key of its own (a page's `shortcut`, F9 for BlackICE's) and a docked page told the
+  country the open screen is about, 2026-12-20 - `nativepages.md`, sections 7 and 8. First
   used for BlackICE's puppet focus in the diplomacy's dossier.
 - the leader window's rows made over a few frames, its filter's after (355 ms held to about 60 on BlackICE's Italy), its
-  scene's going played as it closes, and a host's `openhoi_format` for a box of overlapping elements, 2026-12-20 -
-  `leaders.md`, section 12; `frontendlook.md`, section 10. First used for BlackICE's leader window as scenes.
-- the orders windows' date taken into a scene's host of its place's name, and a window of orders leaving as it closes so
-  its scene's going plays, 2026-12-20 - `frontendlook.md`, section 10; `fleetsandair.md`, section 4. First used for
-  BlackICE's land, naval and air orders as scenes.
+  going played as it closes, 2026-12-20 - `leaders.md`, section 12.
+- a window of orders leaving as it closes, so that its going plays, 2026-12-20 - `fleetsandair.md`, section 4.
 - the political map mode told to the map's effects as `OpenhoiPolitical`, so a mod's look can be kept to it, 2026-12-20 -
   `mapdraw.md`, section 9. First used for BlackICE's map look: every other mode drawn as the original's, its border lines
   back.
-- a mod's Godot scene over the loading screen's pictures (`scene` in `loading_slideshow`), and a battle's sounds muffled
-  with the music behind a hushing window, 2026-12-20 - `frontendlook.md`, sections 2 and 8.4. First used for BlackICE's
-  loading screen as a scene.
-- a save chosen in the lobby read on a thread of its own, the lobby drawing on and a mod's scene told (`LoadingSave()`),
+- a battle's sounds muffled with the music behind a hushing window, 2026-12-20 - `frontendlook.md`, section 8.4.
+- a save chosen in the lobby read on a thread of its own, the lobby drawing on and a mod's window told,
   2026-12-20 - `frontend.md`, the lobby's tabs. First used for BlackICE's lobby: the map veiled, a plate naming the save.
 
 - **Battle plans: the pen's short strokes and its cost** (2026-12-20, enhanced look branch): the pen takes every mouse
@@ -1895,9 +1867,8 @@ wrong before the font's own arithmetic was read.
 - **The front-end look's review fixes** (2026-12-21, enhanced look branch): a save read for the lobby is let go when the
   lobby has shown another world or been left meanwhile, and the bookmarks, tabs and Back wait for it; the Wiki's and a
   video's off-screen maps give a mod's look the political flag and none of the live game's fog, selection, fronts, night or
-  fields; the scenes' hold follows the windows in the tree, a scene's screen calls made during it kept for its end, its
-  answers for freed elements swept, its goings counted and its timers safe on freed windows; the panels' carriers, hidden
-  windows left unprocessed and the battles' world bus only under a mod's scenes or hush - a faithful game built as before;
+  fields; a window's goings counted and its timers safe on freed windows; the panels' carriers, hidden
+  windows left unprocessed and the battles' world bus only under a mod's windows or hush - a faithful game built as before;
   the opening event fired in a recorded game and, between machines, by every player on the game the host sent at its
   first frame (a new line `N`); and smaller costs taken off the frame. `frontend.md`, the lobby's tabs; `mapdraw.md`,
   sections 7 and 9; `frontendlook.md`, sections 3 and 10; `multiplayer.md`, its lines.
@@ -2030,3 +2001,5 @@ wrong before the font's own arithmetic was read.
   the mod says so ([`frontendlook.md`](mechanics/frontendlook.md), 2).
 - **A battle's marker has two views** (2026-12-25, where a mod's `marker` declares `views`): the plate it was from close by, a small badge from far off that says with its ring, its point and its colour how the battle goes, the one opening into the
   other as the camera crosses a height, or under the pointer, by the renderer alone; a friend's battle likewise, and one that ends now goes as it came ([`uilanguage.md`](mechanics/uilanguage.md), 11.7; [`combatview.md`](mechanics/combatview.md), 8).
+- **The Godot scenes' support taken out** (2026-12-25, the user's word): a mod's `.tscn` is read nowhere any more - not for a window, the tooltip, the loading screen or the battles' markers -, and what stood in the screens for it is gone. The interface
+  language is the one way a mod draws a window ([`uilanguage.md`](mechanics/uilanguage.md), 1 and 22; [`frontendlook.md`](mechanics/frontendlook.md), 10).

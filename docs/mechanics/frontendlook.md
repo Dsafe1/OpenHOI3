@@ -89,25 +89,15 @@ menu - shows the folder's pictures one after another by the clock, in place of t
   four, and entering a game began a new order. With another folder's pictures, as after the theme was changed, a new order is drawn. Without it
   each loading screen draws its own.
 - **A window over the pictures**: a mod that declares `openhoi_loading` in the interface language (`uilanguage.md`, section
-  11.9) has it drawn over the pictures and under the black, before a scene or the `line` block below; BlackICE does. Until
+  11.9) has it drawn over the pictures and under the black, in place of the `line` block below; BlackICE does. Until
   its files are read, some tenth of a second into the first loading screen, the pictures stand alone.
-- **A scene over the pictures** (`scene = "interface/openhoi/scenes/loading.tscn"`, 2026-12-20; the user: "The loading
-  doesn't match our new style. It doesn't even feel like it is a tscn"): a Godot scene of the mod's, laid over the
-  pictures and under the black the screen fades to, draws the line itself, the `line` block's plate, steps and words left
-  out. Its root, a Control, is told `openhoi_ready(screen)` once - the screen answering `ModFile(path)` (a file of the
-  game on disk, the mod's first), `SlideShare()` (how far the picture shown has come in) and `SlideIndex()` (how many
-  pictures have come) - and `openhoi_line(number, text, share, finished)` as each line is shown and as the load ends:
-  the line's number on this screen, its words, the share of the load's lines passed (as the segments count them) and
-  whether it is over. The scene is drawn on the main thread like the rest of the screen, so the main thread's work stops
-  it as it stops the pictures. A scene that does not load is reported and the screen goes on without it.
+  It is told the line's number on this screen, its words, the share of the load's lines passed and whether it is over.
   `--loadingshot=` takes its picture a second and a half after the first line.
 - **The slideshow carries on through the main thread's work** (the user, 2026-12-20: "08 // CREATING THE WORLD ... the
   slides stop"): between two pieces of work on the main thread - each step of `OnMain`, each way of the map's surface
   made, each country screen drawn unseen - a picture that has held its time is let come in and its fade drawn whole
   before the next piece (`CLoadingScreen.Breathe`), where before the pictures stood still until the main thread's work
-  was all done, some 5 s at the program's start. The mod's window scenes are loaded a slice at a time, a frame
-  after each 40 ms, the slideshow's fade going on a step a frame (`CGuiContext.LoadScenes`), where in one piece BlackICE's 182 files stopped the frames 3 s. Not on
-  Godot's loading threads: tried, the heap was corrupted as the main thread made windows of the same scenes.
+  was all done, some 5 s at the program's start.
 - **The next picture is read ahead** on a thread of its own, and made a texture while a picture holds, never in a fade;
   a picture not yet read holds the one before until it is.
 - **The size**: each picture **covers the screen** - scaled by the larger of the screen's width over its own and the
@@ -202,8 +192,7 @@ volume is nought nothing starts, as with the original's theme.
 
 **The lobby's going (ours, 2026-12-19).** `leave` in `game_start` [mod] gives the lobby that many seconds to go once Play
 is pressed, before the loading screen comes up (`CFrontEnd.Leave`): the start's sound plays as before; nothing in the
-lobby answers the mouse any more and a second press starts nothing; a declared lobby has the fact `leaving` (`uilanguage.md`, section 24, *Found while building the lobby*), the lobby's scene, where it has
-`openhoi_leaving(seconds)`, is told; and the map goes down into blur and then black, so that the loading screen comes up
+lobby answers the mouse any more and a second press starts nothing; a declared lobby has the fact `leaving` (`uilanguage.md`, section 24, *Found while building the lobby*); and the map goes down into blur and then black, so that the loading screen comes up
 out of the dark, over 1.2 seconds (`CLoadingScreen.FadeFromBlack`), the load going on under it. Nought or missing, the loading screen comes up at once, as before. BlackICE gives 1.4 seconds: lightning
 strikes over the lobby with its thunder, PLAY slams down white-hot, and the slabs turn away and slide off, the hung
 plate lifting and the nations dropping away.
@@ -224,8 +213,8 @@ order for his own country (`COrderCheck`), and run in the host's order. A machin
 not shown it.
 
 **Continue's going (ours, 2026-12-19).** Continue on the main menu starts its save through the same start, so `leave`
-gives the main menu its going too (`CMainMenu.Leaving`): nothing in the menu answers the mouse any more; the main menu
-panel's scene, where it has `openhoi_leaving(seconds)`, is told; and the mod's scene (section 4) strikes its greatest
+gives the main menu its going too (`CMainMenu.Leaving`): nothing in the menu answers the mouse any more; the main
+menu's declared panel has the fact `leaving`; and the mod's scene (section 4) strikes its greatest
 strike and goes into black over those seconds, the glare dying away with it (`CMenuScene.Leave`), so that the loading
 screen comes up out of the dark as from the lobby. BlackICE's menu bar drops away under the strike with Play's thunder,
 and its searchlights, guns and snow go into the dark with the scene.
@@ -609,13 +598,11 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   shown once filled, and on an answer hidden and freed once its way out has passed.
 - **A battle's window** (`CCombatWindow`, `combatview.md` section 1) the same way: readied hidden, shown once its two
   sides are hung and filled; whatever lets the battle go hides it and frees it once its way out has passed, the battle
-  let go at once (its sounds stop, another battle's window may come up over it). A battle window drawn by a scene that
-  goes by itself (`openhoi_going`, section 10) is freed the same way once the time its scene asked for has passed
-  (BlackICE's battle window as scenes, 2026-12-20). **A card made fresh and let go** by `CGuiWindow.Leave` - the
-  brigade card, the unit card, the sunk ships, the reorganise window - the same: drawn by a scene that goes by itself, it is hidden, its scene
-  goes, and the window is freed once the time asked has passed (BlackICE's cards as scenes, 2026-12-20). **The unit
-  panel** drawn by a scene that goes by itself goes in place as the last unit is let go (`GoInPlace`, as a country
-  screen): its entries are kept as they were until the scene has gone and the list emptied then; a unit selected while
+  let go at once (its sounds stop, another battle's window may come up over it). **A card made fresh and let go** by `CGuiWindow.Leave` - the
+  brigade card, the unit card, the sunk ships, the reorganise window - the same. A window a mod declares has a `leave` of its own
+  instead (section 10): it goes where it stands, still drawing, and is freed once it has gone. **The unit
+  panel** goes so as the last unit is let go (`GoInPlace`, as a country
+  screen): its entries are kept as they were until it has gone and the list emptied then; a unit selected while
   it goes brings it back. **The province view**
   (`CProvinceView`) is one window kept for the game, readied hidden without its motion, so the way in plays as a
   province is selected and the way out as the selection goes. Checked on 2026-12-17 by screenshots of BlackICE's, which
@@ -766,235 +753,66 @@ entrance, the loading line, the button looks' reader, the window motions' reader
 the menu, frame times logged through the loading, the fade and the menu - and tried by the user three times, whose words
 shaped sections 3, 4.2 and 4.4.
 
-## 10. Windows drawn with a mod's scene
+## 10. What a window a mod declares is given by the screens
 
-Ours, in an enhanced game. A mod may draw any window, a nested one too, with a Godot scene of its own instead of what its
-`.gui` file declares in it, and chooses window by window: every window it does not list keeps its `.gui` declaration.
-The aim is that a mod can in time replace every part of the interface this way, its look and layout made with Godot's own
-controls, containers, themes and shaders rather than pictures - and its scripts.
-
-**Its successor is the interface language** (`uilanguage.md`): a window declared in `interface/openhoi/ui/**/*.ui`, in the
-files' own syntax, themed, laid out and drawn by the engine. A window with both is reported and the declaration is taken
-(section 6 there); scenes are removed once every window of a mod has moved (its section 22.4). Its developer's tools:
-**`--uicheck`** makes every declared window by itself - no front end, no map, headless too - under every theme and
-density, says what it built, laid out, drew and found, and ends the run (`uilanguage.md`, section 20.2);
+A mod draws a window of the interface, its look and its layout, by declaring it in the **interface language**
+(`uilanguage.md`): `interface/openhoi/ui/**/*.ui`, in the files' own syntax, themed, laid out and drawn by the engine. It is
+the one way; a window it does not declare keeps its `.gui` declaration. (Between 2026-12-19 and 2026-12-25 a window could
+also be drawn with a Godot scene of the mod's, named in `interface/openhoi/scenes.txt`. That is gone: `uilanguage.md`,
+section 22.) The developer's tools: **`--uicheck`** makes every declared window by itself - no front end, no map, headless too - under
+every theme and density, says what it built, laid out, drew and found, and ends the run (`uilanguage.md`, section 20.2);
 **`--uiwatch`** reads the files again as one is saved, restyling what is on screen in place (section 20.4); and
 **Ctrl+Shift+U** shows and hides the inspector, which shows the node under the pointer with its file and line (section 20.4).
 
-- **The declaration** is `interface/openhoi/scenes.txt` [mod], read in an enhanced game alone
-  (`Content/Frontend/CWindowSceneReader`):
-  `window_scene = { window = "mainmenu_panel" scene = "interface/openhoi/scenes/mainmenu.tscn" }`. The scene's path is
-  relative to a layer, as every other file of a mod; the frontmost layer that has the file gives it. A scene that is in no
-  layer, a file that is not `.tscn` or `.scn`, a block without a window or a scene, and a window given two in one file are
-  reported, and the window keeps its declaration. **A window inside another** can be named with the window it is declared
-  in, `window = "country_espionage/country_info"`: that scene is taken for the window made inside that one before a
-  scene declared for the bare name, which serves the window everywhere else - the files give two windows of different
-  screens one name (`country_info` is the diplomacy screen's nation and the intelligence screen's chosen country)
-  (`CWindowScenes.Find(within, window)`, `CGuiWindow.Initialise`).
-- **Where it goes.** The window is made as ever from its `.gui` type - its place, size, motion, hush and view - and the
-  scene, made from the file (`ResourceLoader`, cached), fills it in place of the elements the file declares in it
-  (`src/Gui/CGuiWindowScene.cs`). A scene that will not load is reported and the window is built as declared.
-- **What it does stays the engine's, by name.** A screen finds what it binds by the original's element names, as it
-  does in a `.gui` window: a scene's node named as the original's button - any Godot button - is pressed as the
-  original's is (`CGuiWindow.OnPressed`), and a screen's own animations that find elements by name, such as the main
-  menu's entrance, find the scene's. A scene that leaves an element out is not a problem: asking a scene's window for a
-  declared element answers nothing, without a report. A button's or a label's text that is a localisation key is
-  replaced with the mod's localisation, as a `.gui` file's is.
-- **Scripts run as they are, nothing cut off.** A scene may carry GDScript, built in or beside it, and it runs with the
-  engine's every means: it may dress, animate and build anything. The engine gives a script on the scene's root the
-  window as it is made, by calling `openhoi_ready(window)` where the root has it, and the window answers:
-  `Press(name)` does what the engine binds to that name, as a press of it would; `Localise(key)` gives the mod's words;
-  `ModFile(path)` gives a file of the mod's - a font, a picture, a sound - on disk, from the frontmost layer. `Flash()` gives how bright the front end's lightning is this frame, nought to one. `MenuSceneCover(size)` gives where a picture of that many pixels lies on the screen as the main menu's scene draws its layers just now - covering the screen, pushed and lifted with them (section 4) - in the coordinates a node's `get_global_transform_with_canvas()` gives, an empty rectangle where no scene is shown: so that a script lays what it draws over a layer's picture (BlackICE's searchlights pass behind its name). `PlaySound(name)` plays a sound of the game's sound file, as a key's click; `EffectsVolumeDb()` gives the player's effects volume for a sound the script plays itself. The engine writes and shows what it has through the window
-  as well, in either kind: `SetText(name, words)`, `GetText(name)`, `SetFlag(name, country)` - a scene's picture shows the
-  flag's file - and `SetShown(name, shown)`. The main menu's continue and credits sections may be nodes of the menu panel's
-  scene, named `openhoi_menu_continue` and `openhoi_menu_credits`, in place of their own windows. **A slider hosted bare** answers `value`
-  too, where it stands as a share of its range, nought to one, with `held`, `hovered` and `disabled` (locked), so that a
-  scene draws its track and knob (2026-12-19, BlackICE's options). **A host with the meta `openhoi_picture = false`**
-  shows its edit box without the box's own picture, the scene drawing what lies behind it. **A main menu panel's
-  scene that has `openhoi_dimmed(dimmed)` is dimmed rather than hidden** (the user's word, 2026-12-19): where the original
-  puts the panel away under what opens over the menu - the options, the multiplayer menu, the original's credits - the
-  panel stays shown, its sections with it, and its scene is told `true`, and `false` as the panel comes back. The scene
-  dims itself and answers nothing meanwhile; BlackICE's bar sinks a little and darkens, and rises back. Without the method
-  the panel is hidden as before.
-  What the rest of the engine leaves to the interface holds for a script as for any node: it reads the game only where
-  the interface may (`CLAUDE.md`, the client's hours beside the frame) and changes it only through commands. A scene's
-  script runs on while the hours run (its root processed always, the elements it hosts held), so **what it asks that
-  would read the game** - `Press`, `OpenScreen`, `ToggleScreen`, `TogglePage` - from a timer or a tween meanwhile is
-  kept and done, in its order, as the interface is let go (`CGuiWindow.HoldScenes`), answering true at once; a game
-  left meanwhile forgets them. The hold knows the scenes' windows that are in the tree, each added as it comes into it
-  and taken off as it leaves (a list's row taken out and put back as the list lays out again), set back as it was
-  where it left held. The answers `State` keeps for elements since freed are let go now and then (whenever their
-  count has doubled).
-- **What the engine fills, a scene hosts.** A node of a declared element's name with the meta `openhoi_element` holds
-  that element, built as the file declares it and laid out in the node as the file lays it out in the window - so a node
-  that fills the window, or a part that slides with it, gives it its place unchanged - and every screen finds it as in a
-  `.gui` window: a list with its rows, a text box written, an icon given a frame, a nested window with its own elements.
-  `openhoi_element = true` draws it as declared; `"bare"` builds it but draws nothing of it (its modulate's alpha
-  nought), so what it does, says and holds - its press, its tooltip, its greying, its frame - stay the engine's and the
-  scene draws its face. `State(name)` answers a script how a declared element stands: `found`, `shown`, and as it has
-  them `text`, `frame`, `disabled`, `chosen`, `checked`, `hovered`, `held`; a hosted element's node is the host's
-  child, for where it is. The answer is one dictionary kept for each element, only what changed written into it, its
-  keys made once: a scene asks every frame, and a script that asks by node (`StateOf`) rather than by name hands the
-  engine no new string - asked by name a few hundred times a frame, and a new answer each time, the scenes had the
-  front end allocate 16 MB a second and the collector stop the frames every two or three seconds (0.24 MB a second on
-  the main menu now). A shader parameter set every frame is given a `StringName` made once, for the same reason. A declared element the scene does not host is not built. A row the engine makes from a row's
-  type (a list's entries, `CGuiWindow.CreateEntry`) is a window like any other, drawn with its own scene where the mod
-  lists that type. BlackICE's single-player lobby was drawn so until 2026-12-22 (`interface/openhoi/scenes/lobby.tscn`, its rows
-  `lobby_start.tscn` and `lobby_save.tscn`): its lists, chat and chosen nation hosted as declared, its tabs, header
-  words and keys hosted bare under faces of its own; checked 2026-12-19 by screenshot with no nation, with Italy chosen
-  and the pointer on Play (its tooltip the engine's), and on the saves tab.
-- **A scene's own views, the map's camera.** A scene may draw a part of itself into a `SubViewport` of its own and show it
-  through a control - turned, warped, lit - handing that control's input on into the view itself; a control that names
-  its view by the meta `openhoi_view` has its tooltips looked for inside the view, as the element hovered there
-  (`CTooltips`). `MapCamera()` gives a script where the map's camera stands - its centre in the map's pixels and its
-  zoom, the camera alone (`CMapView.Shown`) - so a scene can move with the map; a scene's own control carries words for
-  the engine's tooltip by the meta `openhoi_tooltip`; and `State` gives a shield's `country`
-  and its `flag`, for a scene drawing the flag itself - an icon too, with its `frame`, the country being the one last given it
-  (`CGuiIcon.SetCountry`; the top bar's `player_flag`); a button's `picture`, its sprite's whole texture, and its
-  `frames`, for a scene drawing the button's own sign in a look of its own; an icon's `picture`, what it shows - its
-  sprite's frame or a picture a screen gave it, an event's photograph (`CGuiIcon.ShownPicture`) - for a scene drawing it
-  in a box of its own; an icon's `colour` - the colour a screen
-  fills a progress bar with (`SetBarColour`), else the icon's own tint, opaque - and a pie chart's `slices`, each
-  `[whole percent, colour]` from three o'clock against the clock as the pie draws them, for a scene drawing its own ring
-  and matching each party across its windows by its colour (BlackICE's politics screen, 2026-12-20); `StateOf(node)` answers the same for an element of the engine's the script holds rather than names - the lobby's major shields, laid over the map beside the lobby's window under its node `Shields`. BlackICE's lobby leans its two slabs back a few degrees this way,
-  swaying a little as the map moves, and waves the chosen nation's flag.
-- **A scene that comes and goes by itself.** A window's scene that has `openhoi_going()` is asked, as its window is
-  hidden, how many seconds it would take to go; the engine then holds the scene on the screen that long, in the window's
-  place, every control of it letting the mouse through, and puts it back in its window after (or at once, if the window
-  is shown again first). What goes is the scene itself, still drawing - no picture of the screen is taken, as the
-  window motions' way out does. Coming in needs nothing of the engine: a scene sees its window shown and moves itself.
-  BlackICE's outliner and log slide out of their edges and back so, with no `window_motion` of theirs (the motions'
-  blur read the screen and flashed a frame of the map in the drawer's place, 2026-12-19).
-  A country screen's window that goes so (`CCountryView`) goes where it stands (`CGuiWindow.GoInPlace`, 2026-12-19): the
-  scene is asked how long it takes with its window still shown, its shown controls let the mouse through, and window and
-  screen's node are hidden once it has gone (`EndGoingInPlace`); opened again first, the window is hidden quietly and
-  shown, so that it comes in afresh - the scene answering that by coming back down from where it got to. Nothing of the
-  scene is moved: taken out of its window to go, a scene carried every node it held out and back, which with the
-  technology screen's trees held the frame half a second each way. BlackICE's diplomacy, production and technology pages
-  drop in from the screens' tabs and go back up so, with no `window_motion` of their own.
-- **A country screen drawn with a scene is made under the loading screen.** Where a mod draws a country screen's window
-  with a scene, the game's loading makes the screen, fills it and draws it once behind the loading screen, then puts it
-  away (`CCountryView.DrawUnseen`), so that its first opening makes no window, fills no list and compiles no shader:
-  opened first so, BlackICE's diplomacy held that frame some 400 ms. Screens drawn as their files declare are still made
-  as they are first opened (`loadingscreen.md`, section 4). The window itself is shown, quietly, while it is drawn so,
-  and what the screen opens later is filled too: the production screen's four order windows fill their lists then
-  (`CCountryView.FilledUnseen`, `CBuilderWindow.FillUnseen`). Before the screens, every scene the mod declares is loaded
-  and kept (`CGuiContext.LoadScenes`): each file brings its own script, compiled as it is loaded, some 20 ms a file, which
-  a window's first making paid.
-- **What makes a scene's windows quick.** A bare element is never seen, so it draws nothing at all (`CGuiObject.BareMeta`,
-  given to it and all it holds; an icon's picture, a child it draws through, is hidden too, so that a screen tinting the
-  icon - the politics screen's party swatches - does not bring it back into sight). A window put away quietly (`ShowQuietly`) - a screen covered by a window of its own, as
-  the production screen by its order windows - does not go: its scene stays in it. A builder's list keeps the lines of the
-  types it showed before, written again, and makes only new ones (`CBuilderListEntry.Fill`), as the build queue keeps its
-  lines (`CGuiListBox.Arrange`). Each of these held the frames the production screen and its windows came up in, by some
-  30 to 140 ms (2026-12-19).
-- **A list scrolled in part by a scene.** A list of entries' own heights (the unit panel's) may keep its first entries
-  in view and scroll the rest: `list.ScrollFrom("window")` makes the entries from the first one made from that window
-  on a part of their own under those above, cut to the box's height left under them, moved by the wheel over it and
-  eased, every entry shown whole and the box's bar unused; emptied, the list is at its top again. A script reads
-  `ScrolledTop`, `ScrolledLength`, `ScrolledRoom` and `ScrolledOffset` to draw its plate and a rail (`CGuiListBox`).
-  BlackICE's unit panel keeps its header, status, order and keys and scrolls its brigades and all under them
-  (`up_panel.tscn`, 2026-12-20: the user, "only [the brigades] and below should be scrollable, all together").
-  `list.ScrollFrom("")` scrolls every entry so, a list of rows too, which it lays out by their heights from then on;
-  `list.ScrollToOffset(offset, eased)` sends the part scrolled to an offset, eased or at once (a dragged rail); entries of
-  the part lying well outside what it shows are hidden, so a long list is not all drawn. BlackICE's leader window scrolls
-  its generals and its trait filter so (2026-12-21: the user, the list "doesn't feel smooth when scrolling").
-- **A screen's code-made content.** The statistics' tables and pies and the strategic warfare's charts, which their screens make
-  in code, were handed to a scene as data until 2026-12-22 (`openhoi_draws`, `Page()`). A mod declares both windows in the
-  interface language now ([`uilanguage.md`](uilanguage.md), sections 10.2 and 10.3: `table`, `as = ring`, `as = lines`), and
-  nothing of it is offered to a scene any longer.
+What the screens and the engine's elements do for such a window, beside what that spec says of it:
+
+- **It goes where it stands.** A country screen's window with a `leave` (`CCountryView`) is asked how long it takes with its
+  window still shown, the mouse let through it, and window and screen's node are hidden once it has gone
+  (`CGuiWindow.GoInPlace`, `EndGoingInPlace`); opened again first, the window is hidden quietly and shown, so that it comes in
+  afresh. Any other is hidden so by `HideGoing` and called back by `ShowAgain`. A window put away quietly (`ShowQuietly`) - a screen
+  covered by a window of its own, as the production screen by its order windows - does not go.
+- **What its keys ask is kept while the hours run.** A key that opens a screen or shuts a window reads the game; asked while the
+  interface is held (`tick.md`, section 2) it is kept and done, in its order, as the interface is let go
+  (`CGuiWindow.WhenFree`, `HoldCalls`); a game left meanwhile forgets it.
+- **A country screen may be made under the loading screen** (`prepare = at_load`): the game's loading makes the screen, fills it and
+  draws it once behind the loading screen, then puts it away (`CCountryView.DrawUnseen`), so that its first opening makes no window,
+  fills no list and compiles no shader: opened first so, BlackICE's diplomacy held that frame some 400 ms. Screens drawn as their
+  files declare are still made as they are first opened (`loadingscreen.md`, section 4). The window itself is shown, quietly,
+  while it is drawn so, and what the screen opens later is filled too: the production screen's four order windows fill their
+  lists then (`CCountryView.FilledUnseen`, `CBuilderWindow.FillUnseen`).
 - **Drawn once unseen.** The statistics screen (a table and a pie page) and every kind of strategic warfare, where a
-  mod declares them as a card over the screen, are shown quietly behind the loading screen once (`CSession.PrepareMapModes`, their `DrawUnseen`),
-  as the country screens are: the first showing of a kind's panel stalled a frame for a fifth of a second (2026-12-20).
+  mod declares them as a card over the screen, are shown quietly behind the loading screen once (`CSession.PrepareMapModes`, their
+  `DrawUnseen`): the first showing of a kind's panel stalled a frame for a fifth of a second.
 - **Over the top bar.** The statistics screen and the strategic warfare screen, where a mod declares them so, stand over the
   top bar as a native page's own window does (`CSession`, where the screens are made): such a window is a card over a
   veil that holds the whole screen, and the bar must not be pressed through it. Drawn by the original's files they stay
-  under the bar (2026-12-21).
-- **A list filtered by a scene.** A scene may list only some of a list box's entries: `list.Filter(callable)` asks the
-  callable of each entry, and lists those it answers true for, the rest hidden and laid out as if not there, the list at
-  its top; `list.ClearFilter()` lists them all again; the list drops the filter as it is filled or emptied again
-  (`CGuiListBox`). BlackICE's port list for a new convoy has a search field so (`dlg_ports.tscn`).
-- **Lists in a scene.** A host holding a list box may give it a size of its own with the meta `openhoi_size` (a
-  `Vector2`): the box takes that width and height, its rows counted again into the height and its bar laid at its new
-  right edge - a list's rows are never cut across, so a scene may draw them wider than the file's box. A script may do
-  the same later with the box's `Resize(size)`. The meta `openhoi_bar = "bare"` builds the box's bar bare, still taking
-  the mouse; `openhoi_bar = "glide"` does the same and scrolls the list by the pixel, not the row (`CGuiListBox.Glides`): a
-  notch of the wheel sends it 72 units and it eases there, a press of the bar's ends a row, a drag of the thumb follows
-  the pointer, and the rows are drawn wherever that puts them, those partly in view cut at the box's top and foot, never
-  at its sides (a row may run wider than its box); `value` and `view` follow it as it moves. The original's windows
-  never set it. `StateOf` a list answers `value` (how far it is scrolled, nought at its top), `view` (the share of its
-  entries in view) and `scrolls` (whether it has more entries than rows), for the scene to draw a rail of its own. Of a
-  progress bar `StateOf` answers `value`, its fill nought to one. Any other element a host holds takes the size as its
-  own - an overlapping box lays its elements over that width, and again whenever it changes; a text box breaks and cuts its
-  lines at that width in place of its file's `maxWidth` (BlackICE's theatre needs, whose line of what each theatre asks for
-  ran past the file's box). **A host's meta `openhoi_format`** (`left`, `right` or `centre`) lays a box of overlapping
-  elements it holds from that side in place of its file's `format` (BlackICE's leader window: the traits under a name,
-  which the file centres). A scene's root may give its window a size of its own with
-  the same meta: a list's line made so is as tall as its scene says, and the list counts its rows by it (BlackICE's
-  diplomacy rows are taller than the file's, their text larger).
-- **What a screen makes beside its window.** Elements a screen makes itself and puts in its window at a place the files
-  name with a `positionType` - the diplomacy screen's continents' buttons (`continent_offset`), its factions' boxes
-  (`faction_start`) and their sort buttons (`diplomacy_sort_faction_start`), and the production screen's six sliders
-  (`domestic_eco_slider_start`), and an event window's options (`event_option_offset`,
-  `event_province_option_offset`; in a playback the option taken is marked by its button's `chosen`, and the rest are
-  left to the scene to draw faint) - go, in a window drawn with a scene that has a
-  host of the place's name, into that host, bare where it is hosted bare (`CGuiWindow.AddBeside`): the scene lays them
-  out and may draw their faces, and where it does not they stand where the files put them, as ever. The orders windows'
-  date (`datewidget`, at `land_mission_timewidget_start`, `mission_timewidget_start` and `mission_timewidget_stop`) goes
-  the same way, at the host's corner rather than the place's position, and a window of orders drawn with a scene plays
-  its going as it closes (`COrdersWindow.Close` leaves it, 2026-12-20).
-- **A scene's own controls take their own clicks in a window that is dragged.** A moveable window is dragged by a left
-  press anywhere on it but its buttons, scrollbars and lists (`interface.md`, section 7); a key, a slider or a box typed
-  into that a mod's scene makes - any Godot `BaseButton`, `Range`, `LineEdit` or `TextEdit` - is one of those too
-  (`CGuiWindow.Grips`). Before, a press on such a key inside the window's file-sized box started a drag instead (BlackICE's
-  event cards, wider than the original's window: the shuffle key took clicks only on the part outside the box).
-- ~~**What the engine lays beside a scene moves with it**: the minimap kept at the offset of the scene that draws the bar, and
-  the panels over the map carried by that scene's `openhoi_tilt`.~~ Since 2026-12-22 the in-game interface stands on one plane of
-  the engine's, which a mod tunes in `hud.txt` and its declared windows say they are on (`uilanguage.md`, section 15.3): the
-  minimap and the panels - the province view, the unit panel, a battle's window, the order of battle, the brigade cards - lean
-  with it, a scene's window among them. A faithful game's stand in the layer as ever, with no node over them; so too a hidden
-  window is set unprocessed (`CGuiWindow.FollowShown`) only under a mod's scenes, and a battle's sound goes on the world's bus
-  only where the mod declares a hush (section 8.4).
-- **The tooltip's back as a scene.** A mod's `scenes.txt` may name a scene under the tooltip box's own name, `ToolTip`
-  (`window_scene = { window = "ToolTip" scene = ... }`): the box then draws it behind its text in place of its picture,
-  laid over the whole box as the box grows and shrinks with its text, taking no mouse, its script told the box by
-  `openhoi_ready(box)` (the box offers `ModFile`), and run while the interface is held (`CTooltipBox.MakeBackdrop`). The
-  text, its colours and its tables stay the engine's. BlackICE's is now the style `tooltip` of its interface
-  language instead.
-- **A scene moves on while the hours run.** While hours run beside the frame the interface is held (`tick.md`, section
-  2): the HUD and its screens are not processed. A scene's own script is: it reads nothing of the game, only what the
-  engine has written into its elements (`StateOf`) and the window's methods, so the engine runs its root (`Always`) and
-  holds only the elements it hosts (`Disabled`), and lets both go with the rest (`CGuiWindow.HoldScenes`, from
-  `CSession.HoldInterface`) - only for a scene on the screen, or one shown while the interface is held: set for every
-  scene, the hundreds of a long list's lines, the hold held the frame some 80 ms. At the top speed the hours run nearly every frame, and BlackICE's top bar's figures rolled
-  only on the frames between them until this (2026-12-19). A scene's script must never read the game itself.
-- **The in-game interface as scenes.** The top bar, its alerts, the bar under the minimap with the log, and the outliner
-  with its rows may each be a mod's scene like any window. Two screens built children of their own beside the declared
-  ones, and leave them to a scene: the message log's bar hides every child it does not know (the chat it does not build)
-  only when it is drawn from its declaration, and the outliner adds its foot (`outliner_bottom`) under its list only then
-  - a scene draws its own, from where the list ends - and a diplomatic offer drawn by a scene is not blinked: its scene's
-  `openhoi_urgent(urgent)` is told when the offer starts and stops running out (from its 120th hour), where the original
-  blinks the button, and the scene shows it as it likes (BlackICE: a smooth red pulse). BlackICE's were such scenes until 2026-12-22; they are declared now
-  (`uilanguage.md`, section 24, *Found while building the in-game interface*).
-- **The lobby's major nations.** `shields = no` in the lobby's block of `frontend.txt` [mod] has the engine lay none of
-  the original's shields over the map (`CLobbyLook.Shields`); the lobby (`CLobby`, the lobby window's parent) gives a
-  scene the start's majors instead - `Majors()`, each its `tag`, `name`, `flag`, the shield's `tip` and whether it is the
-  one `chosen`, empty with a save chosen - and `ChooseMajor(tag)` chooses one as a press of its shield does, the map put
-  over its capital. BlackICE's lobby did so until 2026-12-22; it is declared now, and the engine's shields stand in its place `shield_position`.
-- **Not built yet:** a means for a script to read the game. The main menu's keys are the first window
-  drawn this way (BlackICE, `interface/openhoi/scenes/mainmenu.tscn`): its bar and four keys drawn with Godot styles,
-  no picture, the stencil face loaded by its script, a glow under the mouse and a light along the bar; checked
-  2026-12-19 by screenshot and by `--click` on its Options key, which opened Settings.
-
-
-**The interface tilting with the map's camera** (the user, 2026-12-20: "the topbar tilting inwards or outwards... to
-give a sense of movement and depth") was drawn by the mod's scenes, each from a copy of the screen; it is the engine's
-plane now (`uilanguage.md`, section 15.3).
-- **Where a scene's tooltips stand** (the user, 2026-12-20: the national focus's tooltip "spawns on top of it. It should
-  go to the right side ... since the right of the screen is blurred out"): a scene whose root - or any node over what is
-  hovered - has the meta `openhoi_tips_at`, an x of its own, has the tooltip of whatever is hovered inside it stand where
-  a province's does, over the minimap's corner at the screen's lower right (the user: "kinda lower right like on top of
-  where the map (blurred) is"); with no minimap, at that x, level with the hovered control (`CTooltips.Aside`). BlackICE's country pages and its BICE page give it so, past their right edge.
+  under the bar.
+- **What is not drawn is not worked for.** An element whose face the window draws is never seen, so it draws nothing at all
+  (`CGuiObject.BareMeta`, given to it and all it holds; an icon's picture, a child it draws through, is hidden too, so that a
+  screen tinting the icon - the politics screen's party swatches - does not bring it back into sight). A builder's list keeps the
+  lines of the types it showed before, written again, and makes only new ones (`CBuilderListEntry.Fill`), as the build queue
+  keeps its lines (`CGuiListBox.Arrange`). Each of these held the frames the production screen and its windows came up in, by
+  some 30 to 140 ms.
+- **A shader parameter set every frame is given a `StringName` made once**: made from a word at every call, the names kept the
+  collector busy and stopped the frames every two or three seconds.
+- **A list may be scrolled in part.** A list of entries' own heights (the unit panel's) may keep its first entries
+  in view and scroll the rest: `ScrollFrom("window")` makes the entries from the first one made from that window
+  on a part of their own under those above, cut to the box's height left under them, moved by the wheel over it and
+  eased, every entry shown whole and the box's bar unused; emptied, the list is at its top again. `ScrollFrom("")` scrolls every
+  entry so, a list of rows too, which it lays out by their heights from then on; `ScrollToOffset(offset, eased)` sends the part
+  scrolled to an offset, eased or at once (a dragged rail); entries of the part lying well outside what it shows are hidden, so
+  a long list is not all drawn (`CGuiListBox`; a declaration's `scroll` and `pin`, `uilanguage.md`, section 16).
+- **A list may be filtered**: `Filter` asks of each entry whether it is listed, the rest hidden and laid out as if not there, the
+  list at its top; `ClearFilter` lists them all again; the list drops the filter as it is filled or emptied again (the search
+  fields, `CNationSearch`).
+- **What a screen makes beside its window** - the diplomacy screen's continents' buttons (`continent_offset`), its factions'
+  boxes and their sort buttons, the production screen's six sliders, an event window's options, the orders windows' date - goes
+  into the declaration's `place` of the name (`CGuiWindow.AddBeside`; `uilanguage.md`, section 11.4). Children of their own that two
+  screens build beside the `.gui` files' - the log's bar hiding what it does not know, the outliner's foot - they leave to a
+  declared window.
+- **Its tooltips may stand aside** (`tooltips = aside`; the user, 2026-12-20: the national focus's tooltip "spawns on top of it. It
+  should go to the right side ... since the right of the screen is blurred out"): where a province's does, over the minimap's
+  corner at the screen's lower right; with no minimap, beside the window, level with the hovered control (`CTooltips.Aside`).
 
 ## Not built
 
