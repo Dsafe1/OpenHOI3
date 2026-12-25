@@ -1161,7 +1161,7 @@ public partial class CUnitCounters : Node2D
 			CCounterGlide? glide = Motion is null ? null : Take(stack, counter, rect.GetCenter() - new Vector2(copy * _map.Width, 0f), frame, heading, top);
 			if (glide is not null)
 			{
-				(frame, heading, top) = (glide.Frame, glide.Heading, glide.Dress > 0f);
+				(frame, heading, top) = (glide.Frame, glide.Heading, top || glide.Dress > 0f);   // on top it wears them, though nothing of them is there yet
 			}
 			int item = _itemsUsed;
 			(int plate, int pointer, int dress) = DrawCounter(kind, counter, rect, mark, worn, frame, heading, top);

@@ -779,7 +779,8 @@ place as an order is given and back as it is cancelled, to a battle's side, and 
 pointer turns about its counter the shorter way round to a new direction, comes out as a way is given and goes in as it
 ends. A counter fades in where its unit is new to the map and out where it has gone; the player's and his friends' fleets come
 out of the port they leave and go into the one they reach, their aircraft the same with their base - of another's nothing is
-shown but what the original shows. The flag, the figures and the name of the counter on top fade as another comes on top.
+shown but what the original shows. The flag, the figures and the name of the counter on top fade as another comes on top, and are drawn from the first though nothing of them shows yet (2026-12-25: a counter come on top in a game standing still had
+none until the camera moved).
 A counter selected grows by a fourteenth and brightens, for a fifth of a second.
 
 **The rules** (`CGlide`, `CCounterGlide`, `CCounterPace`, `CCounterMotion`, tested in `CounterMotionTests`):
