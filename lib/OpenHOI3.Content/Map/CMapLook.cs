@@ -89,6 +89,9 @@ public sealed record CMapLook(bool NearAtEveryHeight = false, float? BorderCutof
 	/// <summary>The one colour the countries' names on the map are written in; null for each country's font's own.</summary>
 	public Vector3? NameColour { get; init; }
 
+	/// <summary>The same for the country whose land lies in the whole of the lamp's light; null for <see cref="NameColour"/> there too.</summary>
+	public Vector3? NameColourLit { get; init; }
+
 	/// <summary>The minimap's picture drawn from one colour in its darkest to another in its lightest; null as it is.</summary>
 	public (Vector3 Dark, Vector3 Light)? Minimap { get; init; }
 

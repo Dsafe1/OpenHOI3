@@ -305,6 +305,7 @@ public static class CMapLookReader
 			EffectFigures = EffectFigures(block, over.EffectFigures),
 			Lamp = Lamp(block.Block("lamp"), over.Lamp),
 			NameColour = block.Has("name_colour") ? block.Triple("name_colour", Vector3.One, 0f, 1f) : over.NameColour,
+			NameColourLit = block.Has("name_colour_lit") ? block.Triple("name_colour_lit", Vector3.One, 0f, 1f) : over.NameColourLit,
 			Minimap = Minimap(block.Block("minimap"), over.Minimap),
 			Battles = BattleEffects(block.Block(BattleEffectsKey), over.Battles),
 		};

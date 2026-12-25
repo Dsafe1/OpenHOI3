@@ -85,6 +85,7 @@ public partial class CMapView
 		if (_names is not null)
 		{
 			_names.Ink = NewLook && _mapLook.NameColour is { } ink ? new Color(ink.X, ink.Y, ink.Z) : null;
+			_names.LitInk = NewLook && _mapLook.NameColourLit is { } lit ? new Color(lit.X, lit.Y, lit.Z) : null;
 		}
 	}
 
@@ -102,9 +103,11 @@ public partial class CMapView
 	{
 		if (_mapLook.Lamp is null || !PoliticalShown || OverrideColours is not null)
 		{
+			_names?.LightOn(null);
 			return null;
 		}
 		_lightOf = !IsLobby ? Player : _chosen.Count > 0 ? _state.Provinces[_chosen.First()].Owner : null;
+		_names?.LightOn(_lightOf);
 		_lightKnown.Clear();
 		return _lightBytes ??= new byte[_map.ProvinceCount];
 	}

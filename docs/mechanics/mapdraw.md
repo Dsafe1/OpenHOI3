@@ -329,6 +329,11 @@ shaders as nought (`fleetsandair.md`, section 4). At first every alpha was writt
 1.0 where the province is simulated and the player knows it at 2 or more, 0.6 simulated and less, nought not simulated, and
 a sea pixel 1.0 within 3 pixels of a simulated province [exe].
 
+**What looks wrong and is the original's**: a texel of the two is 5.5 map pixels across and 2.1 up, and the shader reads it blended, so where
+two sea zones have two colours - the end of an aircraft's reach under the air orders window, the naval mode - the edge is smeared across and
+steps in stripes, not along the zones' border. Kept; a mod's water effect may read the provinces' colours by their numbers instead
+(`shaders.md`, section 2, `OpenhoiProvinceColours`), as BlackICE's does with the mod's map look on.
+
 *Ours, 2026-12-10: written again only where they changed* (`CMapSurface.SetColours`, `CProvinceTexels`;
 `docs/performance.md`, section 18). A colouring comes with every hour that changes hands in a war, and each wrote the five
 textures whole into new arrays - 10.8 MB an hour on the frame's thread, which a background full collection made wait half
@@ -577,6 +582,7 @@ costs nothing: every figure is set as a material is made and as the look changes
   green and blue; without them the cold and the warm it always had. **`vignette_from`**: how far from the middle of the screen
   the vignette begins, 0.35 without it.
 - **`name_colour`** - `{ 0.93 0.88 0.74 }`, each from 0 to 1: the one colour the countries' names are written in, in place of each font's own; not with the player's Legacy map on.
+  **`name_colour_lit`**, the same, for the country whose land lies in the whole of the `lamp`: its light would drown a light name.
 - **`minimap`** - `{ dark = { r g b } light = { r g b } }`: its picture drawn from the one colour in its darkest to the other
   in its lightest, its day and night and the camera's frame over it as ever.
 - **`lamp`**: the light on the political map, as it were a lamp over a table. The land the player **holds** - what he occupies
