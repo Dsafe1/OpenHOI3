@@ -325,7 +325,7 @@ public sealed class CUiCanvasPainter
 			points[i] = new Vector2(outline[i].X, outline[i].Y);
 			colours[i] = ToColor(from is { } a && to is { } b ? Along(points[i], a, b) : colour);
 		}
-		if (Area(points) < 1e-6f)
+		if (IsNothing(points))
 		{
 			return;
 		}
@@ -351,15 +351,20 @@ public sealed class CUiCanvasPainter
 		return CUiRgba.Mix(from.Colour, to.Colour, share);
 	}
 
-	private static float Area(Vector2[] points)
+	/// <summary>
+	/// Whether an outline holds nothing to see: thinner than a 256th of a unit, as a rule is in the first frame it is drawn out in. The renderer refuses to fill
+	/// such a one, with an error in the log. Measured from its first point, or the figures of a place far down the screen drown it.
+	/// </summary>
+	private static bool IsNothing(Vector2[] points)
 	{
-		float area = 0;
+		float area = 0, reach = 0;
 		for (int i = 0; i < points.Length; i++)
 		{
-			Vector2 p = points[i], q = points[(i + 1) % points.Length];
+			Vector2 p = points[i] - points[0], q = points[(i + 1) % points.Length] - points[0];
 			area += p.X * q.Y - q.X * p.Y;
+			reach = Math.Max(reach, Math.Max(Math.Abs(p.X), Math.Abs(p.Y)));
 		}
-		return Math.Abs(area) / 2;
+		return Math.Abs(area) / 2 <= reach / 256;
 	}
 
 	private void Line(Rid rid, CUiDrawLine line)
