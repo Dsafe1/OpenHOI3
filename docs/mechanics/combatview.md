@@ -219,7 +219,7 @@ how it goes for the player, and a click within its `reach` is the battle's. The 
 Found then: with BlackICE's interface the billboard draws nothing on screen though its markers are made and placed;
 why is not established (BlackICE draws them by its own marker).
 
-*Ours*, **two views of a marker** (the user, 2026-12-25: "I'm not sold on these huge battle bubbles. They looked good when very zoomed in, not so much when zoomed out"),
+*Ours*, **two views of a marker** (the user: "I'm not sold on these huge battle bubbles. They looked good when very zoomed in, not so much when zoomed out"),
 where a mod's `marker` has `views` (`uilanguage.md`, section 11.7); the heights, the sizes and what is drawn are the mod's. BlackICE's: close by, under a height
 of 115 of the camera's, the plate with the flags and the number; from further off a round badge of twenty units, crossed swords in a ring that fills with the player's own share, in
 the colour of how it goes for him, a point at its top where it goes well and one at its foot where it goes badly, so that the three are told apart without their colours.
@@ -227,7 +227,7 @@ It opens and closes between the two in a quarter of a second, and opens under th
 the counters beside it nor the fight, and the 16 units the large one was raised by from far off are gone. A friend's battle is a flat tag of fourteen units with the swords alone, and a point only where
 he can tell who is winning.
 
-*Ours*, **the battles of the player's friends** (the user, 2026-12-25: "Yeah I want them. And they have to look different from the ones my
+*Ours*, **the battles of the player's friends** (the user: "Yeah I want them. And they have to look different from the ones my
 country is involved in"), where a mod declares the marker `openhoi_allied_battle_marker` beside the other; without it there is none, as in
 the original. The original has nothing at all for such a battle: no marker, no row in the outliner, no message, and no unit's panel with a
 row for it, since only the player's own units are selected - so nothing there can be clicked that would open its window.
@@ -599,7 +599,7 @@ afresh.
 
 ### For a declared window
 
-*Ours*, where a mod declares the windows (2026-12-24): a sign of the modifiers in play says under its name whom it helps and whom it
+*Ours*, where a mod declares the windows: a sign of the modifiers in play says under its name whom it helps and whom it
 hinders - `CCombatViewText.ModifierSides`, by the sum of its figures over the side's units, in the mod's words `OPENHOI_BT_HELPS_ATTACKER`,
 `OPENHOI_BT_HINDERS_DEFENDER` and their like. A side's window has its counts as facts, so that one unit is not said to be units: `front`,
 `front_many` (`one`, `many`), `front_width`, `reserve`, `reserve_many` on land; `count` and `many` at sea and in the air, `none` for the

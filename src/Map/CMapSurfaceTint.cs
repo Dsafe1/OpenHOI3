@@ -191,7 +191,7 @@ public partial class CMapSurface
 	/// The tint's tiles moved to the copy of the map their tiles are drawn at - only while the tint is shown, and only where
 	/// the culling shows the tile, as the land's materials are placed (<c>mapdraw.md</c>, section 3). *Ours*: the camera
 	/// crossing the seam moved all of the tint's 1,800 instances at once, shown or not, and the first time that held a frame
-	/// some 200 ms, with no map mode showing the tint (measured 2026-12-19).
+	/// some 200 ms, with no map mode showing the tint (measured).
 	/// </summary>
 	private void PlaceTintTiles()
 	{

@@ -326,8 +326,8 @@ public sealed class CMapDistanceFields
 
 	/// <summary>
 	/// How far, in map pixels, the coast's distance is smoothed: the Gaussian's deviation. Lightly - about a pixel, so that
-	/// the map's pixel steps run as the beaches already round them in the terrain view, and the shape is kept (the user,
-	/// 2026-12-17: "lighter, akin to what the province borders are"); an effect may cut the land to it, as BlackICE's do.
+	/// the map's pixel steps run as the beaches already round them in the terrain view, and the shape is kept (the user:
+	/// "lighter, akin to what the province borders are"); an effect may cut the land to it, as BlackICE's do.
 	/// </summary>
 	public const float CoastSmoothing = 1.0f;
 

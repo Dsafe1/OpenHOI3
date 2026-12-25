@@ -120,21 +120,21 @@ game holds. The old inspector's column of a unit's speed on each terrain is not 
 
 The texts are the mod's, in `localisation/openhoi`.
 
-## Ours: a mod's motion (2026-12-18)
+## Ours: a mod's motion
 
 The card, a unit's card and the sunk ships' list are put up hidden and shown once they are filled, and go by
 `CGuiWindow.Leave`: with a mod's motion for their window (`windows.txt`) its way in and out play - the window hidden,
 drawn going, and freed once its way out is over; without, freed at once as before. BlackICE's three are declared in the interface
-language, `interface/openhoi/ui/cards.ui` (2026-12-22): they stand beside the unit panel, `window:unit_panel`, and follow it.
+language, `interface/openhoi/ui/cards.ui`: they stand beside the unit panel, `window:unit_panel`, and follow it.
 
-## Ours: a declared card (2026-12-24)
+## Ours: a declared card
 
 - The figures' rows are made as they come near view, the original's empty rows between the parts are left out, and a part's head has the
   fact `head` (`CCardFigures`).
 - **A search over the figures** (asked for by the user): where the card's declaration places `openhoi_card_search`, a window of the mod's with a box
   `search_text`, the figures whose names hold every word typed are kept alone, their parts' heads left out; the fact `found` says whether there is any.
 - The facts `ship`, `strength`, `organisation` and `experience` say beside the picture what the first rows say - **but for the organisation, of which there
-  are two figures, both right** (looked into for the user, 2026-12-24: 57 / 57 beside 63.0). `organisation` is what the brigade has now, of the most it may have
+  are two figures, both right** (looked into for the user: 57 / 57 beside 63.0). `organisation` is what the brigade has now, of the most it may have
   (`organisation.md`, section 2: its own figure and what its army's commander adds, less a reserve's share, times the officer ratio and the country's modifier for
   its branch); the row `DEFAULT_ORG` is its own figure alone, its type's at its technologies, as the original's card has it. A row says by the fact
   `own_organisation` that it is that one, so that a mod can call it so.

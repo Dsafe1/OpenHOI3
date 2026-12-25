@@ -21,7 +21,7 @@ public sealed class CUiCanvasItem
 
 	/// <summary>
 	/// The shape a <c>clip = shape</c> asked for, which is not built: the group is cut at <see cref="Clip"/>, its bounding
-	/// rectangle (*Found while building src/Ui*).
+	/// rectangle (<c>docs/mechanics/uilanguagenotes.md</c>, *Found while building src/Ui*).
 	/// </summary>
 	public IReadOnlyList<System.Numerics.Vector2>? ClipShape { get; init; }
 

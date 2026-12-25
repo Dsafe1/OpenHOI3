@@ -453,7 +453,7 @@ waiting unit under the row by the reading, not traced - and whether the player i
 rule about a carrier's air group and the room aboard was not read through, and is not
 asked.
 
-**What is being placed, and the way back** (*ours*, 2026-12-24). Once a line is chosen the original's list says no more what is being
+**What is being placed, and the way back** (*ours*). Once a line is chosen the original's list says no more what is being
 placed, and there is no way back to it but to close the menu. A mod may declare in its `interface/openhoi/` files a window
 `openhoi_deploy_placing` with a text `placing_name` and a button `back`; the menu then has it as a part: the unit's or the building's
 name, and a press puts nothing on the map and shows all that wait again. A building's row has the fact `sign`, the sprite of
@@ -761,7 +761,7 @@ adoption gives Prepare and the air and naval stances lowest.
 
 ## 13. The counters on their way
 
-*Ours*, 2026-12-24, at the user's asking ("rn units just snap ... It should be a fast thing, sure, but it should also feel
+*Ours*, at the user's asking ("rn units just snap ... It should be a fast thing, sure, but it should also feel
 good"), where a mod's map look asks - `openhoi_counter_motion` in `interface/openhoi/maplook.txt`, in an enhanced game alone;
 without it, and with the player's box off (`unit_motion`, `gameoptions.md` section 3), a counter is where its unit is at once,
 as the original's.
@@ -779,7 +779,7 @@ place as an order is given and back as it is cancelled, to a battle's side, and 
 pointer turns about its counter the shorter way round to a new direction, comes out as a way is given and goes in as it
 ends. A counter fades in where its unit is new to the map and out where it has gone; the player's and his friends' fleets come
 out of the port they leave and go into the one they reach, their aircraft the same with their base - of another's nothing is
-shown but what the original shows. The flag, the figures and the name of the counter on top fade as another comes on top, and are drawn from the first though nothing of them shows yet (2026-12-25: a counter come on top in a game standing still had
+shown but what the original shows. The flag, the figures and the name of the counter on top fade as another comes on top, and are drawn from the first though nothing of them shows yet (a counter come on top in a game standing still had
 none until the camera moved).
 A counter selected grows by a fourteenth and brightens, for a fifth of a second.
 
@@ -821,7 +821,7 @@ counter that moves is drawn, a line a frame, and `counter:Name` clicks that unit
 
 ## 14. A unit's arrow filling between the hours
 
-*Ours*, 2026-12-25, at the user's asking ("For now the arrow fills tick by tick but it isn't smooth"), with the counters' motion
+*Ours*, at the user's asking ("For now the arrow fills tick by tick but it isn't smooth"), with the counters' motion
 (section 13) and switched by the same: the mod's `openhoi_counter_motion` and the player's box. Without either the arrow is
 filled as the original's, cut by cut, once an hour (`movement.md`, section 7).
 
@@ -873,7 +873,7 @@ the order the map's objects come in, by nothing of where they stand; which that 
 drawn before every moving one, and so on. So a unit given an order went over the counters of the province south of it, its lower edge
 over their upper.
 
-*Ours*, 2026-12-25, at the user's report ("counters that should be behind others are rendered on top"), where a mod's map look declares
+*Ours*, at the user's report ("counters that should be behind others are rendered on top"), where a mod's map look declares
 the counters' motion (section 13), the player's box on or off: **what stands farther south is drawn over what stands north of it.** A game
 without it keeps the original's order.
 

@@ -1494,7 +1494,7 @@ menu at 70% with its backdrop over the whole screen as at 100%; the diplomacy sc
 haze the same band on both; and the scale taken to 70% by the slider with the backdrop on screen, which stayed.
 The other six country screens were not looked at.
 
-**Text kept to one line** - ours, built 2026-12-17 at the user's word, the lobby's chosen nation's name broken over its
+**Text kept to one line** - ours, built at the user's word, the lobby's chosen nation's name broken over its
 flag ("UNITED KINGDOM", "REPUBLIC OF CHINA"): a mod lists text boxes under a second top-level key beside `guiTypes`,
 `openhoi_one_line = { selected_nation_label }` (`CGuiTypes.OneLineKey`, `CGuiType.OneLine`), read and matched as
 `openhoi_unscaled` is, a name no element has reported. Such a box's text is not broken into lines - a line break in it

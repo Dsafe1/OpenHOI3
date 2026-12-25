@@ -9,7 +9,7 @@ tooltip, the land units' tree and an army's tooltip, the naval units' counts. Ev
 
 - **The top bar's `topbar_outlinerbutton`** opens and closes it, showing frame 2 while it is open and frame 1 while it is
   shut. The outliner is made with the top bar.
-- **Open and shut is its window, `outliner`, shown and hidden** (2026-12-17), so a mod's motion for that window plays as
+- **Open and shut is its window, `outliner`, shown and hidden**, so a mod's motion for that window plays as
   the button opens and shuts it (`frontendlook.md`, section 8); a screen covering it hides the whole of it at once, its
   window shut and opened unseen, with no motion. Nothing else changes: what is open is what the settings keep.
 - **While any country screen is open** - production, technology, diplomacy, politics, intelligence, theatres - or the

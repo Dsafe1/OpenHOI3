@@ -106,7 +106,7 @@ last raised, so:
 The Statistics is made anew each time it opens, and so stands over every window too. At first
 an event's window always came up under the screens here.
 
-**A mod's motion for a screen's window** (ours, 2026-12-17; `frontendlook.md`, section 8): where an enhanced game's mod
+**A mod's motion for a screen's window** (ours; `frontendlook.md`, section 8): where an enhanced game's mod
 gives the screen's window a `window_motion`, the screen shows and hides that window itself, so the motion plays, and on
 shutting keeps its node up until the way out has played. The screen counts as shut at once - the toggle, the top bar's
 marked tab, the picture behind the screens and the outliner go by that - and the production screen put away behind a
@@ -122,7 +122,7 @@ builder is shown and hidden quietly. BlackICE drops its production page out of t
   having none is no fault.
 - **`--screen=production` and `--screen=technology`** after `--` on the command line open
   a screen at once, for looking at it without a mouse.
-- **In an enhanced game a screen opens with its tab's sound however it is opened** (the user, 2026-12-20): an alert, a
+- **In an enhanced game a screen opens with its tab's sound however it is opened** (the user): an alert, a
   province right-clicked, the outliner, a key - every way through the toggle - plays the click sound of the top bar's
   button for that screen, as a press of the tab does; the tab's own press sounding already, it is not heard twice
   (`CSession.Toggle`, `CTopBar.ButtonSound`). The original sounds only the button pressed.
@@ -134,7 +134,7 @@ builder is shown and hidden quietly. BlackICE drops its production page out of t
 A country screen also takes down the minimap, `minimap_bg` and `minimap_overlay` while it is up [exe], as well; the Statistics do not.
 
 *Ours*, where a mod's map look asks for it (`screens_blur`, mipmap levels, and `screens_dark`, 0 to 1, in
-`interface/openhoi/maplook.txt`; nought by default; the user, 2026-12-20: "Maybe it could render + add a blur effect to
+`interface/openhoi/maplook.txt`; nought by default; the user: "Maybe it could render + add a blur effect to
 what's behind the tab"): a country screen puts up no picture and takes down neither the minimap nor the outliner.
 What lies under the screens - the map, the log, the minimap, the outliner - is read back blurred and darkened by
 `CScreensBackdrop`, a layer over them and under the screens and the top bar, easing in over 0.28 seconds as a screen

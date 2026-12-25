@@ -1959,7 +1959,6 @@ measure as this table's.
 
 **Not measured**: BlackICE late in the war, in the original.
 
-## 32. The culling asks the engine only of what changes
 ## 32. The map's seam crossed without a hitch
 
 The user, 2026-12-18: the map "feels jittery when moving the camera through the edges of the screen", on a screen of

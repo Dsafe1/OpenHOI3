@@ -318,7 +318,7 @@ never is**, the drift line or `DIP_ALIGNED_DRIFT` being written first. Last, the
 
 ## Ours
 
-- **A province right-clicked opens the screen on its owner**, in an enhanced game (the user, 2026-12-18: "RMB to open
+- **A province right-clicked opens the screen on its owner**, in an enhanced game (the user: "RMB to open
   diplomacy tab of a country ... when you are not selecting a unit"): the right button let go where it went down, over
   a province with an owner, with no unit selected, nothing being placed and the theatre editor not open
   (`CMapView.ProvinceAsked`, `CSession.AskDiplomacy`). The screen opens on that country as Diplomacy's tab would, the

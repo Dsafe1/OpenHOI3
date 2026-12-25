@@ -19,7 +19,7 @@ The top bar's button toggles it, and it and a country screen shut each other. **
 | 0 | every country with land: faction and victory points held |
 | 1 | every province with points: holder, and its points under the holder's faction or Neutral |
 | 2, 3, 4 | the player, its allies and its puppets: brigades of each buildable type of the kind |
-| 5 | every ship sunk, and what sank it: the ship or the wing, by its own number and not its fleet's, while it is in the game or among the ships sunk itself (`CLedgerPages.Sinkers`; `sunk_by` in the save). Until 2026-12-24 it was looked for among the fleets' numbers, and the three columns were always empty: a slip of ours, not the original's - its save gives the sinking ship's own number, by which its brigade card counts what a ship has sunk (`brigadecard.md`). That it looks among the ships sunk too is *inferred*, from its trigger `total_sunk_by_us` (`triggers.md`) |
+| 5 | every ship sunk, and what sank it: the ship or the wing, by its own number and not its fleet's, while it is in the game or among the ships sunk itself (`CLedgerPages.Sinkers`; `sunk_by` in the save). At first it was looked for among the fleets' numbers, and the three columns were always empty: a slip of ours, not the original's - its save gives the sinking ship's own number, by which its brigade card counts what a ship has sunk (`brigadecard.md`). That it looks among the ships sunk too is *inferred*, from its trigger `total_sunk_by_us` (`triggers.md`) |
 | 6, 7 | the provinces held: resources, men and leadership; each building's level |
 | 8 | a row for each of the country's goods pools |
 | 9, 10 | a province for each strategic resource, the holder's flag under the resource: the first nine, then the rest |
@@ -95,7 +95,7 @@ Not built: whether a slice has a tooltip - the original's pie can say which slic
 
 *Ours*, in a mod that declares the window with a `table` called `openhoi_ledger_table` ([`uilanguage.md`](uilanguage.md), section 10.2; `CLedgerPagesView`): the screen makes none of its own nodes for the pages. It gives the table the page's columns and rows, puts a window `openhoi_ledger_pie` for each pie at the place `openhoi_ledger_pies` (`heading`, `pie`, the list `legend` of `openhoi_ledger_slice` rows with `label` and `share`) and an index of every page at the place `openhoi_ledger_pages` (`openhoi_ledger_page` rows, a key `page` and a text `title`, each group begun by an `openhoi_ledger_group`), and publishes the facts `page`, `page_count`, `page_title`, `page_kind` (`table`, `pies`) and `rows`; a page's row `number` and `chosen`; a group's `group` (`overview`, `economy`, `misc`, `military`, `charts`); a pie's `slices` and `pointed`, the share of the slice under the pointer; a slice's `slice`, counted from one, and `pointed`. These windows are the mod's own (`interface/openhoi/`). What each key does is unchanged; a table scrolls by the pixel, and its columns stand by what they hold and not at the file's spans.
 
-By the user's review (2026-12-24) such a window is also told, and shows, what the original's does not:
+By the user's review such a window is also told, and shows, what the original's does not:
 
 - **A column that is empty in every row is left out** - the units' `Order`, a brigade's model, which nobody has read - and, on the pages that count kinds (2, 3, 4 and 7: `CLedgerPages.CountsKinds`), a kind of which there
   is none in any row: BlackICE has some 150 kinds of brigade and 60 of building. The total stays.

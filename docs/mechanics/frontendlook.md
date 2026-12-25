@@ -1,6 +1,6 @@
 # The front end's look: a mod's loading slideshow, title music, main menu scene and lobby's arrival
 
-**Ours, all of it**: an enhanced game's only (`docs/enhanced.md`, *The shape*), asked for by the user on 2026-12-16 for
+**Ours, all of it**: an enhanced game's only (`docs/enhanced.md`, *The shape*), asked for by the user for
 BlackICE - "a mix of cyberpunk and CoD: World at War", the start of a rework of every screen. Nothing of it is in the
 original, and **nothing of it touches the game**: it is drawn and heard, and is in no game state, save, hash or command.
 A mod that declares none of it gets the original's loading screen, title theme and main menu exactly as
@@ -71,7 +71,7 @@ menu - shows the folder's pictures one after another by the clock, in place of t
   first. `fade` is held to `hold`; `hold` is at least 0.25. A fade is moved on by each frame's time, a frame counted
   at no more than 0.05 s, so that a frame that comes late stops it and never jumps it; a picture's hold goes by the clock,
   a long frame counted whole, so that the next is due on time.
-- **Groups kept apart** (`groups`, 2026-12-25; the user of BlackICE's second theme: "it's only one side"): pictures of one kind, by the names
+- **Groups kept apart** (`groups`; the user of BlackICE's second theme: "it's only one side"): pictures of one kind, by the names
   of their files, with the extension or without, case aside:
 
       groups = {
@@ -84,7 +84,7 @@ menu - shows the folder's pictures one after another by the clock, in place of t
   pictures of other groups. Only a group of more than half of the pictures cannot be kept apart; what pairs it must have, stand. A picture in no
   group stands anywhere. The groups' names are the mod's own and are shown nowhere. A name no picture has, and a picture in two groups, are
   reported. `order = name` is left as the names give it. With no `groups` the order is drawn exactly as before.
-- **A loading that carries on** (`carry_on = yes`, 2026-12-25): the next loading screen of the same run of the program keeps the order of the last and
+- **A loading that carries on** (`carry_on = yes`): the next loading screen of the same run of the program keeps the order of the last and
   begins with the picture after the one it ended on, so that every picture is seen before any comes again - a start of the game shows some
   four, and entering a game began a new order. With another folder's pictures, as after the theme was changed, a new order is drawn. Without it
   each loading screen draws its own.
@@ -93,7 +93,7 @@ menu - shows the folder's pictures one after another by the clock, in place of t
   its files are read, some tenth of a second into the first loading screen, the pictures stand alone.
   It is told the line's number on this screen, its words, the share of the load's lines passed and whether it is over.
   `--loadingshot=` takes its picture a second and a half after the first line.
-- **The slideshow carries on through the main thread's work** (the user, 2026-12-20: "08 // CREATING THE WORLD ... the
+- **The slideshow carries on through the main thread's work** (the user: "08 // CREATING THE WORLD ... the
   slides stop"): between two pieces of work on the main thread - each step of `OnMain`, each way of the map's surface
   made, each country screen drawn unseen - a picture that has held its time is let come in and its fade drawn whole
   before the next piece (`CLoadingScreen.Breathe`), where before the pictures stood still until the main thread's work
@@ -131,18 +131,18 @@ middle, on a faint wider band of its colour. The fade to black at the loading's 
 the same evening: a band of glass across the foot, built first, "covers the lower part of the image that in many cases is
 the most important part" - the user's word, so the whole picture is seen now.
 
-**The plate, the number and the segments** - ours, 2026-12-17, for BlackICE's "iron rails" look (the user's choice of
+**The plate, the number and the segments** - ours, for BlackICE's "iron rails" look (the user's choice of
 mock-ups): the plate is drawn first, at its own size, flush to the screen's foot and to the line's side (the right for
 `align = right`, the left otherwise). A step is each new line the screen shows (`CLoadingPicture.Line`), counted from 1
 for each loading screen; `number` writes it before the line in two figures. **The segments show the share of the load
-passed** (since 2026-12-18; the user: a bar of 24 segments ended a load with 4 lit): each kind of load's lines are known
+passed** (the user: a bar of 24 segments ended a load with 4 lit): each kind of load's lines are known
 in order (`CLoadingSteps.Orders`, measured - the program's start, 8 lines; a game made or loaded, 4), the order found by
 the screen's first line, and the segments lit are the lines passed - the one under way not among them - over the
 order's length, rounded; as the screen fades out at the load's end they are all lit. A load whose first line begins no
 known order lights one for each step so far, as before, full past its last. No percentage is written.
 
 **The main thread.** A frame is drawn only while the main thread is free, and the steps the loading screen runs there
-hold it for seconds: on 2026-12-16 the front end's map 1.5 s and its windows with the first frames of the map 1.9 s, under
+hold it for seconds: the front end's map 1.5 s and its windows with the first frames of the map 1.9 s, under
 `CREATING_THE_WORLD` (`loadingscreen.md`, *Loose ends*). So **a fade begins only while the screen's work runs on a thread
 of its own** (`CLoadingScreen.Work`), and **a step on the main thread waits for the fade under way to end**
 (`CLoadingScreen.OnMain`, `AtRest`): what stops the frames stops them on a picture that holds, which then holds the
@@ -170,9 +170,9 @@ split at `drop`:
 **A return to the menu** - from a game, from the end-of-game screen - shows its loading screen in silence, as the
 original does, and starts the track at `drop` with the entrance, unless the track is already playing round.
 **The end-of-game screen** plays the track from `drop` in the place of the original's march or dies irae, round and
-round as at the menu, and it goes on into the menu, whose entrance then comes at once (decided 2026-12-18).
+round as at the menu, and it goes on into the menu, whose entrance then comes at once (decided).
 
-**The game's start** (`game_start`, decided 2026-12-18): as Play is pressed in the lobby, or a save is loaded - the
+**The game's start** (`game_start`): as Play is pressed in the lobby, or a save is loaded - the
 same road - the `sound` plays once at the sound effects' volume, and the `music` starts at once in the place of what
 plays, at `dim` (0 to 1, default 0.3) of the music's loudness, under the whole loading screen. At the game's first frame
 it is not stopped as the title theme is: it comes up to the whole loudness over `fade_in` seconds (default 3, eased),
@@ -190,29 +190,29 @@ joined over the network starts without it.
 The track's volume is the music's (`music.md`, section 5) and follows the settings as they change. Where the master
 volume is nought nothing starts, as with the original's theme.
 
-**The lobby's going (ours, 2026-12-19).** `leave` in `game_start` [mod] gives the lobby that many seconds to go once Play
+**The lobby's going (ours).** `leave` in `game_start` [mod] gives the lobby that many seconds to go once Play
 is pressed, before the loading screen comes up (`CFrontEnd.Leave`): the start's sound plays as before; nothing in the
-lobby answers the mouse any more and a second press starts nothing; a declared lobby has the fact `leaving` (`uilanguage.md`, section 24, *Found while building the lobby*); and the map goes down into blur and then black, so that the loading screen comes up
+lobby answers the mouse any more and a second press starts nothing; a declared lobby has the fact `leaving` (`uilanguagenotes.md`, *Found while building the lobby*); and the map goes down into blur and then black, so that the loading screen comes up
 out of the dark, over 1.2 seconds (`CLoadingScreen.FadeFromBlack`), the load going on under it. Nought or missing, the loading screen comes up at once, as before. BlackICE gives 1.4 seconds: lightning
 strikes over the lobby with its thunder, PLAY slams down white-hot, and the slabs turn away and slide off, the hung
 plate lifting and the nations dropping away.
 
-**The opening event (ours, 2026-12-20).** `opening_event = <id>` in `game_start` [mod] names an event fired for the
+**The opening event (ours).** `opening_event = <id>` in `game_start` [mod] names an event fired for the
 player once a **new** game has opened (`CSession.FireOpeningEvent`): after the camera's opening has come down (3.1
 seconds), or half a second where there is no opening. A new game is said so by what starts it (`CSession.NewGame`):
-Play on a start, not a save - a recorded game too, though it is loaded again from its first frame (until 2026-12-21
+Play on a start, not a save - a recorded game too, though it is loaded again from its first frame (at first
 it was not fired there, the reload counted as a save's) - and not a session made again around the same game, nor a
 playback (`CSimulation.TakesCommands`), which has the event its recording posted. It is posted as the player's
 command (`CFireEventCommand`, its trigger not asked), so a recording and a game between machines carry it; the event is
 the mod's own, best `is_triggered_only`. The key may stand alone in the block. BlackICE names 59990, its welcome.
-**Between machines** (2026-12-21, the user's word that a client post its own): every machine loads the game the host
+**Between machines** (the user's word that a client post its own): every machine loads the game the host
 sends at its first frame, so a host whose new game is sent before its opening was posted says so to every machine
 before the offer (`CWire.Opening`, `CNetHost.OpeningOwed`) and posts none itself; each machine's session of the game it
 then loads is new (`CNetGame.TakeOpening`) and its primary player posts his own - a client's going to the host as his
 order for his own country (`COrderCheck`), and run in the host's order. A machine joining a game already under way is
 not shown it.
 
-**Continue's going (ours, 2026-12-19).** Continue on the main menu starts its save through the same start, so `leave`
+**Continue's going (ours).** Continue on the main menu starts its save through the same start, so `leave`
 gives the main menu its going too (`CMainMenu.Leaving`): nothing in the menu answers the mouse any more; the main
 menu's declared panel has the fact `leaving`; and the mod's scene (section 4) strikes its greatest
 strike and goes into black over those seconds, the glare dying away with it (`CMenuScene.Leave`), so that the loading
@@ -246,7 +246,7 @@ only its pictures are other ones, the theme's `picture = { name file }` is enoug
         vignette = 0.6       # the corners darkened, 0 to 1
         push = 1.06          # the layers drawn up to this much larger, slowly, and back: the camera creeping in
         push_time = 40       # the seconds from the push's widest to its deepest
-        rise = 0.1           # the whole scene lifted by this share of the screen's height (ours, 2026-12-17)
+        rise = 0.1           # the whole scene lifted by this share of the screen's height (ours)
         layer = {
             texture = "gfx/openhoi/frontend/smoke.png"
             fit = cover          # cover the screen; height: as high as the screen, in its middle (below)
@@ -272,7 +272,7 @@ only its pictures are other ones, the theme's `picture = { name file }` is enoug
     }
 
 **`fit = height`** is for a name: a picture that covers a wide screen is higher than it, and BlackICE's letters ran off the
-top of one ("Wide screen or not the text should stay the same", 2026-12-24). As high as the screen and in its middle, it has
+top of one ("Wide screen or not the text should stay the same"). As high as the screen and in its middle, it has
 one size and one place on any width. How many times as high as the screen the first layer is, which covers it, the panel's
 declaration may ask as the fact `scene_high` - what a material laid on the photograph finds the name in it by.
 
@@ -280,7 +280,7 @@ Layers are drawn in the order written, the first at the back. A layer's drift, f
 the layer: where the mask is black, the picture stands still, so smoke can drift over a city that does not. **The picture
 is moved whole and the mask blends**: what is drawn is the still picture and the moved one mixed by the mask's red, never
 a picture moved by the mask's share, which sheared it into streaks wherever the mask's edge falls off (seen by the user
-on 2026-12-16 as "lines moving").
+as "lines moving").
 
 **The flow** moves a still picture on for ever - the smoke of a photograph rising - without stretching it: two copies,
 half a cycle apart, are each carried along by the flow × `flow_cycle` as their part of the cycle grows from
@@ -293,12 +293,12 @@ length. A layer with a flow takes no `glitch`.
 1 to `push` over `push_time` seconds and back, along a half cosine, so that it is slow at both ends; its clock is the
 program's, so it goes on where it was across a return to the menu. **The rise** lifts the layers - not the grain,
 the vignette or the black - by `rise` of the screen's height, so that the scene's foot stands clear of a bar a mod lays
-along the screen's foot, which covers what is left below (the user's word, 2026-12-17, for BlackICE's foot bar: "the
+along the screen's foot, which covers what is left below (the user's word, for BlackICE's foot bar: "the
 background has to be pushed up so that it would still be visible"). **The clip** limits where a layer shows, where
 the mask limits where its picture moves: sparks flowing up a tiled texture shown only over the fires. **The flicker**
 multiplies the alpha by one less `flicker` times a noise of time, 0 to 1, changing `flicker_speed` times a second.
 
-**Added 2026-12-16 at the user's look at the first run**, which found the drifting banks of made smoke "came out of
+**Added at the user's look at the first run**, which found the drifting banks of made smoke "came out of
 nothing": BlackICE's photograph now moves its own smoke, and its lightning is cold (`lit_tint`). The push, the clip and the
 flicker at the second, which asked for "more punch": embers rising over the fires, the fire's light flickering, the
 camera creeping in.
@@ -319,8 +319,8 @@ The flash, 0 to 1, is what the layers' `lit` and `lit_alpha` and `glitch` follow
 tenth of `flash` and falls in the rest, the strength of each drawn between 0.55 and 1, and the last dies away over
 `afterglow`. A strike's thunder is one of `sounds`, drawn, played after the delay at the sound effects' volume
 (`sound.md`, section 4, at a `volume` of 100). The draws are the process's. The first strike is the entrance's (section 5),
-**each of its flashes at full strength** (the user's word, 2026-12-16: "just a bright lighting"), **and as many flashes as
-`flashes` allows** - the greatest strike the look gives, every time the menu comes on (the user's word, 2026-12-19) - and the
+**each of its flashes at full strength** (the user's word: "just a bright lighting"), **and as many flashes as
+`flashes` allows** - the greatest strike the look gives, every time the menu comes on (the user's word) - and the
 next comes `every` after it. Continue's going strikes the same (section 3).
 
 ### 4.4 The map under it
@@ -329,12 +329,12 @@ The front end's map is under the backdrop, and makes the ways of drawing itself 
 time, some 400 ms each, from its first frames (`CMapSurface`'s preparation; `loadingscreen.md`, section 4). Under a
 mod's scene that stopped the fade of the title music half way and the entrance after it, so **while the main menu with a
 scene is up, the map makes none**; the lobby, where the map is seen, makes them as before, and a game made from Play makes
-what is left under its loading screen, which it does whatever was made before. Measured 2026-12-16: a stop of 409 ms
+what is left under its loading screen, which it does whatever was made before. Measured: a stop of 409 ms
 120 ms into the fade before, none over 50 ms through the fade and the menu's first twenty seconds after.
 
 ### 4.5 A mod's sections beside the entries
 
-*Ours*, asked for by the user on 2026-12-18 ("a CONTINUE LAST SAVE button on the lower left side ... with a flag of the
+*Ours*, asked for by the user ("a CONTINUE LAST SAVE button on the lower left side ... with a flag of the
 player country as well as the date. And on the right side ... a credits button"). Two windows a mod may declare, which
 `CMainMenu` makes as parts of the main menu's window - so the entrance (section 5) can name them among its elements - and
 shows and hides with its panel (never over the Quick Start panel):
@@ -342,22 +342,22 @@ shows and hides with its panel (never over the Quick Start panel):
 - **`openhoi_menu_continue`** continues the newest save: the newest of the saves the lobby lists (`CSaveFiles.List`,
   newest first, the enhanced folder in an enhanced game), its header read (`CSaveHeader`) and its player's flag written
   into `continue_flag` (`SetCountry`; a key, or an icon, which may be drawn smaller by its `scale`), the country's name into `continue_country` and the save's date and hour into
-  `continue_date` - the day alone, no hour (`CLobbyText.Day`; the user, 2026-12-18: "cut the hour ... so that it can be a slimmer button"). `continue_button` and `continue_flag` load the save into the front end's world
+  `continue_date` - the day alone, no hour (`CLobbyText.Day`; the user: "cut the hour ... so that it can be a slimmer button"). `continue_button` and `continue_flag` load the save into the front end's world
   and play it as its player at once - what clicking its row in the lobby and then Play does (`CFrontEnd.ContinueNewest`).
   The save is read behind the loading screen, as the game is prepared (`CFrontEnd.Prepare`), with the lobby's options
-  taken from it as its row would - never shown on the lobby's map (the user, 2026-12-18: read before the loading screen
+  taken from it as its row would - never shown on the lobby's map (the user: read before the loading screen
   came up, the menu froze for the whole load).
   **Shown only where there is a save whose player is a country of the world.** Filled once, as the menu is made.
   Where a mod declares the main menu's panel in the interface language and places these windows in it, they are put there
   ([`uilanguage.md`](uilanguage.md), section 11.2 and the last part of 24, with the facts that panel is told).
 - **`openhoi_menu_credits`**: its `credits_key` rolls the credits over the main menu as it stands - the panel and its
   bar kept, no credits window and so no Back (`CCreditsScreen.Open(inPlace: true)`) - and puts them away again; while
-  they roll its words are the mod's `OPENHOI_MENU_HIDE_CREDITS`, where the mod gives it (the user, 2026-12-18: "clicking
+  they roll its words are the mod's `OPENHOI_MENU_HIDE_CREDITS`, where the mod gives it (the user: "clicking
   the credits button just scrolls the credits in the main menu"). The menu going - a panel opened, a game started -
   puts them away too. Named apart from the panel's own `credits_button`, which a mod's look may hide by its name
   (section 4.1) and which still opens the original's credits screen.
 
-The engine words nothing in either: the label is the mod's localisation. Checked on 2026-12-18 by screenshots of
+The engine words nothing in either: the label is the mod's localisation. Checked by screenshots of
 BlackICE's two sections in the foot bar, the continue section under the pointer, and a click on it starting the save.
 
 ## 5. The entrance
@@ -413,14 +413,14 @@ still lightens it a tenth), its words, its sounds - and changes nothing of what 
   look whose `over` picture cannot be read has no such glass.) Each glass blurs the screen as it is drawn up to it: the
   screen is copied afresh under it, its rectangle and 48 pixels about it, just before it (`BackBufferCopy`). Godot copies
   the screen once a frame for the first thing that reads it, and a glass drawn later blurred that copy, without what was
-  drawn between - the main menu's scene reads it, so the options' glass covered a mod's menu bar under it (2026-12-19).
+  drawn between - the main menu's scene reads it, so the options' glass covered a mod's menu bar under it.
 - **`over`** is a picture of the button's size, drawn over its own and faded in as the mouse comes over it, at a share
   that moves to 1 in `over_in` seconds and back to nought in `over_out`, eased (3*s*² − 2*s*³); a button switched off
   has none of it, and one hidden is back at rest at once. The words go from `text_color` to `over_text_color` with it,
   each channel the font's colour times what makes it the colour asked for.
 - **`text_align`** and **`text_inset`** place the button's words across its picture, where the original centres them:
   from the picture's left edge, `text_inset` in, or ending `text_inset` from its right - a list of words down the left of
-  a menu, each word's button as wide as the row so the whole row answers the mouse (BlackICE's game menu, 2026-12-17).
+  a menu, each word's button as wide as the row so the whole row answers the mouse (BlackICE's game menu).
   Only a button drawn with a sprite; tested in `FrontEndLookTests`.
 - **`chosen`** is a picture shown over the button's own while a screen marks it the chosen one of its kind, and its
   words take `chosen_text_color` then; a chosen button does not turn to `over`. **Two screens mark one**: the game
@@ -434,7 +434,7 @@ still lightens it a tenth), its words, its sounds - and changes nothing of what 
 
 The original reads none of it and draws the sprite's picture, lightened under the mouse as every button of its: so a
 mod's picture has to stand alone there. Checked by `FrontEndLookTests` and by screenshots of BlackICE's menu on
-2026-12-16, the mouse's look forced on for one of them, a scripted pointer being taken away again by the real one.
+the mouse's look forced on for one of them, a scripted pointer being taken away again by the real one.
 
 ## 7. The lobby's arrival
 
@@ -462,7 +462,7 @@ mod's picture has to stand alone there. Checked by `FrontEndLookTests` and by sc
         }
     }
 
-Asked for by the user on 2026-12-17: the map "to fade in and come up", the interface with it, "harmonic"; the camera's
+Asked for by the user: the map "to fade in and come up", the interface with it, "harmonic"; the camera's
 lean was their choice of two. **Single Player opens the lobby as before** - on its start, its view and its options
 (`frontend.md`, section 3) - and then, where a mod declares `lobby`:
 
@@ -476,25 +476,25 @@ lean was their choice of two. **Single Player opens the lobby as before** - on i
   lean with it, and fades out as the camera leans past a tenth of a radian (`CMapView.Tilt`). Leant, the meshes
   hidden where the camera does not see them are chosen by the ground the screen's four corners see, a ray over the
   horizon taken eight heights (`CMapCulling`), and the far plane is moved past the farthest of them.
-- **The map comes into focus** (`focus`, asked for by the user on 2026-12-17: "blurry and darkened at first, then
+- **The map comes into focus** (`focus`, asked for by the user: "blurry and darkened at first, then
   gets on focus and at normal brightness, harmonic"): drawn blurred by `blur` and darkened by `dark` at first, both
   easing to nought over `time` after `delay` as the camera does (`CLobbyArrival.Focus`, `CMapView.Focus`). It is drawn
   by the map's screen pass (`mapdraw.md`, section 9), so only under a mod's map look with the player's Legacy map off;
   otherwise the map is sharp from the first frame.
 - **Each group's elements come in** as the main menu's entrance's do: moved from `from` and from clear to solid. An
   element is found by name among the lobby's windows and the Options panel's - `Shields`, the row of the start's flags,
-  among them - and one no window has is reported. A lobby declared in the interface language brings its parts in itself and names no group here, as BlackICE's since 2026-12-22. A run a script drives has none of it unless given `--animate`.
+  among them - and one no window has is reported. A lobby declared in the interface language brings its parts in itself and names no group here, as BlackICE's now. A run a script drives has none of it unless given `--animate`.
 - **Nothing is pressed until it is over**: a pane over the screen takes the mouse. Back, or anything that shows the
   menu, puts everything where it ends first. **The map makes none of its ways of drawing while it plays** (section
   4.4). As it ends, the log has its frames and the longest of them.
 
-- **The main menu's panel may go by itself** (asked for by the user on 2026-12-24: one bar, above the menu, going down as the menu fades and up again on
+- **The main menu's panel may go by itself** (asked for by the user: one bar, above the menu, going down as the menu fades and up again on
   Back). A panel declared in the interface language whose `facts` have `away` is left out of the fade: it is told `away = yes` as the lobby is asked
   for, and says itself what fades and what slides (`uilanguage.md`, section 14, `back = yes`), everything else of the menu fading beside it. One that
   has no word for it fades with the rest. Until then the whole menu was faded by its colour's alpha, and each thing in it became see-through by itself:
   the key stood up off the bar and the bar under it, which holds the same key lying flat, were both seen.
 
-**And the way back** (2026-12-24, `CLobbyEntrance.Back`): Back plays the arrival the other way. The menu fades in over `fade`, `away` said `no`; the
+**And the way back** (`CLobbyEntrance.Back`): Back plays the arrival the other way. The menu fades in over `fade`, `away` said `no`; the
 map leans, goes down and out of focus as it came, 1.6 times as fast, until the menu is over all of it; the lobby stays till then, its window told
 `away = yes` so that its parts go by their own declaration, or faded under the menu where it has no word for that, and is not in the pointer's way.
 Only then is it closed and a save it held let go, so nothing stops the motion. **Either way may break the other off**: the fade, the map and the
@@ -503,7 +503,7 @@ script drives goes back at once too, unless given `--animate`.
 
 With no `lobby`, the lobby opens at once over the map, as the original's does.
 
-Measured 2026-12-17 under BlackICE: 767 frames over the four seconds, the longest 61 ms - the first, as the lobby is made
+Measured under BlackICE: 767 frames over the four seconds, the longest 61 ms - the first, as the lobby is made
 under the menu - and none other over 50 ms.
 
 ## 8. Window motion
@@ -531,7 +531,7 @@ would, over the window as it is next - a cross-fade where it fades. A screen ask
 technology screen as its tree is made on another folder; none plays over a window that came on screen, itself or with
 what holds it, in the frame before, so a screen opening on another folder shows no picture of what was behind it.
 
-- **The Wiki's window** takes a motion too, by the name `openhoi_wiki` (2026-12-20; `CImGuiWindowMotion`): it is the
+- **The Wiki's window** takes a motion too, by the name `openhoi_wiki` (`CImGuiWindowMotion`): it is the
   engine's own window of Dear ImGui's, not a window of the files, so of a way only `time`, `slide` and `fade` are taken -
   faded through the library's alpha, standing `slide` off where the player left it and eased (1 − (1 − *t*)³ both ways),
   drawn on while its way out plays and taking no input meanwhile; over the whole screen or as its bar alone it only
@@ -544,16 +544,16 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   puts under it), what a child clips to itself left out, and **a window inside it counted by what it holds, not by the
   size its file declares** - it draws nothing of its own (BlackICE's technology sliders' window is declared 1024 wide,
   over the map, with all it holds on the page; counted by its size the way out slid a strip of the map up with the page,
-  found 2026-12-17) - fading up
+  found so) - fading up
   where `fade` (its alpha at 1.6*t*, held to 1), and from `zoom` to its own size about the middle of its place - a
   window larger than its place clipped to it, as a slide is. Where `blur`, the part of its place it has come into is drawn from the
   screen behind, blurred by `blur` times what is left of the motion, so it is pulled into focus as it arrives; nothing
   beside it is blurred. The screen is copied afresh just before that blur reads it (`BackBufferCopy`): Godot copies it
   once a frame, for the first thing that reads it, and a copy taken before the window was drawn showed the map in the
-  window's place for a frame (BlackICE's outliner and log, 2026-12-19).
+  window's place for a frame (BlackICE's outliner and log).
 - **Out**: the frame on screen is read back where the window was - the same rectangle, in the window's pixels: the
   canvas's transform and then the stretch from the 1080-high canvas to the window, and only the part on the screen, the
-  picture standing for that part alone (until 2026-12-17 the stretch was left out and a window reaching past the
+  picture standing for that part alone (at first the stretch was left out and a window reaching past the
   screen's edge was drawn stretched, shifting the picture by up to a fiftieth of the screen, which a slide hid and a
   cross-fade did not) - the window already gone for the game - and that
   picture goes `slide` away within the same place, eased (*t*²), blurred towards `blur`, faded where `fade` and zoomed
@@ -578,11 +578,11 @@ what holds it, in the frame before, so a screen opening on another folder shows 
 - **`stagger = { step time slide }`** on a way in brings the window's own shown parts in one after another as it comes
   in: each, in the file's order, waits `step` seconds more than the one before (a twentieth where not written, 0 to 2),
   then comes from `slide` to its place over `time` (three tenths, 0.01 to 5), eased as the window is, faded up - a
-  menu's words arriving one by one (BlackICE's game menu and options tabs, 2026-12-17). The window's own motion goes on
+  menu's words arriving one by one (BlackICE's game menu and options tabs). The window's own motion goes on
   around them; a `delay` delays them too. Cut short, every part is put back where it rests. Tested in `FrontEndLookTests`.
 - **A blur on the way in reads the screen before the window is drawn where the window holds glass**, so a window wholly
   covered by its own glass - a veil over the screen - stays unseen until the blur ends: such a window comes in by its
-  fade alone (found 2026-12-17, BlackICE's game menu).
+  fade alone (BlackICE's game menu).
 - **The game menu** (`ingamemenu.md`) opens its windows quietly where it first comes up, so none goes out as it does; and
   the original's way back from one of its windows to the buttons - the menu hidden and opened again - hides and shows the
   menu itself quietly, so only the window left goes out and the buttons come in, not the whole menu again.
@@ -593,7 +593,7 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   it - so the way in plays at its place. Closed, answered or let go, the window is hidden and the node that holds it is
   freed only once its `MotionOut` has passed, so the picture of the way out, which stands beside the window, plays out;
   an answered event's window goes out at the click while its answer is taken. With no motion both go at once, as before.
-  Checked on 2026-12-17 by screenshots of BlackICE's popups and events, a popup 0.06 s after its OK half faded.
+  Checked by screenshots of BlackICE's popups and events, a popup 0.06 s after its OK half faded.
 - **An offer's dialog** (`COfferAskDialog`, the diplomatic requests' `DefaultDialog`) the same way: readied hidden and
   shown once filled, and on an answer hidden and freed once its way out has passed.
 - **A battle's window** (`CCombatWindow`, `combatview.md` section 1) the same way: readied hidden, shown once its two
@@ -605,20 +605,20 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   screen): its entries are kept as they were until it has gone and the list emptied then; a unit selected while
   it goes brings it back. **The province view**
   (`CProvinceView`) is one window kept for the game, readied hidden without its motion, so the way in plays as a
-  province is selected and the way out as the selection goes. Checked on 2026-12-17 by screenshots of BlackICE's, which
+  province is selected and the way out as the selection goes. Checked by screenshots of BlackICE's, which
   rise from the foot and sink back.
 - **What a motion moves is what the window draws** (`CWindowMotion.Bounds`): the rectangles of its children shown, a
   window, a list box or a box of overlapping elements inside it counted by what they hold - never the size the window's
   own file declares, which counts only where it holds nothing shown. BlackICE's province view is declared 400 by 300
   with its picture hung 141 above its place and 349 wide, and its battle window 600 wide with all it shows in 378: taken
   by the declared size, the way out's picture held a strip of the map beside them and cut the top off. Seen in play by
-  the user on 2026-12-17; checked by a frame of each 0.07 s into its way out.
+  the user; checked by a frame of each 0.07 s into its way out.
   **A text box counts for nothing** - its rectangle is the room its file gives the text, lying on a picture of the
   window's (BlackICE's province view's covert operations' figure is 190 wide from 315, past the view) - and **the way
   out's picture is cut to the window's own pixels** (`CutToWindow`): its alpha is that of every picture the window
   shows - each stretched over its rectangle, a sprite's frame cut from its texture - laid together, and whole over a
   key; a list counts by its rows. So the map under a background's clear edge or glow stays where it is instead of going
-  down with the window, as the user saw it do on 2026-12-18. Checked by frames of both 0.07 s into their way out, the
+  down with the window, as the user saw it do. Checked by frames of both 0.07 s into their way out, the
   map's lines running on unbroken through the fading windows.
   **The cover is laid by hand, a byte a pixel** (`LayCover`): each texture's alpha is read back once and kept by its
   texture - a sprite's sheet once for all its frames, a texture with no alpha as covering whole - and stretched between
@@ -634,12 +634,12 @@ what holds it, in the frame before, so a screen opening on another folder shows 
   view's foot (`GrownHeight`; the options stand from the foot up as ever, `events.md` section 10), and is moved up by
   as much as it then crosses the screen's foot, 10 kept. A window that has room stays as its file has it. The
   background a mod gives such a window should stretch (a corneredTileSpriteType). Display only; checked on BlackICE's
-  six- and nine-option events, 2026-12-17 (`EventTextTests`).
+  six- and nine-option events (`EventTextTests`).
 - **A native page's opener** is put up hidden and then shown, so a motion it is given plays as its host screen opens
   (`CNativePages`); covered and uncovered, it is shown and hidden quietly.
 
 The original reads none of it, and shows and hides every window at once. Checked by `FrontEndLookTests` and by
-screenshots of BlackICE's victory conditions on 2026-12-17: at rest, a frame into coming in, and a frame into going out;
+screenshots of BlackICE's victory conditions: at rest, a frame into coming in, and a frame into going out;
 and of its outliner and message log, the same day; and of its production screen, the page dropping out of the top bar's
 tab plate 0.15 s after F2 with the Sliders AI and Trade AI openers still unseen, and at rest with both on it.
 
@@ -664,7 +664,7 @@ scrolled (`CWindowViewLook`, `src/Gui/CWindowView`):
   pictures, which it looks up among the window's own elements before they move.
 - What they show is clipped to the view and drawn `scale` times larger. The wheel scrolls it down and up, with Shift
   across, and the right or the middle button drags it - over the view alone, the events taken before what is in it;
-  the left button too (the user's word, 2026-12-17), once the mouse has moved six pixels with it held: until then the
+  the left button too (the user's word), once the mouse has moved six pixels with it held: until then the
   press is the elements' own, a click or a double click, and from then the press it went down with counts for nothing
   (`CGuiButton.CancelHold`), so letting go over a technology chooses none. The drag goes by where the mouse is from
   event to event, not the event's relative motion, which a scripted drag leaves at nought. Thin bars on its right and
@@ -716,13 +716,13 @@ screen. At nought the track stops where it is (its stream paused) and the echo r
 opens and the echo is let go. The music goes through a bus of its own for it, `OpenHOI3Music`, sent to the master, its two
 effects switched off at rest. Presentation only: nothing of the game hears it, and a game's songs are picked as before -
 none while the music is stopped. Without a hush declared nothing changes. **A battle's sounds follow the music**
-(2026-12-20; the user: "Battle sounds are not muffled when in settings, unlike music"): the combat window plays them on a
+(the user: "Battle sounds are not muffled when in settings, unlike music"): the combat window plays them on a
 bus of their own, `OpenHOI3World`, whose low-pass sweeps with the music's and which goes down by up to 9 dB, so that the
 window's own keys stay clear. BlackICE ducks the game menu and its two options windows to a third, muffled, with no echo (the
-user's choice, 2026-12-17, over a first stop through an echo). The
+user's choice, over a first stop through an echo). The
 reader is tested in `FrontEndLookTests`; the sound itself by ear.
 
-**A slide takes back only itself** (2026-12-18): a window's way in moves it by the slide's step each frame and takes the
+**A slide takes back only itself**: a window's way in moves it by the slide's step each frame and takes the
 slide back at its end, so that what its screen does to it meanwhile stays - made as high as the screen, as the order of
 battle is as it opens (which came back at its file's height before), or placed anew beside another window, which ends the
 slide on that axis.
@@ -749,7 +749,7 @@ the file (about 630 Hz heard) and at 0.65 of its loudness.
 ## 9. Checked
 
 `FrontEndLookTests`: the reader, the slideshow's hold and fades, the cover, the music's cue, the lightning, the push and the
-entrance, the loading line, the button looks' reader, the window motions' reader, and the lobby's arrival and camera (with `MapSurfaceCameraTests`'s lean). Looked at in runs of BlackICE's working copy on 2026-12-16 - screenshots of the loading screen, the strike and
+entrance, the loading line, the button looks' reader, the window motions' reader, and the lobby's arrival and camera (with `MapSurfaceCameraTests`'s lean). Looked at in runs of BlackICE's working copy - screenshots of the loading screen, the strike and
 the menu, frame times logged through the loading, the fade and the menu - and tried by the user three times, whose words
 shaped sections 3, 4.2 and 4.4.
 
@@ -757,7 +757,7 @@ shaped sections 3, 4.2 and 4.4.
 
 A mod draws a window of the interface, its look and its layout, by declaring it in the **interface language**
 (`uilanguage.md`): `interface/openhoi/ui/**/*.ui`, in the files' own syntax, themed, laid out and drawn by the engine. It is
-the one way; a window it does not declare keeps its `.gui` declaration. (Between 2026-12-19 and 2026-12-25 a window could
+the one way; a window it does not declare keeps its `.gui` declaration. (For a week a window could
 also be drawn with a Godot scene of the mod's, named in `interface/openhoi/scenes.txt`. That is gone: `uilanguage.md`,
 section 22.) The developer's tools: **`--uicheck`** makes every declared window by itself - no front end, no map, headless too - under
 every theme and density, says what it built, laid out, drew and found, and ends the run (`uilanguage.md`, section 20.2);
@@ -810,7 +810,7 @@ What the screens and the engine's elements do for such a window, beside what tha
   into the declaration's `place` of the name (`CGuiWindow.AddBeside`; `uilanguage.md`, section 11.4). Children of their own that two
   screens build beside the `.gui` files' - the log's bar hiding what it does not know, the outliner's foot - they leave to a
   declared window.
-- **Its tooltips may stand aside** (`tooltips = aside`; the user, 2026-12-20: the national focus's tooltip "spawns on top of it. It
+- **Its tooltips may stand aside** (`tooltips = aside`; the user: the national focus's tooltip "spawns on top of it. It
   should go to the right side ... since the right of the screen is blurred out"): where a province's does, over the minimap's
   corner at the screen's lower right; with no minimap, beside the window, level with the hovered control (`CTooltips.Aside`).
 

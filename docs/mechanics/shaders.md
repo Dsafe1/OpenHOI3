@@ -33,7 +33,7 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
   covers its declarations alone; object-like `#define` and `#undef`, a macro replaced word by word, again inside what
   replaced it, never inside itself or inside a number (the `f` of `0.5f`); `#ifdef`, `#ifndef`, `#else`, `#endif`,
   nested. A directive it does not follow is reported.
-- **Names this engine defines** (*Ours*, 2026-12-17; `Content/Shaders/CEngineDefines`): before a file's first line, in
+- **Names this engine defines** (*Ours*; `Content/Shaders/CEngineDefines`): before a file's first line, in
   an enhanced game alone - the original's compiler defines none, so a mod's file keeps a part for this engine in
   `#ifdef` and the original reads the other. One so far: **`OPENHOI3_MAP_COLOURS`**, unless the player has chosen the
   Legacy map (`gameoptions.md`, section 5). The names change with that choice: every file is then read and
@@ -44,7 +44,7 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
   mode out of the lobby, the region, resource and simplified terrain modes, the theatres), the colour is given whole
   and its alpha is that half, 0.5, or 1 (`CMapView.Undimmed`) - so that a file can show little knowledge its own way
   rather than as a darker colour. The original's palette is as it was wherever the name is not defined.
-- **A land effect may ask for the map of province colours** (*Ours*, 2026-12-17): a texture named `OpenhoiCountryMap`
+- **A land effect may ask for the map of province colours** (*Ours*): a texture named `OpenhoiCountryMap`
   in the terrain's file is given the raster the sea's techniques take as `color0` - 1024 by 1024 over the whole map,
   each texel its province's colour as the palette has it, alpha and all (`mapdraw.md`, section 5) - so that a mod's
   colours can tell how near a border each point is - and the borders' technique too, with `MapWidth` and `MapHeight`,
@@ -52,16 +52,16 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
   effect named `Openhoi...` is given the picture of `map/terrain` its annotation names. No file of the original's names
   any of them, and one that does not ask is given nothing. With the names changed the borders' technique is taken
   again as the land's is (`CMapSurfaceDefines`), and so is the surf's (`beach.fx`).
-- **A water effect may ask for the provinces' colours by their numbers** (*Ours*, 2026-12-25): `OpenhoiProvinceColours` and
+- **A water effect may ask for the provinces' colours by their numbers** (*Ours*): `OpenhoiProvinceColours` and
   `OpenhoiProvinceSecondColours` are the two lookups the land takes, 256 by 256, a province at its number's low byte across and its
   high byte down, as `OpenhoiProvinceIds` gives them pixel by pixel. With them the colour of an air or naval mode ends where the sea zone
   does; the original's `color0` and `color1`, 1024 by 1024 over a map of 5616 by 2160, have it end in stripes (`mapdraw.md`, 5.2).
-- **A land or water effect may ask for the map's distance fields** (*Ours*, 2026-12-17): a texture named
+- **A land or water effect may ask for the map's distance fields** (*Ours*): a texture named
   `OpenhoiBorderField` is given `CMapDistanceFields` - the map's own size, four bytes a pixel: red the distance to the
   nearest border between two land colours of the map (two countries in the political mode; squared over 48 pixels),
   green to the nearest border between two land provinces (in 32nds of a pixel), blue the coast's signed distance
   (land more than nought; `CoastSmoothing` can smooth it so that the coast's steps run as curves, an island or cape
-  the smoothing would take kept as drawn - off since the user chose the map's own coast, 2026-12-17), alpha a class of the colour (upper four bits) and of the province (lower), each
+  the smoothing would take kept as drawn - off since the user chose the map's own coast), alpha a class of the colour (upper four bits) and of the province (lower), each
   differing from its neighbours', nought at sea. With the classes an effect tells on which side of a border each of
   four pixels lies and measures the border smoothly between them, so that it can draw borders and the coast as smooth
   lines of any width. The fields are made on a worker the first time an effect asks (about a second; a one-pixel
@@ -73,7 +73,7 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
   part of the last three sets of colours made is kept, so a mode come back to - the political map after another - has
   its borders at once. The colours are followed once a frame, at its end, after both the way and the colours are set. The rivers'
   effect may read the fields too, and is taken again with the names. The original's files ask for nothing of the kind.
-- **A map look may give an effect's parameter its value** (*Ours*, 2026-12-25): a parameter named `Openhoi...` of the land's, the
+- **A map look may give an effect's parameter its value** (*Ours*): a parameter named `Openhoi...` of the land's, the
   borders', the sea's or the rivers' effects, declared with a value of its own, keeps that unless the look names it in its
   `effect_figures` - one theme's sea another colour than the next's from the same file (`mapdraw.md`, section 9). With a `lamp` in
   the look a land or water effect may read the light on the land, `OpenhoiLight` and `OpenhoiLightOf`, and `OpenhoiLightShare`.

@@ -29,7 +29,7 @@ public static class CLoadingSteps
 	public const string MapModesText = "Preparing the Map Modes...";
 
 	/// <summary>
-	/// Ours: the lines each kind of load shows, in order, as they were measured on 2026-12-18 - the program's start, and a
+	/// Ours: the lines each kind of load shows, in order, as they were measured - the program's start, and a
 	/// game made or loaded. A mod's progress bar is filled by the share of its load's lines passed
 	/// (<c>docs/mechanics/frontendlook.md</c>, section 2); a load whose lines are none of these lights a segment a line.
 	/// </summary>

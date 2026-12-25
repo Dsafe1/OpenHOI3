@@ -220,7 +220,7 @@ its folder.
     were until something is pressed - the original's, kept (`docs/enhanced.md`). The width, the font and the row's
     size are the `.gui`'s; the two characters and the rule are the executable's.
 
-*Ours, where a mod declares them* (2026-12-24): **`openhoi_tech_effect_entry`** in place of `detail_entry`, a row for each thing the
+*Ours, where a mod declares them*: **`openhoi_tech_effect_entry`** in place of `detail_entry`, a row for each thing the
 level does it to: the fact `of`, the unit types by their whole names, those it does the same for in one row, and its text `text`, all
 of the figures, broken by the row itself (`CTechnologyEffectsText.Rows`) - the original's short names and lines cut to 180 wide could not
 be made out ("Gar: Weight -9000.00"). A technology had to its last level is said at that and not a level past it. **The place
@@ -277,7 +277,7 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
   mod's `openhoi_tech_home`, no folder chosen, and its tiles open the folders, a back key on `openhoi_tech_bar` leading
   home. Nothing the game holds changes: the folder open is the screen's, as the original's is, and the queue, the
   choice and the tooltips are as without it. Without the window, the original's folder buttons, one folder always open.
-- **That home in branches, and the screen in pages** (2026-12-24, asked for by the user in his review: "the technology tab has
+- **That home in branches, and the screen in pages** (asked for by the user in his review: "the technology tab has
   to be redone entirely"), by what the mod declares in `interface/openhoi/` and nothing without it. Everything the game holds
   is as it was.
   - `openhoi_tech_tabs` [gui]: the window of the keys over the screen - `openhoi_tech_page_tree` and `openhoi_tech_page_skills`,
@@ -297,7 +297,7 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
     `openhoi_tech_found_entry` windows with a key `open` (`CTechFinder`, `CTechnologySearch`): what is typed is looked for in
     every technology's name and folder, all its words, the names that begin with it first, twenty-four at the most, in lines made
     once. A press, or Enter for the first, chooses the technology, its folder coming up with it.
-- **Each folder's tree is made once and kept** (2026-12-19), the folders not open hidden: the original empties the tree
+- **Each folder's tree is made once and kept**, the folders not open hidden: the original empties the tree
   and makes it again for each folder chosen, which shows the same entries; here every folder's is made where the screen
   is first made - behind the loading screen, where a mod's declaration says so (`prepare = at_load`; `CCountryView.DrawUnseen`, `FilledUnseen`) - so that
   choosing a folder makes nothing. Only the open folder's entries are filled each pass, as the original fills its tree.

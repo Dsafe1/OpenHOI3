@@ -705,7 +705,7 @@ public partial class CLobby : Control
 	/// Each shield's corner, before it turns about its middle: the row centred on the bottom middle's offset, measured on
 	/// a screenshot of the original's lobby - the middle one's middle at x 960, every one's at y 845 - and
 	/// placed again whenever the screen's size changes, as the window is made full screen or the interface's scale is
-	/// set (until 2026-12-17 placed once, by the size the lobby opened at).
+	/// set (at first placed once, by the size the lobby opened at).
 	/// </summary>
 	private void PlaceShields()
 	{

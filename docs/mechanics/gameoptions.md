@@ -259,11 +259,11 @@ the base game, with no list, shows them so. Not tried: the other country screens
 were declared, greyed and saying why, and puts away the scale's heading and figure where it gives them. At first
 the whole window was put away then, the box left as its file has it.
 
-**How the interface and the camera move, ours** - asked for by the user, 2026-12-20: "Make the UI tilting editable in
+**How the interface and the camera move, ours** - asked for by the user: "Make the UI tilting editable in
 settings ... like a slider for the tilting level. Ah also on/off for camera tilting": rows a mod's interface files
 declare on the Controls tab, in the window `openhoi_controls_options` (`CMotionRow`), made as a part of
 `menu_settings_CONTROLS` - or of `menu_settings_VIDEO`, where a mod's declaration of that tab has a place for it, how things
-move being a matter of looks more than of controls (the user, 2026-12-24):
+move being a matter of looks more than of controls (the user):
 
 - **The interface's sway**, the slider `openhoi_interface_sway_slider` with `openhoi_interface_sway_label` and
   `openhoi_interface_sway_value` ("75%"), 0 to 1: how much a mod's interface sways and leans with the map's camera
@@ -271,11 +271,11 @@ move being a matter of looks more than of controls (the user, 2026-12-24):
   In force as the slider moves; Back puts the old one back.
 - **The camera's lean**, the box `openhoi_camera_lean_checkbox`: ticked, the camera leans as it comes down where the
   mod's map look asks (`mapdraw.md`, section 9); unticked, it looks straight down.
-- **The unit counters' motion** (2026-12-24), the box `openhoi_unit_motion_checkbox`: ticked, the counters travel, turn and fade
+- **The unit counters' motion**, the box `openhoi_unit_motion_checkbox`: ticked, the counters travel, turn and fade
   where the mod's map look asks (`mapunits.md`, section 13); unticked, each is where its unit is at once.
-- **The battles on the map** (2026-12-25), the box `openhoi_battle_effects_checkbox`: ticked, the player's battles show as fire,
+- **The battles on the map**, the box `openhoi_battle_effects_checkbox`: ticked, the player's battles show as fire,
   smoke and aircraft where the mod's map look asks (`mapbattles.md`); unticked, a battle has its marker alone.
-- **The allies' battles on the map** (2026-12-25), the box `openhoi_allied_battles_checkbox`: ticked, the battles of the player's allies in
+- **The allies' battles on the map**, the box `openhoi_allied_battles_checkbox`: ticked, the battles of the player's allies in
   provinces he sees show too, their markers where the mod declares one (`combatview.md`, section 8) and their effects; unticked, his own alone.
 - **Apply keeps them** as `interface_sway`, `camera_lean`, `unit_motion`, `battle_effects` and `allied_battles` in `openhoi_settings.txt` - in an enhanced game always,
   in any other where they differ from the file's - and puts them in force at once (`CInterfaceMotion`). With no window
@@ -334,7 +334,7 @@ others', the room between the arrows holding no more. Tried with `--click` in Bl
 three displays: the row under the refresh rate in both windows, the right arrow stepping from "1: 2560x1440" to
 "2: 1920x1080", and Apply writing `adapter=1`.
 
-**Since 2026-12-17 BlackICE lays both windows out anew** in its front end's look (`frontendlook.md`, section 6), on its
+**BlackICE lays both windows out anew** in its front end's look (`frontendlook.md`, section 6), on its
 `openhoi-frontend` branch: 560 by 700, centred, each row its name on the left and its control on the right, with
 pictures and fonts of its own and its two `openhoi_` windows laid out with them - so the stretched frames above, the
 in-game menu's picture among them, are no longer what either window shows there. Every element keeps its name.
@@ -407,8 +407,8 @@ original would draw, its contents never hidden.
     asked for after BlackICE's file had the other four - and a file without it is not told of it, the row simply not
     there (`CEnhancedOptions.OptionalRows`). BlackICE's port row stands on one line, its name left of its box, to
     keep the compressed saves' box above the window's buttons.
-  - *Legacy map* (the user's names for it: Daltonic map colours, then Legacy map, 2026-12-17): Off, On - **Off lets the mod's effect files draw the
-  - *Daltonic map colours* (the user's name for it, 2026-12-17): Off, On - **Off lets the mod's effect files draw the
+  - *Legacy map* (the user's names for it: Daltonic map colours, then Legacy map): Off, On - **Off lets the mod's effect files draw the
+  - *Daltonic map colours* (the user's name for it): Off, On - **Off lets the mod's effect files draw the
     map in colours of their own, On keeps the colours they draw without** (the row `legacy`, the key
     `legacy_map`, off until chosen). The engine defines `OPENHOI3_MAP_COLOURS` for the effect files unless it
     is on (`shaders.md`, section 2), and Apply has the map's ways of drawing the land take the files again at once, in

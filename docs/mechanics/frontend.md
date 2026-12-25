@@ -45,10 +45,10 @@ nothing loaded (B.1). The camera over the map's (2900, 1600), its rows counted f
 ours, 1.43, which frames Europe from Ireland to Turkey as a screenshot of the original does (*measured*).
 **That zoom is fixed**: the wheel does nothing on the lobby's map, by decision. **The map moves as a
 game's does otherwise**: the arrows, and the pointer at the screen's edge - by the enhanced game's option where the
-folders make one, never in a run a script drives (`map.md`, section 8; held with the wheel until 2026-12-15, the
+folders make one, never in a run a script drives (`map.md`, section 8; held with the wheel at first, the
 user's report). The pointer at the edge moves it only while the lobby is open: behind the main menu a pointer
 resting at an edge scrolled the hidden map until it met the map's end, each step a stall of the menu's frames, some
-100 ms every 1.3 s (the user's report, 2026-12-19). A chosen country is
+100 ms every 1.3 s (the user's report). A chosen country is
 user's report). A chosen country is
 lit whole, every province it owns taking the lift a selected province takes, in place of the one clicked (decided on
 the amount of the lift is the in-game selection's, set beside no screenshot of the lobby).
@@ -70,12 +70,12 @@ name, and a screenshot of the original and a reference file both say "Player").
 **The tabs**: `newgame_tab` shows `bookmarks`, `savedgame_tab` `save_games`; a pressed tab takes frame 2 and the other
 frame 1. `scenario_tab` and `cgm_tab` are hidden (*Ours*).
 
-**A save chosen is read on a thread of its own** (*Ours*, 2026-12-20; the user: "when clicking on a big saved game the
+**A save chosen is read on a thread of its own** (*Ours*; the user: "when clicking on a big saved game the
 game just freezes. There is no feedback"): the save and the countries it is loaded on are read off the main thread - the
 lobby goes on drawing - and the world made the lobby's, shown on the map and its options laid on the main thread after.
 While it reads, every save's row, the map's countries, the bookmarks, the two tabs, Back and Play wait - a world built
 meanwhile would be built on the Lua the read is using - and a lobby a mod declares is told by the
-facts `save_loading` and `save_name` (`uilanguage.md`, section 24). A read that ends after the lobby has shown another world
+facts `save_loading` and `save_name` (`uilanguagenotes.md`). A read that ends after the lobby has shown another world
 or been left is let go, its record's file with it, not shown (`CFrontEnd.LoadSaveAsync`, counting the worlds shown);
 a front end gone while it reads lets its Lua go once the read is done. A save of BlackICE's in 1960 read in 37.6 s and was shown in
 0.1 s.
@@ -88,7 +88,7 @@ first chosen. Choosing one: the world at its date held to the defines' range (a 
 each unturned shield's corner `shield_offset` from the last, the row centred on `shield_position` from the bottom middle,
 and each turned a quarter about its middle by its type's `rotation`, so that the flags stand upright and apart (the
 middle one's middle at x 960 and all at y 845, as on a screenshot of the original - *measured*; placed again whenever
-the screen's size changes - until 2026-12-17 once, by the size the lobby opened at, and a window made full screen after
+the screen's size changes - at first once, by the size the lobby opened at, and a window made full screen after
 left the row off the middle, reported by the user); each with SHORTCUT_SHIELD
 and choosing its country, the map going to its capital. With no bookmark read the list is one row of the defines'
 start date alone, and no shields (*Ours*).
@@ -127,7 +127,7 @@ tables have none (`CLobbyText`); a button pressed chooses the row's save, as the
 rows are listed unmarked. Chosen, such a save loads as any other; saved again, the game goes to this version's folder, so
 a campaign moves across with its first save. Neither the in-game save dialog nor a replay takes them: a save is written
 to the game's own folder, and a replay plays only on the rules it was recorded with.
-**A box to search the saves by** (*Ours*, the user's word, 2026-12-24): where that window has an edit box `search_text`, the
+**A box to search the saves by** (*Ours*, the user's word): where that window has an edit box `search_text`, the
 list keeps the saves whose name holds what is typed in it, capitals and accents aside. A declared lobby is told by the fact
 `saves` whether its list holds `some`, `none` for there being none, or `none_found`. **The rows are made as they come near
 view**, each reading its save's header then: a folder of hundreds of saves was read through before the list came up. The save

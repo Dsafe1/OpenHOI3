@@ -28,7 +28,7 @@ namespace OpenHOI3.Interface.Ui.Styles;
 /// </list>
 /// So a hover still lights a node that set its own colour, and a child style's <c>hover</c> changes its parent's
 /// hover where it stood. A state's layer <c>kind = none</c> takes the layer away. **The keys of several meanings**
-/// (section 24, *Found while building stage 0*) are read so: on a node that writes words (its kind takes <c>as</c>),
+/// (<c>uilanguagenotes.md</c>, *Found while building stage 0*) are read so: on a node that writes words (its kind takes <c>as</c>),
 /// <c>align</c> is its words' - <c>start</c> and <c>end</c> as left and right - and on any other it is layout's; a
 /// <c>size</c> that is one figure is the words', a pair a <c>free</c> child's box; <c>fit</c> by its word, the words'
 /// and the picture's being apart.

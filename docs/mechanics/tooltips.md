@@ -69,7 +69,7 @@ command has run, a tenth of a second at the most (`CTooltips.SaidOf`; over the m
 of other words. A technology's under BlackICE took 0.2 MB each time (`docs/performance.md`, section 33).
 
 *An enhanced game's, where a mod has the box in a look of its own* - the style `tooltip` of its interface language
-(`uilanguage.md`, section 16) - and nowhere else, the original's dashes standing without it (2026-12-24):
+(`uilanguage.md`, section 16) - and nowhere else, the original's dashes standing without it:
 
 - **A line of nothing but six dashes or more is a divider** (`CTooltipDivider`): a line drawn across the box, in the style
   `tooltip_divider` where the mod has one and else in the words' colour at three tenths. The line of step 2 and 3, the one a
@@ -119,7 +119,7 @@ So **a tooltip hangs 64 below the top of the element it belongs to, from its lef
 an element in the lowest fifth of the screen, stands on its top. `confirmed` for the arithmetic;
 that the corner is in screen coordinates is `inferred`.
 
-*An enhanced game's, in a window a mod declares in the interface language* (`uilanguage.md`, section 16; 2026-12-24), in
+*An enhanced game's, in a window a mod declares in the interface language* (`uilanguage.md`, section 16), in
 this order over what the element's screen says:
 
 1. the mod's own words on the element, where its screen says nothing, and under whatever is said **why it is off** while it is
@@ -150,7 +150,7 @@ on the map the mouse is. Nothing under the mouse gives an empty tooltip. `confir
 and 20 above it - the original's routine takes the minimap's corner, which the fact base had read as the camera's.
 *An enhanced game's*, for a mod's look: `map_tooltip_offset = { x y }` in `interface/openhoi/hud.txt` moves that point by
 so many canvas units, the box still standing above it - BlackICE lays its map modes and keys about the minimap, which
-the box would stand on (2026-12-17). Nothing where the file does not say it; tested by `TopBarTextTests`.
+the box would stand on. Nothing where the file does not say it; tested by `TopBarTextTests`.
 
 **What it says** was read whole (`reversing/findings/FINDINGS-provincetooltip.md`)
 and is built (`CProvinceTooltip`), all of it in `text`, in this order:

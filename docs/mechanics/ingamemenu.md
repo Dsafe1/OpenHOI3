@@ -35,7 +35,7 @@ Opening it, in order:
 "The original blocks clicks and button presses to the background (so 'enter' doesnt close message popups)". So the map,
 the panels and the top bar cannot be pressed, and no button behind the menu answers its shortcut; the menu's own
 buttons and the dialog it opens do. *Ours*: nor does the map show its tooltip while the menu is up - with the pointer off the game's
-window the tooltips asked the map, which named the province last under it over the menu (found 2026-12-17). Following from it: **the top bar's menu button cannot shut the menu** it opened, a
+window the tooltips asked the map, which named the province last under it over the menu. Following from it: **the top bar's menu button cannot shut the menu** it opened, a
 second press never reaching it, and Escape is the menu's own - its Close's shortcut, and where Close is not shown the
 original's Escape, which closes the menu (section 2). *Ours*: the clock's keys - Space, plus and minus - and the map's,
 which are not buttons, are held too; whether the original's are was not said.

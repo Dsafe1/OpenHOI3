@@ -666,7 +666,7 @@ nothing under an enhanced game's fix `shown_figures`, which reads nothing past t
 trait's progress shows above nothing and short of the whole. **The original lists them in the
 order the traits lie in its memory; here in the order of the traits file** (*ours*).
 
-## Ours: a mod's look for the panel (2026-12-18)
+## Ours: a mod's look for the panel
 
 - **A unit's rows tinted by its kind** (the user: "units should have a slightly different tint based on what they are.
   hq's (by level), land units, naval, air"): where a mod's picture holds a frame for each kind - division, corps, army,
@@ -678,13 +678,13 @@ order the traits lie in its memory; here in the order of the traits file** (*our
   order of battle browser it slides to its new place over 0.26 s rather than jumping. A panel a mod
   declares in the interface language goes by its own `leave` as the last unit is let go, its entries kept until it has gone, and to its new place by its
   `move`; it has the fact `unit`, and the head, which is each row of several units too, the fact `row` (`yes`, `no`). BlackICE's is
-  `interface/openhoi/ui/units.ui` (2026-12-22).
+  `interface/openhoi/ui/units.ui`.
 - **The rows are written again where a command has run**, an hour being one, not every frame, and the units under a unit get their
-  rows as they come near view (2026-12-22; `uilanguage.md`, section 24): nothing shown differs.
+  rows as they come near view (`uilanguagenotes.md`): nothing shown differs.
 - **A brigade's model level is written once an hour** or when its type changes, not every frame: asked every frame it
   walked the country's models and allocated, some 22 MB a second with a division selected, which collected the garbage
-  about once a second (measured, 2026-12-20). The level moves with research and the brigade's type alone.
-- **What a declared panel is told besides** (2026-12-24, after the user's review), each a fact of the row's window: a unit above `ai`,
+  about once a second (measured). The level moves with research and the brigade's type alone.
+- **What a declared panel is told besides** (after the user's review), each a fact of the row's window: a unit above `ai`,
   why its name is green, and `first`; the head `leader`, whether there is one, and `first`, that nothing stands over it; the status
   `land`, `width`, the figure of the width's strip, and `supplied_from` and `range`, which the original's line says in one; the order
   `order`, whether there is one to call off; a headquarters' row `under_ai` and `aggression` (`defensive`, `neutral`, `aggressive`, by its own

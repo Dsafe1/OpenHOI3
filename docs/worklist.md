@@ -72,27 +72,22 @@ that narrows both views by name or effect, an enhanced game's, the mod's window.
 asked, to be confirmed**: the text is kept while the window is shut; the box takes the keyboard at a click, not as the
 window opens; one text is looked for whole, not word by word; the hint stands in the font's black, its grey being too
 pale on the field.
-**A mod's front end look - begun 2026-12-16** (`mechanics/frontendlook.md`), the start of the user's rework of
-BlackICE's every screen ("a mix of cyberpunk and CoD: World at War"), on branch `frontend-scene` and BlackICE's
-`openhoi-frontend` (its art, music and `interface/openhoi/frontend.txt`, not committed). Built: the reader, the
-slideshow, the title music's parts, the scene with its lightning, the entrance, no Quick Start, elements hidden; tested
-in `FrontEndLookTests`. Tried by the user three times the same day:
-the fade, the smoke, the lettering, the colour and the punch reworked at the user's word, the slideshow held through the main
-thread's steps, the slideshow timed to the music, the first strike bright with no fade-in - approved by the user the same day. Then the buttons, the same evening: `interface/openhoi/buttons.txt` gives the buttons of a sprite glass that blurs the screen behind them, a picture for the mouse faded in and out, their words' colours and the lightning on their frames, the glass coming in with the mouse where a look says; and the loading slideshow its line placed where it says, with a shadow and a rule (sections 2 and 6). Tried by the user: smoked-glass plates and a band of glass across the loading screen's foot were not liked ("not sold"; the band covered the pictures' subjects); mock-ups then chose words alone, centred, glass behind the one under the mouse, and the line small in the lower left - built so, the user's "not bad". Then the game options window (2026-12-17), from a mock-up the user took at once ("wow. just. wow."): BlackICE lays both windows out anew - wider, centred, a name and its control a row - with pictures and fonts of their own, the engine's own rows with them; the engine adds glass on an icon and the open tab marked chosen (`frontendlook.md`, section 6). Then the Single Player screen (2026-12-17): the lobby's arrival - the menu faded off the map while the map's camera comes up from low and leant back, the panels in by groups (`frontendlook.md`, section 7) - and the *Legacy map* row, the engine defining `OPENHOI3_MAP_COLOURS` for the effect files unless it is on (`gameoptions.md`, section 5; `shaders.md`, section 2), BlackICE's terrain file drawing its countries rich over the relief with it; the lobby's panels mocked up in the options window's style, awaiting the user's word. Nothing committed and no export built yet. **Next**: the user's word on the lobby's arrival, colours and panels; then the lobby's panels built, a grade over its map, and the next screens. Since: the lobby rebuilt in an "iron rails" look, its header, the main menu's foot bar and the loading plate (2026-12-17); then the lobby's victory conditions as a drawer out of the right rail, the engine's window motion (`frontendlook.md`, section 8) sliding it out of a blur and back. Then the in-game HUD, and
-the country screens one by one: the production screen first (2026-12-17), a "folder" hung from the tab plate that drops
-out of it - the country screens play a mod's window motion, and a way in may wait (`delay`). **Next**: the other five
-screens in the same look. Since: diplomacy, then technology with its tree cross-fading between folders (a window's
-`change`). **Next**: politics, intelligence, theatres.
+**A mod's front end look** (`mechanics/frontendlook.md`), the start of the user's rework of BlackICE's every screen ("a
+mix of cyberpunk and CoD: World at War"). Built, each a mod's to declare: the loading screen's slideshow and the title
+music in parts timed to it, the main menu's scene with its lightning, the lobby's arrival and the game's start with the
+map coming into focus, buttons of glass, windows' ways in and out; and the map's own look by theme - its colours, the
+camera that leans, glides and springs, the counters on their way and in the order they stand, the arrows that fill
+evenly, the battles shown over the player's and his friends' fights (`mapdraw.md`, `mapunits.md`, `mapbattles.md`).
 
-**The interface language - begun 2026-12-21** (`mechanics/uilanguage.md`): BlackICE's team asked for the mod's Godot
-scenes to go - their code duplicated window by window and tied to Godot - so a mod's windows are declared in `.ui`
-files of the original's syntax, with materials in a shading language of its own (`.shade`), and drawn by the engine.
-Stage 0, the framework with no window of the mod's, is built (`built.md`; the spec's section 24, *Found while
-building*). Stage 1 is built and tried in the game (2026-12-22): the confirmation dialogs, the leader window, and Diplomacy at two densities
-switched live, with the `lean` group sketched beside it. Stage 2 is built: the battles' markers, the end screen and the loading screen, the attach list and the victory conditions, the options and the multiplayer menu, BlackICE's own pages, the battle plans, the Strategic Effects and the go-to box, the orders windows, the statistics and the strategic warfare, the unit panel, the order of battle and the cards, the province view, the battle window and BlackICE's automatons, the events' and the messages' cards and the in-game
-interface - the top bar, the alerts, the offers, the bar at the foot, the log, the outliner, the tooltip - (2026-12-22),
-and all six country screens, Production the last.
-The lobby is declared too (2026-12-22), its victory conditions with it, and the game menu with its save dialog and message settings. The main menu too, the last scene (2026-12-22); and since 2026-12-23 every window that was left on the `.gui` files' look but the credits, with every colour written out in the files a token of the theme. A window of 1024 by 768 can be played in since the same day (section 18; not tried there: the orders of land units and fleets, the restructure and reorganise windows, the diplomatic dialogs with lists in them). **Next** (the user, 2026-12-23), in this order: BlackICE's screens reworked one by one by the user's feedback, at `default` and at `compact` (done 2026-12-24); then themes (what a theme can hold and how it is chosen, built 2026-12-24, `uilanguage.md` 8.2 and 8.6; BlackICE's second one, `military`, being laid over its windows); and stage 4, taking the support for scenes out of the engine, is done (2026-12-25; section 22). **Not tried in the lobby**: a second player (the kick and ban keys, a client's greyed lobby), the replay keys. **Loose**: `UiCheck` is not clean on Diplomacy (section 24).
+**The interface language** (`mechanics/uilanguage.md`): BlackICE's team asked for the mod's Godot scenes to go - their
+code duplicated window by window and tied to Godot - so a mod's windows are declared in `.ui` files of the original's
+syntax, with materials in a shading language of its own (`.shade`), and drawn by the engine. Every window of BlackICE's
+is declared, the main menu and the lobby too, in two themes and three densities, and the engine reads scenes no more.
+How each was built is in `mechanics/uilanguagenotes.md`, what is specified and not built at the end of the spec.
+**Not tried by hand**: a second player in the lobby (the kick and ban keys, a client's greyed lobby), its replay keys; in a
+window of 1024 by 768 the orders of land units and fleets, the restructure and reorganise windows, and the diplomatic
+dialogs with lists in them. **Loose**: `CUiSurface` is one class over ten files and is to be parted by subject;
+`UiCheck`'s findings on BlackICE are accepted one by one in the mod's file (`uicheck.md`, section 6).
 
 **The AI debugger - begun** (`docs/aidebug.md`). Stage 1, the inspector, is built: the window on
 `--aidebug`, Shift and 5 and `debug ai`, what an AI country's agents keep, written on the map. Stage 2, the decision

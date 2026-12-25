@@ -810,7 +810,7 @@ there, and the 50 midnights after it are those of the client run through the loa
 start and runs on to it, 22 of 22; on an export 10 of 10, in 42 s with both loads. **Not tried**: a
 chain with a game taken over in the client - its places and dates are under test - and a host's.
 
-**A `--click=` script is played once, across the sessions** (`CPlaybackScript`, 2026-12-24). Its steps go on in the session that
+**A `--click=` script is played once, across the sessions** (`CPlaybackScript`). Its steps go on in the session that
 takes the place of the one it was begun in - back at a save, or across a load - each waiting while that is loaded, an `h48`
 with the hours it has left; then the picture of `--screenshot=` is taken there and the run quits. Of the other switches such a
 session takes `--hash` and `--perf=` alone, the rest having been carried out before the first step. *Before*, each session was

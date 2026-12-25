@@ -144,7 +144,7 @@ public sealed class CMapCulling
 	/// The layers last given are kept with the entry and the mesh is asked of only where they change: asked each frame -
 	/// whether it was still there and what layers it had, two calls into the engine for each of some ten thousand meshes -
 	/// a moving camera spent 1.5 ms of every frame here, up to 11, and on a screen of 180 Hz frames missed its refresh
-	/// (measured 2026-12-18). Nothing else sets a surface mesh's layers after it is made.
+	/// (measured). Nothing else sets a surface mesh's layers after it is made.
 	/// </remarks>
 	private void Show(Entry entry, CMapSurfaceCamera camera)
 	{

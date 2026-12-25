@@ -374,7 +374,7 @@ to each session, and loads the game it says to.
 | --- | --- |
 | `W`, from a client | the country its player would play, by its tag |
 | `P`, from the host | the countries played in the game about to be offered, the host's first |
-| `N`, from the host | the game about to be offered is new, sent at its first frame before a mod's opening event was posted: each machine's player posts his own (`frontendlook.md`, section 3; ours, 2026-12-21) |
+| `N`, from the host | the game about to be offered is new, sent at its first frame before a mod's opening event was posted: each machine's player posts his own (`frontendlook.md`, section 3; ours) |
 
 **Checked**, 2026-11-20, a host and a client as two processes of the client on one machine, Germany hosted at the
 top speed and the United Kingdom joining on 31 January 1936: the save of 10 MiB sent and loaded by both, and **131

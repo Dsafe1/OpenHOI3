@@ -111,14 +111,14 @@ under the sliders' one on the production screen, the two together in the middle 
 for money, the stockpile it sells above and the one it stops buying above. Tried with `--click`: opened from its
 button, Apply answered "Applied". With it none of the mod's three AI settings pages is in its own windows' menu.
 
-**All three are declared in the interface language** (2026-12-22; `interface/openhoi/ui/automatons.ui`, `uilanguage.md`, 24, *Found while
+**All three are declared in the interface language** (`interface/openhoi/ui/automatons.ui`, `uilanguagenotes.md`, *Found while
 building the panels at the screen's side*): each a plate beside the key that opens it, coming and going by itself, at every density. A tick is
 a `checkboxType` set with `SetChecked`; what became of the last Apply is told by a mark on Apply and by the words, in the colour of the
 words' own escape; a priority two categories share is written in red.
 
 **A window a unit is ordered from counts as the production screen shut**: while one of the builder windows is up, a page hosted on the production screen has its opener and its window taken down, as when the screen is closed (`CProductionView.BuilderOpen`, `CSession.HostScreenOpen`). The opener comes back with the screen; the window stays shut until it is opened again.
 
-**An opener is put up hidden and then shown** (2026-12-17), so that a `window_motion` a mod gives it plays as the host
+**An opener is put up hidden and then shown**, so that a `window_motion` a mod gives it plays as the host
 screen opens - BlackICE's two openers wait for its production page to have dropped and fade in on it (`delay`,
 `frontendlook.md`, section 8); covered and uncovered it is shown and hidden at once.
 
@@ -126,7 +126,7 @@ screen opens - BlackICE's two openers wait for its production page to have dropp
 
 ## 7. A page whose window the mod declares, docked in a screen
 
-Asked by the user, 2026-12-20, for BlackICE's utility to be "integrated into our new UI ... native": the Insert key's
+Asked by the user, for BlackICE's utility to be "integrated into our new UI ... native": the Insert key's
 Country Info pages shown in the country screens and the top bar. BlackICE's ten are such.
 
 - **What the window shows.** A page's window declared in the interface language (`uilanguage.md`, section 17.1) has what the page's
@@ -149,13 +149,13 @@ window by its page's name (`toggle_page`); a condition says whether one is up (`
 opening country screen shuts it, an event's window that stood over it goes under it (`countryviews.md`, section 4), what lies behind it
 is blurred as behind a screen, and its `leave` plays as it is shut.
 
-*Ours, 2026-12-22*: where the host screen is made ready behind the loading screen (`uilanguage.md`, `prepare = at_load`),
+*Ours*: where the host screen is made ready behind the loading screen (`uilanguage.md`, `prepare = at_load`),
 its docked pages are gathered and filled there with it: a page's first `Collect` reads the mod's files once, and held the
 frame the politics screen was first opened in some 90 ms.
 
 ## 8. A mod's own screen
 
-Asked by the user, 2026-12-20, of BlackICE's BICE page: "the bice tab does not behave like the other tabs ... I was
+Asked by the user, of BlackICE's BICE page: "the bice tab does not behave like the other tabs ... I was
 under the impression that the code would have been reused". **`screen = "<name>"`** on a page that names a window
 makes that window a country screen of its own, after the six (`CModScreenView`, a `CCountryView`): made, opened and
 closed by the same code - under the top bar with them, the picture or blur behind it, the minimap and the outliner
@@ -166,7 +166,7 @@ dock in it; a key opens it with **`toggle_screen = <name>`**, as a tab does, and
 lights its tab - both for the six too, by the names a host gives them.
 
 **`shortcut = "<key>"`** on such a page is the key that opens and shuts the screen, as F1 to F6 do the six's (asked by
-the user, 2026-12-20: "a key for the tab, F9"). It is the engine's name for a key and only one no screen or game key
+the user: "a key for the tab, F9"). It is the engine's name for a key and only one no screen or game key
 holds - F9, F10, F13 to F24; any other is reported and ignored. It acts as the six's keys do: only while the top bar is
 up, not while the game's hours run beside the frame, not with Ctrl, Alt, Shift or Meta held, and not when the key went
 to an edit box first. The original's own `shortcut` of a `.gui` button is untouched: its names stop at F8.

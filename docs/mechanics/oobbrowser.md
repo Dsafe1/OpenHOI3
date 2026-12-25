@@ -65,7 +65,7 @@ picture**, where at first it kept his portrait when the unit was left with none,
 
 The same as the first, with its own rows, scroll and expansion.
 
-## Ours: a mod's look for the browser (2026-12-18)
+## Ours: a mod's look for the browser
 
 - **The unit panel stands at the browser's window's own width**, each view's, as its file gives it, where it stood at
   the original's 373 a view: the original's file is 373 wide, so nothing changes there, and a mod's wider window pushes
@@ -74,14 +74,14 @@ The same as the first, with its own rows, scroll and expansion.
   row and the row lit), in `CUnitTint`'s order (`unitpanel.md`, *Ours*); with fewer, its first two, as before.
 - **A browser a mod declares in the interface language** (`uilanguage.md`): each view its own window, the second beside the first by its
   own `place`; a row has the fact `level`, how deep in the command its unit stands, for the declaration to stand it in by. The unit panel
-  follows the browser's width as that changes. BlackICE's is `interface/openhoi/ui/oob.ui` (2026-12-22).
+  follows the browser's width as that changes. BlackICE's is `interface/openhoi/ui/oob.ui`.
 - **Rows are made as they come near view**, and written again where a command has run, another unit is chosen or others come into view -
-  every frame only while something is dragged (2026-12-22).
+  every frame only while something is dragged.
 - **`openhoi_branch`**, an element of a mod's row, is shown on every row but the roots: a branch drawn towards the
   commander's row.
 - **A declared view may have an X** (`close = yes`, `uilanguage.md`, section 13.5): the browser's shuts it as the panel's button does, the
   second view's that view alone. A row has the fact `more`, how many brigades the three dots stand for (`+2`). As another density
-  comes, and with it rows of another height, the unit chosen is looked for again (2026-12-24).
+  comes, and with it rows of another height, the unit chosen is looked for again.
 
 ## 8. What is missing and what is the original's
 

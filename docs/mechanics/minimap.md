@@ -62,7 +62,7 @@ which made the frame several times the picture's size, and near the seam it show
     y = (the picture's height - (ry - 1)) x the map's height / the picture's height       counted north
 
 Under a mod's map look (the player's Legacy map off) the camera glides there instead, as it does to a province chosen
-from a list (`CMapView.JumpTo`, `GlideTo`; *ours*, at the user's word, 2026-12-19). While the game's hours run beside the
+from a list (`CMapView.JumpTo`, `GlideTo`; *ours*, at the user's word). While the game's hours run beside the
 frame every other click waits for them (`tick.md`, section 2); this one asks nothing of the game and is taken at once
 (`CMinimapView.PressWhileHeld`): at the top speed the camera set off up to a quarter of a second after the press.
 

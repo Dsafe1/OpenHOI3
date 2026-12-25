@@ -2106,7 +2106,7 @@ public partial class CMapView : Node2D
 	/// a frame, not a second, as the original's does (<c>docs/enhanced.md</c>). A few thousandths short is taken as there.
 	/// *Ours*, under a mod's map look with the player's Legacy map off: a damped spring instead (<see cref="CCameraSpring"/>;
 	/// <c>mapdraw.md</c>, section 9), its speed built up and let down - the original's ease starts at full speed, which
-	/// the user found "smooth but extremely sharp" (2026-12-18) - the height's on its logarithm, so every notch alike.
+	/// the user found "smooth but extremely sharp" - the height's on its logarithm, so every notch alike.
 	/// </summary>
 	private void EaseCamera(double delta)
 	{

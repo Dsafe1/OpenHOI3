@@ -6,7 +6,7 @@ namespace OpenHOI3.Interface.Map;
 /// Ours, for the camera's movement under an enhanced mod's map look (<c>docs/mechanics/mapdraw.md</c>, section 9): the time
 /// each frame moves the camera by, kept even. What is seen is a frame a refresh of the screen, while the time told of a frame
 /// is that from the one before's start: after a slow frame, those kept ready are drawn in a burst - 28 ms and then six of 2.5
-/// where 5.5 were shown, on a screen of 180 Hz (measured 2026-12-24) - and a camera moved by it lurches. So a frame moves it by
+/// where 5.5 were shown, on a screen of 180 Hz (measured) - and a camera moved by it lurches. So a frame moves it by
 /// the median of the last frames', and what that falls behind the clock, or runs ahead of it, is made up a little a frame:
 /// a lost frame is neither leapt over nor lost, and the motion goes on as fast as it was. A frame rate that falls and stays
 /// down moves the median after it within half the window.

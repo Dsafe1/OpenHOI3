@@ -16,7 +16,7 @@ Add to it whenever a spec records something of the original's that looks like a 
 
 ## Asked for
 
-- 🟡 **The front end's look, a mod's own.** Asked for on 2026-12-16 for BlackICE: the loading screen's pictures
+- 🟡 **The front end's look, a mod's own.** Asked for by the user for BlackICE: the loading screen's pictures
   fading one into the next by the clock, the title music in two parts split at its drop, the main menu animated -
   smoke drifting, lightning lighting it, the name barely there and flaring with each strike - its buttons coming in
   on the drop, and no Quick Start; then its buttons as frosted glass lit under the mouse. Built the same day as what a mod

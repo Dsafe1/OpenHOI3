@@ -88,7 +88,7 @@ the user): ticked is the original's cursors, and Apply puts the choice in force 
 
 ## 5. A mod's own cursors
 
-*Ours*, asked for by the user on 2026-12-18 for BlackICE's look: **in an enhanced game a mod's own cursor, by the
+*Ours*, asked for by the user for BlackICE's look: **in an enhanced game a mod's own cursor, by the
 original's name in `gfx/openhoi/cursors/` of the frontmost layer that has one, stands for the install's**
 (`CCursorFiles.ModFolder`); a name the mod does not give stays the install's. The original reads only the install's own
 `gfx/cursors` - a mod's `gfx/cursors` is never opened, by it or here - so a mod has no other way to give its cursors, and

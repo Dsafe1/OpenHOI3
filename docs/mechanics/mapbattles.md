@@ -1,6 +1,6 @@
 # Battles shown on the map
 
-*Ours*, 2026-12-25, at the user's asking ("Some simple battle effects. Like exchanged fire between counters. On the map. So you
+*Ours*, at the user's asking ("Some simple battle effects. Like exchanged fire between counters. On the map. So you
 can tell that a battle is going on. The effects should have aura, change based on what's happening ... but also be very
 optimized"). The original shows a battle by its marker alone (`combatview.md`, section 8). Where a mod's map look asks, in an
 enhanced game alone, the ground between the counters shows it too: tracers and shells going to and fro, smoke, burning
@@ -35,7 +35,7 @@ rule says which battles he is shown and what of them, `CBattleSight` (tested in 
   left it, as the marker does. A battle at sea, one in the air and a bombing have no marker in the original; one shows from its first
   round, with which its message comes, and as long as he is still in it (`CCombatSide.Standing`), as his outliner and his units'
   panels have it. Who holds a province whose ground is bombed is in it with nobody there: he is told by `BOMBUS`.
-- **His friends'** (the user, 2026-12-25: "you can see your faction battle right?"): of a country he shares what he sees with -
+- **His friends'** (the user: "you can see your faction battle right?"): of a country he shares what he sees with -
   his faction's, an ally by pact, his puppet or his master (`CProvinceIntel.SharesIntel`) - **where he sees the province**, which is a
   level of 2 or more, the one at which the fog of war lifts and an enemy's counter is drawn; on land from the fourth hour too. At
   sea the simulation shares nothing of what an ally's fleet sees, so an ally's sea battle shows only where the player's own ships or
@@ -95,7 +95,7 @@ rule says which battles he is shown and what of them, `CBattleSight` (tested in 
 - **A battle lies on the ground as if painted there.** Every place, length and width is in map pixels and asks neither the zoom nor the
   lean: `vertex()` alone takes the finished corner of a quad through the map's camera (`on_screen`), so zooming and leaning bring
   a battle nearer or take it farther and nothing else. What stands or flies over the ground is drawn a fixed way north of its foot,
-  not through the camera's perspective, in which it slid over the provinces as one zoomed. *Until 2026-12-25 things shrank less than the
+  not through the camera's perspective, in which it slid over the provinces as one zoomed. *At first things shrank less than the
   map from farther out and the fighting spread by pixels of the screen, so that a battle breathed with the zoom (the user: "They
   don't stay constant on the provinces, but zooming they widen or shorten it's weird").* The sizes are chosen once, for the heights
   one plays at (`GROWN`, `FLOWN`); the fighting spreads 10 to 14 map pixels to either side, and two counters more than 26 apart fight about

@@ -13,7 +13,7 @@ public readonly record struct CUiVersion(int Major, int Minor, int Patch) : ICom
 	public static readonly CUiVersion First = new(1, 1, 0);
 
 	/// <summary>
-	/// The version a row waits for whose computing or drawing is not built yet (section 24, *Found while building
+	/// The version a row waits for whose computing or drawing is not built yet (<c>uilanguagenotes.md</c>, *Found while building
 	/// Interface/Ui*): specified and read, but not had, so that <c>requires</c> tells a capability specified from one
 	/// that works. A row moves to the version it is built in.
 	/// </summary>

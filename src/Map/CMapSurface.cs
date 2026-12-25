@@ -778,7 +778,7 @@ public partial class CMapSurface : Node3D
 	/// are shown and in view; and the tint's tiles likewise, where the tint is shown. A tile out of view keeps its last
 	/// matrix until it comes into view, which is the frame the culling shows it. *Ours*: the camera crossing the seam moves
 	/// nearly every tile to the other copy, and giving all 1,787 tiles' materials of every way a new matrix in one frame took
-	/// some 130 ms (measured 2026-12-19, gliding from the United States to Japan); in view are some hundred.
+	/// some 130 ms (measured, gliding from the United States to Japan); in view are some hundred.
 	/// </summary>
 	private void PlaceTiles(bool every)
 	{

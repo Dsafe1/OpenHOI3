@@ -293,7 +293,7 @@ public sealed class CWindowMotion
 		float e = 1f - MathF.Pow(1f - t, 3f);
 		var slide = new Vector2(move.Slide.X, move.Slide.Y) * (1f - e);
 		// Only the slide's step since the last frame: what the window's screen does to it meanwhile - made as high as the
-		// screen, moved beside another window - stays (the order of battle came back at its file's height, 2026-12-18).
+		// screen, moved beside another window - stays (the order of battle came back at its file's height).
 		Followed();
 		Vector2 step = slide - _slid;
 		_slid = slide;

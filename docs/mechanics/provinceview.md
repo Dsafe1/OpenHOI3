@@ -160,7 +160,7 @@ three places and MAX the built to none, rounded - and then, where **the holder**
 button's tooltip alone. And the fact `level`: `unknown` where below intelligence 6 the building is known to stand there and not how much of it -
 the original then leaves its first pip as an earlier province had it -, else `known`.
 
-*Ours, asked for by the user (2026-12-24), where a mod's view places the two windows* `openhoi_province_add_key` (the key `open`) and
+*Ours, asked for by the user, where a mod's view places the two windows* `openhoi_province_add_key` (the key `open`) and
 `openhoi_province_add` (`list`, `close`; BlackICE's are `interface/openhoi/province.gui`): **the view's two lists hold only the buildings that
 stand in the province or are on their way there**, as far as their pips say so to the player, in two halves of the file's order; the others are
 in the list the key opens, those that may be ordered now first and then those that may not, each with the tooltip above
