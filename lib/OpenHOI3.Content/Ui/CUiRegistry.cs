@@ -431,6 +431,30 @@ public sealed class CUiRegistry
 		}
 	}
 
+	/// <summary>Every key a file may write, at its top level or however deep in the blocks below it.</summary>
+	public IEnumerable<CUiKey> EveryKey()
+	{
+		var seen = new HashSet<CUiKey>(ReferenceEqualityComparer.Instance);
+		var left = new Queue<CUiKey>(TopLevel.Values.Concat(Schemas().SelectMany(schema => schema.Keys)).Concat(LayerSchema.Keys)
+			.Concat(StateSchema.Keys).Concat(ConditionsSchema.Keys).Concat(ActionsSchema.Keys));
+		while (left.TryDequeue(out CUiKey? key))
+		{
+			if (!seen.Add(key))
+			{
+				continue;
+			}
+			yield return key;
+			if (key.Block?.Invoke(this) is not { } block)
+			{
+				continue;
+			}
+			foreach (CUiKey below in block.Each is { } each ? block.Keys.Append(each) : block.Keys)
+			{
+				left.Enqueue(below);
+			}
+		}
+	}
+
 	private Dictionary<string, CUiVersion> GatherCapabilities()
 	{
 		var capabilities = new Dictionary<string, CUiVersion>(StringComparer.OrdinalIgnoreCase);
@@ -475,6 +499,17 @@ public sealed class CUiRegistry
 			.Concat(ShadeBuiltIns.Values))
 		{
 			Add(row.CapabilityName, row.Since);
+		}
+		foreach (CUiKey key in EveryKey())
+		{
+			if (key.Capability is not null)
+			{
+				Add(key.Capability, key.Since);
+			}
+			foreach (KeyValuePair<string, string> word in key.WordCapabilities)
+			{
+				Add(word.Value, key.WordSince.GetValueOrDefault(word.Key, key.Since));
+			}
 		}
 		return capabilities;
 	}

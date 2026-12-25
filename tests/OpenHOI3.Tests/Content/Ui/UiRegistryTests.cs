@@ -124,6 +124,23 @@ public class UiRegistryTests
 		Assert.False(Registry.Has("hologram"));
 	}
 
+	/// <summary>A file that names in <c>requires</c> what a key of its own carries is read, wherever the key stands.</summary>
+	[Fact]
+	public void Every_capability_a_key_carries_is_one_a_file_may_require()
+	{
+		List<CUiKey> keys = Registry.EveryKey().ToList();
+		Assert.True(keys.Count > 200, $"only {keys.Count} keys");
+		foreach (string capability in keys.Select(key => key.Capability).OfType<string>().Concat(keys.SelectMany(key => key.WordCapabilities.Values)).Distinct())
+		{
+			Assert.True(Registry.Capabilities.ContainsKey(capability), capability);
+		}
+		foreach (string capability in new[] { "item_text", "animation_back", "animation_stay", "sound_leave", "theme_animation", "theme_codes",
+			"theme_effect", "theme_material", "theme_picture", "theme_sound" })
+		{
+			Assert.True(Registry.Has(capability), capability);
+		}
+	}
+
 	[Fact]
 	public void The_shading_built_ins_are_rows_of_the_registry_with_their_capabilities()
 	{
