@@ -183,13 +183,10 @@ public sealed partial class CEventWindowView : Control
 			CGuiWindow.FreeGoing(this, _window);
 			return;
 		}
-		if (_window is { } window && (window.HasMotion || window.SceneGoes) && IsInsideTree())
+		if (_window is { HasMotion: true } window && IsInsideTree())
 		{
-			// A window drawn with a scene that goes by itself is held on screen while it goes (frontendlook.md, section 10).
-			bool wasShown = window.Visible;
 			window.Visible = false;
-			float seconds = window.HasMotion ? window.MotionOut : wasShown ? window.SceneGoing : 0f;
-			CGuiWindow.FreeAfter(this, seconds + 0.05f);
+			CGuiWindow.FreeAfter(this, window.MotionOut + 0.05f);
 			return;
 		}
 		QueueFree();
@@ -223,7 +220,6 @@ public sealed partial class CEventWindowView : Control
 		{
 			var button = new CGuiButton();
 			button.Initialise(type, _context);
-			// Where a scene draws the window and hosts the options' place, it lays them out and draws their faces.
 			window.AddBeside(button, CEventWindowLayout.OffsetName(scope));
 			Vector2 size = button.Size;
 			CGuiPoint at = CEventWindowLayout.OptionPosition(height, options.Count, i, offset);
@@ -240,7 +236,7 @@ public sealed partial class CEventWindowView : Control
 			CEventOption shownOption = options[i];
 			button.Tooltip = () => new CTooltip { Text = CEffectText.For(Words(), shownOption.Effects, TooltipScope()) };
 			button.Disabled = true;
-			if (Chosen is { } taken && (window.IsScene || window.IsDeclared))
+			if (Chosen is { } taken && window.IsDeclared)
 			{
 				// A mod that draws the window is told the option taken by its button's mark, and draws the rest faint itself.
 				button.Chosen = taken == i;
@@ -323,7 +319,7 @@ public sealed partial class CEventWindowView : Control
 			return;
 		}
 		_simulation.Post(new CSelectEventOptionCommand(Open.Event, Open.Scope, option));
-		// Its way out plays while the answer is taken - a mod's motion or its scene's own going; without one it goes at
+		// Its way out plays while the answer is taken - a declared window's leave, or a mod's motion; without one it goes at
 		// once, as it did.
 		if (_window is { IsDeclared: true } declared)
 		{
@@ -334,7 +330,7 @@ public sealed partial class CEventWindowView : Control
 				Visible = false;
 			}
 		}
-		else if (_window is { } shown && (shown.HasMotion || shown.SceneGoes))
+		else if (_window is { HasMotion: true } shown)
 		{
 			shown.Visible = false;
 		}

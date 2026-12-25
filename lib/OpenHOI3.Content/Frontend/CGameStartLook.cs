@@ -4,7 +4,7 @@ namespace OpenHOI3.Content.Frontend;
 /// A mod's game start, <c>game_start</c> of <c>interface/openhoi/frontend.txt</c>: the sound heard as Play is pressed or a
 /// save is loaded, the track that then plays under the loading screen at a share <see cref="Dim"/> of the music's
 /// loudness, and the seconds it takes to come up to the whole of it from the game's first frame - the game's first song;
-/// and <see cref="Leave"/>, the seconds the lobby takes to go after Play is pressed - its scene told, the map going down
+/// and <see cref="Leave"/>, the seconds the lobby takes to go after Play is pressed - its window told, the map going down
 /// into blur and black - before the loading screen comes up, nought where it goes at once; and
 /// <see cref="OpeningEvent"/>, an event fired for the player once a new game has opened - the camera come down onto its
 /// country - nought for none.

@@ -22,7 +22,7 @@ public partial class CGuiButton : CGuiObject
 	private ShaderMaterial? _material;
 	private Texture2D? _texture;
 
-	/// <summary>The sprite's picture, every frame of it, for a scene drawing the button's face itself; null for a shield.</summary>
+	/// <summary>The sprite's picture, every frame of it, for a declared window drawing the button's face itself; null for a shield.</summary>
 	public Texture2D? Picture => _swatch ?? _texture;
 
 	private Texture2D? _swatch;
@@ -755,8 +755,8 @@ public partial class CGuiButton : CGuiObject
 		{
 			return false;
 		}
-		// A bare button's face is a mod's scene's drawing, which fills its rectangle: the picture it does not show is not
-		// its shape (frontendlook.md, section 10).
+		// A bare button's face is its declared window's drawing, which fills its rectangle: the picture it does not show is
+		// not its shape.
 		if (_mask is null || _sprite is null || Size.X <= 0f || Size.Y <= 0f || HasMeta(BareMeta))
 		{
 			return true;

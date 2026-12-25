@@ -131,8 +131,8 @@ public sealed class CLedgerPages
 	}
 
 	/// <summary>
-	/// A page's title without the page being made - each title as <see cref="Build"/> gives it - for a mod's scene that
-	/// lists every page at once (<c>docs/mechanics/frontendlook.md</c>, section 10).
+	/// A page's title without the page being made - each title as <see cref="Build"/> gives it - for a mod's window that
+	/// lists every page at once.
 	/// </summary>
 	public string Title(int page) => page switch
 	{

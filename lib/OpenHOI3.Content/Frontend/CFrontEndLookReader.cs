@@ -113,8 +113,7 @@ public static class CFrontEndLookReader
 			hold,
 			block.Float("fade", Math.Min(CLoadingSlideshowLook.DefaultFade, hold), 0f, hold),
 			block.Choice("order", "shuffled", "name", "shuffled") == "shuffled",
-			block.Block("line") is { } line ? Line(line) : null,
-			block.Text("scene", "") is { Length: > 0 } scene ? scene : null)
+			block.Block("line") is { } line ? Line(line) : null)
 		{
 			Theme = block.Text("theme", ""),
 			Groups = SlideGroups(block),
@@ -305,7 +304,6 @@ public static class CFrontEndLookReader
 			Fade = block.Float("fade", 1.2f, 0f, 30f),
 			Camera = block.Block("camera") is { } camera ? LobbyCamera(camera) : null,
 			Focus = block.Block("focus") is { } focus ? LobbyFocus(focus) : null,
-			Shields = block.Bool("shields", true),
 			Groups = block.Blocks("group").Select(Entrance).ToList(),
 		};
 		block.Done();

@@ -174,7 +174,7 @@ public abstract partial class CBuilderWindow : Control
 
 	/// <summary>
 	/// Ours: the window's lists filled while it is not up, behind the loading screen - so that its first opening keeps their
-	/// lines (CBuilderListEntry.Fill) and makes none, where a mod's scenes draw them (frontendlook.md, section 10).
+	/// lines (CBuilderListEntry.Fill) and makes none, where a mod declares them.
 	/// </summary>
 	public void FillUnseen()
 	{

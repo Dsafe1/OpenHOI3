@@ -18,12 +18,6 @@ public sealed record CLobbyLook
 	/// <summary>The map coming into focus; null where it is sharp from the first frame.</summary>
 	public CLobbyFocusLook? Focus { get; init; }
 
-	/// <summary>
-	/// Whether the engine lays the start's major nations' shields over the map, as the original does; false where a mod's
-	/// scene shows them itself from the lobby's <c>Majors()</c> (<c>shields = no</c>).
-	/// </summary>
-	public bool Shields { get; init; } = true;
-
 	/// <summary>The elements' groups, each coming in as the main menu's entrance does; its reveal not read.</summary>
 	public IReadOnlyList<CEntranceLook> Groups { get; init; } = new List<CEntranceLook>();
 }

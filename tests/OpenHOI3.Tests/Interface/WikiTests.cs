@@ -311,7 +311,7 @@ public class WikiTests
 		public string? TakeWikiOpen() => null;
 
 		public int TakeMapCentre() => 0;
-		public string? SceneData(OpenHOI3.Content.Windows.CModPage page, CCountryTag player) => null;
+		public string? Shown(OpenHOI3.Content.Windows.CModPage page) => null;
 
 		public void Act(CGameState state, OpenHOI3.Content.Windows.CModPage page, CCountryTag player, string action, string value)
 		{

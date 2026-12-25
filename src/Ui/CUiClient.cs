@@ -61,7 +61,7 @@ public sealed class CUiClient
 		{
 			return null;
 		}
-		CUiOlderMeans.Check(set, context.WindowScenes, context.WindowMotions, CDiagnostics.Problem);
+		CUiOlderMeans.Check(set, context.WindowMotions, CDiagnostics.Problem);
 		GD.Print($"Interface language: {set.Files.Count} files, {set.Windows.Count} windows, {set.Styles.Count} styles, "
 			+ $"{set.Themes.Count} themes read in {clock.ElapsedMilliseconds} ms.");
 		var client = new CUiClient(directories, context, set);
@@ -421,7 +421,7 @@ public sealed class CUiClient
 		var clock = System.Diagnostics.Stopwatch.StartNew();
 		CUiSet set = CUiLoader.Load(_directories, _context.Types);
 		CUiCanvasScale.Take(set);
-		CUiOlderMeans.Check(set, _context.WindowScenes, _context.WindowMotions, CDiagnostics.Problem);
+		CUiOlderMeans.Check(set, _context.WindowMotions, CDiagnostics.Problem);
 		Set = set;
 		_notBuilt.Clear();
 		Materials.Forget();

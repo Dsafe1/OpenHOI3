@@ -110,7 +110,7 @@ public partial class CReorgWindow : Control
 				_simulation.Post(new CClearAllowedEmptyCommand(unit.Owner, unit.Id));
 			}
 		}
-		// Freed at once, or once a mod's motion or scene has played its way out (frontendlook.md, section 8).
+		// Freed at once, or once its way out has played.
 		_window.Leave();
 		_window = null;
 		_leftList = null;

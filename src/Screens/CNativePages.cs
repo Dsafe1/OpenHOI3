@@ -37,10 +37,10 @@ public partial class CNativePages : Control
 		public bool Gathered { get; set; }
 		public ulong CollectedAt { get; set; }
 
-		/// <summary>What its scene was last handed, so that the same is not handed again.</summary>
+		/// <summary>What its declared window was last handed, so that the same is not handed again.</summary>
 		public string? Handed { get; set; }
 
-		/// <summary>What its scene asked of the page, to be done where the game may be read.</summary>
+		/// <summary>What its window's keys asked of the page, to be done where the game may be read.</summary>
 		public List<(string Action, string Value)> Asked { get; } = new();
 
 		/// <summary>Whether no file declares its window, or its opener's: asked once and not again every frame.</summary>
@@ -57,20 +57,20 @@ public partial class CNativePages : Control
 	private Func<bool> _busy = () => false;
 	private Func<string, bool> _hostOpen = _ => false;
 	private Func<string, bool> _hostCovered = _ => false;
-	private Func<string, string, string, Control?> _dockIn = (_, _, _) => null;
+	private Func<string, string, CGuiWindow?> _dockIn = (_, _) => null;
 	private Func<string, CGuiWindow?> _screenWindow = _ => null;
 	private CCountryTag _player;
 	private List<CShown>? _shown;
 
 	/// <param name="dockIn">
-	/// The node of a host's scene of that name a docked page's window is put in (section 7), or null where the host is drawn
-	/// by no scene or has no such node.
+	/// The host's window a docked page's window is put in (section 7): the declared one that places it, or null where the
+	/// host's does not.
 	/// </param>
 	public void Setup(CGuiContext context, CSimulation simulation, Func<IModPages?> pages, Func<bool> busy, Func<string, bool> hostOpen,
-		Func<string, bool> hostCovered, CCountryTag player, Func<string, string, string, Control?>? dockIn = null,
+		Func<string, bool> hostCovered, CCountryTag player, Func<string, string, CGuiWindow?>? dockIn = null,
 		Func<string, CGuiWindow?>? screenWindow = null)
 	{
-		_dockIn = dockIn ?? ((_, _, _) => null);
+		_dockIn = dockIn ?? ((_, _) => null);
 		_screenWindow = screenWindow ?? (_ => null);
 		_context = context;
 		_simulation = simulation;
@@ -135,16 +135,11 @@ public partial class CNativePages : Control
 		page.Asked.Clear();
 		CShown mine = page;
 		window.PageActed += (action, value) => mine.Asked.Add((action, value));
-		// A docked page's window goes in its host's scene, at the node of the name the page gives, and moves with it; it
-		// fills that node. Where the host has no such node it stands over the screen at its own position.
-		if (page.Page.Dock.Length > 0 && _dockIn(page.Page.Host, page.Page.Dock, page.Page.Window) is { } dock)
+		// A docked page's window goes in its host's, where the host's declaration places it, and moves with it. Where it does
+		// not, it stands over the screen at its own position.
+		if (page.Page.Dock.Length > 0 && _dockIn(page.Page.Host, page.Page.Window) is { } dock)
 		{
 			dock.AddChild(window);
-			// In a declared host its surface lays it out, where the declaration places it.
-			if (dock is not CGuiWindow { OwnSurface: not null })
-			{
-				window.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-			}
 		}
 		else
 		{
@@ -174,7 +169,7 @@ public partial class CNativePages : Control
 		{
 			return;
 		}
-		// A scene that goes plays its going first, the window kept on the screen that long (frontendlook.md, section 10).
+		// A declared window's leave plays first, the window kept on the screen that long (uilanguage.md, section 14).
 		float going = IsInsideTree() ? window.GoInPlace() : 0f;
 		if (going > 0f)
 		{
@@ -329,7 +324,7 @@ public partial class CNativePages : Control
 
 	/// <summary>
 	/// A screen's page (section 8): its window is the screen's, made and shown by the screen as a country screen's is, and
-	/// served - gathered, its scene handed what it gathered, its asking done - while the screen is open.
+	/// served - gathered, handed what it gathered, its asking done - while the screen is open.
 	/// </summary>
 	private void ProcessScreen(IModPages pages, CShown page)
 	{
@@ -365,10 +360,11 @@ public partial class CNativePages : Control
 			return false;
 		}
 		page.Opener = opener;
-		page.OpenerWithin = _dockIn(page.Page.Host, "", page.Page.Opener) is CGuiWindow { OwnSurface: not null };
-		if (page.OpenerWithin)
+		CGuiWindow? within = _dockIn(page.Page.Host, page.Page.Opener);
+		page.OpenerWithin = within is not null;
+		if (within is not null)
 		{
-			_dockIn(page.Page.Host, "", page.Page.Opener)!.AddChild(opener);
+			within.AddChild(opener);
 		}
 		else
 		{
@@ -398,7 +394,7 @@ public partial class CNativePages : Control
 		{
 			// An opener that is a part of the screen's window is laid out and drawn with it now, not in its first opening.
 			if (page.Page.Opener.Length > 0 && page.Opener is null && !page.OpenerUndeclared && hosted(page.Page.Host)
-				&& _dockIn(page.Page.Host, "", page.Page.Opener) is CGuiWindow { OwnSurface: not null } && MakeOpener(page))
+				&& _dockIn(page.Page.Host, page.Page.Opener) is not null && MakeOpener(page))
 			{
 				page.Opener!.Visible = true;
 			}
@@ -416,7 +412,7 @@ public partial class CNativePages : Control
 	private void ProcessDocked(IModPages pages, CShown page)
 	{
 		bool up = DockUp(page);
-		// The host's scene may be made again (a new game): a window whose dock went is made afresh.
+		// The host's window may be made again (a new game): a window whose dock went is made afresh.
 		if (page.Window is not null && !GodotObject.IsInstanceValid(page.Window))
 		{
 			page.Window = null;
@@ -433,7 +429,7 @@ public partial class CNativePages : Control
 		Serve(pages, page);
 	}
 
-	/// <summary>A page's window up: filled, its scene handed what it gathered, its orders posted, and gathered again in time.</summary>
+	/// <summary>A page's window up: filled, handed what it gathered, its orders posted, and gathered again in time.</summary>
 	private void Serve(IModPages pages, CShown page)
 	{
 		if (page.Window is null || page.Canvas is null)
@@ -469,7 +465,7 @@ public partial class CNativePages : Control
 			{
 				page.CollectedAt = 0;
 			}
-			// What its scene asked is done where the game may be read, and gathered again at once to show what came of it.
+			// What its keys asked is done where the game may be read, and gathered again at once to show what came of it.
 			if (!_busy() && page.Asked.Count > 0)
 			{
 				foreach ((string action, string value) in page.Asked.ToArray())
@@ -490,18 +486,11 @@ public partial class CNativePages : Control
 				pages.Collect(_simulation.State, page.Page, _player);
 				page.Gathered = true;
 				page.CollectedAt = Time.GetTicksMsec();
-				// A window drawn by a scene, or by its declaration, is handed what was gathered, where it changed.
-				if ((page.Window.IsScene || page.Window.OwnSurface is not null) && pages.SceneData(page.Page, _player) is { } json && json != page.Handed)
+				// A window drawn by its declaration is handed what was gathered, where it changed.
+				if (page.Window.OwnSurface is { } surface && pages.Shown(page.Page) is { } json && json != page.Handed)
 				{
 					page.Handed = json;
-					if (page.Window.OwnSurface is { } surface)
-					{
-						surface.TakeData(json);
-					}
-					else
-					{
-						page.Window.HandPage(json);
-					}
+					surface.TakeData(json);
 				}
 			}
 		}

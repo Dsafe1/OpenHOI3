@@ -13,8 +13,8 @@ namespace OpenHOI3.Gui;
 public partial class CGuiObject : Control
 {
 	/// <summary>
-	/// The meta a scene's bare element carries, and everything built in it (frontendlook.md, section 10): it is never seen
-	/// - built at no opacity, the scene drawing its face - so it draws nothing. Drawing every text of a list's rows
+	/// The meta a declared window's bare element carries, and everything built in it (uilanguage.md, section 11.1): it is
+	/// never seen - the window's surface draws its face - so it draws nothing. Drawing every text of a list's rows
 	/// unseen held the frame a builder's table came up in by a tenth of a second.
 	/// </summary>
 	public static readonly StringName BareMeta = "openhoi_bare";
@@ -24,7 +24,7 @@ public partial class CGuiObject : Control
 	{
 		node.SetMeta(BareMeta, true);
 		// An icon's picture is a child it draws through: hidden, so that a screen tinting the icon - a party's colour swatch -
-		// does not bring the picture back into sight over the scene's own drawing.
+		// does not bring the picture back into sight over the window's own drawing.
 		if (node is TextureRect picture)
 		{
 			picture.Visible = false;

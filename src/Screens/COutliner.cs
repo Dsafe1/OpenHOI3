@@ -116,8 +116,8 @@ public partial class COutliner : Control
 		AddChild(_window);
 		_window.MouseFilter = MouseFilterEnum.Ignore;
 		_list = _window.FindListBox("outliner_list");
-		// A mod's scene or declaration in the window's place draws its own foot under the list (frontendlook.md, section 10).
-		if (!_window.IsScene && !_window.IsDeclared && _context.Types.Find("outliner_bottom") is CGuiIconType bottom)
+		// A window a mod declares draws its own foot under the list.
+		if (!_window.IsDeclared && _context.Types.Find("outliner_bottom") is CGuiIconType bottom)
 		{
 			_bottom = new CGuiIcon();
 			_bottom.Initialise(bottom, _context);

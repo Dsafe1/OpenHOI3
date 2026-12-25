@@ -27,7 +27,7 @@ public partial class CGuiOverlappingBox : CGuiObject, Ui.IUiScrolled
 
 	public int Count => _elements.Count;
 
-	/// <summary>The side the elements are laid from: the file's, unless a mod's scene names another (frontendlook.md, section 10).</summary>
+	/// <summary>The side the elements are laid from: the file's, unless a mod's declaration names another (uilanguage.md, section 10.3).</summary>
 	public Content.Gui.EGuiTextFormat Format
 	{
 		get => _format ?? _type.Format;
@@ -158,7 +158,7 @@ public partial class CGuiOverlappingBox : CGuiObject, Ui.IUiScrolled
 		}
 	}
 
-	/// <summary>Laid out again when its width changes - a mod's scene giving it another (frontendlook.md, section 10).</summary>
+	/// <summary>Laid out again when its width changes - a declared window giving it another.</summary>
 	public override void _Notification(int what)
 	{
 		if (what == NotificationResized)
@@ -207,7 +207,7 @@ public partial class CGuiOverlappingBox : CGuiObject, Ui.IUiScrolled
 			return;
 		}
 		// The original's figures are whole: the box's width, the first element's and the spacing.
-		// The box's own width, which is the file's unless a mod's scene has given it another (frontendlook.md, section 10).
+		// The box's own width, which is the file's unless a declared window has given it another.
 		List<int> places = Interface.COverlappingLayout.Places(Mathf.RoundToInt(_down ? Size.Y : Size.X),
 			(int)(_down ? _elements[0].Size.Y : _elements[0].Size.X),
 			(int)(_type.Spacing.Raw / CFixedPoint.Scale), _elements.Count, Format);

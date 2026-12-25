@@ -375,10 +375,10 @@ public partial class CUnitPanel : Control
 		_unit = unit;
 		if (_window is not null)
 		{
-			// A panel drawn with a scene that goes by itself (frontendlook.md, section 10): the scene asked to go where it
+			// A declared panel with a leave (uilanguage.md, section 14) goes where it
 			// stands, its entries kept as they were until it has gone, and the list emptied then - unless a unit was
 			// selected again meanwhile.
-			if (unit is null && wasShown && _window is { SceneGoes: true, Visible: true } && IsVisibleInTree())
+			if (unit is null && wasShown && _window is { HasLeave: true, Visible: true } && IsVisibleInTree())
 			{
 				CloseLeaders();
 				CloseUpgradeList();
@@ -415,7 +415,7 @@ public partial class CUnitPanel : Control
 		Rebuild();
 	}
 
-	/// <summary>Whether the panel's scene is going, its entries kept until it has (<see cref="ShowUnit"/>).</summary>
+	/// <summary>Whether the panel is going, its entries kept until it has (<see cref="ShowUnit"/>).</summary>
 	private bool _goingOut;
 
 	/// <summary>Counts the panel's goings, so that one overtaken by a new selection does not end the next.</summary>
@@ -424,7 +424,7 @@ public partial class CUnitPanel : Control
 	private void ShowPanels()
 	{
 		// A mod's motion for the panel plays its way out: the node stays up, the window it holds hidden and drawn going
-		// (frontendlook.md, section 8); a scene that goes by itself the same.
+		// (frontendlook.md, section 8); a declared panel's leave the same.
 		Visible = IsOpen || _window is { HasMotion: true } || _goingOut;
 	}
 

@@ -161,7 +161,7 @@ public partial class CGuiTextBox : CGuiObject
 	/// </summary>
 	public CEditText? Editor { get; private set; }
 
-	/// <summary>Whether an edit box draws its picture: a mod's scene hosting it may draw what lies behind it instead.</summary>
+	/// <summary>Whether an edit box draws its picture: a declared window's style may draw what lies behind it instead.</summary>
 	public bool DrawsPicture { get; set; } = true;
 
 	/// <summary>

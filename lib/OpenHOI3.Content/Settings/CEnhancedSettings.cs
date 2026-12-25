@@ -55,8 +55,8 @@ namespace OpenHOI3.Content.Settings;
 /// map in colours of their own (shaders.md, section 2; gameoptions.md, section 5).
 /// </param>
 /// <param name="InterfaceSway">
-/// How much a mod's interface scenes sway and lean with the map's camera, 0 to 1: their own motion multiplied by it, nought
-/// holding them still (gameoptions.md, section 3).
+/// How much a mod's interface sways and leans with the map's camera, 0 to 1: its own motion multiplied by it, nought
+/// holding it still (gameoptions.md, section 3).
 /// </param>
 /// <param name="CameraLean">
 /// Whether the map's camera leans back as it comes down, where a mod's map look asks it to (mapdraw.md, section 9): off,

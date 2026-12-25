@@ -235,7 +235,7 @@ public class WikiMakingTests
 		public string? TakeWikiOpen() => null;
 
 		public int TakeMapCentre() => 0;
-		public string? SceneData(CModPage page, CCountryTag player) => null;
+		public string? Shown(CModPage page) => null;
 
 		public void Act(CGameState state, CModPage page, CCountryTag player, string action, string value)
 		{

@@ -42,11 +42,11 @@ public sealed class CLuaWindows : IModPages
 local pages, data = {}, {}
 function __ohoi_window_register(name, page)
 	if type(page) ~= 'table' then error('the page ' .. name .. ' does not return a table', 0) end
-	-- A page that names a window is a native one and fills it, or hands its scene what to show; any other draws itself.
+	-- A page that names a window is a native one and fills it, or hands it what to show; any other draws itself.
 	local native = type(page.window) == 'string' and page.window ~= ''
-	if native and type(page.Fill) ~= 'function' and type(page.Collect) ~= 'function' and type(page.Scene) ~= 'function'
+	if native and type(page.Fill) ~= 'function' and type(page.Collect) ~= 'function'
 		and type(page.Act) ~= 'function' then
-		error('the page ' .. name .. ' names a window and has no Fill, Collect, Scene or Act function', 0)
+		error('the page ' .. name .. ' names a window and has no Fill, Collect or Act function', 0)
 	end
 	if not native and type(page.Draw) ~= 'function' then error('the page ' .. name .. ' has no Draw function', 0) end
 	pages[name] = page
@@ -58,7 +58,7 @@ function __ohoi_window_fill(name, player)
 	local page = pages[name]
 	if type(page.Fill) == 'function' then page.Fill(data[name], player) end
 end
--- A value as JSON, for a scene: a table whose keys run 1 to n an array, any other an object; what JSON cannot hold null.
+-- A value as JSON, for a declared window: a table whose keys run 1 to n an array, any other an object; what JSON cannot hold null.
 local function json(value, depth)
 	local kind = type(value)
 	if kind == 'boolean' then return value and 'true' or 'false' end
@@ -84,11 +84,8 @@ local function json(value, depth)
 	end
 	return '{' .. table.concat(parts, ',') .. '}'
 end
-function __ohoi_window_scene(name, player)
-	local page = pages[name]
-	local shown = data[name]
-	if type(page.Scene) == 'function' then shown = page.Scene(shown, player) end
-	return json(shown, 0)
+function __ohoi_window_shown(name)
+	return json(data[name], 0)
 end
 function __ohoi_window_act(name, player, action, value)
 	local page = pages[name]
@@ -403,16 +400,17 @@ end"), "=OpenHOI3"))
 	public string? TakeWikiOpen() => _calls.TakeWikiOpen();
 
 	public int TakeMapCentre() => _calls.TakeMapCentre();
-	public string? SceneData(CModPage page, CCountryTag player)
+
+	public string? Shown(CModPage page)
 	{
 		if (_failed.ContainsKey(page.Name))
 		{
 			return null;
 		}
-		object?[]? answer = _scripts.CallOutsideGame("__ohoi_window_scene", 1, page.Name, player.Value);
+		object?[]? answer = _scripts.CallOutsideGame("__ohoi_window_shown", 1, page.Name);
 		if (answer is not [string text])
 		{
-			_failed[page.Name] = $"LUA Error: the page {page.Name} could not hand its scene what to show";
+			_failed[page.Name] = $"LUA Error: the page {page.Name} could not hand its window what to show";
 			return null;
 		}
 		return text;
@@ -420,7 +418,7 @@ end"), "=OpenHOI3"))
 
 	public void Act(CGameState state, CModPage page, CCountryTag player, string action, string value)
 	{
-		// A page that failed does nothing asked of its scene, as it hands its scene nothing, until it gathers afresh.
+		// A page that failed does nothing asked of its window, as it hands its window nothing, until it gathers afresh.
 		if (_failed.ContainsKey(page.Name))
 		{
 			return;

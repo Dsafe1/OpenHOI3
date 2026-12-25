@@ -49,7 +49,7 @@ public partial class CMenuScene : Control
 	private double _leftAt = -1d;
 	private float _leaving;
 
-	/// <summary>The scene shown now, for <see cref="Cover"/>; null where none is.</summary>
+	/// <summary>The scene shown now; null where none is.</summary>
 	private static CMenuScene? _shown;
 
 	/// <summary>
@@ -86,26 +86,6 @@ public partial class CMenuScene : Control
 	public override void _EnterTree()
 	{
 		_shown = this;
-	}
-
-	/// <summary>
-	/// Where a picture of so many pixels lies on the screen as the scene draws its layers now - covering it, pushed and lifted
-	/// with them - in the viewport's coordinates with its canvas; null where no scene is shown. What a mod's scene asks to lay
-	/// what it draws over the layers (<c>frontendlook.md</c>, section 10).
-	/// </summary>
-	public static Rect2? Cover(Vector2 picture)
-	{
-		if (_shown is not { } scene || !IsInstanceValid(scene) || !scene.IsVisibleInTree() || scene._layers.Count == 0)
-		{
-			return null;
-		}
-		CMenuSceneLayer layer = scene._layers[0];
-		(System.Numerics.Vector2 at, System.Numerics.Vector2 size) = Interface.Loading.CLoadingLayout.Cover(layer.Size.X, layer.Size.Y,
-			Math.Max(picture.X, 1f), Math.Max(picture.Y, 1f));
-		Transform2D toScreen = layer.GetGlobalTransformWithCanvas();
-		Vector2 from = toScreen * new Vector2(at.X, at.Y);
-		Vector2 to = toScreen * new Vector2(at.X + size.X, at.Y + size.Y);
-		return new Rect2(from, to - from);
 	}
 
 	/// <summary>

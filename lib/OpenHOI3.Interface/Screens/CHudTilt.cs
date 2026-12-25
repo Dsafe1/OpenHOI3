@@ -4,12 +4,11 @@ using System.Numerics;
 namespace OpenHOI3.Interface.Screens;
 
 /// <summary>
-/// Ours, for a mod's interface tilting with the map's camera (<c>frontendlook.md</c>, section 10): where a point of the
+/// Ours, for a mod's interface tilting with the map's camera (<c>uilanguage.md</c>, section 15.3): where a point of the
 /// flat interface shows when the interface is drawn as one plane through the screen's middle, pushed nearer by a share of
 /// its size, turned by a pitch about the screen's horizontal line (positive, the top coming nearer) and then a yaw about its
-/// vertical line (positive, the right going away), seen from 1.6 screen heights. The mod's scenes draw their panels so
-/// (BlackICE's <c>hud_tilt.gdshader</c> undoes the same sum per pixel), and the engine carries by it what it lays beside
-/// them - the minimap.
+/// vertical line (positive, the right going away), seen from 1.6 screen heights. The declared windows on the plane
+/// are drawn so, and the engine carries by it what it lays beside them - the minimap.
 /// </summary>
 public static class CHudTilt
 {

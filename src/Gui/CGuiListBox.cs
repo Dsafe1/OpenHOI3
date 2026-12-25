@@ -104,10 +104,6 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		// At the box's top right, moved by the file's `offset`, as the original places it (interface.md, section 2).
 		_scrollbar.Position = new Vector2(Size.X + _type.Offset.X, _type.Offset.Y);
 		_scrollbar.Visible = false;
-		if (_bareBar)
-		{
-			_scrollbar.Modulate = new Color(1f, 1f, 1f, 0f);
-		}
 		// Never greyed by what holds the list: the original's list hands whether to take the mouse to its rows alone, so
 		// its bar - and the wheel - still move it where a screen's automation stops the rest (interface.md, section 2).
 		_scrollbar.Greying = EGreying.Enabled;
@@ -220,27 +216,8 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// <summary>The first row in view.</summary>
 	public int First => _first;
 
-	private bool _bareBar;
-
 	/// <summary>
-	/// Ours, for a mod's scene (frontendlook.md, section 10): the box's scrollbar built but not drawn, taking the mouse as
-	/// ever, the scene drawing its face from <see cref="ScrollShare"/> and <see cref="ViewShare"/>.
-	/// </summary>
-	public bool BareBar
-	{
-		get => _bareBar;
-		set
-		{
-			_bareBar = value;
-			if (_scrollbar is not null)
-			{
-				_scrollbar.Modulate = new Color(1f, 1f, 1f, value ? 0f : 1f);
-			}
-		}
-	}
-
-	/// <summary>
-	/// Ours, for a mod's scene (frontendlook.md, section 10; the host's <c>openhoi_bar = "glide"</c>): the list scrolled
+	/// Ours, for a declared window (uilanguage.md, section 16, <c>scroll = glide</c>): the list scrolled
 	/// by the pixel, not the row - the wheel sends it a distance and it eases there, the bar's thumb drags it, and the rows
 	/// in view are drawn wherever that puts them, cut at the box's top and foot, never at its sides. Never set for the
 	/// original's windows.
@@ -458,7 +435,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	public float? RailLength => InPart ? ScrolledRoom : null;
 
 	/// <summary>
-	/// Ours, for a mod's scene (frontendlook.md, section 10): the box made this wide and this high, its rows counted again
+	/// Ours, for a declared window: the box made this wide and this high, its rows counted again
 	/// into the height and its bar laid at its new right edge.
 	/// </summary>
 	public void Resize(Vector2 size)
@@ -564,7 +541,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	public float ScrolledRoom { get; private set; }
 
 	/// <summary>
-	/// Ours, for a mod's scene (frontendlook.md, section 10): a list of entries' own heights whose entries from the first one
+	/// Ours, for a declared window: a list of entries' own heights whose entries from the first one
 	/// made from the window of that name on scroll together under those above it, which stay - a unit panel's header kept
 	/// in view over its brigades and the units under it. That part is cut to the box's height left under the entries
 	/// above and moved by the wheel over it, eased; emptied, the list is at its top again. Every entry is shown whole,
@@ -815,7 +792,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	private bool ScrollsWhole => InPart && _scrollFrom!.Length == 0;
 
 	/// <summary>
-	/// Ours, for a mod's scene (frontendlook.md, section 10): the part scrolled (<see cref="ScrollFrom"/>) sent to an offset
+	/// Ours, for a declared window: the part scrolled (<see cref="ScrollFrom"/>) sent to an offset
 	/// from its top - eased as the wheel sends it, or at once, as a dragged rail does.
 	/// </summary>
 	public void ScrollToOffset(float offset, bool eased)
@@ -842,7 +819,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	private List<Control>? _unfiltered;
 
 	/// <summary>
-	/// Ours, for a mod's scene (frontendlook.md, section 10): only the entries the callable answers true for are listed - each
+	/// Ours: only the entries the callable answers true for are listed - each
 	/// asked once, with the entry - the rest hidden and laid out as if not there, the list back at its top. Filled or emptied
 	/// again, the list drops the filter. An empty callable shows them all again.
 	/// </summary>
@@ -1414,7 +1391,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			_glideClip.AddChild(_content);
 		}
 		// The cut reaches far past both sides of the box, so a row wider than it is whole; what holds the rows is the
-		// box's own size, as a scene measures its rows by the first thing over them that is that wide.
+		// box's own size.
 		_glideClip.Position = new Vector2(-GlideReach, 0f);
 		_glideClip.Size = new Vector2(Size.X + 2f * GlideReach, Size.Y);
 		_content.Position = new Vector2(GlideReach, 0f);
@@ -1449,11 +1426,6 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		if (_scrollbar is not null && GlideMost > 0f && !_scrollbar.Held)
 		{
 			_scrollbar.Value = new CFixedPoint((long)((1f - _offset / GlideMost) * CFixedPoint.Scale));
-		}
-		// The scene that holds the list draws its rail from how far it is scrolled: it draws again as the list moves.
-		if (GetParent()?.Owner is CanvasItem scene)
-		{
-			scene.QueueRedraw();
 		}
 		Glided?.Invoke();
 	}

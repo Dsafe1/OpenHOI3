@@ -791,7 +791,7 @@ public partial class Main : Control
 		}
 		// A mod's game start: its sound, and its song under the loading screen (frontendlook.md, section 3).
 		_music.StartGame();
-		// And the lobby going before the loading screen comes up, where the mod gives it the time: its scene told, the map
+		// And the lobby going before the loading screen comes up, where the mod gives it the time: its window told, the map
 		// taken down into blur and black.
 		bool left = false;
 		if (_look.GameStart is { Leave: > 0f } start)

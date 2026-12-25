@@ -29,9 +29,6 @@ public abstract partial class CCountryView : Control
 	/// <summary>The main window, or null when no file declares it.</summary>
 	protected CGuiWindow? Window { get; private set; }
 
-	/// <summary>A control of the screen's scene by its name, for a docked page's window; null with no scene or none so named.</summary>
-	public Control? SceneControl(string name) => Window?.FindSceneControl(name);
-
 	/// <summary>The country the screen is about.</summary>
 	public CCountry Player { get; set; } = null!;
 
@@ -145,7 +142,7 @@ public abstract partial class CCountryView : Control
 
 	/// <summary>
 	/// The country the screen is about, where it is about one - the diplomacy's and the intelligence's chosen country - for
-	/// a scene docked in it (<c>docs/mechanics/nativepages.md</c>, section 7); null for a screen about none.
+	/// a page docked in it (<c>docs/mechanics/nativepages.md</c>, section 7); null for a screen about none.
 	/// </summary>
 	public virtual CCountry? ChosenCountry => null;
 
@@ -224,27 +221,23 @@ public abstract partial class CCountryView : Control
 		Window?.ShowQuietly(!away);
 	}
 
-	/// <summary>Whether the screen's window is drawn with a mod's scene (frontendlook.md, section 10).</summary>
-	public bool DrawnByScene => Context?.WindowScenes.Find(WindowName) is not null;
-
 	/// <summary>
-	/// Whether the screen is made, filled and drawn once behind the loading screen (<see cref="DrawUnseen"/>): one drawn with
-	/// a scene, or one a mod declares with <c>prepare = at_load</c> (uilanguage.md, section 11.3).
+	/// Whether the screen is made, filled and drawn once behind the loading screen (<see cref="DrawUnseen"/>): one a mod
+	/// declares with <c>prepare = at_load</c> (uilanguage.md, section 11.3).
 	/// </summary>
-	public bool Prepared => DrawnByScene
-		|| Context?.UiLanguage?.FindWindow(WindowName, null) is { } declared && declared.Props.Text("prepare") == "at_load";
+	public bool Prepared =>
+		Context?.UiLanguage?.FindWindow(WindowName, null) is { } declared && declared.Props.Text("prepare") == "at_load";
 
 	/// <summary>
-	/// What a docked page's window is put in: the screen's scene's node of the dock's name, or the declared window itself,
-	/// where its declaration places that window - which then takes it as any window a screen puts in (uilanguage.md, 11.2).
+	/// What a docked page's window is put in: the screen's window, where a mod's declaration of it places that window - it
+	/// then takes it as any window a screen puts in (uilanguage.md, 11.2); null where none does.
 	/// </summary>
-	public Control? DockFor(string dock, string window) =>
-		Window is { OwnSurface: { } surface } declared ? surface.PutsIn(window) ? declared : null : SceneControl(dock);
+	public CGuiWindow? DockFor(string window) => Window?.PutsIn(window) == true ? Window : null;
 
 	/// <summary>
-	/// Ours, for a screen drawn with a mod's scene: the screen made, filled and shown behind the loading screen, or put away
+	/// Ours, for a screen a mod's declaration has prepared (<see cref="Prepared"/>): the screen made, filled and shown behind the loading screen, or put away
 	/// again - so that its first opening makes no window, fills no list and compiles no shader, which held that frame some
-	/// 400 ms for BlackICE's diplomacy (frontendlook.md, section 10). Nothing is pressed and nothing is told it opened.
+	/// 400 ms for BlackICE's diplomacy. Nothing is pressed and nothing is told it opened.
 	/// </summary>
 	public void DrawUnseen(bool shown)
 	{
@@ -256,7 +249,7 @@ public abstract partial class CCountryView : Control
 				return;
 			}
 			Visible = true;
-			// The window itself shown too, quietly, so that its scene lays itself out and draws: hidden, it did neither, and the
+			// The window itself shown too, quietly, so that it lays itself out and draws: hidden, it did neither, and the
 			// screen's first opening did it all in one frame.
 			Window.ShowQuietly(true);
 			Opened();
@@ -298,7 +291,7 @@ public abstract partial class CCountryView : Control
 		else
 		{
 			Visible = true;
-			// A window drawn with a scene that goes by itself was left hidden by its going: shown again, it comes in. One
+			// A window with a leave was left hidden by its going: shown again, it comes in. One
 			// opened again while it goes is hidden first, so that it comes in afresh.
 			Window.EndGoingInPlace();
 			Window.Visible = true;
@@ -336,9 +329,9 @@ public abstract partial class CCountryView : Control
 				}
 			};
 		}
-		else if (Window is { SceneGoes: true } drawn && Visible && IsInsideTree())
+		else if (Window is { HasLeave: true } drawn && Visible && IsInsideTree())
 		{
-			// A window drawn with a scene that goes by itself (frontendlook.md, section 10): the scene asked to go where it
+			// A declared window with a leave (uilanguage.md, section 14) goes where it
 			// stands, the window still shown, and window and screen hidden once it has gone.
 			float seconds = drawn.GoInPlace();
 			if (_topColour is not null)

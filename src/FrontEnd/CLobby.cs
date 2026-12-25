@@ -53,22 +53,16 @@ public partial class CLobby : Control
 	public event Action? BackPressed;
 
 	/// <summary>
-	/// The lobby going, Play pressed: nothing in it answers the mouse from now, and its window's scene, where a mod draws it
-	/// with one that has <c>openhoi_leaving(seconds)</c>, is told how long it has to go (<c>frontendlook.md</c>, section 3).
+	/// The lobby going, Play pressed: nothing in it answers the mouse from now, and its window, where a mod declares it, is told by
+	/// the fact <c>leaving</c> (<c>frontendlook.md</c>, section 3).
 	/// </summary>
-	public void Leaving(float seconds)
+	public void Leaving()
 	{
 		var still = new Control { Name = "Leaving", MouseFilter = MouseFilterEnum.Stop };
 		still.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		AddChild(still);
 		_window?.Publish("leaving", "yes");
-		if (_window?.Scene is { } scene && scene.HasMethod(LeavingMethod))
-		{
-			scene.Call(LeavingMethod, seconds);
-		}
 	}
-
-	private static readonly StringName LeavingMethod = "openhoi_leaving";
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CFrontEnd frontEnd)
@@ -747,12 +741,6 @@ public partial class CLobby : Control
 			{
 				continue;
 			}
-			_majors.Add(country.Tag);
-			// A mod's scene that shows the majors itself has the engine lay no shield of its own (frontendlook.md, section 10).
-			if (!placed && _frontEnd.Look.Lobby is { Shields: false })
-			{
-				continue;
-			}
 			var shield = new CGuiButton();
 			shield.Initialise(type, _context);
 			shield.Name = "shield_" + country.Tag.Value;
@@ -796,56 +784,8 @@ public partial class CLobby : Control
 		}
 	}
 
-	/// <summary>The start's major nations, as its shields offer them, in their order; empty with a save chosen.</summary>
-	private readonly List<CCountryTag> _majors = new();
-
-	/// <summary>
-	/// For a mod's scene (<c>docs/mechanics/frontendlook.md</c>, section 10): the start's major nations the shields offer,
-	/// in their order - each its <c>tag</c>, <c>name</c>, <c>flag</c>, the shield's <c>tip</c> and whether it is the one
-	/// <c>chosen</c> - so a scene may show them itself where the mod has the engine lay none (<c>shields = no</c>).
-	/// </summary>
-	public Godot.Collections.Array Majors()
-	{
-		var majors = new Godot.Collections.Array();
-		foreach (CCountryTag tag in _majors)
-		{
-			if (World.Country(tag) is not { } country)
-			{
-				continue;
-			}
-			var major = new Godot.Collections.Dictionary
-			{
-				["tag"] = tag.Value,
-				["name"] = country.Name,
-				["tip"] = Interface.Text.CTextTemplate.Fill(Localise("SHORTCUT_SHIELD"), ("TAG", country.Name)),
-				["chosen"] = _chosen is { } chosen && chosen.Equals(tag),
-			};
-			if (_context.Shields.Flag(country) is { } flag)
-			{
-				major["flag"] = flag;
-			}
-			majors.Add(major);
-		}
-		return majors;
-	}
-
-	/// <summary>For a mod's scene: a major nation chosen by its tag, as a press of its shield chooses it, the map put over its capital.</summary>
-	public void ChooseMajor(string tag)
-	{
-		foreach (CCountryTag major in _majors)
-		{
-			if (major.Value == tag)
-			{
-				Choose(major);
-				CentreOnCapital(major);
-				return;
-			}
-		}
-	}
-
 	private void ClearShields()
 	{
-		_majors.Clear();
 		foreach ((CGuiButton shield, _) in _laid)
 		{
 			shield.GetParent()?.RemoveChild(shield);
@@ -1002,19 +942,13 @@ public partial class CLobby : Control
 		}
 	}
 
+	/// <summary>Ours: the save being read, while it is; every save's row, the shields and Play wait meanwhile.</summary>
+	private string? _loadingSave;
+
 	/// <summary>
 	/// A save chosen: the start unchosen and its shields gone, the row ticked and the others not, the save loaded at once,
 	/// and its player chosen and the map put over its capital.
 	/// </summary>
-	/// <summary>
-	/// Ours: the save being read, while it is - for a mod's scene to show (<c>LoadingSave()</c>); every save's row, the shields
-	/// and Play wait meanwhile.
-	/// </summary>
-	private string? _loadingSave;
-
-	/// <summary>For a mod's scene: the name of the save being read, or empty while none is.</summary>
-	public string LoadingSave() => _loadingSave is { } path ? System.IO.Path.GetFileNameWithoutExtension(path) : "";
-
 	private async void ChooseSave(string path, CSaveHeader header)
 	{
 		// On a client the game is the host's to choose; and one save at a time.
@@ -1037,7 +971,7 @@ public partial class CLobby : Control
 			Say(Localise("TRANSERING_SAVE"));
 		}
 		_loadingSave = path;
-		_window?.Publish("save_name", LoadingSave());
+		_window?.Publish("save_name", System.IO.Path.GetFileNameWithoutExtension(path));
 		_window?.Publish("save_loading", "yes");
 		RefreshPanel();
 		bool loaded;

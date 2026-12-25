@@ -23,11 +23,10 @@ public partial class CTopBar : Control
 	private CGuiWindow? _window;
 
 	/// <summary>
-	/// Where a docked page's window is put in the bar (<c>nativepages.md</c>, section 7): the declared bar itself, where its
-	/// declaration places the window by its name; the control its scene names; null for neither.
+	/// Where a docked page's window is put in the bar (<c>nativepages.md</c>, section 7): the bar itself, where a mod's
+	/// declaration of it places the window by its name; else null.
 	/// </summary>
-	public Control? DockFor(string dock, string window) => _window is { OwnSurface: { } surface } declared
-		? surface.PutsIn(window) ? declared : null : _window?.FindSceneControl(dock);
+	public CGuiWindow? DockFor(string window) => _window?.PutsIn(window) == true ? _window : null;
 
 	private CGuiTextBox? _energy;
 	private CGuiTextBox? _metal;

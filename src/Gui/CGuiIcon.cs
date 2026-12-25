@@ -316,9 +316,6 @@ public partial class CGuiIcon : CGuiObject
 			: new AtlasTexture { Atlas = picture, Region = new Rect2(part.SourceX, part.SourceY, part.SourceWidth, part.SourceHeight) };
 	}
 
-	/// <summary>The picture the icon shows, its sprite's own or one a screen gave it - null where it shows none.</summary>
-	public Texture2D? ShownPicture => _rect?.Texture;
-
 	private Texture2D? _given;
 
 	/// <summary>The whole picture a screen gave it, uncut to its sprite's room; its own where none was: what a declared style's layer draws (uilanguage.md, section 9.2).</summary>
@@ -485,7 +482,7 @@ public partial class CGuiIcon : CGuiObject
 		_context.ButtonShader.Set(material, look);
 	}
 
-	/// <summary>The look it was last drawn in (<see cref="SetLook"/>): a scene drawing its face reads a greyed one as disabled.</summary>
+	/// <summary>The look it was last drawn in (<see cref="SetLook"/>): a declared window reads a greyed one as disabled.</summary>
 	public EButtonLook Look { get; private set; } = EButtonLook.Up;
 
 	/// <summary>How much of a progress bar is filled, in hundredths. Nothing to any other icon.</summary>
@@ -735,7 +732,7 @@ public partial class CGuiIcon : CGuiObject
 	/// <summary>The country's flag where the sprite draws flags and one has been given, or null.</summary>
 	private CShieldView? _shield;
 
-	/// <summary>The country last given (<see cref="SetCountry"/>), for a scene drawing the icon's face itself.</summary>
+	/// <summary>The country last given (<see cref="SetCountry"/>), for a declared window drawing the icon's face itself.</summary>
 	public CCountry? Country { get; private set; }
 
 	/// <summary>The frame of the sheet shown, counted from one.</summary>

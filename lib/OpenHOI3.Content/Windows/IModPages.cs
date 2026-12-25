@@ -56,14 +56,14 @@ public interface IModPages
 	/// (<c>docs/mechanics/modwindows.md</c>, section 6.10).
 	/// </summary>
 	int TakeMapCentre();
-	/// What a native page's window drawn by a mod's scene is handed to show: the page's <c>Scene(data, player)</c> answer,
-	/// or with none what its <c>Collect</c> last answered, as JSON - asking no game. Null where the page has nothing to
+	/// What a native page's window a mod declares in the interface language is handed to show, as its <c>data</c>: what the
+	/// page's <c>Collect</c> last answered, as JSON - asking no game. Null where the page has nothing to
 	/// hand or fails (<c>docs/mechanics/nativepages.md</c>, section 7).
 	/// </summary>
-	string? SceneData(CModPage page, CCountryTag player);
+	string? Shown(CModPage page);
 
 	/// <summary>
-	/// What the scene of a native page's window asked of the page - <c>window.PageAct(action, value)</c> - done by the
+	/// What a key of a native page's declared window asked of the page - its <c>act</c> - done by the
 	/// page's <c>Act(action, value, player)</c> where the game may be read: what it posts is the player's order, taken with
 	/// <see cref="TakePosted"/>.
 	/// </summary>

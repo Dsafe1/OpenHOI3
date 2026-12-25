@@ -1214,11 +1214,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 					_window.PageAct(FactText(step.Value, from), block.Get("value") is { } value ? FactText(value, from) : "");
 					break;
 				case "close":
-					_window.WhenFree(() =>
-					{
-						_window.AskToClose();
-						return true;
-					});
+					_window.WhenFree(_window.AskToClose);
 					break;
 				case "value":
 					break;                                  // what `act` hands the page
@@ -1233,13 +1229,13 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 					}
 					break;
 				case "open_screen":
-					_window.WhenFree(() => _client.Context.OpenScreen?.Invoke(step.Value.Text) == true);
+					_window.WhenFree(() => _client.Context.OpenScreen?.Invoke(step.Value.Text));
 					break;
 				case "toggle_screen":
-					_window.WhenFree(() => _client.Context.ToggleScreen?.Invoke(step.Value.Text) == true);
+					_window.WhenFree(() => _client.Context.ToggleScreen?.Invoke(step.Value.Text));
 					break;
 				case "toggle_page":
-					_window.WhenFree(() => _client.Context.TogglePage?.Invoke(step.Value.Text) == true);
+					_window.WhenFree(() => _client.Context.TogglePage?.Invoke(step.Value.Text));
 					break;
 				default:
 					_client.NotBuilt("action " + step.Key, "the action " + step.Key + ": it does nothing");

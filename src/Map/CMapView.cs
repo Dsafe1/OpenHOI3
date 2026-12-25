@@ -811,8 +811,8 @@ public partial class CMapView : Node2D
 	};
 
 	/// <summary>
-	/// The map view last shown, for a mod's scene that moves with the camera (<c>frontendlook.md</c>, section 10); null
-	/// where none is in the tree.
+	/// The map view last shown, for the interface that moves with the camera and the developer's logs; null where none is in
+	/// the tree.
 	/// </summary>
 	public static CMapView? Shown { get; private set; }
 

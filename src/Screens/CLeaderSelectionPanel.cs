@@ -260,8 +260,8 @@ public sealed class CLeaderSelectionPanel
 	}
 
 	/// <summary>
-	/// A window hidden: where a mod's scene draws it and goes by itself, after its going, shown still and the mouse let
-	/// through it while it goes (frontendlook.md, section 10); else at once.
+	/// A window hidden: where a mod's declaration gives it a leave, after its going, shown still and the mouse let through it
+	/// while it goes (uilanguage.md, section 14); else at once.
 	/// </summary>
 	private static void Hide(CGuiWindow window)
 	{
@@ -288,7 +288,7 @@ public sealed class CLeaderSelectionPanel
 	public void Destroy()
 	{
 		Save();
-		// A window drawn by a scene goes before it is freed (CGuiWindow.Leave); any other is freed at once.
+		// A window with a way out goes before it is freed (CGuiWindow.Leave); any other is freed at once.
 		LetGo(_window, _list);
 		if (_filterWindow is not null)
 		{

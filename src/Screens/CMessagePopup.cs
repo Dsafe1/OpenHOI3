@@ -379,11 +379,10 @@ public sealed partial class CMessagePopup : Control
 		}
 		// Hidden first where a mod gives it a way out, and gone once that has played: the picture of the window that
 		// plays it stands beside the window, under this node.
-		if (Window is { Visible: true } window && (window.HasMotion || window.SceneGoes) && IsInsideTree())
+		if (Window is { Visible: true, HasMotion: true } window && IsInsideTree())
 		{
-			// A popup drawn with a scene that goes by itself is held on screen while it goes (frontendlook.md, section 10).
 			window.Visible = false;
-			CGuiWindow.FreeAfter(this, (window.HasMotion ? window.MotionOut : window.SceneGoing) + 0.05f);
+			CGuiWindow.FreeAfter(this, window.MotionOut + 0.05f);
 			return;
 		}
 		QueueFree();

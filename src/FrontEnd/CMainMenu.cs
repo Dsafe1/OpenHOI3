@@ -36,15 +36,8 @@ public partial class CMainMenu : Control
 	private CGuiWindow? _creditsSide;
 	private bool _continuable;
 
-	/// <summary>
-	/// The panel's scene where it holds the sections itself, nodes named as their windows, instead of the mod declaring the
-	/// windows (frontendlook.md, section 10).
-	/// </summary>
-	private CGuiWindow? _continueIn;
-	private CGuiWindow? _creditsIn;
-
-	/// <summary>The section that continues the newest save, where the mod declares one: its own window, or the scene holding it.</summary>
-	public CGuiWindow? ContinueWindow => _continue ?? _continueIn;
+	/// <summary>The section that continues the newest save, where the mod declares one.</summary>
+	public CGuiWindow? ContinueWindow => _continue;
 
 	/// <summary>The section's key pressed: the newest save to be started.</summary>
 	public event Action? ContinuePressed;
@@ -56,7 +49,7 @@ public partial class CMainMenu : Control
 		ShowPanel(_panelShown);
 	}
 
-	// ---- what a declared panel is told (docs/mechanics/uilanguage.md, section 13.4; frontendlook.md, section 10) ------
+	// ---- what a declared panel is told (docs/mechanics/uilanguage.md, section 13.4) ------
 
 	/// <summary><c>yes</c> once the menu has come on, on its first strike.</summary>
 	private const string EnteredFact = "entered";
@@ -220,9 +213,8 @@ public partial class CMainMenu : Control
 		foreach (string name in look.Hide)
 		{
 			Godot.Collections.Array<Node> found = _window.FindChildren(name, "", true, false);
-			// A mod's scene in place of the menu's panel draws what it likes: an element it leaves out is no problem.
-			// Nor one a declared panel leaves out by its <c>omit</c>.
-			if (found.Count == 0 && Panel is not ({ IsScene: true } or { OwnSurface: not null }))
+			// One a declared panel leaves out by its <c>omit</c> is no problem.
+			if (found.Count == 0 && Panel is not { OwnSurface: not null })
 			{
 				Content.CDiagnostics.Problem(Content.Frontend.CFrontEndLookReader.FileName, 0, $"the main menu has no element '{name}'");
 			}
@@ -298,24 +290,17 @@ public partial class CMainMenu : Control
 	}
 
 	/// <summary>
-	/// The main menu going, as Continue was pressed: nothing in it answers the mouse from now, its panel's scene, where a mod
-	/// draws it with one that has <c>openhoi_leaving(seconds)</c>, is told how long it has to go, and the mod's scene strikes
-	/// and goes into black (<c>frontendlook.md</c>, section 3).
+	/// The main menu going, as Continue was pressed: nothing in it answers the mouse from now, its declared panel is told
+	/// by the fact <see cref="LeavingFact"/>, and the mod's scene strikes and goes into black (<c>frontendlook.md</c>, section 3).
 	/// </summary>
 	public void Leaving(float seconds)
 	{
 		var still = new Control { Name = "Leaving", MouseFilter = MouseFilterEnum.Stop };
 		still.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		AddChild(still);
-		if (_window?.FindWindow(PanelName)?.Scene is { } panel && panel.HasMethod(LeavingMethod))
-		{
-			panel.Call(LeavingMethod, seconds);
-		}
 		Panel?.Publish(LeavingFact, "yes");
 		_scene?.Leave(seconds);
 	}
-
-	private static readonly StringName LeavingMethod = "openhoi_leaving";
 
 	/// <summary>The menu going for the lobby, or coming back from it: said to its panel, which may have a way of its own to.</summary>
 	public void SetAway(bool away)
@@ -488,21 +473,11 @@ public partial class CMainMenu : Control
 			Bind(_continue, "continue_button", () => ContinuePressed?.Invoke());
 			Bind(_continue, "continue_flag", () => ContinuePressed?.Invoke());
 		}
-		else if (menuPanel.FindSceneNode(ContinueName) is not null)
-		{
-			_continueIn = menuPanel;
-			Bind(menuPanel, "continue_button", () => ContinuePressed?.Invoke());
-		}
 		_creditsSide = CGuiWindow.CreateDeclared(_context, CreditsSideName);
 		if (_creditsSide is not null)
 		{
 			PutUp(_creditsSide, menuPanel);
 			Bind(_creditsSide, "credits_key", ToggleCredits);
-		}
-		else if (menuPanel.FindSceneNode(CreditsSideName) is not null)
-		{
-			_creditsIn = menuPanel;
-			Bind(menuPanel, "credits_key", ToggleCredits);
 		}
 		Bind(menuPanel, "single_player_button", () => SinglePlayerPressed?.Invoke());
 		Bind(menuPanel, "settings_button", () => SettingsPressed?.Invoke());
@@ -625,18 +600,13 @@ public partial class CMainMenu : Control
 	public void ShowPanel(bool shown)
 	{
 		_panelShown = shown;
-		// A mod's scene in the panel's place that can dim itself stays, dimmed, under what is opened over the menu - the
-		// options, the multiplayer menu - and comes back up as it closes (frontendlook.md, section 10).
+		// A declared panel that has a word for being under something stays, dimmed, under what is opened over the menu - the
+		// options, the multiplayer menu - and comes back up as it closes.
 		bool dims = false;
 		if (_window?.FindWindow(PanelName) is { } panel)
 		{
-			bool scene = panel.Scene is { } drawn && drawn.HasMethod(DimmedMethod);
-			dims = !QuickShown && (scene || StaysUnder(panel));
+			dims = !QuickShown && StaysUnder(panel);
 			panel.Visible = (shown || dims) && !QuickShown;
-			if (dims && scene)
-			{
-				panel.Scene!.Call(DimmedMethod, !shown);
-			}
 			panel.Publish(DimmedFact, shown ? "no" : "yes");
 			panel.Publish(ContinuableFact, _continuable ? "yes" : "no");
 		}
@@ -650,13 +620,11 @@ public partial class CMainMenu : Control
 		{
 			_continue.Visible = sections && !QuickShown && _continuable;
 		}
-		_continueIn?.SetShown(ContinueName, sections && !QuickShown && _continuable);
 		if (_creditsSide is not null)
 		{
 			_creditsSide.Visible = sections && !QuickShown;
 		}
-		_creditsIn?.SetShown(CreditsSideName, sections && !QuickShown);
-		if (!shown && (_creditsSide ?? _creditsIn) is not null)
+		if (!shown && _creditsSide is not null)
 		{
 			HideCredits();
 		}
@@ -664,8 +632,6 @@ public partial class CMainMenu : Control
 
 	/// <summary>Whether the menu's panel was last shown rather than put away under something opened over it.</summary>
 	private bool _panelShown = true;
-
-	private static readonly StringName DimmedMethod = "openhoi_dimmed";
 
 	/// <summary>The key's words while the credits roll in place, where the mod gives them.</summary>
 	public const string HideCreditsKey = "OPENHOI_MENU_HIDE_CREDITS";
@@ -675,7 +641,7 @@ public partial class CMainMenu : Control
 	/// <summary>The credits rolled over the menu, or put away: the side key's words follow.</summary>
 	private void ToggleCredits()
 	{
-		if (Credits is null || (_creditsSide ?? _creditsIn) is not { } side)
+		if (Credits is null || _creditsSide is not { } side)
 		{
 			return;
 		}
@@ -701,7 +667,7 @@ public partial class CMainMenu : Control
 			Credits.Hide();
 			Panel?.Publish(CreditsFact, "no");
 		}
-		if (_creditsWords is { } words && (_creditsSide ?? _creditsIn) is { } side)
+		if (_creditsWords is { } words && _creditsSide is { } side)
 		{
 			side.SetText("credits_key", words);
 		}
@@ -720,9 +686,12 @@ public partial class CMainMenu : Control
 		}
 	}
 
-	/// <summary>A key's press bound, in a window of its declaration or one a mod draws with a scene (frontendlook.md, section 10).</summary>
+	/// <summary>A key's press bound, where the window has the key.</summary>
 	private static void Bind(CGuiWindow window, string name, Action pressed)
 	{
-		window.OnPressed(name, pressed);
+		if (window.TryFindButton(name) is { } button)
+		{
+			button.Pressed += pressed;
+		}
 	}
 }

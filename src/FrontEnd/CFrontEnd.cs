@@ -230,7 +230,7 @@ public partial class CFrontEnd : Node
 
 	/// <summary>
 	/// The lobby going, as Play was pressed, over so many seconds before the loading screen comes up: nothing in it answers
-	/// the mouse any more, its scene plays its going (<see cref="CLobby.Leaving"/>), and the map goes down into blur and on
+	/// the mouse any more, its window plays its going (<see cref="CLobby.Leaving"/>), and the map goes down into blur and on
 	/// into black, so that the loading screen comes up out of the dark (<c>frontendlook.md</c>, section 3).
 	/// </summary>
 	public async System.Threading.Tasks.Task Leave(float seconds)
@@ -240,7 +240,7 @@ public partial class CFrontEnd : Node
 		// Continue goes from the main menu, Play from the lobby: whichever is up plays its going.
 		if (_lobbyOpen)
 		{
-			_lobby?.Leaving(seconds);
+			_lobby?.Leaving();
 		}
 		else
 		{

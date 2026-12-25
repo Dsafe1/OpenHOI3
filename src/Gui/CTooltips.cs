@@ -107,7 +107,7 @@ public partial class CTooltips : CanvasLayer
 		bool still = _still.Update(_mouse.X, _mouse.Y, seconds);
 		Vector2 screen = GetViewport().GetVisibleRect().Size;
 
-		CTooltip tooltip = Aside(Ask((int)screen.Y), (int)screen.Y);
+		CTooltip tooltip = Aside(Ask((int)screen.Y));
 		string text = Composed(tooltip, still);
 		_box.Show(text);
 		if (text.Length == 0)
@@ -149,16 +149,12 @@ public partial class CTooltips : CanvasLayer
 	/// <summary>The console's <c>debug tooltips</c>: none at all where off.</summary>
 	public bool Enabled { get; set; } = true;
 
-	private const string ViewMeta = "openhoi_view";
-	private const string TipMeta = "openhoi_tooltip";
-
 	/// <summary>
-	/// A mod's scene that says its tooltips stand aside - the meta openhoi_tips_at on it, or on a node over what is hovered -
-	/// has the tooltip of whatever is hovered inside it stand where a province's does: over the minimap's corner, at the
-	/// screen's lower right, over the blurred map beside a country screen (frontendlook.md, section 10). With no minimap
-	/// it stands at the meta's x, level with the hovered control.
+	/// The tooltip of whatever is hovered in a declared window that says its tooltips stand aside - <c>tooltips = aside</c>
+	/// (uilanguage.md, section 11.3) - where a province's stands: over the minimap's corner, at the screen's lower right, over
+	/// the blurred map beside a country screen. With no minimap it stands beside the window, level with the hovered control.
 	/// </summary>
-	private CTooltip Aside(CTooltip tooltip, int screenHeight)
+	private CTooltip Aside(CTooltip tooltip)
 	{
 		if (tooltip.Text.Length == 0 || GetViewport().GuiGetHoveredControl() is not { } hovered)
 		{
@@ -166,30 +162,15 @@ public partial class CTooltips : CanvasLayer
 		}
 		for (Node? node = hovered; node is not null; node = node.GetParent())
 		{
-			if (node is CGuiWindow { OwnSurface.TipsAside: true } declared && !node.HasMeta(AsideMeta))
+			if (node is CGuiWindow { OwnSurface.TipsAside: true } declared)
 			{
-				// A declared window says so by `tooltips = aside` (uilanguage.md, section 11.3).
 				return MapTooltipAnchor?.Invoke() is { } anchor
 					? CTooltipPlacement.AtMinimap(tooltip, (int)anchor.X, (int)anchor.Y)
 					: tooltip with { X = (int)declared.GetGlobalRect().End.X, Y = (int)hovered.GetGlobalRect().Position.Y, Below = true };
 			}
-			if (node is CanvasItem holder && node.HasMeta(AsideMeta))
-			{
-				if (MapTooltipAnchor?.Invoke() is { } corner)
-				{
-					return CTooltipPlacement.AtMinimap(tooltip, (int)corner.X, (int)corner.Y);
-				}
-				float x = (holder.GetGlobalTransform() * new Vector2((float)node.GetMeta(AsideMeta).AsDouble(), 0f)).X;
-				Rect2 at = hovered.GetGlobalRect();
-				return at.Position.Y > screenHeight * 0.8f
-					? tooltip with { X = (int)x, Y = (int)at.End.Y, Below = false }
-					: tooltip with { X = (int)x, Y = (int)at.Position.Y, Below = true };
-			}
 		}
 		return tooltip;
 	}
-
-	private const string AsideMeta = "openhoi_tips_at";
 
 	/// <summary>
 	/// The tooltip of what is under the mouse, with its point: an element's, from its corner; else the map's, from the
@@ -236,13 +217,6 @@ public partial class CTooltips : CanvasLayer
 		}
 		if (GetViewport().GuiGetHoveredControl() is { } hovered)
 		{
-			// A mod's scene may show a part of itself through a view of its own, a control naming the view by the meta
-			// openhoi_view: what is hovered is looked for inside it (frontendlook.md, section 10).
-			while (hovered.HasMeta(ViewMeta) && hovered.GetMeta(ViewMeta).AsGodotObject() is SubViewport view
-				&& view.GuiGetHoveredControl() is { } inside)
-			{
-				hovered = inside;
-			}
 			// A part of a declared window on a leaning plane: what is hovered there (uilanguage.md, section 15.3).
 			hovered = hovered is Ui.CUiLeanPane ? Ui.CUiLeanPane.Under(GetViewport()) ?? hovered : hovered;
 			// A part of a declared window's own, a key with words of the mod's (uilanguage.md, section 16) - before the window it
@@ -257,12 +231,6 @@ public partial class CTooltips : CanvasLayer
 			}
 			if (Element(hovered) is not { } element)
 			{
-				// A mod's scene's own control may carry its words for the engine's tooltip by the meta openhoi_tooltip.
-				if (hovered.HasMeta(TipMeta) && hovered.GetMeta(TipMeta).AsString() is { Length: > 0 } words)
-				{
-					Vector2 at = hovered.GetGlobalRect().Position;
-					return CTooltipPlacement.AtElement(new CTooltip { Text = words }, (int)at.X, (int)at.Y, screenHeight);
-				}
 				return CTooltip.Empty;
 			}
 			(CTooltip said, CGuiObject of, bool answered) = SaidOf(element);

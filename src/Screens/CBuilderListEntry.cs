@@ -109,8 +109,8 @@ public sealed class CBuilderListEntry
 	/// <summary>
 	/// Fills a list with a line for each of some sub units, and answers the lines. Ours: a line of a type the list showed
 	/// before - one of <paramref name="kept"/> - is written again and kept, not made again (CGuiListBox.Arrange): a
-	/// builder's list made whole at each opening and each sort held the frame a tenth of a second where its lines are a
-	/// mod's scenes (frontendlook.md, section 10). What is shown is the same.
+	/// builder's list made whole at each opening and each sort held the frame a tenth of a second where a mod
+	/// declares its lines. What is shown is the same.
 	/// </summary>
 	public static List<CBuilderListEntry> Fill(CGuiContext context, CGuiListBox list, string entryType,
 		CBuilderColumn[] columns, CCountry country, IEnumerable<CSubUnit> subUnits, IReadOnlyList<CBuilderListEntry>? kept = null)

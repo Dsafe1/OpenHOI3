@@ -99,56 +99,12 @@ public partial class CTooltipBox : Control
 			return;
 		}
 
-		// Its picture, drawn behind the text in nine parts as the original's font draws a textBoxType's (_Draw) - or, where a
-		// mod names a scene for the box in its scenes.txt, that scene behind the text in the picture's place.
-		if (context.WindowScenes.Find(TypeName) is { } declared && MakeBackdrop(declared))
-		{
-			return;
-		}
+		// Its picture, drawn behind the text in nine parts as the original's font draws a textBoxType's (_Draw).
 		if (type.TextureFile.Length > 0)
 		{
 			_picture = context.Textures.LoadFromGamePath(type.TextureFile, type.File, type.Line);
 		}
 	}
-
-	/// <summary>
-	/// A mod's scene drawn behind the tooltip's text in place of its picture (frontendlook.md, section 10): laid over the
-	/// whole box as the box grows and shrinks with its text, taking no mouse, its script told the box by
-	/// <c>openhoi_ready(box)</c>, and run while the interface is held - it reads nothing of the game. False where it will
-	/// not load, the picture then drawn.
-	/// </summary>
-	private bool MakeBackdrop(Content.Frontend.CWindowScene declared)
-	{
-		Node? root = null;
-		try
-		{
-			root = ResourceLoader.Load<PackedScene>(declared.Path, "PackedScene", ResourceLoader.CacheMode.Reuse)?.Instantiate();
-		}
-		catch (System.Exception e)
-		{
-			CDiagnostics.Problem($"interface: the tooltip's scene '{declared.Scene}' could not be loaded: {e.Message}; its picture is drawn");
-			return false;
-		}
-		if (root is not Control backdrop)
-		{
-			root?.QueueFree();
-			CDiagnostics.Problem($"interface: the tooltip's scene '{declared.Scene}' could not be loaded as a control; its picture is drawn");
-			return false;
-		}
-		backdrop.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		backdrop.ShowBehindParent = true;
-		backdrop.MouseFilter = MouseFilterEnum.Ignore;
-		backdrop.ProcessMode = ProcessModeEnum.Always;
-		AddChild(backdrop);
-		if (backdrop.HasMethod("openhoi_ready"))
-		{
-			backdrop.Call("openhoi_ready", this);
-		}
-		return true;
-	}
-
-	/// <summary>For the tooltip's scene: a mod file on disk, as a window's <c>ModFile</c>.</summary>
-	public string ModFile(string gameRelative) => _context.Directories?.Resolve(gameRelative) ?? gameRelative;
 
 	private Texture2D? _picture;
 

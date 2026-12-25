@@ -195,17 +195,16 @@ public partial class CCombatWindow : Control
 		{
 			return;
 		}
-		// With a mod's motion, or a scene that goes by itself, the window plays its way out and is freed after it; the battle
+		// With a mod's motion or a leave of its own the window plays its way out and is freed after it; the battle
 		// is let go at once.
 		if (_window is { IsDeclared: true } declared)
 		{
 			CGuiWindow.FreeGoing(declared, declared);
 		}
-		else if (_window is { Visible: true } going && (going.HasMotion || going.SceneGoes) && IsInsideTree())
+		else if (_window is { Visible: true, HasMotion: true } going && IsInsideTree())
 		{
 			going.Visible = false;
-			float seconds = going.HasMotion ? going.MotionOut : going.SceneGoing;
-			CGuiWindow.FreeAfter(going, seconds + 0.05f);
+			CGuiWindow.FreeAfter(going, going.MotionOut + 0.05f);
 		}
 		else
 		{

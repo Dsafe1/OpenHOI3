@@ -3,12 +3,12 @@ namespace OpenHOI3.Gui;
 /// <summary>
 /// The player's choices of how the interface and the camera move, as the settings file and the options' Apply leave them
 /// (<see cref="Content.Settings.CEnhancedSettings.InterfaceSway"/>, <see cref="Content.Settings.CEnhancedSettings.CameraLean"/>):
-/// the client's, read by every scene through <see cref="CGuiWindow.InterfaceSway"/> and by the map's camera
+/// the client's, read by the declared windows' surfaces and by the map's camera
 /// (<c>docs/mechanics/gameoptions.md</c>, section 3). Not the game's: nothing of a game is held here.
 /// </summary>
 public static class CInterfaceMotion
 {
-	/// <summary>How much a mod's interface scenes sway with the camera, 0 to 1.</summary>
+	/// <summary>How much a mod's interface sways with the camera, 0 to 1.</summary>
 	public static float Sway { get; private set; } = 1f;
 
 	/// <summary>Whether the map's camera leans as it comes down, where the mod's map look asks.</summary>

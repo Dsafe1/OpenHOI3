@@ -4,7 +4,7 @@ namespace OpenHOI3.Interface.Screens;
 /// The names of the Controls tab's rows for how the interface and the camera move (<c>docs/mechanics/gameoptions.md</c>,
 /// section 3): one window, <see cref="WindowName"/>, which a mod's interface files declare and the engine makes as a part
 /// of <c>menu_settings_CONTROLS</c>, its positions measured from that tab's corner. A slider for how much a mod's interface
-/// scenes sway and lean with the map's camera, a box for whether the camera leans as it comes down, one for whether the
+/// sways and leans with the map's camera, a box for whether the camera leans as it comes down, one for whether the
 /// unit counters travel, one for whether the battles show on the map and one for whether the allies' do. With no window declared none is shown and all stay as the settings file has them. Element names are the contract.
 /// </summary>
 public static class CMotionRow

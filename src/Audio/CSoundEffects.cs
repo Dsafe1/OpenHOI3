@@ -204,10 +204,10 @@ public partial class CSoundEffects : Node
 	}
 
 	/// <summary>
-	/// The player's sound effects volume as decibels for a sound of that volume (hundredths), as the effects of the
-	/// sound file are played: for a sound a mod plays itself (frontendlook.md, section 10). Silence where effects are off.
+	/// The player's sound effects volume as decibels, as the effects of the sound file are played. Silence where effects are
+	/// off.
 	/// </summary>
-	public float VolumeDb(int volume = 100)
+	private float VolumeDb()
 	{
 		if (!Enabled)
 		{
@@ -215,7 +215,7 @@ public partial class CSoundEffects : Node
 		}
 		CUserSettings settings = _settings();
 		float scale = CSoundVolume.Scale(settings.MasterVolume, settings.SoundFxVolume);
-		return scale <= 0f ? -80f : CSoundVolume.Decibels(volume, scale);
+		return scale <= 0f ? -80f : CSoundVolume.Decibels(100, scale);
 	}
 
 	private AudioStreamPlayer? Player(string name, bool world = false)

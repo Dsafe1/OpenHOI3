@@ -372,17 +372,7 @@ public partial class CSession : Node
 		await screen.Settled();
 		await screen.Breathe();
 		GD.Print($"Map modes prepared in {clock.ElapsedMilliseconds} ms.");
-		// Every scene a mod draws a window with loaded ahead, and kept (CGuiContext.LoadScenes).
-		var scenes = Stopwatch.StartNew();
-		if (_gui is { } gui && gui.WindowScenes.Count > 0)
-		{
-			screen.SlidesMoveBetweenSlices(true);
-			int loaded = await gui.LoadScenes(screen.Drawn);
-			screen.SlidesMoveBetweenSlices(false);
-			GD.Print($"Scenes loaded ahead: {loaded} in {scenes.ElapsedMilliseconds} ms.");
-			await screen.Drawn();
-		}
-		// The country screens a mod draws with scenes, or declares to be prepared, made and drawn once behind the loading screen (CCountryView.DrawUnseen).
+		// The country screens a mod declares to be prepared, made and drawn once behind the loading screen (CCountryView.DrawUnseen).
 		var screens = Stopwatch.StartNew();
 		var unseen = AllScreens
 			.Where(view => view is { Prepared: true }).Select(view => view!).ToList();
@@ -1579,11 +1569,10 @@ public partial class CSession : Node
 				};
 				gui.ScreenOpen = name => name.Equals("any", System.StringComparison.OrdinalIgnoreCase) ? AnyScreenOpen()
 					: ScreenNamed(name) is { IsOpen: true };
-				// A scene's script opens a country screen or a page's window by its name (nativepages.md, section 7).
+				// A declared key opens a country screen or a page's window by its name (nativepages.md, section 7).
 				gui.OpenScreen = OpenScreenNamed;
 				gui.TogglePage = name => _nativePages?.Toggle(name) == true;
 				gui.PageOpen = name => _nativePages?.IsOpen(name) == true;
-				gui.ChosenCountry = () => AllScreens.FirstOrDefault(view => view?.IsOpen == true)?.ChosenCountry?.Tag.Value ?? "";
 				// A page's own window stands as a screen: it shuts the country screens and the Statistics, an event's
 				// window goes under it (countryviews.md, section 4), and what lies behind is blurred as behind a screen.
 				_nativePages.WindowRaised += () =>
@@ -2572,10 +2561,10 @@ public partial class CSession : Node
 	public override void _ExitTree()
 	{
 		RenderingServer.FramePostDraw -= StartHours;
-		// The scenes' hold goes with the game: the front end's, or the next game's, start let go - what they asked of this
-		// game meanwhile not done.
+		// What the windows' keys asked during the hold goes with the game, not done; the front end's, or the next game's, start
+		// let go.
 		Gui.CGuiWindow.ForgetHeldCalls();
-		Gui.CGuiWindow.HoldScenes(false);
+		Gui.CGuiWindow.HoldCalls(false);
 		// Hours still running beside the frame finish before the game is let go or handed on - a save being made among them
 		// - then every save asked for and not yet begun is made, an autosave decided on with them, whether its notice was
 		// shown or not; and a save's file being written is written whole before the program may end. So leaving the game,
@@ -3281,12 +3270,12 @@ public partial class CSession : Node
 		}
 	}
 
-	/// <summary>Where a docked page's window goes: the node of that name in its host's scene - the top bar's for <c>hud</c>.</summary>
-	private Control? DockIn(string host, string dock, string window)
+	/// <summary>Where a docked page's window goes: its host's window - the top bar for <c>hud</c> - where its declaration places it.</summary>
+	private Gui.CGuiWindow? DockIn(string host, string window)
 	{
 		return host.Equals(CNativePages.HudHost, System.StringComparison.OrdinalIgnoreCase)
-			? _topBar?.DockFor(dock, window)
-			: ScreenNamed(host)?.DockFor(dock, window);
+			? _topBar?.DockFor(window)
+			: ScreenNamed(host)?.DockFor(window);
 	}
 
 	/// <summary>A country screen opened by its name, as its tab opens it; nothing where it is open. False for no such screen.</summary>
@@ -4137,7 +4126,7 @@ public partial class CSession : Node
 			_tooltips.ProcessMode = mode;
 		}
 		_mapView.GameBusy = held;
-		Gui.CGuiWindow.HoldScenes(held);
+		Gui.CGuiWindow.HoldCalls(held);
 	}
 
 	private bool _interfaceHeld;

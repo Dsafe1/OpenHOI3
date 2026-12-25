@@ -80,14 +80,6 @@ public partial class CGuiWindow : CGuiObject
 			FreeAfter(this, going + 0.05f);
 			return;
 		}
-		// A window drawn with a scene that goes by itself (frontendlook.md, section 10): hidden, its scene goes, and the
-		// window is freed once it has.
-		if (!HasMotion && SceneGoes && IsInsideTree() && Visible)
-		{
-			Visible = false;
-			FreeAfter(this, SceneGoing + 0.05f);
-			return;
-		}
 		if (!HasMotion || !IsInsideTree() || !Visible)
 		{
 			QueueFree();
@@ -138,7 +130,7 @@ public partial class CGuiWindow : CGuiObject
 
 	/// <param name="within">
 	/// The window it is made for, where it is made apart and put in that one by its screen - a list's row - so that a mod
-	/// may give it a scene of its own there (<c>within/name</c> in scenes.txt; frontendlook.md, section 10).
+	/// may declare it for that one alone (<c>window = within/name</c>; uilanguage.md, section 11).
 	/// </param>
 	public static CGuiWindow? Create(CGuiContext context, string name, string? within = null)
 	{
@@ -186,7 +178,7 @@ public partial class CGuiWindow : CGuiObject
 	public void MoveTo(Vector2 position)
 	{
 		var type = (CGuiWindowType)GuiType;
-		Vector2 size = SceneSize ?? DeclaredSize ?? new Vector2(type.Size.X, type.Size.Y);
+		Vector2 size = DeclaredSize ?? new Vector2(type.Size.X, type.Size.Y);
 		AnchorLeft = 0f;
 		AnchorRight = 0f;
 		AnchorTop = 0f;
@@ -198,8 +190,6 @@ public partial class CGuiWindow : CGuiObject
 		OwnSurface?.PutHost(position);
 	}
 
-	/// <param name="within">The name of the window this one is declared in, where it is one: a scene declared for
-	/// <c>parent/name</c> is taken before one for the name alone.</param>
 	/// <summary>Processed while shown, not while hidden, by its own flag or with the screen it is in (see <see cref="Initialise"/>).</summary>
 	private void FollowShown()
 	{
@@ -211,6 +201,8 @@ public partial class CGuiWindow : CGuiObject
 		}
 	}
 
+	/// <param name="within">The name of the window this one is declared in, where it is one: a mod's declaration of
+	/// <c>parent/name</c> is taken before one of the name alone.</param>
 	public void Initialise(CGuiWindowType type, CGuiContext context, string? within = null)
 	{
 		if (type.FullScreen)
@@ -230,9 +222,9 @@ public partial class CGuiWindow : CGuiObject
 		// A window hidden is not processed, nor anything in it (ours): it draws nothing and answers nothing. So holding the
 		// interface while hours run (CSession.HoldInterface), which passes the mode down to every node under the HUD, stops
 		// at the hidden ones - the screens made ahead and their kept rows, some 50,000 nodes, made each hold and each letting
-		// go take some 70 ms, at every hour the game ran. Where a mod draws windows of its own, by scenes or by its interface
-		// language, whose screens are made ahead: a faithful game's windows are processed as they always were.
-		if (context.WindowScenes.Count > 0 || context.UiLanguage is not null)
+		// go take some 70 ms, at every hour the game ran. Where a mod declares windows in its interface language, whose screens
+		// are made ahead: a faithful game's windows are processed as they always were.
+		if (context.UiLanguage is not null)
 		{
 			VisibilityChanged += FollowShown;
 			Ready += FollowShown;
@@ -253,9 +245,9 @@ public partial class CGuiWindow : CGuiObject
 		}
 
 		// A mod's declaration in its interface language in place of what the file declares in the window, where the mod
-		// gives one in an enhanced game (uilanguage.md, section 11): before a scene, which it is taken over. Its elements are
-		// those the declaration places, made from their .gui declarations, laid out and drawn by its surface; its
-		// window_motion and window_view are not applied (section 14).
+		// gives one in an enhanced game (uilanguage.md, section 11). Its elements are those the declaration places, made from
+		// their .gui declarations, laid out and drawn by its surface; its window_motion and window_view are not applied
+		// (section 14).
 		if (Ui.CUiBuilder.Build(this, type, context, within))
 		{
 			if (context.WindowMotions.FindHush(type.Name) is { } declaredHush)
@@ -265,24 +257,9 @@ public partial class CGuiWindow : CGuiObject
 			return;
 		}
 
-		// A mod's scene in place of what the file declares in the window, where the mod gives one (frontendlook.md, section 10).
-		// A scene builds only what it hosts of the declared elements, each in the node of its name, laid out there as the file
-		// lays it out in the window; a bare one is not drawn, the scene drawing its face.
-		bool drawnByScene = context.WindowScenes.Find(within, type.Name) is { } declared && MakeScene(declared, context);
 		foreach (CGuiType child in type.Children)
 		{
-			Node parent = this;
-			bool bare = false;
-			if (drawnByScene)
-			{
-				if (Host(child.Name) is not { } host)
-				{
-					continue;
-				}
-				(parent, bare) = host;
-			}
-			bool isBackground = !drawnByScene && type.Background.Length > 0
-				&& child.Name.Equals(type.Background, StringComparison.OrdinalIgnoreCase);
+			bool isBackground = type.Background.Length > 0 && child.Name.Equals(type.Background, StringComparison.OrdinalIgnoreCase);
 			if (isBackground && child is CGuiButtonType backgroundType && Background(backgroundType, context) is { } background)
 			{
 				AddChild(background);
@@ -291,59 +268,7 @@ public partial class CGuiWindow : CGuiObject
 				continue;
 			}
 
-			MakeChild(child, parent, context, type.Name, null);
-			if (bare && parent.GetChildCount() > 0 && parent.GetChild(parent.GetChildCount() - 1) is CanvasItem built)
-			{
-				built.Modulate = new Color(1f, 1f, 1f, 0f);
-				CGuiObject.MarkBare(built);
-			}
-			// A host may give what it holds a size of its own - a list box's rows counted again into it - and have a list
-			// box's bar built bare, the scene drawing its face (frontendlook.md, section 10).
-			if (drawnByScene && parent != this && parent.GetChildCount() > 0 && parent.GetChild(parent.GetChildCount() - 1) is Control sized)
-			{
-				if (parent.HasMeta(SizeMeta) && parent.GetMeta(SizeMeta).VariantType == Variant.Type.Vector2)
-				{
-					Vector2 wanted = parent.GetMeta(SizeMeta).AsVector2();
-					if (sized is CGuiListBox list)
-					{
-						list.Resize(wanted);
-					}
-					else if (sized is CGuiTextBox box)
-					{
-						// A text box breaks and cuts its lines at the width it is given.
-						box.LaidOutWidth = wanted.X;
-						box.Size = wanted;
-					}
-					else
-					{
-						sized.Size = wanted;
-					}
-				}
-				// And lay a box of overlapping elements out from another side than its file's.
-				if (sized is CGuiOverlappingBox overlapping && parent.HasMeta(FormatMeta))
-				{
-					overlapping.Format = parent.GetMeta(FormatMeta).AsString().ToLowerInvariant() switch
-					{
-						"left" => Content.Gui.EGuiTextFormat.Left,
-						"right" => Content.Gui.EGuiTextFormat.Right,
-						"centre" or "center" => Content.Gui.EGuiTextFormat.Centre,
-						_ => overlapping.Format,
-					};
-				}
-				// "glide" is a bare bar too, the rows easing to where the wheel or the bar's ends send them.
-				if (sized is CGuiListBox barred && parent.HasMeta(BarMeta)
-					&& parent.GetMeta(BarMeta).AsString().ToLowerInvariant() is "bare" or "glide")
-				{
-					barred.BareBar = true;
-					barred.Glides = parent.GetMeta(BarMeta).AsString().ToLowerInvariant() == "glide";
-				}
-			}
-			// A host may ask an edit box it shows to leave its own picture out, the scene drawing what lies behind it.
-			if (drawnByScene && parent != this && parent.HasMeta(PictureMeta) && !parent.GetMeta(PictureMeta).AsBool()
-				&& parent.GetChildCount() > 0 && parent.GetChild(parent.GetChildCount() - 1) is CGuiTextBox plain)
-			{
-				plain.DrawsPicture = false;
-			}
+			MakeChild(child, this, context, type.Name, null);
 		}
 
 		// How a mod would have it come in and go out, drawn alone (frontendlook.md, section 8).
@@ -441,7 +366,7 @@ public partial class CGuiWindow : CGuiObject
 
 	/// <summary>
 	/// What the window draws, in its own coordinates, where it leans with the in-game interface's plane
-	/// (<see cref="CHudPlane"/>): a declared window that says so (<c>tilt = with_hud</c>), or one its files or a scene draw;
+	/// (<see cref="CHudPlane"/>): a declared window that says so (<c>tilt = with_hud</c>), or one its files draw;
 	/// null for a declared one that does not.
 	/// </summary>
 	public Rect2? OnPlane => OwnSurface is { } surface ? surface.LeansWithHud ? surface.DrawnRect : null : new Rect2(Vector2.Zero, Size);
@@ -752,12 +677,6 @@ public partial class CGuiWindow : CGuiObject
 			{
 				return false;
 			}
-			// Ours: a control a mod's scene makes - a key, a slider, a box typed into - takes its own click, as the
-			// window's buttons do, wherever it stands in the window (frontendlook.md, section 10).
-			if (node is BaseButton or Godot.Range or LineEdit or TextEdit)
-			{
-				return false;
-			}
 		}
 		foreach (Control taker in Takers(this))
 		{
@@ -859,19 +778,6 @@ public partial class CGuiWindow : CGuiObject
 		return _buttons.GetValueOrDefault(name);
 	}
 
-	/// <summary>
-	/// An element of any kind the window holds itself, by its name - a nested window's not looked in - or null: for code
-	/// that walks a window's own children, which a window drawn with a scene holds in the scene's nodes instead
-	/// (frontendlook.md, section 10).
-	/// </summary>
-	public Control? TryFindOwn(string name)
-	{
-		return _listBoxes.GetValueOrDefault(name) as Control ?? _buttons.GetValueOrDefault(name) as Control
-			?? _windows.GetValueOrDefault(name) as Control ?? _icons.GetValueOrDefault(name) as Control
-			?? _textBoxes.GetValueOrDefault(name) as Control ?? _scrollbars.GetValueOrDefault(name) as Control
-			?? _boxes.GetValueOrDefault(name);
-	}
-
 	/// <summary>A list box the window may or may not have; see <see cref="TryFindButton"/>.</summary>
 	public CGuiListBox? TryFindListBox(string name)
 	{
@@ -946,9 +852,9 @@ public partial class CGuiWindow : CGuiObject
 		{
 			return found;
 		}
-		// A window drawn with a mod's scene has none of its declared elements, and asking is no problem; nor has a window
-		// declared in the interface language those its declaration leaves out (uilanguage.md, section 11.1).
-		if (IsScene || IsDeclared)
+		// A window declared in the interface language has not the elements its declaration leaves out, and asking is no problem
+		// (uilanguage.md, section 11.1).
+		if (IsDeclared)
 		{
 			return null;
 		}

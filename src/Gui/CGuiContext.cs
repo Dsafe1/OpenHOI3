@@ -17,8 +17,6 @@ public sealed class CGuiContext
 {
 	public required CLocalisation Localisation { get; init; }
 
-	/// <summary>The install and its mods' layers, for what a mod's scene asks of its own files (frontendlook.md, section 10).</summary>
-	public CDirectorySettings? Directories { get; init; }
 	public required CGuiTypes Types { get; init; }
 	public required CSpriteTypes Sprites { get; init; }
 	public required CTextureManager Textures { get; init; }
@@ -53,22 +51,19 @@ public sealed class CGuiContext
 	/// <summary>The original's mouse cursors, one for the whole run, which a screen shows one of by number (cursors.md).</summary>
 	public CGameCursors? Cursors { get; set; }
 
-	/// <summary>A country screen opened by its name, for a scene's script (<see cref="CGuiWindow.OpenScreen"/>); set by the game.</summary>
+	/// <summary>A country screen opened by its name, for a declared key (<c>open_screen</c>; uilanguage.md, section 13.5); set by the game.</summary>
 	public Func<string, bool>? OpenScreen { get; set; }
 
-	/// <summary>A country screen - a mod's own too - opened or shut by its name, as its tab does, for a scene's script; set by the game.</summary>
+	/// <summary>A country screen - a mod's own too - opened or shut by its name, as its tab does, for a declared key; set by the game.</summary>
 	public Func<string, bool>? ToggleScreen { get; set; }
 
-	/// <summary>Whether a country screen - a mod's own too - is open, by its name, for a scene's script; set by the game.</summary>
+	/// <summary>Whether a country screen - a mod's own too - is open, by its name, for a declaration's <c>screen_open</c>; set by the game.</summary>
 	public Func<string, bool>? ScreenOpen { get; set; }
 
-	/// <summary>Whether a native page's window is up, by the page's name, for a scene's script; set by the game.</summary>
+	/// <summary>Whether a native page's window is up, by the page's name, for a declaration's <c>page_open</c>; set by the game.</summary>
 	public Func<string, bool>? PageOpen { get; set; }
 
-	/// <summary>The tag of the country the open country screen is about, else empty, for a scene's script; set by the game.</summary>
-	public Func<string>? ChosenCountry { get; set; }
-
-	/// <summary>A native page's window opened or shut by the page's name, for a scene's script; set by the game.</summary>
+	/// <summary>A native page's window opened or shut by the page's name, for a declared key; set by the game.</summary>
 	public Func<string, bool>? TogglePage { get; set; }
 
 	/// <summary>The install's effect files as Godot shaders, a mod's over the install's (<c>docs/mechanics/shaders.md</c>).</summary>
@@ -109,16 +104,13 @@ public sealed class CGuiContext
 	/// </summary>
 	public Content.Frontend.CWindowMotions WindowMotions { get; init; } = Content.Frontend.CWindowMotions.None;
 
-	/// <summary>The windows a mod draws with Godot scenes of its own, in an enhanced game (frontendlook.md, section 10).</summary>
-	public Content.Frontend.CWindowScenes WindowScenes { get; init; } = Content.Frontend.CWindowScenes.None;
-
 	/// <summary>
 	/// A mod's windows declared in the interface language, <c>interface/openhoi/ui/**/*.ui</c>, in an enhanced game
 	/// (<c>docs/mechanics/uilanguage.md</c>); null where no layer has the folder, and every window is built as declared.
 	/// </summary>
 	public Ui.CUiClient? UiLanguage { get; internal set; }
 
-	/// <summary>Where windows are drawn on the screen, by their names, as their scenes and their surfaces told (<see cref="TellDrawnAt"/>).</summary>
+	/// <summary>Where windows are drawn on the screen, by their names, as their surfaces told (<see cref="TellDrawnAt"/>).</summary>
 	public System.Collections.Generic.Dictionary<string, Rect2> DrawnAt { get; } = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>A window is drawn somewhere else: raised with its name, for the declared windows that stand by it.</summary>
@@ -144,53 +136,6 @@ public sealed class CGuiContext
 	public Content.Frontend.CHudLook HudLook { get; init; } = Content.Frontend.CHudLook.None;
 
 	private CButtonShader? _buttonShader;
-
-	/// <summary>The mod's scenes loaded ahead (<see cref="LoadScenes"/>), held so that they stay loaded.</summary>
-	private readonly List<PackedScene> _scenesLoaded = new();
-
-	/// <summary>
-	/// Ours: every scene the mod draws a window with loaded ahead of its first use, behind the loading screen, and kept -
-	/// each file brings its own script, read and compiled as it is loaded, some 20 ms, which a screen's first opening paid
-	/// for every window it made (frontendlook.md, section 10). Loaded on the main thread a slice at a time, a frame drawn -
-	/// <paramref name="nextFrame"/> awaited - after each 40 ms or so, so that the loading screen goes on, where in one
-	/// piece the 182 files of BlackICE stopped it some 3 s. Not on Godot's loading threads: tried, the process's heap was
-	/// corrupted as the main thread made windows of the same scenes. Answers how many files were loaded.
-	/// </summary>
-	public async System.Threading.Tasks.Task<int> LoadScenes(Func<System.Threading.Tasks.Task> nextFrame)
-	{
-		var paths = new HashSet<string>(StringComparer.Ordinal);
-		var slice = System.Diagnostics.Stopwatch.StartNew();
-		foreach (Content.Frontend.CWindowScene scene in WindowScenes.All)
-		{
-			if (!paths.Add(scene.Path))
-			{
-				continue;
-			}
-			LoadSceneNow(scene.Path);
-			if (slice.ElapsedMilliseconds >= 40)
-			{
-				await nextFrame();
-				slice.Restart();
-			}
-		}
-		return _scenesLoaded.Count;
-	}
-
-	/// <summary>A scene loaded and kept.</summary>
-	private void LoadSceneNow(string path)
-	{
-		try
-		{
-			if (ResourceLoader.Load<PackedScene>(path, "PackedScene", ResourceLoader.CacheMode.Reuse) is { } packed)
-			{
-				_scenesLoaded.Add(packed);
-			}
-		}
-		catch (Exception)
-		{
-			// Reported where the window is made (CGuiWindow.MakeScene), which then builds it as declared.
-		}
-	}
 
 	/// <summary>What draws a button under the mouse, held down and switched off: <c>buttonstate.fx</c>.</summary>
 	public CButtonShader ButtonShader => _buttonShader ??= new CButtonShader(Effects);
@@ -224,7 +169,6 @@ public sealed class CGuiContext
 			Shields = new CShields(textures, effects),
 			MessageTypes = CMessageTypes.Read(Content.Clausewitz.ClausewitzParser.Parse("")),
 			Effects = effects,
-			Directories = directories,
 		};
 	}
 
@@ -254,16 +198,13 @@ public sealed class CGuiContext
 			MapLooks = Content.Map.CMapLookReader.Read(directories),
 			// And how its windows come in and go out (frontendlook.md, section 8).
 			WindowMotions = Content.Frontend.CWindowMotionReader.Read(directories),
-			// And which windows it draws with scenes of its own (frontendlook.md, section 10).
-			WindowScenes = Content.Frontend.CWindowSceneReader.Read(directories),
-			Directories = directories,
 			// And how its in-game interface writes its figures (topbar.md, section 15).
 			HudLook = Content.Frontend.CHudLookReader.Read(directories),
 		};
 		textures.BuiltInStyles = context.Types.BuiltInStyles;
 		textures.SpriteOf = context.Sprites.Find;
-		// And the windows it declares in the interface language, read beside its scenes and checked against the .gui files
-		// and the older means of the same windows (uilanguage.md, sections 6 and 20.1).
+		// And the windows it declares in the interface language, checked against the .gui files and the
+		// window_motions of the same windows (uilanguage.md, sections 6 and 20.1).
 		context.UiLanguage = Ui.CUiClient.Load(directories, context);
 		// The map as the player's theme has it, and taken anew with each switch.
 		context.TakeMapLook();

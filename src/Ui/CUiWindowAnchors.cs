@@ -68,7 +68,7 @@ public sealed class CUiWindowAnchors : IUiAnchors
 				}
 			}
 		}
-		// A window the engine or a scene draws, where it told (CGuiContext.TellDrawnAt).
+		// A window's or the front end's scene's rectangle, where it told (CGuiContext.TellDrawnAt).
 		if (rectangle.StartsWith("window:", StringComparison.OrdinalIgnoreCase)
 			&& _surface.Client.Context.DrawnAt.TryGetValue(rectangle["window:".Length..], out Godot.Rect2 told))
 		{

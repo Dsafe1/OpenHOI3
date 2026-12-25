@@ -438,18 +438,6 @@ public class FrontEndLookTests
 	}
 
 	[Fact]
-	public void ALoadingSlideshowMayNameAScene()
-	{
-		var problems = new List<string>();
-		CFrontEndLook look = CFrontEndLookReader.Parse("""
-			loading_slideshow = { scene = "interface/openhoi/scenes/loading.tscn" }
-			""", problems.Add);
-		Assert.Empty(problems);
-		Assert.Equal("interface/openhoi/scenes/loading.tscn", look.Slideshow!.Scene);
-		Assert.Null(CFrontEndLookReader.Parse("loading_slideshow = { }", problems.Add).Slideshow!.Scene);
-	}
-
-	[Fact]
 	public void ALoadingLineMayStandOnAPlateNumberedOverItsSteps()
 	{
 		var problems = new List<string>();
@@ -537,15 +525,6 @@ public class FrontEndLookTests
 		var problems = new List<string>();
 		Assert.Equal(59990, CFrontEndLookReader.Parse("game_start = { opening_event = 59990 }", problems.Add).GameStart!.OpeningEvent);
 		Assert.Equal(0, CFrontEndLookReader.Parse("game_start = { sound = \"a.wav\" }", problems.Add).GameStart!.OpeningEvent);
-		Assert.Empty(problems);
-	}
-
-	[Fact]
-	public void TheLobbyLaysItsShieldsUnlessAModsSceneShowsTheMajorsItself()
-	{
-		var problems = new List<string>();
-		Assert.True(CFrontEndLookReader.Parse("lobby = { fade = 1 }", problems.Add).Lobby!.Shields);
-		Assert.False(CFrontEndLookReader.Parse("lobby = { shields = no }", problems.Add).Lobby!.Shields);
 		Assert.Empty(problems);
 	}
 
