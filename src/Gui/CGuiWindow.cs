@@ -120,7 +120,6 @@ public partial class CGuiWindow : CGuiObject
 	/// <summary>The child the window names as its background, where it has one that could be made.</summary>
 	private Control? _background;
 
-	/// <summary>Makes the top-level window of that name, or answers null when no file declares one.</summary>
 	/// <summary>
 	/// A window of a mod's own declaring (<c>openhoi_...</c>), made when the mod declares it and nothing otherwise - with
 	/// no problem reported, the window being optional.
@@ -128,6 +127,7 @@ public partial class CGuiWindow : CGuiObject
 	public static CGuiWindow? CreateDeclared(CGuiContext context, string name)
 		=> context.Types.FindWindow(name) is null ? null : Create(context, name);
 
+	/// <summary>Makes the top-level window of that name, or answers null when no file declares one.</summary>
 	/// <param name="within">
 	/// The window it is made for, where it is made apart and put in that one by its screen - a list's row - so that a mod
 	/// may declare it for that one alone (<c>name = "within/name"</c>; uilanguage.md, section 11.2).
