@@ -34,19 +34,21 @@ content and no modders. So OpenHOI3 reads an install **as it is**:
 
 ## Status
 
-**In development, with early builds published.** The
-[releases page](https://github.com/Dsafe1/OpenHOI3/releases) has a numbered build for each version and
-one called `latest`, made again from the main branch at every change. A large part of the game is
-built and can be played from the main menu: the map and its map modes, the economy, production and
-research, units and their movement, land, naval and air combat, supply and convoys, leaders, events
-and decisions, diplomacy, trade, war and peace, factions, politics, espionage, occupation and revolts,
-weather, the AI of every country nobody plays, saving and loading, replays of a whole game,
-multiplayer over the network, and most of the original's screens. Expect rough edges and missing
-pieces. What changes from one release to the next is in [`changelog.md`](changelog.md).
+**Released, and still in development.** The [releases page](https://github.com/Dsafe1/OpenHOI3/releases)
+has a build for Windows and one for Linux of each version, and a test build called `latest`, made again
+from the main branch at every change. [`changelog.md`](changelog.md) says what changes from one release
+to the next.
+
+The base game plays from the main menu to the end date, alone or between machines over the network,
+from the campaign's start or one of its historical bookmarks. Built are the map and its map modes, the
+economy, production and research, units and their movement, land, naval and air combat, supply and
+convoys, leaders, events and decisions, diplomacy, trade, war and peace, factions, politics, espionage,
+occupation and revolts, weather, the AI of every country nobody plays, and saving and loading. The
+separate scenarios, custom games and the tutorial are not there. Expect rough edges.
 
 Wherever the original can be checked, it is checked: a tool loads an install and sets what OpenHOI3
 computes beside savegames the original wrote, field by field - start-date ownership, technology,
-orders of battle, supply, convoys, the AI's strategies and theatres, and more. Nearly 3,900 unit
+orders of battle, supply, convoys, the AI's strategies and theatres, and more. More than 5,900 unit
 tests cover the parsing, the rules and the interface's text.
 
 What is deliberately different from the original is listed in
@@ -55,29 +57,50 @@ the same. **An enhanced mode mends some of them**: a mod turns it on with a file
 `common/openhoi_enhanced.txt`, and a game made without one is the faithful game.
 It also holds what goes beyond the original: an in-game Wiki of the playthrough, replays of a whole
 game, more map modes, a search for leaders, tooltips that show how a cost was worked out, windows a
-mod draws itself. [`docs/enhanced-features.md`](docs/enhanced-features.md) lists everything an
+mod draws itself. Its saves have a folder of their own, `save games/openhoi`, as the original cannot
+load them. [`docs/enhanced-features.md`](docs/enhanced-features.md) lists everything an
 enhanced game has, how a player reaches it and what a mod supplies for it;
 [`docs/enhanced.md`](docs/enhanced.md) lists the faults and what is planned.
 
-**The base game came first; mods are being played now.** A mod is laid over the install as the
-original lays it, and several may be played together. BlackICE, the largest, is played on it in
-test games, and its next version is made for both engines - the original, and this one in the
-enhanced mode ([`docs/blackice.md`](docs/blackice.md)). Expect a mod to show more missing pieces than
-the base game does.
+**Mods are played as they are.** A mod is laid over the install as the original lays it, and several may
+be played together. [BlackICE](https://github.com/oumajgad/BlackICE), the largest, is made for both
+engines since its version 16 - the original, and this one in the enhanced mode - and ships the engine
+and the launcher with it. Expect a mod to show more missing pieces than the base game does.
 
 ## What you need
 
 - **Hearts of Iron 3: Their Finest Hour**, a legitimate copy, installed.
-- **Windows 10 or later, 64-bit**, or **Linux, x86-64**. It is developed and tested on Windows; on Linux it
-  builds and plays from source, with no standalone build yet (below). The Lua interpreter is built with the
-  Visual Studio C++ tools on Windows and with the system's C compiler on Linux. Windows 7 and 8 cannot start it - the Godot 4.7 it runs on needs Windows 8.1's
-  system libraries - and .NET 8 does not support 8.1 either. Any graphics card with Direct3D 12, Vulkan or OpenGL 3.3
-  will do - Godot tries them in that order, and over Direct3D 11 as a last resort.
-- To build it: **Godot 4.7.1 .NET** (the plain build cannot run C#), the **.NET SDK 9.x** and the
-  **Visual Studio C++ build tools** - on Linux a C compiler (`gcc` or `clang`) and `bash` in their place. The projects
-  target `net8.0`, which an SDK 9 builds fine, and they run on .NET 9 where no .NET 8 is installed.
+- **Windows 10 or later, 64-bit**, or **Linux, x86-64**. Most of the development and testing is done on
+  Windows. Windows 7, 8 and 8.1 are not supported by the Godot 4.7 and .NET 8 it runs on.
+- **A graphics card with Direct3D 12, Vulkan or OpenGL 3.3.** Godot tries them in that order, and OpenGL
+  over Direct3D 11 as a last resort; the launcher can set one.
+
+## Playing
+
+1. Download the newest release from the [releases page](https://github.com/Dsafe1/OpenHOI3/releases):
+   `OpenHOI3-<x>.zip` for Windows, `OpenHOI3-linux-<x>.tar.gz` for Linux. The archives with `engine` or
+   `launcher` in their name are parts, for a mod's own release.
+2. Unpack it anywhere; it need not be in the game's folder.
+3. Start `OpenHOI3.Launcher.exe`, on Linux `OpenHOI3/OpenHOI3.Launcher`. It finds the install, or asks for
+   it, and lists the mods to tick.
+
+A mod that ships an engine of its own, as BlackICE does, is played on that one.
+[`docs/launcher.md`](docs/launcher.md) has the details.
+
+**Settings and saves are shared with the original**: they are in its player's folder,
+`Documents\Paradox Interactive\Hearts of Iron III`, or with a mod the mod's own folder below it. On Linux
+it is the folder the original keeps under Proton.
+
+**Logs** are in the `logs` folder there. `openhoi3.log` is the run's, with the four runs before it kept;
+`openhoi3_validation.log` lists every fault found in the install's or a mod's own files; and an unhandled
+exception is written to a `crash-<time>.log` beside them
+([`docs/mechanics/logs.md`](docs/mechanics/logs.md)). A report of a fault is best sent with them.
 
 ## Building and running
+
+You need **Godot 4.7.1 .NET** (the plain build cannot run C#), the **.NET SDK 9.x** and, for the Lua
+interpreters, the **Visual Studio C++ build tools** - on Linux a C compiler (`gcc` or `clang`) and `bash`
+in their place. The projects target `net8.0`, which an SDK 9 builds fine.
 
 ```sh
 dotnet build OpenHOI3.sln          # the game, the libraries and the tools
@@ -90,11 +113,11 @@ the executable. On Linux the Steam libraries are searched after that, so a copy 
 
 ### On Linux
 
-The Windows game, installed by Steam (which runs it there through Proton), is the install; it is found in Steam's
-library where it is. **A published build is played without building anything**: `OpenHOI3-linux-<x>.tar.gz` on the
-releases page, unpacked anywhere, and `OpenHOI3/OpenHOI3.Launcher` started. To build it yourself, get the [Godot 4.7.1 .NET build for Linux](https://godotengine.org/download/archive/4.7.1-stable/),
-the .NET SDK 9 (`dotnet-sdk-9.0` on Arch, Ubuntu and Fedora), the .NET 8 runtime where the distribution has it, and a
-C compiler, then:
+The Windows game, installed by Steam (which runs it there through Proton), is the install; it is found in
+Steam's library where it is. To build from source, get the
+[Godot 4.7.1 .NET build for Linux](https://godotengine.org/download/archive/4.7.1-stable/), the .NET SDK 9
+(`dotnet-sdk-9.0` on Arch, Ubuntu and Fedora), the .NET 8 runtime where the distribution has it - the tests
+and tools run on .NET 9 without it - and a C compiler, then:
 
 ```sh
 dotnet build OpenHOI3.sln                    # builds the two Lua interpreters with native/build.sh too
@@ -102,43 +125,32 @@ dotnet build OpenHOI3.sln                    # builds the two Lua interpreters w
 <godot> --path .                             # the main menu; --path . -- --country=GER plays Germany at once
 ```
 
-The player's folder is the one the original keeps under Proton, so the two share their settings and saves. A standalone
-build and the launcher are made by `tools/build_engine.sh`, `tools/build_launcher.sh` and `tools/build_both.sh`.
-[`docs/linux.md`](docs/linux.md) has the whole of it: what was checked, every change made for Linux and why, and what
-it means for a mod that ships an engine.
+[`docs/linux.md`](docs/linux.md) has the whole of it: what was checked, every change made for Linux and
+why, and what it means for a mod that ships an engine.
 
-From VS Code, `F5` offers *Play OpenHOI3*, which comes up on the main menu, *Play OpenHOI3 (fast)*,
+### From VS Code
+
+`F5` offers *Play OpenHOI3*, which comes up on the main menu, *Play OpenHOI3 (fast)*,
 which is built optimised and the one to judge speed by, *Play OpenHOI3 (choose country)*, *Play
 OpenHOI3 (mod)*, *Play OpenHOI3 (ask for arguments)*, *Play OpenHOI3 (headless)* and *Open Godot
 Editor*. Set the path of the Godot executable in the `godotTools.editorPath.godot4` setting, in
 `.vscode/settings.json` (git-ignored) or your user settings. The developer switches are listed above
 `RunDeveloperArguments` in [`src/CSession.cs`](src/CSession.cs).
 
-**Builds are published on GitHub**, for Windows and for Linux: a numbered release for each tag `v<x>`, and one called
-`latest` that is made again from the main branch at every change
-([`.github/workflows/build.yml`](.github/workflows/build.yml)).
+### Standalone builds
 
-**A standalone build** is made by [`tools/build_engine.ps1`](tools/build_engine.ps1) into `export/OpenHOI3/`
-(on Linux [`tools/build_engine.sh`](tools/build_engine.sh)). It
-needs the Godot 4.7.1 .NET export templates, which [`tools/fetch_godot.ps1`](tools/fetch_godot.ps1)
-fetches with the editor. An exported build plays the install it is placed in: copy the folder's
-contents beside `hoi3_tfh.exe`.
+[`tools/build_both.ps1`](tools/build_both.ps1) makes what a player is given, in `export/Launcher/`: the
+launcher with the engine in its `engine` folder. [`tools/build_engine.ps1`](tools/build_engine.ps1) makes
+the engine alone, in `export/OpenHOI3/`, and [`tools/build_launcher.ps1`](tools/build_launcher.ps1) the
+launcher alone. On Linux the same three end in `.sh`. The engine needs the Godot 4.7.1 .NET export
+templates, which on Windows [`tools/fetch_godot.ps1`](tools/fetch_godot.ps1) fetches with the editor.
 
-**The launcher** is built by [`tools/build_launcher.ps1`](tools/build_launcher.ps1) into
-`export/Launcher/`, and [`tools/build_both.ps1`](tools/build_both.ps1) builds both and puts the
-standalone build in the launcher's `engine` folder. Put that folder anywhere: it
-finds the install, or asks for it, lists the mods to tick and starts the engine each choice is played
-on, a mod's own where it ships one. [`docs/launcher.md`](docs/launcher.md) has the details.
+The published builds are made by the same scripts on GitHub, for Windows and Linux together: a numbered
+release for each tag `v<x>`, and `latest` ([`.github/workflows/build.yml`](.github/workflows/build.yml)).
 
 **One typeface is downloaded rather than kept here**, because its licence does not allow it to be
 published: Breitkopf Fraktur. [`fonts/readme.md`](fonts/readme.md) says where to get it; without it,
 the names it is used for are drawn in Liberation Sans.
-
-**Logs** go where the original's do: the `logs` folder of the player's folder,
-`Documents\Paradox Interactive\Hearts of Iron III`, or with a mod the mod's own folder below it.
-`openhoi3.log` is the run's, with the four runs before it kept; `openhoi3_validation.log` lists every
-fault found in the install's or a mod's own files; and an unhandled exception is written to a
-`crash-<time>.log` beside them ([`docs/mechanics/logs.md`](docs/mechanics/logs.md)).
 
 ### Mods
 
@@ -223,7 +235,7 @@ The documents a contributor needs:
 | [`docs/compatibility.md`](docs/compatibility.md) | where a valid file of the original's is treated differently on purpose |
 | [`docs/enhanced-features.md`](docs/enhanced-features.md) | everything an enhanced game has that is built: what the player sees, the fixes, the choices, and what a mod supplies for each |
 | [`docs/enhanced.md`](docs/enhanced.md) | faults of the original kept as they are, the enhanced mode that mends some of them, and what is planned for it |
-| [`docs/blackice.md`](docs/blackice.md) | how the enhanced mode reaches BlackICE: the plan, step by step, and what of it is built |
+| [`docs/blackice.md`](docs/blackice.md) | how the enhanced mode reached BlackICE: the plan, step by step, and what was decided |
 | [`docs/mapinspector.md`](docs/mapinspector.md) | the map inspector, for mapmakers: what a mod's map files say of a province, and what looks wrong in them |
 | [`docs/mapeditor.md`](docs/mapeditor.md) | the map editor in it: painting terrain and climate, moving points, mending wrong weather |
 | [`docs/mapshapes.md`](docs/mapshapes.md) | province shapes in it: borders, the coast, provinces split and merged |
@@ -232,6 +244,7 @@ The documents a contributor needs:
 | [`docs/multiplayer.md`](docs/multiplayer.md) | playing one game on several machines |
 | [`docs/replay.md`](docs/replay.md) | recording a game and playing it back, and the state's hash |
 | [`docs/performance.md`](docs/performance.md) | where the time goes, and what would make it faster |
+| [`docs/aidebug.md`](docs/aidebug.md) | the AI debugger: what an AI country's agents hold and why they decided as they did |
 | [`docs/layout.md`](docs/layout.md) | every folder and what it is for |
 | [`docs/linux.md`](docs/linux.md) | building and playing on Linux, every change made for it, and what is not done |
 | [`docs/worklist.md`](docs/worklist.md) | the working notes: the staged plan, what is next, and what was left |
