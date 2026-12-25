@@ -2016,3 +2016,5 @@ wrong before the font's own arithmetic was read.
 - **The arrows of units' ways fill evenly** (2026-12-25): under BlackICE's map look the filling goes on between two hours at the pace the unit has, at every speed of the game, stands as it stands, never goes back while the unit
   goes on, and runs into the next province with the counter as one motion. A figure of the arrow's material a frame; an arrow whose way is as it was is no longer laid again each hour. With it, the step `ways:` of `--click=`
   ([`mapunits.md`](mechanics/mapunits.md), 14).
+- **The battles shown on the map** (2026-12-25): fire exchanged between the counters, shells, smoke, ships, bombers and fighters over the player's own battles, by who is winning, who fights and the hour of the day; one instanced drawing, every shot
+  worked out in the shader from a seed and a clock ([`mapbattles.md`](mechanics/mapbattles.md); [`performance.md`](performance.md), 37).

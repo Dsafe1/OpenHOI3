@@ -243,6 +243,7 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
     Map/                the unit counters: which units have one, how they stack, what one
                         says, where its parts go, the painting of one, and the shape of
                         the arrow along a selected unit's way
+                        - and ours, the battles shown on the ground (docs/mechanics/mapbattles.md)
     MapInspect/         ours: the map inspector's views, their colours and legends (docs/mapinspector.md)
     Events/             an event's and a decision's text with its $VARIABLES$, and which
                         window an event is shown in and where its options stand

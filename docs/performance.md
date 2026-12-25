@@ -2269,3 +2269,20 @@ frame's median, 95th hundredth and worst in ms:
 The filling itself (`ways filled`): 0.00 / 0.01 / 0.05 at half a second an hour and 0.01 / 0.01 / 0.04 at the top speed, no memory; a figure of each
 arrow's material in view, and nothing at all once the game stands and the arrows show what they are to. **A way that is as it was is no longer laid
 again each hour**, which the drawing of the counters gains.
+
+## 37. The battles on the map (2026-12-25)
+
+What the battles shown on the ground (`mechanics/mapbattles.md`) cost, one export of BlackICE with the player's box off and on, twice each
+in turn, with eighteen fights in view at once put there by hand - land, sea, bombers, fighters, three quarters of the most
+there can be - 1920 by 1080, silent, `--perf` with every other window kept out; medians in ms:
+
+| | the frame, off | on | the processor's drawing, off | on | the graphics card, off | on | its own step, on |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| paused | 0.79 | 0.81 | 0.37 | 0.38 | 0.58 | 0.60 | 0.00 |
+| running slowly | 0.81 | 0.82 | 0.38 | 0.38 | 0.58 | 0.60 | 0.00 |
+| panned | 1.57 | 1.60 | 0.41 | 0.41 | 0.58 | 0.61 | 0.00 |
+| the top speed | 1.42 and 1.54 | 2.11 and 1.42 | 0.51 | 0.53 | 0.68 | 0.70 | 0.00 (99th 0.02) |
+
+So a fiftieth of a millisecond on either side; the top speed's frames differ from run to run by what happens in the game, on and off alike. The
+memory a frame is the same, 8 KB. Every shot is worked out in the vertex shader from its number and the clock: a frame sets three
+figures, and the fights' own vectors only as one of them changes or the camera moves. With no battle in view the layer is hidden.

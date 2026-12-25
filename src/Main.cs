@@ -363,7 +363,7 @@ public partial class Main : Control
 		// (docs/mechanics/cursors.md); every screen's files are given them.
 		_cursors = new Gui.CGameCursors(directories, ownSettings.GameCursors);
 		// And how the interface and the camera move, by the same file (gameoptions.md, section 3).
-		Gui.CInterfaceMotion.Set(ownSettings.InterfaceSway, ownSettings.CameraLean, ownSettings.UnitMotion);
+		Gui.CInterfaceMotion.Set(ownSettings.InterfaceSway, ownSettings.CameraLean, ownSettings.UnitMotion, ownSettings.BattleEffects);
 		AddChild(_cursors);
 		_surfaces = new Map.CMapSurfaceKeeper(this);
 		// The map inspector instead of a game, in silence (docs/mapinspector.md, section 6).

@@ -17,8 +17,12 @@ public static class CInterfaceMotion
 	/// <summary>Whether the unit counters travel on the map, where the mod's map look asks (mapunits.md, section 13).</summary>
 	public static bool Units { get; private set; } = true;
 
-	public static void Set(float sway, bool lean, bool units)
+	/// <summary>Whether the battles show on the map as fire, smoke and aircraft, where the mod's map look asks (mapbattles.md).</summary>
+	public static bool Battles { get; private set; } = true;
+
+	public static void Set(float sway, bool lean, bool units, bool battles)
 	{
+		Battles = battles;
 		Units = units;
 		Sway = float.IsFinite(sway) ? System.Math.Clamp(sway, 0f, 1f) : 1f;
 		Lean = lean;

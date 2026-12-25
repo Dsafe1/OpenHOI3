@@ -50,6 +50,10 @@ public partial class CMapView
 		{
 			_counters.MotionLook = now.CounterMotion;
 		}
+		if (_battles is not null && before.Battles != now.Battles)
+		{
+			_battles.Look = now.Battles;
+		}
 		if (!ReferenceEquals(before.CountryColours, now.CountryColours) || before.Lamp != now.Lamp)
 		{
 			MakeColoursAgain();

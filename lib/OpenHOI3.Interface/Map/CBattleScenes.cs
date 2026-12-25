@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using OpenHOI3.Interface.Screens;
+using OpenHOI3.Sim;
+using OpenHOI3.Sim.Combat;
+using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Units;
+
+namespace OpenHOI3.Interface.Map;
+
+/// <summary>
+/// The fights the player is shown on the map, read from the game (<c>docs/mechanics/mapbattles.md</c>, section 1): those he has a
+/// part in and no other - on land the very battles whose marker he sees (<see cref="CCombatViewText.HasMarker"/>), and at sea, in
+/// the air and under bombs, which have no marker, his own. Read where the markers are, never while the game's hours run.
+/// </summary>
+public static class CBattleScenes
+{
+	/// <summary>The most provinces one battle is shown as attacked from: the ones with the most units.</summary>
+	public const int MostFrom = 3;
+
+	/// <summary>So many brigades fighting, both sides', are two thirds of the largest battle; so many ships; so many wings.</summary>
+	private const float Brigades = 16f, Ships = 10f, Wings = 5f;
+
+	/// <summary>A share of artillery or armour from which a battle is wholly one of guns or tanks.</summary>
+	private const float WholeArm = 0.34f;
+
+	/// <param name="into">Emptied and filled: kept by who asks, since this is asked every hour.</param>
+	/// <param name="placeOf">Where a unit's counter stands.</param>
+	/// <param name="pointOf">Where a province's units stand: a province bombed with nobody in it.</param>
+	/// <param name="isWater">Whether a point of the map is sea.</param>
+	public static void Read(CGameState state, CCountryTag? player, Func<CUnit, Vector2> placeOf, Func<int, Vector2> pointOf,
+		Func<Vector2, bool> isWater, float mapWidth, List<CBattleScene> into)
+	{
+		into.Clear();
+		if (player is not { } played)
+		{
+			return;
+		}
+		foreach (CCombat combat in state.Combats)
+		{
+			if (KindOf(combat) is not { } kind || combat.IsConcluded || !CCombatViewText.TakesPart(combat, played) || combat.Attacker.Units.Count == 0
+				|| (combat.Defender.Units.Count == 0 && kind != EBattleScene.Bombs))
+			{
+				continue;
+			}
+			bool defends = CCombatViewText.Defends(combat, played);
+			float share = CCombatViewText.Share(combat) / (float)CFixedPoint.Scale;
+			Vector2 to = combat.Defender.Units.Count > 0 ? placeOf(combat.Defender.Units[0]) : pointOf(combat.Province);
+			if (kind != EBattleScene.Land)
+			{
+				Vector2 at = kind is EBattleScene.Bombs or EBattleScene.BombsAtSea ? to : placeOf(combat.Attacker.Units[0]);
+				float whole = kind == EBattleScene.Sea ? Ships : Wings;
+				int fighting = Count(combat.Attacker) + (kind is EBattleScene.Bombs or EBattleScene.BombsAtSea ? 0 : Count(combat.Defender));
+				Add(into, combat.Province, kind, combat.Province, at, to, share, SizeOf(fighting, whole), 0f, 0f, defends, mapWidth);
+				if (kind == EBattleScene.Sea)
+				{
+					into[^1] = into[^1] with { Room = RoomAt((into[^1].From + into[^1].To) / 2f, isWater) };
+				}
+				continue;
+			}
+			(float guns, float armour) = Arms(state, combat, played);
+			int first = into.Count;
+			foreach (CUnit unit in combat.Attacker.Units)
+			{
+				if (into.Count - first < MostFrom && !From(into, first, unit.Location))
+				{
+					Add(into, combat.Province, kind, unit.Location, placeOf(unit), to, share, 0f,
+						guns, armour, defends, mapWidth);
+				}
+			}
+			// The battle's size is shared by the sides it is fought on, so that three of them are not three battles.
+			float size = SizeOf((Count(combat.Attacker) + Count(combat.Defender)) / MathF.Sqrt(Math.Max(into.Count - first, 1)), Brigades);
+			for (int index = first; index < into.Count; index++)
+			{
+				into[index] = into[index] with { Size = size };
+			}
+		}
+	}
+
+	/// <summary>What a battle is shown as; null for one that is not: a land battle before it has its marker.</summary>
+	public static EBattleScene? KindOf(CCombat combat) => combat.Kind switch
+	{
+		ECombatKind.Land => CCombatViewText.HasMarker(combat) ? EBattleScene.Land : null,
+		ECombatKind.Naval => EBattleScene.Sea,
+		ECombatKind.Air => EBattleScene.Air,
+		ECombatKind.NavalBombing => EBattleScene.BombsAtSea,
+		_ => EBattleScene.Bombs,
+	};
+
+	/// <summary>How large so many make a fight, 0 to 1: two thirds of it at <paramref name="whole"/>.</summary>
+	public static float SizeOf(float fighting, float whole) => 1f - MathF.Exp(-fighting / whole * 1.1f);
+
+	/// <summary>The most room ships are given, and how much wider than high the ring they sail is, as the shader has it.</summary>
+	public const float MostRoom = 15f, RingAcross = 1.25f;
+
+	/// <summary>How large a ring of water there is about a point, in map pixels: ships are not to sail over a coast.</summary>
+	public static float RoomAt(Vector2 middle, Func<Vector2, bool> isWater)
+	{
+		const int Round = 20;
+		for (float room = 3f; room <= MostRoom; room += 1f)
+		{
+			for (int index = 0; index < Round; index++)
+			{
+				(float down, float across) = MathF.SinCos(index * MathF.Tau / Round);
+				// A ship's length past the ring itself.
+				if (!isWater(middle + new Vector2(across * RingAcross, down) * (room + 2.5f)))
+				{
+					return room - 1f;
+				}
+			}
+		}
+		return MostRoom;
+	}
+
+	private static bool From(List<CBattleScene> scenes, int first, int province)
+	{
+		for (int index = first; index < scenes.Count; index++)
+		{
+			if (scenes[index].Key.From == province)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static void Add(List<CBattleScene> into, int province, EBattleScene kind, int from, Vector2 at, Vector2 to, float share, float size,
+		float guns, float armour, bool defends, float mapWidth)
+	{
+		int nth = 0;
+		foreach (CBattleScene other in into)
+		{
+			if (other.Key.Province == province && other.Key.Kind == kind && other.Key.From == from)
+			{
+				nth++;
+			}
+		}
+		// The short way round: the east edge of the map is beside the west.
+		to.X += MathF.Round((at.X - to.X) / mapWidth) * mapWidth;
+		into.Add(new CBattleScene((province, kind, from, nth), at, to, share, size, guns, armour, defends));
+	}
+
+	private static int Count(CCombatSide side)
+	{
+		int count = 0;
+		foreach (CUnit unit in side.Units)
+		{
+			count += unit.SubUnits.Count;
+		}
+		return count;
+	}
+
+	/// <summary>
+	/// How much of the battle is artillery and how much armour, by the units whose type the player's map shows him: what the
+	/// enemy has is not told by its fire where its counter says "unknown".
+	/// </summary>
+	private static (float Guns, float Armour) Arms(CGameState state, CCombat combat, CCountryTag player)
+	{
+		int brigades = 0, guns = 0, armour = 0;
+		for (int side = 0; side < 2; side++)
+		{
+			foreach (CUnit unit in (side == 0 ? combat.Attacker : combat.Defender).Units)
+			{
+				if (CUnitIntel.Level(state, unit, player) < CUnitIntel.TypeShown)
+				{
+					continue;
+				}
+				foreach (CSubUnit subUnit in unit.SubUnits)
+				{
+					brigades++;
+					guns += IsGuns(subUnit.Type) ? 1 : 0;
+					armour += subUnit.Type.Flag("is_armor") ? 1 : 0;
+				}
+			}
+		}
+		float whole = Math.Max(brigades, 1) * WholeArm;
+		return (Math.Min(guns / whole, 1f), Math.Min(armour / whole, 1f));
+	}
+
+	/// <summary>Whether a type is artillery, by the group its file puts it in, or by its name where it says none.</summary>
+	public static bool IsGuns(CSubUnitType type) =>
+		type.UnitGroup.Contains("artillery", StringComparison.OrdinalIgnoreCase) || type.Key.Contains("artillery", StringComparison.OrdinalIgnoreCase);
+}

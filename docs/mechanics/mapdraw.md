@@ -561,7 +561,7 @@ from, the farthest first (`CMapLooks`):
     }
 
 It may write every key the first may, and what it does not write stays - inside `country_colours`, `effect_figures`,
-`openhoi_counter_motion`, `lamp` and `minimap` too, entry by entry. A theme without a block has the first's look as it is: the
+`openhoi_counter_motion`, `openhoi_battle_effects`, `lamp` and `minimap` too, entry by entry. A theme without a block has the first's look as it is: the
 same object, so that nothing at all is done on a switch between two such themes. Each theme's block is taken from the frontmost
 layer whose file has one for it, so a mod laid over another may bring a theme's map alone. **A switch is taken at once**
 (`CGuiContext.MapLookChanged`), in a game and in the lobby: the screen pass, the lean and the fades as they are read each
@@ -672,6 +672,7 @@ Also under the mod's look (the player's Legacy map off), *ours*, 2026-12-17, at 
   what the far view hides - the counters, the buildings, the markers, the objectives - as it ends
   (`CUnitCounters.FadeSeconds`), drawn until they have faded out. Nothing of the game is read for it.
 - **The unit counters travel** to where they come to stand (`openhoi_counter_motion`): `mapunits.md`, section 13.
+- **The battles show on the ground** (`openhoi_battle_effects`): `mapbattles.md`.
 - **The lean sways with the camera's motion** (`tilt_sway` in the map look, a share of the lean, nought by default;
   the user, 2026-12-20: "maybe the camera itself can tilt a little when moving to a direction"): where the camera
   leans already, it leans up to that share more as it goes north or comes down and less as it goes south or rises,

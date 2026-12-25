@@ -1742,6 +1742,7 @@ public partial class CSession : Node
 				_simulation.OnMain(() => Show(message), mayStopTheClock: message.Type.PausePopup && _simulation.TakesCommands);
 			}
 			_mapView.MapTextSpeed = () => _simulation.Pace.Speed;
+			_mapView.GamePaused = () => _simulation.Pace.Paused;
 			void Show(CMessage message)
 			{
 				if (message.Type.Log)

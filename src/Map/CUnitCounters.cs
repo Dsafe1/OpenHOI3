@@ -293,6 +293,9 @@ public partial class CUnitCounters : Node2D
 	/// <summary>The markers of the battles being fought.</summary>
 	public CBattleMarkers Markers => _markers;
 
+	/// <summary>The battles shown on the ground, told of them as the markers are; the map view's own layer, under the names. Ours.</summary>
+	public CBattleEffects? Battles { get; set; }
+
 	/// <summary>What the air map mode draws over the map.</summary>
 	public CAirMapLayer AirMap => _airMap;
 
@@ -528,6 +531,7 @@ public partial class CUnitCounters : Node2D
 		var buildings = Debug.CFrameSections.Start();
 		_buildings.Refresh(read.Buildings, read.Capitals);
 		_markers.Refresh();
+		Battles?.Refresh(_state, Player, PlaceOfUnit, PointOf);
 		Debug.CFrameSections.Stop(BuildingsSection, buildings);
 		Redraw.Request();
 	}

@@ -66,6 +66,10 @@ namespace OpenHOI3.Content.Settings;
 /// Whether the unit counters travel, turn and fade on the map, where a mod's map look asks (mapunits.md, section 13): off,
 /// each is where its unit is at once.
 /// </param>
+/// <param name="BattleEffects">
+/// Whether the battles show on the map as fire, smoke and aircraft, where a mod's map look asks (mapbattles.md): off, a battle
+/// has its marker alone.
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
@@ -73,7 +77,8 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
 	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
 	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled, bool LegacyMap = false, float InterfaceSway = 1f,
-	bool CameraLean = true, string UiTheme = "", string UiDensity = "", bool UnitMotion = true)
+	bool CameraLean = true, string UiTheme = "", string UiDensity = "", bool UnitMotion = true,
+	bool BattleEffects = true)
 {
 	/// <summary>
 	/// Whether a save of a game is written compressed: as the player chose, and where nothing is chosen an enhanced

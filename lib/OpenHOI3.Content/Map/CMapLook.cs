@@ -83,6 +83,9 @@ public sealed record CMapLook(bool NearAtEveryHeight = false, float? BorderCutof
 	/// <summary>The light on the political map, brightest on the player's own land; null for a map lit alike everywhere.</summary>
 	public CMapLampLook? Lamp { get; init; }
 
+	/// <summary>How the battles show on the map; null for not at all, as the original's (<c>docs/mechanics/mapbattles.md</c>).</summary>
+	public CBattleEffectsLook? Battles { get; init; }
+
 	/// <summary>The one colour the countries' names on the map are written in; null for each country's font's own.</summary>
 	public Vector3? NameColour { get; init; }
 

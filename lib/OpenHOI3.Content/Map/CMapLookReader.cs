@@ -24,6 +24,9 @@ public static class CMapLookReader
 	/// <summary>The block of the look that says how the unit counters move (<see cref="CCounterMotionLook"/>).</summary>
 	public const string CounterMotionKey = "openhoi_counter_motion";
 
+	/// <summary>The block of the look that says how the battles show on the map (<see cref="CBattleEffectsLook"/>).</summary>
+	public const string BattleEffectsKey = "openhoi_battle_effects";
+
 	/// <summary>The key of a further <c>map_look</c> that says which theme of the declared interface it is for.</summary>
 	public const string ThemeKey = "theme";
 
@@ -244,6 +247,32 @@ public static class CMapLookReader
 		return motion;
 	}
 
+	/// <summary>
+	/// <c>openhoi_battle_effects = { most = 24 light_day = 0.5 light_night = 1 smoke = 1 paused = 0.5 fire = { 1 0.56 0.2 } ... }</c>;
+	/// null where it is not written.
+	/// </summary>
+	private static CBattleEffectsLook? BattleEffects(CFrontEndLookReader.CBlock? block, CBattleEffectsLook? over)
+	{
+		if (block is null)
+		{
+			return over;
+		}
+		over ??= new CBattleEffectsLook();
+		var look = new CBattleEffectsLook((int)block.Float("most", over.Most, 0f, CBattleEffectsLook.Greatest),
+			block.Float("light_day", over.LightDay, 0f, 3f), block.Float("light_night", over.LightNight, 0f, 3f),
+			block.Float("smoke", over.Smoke, 0f, 3f), block.Float("paused", over.Paused, 0f, 1f))
+		{
+			Fire = block.Triple("fire", over.Fire, 0f, 2f),
+			Glow = block.Triple("glow", over.Glow, 0f, 2f),
+			OwnTracer = block.Triple("own_tracer", over.OwnTracer, 0f, 2f),
+			EnemyTracer = block.Triple("enemy_tracer", over.EnemyTracer, 0f, 2f),
+			SmokeColour = block.Triple("smoke_colour", over.SmokeColour, 0f, 2f),
+			Dust = block.Triple("dust", over.Dust, 0f, 2f),
+		};
+		block.Done();
+		return look;
+	}
+
 	/// <summary>A block as a look: what it does not write is that of the look it is laid over.</summary>
 	private static CMapLook Look(ClausewitzNode node, string file, CMapLook over, Action<string> warn)
 	{
@@ -276,6 +305,7 @@ public static class CMapLookReader
 			Lamp = Lamp(block.Block("lamp"), over.Lamp),
 			NameColour = block.Has("name_colour") ? block.Triple("name_colour", Vector3.One, 0f, 1f) : over.NameColour,
 			Minimap = Minimap(block.Block("minimap"), over.Minimap),
+			Battles = BattleEffects(block.Block(BattleEffectsKey), over.Battles),
 		};
 		block.Done();
 		return look;

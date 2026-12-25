@@ -213,6 +213,12 @@ public partial class CMapView : Node2D
 	// A game starts in the terrain mode, as the original's does (minimap.md, section 3).
 	private MapMode _mode = MapMode.Terrain;
 	private CUnitCounters? _counters;
+
+	/// <summary>The battles shown on the ground, where a mod's map look asks (mapbattles.md); drawn first, under the names. Ours.</summary>
+	private CBattleEffects? _battles;
+
+	/// <summary>Whether the game's clock stands still, which the battles on the map hold their breath by.</summary>
+	public Func<bool> GamePaused { get; set; } = () => false;
 	private HashSet<int>? _places;
 
 	/// <summary>The units selected, in the order selected and of one kind (selection.md, section 1).</summary>
@@ -242,6 +248,10 @@ public partial class CMapView : Node2D
 		_counters = new CUnitCounters { Name = "Counters", CounterDistance = () => CounterDistance() };
 		_counters.Setup(_map, _state, gui, types, billboards, arrows);
 		_counters.MotionLook = gui.MapLook.CounterMotion;
+		_battles = new CBattleEffects { Name = "BattleEffects", Paused = () => GamePaused() };
+		_battles.Setup(_map);
+		_battles.Look = gui.MapLook.Battles;
+		_counters.Battles = _battles;
 		_planMarkers = new CPlanMarkerLayer { Name = "PlanMarkers" };
 		_planMarkers.Setup(_map, _state, gui, billboards);
 		AddChild(_planMarkers);
@@ -852,6 +862,10 @@ public partial class CMapView : Node2D
 		_camera = new Camera2D { Position = new Vector2(_map.Width / 2f, _map.Height / 2f) };
 		AddChild(_camera);
 		_camera.MakeCurrent();
+		if (_battles is not null)
+		{
+			AddChild(_battles);
+		}
 		// The names are drawn before the units' layers, as the original's scene draws them (FINDINGS-mapdraw.md, C.1).
 		if (_names is not null)
 		{
@@ -3072,6 +3086,7 @@ public partial class CMapView : Node2D
 		{
 			UpdateLean();
 		}
+		_battles?.ViewChanged(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, _leanMade);
 		ShowOverlays();
 		// The colours made again where the effect files' names have changed: what is known goes in their alpha or not.
 		if (_surface is { } drawn && drawn.DefinesMade != _coloursUnder && !GameBusy)
