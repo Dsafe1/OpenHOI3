@@ -156,12 +156,8 @@ public sealed class CGuiFonts
 		}
 		if (!_fonts.TryGetValue(name, out CGuiFont? font))
 		{
-			if (_trueType.TryGetValue(name, out CTrueTypeFont? entry) && MakeTrueType(entry) is { } trueType)
+			if (FindTrueType(name) is { } trueType)
 			{
-				// The shared table is the bitmap fonts'; whether the original's Direct3D font draws escapes from it was not
-				// read - ours.
-				trueType.SharedColours = _shared;
-				trueType.Reads = Chinese ? ShownOnce : null;
 				_fonts[name] = trueType;
 				return trueType;
 			}
@@ -339,6 +335,12 @@ public sealed class CGuiFonts
 		return $"{standIn.File} for {face}, size {made.Size}{narrowed}{widths} - {why}";
 	}
 
+	/// <summary>The loading screen looks here before trying a bitmap font of the same name.</summary>
+	internal CGuiFont? FindTrueType(string name)
+	{
+		return _trueType.TryGetValue(name, out CTrueTypeFont? entry) ? MakeTrueType(entry) : null;
+	}
+
 	/// <summary>
 	/// A <c>font = { }</c> entry as a font to draw with: the shipped typeface that stands for its <c>fontname</c>, at the
 	/// size whose cell - from the top of its tallest letter to the foot of its lowest - is the entry's <c>height</c>, as
@@ -361,6 +363,9 @@ public sealed class CGuiFonts
 			Name = entry.Name,
 			FontName = entry.FontName,
 			TrueType = true,
+			// The shared colours are the bitmap fonts'. Using them for Direct3D text is ours.
+			SharedColours = _shared,
+			Reads = Chinese ? ShownOnce : null,
 			Font = face,
 			Color = entry.Color.ToGodot(),
 			Size = size,
