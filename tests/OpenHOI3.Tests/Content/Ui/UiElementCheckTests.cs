@@ -20,12 +20,36 @@ public class UiElementCheckTests
 				windowType = { name = "inner" }
 			}
 			positionType = { name = "flag_offset" position = { x = 4 y = 2 } }
+			windowType = { name = "row_mark" iconType = { name = "mark" } }
 			windowType = {
 				name = "country_espionage"
 				windowType = { name = "country_info" iconType = { name = "flag" } }
 			}
 		}
 		""", _ => { });
+
+	[Fact]
+	public void A_place_may_be_called_as_a_window_of_the_files_the_screen_puts_there_and_as_nothing_else_unknown()
+	{
+		var fixture = new UiFixture();
+		CUiSet set = fixture.Load(Gui, null, """
+			window = {
+				name = row_window
+				omit = { country_button country_icon name bg inner }
+				row = {
+					place = { name = "flag_offset" as = row }
+					place = { name = "row_mark" as = row item = { width = 33 height = 22 } }
+				}
+			}
+			window = {
+				name = "country_espionage/country_info"
+				omit = { flag }
+				row = { place = { name = "no_such" as = row } }
+			}
+			""");
+		Assert.NotNull(set.FindWindow("row_window"));
+		Assert.Contains("no positionType or top windowType", fixture.Single("no_such"));
+	}
 
 	[Fact]
 	public void A_window_placing_or_omitting_every_element_of_its_type_by_its_kind_is_clean()

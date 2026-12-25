@@ -1065,7 +1065,8 @@ window **a `place` of that name is a container, and what the screen makes there 
 **A place may also be an icon of the window's own** that is there only to say where: the battle window's `left_pos` and `right_pos`,
 where each side's window hangs, whichever kind of battle's it is. The icon itself is not made.
 
-**A save's row** has the mark of an earlier version's save (`openhoi_lobby_save_compat`, `frontend.md`) at a place of that name.
+**A save's row** has the mark of an earlier version's save (`openhoi_lobby_save_compat`, `frontend.md`) at a place of that name: a place may also be called as a
+window of the files' top level that the screen puts there.
 
 `as` is any container kind. **`item`** is the style every such child is given, or a block of the keys it is given:
 `style`, `draw`, `fit`, `least`, `width`, `height`, `text` - a button's words, where **`[element:self.country]`** is what the element put there shows - and `verbatim`, never a template: a window made there is drawn by its own type's
