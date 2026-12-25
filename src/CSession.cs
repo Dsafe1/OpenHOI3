@@ -272,6 +272,8 @@ public partial class CSession : Node
 		_enteredAs = _carried is { } carried ? carried.EnteredAs : Player?.Tag;
 		_mapCache = prepared.Cache;
 		_quadTiles = prepared.Tiles;
+		// A theme may have a look of its own for who plays; before anything is drawn (uilanguage.md, section 8.2).
+		prepared.Gui.UiLanguage?.TakeNation(Player?.Tag.ToString() ?? "");
 		ShowGame(prepared.Gui);
 		// The host's or the client's session made around the simulation, after the pace a session before left was taken
 		// up: a client's clock shows the host's from here on.

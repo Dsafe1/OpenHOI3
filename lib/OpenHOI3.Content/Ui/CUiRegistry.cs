@@ -90,6 +90,8 @@ public sealed class CUiRegistry
 		ThemeSchema = new CUiSchema("a theme", new[]
 		{
 			CUiKeys.Name("name"), CUiKeys.Text("title"), CUiKeys.Name("parent"), CUiKeys.Bool("default"),
+			CUiKeys.Bool("offered") with { Default = "yes", Doc = "whether the options show it; `no`: had by its name alone, or by another's `by_nation`", Capability = "theme_by_nation" },
+			CUiKeys.Block("by_nation", _ => Open("a theme's nations")) with { Doc = "the theme had in its place while a nation is played: `{ SOV = poster_brick }`", Capability = "theme_by_nation" },
 			CUiKeys.Word("dates", "as_written", "day_first") with { Doc = "every date a window or a tooltip shows: as the game writes it, or as the top bar's, `15 February 1936`" },
 			CUiKeys.Block("tokens", r => r.TokensSchema),
 			CUiKeys.Block("style", r => r.StyleSchema) with { Repeats = true, Doc = "a style standing, under this theme, before the top level's" },

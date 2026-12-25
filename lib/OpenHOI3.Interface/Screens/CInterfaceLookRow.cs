@@ -31,9 +31,9 @@ public static class CInterfaceLookRow
 	/// <summary>The words of the density no file declares.</summary>
 	public const string DefaultKey = "OPENHOI_DENSITY_DEFAULT";
 
-	/// <summary>The themes there are to choose from, the default first.</summary>
+	/// <summary>The themes there are to choose from, the default first; one that is another's for a nation is not among them.</summary>
 	public static IReadOnlyList<string> Themes(CUiSet set) =>
-		set.Themes.Values.OrderBy(theme => theme.IsDefault ? 0 : 1).Select(theme => theme.Name).ToList();
+		set.Themes.Values.Where(theme => theme.Offered).OrderBy(theme => theme.IsDefault ? 0 : 1).Select(theme => theme.Name).ToList();
 
 	/// <summary>The densities: the plain one and those declared to be chosen; none where none is declared.</summary>
 	public static IReadOnlyList<string> Densities(CUiSet set)

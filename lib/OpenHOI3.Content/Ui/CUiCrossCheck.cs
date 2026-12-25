@@ -72,6 +72,11 @@ public sealed class CUiCrossCheck
 				Report(theme.File, theme.Line, $"theme {theme.Name}'s parent `{theme.Parent}` is declared by no layer" +
 					CUiNearest.Suggest(theme.Parent, _set.Themes.Keys));
 			}
+			foreach (string theirs in theme.ByNation.Values.Distinct(StringComparer.OrdinalIgnoreCase).Where(name => !_set.Themes.ContainsKey(name)))
+			{
+				Report(theme.File, theme.Line, $"theme {theme.Name} has `{theirs}` for a nation, which is declared by no layer; those have {theme.Name}" +
+					CUiNearest.Suggest(theirs, _set.Themes.Keys));
+			}
 		}
 		foreach (CUiDensity density in _set.Densities.Values)
 		{

@@ -93,6 +93,16 @@ public partial class CMapView
 		}
 	}
 
+	/// <summary>The provinces' names on the land wholly in the lamp's light in the look's colour for them, as this colouring lit it: the names are drawn while the game may not be read.</summary>
+	private void LightNames(byte[]? light)
+	{
+		if (_provinceNames is not null)
+		{
+			_provinceNames.LitInk = light is not null && NewLook && _mapLook.ProvinceNameColourLit is { } lit ? new Color(lit.X, lit.Y, lit.Z) : null;
+			_provinceNames.TakeLight(light);
+		}
+	}
+
 	/// <summary>The light of each province as it is worked out, kept from one colouring to the next.</summary>
 	private byte[]? _lightBytes;
 

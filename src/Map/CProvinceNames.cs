@@ -75,6 +75,51 @@ public partial class CProvinceNames : Node2D
 	private (CGuiFont Font, CFontDescriptor Descriptor, Color Ink)? _font;
 	private bool _fontLooked;
 
+	/// <summary>The colour of the names on the land the map look's lamp is wholly on - a mod's <c>province_name_colour_lit</c>; null for the font's own everywhere. *Ours*.</summary>
+	public Color? LitInk
+	{
+		set
+		{
+			if (_litInk != value)
+			{
+				_litInk = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	private Color? _litInk;
+
+	/// <summary>Whether each province lies wholly in the lamp's light, as the map's colours were last made.</summary>
+	private bool[] _lit = Array.Empty<bool>();
+
+	/// <summary>The least light, of 255, that is the whole of it: an ally's land has less.</summary>
+	private const byte WhollyLit = 250;
+
+	/// <summary>The light of each province as the map's colours were made with; null where all is lit alike.</summary>
+	public void TakeLight(byte[]? light)
+	{
+		if (_litInk is null || light is null)
+		{
+			return;
+		}
+		if (_lit.Length != light.Length)
+		{
+			_lit = new bool[light.Length];
+		}
+		bool changed = false;
+		for (int province = 0; province < light.Length; province++)
+		{
+			bool lit = light[province] >= WhollyLit;
+			changed |= lit != _lit[province];
+			_lit[province] = lit;
+		}
+		if (changed)
+		{
+			QueueRedraw();
+		}
+	}
+
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CMap map, CGameState state, CGuiFonts fonts)
 	{
@@ -283,7 +328,8 @@ public partial class CProvinceNames : Node2D
 			}
 			// The copy of the map nearest the view, by the name's first letter.
 			float copy = MathF.Round((view.X - (letters[0].X + 0.5f)) / _map.Width) * _map.Width;
-			Color ink = (_ink ?? font.Ink) with { A = font.Ink.A * alpha / 255f };
+			Color own = _litInk is { } bright && province < _lit.Length && _lit[province] ? bright : _ink ?? font.Ink;
+			Color ink = own with { A = font.Ink.A * alpha / 255f };
 			foreach (CMapNameLetter letter in letters)
 			{
 				DrawLetter(letter, font.Font, font.Descriptor, ink, copy);

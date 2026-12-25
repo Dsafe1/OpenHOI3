@@ -48,10 +48,12 @@ public sealed class CUiLook
 
 	/// <summary>
 	/// The look for what the player chose on each axis, by axis name: the one a narrow canvas has by itself, else the
-	/// context of that name; the default for none or a name not declared, passed over (section 18).
+	/// context of that name; the default for none or a name not declared, passed over (section 18). While a nation is played,
+	/// the theme the one taken has for it stands in its place (<see cref="CUiTheme.ByNation"/>, section 8.2).
 	/// </summary>
+	/// <param name="nation">The tag of who plays; empty where nobody does, in the front end.</param>
 	public static CUiLook Resolve(CUiSet set, IReadOnlyDictionary<string, string>? chosen = null, double canvasWidth = 1920,
-		Action<string>? problem = null)
+		Action<string>? problem = null, string nation = "")
 	{
 		var look = new CUiLook(set, CUiAxisContexts.Of(set), problem ?? CDiagnostics.Problem);
 		look._plain = look;
@@ -59,6 +61,11 @@ public sealed class CUiLook
 		{
 			string? wanted = chosen is not null && chosen.TryGetValue(axis.Name, out string? name) ? name : null;
 			string taken = axis.Take(wanted, canvasWidth);
+			if (nation.Length > 0 && axis.Contexts.GetValueOrDefault(taken)?.Declaration is CUiTheme theme
+				&& theme.ByNation.TryGetValue(nation, out string? theirs) && axis.Contexts.ContainsKey(theirs))
+			{
+				taken = theirs;
+			}
 			look._chosen[axis.Name] = taken;
 			look._chains[axis.Name] = axis.Chain(taken);
 		}

@@ -471,6 +471,11 @@ chooses how to draw it - outlines, or distance fields where the text is drawn sc
   `number.least_hit`, `number.tooltip_share`, `number.motion_pace` (every time and delay of a motion times it: 1), and the style `tooltip`.
 - `title` is the localisation key of the name the options show. `default = yes` marks the one taken where the player
   has chosen none; where no theme says it, the first declared in the rearmost layer that declares any.
+- **`by_nation = { SOV = poster_brick GER = poster_spruce }`**: while that nation is played, the theme it names stands in this one's place - as a rule a child of it
+  (`parent`) with a few tokens of its own, so that the look's colours are the country's one plays. Taken as a game is entered, before anything is drawn
+  (`CUiClient.TakeNation`, `CUiLook.Resolve`); the front end, where nobody plays, has the theme chosen itself, and so has a nation it does not name. The map's look follows
+  (`mapdraw.md`, section 9: a `map_look` of the child's name is laid over its parent's). The player's choice stays the parent's name: nothing of it is written to his settings.
+- **`offered = no`**: the options do not show it - such a child. Its name in the settings or in a script takes it all the same. `look:nation=SOV` in a script shows the look as that nation has it.
 - **`dates = day_first`** has every date a declared window or a tooltip shows written as the top bar writes it, "15 February 1936" (`CDayFirst`,
   `CUiClient.Drawn`): the original writes "1936 Feb 15", "15 February, 1936", "15, February 1936", "February 15, 1936" and "1936.2.15". The month's own word stays, long or
   short. **What the game holds and what a binding reads stay as they were**: the words are changed as they are drawn. A line of more than 160 letters is the mod's prose, and left.

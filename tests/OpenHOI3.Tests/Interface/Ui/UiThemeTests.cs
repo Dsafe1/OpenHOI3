@@ -192,4 +192,31 @@ public class UiThemeTests
 		Assert.Equal(new[] { "on_light" }, OpenHOI3.Interface.Ui.Check.CUiContrast.Read(tree, list, look, 3).Select(finding => finding.Name));
 		Assert.Equal(21, OpenHOI3.Interface.Ui.Check.CUiContrast.Ratio(CUiRgba.White, CUiRgba.Black), 6);
 	}
+
+	private static readonly UiFiles Nations = new("""
+		theme = { name = "dark" default = yes tokens = { colour = { ink = "#000001" } } }
+		theme = { name = "poster" parent = "dark" by_nation = { SOV = brick den = brick FRA = nowhere } tokens = { colour = { ink = "#0000FF" } } }
+		theme = { name = "brick" parent = "poster" offered = no tokens = { colour = { ink = "#FF0000" } } }
+		""");
+
+	[Theory]
+	[InlineData("poster", "", "poster")]           // nobody plays: the front end
+	[InlineData("poster", "SOV", "brick")]
+	[InlineData("poster", "DEN", "brick")]         // a tag in either case
+	[InlineData("poster", "ENG", "poster")]        // a nation it names none for
+	[InlineData("poster", "FRA", "poster")]        // one that is declared by nobody
+	[InlineData("dark", "SOV", "dark")]            // another theme's nations are not this one's
+	[InlineData("", "SOV", "dark")]
+	public void A_theme_may_have_another_in_its_place_while_a_nation_is_played(string chosen, string nation, string worn)
+	{
+		CUiLook look = CUiLook.Resolve(Nations.Set, new Dictionary<string, string> { ["theme"] = chosen }, nation: nation);
+		Assert.Equal(worn, look.Theme);
+	}
+
+	[Fact]
+	public void One_that_is_only_a_nations_is_not_in_the_options_and_one_nobody_declares_is_told()
+	{
+		Assert.Equal(new[] { "dark", "poster" }, OpenHOI3.Interface.Screens.CInterfaceLookRow.Themes(Nations.Set));
+		Assert.Contains(Nations.Problems, problem => problem.Contains("`nowhere`"));
+	}
 }

@@ -1401,6 +1401,7 @@ public partial class CMapView : Node2D
 		{
 			_surface!.SetLight(light, _mapLook.Lamp!);
 		}
+		LightNames(light);
 		Debug.CFrameSections.Stop(SurfaceColoursSection, surface);
 		RefreshTint();
 		// The borders follow at most four times a second: at the top speed of a war, hands change most hours.

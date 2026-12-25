@@ -406,7 +406,27 @@ public sealed class CUiClient
 		}
 	}
 
-	/// <summary>A script's <c>look:</c>: <c>compact</c>, a density; <c>theme=military</c>, a theme; both in one, a comma between, for one switch.</summary>
+	/// <summary>Who plays, by tag: a theme may have another in its place for a nation (section 8.2). Empty in the front end.</summary>
+	private string _nation = "";
+
+	/// <summary>The nation played, as a game is entered: the look is taken again only where the theme has one for it, or had one for the last.</summary>
+	public void TakeNation(string tag)
+	{
+		if (tag == _nation)
+		{
+			return;
+		}
+		_nation = tag;
+		if (CUiLook.Resolve(Set, _chosen, _canvasWidth, _ => { }, tag).Theme != Look.Theme)
+		{
+			Restyle();
+		}
+	}
+
+	/// <summary>
+	/// A script's <c>look:</c>: <c>compact</c>, a density; <c>theme=military</c>, a theme; <c>nation=SOV</c>, the look as
+	/// that nation has it; several in one, a comma between, for one switch.
+	/// </summary>
 	public void ChooseByStep(string look)
 	{
 		string? theme = null, density = null;
@@ -415,6 +435,10 @@ public sealed class CUiClient
 			if (part.StartsWith("theme=", StringComparison.Ordinal))
 			{
 				theme = part["theme=".Length..];
+			}
+			else if (part.StartsWith("nation=", StringComparison.Ordinal))
+			{
+				_nation = part["nation=".Length..];
 			}
 			else
 			{
@@ -438,7 +462,7 @@ public sealed class CUiClient
 	private void Restyle()
 	{
 		var clock = System.Diagnostics.Stopwatch.StartNew();
-		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth);
+		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth, nation: _nation);
 		Materials.TakeLook();
 		ForgetLook();
 		int seen = 0;
@@ -467,7 +491,7 @@ public sealed class CUiClient
 		_notBuilt.Clear();
 		Materials.Forget();
 		Pictures.Forget();
-		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth);
+		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth, nation: _nation);
 		ForgetLook();
 		int kept = 0;
 		foreach (CUiSurface surface in _surfaces.ToList())

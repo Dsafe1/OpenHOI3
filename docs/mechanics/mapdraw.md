@@ -584,6 +584,8 @@ costs nothing: every figure is set as a material is made and as the look changes
 - **`name_colour`** - `{ 0.93 0.88 0.74 }`, each from 0 to 1: the one colour the countries' names are written in, in place of each font's own; not with the player's Legacy map on.
   **`name_colour_lit`**, the same, for the country whose land lies in the whole of the `lamp`: its light would drown a light name.
   **`province_name_colour`**, the same, for the provinces' names, the sea's too, which their font writes in black: on a dark map they are lost.
+  **`province_name_colour_lit`**, the colour of the provinces' own names there, near the ground (`CProvinceNames`): a look that prints that land in a dark ink
+  would lose their font's black. Which land it is comes with the map's colours, so a hand changed is seen at their next making.
 - **`minimap`** - `{ dark = { r g b } light = { r g b } }`: its picture drawn from the one colour in its darkest to the other
   in its lightest, its day and night and the camera's frame over it as ever.
 - **`lamp`**: the light on the political map, as it were a lamp over a table. The land the player **holds** - what he occupies
