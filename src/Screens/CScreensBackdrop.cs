@@ -36,6 +36,9 @@ void fragment() {
 	private ShaderMaterial _material = null!;
 	private bool _wanted;
 
+	/// <summary>Whether the map look now in force asks for it at all.</summary>
+	public bool Wanted { get; private set; }
+
 	/// <summary>How far it has come in, 0 to 1, eased.</summary>
 	public float Amount { get; private set; }
 
@@ -46,9 +49,25 @@ void fragment() {
 	public void Setup(float blur, float dark)
 	{
 		_material = new ShaderMaterial { Shader = new Shader { Code = Code } };
+		TakeLook(blur, dark);
+		_material.SetShaderParameter(AmountName, 0f);
+	}
+
+	/// <summary>How far it is blurred and darkened, as the map look now in force has it.</summary>
+	public void TakeLook(float blur, float dark)
+	{
+		Wanted = blur > 0f;
+		if (!Wanted)
+		{
+			// Gone at once: the original's picture stands behind the screens from now on.
+			_wanted = false;
+			_t = 0f;
+			Amount = 0f;
+			Visible = false;
+			SetProcess(false);
+		}
 		_material.SetShaderParameter("blur", blur);
 		_material.SetShaderParameter("dark", dark);
-		_material.SetShaderParameter(AmountName, 0f);
 	}
 
 	public override void _Ready()

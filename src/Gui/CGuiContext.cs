@@ -80,8 +80,28 @@ public sealed class CGuiContext
 	/// </summary>
 	public Content.Frontend.CButtonLooks ButtonLooks { get; init; } = Content.Frontend.CButtonLooks.None;
 
-	/// <summary>How an enhanced game's mod would have the map's surface drawn (<c>docs/mechanics/mapdraw.md</c>, section 9).</summary>
-	public Content.Map.CMapLook MapLook { get; init; } = Content.Map.CMapLook.None;
+	private Content.Map.CMapLook? _mapLook;
+
+	/// <summary>How an enhanced game's mod would have the map's surface drawn, under any theme of its declared interface.</summary>
+	public Content.Map.CMapLooks MapLooks { get; init; } = Content.Map.CMapLooks.None;
+
+	/// <summary>It under the theme now in force (<c>docs/mechanics/mapdraw.md</c>, section 9).</summary>
+	public Content.Map.CMapLook MapLook => _mapLook ?? MapLooks.Plain;
+
+	/// <summary>Another theme is in force and the map is drawn otherwise under it.</summary>
+	public event Action? MapLookChanged;
+
+	/// <summary>The map's look taken for the theme now in force; told only where it is another.</summary>
+	private void TakeMapLook()
+	{
+		Content.Map.CMapLook look = MapLooks.For(UiLanguage?.Look.Themes ?? System.Array.Empty<string>());
+		bool changed = !ReferenceEquals(look, MapLook);
+		_mapLook = look;
+		if (changed)
+		{
+			MapLookChanged?.Invoke();
+		}
+	}
 
 	/// <summary>
 	/// A mod's motions for its windows as they are shown and hidden, <c>interface/openhoi/windows.txt</c>
@@ -231,7 +251,7 @@ public sealed class CGuiContext
 			// A mod's looks for the buttons of a sprite, in an enhanced game (frontendlook.md, section 6).
 			ButtonLooks = Content.Frontend.CButtonLookReader.Read(directories),
 			// And how it would have the map's surface drawn (mapdraw.md, section 9).
-			MapLook = Content.Map.CMapLookReader.Read(directories),
+			MapLooks = Content.Map.CMapLookReader.Read(directories),
 			// And how its windows come in and go out (frontendlook.md, section 8).
 			WindowMotions = Content.Frontend.CWindowMotionReader.Read(directories),
 			// And which windows it draws with scenes of its own (frontendlook.md, section 10).
@@ -245,6 +265,12 @@ public sealed class CGuiContext
 		// And the windows it declares in the interface language, read beside its scenes and checked against the .gui files
 		// and the older means of the same windows (uilanguage.md, sections 6 and 20.1).
 		context.UiLanguage = Ui.CUiClient.Load(directories, context);
+		// The map as the player's theme has it, and taken anew with each switch.
+		context.TakeMapLook();
+		if (context.UiLanguage is { } language)
+		{
+			language.LookChanged += context.TakeMapLook;
+		}
 		// Which fonts are drawn from their own glyphs and which by a stand-in, into the run's log once (interface.md, section 6).
 		context.Fonts.Report();
 		// The Dear ImGui windows - the Wiki, a mod's pages, the AI debugger - read the game's text as its interface does.

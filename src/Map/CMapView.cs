@@ -272,6 +272,7 @@ public partial class CMapView : Node2D
 	{
 		IReadOnlyList<CQuadTile> tiles = read ?? CQuadCache.Load(cache, problem => GD.PushWarning($"map: {problem}"));
 		_mapLook = gui.MapLook;
+		_lookOf = gui;
 		// The borders' corners are this view's own: their bytes carry over from one change of hands to the next. A copy of
 		// those read from the cache once (CMapSurfaceKeeper.Corners).
 		_corners = keeper.Corners(cache, _map);
@@ -290,6 +291,7 @@ public partial class CMapView : Node2D
 		_textures ??= gui.Textures;
 		_names = new CCountryMapNames { Name = "CountryNames", Visible = false };
 		_names.Setup(_map, _state, gui.Fonts);
+		TakeNameColour();
 		_provinceNames = new CProvinceNames { Name = "ProvinceNames" };
 		_provinceNames.Setup(_map, _state, gui.Fonts);
 		_mapTexts = new CMapTexts
@@ -803,7 +805,11 @@ public partial class CMapView : Node2D
 	/// </summary>
 	public static CMapView? Shown { get; private set; }
 
-	public override void _EnterTree() => Shown = this;
+	public override void _EnterTree()
+	{
+		Shown = this;
+		FollowMapLook(true);
+	}
 
 	public override void _Ready()
 	{
@@ -898,6 +904,7 @@ public partial class CMapView : Node2D
 
 	public override void _ExitTree()
 	{
+		FollowMapLook(false);
 		if (Shown == this)
 		{
 			Shown = null;
@@ -1196,12 +1203,13 @@ public partial class CMapView : Node2D
 		bool changed = false;
 		bool knowledgeInAlpha = _surface?.KnowledgeInAlpha == true;
 		Func<Sim.Countries.CCountry, CColor>? countryColour = _surface?.CountryColour;
+		byte[]? light = knowledgeInAlpha ? BeginLight() : null;
 		for (int id = 0; id < _map.ProvinceCount; id++)
 		{
 			CProvince province = _state.Provinces[id];
 			Color colour;
 			Color? stripe = null;
-			bool dimmed = false;
+			bool dimmed = false, seen = false;
 			if (id == 0)
 			{
 				colour = NothingColour;
@@ -1352,6 +1360,11 @@ public partial class CMapView : Node2D
 				float b = CVictoryPointMapColours.Brightness(_state, province, Player);
 				colour = Undimmed(colour, b);
 				stripe = stripe is { } s ? Undimmed(s, b) : null;
+				seen = b > 0.75f;
+			}
+			if (light is not null && !province.IsSea)
+			{
+				light[id] = LightOn(province, seen);
 			}
 			changed |= PutColour(_paletteBytes, id, colour);
 			changed |= PutColour(_stripeBytes, id, stripe ?? colour);
@@ -1369,6 +1382,10 @@ public partial class CMapView : Node2D
 		// player knows little.
 		var surface = Debug.CFrameSections.Start();
 		_surface?.SetColours(_paletteBytes, _stripeBytes, OverrideColours is null ? KnownWell : _ => 1f);
+		if (light is not null)
+		{
+			_surface!.SetLight(light, _mapLook.Lamp!);
+		}
 		Debug.CFrameSections.Stop(SurfaceColoursSection, surface);
 		RefreshTint();
 		// The borders follow at most four times a second: at the top speed of a war, hands change most hours.
@@ -2324,6 +2341,7 @@ public partial class CMapView : Node2D
 		_selection.Clear();
 		_selection.AddRange(provinces);
 		LightSelection(whole: true);
+		TakeChosen();
 	}
 
 	private void LightSelection(bool whole = false)
@@ -3022,6 +3040,7 @@ public partial class CMapView : Node2D
 		StepFocus(delta);
 		StepSun(delta);
 		StepScreen();
+		_surface?.StepLight(delta);
 		Vector2 before = _camera.Position;
 		float zoomBefore = _camera.Zoom.X;
 		// Under the new look the camera moves by the recent frames' median time, a slow frame's made up little by little, so

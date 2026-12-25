@@ -159,3 +159,5 @@ over the mouse at first (`tooltips.md`, section 7). With no minimap - the front 
 - What the original's tooltip does over the minimap itself, and which element is under the mouse there.
 - What the layer mask each mode sets hides of the counters and pictures.
 
+*Ours*: a mod's map look may give the picture two colours of its own to be drawn between (`minimap`, `mapdraw.md`, section 9), under one
+theme or all; without it the picture is drawn as it is.

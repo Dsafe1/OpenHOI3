@@ -215,6 +215,21 @@ public partial class CCountryMapNames : Node2D
 		return made;
 	}
 
+	private Color? _ink;
+
+	/// <summary>The one colour every name is written in, a mod's map look's (mapdraw.md, section 9); null for each font's own.</summary>
+	public Color? Ink
+	{
+		set
+		{
+			if (_ink != value)
+			{
+				_ink = value;
+				QueueRedraw();
+			}
+		}
+	}
+
 	public override void _Draw()
 	{
 		foreach ((CCountryTag tag, (int signature, int fontIndex, HashSet<int> piece, string text)) in _wanted)
@@ -236,7 +251,7 @@ public partial class CCountryMapNames : Node2D
 			{
 				foreach (float copy in new[] { -_map.Width, 0f, _map.Width })
 				{
-					DrawName(name, font, descriptor, ink, copy);
+					DrawName(name, font, descriptor, _ink ?? ink, copy);
 				}
 			}
 		}

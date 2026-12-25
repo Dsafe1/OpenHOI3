@@ -66,6 +66,15 @@ public partial class CGuiIcon : CGuiObject
 		MouseExited += () => HoverOver(null);
 	}
 
+	/// <summary>Its picture drawn through a material of its screen's, or plainly again: for a picture with no effect of its own.</summary>
+	internal void DrawThrough(Material? material)
+	{
+		if (_rect is not null)
+		{
+			_rect.Material = material;
+		}
+	}
+
 	/// <summary>
 	/// Turns the icon by its type's rotation, about a point that depends on what it
 	/// draws. Both rules are measured on screenshots of the original and neither is read.

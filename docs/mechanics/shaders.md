@@ -69,6 +69,10 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
   part of the last three sets of colours made is kept, so a mode come back to - the political map after another - has
   its borders at once. The colours are followed once a frame, at its end, after both the way and the colours are set. The rivers'
   effect may read the fields too, and is taken again with the names. The original's files ask for nothing of the kind.
+- **A map look may give an effect's parameter its value** (*Ours*, 2026-12-25): a parameter named `Openhoi...` of the land's, the
+  borders', the sea's or the rivers' effects, declared with a value of its own, keeps that unless the look names it in its
+  `effect_figures` - one theme's sea another colour than the next's from the same file (`mapdraw.md`, section 9). With a `lamp` in
+  the look a land or water effect may read the light on the land, `OpenhoiLight` and `OpenhoiLightOf`, and `OpenhoiLightShare`.
 - **The parser** (`CFxParser`): structs, textures with annotations, samplers with `sampler_state` blocks, global
   variables with qualifiers, semantics, annotations and initial values, functions with `in`/`out`/`inout`/`uniform`
   parameters and semantics, statements (blocks, declarations, `if`, `for`, `while`, `return`, `break`, `continue`,

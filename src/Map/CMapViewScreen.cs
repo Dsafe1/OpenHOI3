@@ -18,14 +18,20 @@ public partial class CMapView
 		public static readonly Godot.StringName N_focus_dark = "focus_dark";
 		public static readonly Godot.StringName N_focus_grey = "focus_grey";
 		public static readonly Godot.StringName N_grade = "grade";
+		public static readonly Godot.StringName N_grade_lights = "grade_lights";
+		public static readonly Godot.StringName N_grade_shadows = "grade_shadows";
 		public static readonly Godot.StringName N_grain = "grain";
 		public static readonly Godot.StringName N_tilt_shift = "tilt_shift";
 		public static readonly Godot.StringName N_vignette = "vignette";
+		public static readonly Godot.StringName N_vignette_from = "vignette_from";
 	}
 
 	private CanvasLayer? _screenLayer;
 	private ColorRect? _screenRect;
 	private ShaderMaterial? _screenMaterial;
+
+	/// <summary>The look whose colours and vignette's edge the pass was last given.</summary>
+	private CMapLook? _screenLook;
 
 	/// <summary>
 	/// The map held out of focus - its blur in halvings of the screen's detail and how much of its light is held back -
@@ -61,6 +67,13 @@ public partial class CMapView
 			MoveChild(_screenLayer, 0);
 		}
 		_screenLayer.Visible = true;
+		if (!ReferenceEquals(look, _screenLook))
+		{
+			_screenLook = look;
+			_screenMaterial!.SetShaderParameter(ShaderNamesMapViewScreen.N_grade_shadows, new Vector3(look.GradeShadows.X, look.GradeShadows.Y, look.GradeShadows.Z));
+			_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_grade_lights, new Vector3(look.GradeLights.X, look.GradeLights.Y, look.GradeLights.Z));
+			_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_vignette_from, look.VignetteFrom);
+		}
 		float lean = Mathf.Clamp(ShownTilt / Mathf.Max(0.01f, look.TiltClose), 0f, 1f);
 		_screenMaterial!.SetShaderParameter(ShaderNamesMapViewScreen.N_tilt_shift, look.TiltShift * lean);
 		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_vignette, look.Vignette);

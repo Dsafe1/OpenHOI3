@@ -263,6 +263,11 @@ public partial class CMapSurface
 			case "OpenhoiSelection":
 				return _mirrorNoneSelected ??= ImageTexture.CreateFromImage(
 					Image.CreateFromData(1, 1, false, Image.Format.R8, new byte[] { 0 }));
+			case LightTexture:
+			case LightOfTexture:
+				return _mirrorAllLit ??= AllLit();
+			case LightShareName:
+				return 1f;
 			case FrontsTexture:
 				return _mirrorNoFronts ??= ImageTexture.CreateFromImage(
 					Image.CreateFromData(1, 1, false, Image.Format.R8, new byte[] { 255 }));
@@ -271,8 +276,8 @@ public partial class CMapSurface
 		}
 	}
 
-	/// <summary>A view's stand-ins for the live game's map of what is known, its selection and its fronts.</summary>
-	private ImageTexture? _mirrorAllKnown, _mirrorNoneSelected, _mirrorNoFronts;
+	/// <summary>A view's stand-ins for the live game's map of what is known, its selection, its fronts and its light.</summary>
+	private ImageTexture? _mirrorAllLit, _mirrorAllKnown, _mirrorNoneSelected, _mirrorNoFronts;
 
 	/// <summary>The view's camera and the textures a view swaps for its own, worked out once an aim rather than once a mesh.</summary>
 	private Variant _aimView, _aimProjection;

@@ -548,6 +548,47 @@ enhanced game alone from the frontmost layer whose file has one (`Content/Map/CM
         tilt_to = 60                 # the height under which it leans the whole tilt_close
     }
 
+**A look for each theme** (*ours*, 2026-12-25). A further `map_look` that names a `theme` of the mod's declared interface
+(`uilanguage.md`, section 8) is laid over the first while that theme is in force, and over those of the themes it descends
+from, the farthest first (`CMapLooks`):
+
+    map_look = {
+        theme = military
+        vignette = 0.5
+        country_colours = { GER = { 100 101 74 } ... }
+        lamp = { allies = 0.7 seen = 0.35 spread = 16 time = 0.6 }
+        effect_figures = { OpenhoiSeaDeep = { 0.09 0.12 0.12 } OpenhoiLamplight = 1 }
+    }
+
+It may write every key the first may, and what it does not write stays - inside `country_colours`, `effect_figures`,
+`openhoi_counter_motion`, `lamp` and `minimap` too, entry by entry. A theme without a block has the first's look as it is: the
+same object, so that nothing at all is done on a switch between two such themes. Each theme's block is taken from the frontmost
+layer whose file has one for it, so a mod laid over another may bring a theme's map alone. **A switch is taken at once**
+(`CGuiContext.MapLookChanged`), in a game and in the lobby: the screen pass, the lean and the fades as they are read each
+frame, the effects' figures and the ways of drawing by the surface (`CMapSurfaceLook`), the map's colours in the next frame
+that may read the game (`CMapViewLook`), the minimap and what lies behind a country screen by those. Between two switches it
+costs nothing: every figure is set as a material is made and as the look changes.
+
+- **`effect_figures`** - `OpenhoiInner = 0.5`, `OpenhoiSeaDeep = { 0.05 0.07 0.07 }`, one figure or two to four: given to
+  every effect of the map's - the land's, its beaches' and borders', the sea's, the rivers' - that has a parameter of that name, in place
+  of the value the effect file gives it. The names are the mod's own, each beginning with `Openhoi`; those the engine sets
+  (`OpenhoiTime`, `OpenhoiSun` and the like) are refused. So one effect file serves every theme, and a switch compiles nothing.
+- **`grade_shadows`**, **`grade_lights`**: what the screen pass's `grade` multiplies the map's shadows and its lights by, red,
+  green and blue; without them the cold and the warm it always had. **`vignette_from`**: how far from the middle of the screen
+  the vignette begins, 0.35 without it.
+- **`name_colour`** - `{ 0.93 0.88 0.74 }`, each from 0 to 1: the one colour the countries' names are written in, in place of each font's own.
+- **`minimap`** - `{ dark = { r g b } light = { r g b } }`: its picture drawn from the one colour in its darkest to the other
+  in its lightest, its day and night and the camera's frame over it as ever.
+- **`lamp`**: the light on the political map, as it were a lamp over a table. The land the player **holds** - what he occupies
+  too, and not what is occupied of his - lies in the whole light; what his faction, his allies, his puppets or his overlord hold
+  in `allies` of it; other land he knows at 2 or more in `seen` of it; the rest in the dusk (`CMapLight.On`). In the lobby it is
+  the chosen country's, and everything is lit until one is chosen; so it is where nobody plays. The light runs out softly over the
+  land about it, by some `spread` map pixels, the sea neither lit nor lighting, and comes to where it now belongs in `time`
+  seconds. An effect that would draw by it has `OpenhoiLight`, a quarter of the map's size, the light run out, and
+  `OpenhoiLightOf`, each province's own laid out as the lookups; in each the light so far in red and the light to come to in
+  green, and `OpenhoiLightShare` how far it has come. What light and dusk look like is the effect's. Made on a worker, and only
+  as a colouring of the political map finds a province's light changed; an off-screen view has everything lit. Only what is drawn.
+
 - **`near_at_every_height`**: the surface never takes the far view's ways - `terrain_sheet_heights`' first height
   passed, the land, the beaches and the sea are drawn by the near view's techniques with its pictures - so the map
   keeps one look as the camera rises, the lobby's arrival through it (the user's report: "like a different shader is

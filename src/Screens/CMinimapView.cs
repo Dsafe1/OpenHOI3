@@ -49,6 +49,8 @@ public partial class CMinimapView : Control
 		}
 		_picture = Icon(Picture);
 		_overlay = Icon(Overlay);
+		TakeMapLook();
+		_gui.MapLookChanged += TakeMapLook;
 		_frame = new CMinimapFrameLine { Name = "Frame" };
 		AddChild(_frame);
 		if (_picture is not null)
@@ -64,7 +66,35 @@ public partial class CMinimapView : Control
 	public override void _ExitTree()
 	{
 		_map.CameraMoved -= UpdateFrame;
+		_gui.MapLookChanged -= TakeMapLook;
 	}
+
+	private const string GradeCode = @"shader_type canvas_item;
+uniform vec3 dark;
+uniform vec3 light;
+void fragment() {
+	COLOR.rgb = mix(dark, light, dot(texture(TEXTURE, UV).rgb, vec3(0.299, 0.587, 0.114)));
+}";
+
+	/// <summary>The picture drawn between the map look's two colours by its own light, where it gives them (mapdraw.md, section 9).</summary>
+	private void TakeMapLook()
+	{
+		if (_picture is null)
+		{
+			return;
+		}
+		if (_gui.MapLook.Minimap is not { } grade)
+		{
+			_picture.DrawThrough(null);
+			return;
+		}
+		var material = new ShaderMaterial { Shader = _grade ??= new Shader { Code = GradeCode } };
+		material.SetShaderParameter("dark", new Vector3(grade.Dark.X, grade.Dark.Y, grade.Dark.Z));
+		material.SetShaderParameter("light", new Vector3(grade.Light.X, grade.Light.Y, grade.Light.Z));
+		_picture.DrawThrough(material);
+	}
+
+	private Shader? _grade;
 
 	/// <summary>The picture's upper left corner on the screen - where a province's tooltip stands - or null where there is none.</summary>
 	public Vector2? Corner => _picture?.GetGlobalRect().Position;

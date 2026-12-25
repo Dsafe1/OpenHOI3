@@ -82,6 +82,7 @@ public partial class CMapSurface
 			// Ours: the map's distance fields, where the river's effect reads them - an enhanced mod's border shown
 			// through a river along it (CMapSurfaceFields).
 			BindFields(material, translations, water: false);
+			SetFigures(material, translations, FiguresGiven);
 		}
 		ShaderMaterial[] bodies = _riverBodies ??= CopyMaterials(effect.Shader, translations, RiverPriority, material =>
 		{

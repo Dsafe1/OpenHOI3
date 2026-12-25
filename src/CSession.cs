@@ -76,6 +76,9 @@ public partial class CSession : Node
 	/// <summary>Ours, where the mod's map look asks: what is under a country screen blurred, in place of the picture.</summary>
 	private CScreensBackdrop? _backdrop;
 
+	/// <summary>It, where the map look now in force asks for one: a theme of the mod's may, and another not.</summary>
+	private CScreensBackdrop? Backdrop => _backdrop is { } made && made.Wanted ? made : null;
+
 	/// <summary>Whether the outliner stands under the backdrop now, a country screen up over it.</summary>
 	private bool _outlinerUnder;
 
@@ -1530,14 +1533,21 @@ public partial class CSession : Node
 			layer.MoveChild(_menuBackground, under);
 			// Or, where the mod's map look asks, what lies under the screens blurred: over the log, the minimap and the
 			// picture, under the screens (countryviews.md, section 6).
-			if (gui.MapLook.ScreensBlur > 0f)
+			if (gui.MapLooks.Any(look => look.ScreensBlur > 0f))
 			{
-				_backdrop = new CScreensBackdrop();
-				_backdrop.Setup(gui.MapLook.ScreensBlur, gui.MapLook.ScreensDark);
+				CScreensBackdrop backdrop = new CScreensBackdrop();
+				_backdrop = backdrop;
+				backdrop.Setup(gui.MapLook.ScreensBlur, gui.MapLook.ScreensDark);
+				void TakeBackdropLook()
+				{
+					backdrop.TakeLook(gui.MapLook.ScreensBlur, gui.MapLook.ScreensDark);
+					UpdateMenuBackground();
+				}
+				gui.MapLookChanged += TakeBackdropLook;
+				backdrop.TreeExiting += () => gui.MapLookChanged -= TakeBackdropLook;
 				if (gui.UiLanguage is { } look)
 				{
-					CScreensBackdrop backdrop = _backdrop;
-					_backdrop.TakeInto(look.VeilColour);
+					backdrop.TakeInto(look.VeilColour);
 					look.LookChanged += () =>
 					{
 						if (IsInstanceValid(backdrop))
@@ -1546,8 +1556,8 @@ public partial class CSession : Node
 						}
 					};
 				}
-				layer.AddChild(_backdrop);
-				layer.MoveChild(_backdrop, under + 1);
+				layer.AddChild(backdrop);
+				layer.MoveChild(backdrop, under + 1);
 			}
 			_modeButtons = messageLog;
 			messageLog.ModeButtonPressed += ChooseMapMode;
@@ -2416,13 +2426,13 @@ public partial class CSession : Node
 		bool countryView = _production?.IsOpen == true || _technology?.IsOpen == true || _diplomacy?.IsOpen == true
 			|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true || ModScreenOpen
 			|| _nativePages?.OwnWindowOpen == true;
-		bool shown = (countryView && _backdrop is null) || _statistics?.IsOpen == true;
+		bool shown = (countryView && Backdrop is null) || _statistics?.IsOpen == true;
 		if (_menuBackground is not null && _menuBackground.Visible != shown)
 		{
 			_menuBackground.SetShown(shown);
 		}
-		_backdrop?.SetShown(countryView);
-		if (_minimap is not null && _minimap.Visible == countryView && _backdrop is null)
+		Backdrop?.SetShown(countryView);
+		if (_minimap is not null && _minimap.Visible == countryView && Backdrop is null)
 		{
 			_minimap.Visible = !countryView;
 		}
@@ -2463,7 +2473,7 @@ public partial class CSession : Node
 		{
 			return;
 		}
-		bool under = countryView || _backdrop.Amount > 0f;
+		bool under = Backdrop is { } shown && (countryView || shown.Amount > 0f);
 		if (under == _outlinerUnder)
 		{
 			return;
@@ -3331,10 +3341,10 @@ public partial class CSession : Node
 		// (minimap.md, section 1).
 		bool covered = AllScreens
 			.Any(view => view is { IsOpen: true });
-		_outliner?.SetCovered(covered && _backdrop is null);
+		_outliner?.SetCovered(covered && Backdrop is null);
 		if (_minimap is not null)
 		{
-			_minimap.Visible = !covered || _backdrop is not null;
+			_minimap.Visible = !covered || Backdrop is not null;
 			_minimap.SetHour(State.Hour);
 		}
 		// The button of the map's mode down, whoever set it (minimap.md, section 4) - but in one of the game's own modes,

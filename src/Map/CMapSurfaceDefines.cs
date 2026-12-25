@@ -20,16 +20,19 @@ public partial class CMapSurface
 	public override void _EnterTree()
 	{
 		_gui.Effects.DefinesChanged += FollowDefines;
+		_gui.MapLookChanged += FollowLook;
 		if (_definesMade < 0)
 		{
 			_definesMade = _gui.Effects.DefinesVersion;
 		}
 		FollowDefines();
+		FollowLook();
 	}
 
 	public override void _ExitTree()
 	{
 		_gui.Effects.DefinesChanged -= FollowDefines;
+		_gui.MapLookChanged -= FollowLook;
 	}
 
 	/// <summary>
@@ -122,6 +125,7 @@ public partial class CMapSurface
 			{
 				material.Shader = river.Shader;
 				BindFields(material, riverTranslations, water: false);
+				SetFigures(material, riverTranslations, FiguresGiven);
 			}
 		}
 		// The sea's techniques, each where made.

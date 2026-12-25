@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Numerics;
 
 namespace OpenHOI3.Content.Map;
 
@@ -59,6 +60,37 @@ public sealed record CMapLook(bool NearAtEveryHeight = false, float? BorderCutof
 	float ScreensBlur = 0f, float ScreensDark = 0f, float TurnSway = 0f,
 	CCounterMotionLook? CounterMotion = null)
 {
+	/// <summary>The screen pass's colour of the map's shadows and of its lights, as <see cref="Grade"/> lays them on: cold and warm.</summary>
+	public static readonly Vector3 ColdShadows = new(0.90f, 0.96f, 1.10f);
+	public static readonly Vector3 WarmLights = new(1.07f, 1.0f, 0.90f);
+
+	/// <summary>What the map's shadows are multiplied by, at the whole <see cref="Grade"/>.</summary>
+	public Vector3 GradeShadows { get; init; } = ColdShadows;
+
+	/// <summary>What the map's lights are multiplied by, at the whole <see cref="Grade"/>.</summary>
+	public Vector3 GradeLights { get; init; } = WarmLights;
+
+	/// <summary>How far from the screen's middle the vignette begins, 1 about its corners.</summary>
+	public float VignetteFrom { get; init; } = 0.35f;
+
+	/// <summary>
+	/// Figures of the look's own for the map's effect files, by the names their parameters have, one to four each: a colour of
+	/// the sea, how strong a tint. An effect that has no parameter of a name is not told of it, and one the look does not name
+	/// keeps the value the effect file gives it. Empty for none.
+	/// </summary>
+	public IReadOnlyDictionary<string, IReadOnlyList<float>> EffectFigures { get; init; } = NoFigures;
+
+	/// <summary>The light on the political map, brightest on the player's own land; null for a map lit alike everywhere.</summary>
+	public CMapLampLook? Lamp { get; init; }
+
+	/// <summary>The one colour the countries' names on the map are written in; null for each country's font's own.</summary>
+	public Vector3? NameColour { get; init; }
+
+	/// <summary>The minimap's picture drawn from one colour in its darkest to another in its lightest; null as it is.</summary>
+	public (Vector3 Dark, Vector3 Light)? Minimap { get; init; }
+
+	private static readonly IReadOnlyDictionary<string, IReadOnlyList<float>> NoFigures = new Dictionary<string, IReadOnlyList<float>>();
+
 	/// <summary>Nothing declared: the map as <c>default.map</c> says.</summary>
 	public static readonly CMapLook None = new();
 

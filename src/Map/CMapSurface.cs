@@ -47,6 +47,7 @@ public partial class CMapSurface : Node3D
 		["OpenhoiSun"] = SharedSun,
 		["OpenhoiGlobe"] = SharedGlobe,
 		["OpenhoiPolitical"] = SharedPolitical,
+		[LightShareName] = SharedLight,
 	};
 
 	/// <summary>
@@ -194,6 +195,7 @@ public partial class CMapSurface : Node3D
 		RenderingServer.GlobalShaderParameterAdd(SharedSun, RenderingServer.GlobalShaderParameterType.Vec4, Vector4.Zero);
 		RenderingServer.GlobalShaderParameterAdd(SharedGlobe, RenderingServer.GlobalShaderParameterType.Vec4, new Vector4(0, 0, 1, 1));
 		RenderingServer.GlobalShaderParameterAdd(SharedPolitical, RenderingServer.GlobalShaderParameterType.Float, 1f);
+		RenderingServer.GlobalShaderParameterAdd(SharedLight, RenderingServer.GlobalShaderParameterType.Float, 1f);
 	}
 
 	/// <summary>
@@ -545,6 +547,7 @@ public partial class CMapSurface : Node3D
 			// that asks for it by this name - an enhanced mod's map colours, to know how near a border each point is
 			// (shaders.md, section 2). No file of the original's names it.
 			SetTexture(material, translations, "OpenhoiCountryMap", _sea0Texture);
+			SetFigures(material, translations, FiguresGiven);
 			// And the map's distance fields, where the effect reads them (CMapSurfaceFields), and which provinces are selected.
 			BindFields(material, translations, water: false);
 			SetTexture(material, translations, "OpenhoiSelection", _selectionTexture);
@@ -556,6 +559,13 @@ public partial class CMapSurface : Node3D
 			{
 				SetTexture(material, translations, FrontsTexture, Fronts());
 			}
+			foreach (string light in new[] { LightTexture, LightOfTexture })
+			{
+				if (Names(translations, light, texture: true).Length > 0)
+				{
+					SetTexture(material, translations, light, LightTextureOf(light));
+				}
+			}
 			// And any other texture of a land effect named Openhoi... is given the picture of map/terrain its annotation
 			// names - a picture the original's political ways are not given, such as the colour map without its shading.
 			foreach (CShaderTexture asked in translations.SelectMany(t => t?.Textures ?? Array.Empty<CShaderTexture>()))
@@ -563,7 +573,7 @@ public partial class CMapSurface : Node3D
 				if (asked.Texture is { } named && named.StartsWith("Openhoi", StringComparison.Ordinal) && named != "OpenhoiCountryMap"
 					&& named != FieldTexture && named != "OpenhoiSelection" && named != ReliefTexture && named != LightsTexture
 					&& named != ProvinceIdTexture
-					&& named != FrontsTexture
+					&& named != FrontsTexture && named != LightTexture && named != LightOfTexture
 					&& asked.File is { } file)
 				{
 					SetTexture(material, translations, named, File(file));
@@ -902,6 +912,7 @@ public partial class CMapSurface : Node3D
 		SetRings(new List<CAirBaseCircle>());
 		ClearMarks();
 		ClearFronts();
+		ClearLight();
 		foreach (int unit in _fronts.Keys.ToList())
 		{
 			ClearFront(unit);
@@ -2366,6 +2377,7 @@ public partial class CMapSurface : Node3D
 		Set(border, BorderAll, "MapWidth", (float)_map.Width);
 		Set(border, BorderAll, "MapHeight", (float)_map.Height);
 		SetTexture(border, BorderAll, "OpenhoiCountryMap", _sea0Texture);
+		SetFigures(border, BorderAll, FiguresGiven);
 	}
 
 	/// <summary>A D3DCOLOR, 0xAARRGGBB, as the shader reads it: each channel over 255.</summary>
@@ -2441,6 +2453,12 @@ public partial class CMapSurface : Node3D
 		SetTexture(material, translations, "color1", _sea1Texture);
 		// Ours: the map's distance fields, where the water's effect reads them - an enhanced mod's coast (CMapSurfaceFields).
 		BindFields(material, translations, water: true);
+		SetFigures(material, translations, FiguresGiven);
+		if (Names(translations, LightTexture, texture: true).Length > 0)
+		{
+			SetTexture(material, translations, LightTexture, LightTextureOf(LightTexture));
+			Set(material, translations, LightShareName, Eased);
+		}
 		SetTexture(material, translations, "stripes", File("stripes.dds"));
 	}
 
