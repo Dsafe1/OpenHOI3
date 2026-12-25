@@ -65,6 +65,7 @@ public static class CUiAnimations
 			About, CUiKeys.Length("width") with { Doc = "how high the line it is shut into is drawn" },
 			CUiKeys.Length("glow") with { Doc = "how high the light round the line" },
 			CUiKeys.Colour("colour"), CUiKeys.Colour("light") with { Doc = "the light's colour; the line's own, faint, where not given" },
+			CUiKeys.Number("to_point", 0, 1) with { Doc = "the last share of its time, in which the line draws together to a point in its middle, as the picture of a tube switched off", Capability = "shut_point" },
 		})) { Doc = "closed onto a line across it, which stands as it shuts" },
 		new CUiVariant("sweep", new CUiSchema("sweep", new[] { CUiKeys.Name("rules"),
 			CUiKeys.Name("layer") with { Doc = "on a node's own: the line of its style drawn out; with none its rule, its meter filled, or its number run up from nought" } }))

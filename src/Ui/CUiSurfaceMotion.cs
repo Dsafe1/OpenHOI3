@@ -278,6 +278,9 @@ public partial class CUiSurface
 	/// <summary>How much narrower a window is as it is shut into its line, and the least of its height it is squeezed to: never nought, which no pointer or picture survives.</summary>
 	private const double ShutNarrower = 0.05, LeastSqueeze = 0.012;
 
+	/// <summary>How wide the point is that its line is drawn together to, a share of the window.</summary>
+	private const double LeastDrawn = 0.008;
+
 	/// <summary>How far past its plate a window grown from its strip is uncovered by the end: its shadow's reach.</summary>
 	private const double ShadowReach = 60;
 
@@ -319,7 +322,7 @@ public partial class CUiSurface
 		if (frame.Scale != 1 || frame.Turn != 0 || frame.Shut > 0 || _window.Scale != Vector2.One || _window.RotationDegrees != 0)
 		{
 			_window.PivotOffset = new Vector2(_window.Size.X / 2f, (float)Level(frame.About));
-			_window.Scale = new Vector2((float)(frame.Scale * (1 - ShutNarrower * frame.Shut)), (float)(frame.Scale * squeezed));
+			_window.Scale = new Vector2((float)(frame.Scale * (1 - ShutNarrower * frame.Shut) * (1 - (1 - LeastDrawn) * frame.ShutPoint)), (float)(frame.Scale * squeezed));
 			_window.RotationDegrees = (float)frame.Turn;
 		}
 		if (CUiMotionOver.Has(frame))

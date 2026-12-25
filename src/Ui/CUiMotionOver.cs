@@ -21,6 +21,9 @@ public partial class CUiMotionOver : Control
 	/// <summary>How far the line a window is shut into runs past its sides, and its light.</summary>
 	private const float LinePast = 10f, LightPast = 6f;
 
+	/// <summary>How much lower that light is where the line has drawn together to its point.</summary>
+	private const double PointLower = 0.6;
+
 	private CUiAnimFrame _frame = CUiAnimFrame.Rest;
 	private Vector2[] _plate = System.Array.Empty<Vector2>();
 	private float _level;
@@ -68,7 +71,7 @@ public partial class CUiMotionOver : Control
 		{
 			float left = _plate.Min(point => point.X), right = _plate.Max(point => point.X);
 			(double width, CUiRgba colour, double glow, CUiRgba light) = _frame.ShutLine;
-			float line = (float)width / _squeezed, lit = (float)glow / _squeezed;
+			float line = (float)width / _squeezed, lit = (float)(glow * (1 - PointLower * _frame.ShutPoint)) / _squeezed;
 			DrawRect(new Rect2(left - LightPast, _level - lit / 2f, right - left + 2f * LightPast, lit), Of(light.TimesAlpha(_frame.Shut)));
 			DrawRect(new Rect2(left - LinePast, _level - line / 2f, right - left + 2f * LinePast, line), Of(colour.TimesAlpha(_frame.Shut)));
 		}

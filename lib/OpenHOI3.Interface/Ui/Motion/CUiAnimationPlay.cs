@@ -201,6 +201,13 @@ public static class CUiAnimationPlay
 			{
 				CUiRgba line = spec.Props.Get("colour") is { } lineColour ? look.ColourOf(lineColour) : CUiRgba.White;
 				CUiRgba light = spec.Props.Get("light") is { } lightColour ? look.ColourOf(lightColour) : line.TimesAlpha(0.2);
+				// Shut first, and then the line drawn together, each by the animation's own ease.
+				if (Math.Clamp(Figure("to_point", 0), 0, 1) is > 0 and var point && spec.Motion.Time > 0)
+				{
+					double gone = at / spec.Motion.Time;
+					share = point >= 1 ? 1 : CUiEase.Apply(spec.Motion.Ease, gone / (1 - point));
+					frame = frame with { ShutPoint = CUiEase.Apply(spec.Motion.Ease, (gone - (1 - point)) / point) };
+				}
 				return frame with { Shut = share, ShutLine = (Figure("width", 3), line, Figure("glow", 0), light), About = About() };
 			}
 			case "turn":

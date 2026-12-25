@@ -135,6 +135,29 @@ public class UiDeckTests
 	}
 
 	[Fact]
+	public void The_line_a_card_is_shut_into_may_draw_together_to_a_point()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" leave = { kind = shut time = 0.4 to_point = 0.25 } label = { text = "x" } }
+			window = { name = "v" leave = { kind = shut time = 0.4 } label = { text = "x" } }
+			""");
+		files.NoProblems();
+		CUiLook look = files.Look();
+		CUiAnimationPlay.Spec leave = CUiAnimationPlay.Read(files.Set.Windows["w"].Props.Get("leave"), look)!;
+		Assert.Equal(0.4, CUiAnimationPlay.Length(leave), 9);
+		CUiAnimFrame at = CUiAnimationPlay.Sample(leave, 0.15, Top, look, leaving: true);
+		Assert.Equal((0.5, 0.0), (System.Math.Round(at.Shut, 9), at.ShutPoint));
+		at = CUiAnimationPlay.Sample(leave, 0.35, Top, look, leaving: true);
+		Assert.Equal((1.0, 0.5), (at.Shut, System.Math.Round(at.ShutPoint, 9)));
+		at = CUiAnimationPlay.Sample(leave, 0.4, Top, look, leaving: true);
+		Assert.Equal((1.0, 1.0), (at.Shut, at.ShutPoint));
+		// Without it, as it was: shut over the whole of its time, the line as wide as the window to its end.
+		leave = CUiAnimationPlay.Read(files.Set.Windows["v"].Props.Get("leave"), look)!;
+		at = CUiAnimationPlay.Sample(leave, 0.2, Top, look, leaving: true);
+		Assert.Equal((0.5, 0.0), (at.Shut, at.ShutPoint));
+	}
+
+	[Fact]
 	public void A_card_darkens_as_it_sinks_and_opens_out_of_its_strip()
 	{
 		var files = new UiFiles("""

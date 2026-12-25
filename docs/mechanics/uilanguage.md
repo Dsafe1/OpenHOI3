@@ -1610,7 +1610,7 @@ The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name
 | `pulse` | on a node's own: its opacity, or a `layer`'s, from one figure to another and back each `time`, without end (PAUSED; an urgent offer's glow). **Run by the renderer's own group, whose alpha alone is set: nothing is drawn again for it and nothing made**, so a light that swells is not a cost at rest |
 | `flash` | a colour laid over and let go; on a node's own, over its words |
 | `shade` | darkened, by how much `from` and `to` |
-| `shut` | closed onto a line across it - squeezed about the level of `about`, a node's name or a state (the option `chosen`) - the line, `width` high in `colour` with a `glow` of `light` round it, drawn as high however far the window is squeezed |
+| `shut` | closed onto a line across it - squeezed about the level of `about`, a node's name or a state (the option `chosen`) - the line, `width` high in `colour` with a `glow` of `light` round it, drawn as high however far the window is squeezed. With `to_point`, a share of its time, it is shut in the rest of it and in that last share the line draws together to a point in its middle, as the picture of a tube switched off |
 | `sequence`, `together` | others, one after another or at once |
 
 **A figure or a text that changes** has a fourth kind of its own, 14.1.

@@ -49,6 +49,9 @@ public sealed record CUiAnimFrame
 	/// <summary>How far it is shut into a line across it, nought to one.</summary>
 	public double Shut { get; init; }
 
+	/// <summary>How far that line has drawn together to a point in its middle, nought to one.</summary>
+	public double ShutPoint { get; init; }
+
 	/// <summary>That line, and the light round it: how high each is drawn on the screen, and its colour.</summary>
 	public (double Width, CUiRgba Colour, double Glow, CUiRgba Light) ShutLine { get; init; }
 
