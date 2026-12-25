@@ -201,7 +201,7 @@ public sealed class CBattleStage
 	/// <summary>How far from the middle of a fight anything of it is drawn, in map pixels.</summary>
 	public static float Reach(CBattleLane lane) => lane.Told.Kind switch
 	{
-		EBattleScene.Land => Vector2.Distance(lane.From, lane.To) * 0.5f + WidthOf(lane) + 14f,
+		EBattleScene.Land => Vector2.Distance(lane.From, lane.To) * 0.5f + WidthOf(lane) + 18f,
 		EBattleScene.Sea => 34f,
 		_ => 44f,
 	};
@@ -209,7 +209,7 @@ public sealed class CBattleStage
 	/// <summary>How far to either side of the way between the two the fighting spreads.</summary>
 	public static float WidthOf(CBattleLane lane) => lane.Told.Kind switch
 	{
-		EBattleScene.Land => Math.Clamp(Vector2.Distance(lane.From, lane.To) * 0.6f, 14f, 22f),
+		EBattleScene.Land => Math.Clamp(Vector2.Distance(lane.From, lane.To) * 0.7f, 17f, 26f),
 		EBattleScene.Sea => lane.Told.Room,
 		EBattleScene.Air => 16f,
 		_ => 9f,
@@ -258,8 +258,8 @@ public sealed class CBattleStage
 		CBattleScene told = lane.Told;
 		into[0] = new Vector4(lane.From, lane.To.X, lane.To.Y);
 		into[1] = new Vector4(lane.Share, lane.Size, told.Seed, (int)told.Kind);
-		// A fight in the air has no guns to tell of, and says there whether it is over the sea.
-		into[2] = new Vector4(told.Kind == EBattleScene.Air ? told.Room > 0f ? 1f : 0f : told.Guns, told.Armour, told.Defends ? 1f : 0f, WidthOf(lane));
+		// Aircraft have no artillery to tell of, and it says there whether they are over water.
+		into[2] = new Vector4(IsFlown(told.Kind) ? told.OverWater ? 1f : 0f : told.Guns, told.Armour, (told.Defends ? 1f : 0f) + (told.FromTheSea ? 2f : 0f), WidthOf(lane));
 		into[3] = new Vector4(lane.Begun, lane.Ended, lane.Smoke, lane.Clear);
 	}
 }

@@ -43,8 +43,9 @@ Every figure may be left out, and a theme's `map_look` may write any of them aga
   enemy's counter, where the weaker side's fall short. The line where the two meet - its smoke, one fire always on it - moves
   towards the loser, and vehicles burn about his counter once a side has some two thirds.
 - **Who fights.** Without artillery the bursts are a mortar's, smaller and fewer; with armour one of the three guns fires single
-  heavy rounds with a flash of their own. A large battle fires more and draws breath less: **every fight has lulls of seven
-  seconds**, a small one more than a quarter of the time.
+  heavy rounds with a flash of their own. A large battle fires more and draws breath less: **a fight has lulls of three
+  seconds**, a small one more often, and never two of them running.
+- **A landing** has nothing burning on the open water it comes over, and the defenders' shells throw up water about it.
 - **Its end.** No shot more; what burns goes out and the last smoke drifts off, nine seconds in all.
 - **Bombers** cross the province in a vee, three to seven, their shadows on the ground, and the stick of their bombs walks over it
   behind them; a raid every fourteen seconds. **Fighters** turn about each other in pairs, one on the other's tail, with their
@@ -52,8 +53,8 @@ Every figure may be left out, and a theme's `map_look` may write any of them aga
   a moment at a high speed, and would never be seen.
 - **At sea** two lines of three ships turn slowly about the counters, a pale rim and a pale wake to each so that they are seen on a dark
   sea; long flashes whose light lies far out over the water, and columns of water about the ship fired at, standing up as the counters
-  do; a hit is a burst, and once a side has some two thirds the other's largest ship burns under its smoke. Aircraft over the sea have
-  the same pale rim. Ships bombed in their port are shown as the port bombed. The lines are drawn no wider than there is water about them, and with too little none is: the
+  do; a hit is a burst, and once a side has some two thirds the other's largest ship burns under its smoke. Aircraft have the
+  same pale rim where a third or more of what lies about is sea, at an island too. Ships bombed in their port are shown as the port bombed. The lines are drawn no wider than there is water about them, and with too little none is: the
   flashes and the splashes alone (`CBattleScenes.RoomAt`).
 - **Night and day** by the map's own sun (`mapdraw.md`, section 9): at night the light on the ground is strong and the smoke
   dark, by day the dust and the smoke's shadows carry it.
@@ -67,13 +68,16 @@ Every figure may be left out, and a theme's `map_look` may write any of them aga
 - **The rules** are `CBattleStage` and `CBattleLane`, tested in `BattleEffectsTests`: the fights there are, eased, ended and let go;
   the two clocks, the shots' and the smoke's; which are in view. No chance is drawn of the game's: a fight's seed is made of its
   provinces, and every shot's figures of that seed, the shot's number and the clock's turn - in the shader.
-- **The drawing** is `CBattleEffects` with `MapBattle.gdshader`: one `MultiMesh` of quads, a hundred to a fight, drawn in one call. A
+- **The drawing** is `CBattleEffects` with `MapBattle.gdshader`: one `MultiMesh` of quads, 118 to a fight, drawn in one call. A
   quad's number says what it is - the third round of the second gun - and the vertex shader works out from the fight's four
   vectors and the clock where it is, how large and how bright, or that it is nothing now. The quads of a fight are in the
   order drawn: smoke, then light. The colour is given multiplied by its cover, so that smoke covers and light adds in one call.
 - **Every point goes through the map's own camera**, with its height over the ground: shells rise in an arc, smoke stands up and
-  aircraft fly over their shadows on the leant ground. Things grow with the zoom less than the map does, and are never less
-  than some pixels large; tracers and smoke go as the camera rises, and from far off a battle is a flicker of light.
+  aircraft fly over their shadows on the leant ground. **A battle is to be noticed at a glance from where one plays**: down to there things are
+  nearly as large on the map at every height, are never less than some pixels large, and only close to the ground are held back; the
+  fighting spreads 95 to 210 pixels of the screen to either side, past the counters and the marker; two counters more than 520
+  pixels apart fight about their marker; and every salvo throws a light over the whole of the ground.
+  From farther up tracers and smoke go as the camera rises, and from far off a battle is a flicker of light.
 - **Under the names, the counters and the markers**, over the ground: nothing of it covers any of them.
 - **The smoke, the foam and the flames** are cut from one picture of 256 by 256 made by `CSmokeNoise` on a worker as the
   map is. No picture of anybody's is used.

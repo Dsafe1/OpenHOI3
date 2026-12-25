@@ -53,10 +53,8 @@ public static class CBattleScenes
 				float whole = kind == EBattleScene.Sea ? Ships : Wings;
 				int fighting = Count(combat.Attacker) + (kind is EBattleScene.Bombs or EBattleScene.BombsAtSea ? 0 : Count(combat.Defender));
 				Add(into, combat.Province, kind, combat.Province, at, to, share, SizeOf(fighting, whole), 0f, 0f, defends, mapWidth);
-				if (kind == EBattleScene.Sea || (kind == EBattleScene.Air && state.Province(combat.Province).IsSea))
-				{
-					into[^1] = into[^1] with { Room = RoomAt((into[^1].From + into[^1].To) / 2f, isWater) };
-				}
+				Vector2 middle = (into[^1].From + into[^1].To) / 2f;
+				into[^1] = kind == EBattleScene.Sea ? into[^1] with { Room = RoomAt(middle, isWater) } : into[^1] with { OverWater = MuchWater(middle, isWater) };
 				continue;
 			}
 			(float guns, float armour) = Arms(state, combat, played);
@@ -73,7 +71,8 @@ public static class CBattleScenes
 			float size = SizeOf((Count(combat.Attacker) + Count(combat.Defender)) / MathF.Sqrt(Math.Max(into.Count - first, 1)), Brigades);
 			for (int index = first; index < into.Count; index++)
 			{
-				into[index] = into[index] with { Size = size };
+				int from = into[index].Key.From;
+				into[index] = into[index] with { Size = size, FromTheSea = from > 0 && from < state.Provinces.Count && state.Province(from).IsSea };
 			}
 		}
 	}
@@ -114,6 +113,19 @@ public static class CBattleScenes
 			}
 		}
 		return MostRoom;
+	}
+
+	/// <summary>Whether a third or more of what lies about a point, as far as fighters turn, is sea.</summary>
+	public static bool MuchWater(Vector2 middle, Func<Vector2, bool> isWater)
+	{
+		const int Round = 24;
+		int water = 0;
+		for (int index = 0; index < Round; index++)
+		{
+			(float down, float across) = MathF.SinCos(index * MathF.Tau / Round);
+			water += isWater(middle + new Vector2(across, down) * (index % 2 == 0 ? 10f : 20f)) ? 1 : 0;
+		}
+		return water * 3 >= Round;
 	}
 
 	private static bool From(List<CBattleScene> scenes, int first, int province)

@@ -20,7 +20,7 @@ namespace OpenHOI3.Map;
 public partial class CBattleEffects : Node2D
 {
 	/// <summary>The quads of a fight, the shader's <c>per_lane</c>.</summary>
-	private const int QuadsEach = 100;
+	private const int QuadsEach = 118;
 
 	/// <summary>Farther out than this, screen pixels to a map pixel, nothing is drawn: a flash is less than the map's own grain.</summary>
 	private const float LeastZoom = 0.6f;

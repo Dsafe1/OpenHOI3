@@ -4,7 +4,7 @@ namespace OpenHOI3.Interface.Map;
 
 /// <summary>
 /// The picture the battles' smoke, foam and flames are cut from (<c>docs/mechanics/mapbattles.md</c>, section 4): clouds in red and
-/// ridges in green, two bytes a point, running on from each edge to the one across. Made by sums of smoothed chance, always the
+/// ridges in green, two bytes a point, running on from each edge to the one across. Made by sums of slopes drawn by chance, always the
 /// same; no picture of anybody's.
 /// </summary>
 public static class CSmokeNoise
@@ -37,10 +37,12 @@ public static class CSmokeNoise
 				for (int x = 0; x < Side; x++)
 				{
 					(int column, int next, float across) = Cell(x, cells);
-					float above = Mix(Chance(column, row, octave, seed), Chance(next, row, octave, seed), across);
-					float below = Mix(Chance(column, nextRow, octave, seed), Chance(next, nextRow, octave, seed), across);
+					// Slopes at the cells' corners and not heights, whose square cells showed in the smoke from close by.
+					(float dx, float dy) = (x * cells / (float)Side - column, y * cells / (float)Side - row);
+					float above = Mix(Slope(column, row, octave, seed, dx, dy), Slope(next, row, octave, seed, dx - 1f, dy), across);
+					float below = Mix(Slope(column, nextRow, octave, seed, dx, dy - 1f), Slope(next, nextRow, octave, seed, dx - 1f, dy - 1f), across);
 					float at = Mix(above, below, down);
-					sum[y * Side + x] += strength * (ridged ? 1f - MathF.Abs(2f * at - 1f) : at);
+					sum[y * Side + x] += strength * (ridged ? -MathF.Abs(at) : at);
 				}
 			}
 		}
@@ -63,6 +65,13 @@ public static class CSmokeNoise
 	}
 
 	private static float Mix(float a, float b, float share) => a + (b - a) * share;
+
+	/// <summary>How high a slope whose way is drawn for a corner is at a point so far from it.</summary>
+	private static float Slope(int x, int y, int octave, uint seed, float dx, float dy)
+	{
+		(float down, float across) = MathF.SinCos(Chance(x, y, octave, seed) * MathF.Tau);
+		return across * dx + down * dy;
+	}
 
 	private static float Chance(int x, int y, int octave, uint seed)
 	{

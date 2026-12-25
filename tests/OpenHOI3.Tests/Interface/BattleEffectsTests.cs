@@ -97,6 +97,19 @@ public class BattleEffectsTests
 	}
 
 	[Fact]
+	public void A_landing_is_told_from_an_attack_over_land()
+	{
+		CGameState state = State();
+		Battle(state, ECombatKind.Land, Imi, new[] { Unit(state, Ita, Dolo), Unit(state, Ita, Sea) }, Unit(state, Eth, Imi));
+		List<CBattleScene> scenes = Read(state, Eth);
+		Assert.Equal(new[] { false, true }, scenes.Select(scene => scene.FromTheSea));
+		var stage = new CBattleStage();
+		stage.Take(scenes, paused: false);
+		var into = new Vector4[CBattleStage.VectorsEach];
+		Assert.Equal(new[] { 1f, 3f }, stage.Lanes.Select(lane => { CBattleStage.Write(lane, into); return into[2].Z; }));
+	}
+
+	[Fact]
 	public void Nobody_is_shown_a_battle_he_has_no_part_in()
 	{
 		CGameState state = State();
@@ -124,7 +137,7 @@ public class BattleEffectsTests
 		Assert.Equal(new[] { EBattleScene.Sea, EBattleScene.Air, EBattleScene.BombsAtSea, EBattleScene.Bombs, EBattleScene.Bombs, EBattleScene.Air }, scenes.Select(scene => scene.Kind));
 		Assert.Equal(Point(Imi), scenes[3].To);
 		Assert.Equal((CBattleScenes.MostRoom, 0f), (scenes[0].Room, scenes[2].Room));
-		Assert.Equal((0f, CBattleScenes.MostRoom), (scenes[1].Room, scenes[5].Room));
+		Assert.Equal((false, true, true), (scenes[0].OverWater, scenes[1].OverWater, scenes[5].OverWater));
 		Assert.All(scenes, scene => Assert.True(scene.Defends));
 	}
 
@@ -145,6 +158,9 @@ public class BattleEffectsTests
 		Assert.Equal(CBattleScenes.MostRoom, CBattleScenes.RoomAt(Vector2.Zero, _ => true));
 		Assert.InRange(CBattleScenes.RoomAt(Vector2.Zero, at => at.Y < 10f), 5f, 6.5f);
 		Assert.True(CBattleScenes.RoomAt(Vector2.Zero, _ => false) < 6f);
+		// An island is over water to an aeroplane, an inland town with a lake to one side is not.
+		Assert.True(CBattleScenes.MuchWater(Vector2.Zero, at => at.Length() > 12f));
+		Assert.False(CBattleScenes.MuchWater(Vector2.Zero, at => at.X > 15f));
 	}
 
 	private static CBattleScene Scene(int province = Imi, EBattleScene kind = EBattleScene.Land, float share = 0.5f, float x = 100f, float size = 0.5f) =>

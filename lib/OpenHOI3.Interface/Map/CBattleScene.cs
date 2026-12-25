@@ -20,6 +20,12 @@ public readonly record struct CBattleScene((int Province, EBattleScene Kind, int
 {
 	public EBattleScene Kind => Key.Kind;
 
+	/// <summary>Whether aircraft here cross much water, on which they need a pale edge to be seen.</summary>
+	public bool OverWater { get; init; }
+
+	/// <summary>Whether a land battle is fought from the sea: a landing.</summary>
+	public bool FromTheSea { get; init; }
+
 	/// <summary>What its chances are drawn from: the same battle the same, and no generator of the game's.</summary>
 	public int Seed => (int)(((uint)Key.Province * 2654435761u ^ (uint)Key.From * 40503u ^ (uint)Key.Kind * 97u ^ (uint)Key.Nth * 7919u) & 0xFFFFF) + 1;
 }
