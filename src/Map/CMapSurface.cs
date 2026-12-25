@@ -2451,6 +2451,11 @@ public partial class CMapSurface : Node3D
 		SetTexture(material, translations, "FOWTex", _fogTexture);
 		SetTexture(material, translations, "color0", _sea0Texture);
 		SetTexture(material, translations, "color1", _sea1Texture);
+		// Ours: the provinces' colours themselves, by number, for a water effect that finds each point's province in
+		// OpenhoiProvinceIds: the two rasters are 1024 by 1024 over the whole map, their texels far wider than high, and a
+		// colour that ends between two sea zones ends in stripes there (mapdraw.md, section 5.2).
+		SetTexture(material, translations, ColoursTexture, _lookup0Texture);
+		SetTexture(material, translations, SecondColoursTexture, _lookup1Texture);
 		// Ours: the map's distance fields, where the water's effect reads them - an enhanced mod's coast (CMapSurfaceFields).
 		BindFields(material, translations, water: true);
 		SetFigures(material, translations, FiguresGiven);
@@ -2461,6 +2466,10 @@ public partial class CMapSurface : Node3D
 		}
 		SetTexture(material, translations, "stripes", File("stripes.dds"));
 	}
+
+	/// <summary>The names in a water effect for the provinces' first and second colours, laid out by their numbers.</summary>
+	public const string ColoursTexture = "OpenhoiProvinceColours";
+	public const string SecondColoursTexture = "OpenhoiProvinceSecondColours";
 
 	/// <summary>The sea's camera: its own view and projection, with the camera's place on the map itself, as it places its quad from it.</summary>
 	private void SetSeaCamera(ShaderMaterial material, CGodotShader?[] translations, CMapSurfaceCamera camera)

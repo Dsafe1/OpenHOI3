@@ -52,6 +52,10 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
   effect named `Openhoi...` is given the picture of `map/terrain` its annotation names. No file of the original's names
   any of them, and one that does not ask is given nothing. With the names changed the borders' technique is taken
   again as the land's is (`CMapSurfaceDefines`), and so is the surf's (`beach.fx`).
+- **A water effect may ask for the provinces' colours by their numbers** (*Ours*, 2026-12-25): `OpenhoiProvinceColours` and
+  `OpenhoiProvinceSecondColours` are the two lookups the land takes, 256 by 256, a province at its number's low byte across and its
+  high byte down, as `OpenhoiProvinceIds` gives them pixel by pixel. With them the colour of an air or naval mode ends where the sea zone
+  does; the original's `color0` and `color1`, 1024 by 1024 over a map of 5616 by 2160, have it end in stripes (`mapdraw.md`, 5.2).
 - **A land or water effect may ask for the map's distance fields** (*Ours*, 2026-12-17): a texture named
   `OpenhoiBorderField` is given `CMapDistanceFields` - the map's own size, four bytes a pixel: red the distance to the
   nearest border between two land colours of the map (two countries in the political mode; squared over 48 pixels),
