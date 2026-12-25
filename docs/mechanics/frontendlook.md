@@ -31,6 +31,8 @@ files' pixels, on the canvas 1080 high (`interface.md`). A path is relative to t
         hold = 2                                # seconds from one picture's start to the next's
         fade = 0.7                              # seconds of each crossfade, within the hold
         order = shuffled                        # or "name"
+        carry_on = yes                          # each loading screen goes on where the last one stopped; no, where not said
+        groups = { ... }                        # pictures a shuffled order keeps apart, section 2
         line = { ... }                          # where the line is written, section 2
     }
 
@@ -69,6 +71,23 @@ menu - shows the folder's pictures one after another by the clock, in place of t
   first. `fade` is held to `hold`; `hold` is at least 0.25. A fade is moved on by each frame's time, a frame counted
   at no more than 0.05 s, so that a frame that comes late stops it and never jumps it; a picture's hold goes by the clock,
   a long frame counted whole, so that the next is due on time.
+- **Groups kept apart** (`groups`, 2026-12-25; the user of BlackICE's second theme: "it's only one side"): pictures of one kind, by the names
+  of their files, with the extension or without, case aside:
+
+      groups = {
+          germany = { load_03_german_fw189 load_09_german_ferry }
+          japan = { load_05_japanese_zero load_15_japanese_yamato }
+      }
+
+  A shuffled order then never puts two of one group beside each other, the last and the first neither, since it goes round: it is
+  drawn as ever, and each picture that follows one of its own group is taken out and put at a place drawn among those between two
+  pictures of other groups. Only a group of more than half of the pictures cannot be kept apart; what pairs it must have, stand. A picture in no
+  group stands anywhere. The groups' names are the mod's own and are shown nowhere. A name no picture has, and a picture in two groups, are
+  reported. `order = name` is left as the names give it. With no `groups` the order is drawn exactly as before.
+- **A loading that carries on** (`carry_on = yes`, 2026-12-25): the next loading screen of the same run of the program keeps the order of the last and
+  begins with the picture after the one it ended on, so that every picture is seen before any comes again - a start of the game shows some
+  four, and entering a game began a new order. With another folder's pictures, as after the theme was changed, a new order is drawn. Without it
+  each loading screen draws its own.
 - **A window over the pictures**: a mod that declares `openhoi_loading` in the interface language (`uilanguage.md`, section
   11.9) has it drawn over the pictures and under the black, before a scene or the `line` block below; BlackICE does. Until
   its files are read, some tenth of a second into the first loading screen, the pictures stand alone.

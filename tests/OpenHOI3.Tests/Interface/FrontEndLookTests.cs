@@ -215,6 +215,108 @@ public class FrontEndLookTests
 		}
 	}
 
+	/// <summary>How many pictures of an order, taken round, are followed by one of their own group.</summary>
+	private static int Pairs(CSlideshow show, int[] groups)
+	{
+		int[] order = show.Order;
+		return Enumerable.Range(0, order.Length)
+			.Count(i => groups[order[i]] >= 0 && groups[order[i]] == groups[order[(i + 1) % order.Length]]);
+	}
+
+	[Theory]
+	[InlineData(0, 1, 2, 3, 4, 5, 6, 7, 2, 1, 8, 0, 3, 9, 4, 6, 0, 3, 2, 1, 4, 5)]		// ten sides, as BlackICE's 22
+	[InlineData(0, 0, 1, 1)]		// half and half: one order alone, turned
+	[InlineData(0, 0, 0, -1, -1, -1)]		// those in no group stand between them
+	[InlineData(0, 0, 0, 1, 1, 2)]
+	[InlineData(-1, -1, -1)]
+	public void AShuffledSlideshowKeepsTheGroupsApartAllTheWayRound(params int[] groups)
+	{
+		var random = new Random(11);
+		for (int run = 0; run < 300; run++)
+		{
+			int last = run % groups.Length;
+			var show = new CSlideshow(groups.Length, 2f, 0.7f, shuffled: true, random.Next, notFirst: last, groups);
+			Assert.Equal(Enumerable.Range(0, groups.Length), show.Order.OrderBy(i => i));
+			Assert.Equal(0, Pairs(show, groups));
+			Assert.NotEqual(last, show.Order[0]);
+		}
+	}
+
+	[Fact]
+	public void AGroupOfMoreThanHalfKeepsAsFewPairsAsItMust()
+	{
+		int[] groups = { 0, 0, 0, 0, 0, 1, 1 };
+		var random = new Random(3);
+		for (int run = 0; run < 100; run++)
+		{
+			var show = new CSlideshow(groups.Length, 2f, 0.7f, shuffled: true, random.Next, groups: groups);
+			Assert.Equal(Enumerable.Range(0, 7), show.Order.OrderBy(i => i));
+			Assert.Equal(3, Pairs(show, groups));
+		}
+		// Nothing but one group, and a single picture: the order as it is.
+		Assert.Equal(2, new CSlideshow(2, 2f, 0.7f, true, random.Next, groups: new[] { 0, 0 }).Count);
+		Assert.Equal(new[] { 0 }, new CSlideshow(1, 2f, 0.7f, true, random.Next, groups: new[] { 0 }).Order);
+	}
+
+	[Fact]
+	public void WithoutGroupsTheOrderIsDrawnAsItWas()
+	{
+		for (int seed = 0; seed < 50; seed++)
+		{
+			int[] plain = new CSlideshow(9, 2f, 0.7f, true, new Random(seed).Next, notFirst: 4).Order;
+			Assert.Equal(plain, new CSlideshow(9, 2f, 0.7f, true, new Random(seed).Next, 4, Enumerable.Repeat(-1, 9).ToArray()).Order);
+		}
+		// By name the groups change nothing.
+		Assert.Equal(new[] { 0, 1, 2, 3 }, new CSlideshow(4, 2f, 0.7f, false, _ => 0, groups: new[] { 0, 0, 1, 1 }).Order);
+	}
+
+	[Fact]
+	public void ASlideshowCarriesOnWithThePictureAfterItsLast()
+	{
+		var first = new CSlideshow(4, hold: 2f, fade: 0.5f, shuffled: true, new Random(5).Next);
+		first.Advance(1.5, true);
+		first.Advance(0.5, true);
+		Assert.Equal(first.Order[1], first.Current.Shown);
+		CSlideshow second = first.CarriedOn();
+		Assert.Equal(first.Order, second.Order);
+		Assert.Equal((first.Order[2], -1, 1f), second.Current);
+		// It holds its whole time from the beginning, and is stopped here in the fade: the one coming in counts as seen.
+		second.Advance(1.4, true);
+		Assert.False(second.Fading);
+		second.Advance(0.1, true);
+		Assert.True(second.Fading);
+		Assert.Equal(first.Order[0], second.CarriedOn().Current.Shown);
+		Assert.Equal((-1, -1, 0f), new CSlideshow(0, 2f, 0.5f, true, _ => 0).CarriedOn().Current);
+	}
+
+	[Fact]
+	public void ASlideshowsGroupsAreReadAndFoundByTheFilesNames()
+	{
+		var problems = new List<string>();
+		CLoadingSlideshowLook look = CFrontEndLookReader.Parse("""
+			loading_slideshow = {
+				carry_on = yes
+				groups = { north = { one Two.JPG } south = { three one missing } }
+			}
+			""", problems.Add).Slideshow!;
+		Assert.Empty(problems);
+		Assert.True(look.CarryOn);
+		Assert.Equal(new[] { "north", "south" }, look.Groups.Select(group => group.Name));
+		string[] files = { "/mod/pictures/four.png", "/mod/pictures/One.jpg", "/mod/pictures/three.dds", "/mod/pictures/two.jpg" };
+		Assert.Equal(new[] { -1, 0, 1, 0 }, look.GroupsOf(files, problems.Add));
+		Assert.Equal(2, problems.Count);
+		Assert.Contains(problems, p => p.Contains("'one' is in two groups, north and south"));
+		Assert.Contains(problems, p => p.Contains("'missing', which is no picture"));
+
+		problems.Clear();
+		CLoadingSlideshowLook plain = CFrontEndLookReader.Parse("loading_slideshow = { }", problems.Add).Slideshow!;
+		Assert.False(plain.CarryOn);
+		Assert.Empty(plain.Groups);
+		Assert.Empty(problems);
+		CFrontEndLookReader.Parse("loading_slideshow = { groups = { a = { x } a = { y } loose } }", problems.Add);
+		Assert.Equal(2, problems.Count);
+	}
+
 	[Fact]
 	public void ACoveringPictureFillsTheScreenAndIsCentred()
 	{

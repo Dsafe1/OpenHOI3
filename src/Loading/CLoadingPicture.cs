@@ -70,6 +70,9 @@ public partial class CLoadingPicture : Control
 	/// <summary>The picture the last slideshow ended on, which the next does not begin with.</summary>
 	private static int _lastSlide = -1;
 
+	/// <summary>The last loading screen's slideshow and the pictures it went through, for one that carries on from it.</summary>
+	private static (string[] Slides, CSlideshow Show)? _lastShow;
+
 	/// <summary>The extensions of a slideshow's pictures, case aside.</summary>
 	private static readonly string[] SlideExtensions = { ".dds", ".tga", ".png", ".jpg", ".jpeg" };
 
@@ -192,7 +195,12 @@ public partial class CLoadingPicture : Control
 				.ToArray();
 			if (_slides.Length > 0)
 			{
-				_slideshow = new CSlideshow(_slides.Length, look.Hold, look.Fade, look.Shuffled, Random.Shared.Next, _lastSlide);
+				// Its groups' names are reported once, by the program's first loading screen.
+				_slideshow = look.CarryOn && _lastShow is { } last && last.Slides.SequenceEqual(_slides)
+					? last.Show.CarriedOn()
+					: new CSlideshow(_slides.Length, look.Hold, look.Fade, look.Shuffled, Random.Shared.Next, _lastSlide,
+						look.Groups.Count == 0 ? null : look.GroupsOf(_slides, _lastShow is null ? CDiagnostics.Problem : null));
+				_lastShow = (_slides, _slideshow);
 				// The first picture at once, the screen being up from the first frame; the rest decoded ahead on threads.
 				int first = _slideshow.Current.Shown;
 				_slideTextures[first] = CTextureManager.DecodeFile(_slides[first]) is { } image ? ImageTexture.CreateFromImage(image) : null;

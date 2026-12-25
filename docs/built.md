@@ -2026,3 +2026,5 @@ wrong before the font's own arithmetic was read.
 - **A counter nearer the viewer is drawn over one farther off** (2026-12-25): under BlackICE's map look the stacks lie by the row their foot is on, a province's together in the original's order, a counter on its way among them by where it is drawn, and a
   click finds the one on top; the original's order, by the kind of stack, without it ([`mapunits.md`](mechanics/mapunits.md), 15). And no animation of a declared window begins, nor sounds, on what a fact begins with
   ([`uilanguage.md`](mechanics/uilanguage.md), 14).
+- **A loading slideshow's groups, and one that carries on** (2026-12-25): a shuffled `loading_slideshow` keeps the pictures of a group the mod names apart, all the way round, and goes on in the next loading screen where the last one stopped, where
+  the mod says so ([`frontendlook.md`](mechanics/frontendlook.md), 2).

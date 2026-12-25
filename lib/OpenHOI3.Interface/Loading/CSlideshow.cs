@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace OpenHOI3.Interface.Loading;
@@ -9,7 +10,8 @@ namespace OpenHOI3.Interface.Loading;
 /// the last the order goes round. It is moved on by the frames' time, and a fade begins only where the screen allows one -
 /// while its work runs on a thread of its own - so that work on the main thread, which stops the frames, stops it while a
 /// picture holds and never in a fade. A shuffled order is drawn once, never starting with the picture the last loading
-/// screen ended on.
+/// screen ended on. Where the pictures are given groups, no two of one group stand beside each other in it, the last and the
+/// first neither, as far as the groups' sizes let them be kept apart.
 /// </summary>
 public sealed class CSlideshow
 {
@@ -26,7 +28,9 @@ public sealed class CSlideshow
 	/// <param name="count">How many pictures the folder has.</param>
 	/// <param name="next">The draw: a whole number from nought up to, not including, the figure given.</param>
 	/// <param name="notFirst">The picture the last loading screen ended on, which a shuffled order does not begin with; -1 for none.</param>
-	public CSlideshow(int count, float hold, float fade, bool shuffled, Func<int, int> next, int notFirst = -1)
+	/// <param name="groups">The group of each picture, -1 for one in none; null where the mod gives no groups.</param>
+	public CSlideshow(int count, float hold, float fade, bool shuffled, Func<int, int> next, int notFirst = -1,
+		IReadOnlyList<int>? groups = null)
 	{
 		_hold = Math.Max(hold, 0.25f);
 		_fade = Math.Clamp(fade, 0f, _hold);
@@ -41,10 +45,73 @@ public sealed class CSlideshow
 			int j = next(i + 1);
 			(_order[i], _order[j]) = (_order[j], _order[i]);
 		}
+		if (groups is not null && groups.Any(group => group >= 0))
+		{
+			_order = Apart(_order, groups, next);
+			if (_order[0] == notFirst)
+			{
+				// Turned by one, which leaves every picture's neighbours as they are.
+				_order = _order.Skip(1).Append(_order[0]).ToArray();
+			}
+			return;
+		}
 		if (_order[0] == notFirst)
 		{
 			(_order[0], _order[1]) = (_order[1], _order[0]);
 		}
+	}
+
+	/// <summary>A slideshow in the order of another, begun at the picture after the one it stopped on.</summary>
+	private CSlideshow(CSlideshow before)
+	{
+		_order = before._order;
+		_hold = before._hold;
+		_fade = before._fade;
+		_step = _order.Length == 0 ? 0 : (before._step + 1) % _order.Length;
+	}
+
+	/// <summary>
+	/// The next loading screen's slideshow where the mod has it carry on (<c>carry_on</c>): the same order from the picture
+	/// after the one shown now, or coming in, so that each is seen once before any is seen again.
+	/// </summary>
+	public CSlideshow CarriedOn() => new(this);
+
+	/// <summary>
+	/// An order, taken as a round, with no two pictures of one group beside each other: each picture that follows one of its
+	/// own group is taken out and put between two of other groups, the place drawn. Every move leaves one pair fewer; no
+	/// such place is left only where the group is more than half of the pictures, whose pairs then stand.
+	/// </summary>
+	private static int[] Apart(int[] order, IReadOnlyList<int> groups, Func<int, int> next)
+	{
+		var round = new List<int>(order);
+		int Group(int at) => round[at % round.Count] is var picture && picture < groups.Count ? groups[picture] : -1;
+		var places = new List<int>();
+		for (bool moved = true; moved;)
+		{
+			moved = false;
+			for (int i = 0; i < round.Count && !moved; i++)
+			{
+				int group = Group(i + 1);
+				if (group < 0 || Group(i) != group)
+				{
+					continue;
+				}
+				int from = (i + 1) % round.Count;
+				int picture = round[from];
+				round.RemoveAt(from);
+				places.Clear();
+				for (int k = 0; k < round.Count; k++)
+				{
+					if (Group(k) != group && Group(k + 1) != group)
+					{
+						places.Add(k + 1);
+					}
+				}
+				moved = places.Count > 0;
+				round.Insert(moved ? places[next(places.Count)] : from, picture);
+			}
+		}
+		return round.ToArray();
 	}
 
 	public int Count => _order.Length;

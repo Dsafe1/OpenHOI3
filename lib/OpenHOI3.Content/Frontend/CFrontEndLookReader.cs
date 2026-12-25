@@ -117,9 +117,25 @@ public static class CFrontEndLookReader
 			block.Text("scene", "") is { Length: > 0 } scene ? scene : null)
 		{
 			Theme = block.Text("theme", ""),
+			Groups = SlideGroups(block),
+			CarryOn = block.Bool("carry_on", false),
 		};
 		block.Done();
 		return look;
+	}
+
+	/// <summary><c>groups = { name = { picture picture } ... }</c>.</summary>
+	private static IReadOnlyList<CLoadingSlideGroup> SlideGroups(CBlock block)
+	{
+		IReadOnlyList<string> names = block.Entries("groups").Where(entry => entry.Key is not null).Select(entry => entry.Key!)
+			.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+		if (names.Count == 0 || block.Block("groups") is not { } groups)
+		{
+			return Array.Empty<CLoadingSlideGroup>();
+		}
+		List<CLoadingSlideGroup> read = names.Select(name => new CLoadingSlideGroup(name, groups.Words(name))).ToList();
+		groups.Done();
+		return read;
 	}
 
 	private static CLoadingLineLook Line(CBlock block)
