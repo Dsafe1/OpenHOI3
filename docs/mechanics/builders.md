@@ -354,7 +354,8 @@ otherwise `likely`, read in decompiled C.
   is. Here `COrderUnitCommand` refuses a type that is locked, not the country's to use or
   past its ration, more land brigades than a division may have, and equipment better than
   the country's. A lone brigade is not refused for being alone: the brigade builder orders
-  exactly that.
+  exactly that. **A licence's order is let through**, as the original's is: the buyer may have none of the
+  type's technologies (`aid.md`, section 4).
 - **The ship, air and brigade builders ask the ration too.** In the original only the
   brigade builder and the designer do; the others would let an order through that goes
   past it. No type of the base game that is a ship or a wing has a ration.
