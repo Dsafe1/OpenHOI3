@@ -2310,7 +2310,9 @@ A file of `script/openhoi/ui/` answers a table for one window, named by the wind
   The mod's own keys and fields are entries in the surface's hit table.
 - **The exceptions, each a canvas item of the renderer's own and not a node of the tree**: a canvas item has one
   material and one way of blending, so **a layer with a `material`, or with a `blend` other than `mix`, is drawn by a
-  canvas item of its own** under its surface, its node's values given as per-instance uniforms (15.4); a container
+  canvas item of its own** under its surface, its node's values given as per-instance uniforms (15.4) - sixteen places each
+  of a buffer Godot makes as the program starts, which `project.godot` therefore has four times as large as it comes
+  (`limits/global_shader_variables/buffer_size`: 4,096 such items were fewer than BlackICE's windows have) -; a container
   with `clip = shape` and a `group` each take a buffer. The check counts all three for each window, and the budgets
   of 19.2 are measured with them.
 - **The display list is modelled on RmlUi's render interface** - the one contract of this kind proven across a dozen
