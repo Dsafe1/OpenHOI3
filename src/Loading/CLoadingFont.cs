@@ -1,7 +1,5 @@
-using System;
 using Godot;
 using OpenHOI3.Content;
-using OpenHOI3.Content.Gui;
 using OpenHOI3.Gfx;
 
 namespace OpenHOI3.Loading;
@@ -16,51 +14,32 @@ public sealed class CLoadingFont
 {
 	public const string FontName = "Loading_Font";
 
-	private readonly Font? _font;
-	private readonly int _fontSize;
-	private readonly Color _fontColour = Colors.White;
-	private readonly CGuiFont? _bitmapFont;
+	private readonly CGuiFont? _font;
 
 	public CLoadingFont(CDirectorySettings directories)
 	{
-		if (CTrueTypeFontReader.Read(directories).TryGetValue(FontName, out CTrueTypeFont? entry))
-		{
-			_font = new CShippedTypefaces().For(entry.FontName, bold: false, italic: false, out _);
-			if (_font is not null && entry.Height > 0)
-			{
-				const int probe = 100;
-				float cell = _font.GetHeight(probe);
-				_fontSize = Math.Max(1, (int)Math.Round(entry.Height * probe / cell));
-				_fontColour = entry.Color.ToGodot();
-				return;
-			}
-			_font = null;
-		}
-		_bitmapFont = CGuiFonts.Load(directories).Find(FontName);
+		CGuiFonts fonts = CGuiFonts.Load(directories);
+		_font = fonts.FindTrueType(FontName) ?? fonts.Find(FontName);
 	}
 
 	/// <summary>A line centred across and down a box, in the text's own bytes.</summary>
 	public void DrawCentred(CanvasItem on, Vector2 boxAt, Vector2 boxSize, string line)
 	{
-		if (line.Length == 0)
+		if (_font is null || line.Length == 0)
 		{
 			return;
 		}
-		if (_font is not null)
+		if (_font.TrueType && _font.Font is { } face)
 		{
-			float lineWidth = _font.GetStringSize(line, HorizontalAlignment.Left, -1f, _fontSize).X;
-			float cell = _font.GetHeight(_fontSize);
-			var baseline = new Vector2(Mathf.Round(boxAt.X + (boxSize.X - lineWidth) / 2f),
-				Mathf.Round(boxAt.Y + (boxSize.Y - cell) / 2f + _font.GetAscent(_fontSize)));
-			on.DrawString(_font, baseline, Interface.Text.CWindows1252.ToDisplay(line), HorizontalAlignment.Left, -1f, _fontSize,
-				_fontColour);
+			string shown = Interface.Loading.CLoadingLayout.DisplayLine(line, _font.Reads);
+			float width = face.GetStringSize(shown, HorizontalAlignment.Left, -1f, _font.Size).X;
+			var at = new Vector2(Mathf.Round(boxAt.X + (boxSize.X - width) / 2f),
+				Mathf.Round(boxAt.Y + (boxSize.Y - face.GetHeight(_font.Size)) / 2f + face.GetAscent(_font.Size)));
+			on.DrawString(face, at, shown, HorizontalAlignment.Left, -1f, _font.Size, _font.Color);
+			return;
 		}
-		else if (_bitmapFont is not null)
-		{
-			float lineWidth = _bitmapFont.Width(line);
-			var baseline = new Vector2(Mathf.Round(boxAt.X + (boxSize.X - lineWidth) / 2f),
-				Mathf.Round(boxAt.Y + (boxSize.Y - _bitmapFont.LineHeight) / 2f + _bitmapFont.Ascent));
-			_bitmapFont.Draw(on, baseline, line, _bitmapFont.Color);
-		}
+		var baseline = new Vector2(Mathf.Round(boxAt.X + (boxSize.X - _font.Width(line)) / 2f),
+			Mathf.Round(boxAt.Y + (boxSize.Y - _font.LineHeight) / 2f + _font.Ascent));
+		_font.Draw(on, baseline, line, _font.Color);
 	}
 }
