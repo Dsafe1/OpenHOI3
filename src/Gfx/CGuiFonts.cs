@@ -357,7 +357,7 @@ public sealed class CGuiFonts
 		// A Chinese typeface's stand-in is sized by the cell of the typeface it stands for, not by its own.
 		bool wide = _shipped.IsWide(entry.FontName);
 		int size = wide ? Mathf.Max(1, Mathf.RoundToInt(entry.Height / WideCellPerEm))
-			: Mathf.Max(1, Mathf.RoundToInt(ProbeSize * entry.Height / face.GetHeight(ProbeSize)));
+			: Mathf.Max(1, Mathf.RoundToInt(ProbeSize * entry.Height / OwnHeight(face, ProbeSize)));
 		return new CGuiFont
 		{
 			Name = entry.Name,
@@ -369,7 +369,7 @@ public sealed class CGuiFonts
 			Font = face,
 			Color = entry.Color.ToGodot(),
 			Size = size,
-			Ascent = wide ? size * WideAscentPerEm : face.GetAscent(size),
+			Ascent = wide ? size * WideAscentPerEm : OwnAscent(face, size),
 			LineHeight = entry.Height,
 		};
 	}
@@ -471,7 +471,7 @@ public sealed class CGuiFonts
 				made.Size = descriptor!.WideAdvance;
 				made.WrittenAdvance = descriptor.WrittenAdvance;
 				made.Ascent = descriptor.Base > 0 ? descriptor.Base : made.Size * WideAscentPerEm;
-				made.LineHeight = descriptor.LineHeight > 0 ? descriptor.LineHeight : face.GetHeight(made.Size);
+				made.LineHeight = descriptor.LineHeight > 0 ? descriptor.LineHeight : OwnHeight(face, made.Size);
 			}
 			else
 			{
@@ -635,13 +635,13 @@ public sealed class CGuiFonts
 		if (descriptor is null || probed <= 0f)
 		{
 			font.Size = DefaultSize;
-			font.Ascent = face.GetAscent(DefaultSize);
-			font.LineHeight = face.GetHeight(DefaultSize);
+			font.Ascent = OwnAscent(face, DefaultSize);
+			font.LineHeight = OwnHeight(face, DefaultSize);
 			return;
 		}
 
 		float wanted = descriptor.Width(reference);
-		float probedHeight = face.GetHeight(ProbeSize);
+		float probedHeight = OwnHeight(face, ProbeSize);
 		if (sameWidths || descriptor.LineHeight <= 0 || probedHeight <= 0f)
 		{
 			font.Size = Mathf.Max(1, Mathf.RoundToInt(ProbeSize * wanted / probed));
@@ -655,10 +655,28 @@ public sealed class CGuiFonts
 				font.Narrowing = Mathf.Max(narrowing, LeastNarrowing);
 			}
 		}
-		font.Ascent = descriptor.Base > 0 ? descriptor.Base : face.GetAscent(font.Size);
-		font.LineHeight = descriptor.LineHeight > 0 ? descriptor.LineHeight : face.GetHeight(font.Size);
+		font.Ascent = descriptor.Base > 0 ? descriptor.Base : OwnAscent(face, font.Size);
+		font.LineHeight = descriptor.LineHeight > 0 ? descriptor.LineHeight : OwnHeight(face, font.Size);
 		font.FixedAdvance = descriptor.FixedAdvance;
 		font.GlyphWidth = font.FixedAdvance > 0 ? descriptor.GlyphWidth : null;
+	}
+
+	/// <summary>
+	/// The cell of a typeface itself, from the top of its tallest letter to the foot of its lowest. Godot's own
+	/// <c>GetHeight</c> and <c>GetAscent</c> answer the tallest of the typeface and all it falls back on: in a Chinese game,
+	/// where every typeface falls back on a Chinese one a quarter taller, a font sized by them came out a fifth too small.
+	/// </summary>
+	internal static float OwnHeight(Font face, int size)
+	{
+		TextServer server = TextServerManager.GetPrimaryInterface();
+		Rid own = face.GetRids()[0];
+		return (float)(server.FontGetAscent(own, size) + server.FontGetDescent(own, size));
+	}
+
+	/// <summary>From the top of a typeface's own cell to the line its letters stand on (<see cref="OwnHeight"/>).</summary>
+	internal static float OwnAscent(Font face, int size)
+	{
+		return (float)TextServerManager.GetPrimaryInterface().FontGetAscent(face.GetRids()[0], size);
 	}
 
 	private static float Width(Font face, string text, int size)
