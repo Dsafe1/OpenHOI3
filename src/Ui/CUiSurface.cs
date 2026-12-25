@@ -174,6 +174,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			window.Publish(fact.Key, FactText(fact.Value, null));
 		}
+		_changedFacts.Clear();                              // what a fact begins with is no change of it: nothing plays, and sounds, for that
 		if (window.LaidBy is null && declared.Props.Get("veil")?.Block is { } veil)
 		{
 			MakeVeil(veil);

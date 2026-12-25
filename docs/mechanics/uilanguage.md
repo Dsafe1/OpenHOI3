@@ -1619,7 +1619,9 @@ The kinds [engine], each with `time`, `ease` and `delay`, or `as = @motion.<name
 **`each_row`**, a time beside a row's window's `enter`: it begins so much later for each row over it in its list, a dozen at most.
 
 An animation's `sound`, at a `volume` where it is a file of the mod's, plays as it begins. **A node's `animate`** is started
-by `on = shown` - the node come to be there, its window opened or a variant that has it - or by a state it comes into; at its
+by `on = shown` - the node come to be there, its window opened or a variant that has it - by a state it comes into, or by a
+fact (13.4) as it **changes**; what a window's `facts` begin with is no change, and plays and sounds nothing (found 2026-12-25: `leaving = no`
+played the main menu's and the lobby's going, and Play's thunder, as each was made behind the first loading screen). At its
 end the node is as it is declared. **What stands in it goes with it**, moved and faded: the parts painted there and the elements,
 drawn by their own pictures or not, and where they are pressed. **A `sweep` that names no layer** fills the node's own meter, draws out its
 rule, or runs its number up from nought in the form it is written: the end screen's points and their bars, a column after another by `delay`. There `sweep = { layer = <name> }` draws a line of its style out: an option's line
