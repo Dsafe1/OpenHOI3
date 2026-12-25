@@ -86,7 +86,7 @@ is declared, the main menu and the lobby too, in two themes and three densities,
 How each was built is in `mechanics/uilanguagenotes.md`, what is specified and not built at the end of the spec.
 **Not tried by hand**: a second player in the lobby (the kick and ban keys, a client's greyed lobby), its replay keys; in a
 window of 1024 by 768 the orders of land units and fleets, the restructure and reorganise windows, and the diplomatic
-dialogs with lists in them. **Loose**: `CUiSurface` is one class over ten files and is to be parted by subject;
+dialogs with lists in them. **Loose**: `CUiSurface` is one class, its files parted by subject;
 `UiCheck`'s findings on BlackICE are accepted one by one in the mod's file (`uicheck.md`, section 6).
 
 **The AI debugger - begun** (`docs/aidebug.md`). Stage 1, the inspector, is built: the window on
