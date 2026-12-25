@@ -34,7 +34,7 @@ public sealed class CLoadingFont
 			string shown = Interface.Loading.CLoadingLayout.DisplayLine(line, _font.Reads);
 			float width = face.GetStringSize(shown, HorizontalAlignment.Left, -1f, _font.Size).X;
 			var at = new Vector2(Mathf.Round(boxAt.X + (boxSize.X - width) / 2f),
-				Mathf.Round(boxAt.Y + (boxSize.Y - face.GetHeight(_font.Size)) / 2f + face.GetAscent(_font.Size)));
+				Mathf.Round(boxAt.Y + (boxSize.Y - CGuiFonts.OwnHeight(face, _font.Size)) / 2f + CGuiFonts.OwnAscent(face, _font.Size)));
 			on.DrawString(face, at, shown, HorizontalAlignment.Left, -1f, _font.Size, _font.Color);
 			return;
 		}

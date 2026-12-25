@@ -1057,6 +1057,11 @@ escape. It is seen on the screen and is nowhere in the game.
   a character it lacks - at its bold weight behind a bold or a heavy one - so a font the translation left as it was,
   a mod's own typeface and a large font's own glyphs draw Chinese too. In any other game no typeface falls back on
   anything, as before.
+- **A typeface is sized by its own cell, never by its fallback's** (`CGuiFonts.OwnHeight`, `OwnAscent`): the engine
+  answers a typeface's height with the tallest of it and all it falls back on, and sized by that a font came out about
+  a fifth smaller in a Chinese game than in any other - `Loading_Font` at 22 for 28, `Micro` at 9 for 12. Every font
+  that is not itself Chinese now has the size, and the narrowing, it has in the base game. **A Chinese character in a
+  narrowed font is narrowed with the letters** (`CNarrowedFace`): the line sets it as close to the next.
 - **It is drawn at its ordinary weight, 400, and its bold at 700, each asked by number** (`CShippedTypeface.RegularByNumber`):
   the file holds every weight, and its own is its thinnest, 100 - which every Chinese character that was not bold was
   drawn in at first, at two fifths of the ink of 400 (a character of 32 pixels measured 96 against 236, and
@@ -1090,7 +1095,7 @@ escape. It is seen on the screen and is nowhere in the game.
   How a patched original breaks them was not read.
 - *Not built*: any other character set - Big5, Shift-JIS, a Cyrillic or Central European code page; typing Chinese
   into the interface; a different typeface for each Chinese one named - a Song, a Kai and a clerical hand are all the
-  one sans; the loading screen's text.
+  one sans.
 
 **The Dear ImGui windows - the Wiki, a mod's pages, the AI debugger** (built after GitHub issue #10: a
 Chinese translation's labels and articles came out in the Wiki as `Ê×Ò³` for 首页). The library draws their text in
