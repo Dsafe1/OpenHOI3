@@ -19,6 +19,9 @@ public static class CAlliedBattles
 	/// <summary>The name a mod declares the marker by in the interface language (<c>uilanguage.md</c>, section 11.7).</summary>
 	public const string MarkerName = "openhoi_allied_battle_marker";
 
+	/// <summary>The screen left between two markers, in units.</summary>
+	public const float Gap = 4f;
+
 	/// <summary>The battles there are now, the largest first and of one size in the order of their provinces, which nothing on the screen changes.</summary>
 	/// <param name="placeOf">Where a unit's counter stands.</param>
 	/// <param name="into">Emptied and filled.</param>
@@ -62,14 +65,14 @@ public static class CAlliedBattles
 	}
 
 	/// <summary>
-	/// Whether a marker has room at a place on the screen: its box touches none already taken. The player's own markers are taken
+	/// Whether a marker has room at a place on the screen: its box comes no nearer than <see cref="Gap"/> to any already taken. The player's own markers are taken
 	/// first, then his friends' in their order, so that none ever lies on another.
 	/// </summary>
 	public static bool HasRoom(Vector2 at, Vector2 size, List<(Vector2 At, Vector2 Size)> taken)
 	{
 		foreach ((Vector2 other, Vector2 its) in taken)
 		{
-			if (MathF.Abs(at.X - other.X) * 2f < size.X + its.X && MathF.Abs(at.Y - other.Y) * 2f < size.Y + its.Y)
+			if (MathF.Abs(at.X - other.X) * 2f < size.X + its.X + 2f * Gap && MathF.Abs(at.Y - other.Y) * 2f < size.Y + its.Y + 2f * Gap)
 			{
 				return false;
 			}

@@ -369,9 +369,9 @@ public class BattleKnowledgeTests
 
 		var own = new List<(Vector2, Vector2)> { (new Vector2(100f, 100f), new Vector2(92f, 34f)) };
 		var size = new Vector2(74f, 24f);
-		Assert.False(CAlliedBattles.HasRoom(new Vector2(182f, 100f), size, own));
-		Assert.True(CAlliedBattles.HasRoom(new Vector2(184f, 100f), size, own));
-		Assert.True(CAlliedBattles.HasRoom(new Vector2(100f, 130f), size, own));
+		Assert.False(CAlliedBattles.HasRoom(new Vector2(186f, 100f), size, own));
+		Assert.True(CAlliedBattles.HasRoom(new Vector2(188f, 100f), size, own));
+		Assert.True(CAlliedBattles.HasRoom(new Vector2(100f, 134f), size, own));
 	}
 
 	[Fact]
