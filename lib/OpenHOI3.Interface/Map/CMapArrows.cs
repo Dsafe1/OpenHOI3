@@ -54,8 +54,8 @@ public static class CMapArrows
 
 	/// <summary>
 	/// Ours, for the same: how much more of it the unit walks in the next hour as things stand - its speed, or nothing where
-	/// the hour would not add it (<c>docs/mechanics/movement.md</c>, section 6). Past the next province it goes on over the leg after
-	/// it, counted in that one, where nothing is known to keep the unit out. A guess for what is drawn alone, put right by the hour itself.
+	/// the hour would not add it (<c>docs/mechanics/movement.md</c>, section 6). Past the next province it goes on over the legs after
+	/// it, each counted in its own length, where nothing is known to keep the unit out. A guess for what is drawn alone, put right by the hour itself.
 	/// </summary>
 	public static float NextHourOfLeg(CGameState state, CUnit unit)
 	{
@@ -97,14 +97,25 @@ public static class CMapArrows
 		{
 			return speed / (float)distance;
 		}
-		// It is there within the hour: what is left over goes on, as the march itself counts it.
-		float over = 0f;
-		if (unit.Path.Count > 1 && !unit.IsFighting && unit.AttackDelay <= CFixedPoint.Zero && unit.ArriveNotBeforeHour is null
-			&& !CMovementRules.IsEnemy(state, next.Controller, unit.Owner))
+		// It is there within the hour: what is left over goes on, leg by leg, as the march itself counts it.
+		float legs = left / (float)distance;
+		if (unit.IsFighting || unit.AttackDelay > CFixedPoint.Zero || unit.ArriveNotBeforeHour is not null)
 		{
-			long after = CMovement.LegDistance(state, unit, next, state.Province(unit.Path[1])).Raw;
-			over = after > 0 ? System.Math.Min(1f, (speed - left) / (float)after) : 0f;
+			return legs;
 		}
-		return left / (float)distance + over;
+		long over = speed - left;
+		for (int index = 1; index < unit.Path.Count && over > 0 && !CMovementRules.IsEnemy(state, next.Controller, unit.Owner); index++)
+		{
+			Sim.Provinces.CProvince after = state.Province(unit.Path[index]);
+			long leg = CMovement.LegDistance(state, unit, next, after).Raw;
+			if (leg <= 0)
+			{
+				break;
+			}
+			legs += System.Math.Min(1f, over / (float)leg);
+			over -= leg;
+			next = after;
+		}
+		return legs;
 	}
 }

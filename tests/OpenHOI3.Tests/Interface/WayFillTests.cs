@@ -299,8 +299,21 @@ public class WayFillTests
 		Assert.Equal(0f, fill.Filled(follows: false, gone: 1f));
 		fill.Step(1f, Frame, false);
 		Assert.Equal(1.1f, fill.Filled(follows: true, gone: 0.5f), 4);
-		fill.Take(4, new[] { 5 }, 0f, 0f, 0f);                                    // two provinces in an hour
-		Assert.Equal(-1f, fill.At);
+		fill.Take(3, new[] { 4 }, 0f, 1f, 0f);
+		Assert.Equal(-0.9f, fill.At, 4);
+	}
+
+	[Fact]
+	public void Several_provinces_in_an_hour_are_one_way_walked()
+	{
+		var fill = new CWayFill();
+		fill.Take(1, new[] { 2, 3, 4, 5 }, 0f, 2.4f, 0f);                         // an aircraft
+		fill.Step(1f, Frame, false);
+		Assert.Equal(2.4f, fill.At, 4);
+		fill.Take(3, new[] { 4, 5 }, 0.4f, 2f, 0f);
+		Assert.Equal(0.4f, fill.At, 4);
+		fill.Take(5, new[] { 6 }, 0.1f, null, 0f);                                // and one shown a fifth of the way there
+		Assert.Equal(-0.8f, fill.At, 4);
 	}
 
 	[Fact]

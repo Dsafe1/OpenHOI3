@@ -58,8 +58,9 @@ public sealed class CWayFill
 		}
 		else if (here != _here && _ahead.IndexOf(here) is >= 0 and int entered)
 		{
-			// So many provinces on; of the way before the last of them nothing is shown any longer.
-			At = MathF.Max(-1f, At - (entered + 1));
+			// So many provinces on. What was not shown yet of the way to the last of them is the share of it that is left, all of it now
+			// one leg behind the unit's counter.
+			At = At >= entered + 1 ? At - (entered + 1) : MathF.Max(0f, At) / (entered + 1) - 1f;
 			WentOn = true;
 		}
 		else

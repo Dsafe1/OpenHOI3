@@ -446,6 +446,7 @@ public class MovementTests
 	[InlineData("4", "1")]                                                 // 0.2 an hour: five hours a leg
 	[InlineData("7", "1")]                                                 // 0.35: over the province's edge within an hour
 	[InlineData("7", "4")]                                                 // and the leg after it a longer one
+	[InlineData("50", "1")]                                                // two and a half legs an hour
 	public void WhatTheNextHourWillAddIsToldAsTheHourAddsIt(string speed, string second)
 	{
 		CCountry country = Germany();
@@ -457,7 +458,13 @@ public class MovementTests
 			int here = unit.Location;
 			float told = CMapArrows.WalkedOfLeg(state, unit) + CMapArrows.NextHourOfLeg(state, unit);
 			CMovement.RunHourly(state);
-			Assert.Equal(CMapArrows.WalkedOfLeg(state, unit) + (unit.Location == here ? 0 : 1), told, 3);
+			if (!unit.IsMoving)
+			{
+				break;
+			}
+			int[] way = { Berlin, Potsdam, Dessau, Leipzig };
+			int entered = System.Array.IndexOf(way, unit.Location) - System.Array.IndexOf(way, here);
+			Assert.Equal(CMapArrows.WalkedOfLeg(state, unit) + entered, told, 3);
 		}
 	}
 
