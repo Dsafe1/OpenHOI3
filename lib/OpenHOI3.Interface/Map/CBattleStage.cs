@@ -209,7 +209,7 @@ public sealed class CBattleStage
 	/// <summary>How far to either side of the way between the two the fighting spreads.</summary>
 	public static float WidthOf(CBattleLane lane) => lane.Told.Kind switch
 	{
-		EBattleScene.Land => Math.Clamp(Vector2.Distance(lane.From, lane.To) * 0.7f, 17f, 26f),
+		EBattleScene.Land => Math.Clamp(Vector2.Distance(lane.From, lane.To) * 0.6f, 10f, 14f),
 		EBattleScene.Sea => lane.Told.Room,
 		EBattleScene.Air => 16f,
 		_ => 9f,

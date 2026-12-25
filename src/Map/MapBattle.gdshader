@@ -6,8 +6,12 @@
 // A battle is four vectors of `lanes` (CBattleStage.Write): where the two sides stand; the attacker's share, the battle's size,
 // its seed and its kind; its guns, its armour, whose side the player is on, with two more for a landing
 // from the sea, and how wide it is; when it began, when it ended,
-// how thick its smoke is and how clear it is as a whole. Places are the map's pixels, rows counting down, heights the same
-// measure; every point goes through the map's own leant camera, so a shell rises over the ground and smoke stands on it.
+// how thick its smoke is and how clear it is as a whole.
+//
+// **A battle lies on the ground as if painted there.** Every place, length and width here is in the map's pixels, rows counting
+// down, and none of them asks how near the camera is or how it leans: vertex() alone takes the finished corner of a quad through
+// the camera. So a zoom only brings it nearer. What asks for the zoom is how strong things are (far_smoke, far_light) and the
+// least width of the finest lines, a pixel (thin). BattleGroundTests reads this file for it.
 //
 // Smoke covers and light adds, in one drawing: the colour is given multiplied by its cover already, light with next to none.
 shader_type canvas_item;
@@ -76,15 +80,36 @@ float spread(inout uint s) {
 	return chance(s) * 2.0 - 1.0;
 }
 
-// ---- a point of the map, so high over it, as the camera has it: where to draw it, and how large things are there
+// ---- the ground as the camera has it: where a point of the map is drawn
 
-vec3 seen(vec2 p, float high) {
+vec2 on_screen(vec2 p) {
 	float dx = mod(p.x - 0.5 - lean_origin.x + lean_map.x * 0.5, lean_map.x) - lean_map.x * 0.5;
-	vec3 rel = vec3(dx, high, lean_map.y - 0.5 - p.y - lean_origin.y) - lean_eye;
+	vec3 rel = vec3(dx, 0.0, lean_map.y - 0.5 - p.y - lean_origin.y) - lean_eye;
 	float depth = max(dot(rel, lean_forward), 0.001);
 	vec2 screen = vec2(dot(rel, lean_right) / (depth * lean_tan.x), -dot(rel, lean_up) / (depth * lean_tan.y)) * 0.5 * lean_screen;
-	return vec3(lean_centre + screen / zoom, length(lean_eye) / depth);
+	return lean_centre + screen / zoom;
 }
+
+// What stands over the ground is drawn so far to the north of it, whatever the camera: seen through the camera's own
+// perspective it slid over the provinces as one zoomed.
+vec2 raised(vec2 p, float high) { return p - vec2(0.0, high * 0.6); }
+
+// Smoke, tracers, ships and aircraft go evenly as the camera rises, and the light last: small flickers from far out.
+float far_smoke() { return smoothstep(0.7, 3.2, zoom); }
+float far_light() { return smoothstep(0.5, 1.4, zoom); }
+
+// Half the width a line is drawn with, a pixel across at the least, and how much of its strength is left where that is more
+// than its own.
+vec2 thin(float half_width) {
+	float drawn = max(half_width, 0.55 / zoom);
+	return vec2(drawn, half_width / drawn);
+}
+
+// How large things are and how large aircraft, chosen once, for the heights one plays at.
+const float GROWN = 1.25;
+const float FLOWN = 0.85;
+// Two counters farther apart than this fight about their marker, half way, and not at their counters.
+const float MOST_APART = 26.0;
 
 // ---- the battle a quad belongs to
 
@@ -93,7 +118,7 @@ struct Lane {
 	float share; float size; uint seed; int kind;
 	float guns; float armour; float own; float wide; bool landing;
 	float begun; float ended; float smoke; float clear;
-	vec2 way; vec2 side; float apart; float inner; float night; float grown; float flown;
+	vec2 way; vec2 side; float apart; float inner; float night;
 };
 
 float night_at(vec2 p) {
@@ -116,24 +141,15 @@ Lane lane_of(int n) {
 	// Two that stand on one point face each other as a sea battle's sides do.
 	l.way = l.apart > 0.5 ? way / l.apart : vec2(0.7071, -0.7071);
 	l.side = vec2(-l.way.y, l.way.x);
-	// Where the two stand far apart on the screen they fight about their marker, half way, and not at their counters.
-	float most = 520.0 / zoom;
-	if (l.kind == 0 && l.apart > most) {
+	if (l.kind == 0 && l.apart > MOST_APART) {
 		vec2 middle = (l.a + l.d) * 0.5;
-		l.a = middle - l.way * most * 0.5;
-		l.d = middle + l.way * most * 0.5;
-		l.apart = most;
+		l.a = middle - l.way * MOST_APART * 0.5;
+		l.d = middle + l.way * MOST_APART * 0.5;
+		l.apart = MOST_APART;
 	}
 	// A counter's half, or less where the two stand close.
 	l.inner = min(3.0, l.apart * 0.3);
 	l.night = night_at((l.a + l.d) * 0.5);
-	// Things grow with the map as one comes down, but a little less than it does, so that at the heights one plays at a battle
-	// is as large beside the counters as from farther off; only close to the ground they are held back.
-	l.grown = 1.25 * (zoom < 5.0 ? min(pow(5.0 / zoom, 0.4), 1.7) : pow(5.0 / min(zoom, 22.0), 0.13)) * pow(22.0 / max(zoom, 22.0), 0.6);
-	// The fighting spreads as far to either side as clears the counters and the marker, and from close by no farther: it is to be
-	// seen at once whose it is.
-	if (l.kind == 0) { l.wide = clamp(l.wide, 95.0 / zoom, 210.0 / zoom); }
-	l.flown = 1.25 * clamp(pow(5.0 / zoom, 0.4), 0.5, 1.7);
 	return l;
 }
 
@@ -160,17 +176,16 @@ vec4 lit(Lane l, vec3 colour, float strength) {
 	return vec4(colour * strength, strength * mix(0.80, 0.12, l.night));
 }
 
-float light_of(Lane l) { return mix(light_day, light_night, l.night) * breath * l.clear; }
+float light_of(Lane l) { return mix(light_day, light_night, l.night) * breath * l.clear * far_light(); }
 
 // A flash or a flame itself is bright by day as well; it is what it throws about it that the daylight drowns.
-float heart_of(Lane l) { return sqrt(mix(light_day, light_night, l.night)) * mix(1.25, 1.0, l.night) * l.clear; }
+float heart_of(Lane l) { return sqrt(mix(light_day, light_night, l.night)) * mix(1.25, 1.0, l.night) * l.clear * far_light(); }
 
-// A soft cloud facing the eye. `warm` is the fire's light on it.
+// A soft cloud. `warm` is the fire's light on it.
 Quad puff(Lane l, vec2 corner, vec2 p, float high, float radius, vec3 colour, float cover, float age, float warm, float seed) {
-	vec3 s = seen(p, high);
-	cover *= smoothstep(0.9, 2.2, zoom) * l.smoke * l.clear * smoke_strength;
+	cover *= far_smoke() * l.smoke * l.clear * smoke_strength;
 	if (cover < 0.004) { return nothing(); }
-	vec2 place = s.xy + corner * radius * l.grown * s.z * 1.3;
+	vec2 place = raised(p, high) + corner * radius * GROWN * 1.3;
 	vec3 dark = mix(vec3(1.0), vec3(0.50, 0.50, 0.53), l.night);
 	return Quad(PUFF, place, vec4(colour * dark, cover), vec4(age, seed, warm * mix(0.55, 1.0, l.night), 1.0 - l.night));
 }
@@ -179,38 +194,33 @@ Quad puff(Lane l, vec2 corner, vec2 p, float high, float radius, vec3 colour, fl
 Quad glow(Lane l, vec2 corner, vec2 p, float radius, float strength) {
 	strength *= light_of(l) * mix(0.55, 1.0, l.night);
 	if (strength < 0.004) { return nothing(); }
-	float r = max(radius * l.grown, 5.0 / zoom);
-	return Quad(GLOW, seen(p + corner * r, 0.0).xy, vec4(glow_colour * strength, strength * mix(0.35, 0.0, l.night)), vec4(0.0));
+	return Quad(GLOW, p + corner * radius * GROWN, vec4(glow_colour * strength, strength * mix(0.35, 0.0, l.night)), vec4(0.0));
 }
 
 // A flash: its heart, its rays and its sparks. `age` in seconds.
 Quad burst(Lane l, vec2 corner, vec2 p, float high, float radius, float age, float life, float strength, float seed) {
 	if (age < 0.0 || age > life) { return nothing(); }
-	vec3 s = seen(p, high);
-	float r = max(radius * l.grown * s.z, 4.0 / zoom);
-	return Quad(BURST, s.xy + corner * r, vec4(fire_colour, strength * heart_of(l) * breath), vec4(age / life, seed, mix(0.75, 0.10, l.night), 0.0));
+	return Quad(BURST, raised(p, high) + corner * radius * GROWN, vec4(fire_colour, strength * heart_of(l) * breath), vec4(age / life, seed, mix(0.75, 0.10, l.night), 0.0));
 }
 
 // A round of light from tail to head.
 Quad streak(Lane l, vec2 corner, vec2 p0, float h0, vec2 p1, float h1, float width, vec3 colour, float strength) {
-	strength *= smoothstep(1.5, 2.8, zoom) * mix(0.8, 1.0, l.night) * breath * l.clear;
+	vec2 wide = thin(width * GROWN);
+	strength *= far_smoke() * wide.y * mix(0.8, 1.0, l.night) * breath * l.clear;
 	if (strength < 0.01) { return nothing(); }
 	// Against bright ground a deeper colour.
 	colour *= mix(vec3(1.0, 0.70, 0.36), vec3(1.0), l.night);
-	vec3 s0 = seen(p0, h0), s1 = seen(p1, h1);
-	vec2 along = s1.xy - s0.xy;
+	vec2 tail = raised(p0, h0), head = raised(p1, h1), along = head - tail;
 	float len = max(length(along), 0.0001);
 	along /= len;
-	float half_width = max(width * l.grown * s1.z, 1.5 / zoom);
-	vec2 place = mix(s0.xy, s1.xy, corner.x * 0.5 + 0.5) + along * corner.x * half_width + vec2(-along.y, along.x) * corner.y * half_width;
+	vec2 place = mix(tail, head, corner.x * 0.5 + 0.5) + along * corner.x * wide.x + vec2(-along.y, along.x) * corner.y * wide.x;
 	return Quad(STREAK, place, vec4(colour, strength), vec4(mix(0.7, 0.05, l.night), 0.0, 0.0, 0.0));
 }
 
-// Something flat, turned on the ground or over it: an aeroplane, its shadow, a ship, its wake, foam.
-Quad laid(int kind, vec2 corner, vec2 p, float high, vec2 heading, vec2 half_size, vec4 colour, vec4 extra) {
+// Something flat, turned on the ground: an aeroplane, its shadow, a ship, its wake, foam.
+Quad laid(int kind, vec2 corner, vec2 p, vec2 heading, vec2 half_size, vec4 colour, vec4 extra) {
 	if (colour.a < 0.004) { return nothing(); }
-	vec2 q = p + heading * corner.x * half_size.x + vec2(-heading.y, heading.x) * corner.y * half_size.y;
-	return Quad(kind, seen(q, high).xy, colour, extra);
+	return Quad(kind, p + heading * corner.x * half_size.x + vec2(-heading.y, heading.x) * corner.y * half_size.y, colour, extra);
 }
 
 // ---- shells: who fired one, when, from where and to where
@@ -314,17 +324,15 @@ Quad fire_smoke(Lane l, vec2 corner, Fire f, int k, int of) {
 Quad fire_light(Lane l, vec2 corner, Fire f, bool ground) {
 	float strength = f.strength * flicker(f.seed) * mix(paused_light, 1.0, breath);
 	// A fire goes on while the game holds its breath: not by light_of's.
-	float own_light = mix(light_day, light_night, l.night) * l.clear * l.smoke * strength;
+	float own_light = mix(light_day, light_night, l.night) * l.clear * l.smoke * strength * far_light();
 	if (own_light < 0.01) { return nothing(); }
 	if (!ground) { own_light = heart_of(l) * l.smoke * strength * 1.2; }
 	if (ground) {
-		float r = max(5.4 * l.grown, 6.0 / zoom);
-		return Quad(GLOW, seen(f.p + corner * r, 0.0).xy, vec4(glow_colour * own_light * 0.55, 0.0), vec4(0.0));
+		return Quad(GLOW, f.p + corner * 5.4 * GROWN, vec4(glow_colour * own_light * 0.55, 0.0), vec4(0.0));
 	}
-	vec3 s = seen(f.p, 0.3);
 	// Dying down it draws together rather than pales.
-	float r = max(1.6 / sqrt(f.broad) * mix(0.45, 1.0, smoothstep(0.1, 0.9, own_light)) * l.grown * s.z, 2.5 / zoom);
-	return Quad(FLAME, s.xy + corner * r, vec4(fire_colour, smoothstep(0.02, 0.35, own_light)), vec4(f.seed, mix(0.92, 0.35, l.night), 0.0, 0.0));
+	float r = 1.6 / sqrt(f.broad) * mix(0.45, 1.0, smoothstep(0.1, 0.9, f.strength * flicker(f.seed) * l.smoke)) * GROWN;
+	return Quad(FLAME, f.p + corner * r, vec4(fire_colour, smoothstep(0.02, 0.35, own_light)), vec4(f.seed, mix(0.92, 0.35, l.night), 0.0, 0.0));
 }
 
 // The smoke that hangs over the line where the two meet.
@@ -416,7 +424,7 @@ Quad lightning(Lane l, vec2 c, int half_) {
 		}
 	}
 	if (light < 0.02) { return nothing(); }
-	return glow(l, c, mix(at_ / light, (l.a + l.d) * 0.5, 0.25), max(l.wide * 1.1, 7.0) / l.grown, min(light, 1.4) * mix(0.27, 0.15, l.night));
+	return glow(l, c, mix(at_ / light, (l.a + l.d) * 0.5, 0.25), l.wide * 1.4 / GROWN, min(light, 1.4) * mix(0.27, 0.15, l.night));
 }
 
 Quad land(Lane l, vec2 c, int e) {
@@ -439,7 +447,7 @@ Quad land(Lane l, vec2 c, int e) {
 			return since > 0.4 || since < 0.0 ? nothing() : e < 16 ? glow(l, c, sh.gun, 7.0 * sh.weight, exp(-since * 14.0) * 0.42)
 				: burst(l, c, sh.gun, 0.3, 2.3 * sh.weight, since, 0.18, 1.0, sh.seed);
 		}
-		return e < 16 ? glow(l, c, sh.hit, 10.5 * sh.weight, exp(-sh.age * 5.5) * 0.62)
+		return e < 16 ? glow(l, c, sh.hit, 12.0 * sh.weight, exp(-sh.age * 5.5) * 0.62)
 			: burst(l, c, sh.hit, 0.5, 4.3 * sh.weight, sh.age, 0.6, 1.2, sh.seed);
 	}
 	e -= 32;
@@ -492,23 +500,22 @@ Salvo salvo_of(Lane l, int group, int k) {
 // How pale water thrown up is: white by day, and at night still the palest thing on the sea.
 vec3 water_of(Lane l) { return water_colour * mix(1.0, 0.74, l.night); }
 
-// A shell or a bomb in the sea: the ring it leaves, the column it throws, which stands up as the counters do, and its spray.
+// A shell or a bomb in the sea: the ring it leaves, the column it throws, and its spray.
 Quad splash(Lane l, vec2 c, vec2 p, float since, float weight, float seed, int part) {
 	if (since < 0.0) { return nothing(); }
-	float there = l.clear * smoothstep(0.9, 1.8, zoom);
+	float there = l.clear * far_smoke();
 	if (part == 0) {
 		float u = since / 5.0;
 		if (u >= 1.0) { return nothing(); }
-		float r = weight * mix(0.5, 1.9, 1.0 - exp(-since * 1.3)) * l.grown;
-		return laid(FOAM, c, p, 0.0, vec2(cos(seed * 6.0), sin(seed * 6.0)), vec2(r), vec4(water_of(l), 0.52 * pow(1.0 - u, 1.5) * there), vec4(u, seed, 0.0, 0.0));
+		float r = weight * mix(0.5, 1.9, 1.0 - exp(-since * 1.3)) * GROWN;
+		return laid(FOAM, c, p, vec2(cos(seed * 6.0), sin(seed * 6.0)), vec2(r), vec4(water_of(l), 0.52 * pow(1.0 - u, 1.5) * there), vec4(u, seed, 0.0, 0.0));
 	}
 	if (part == 1) {
 		float u = since / 2.1;
 		if (u >= 1.0) { return nothing(); }
-		vec3 s = seen(p, 0.0);
-		float tall = max(weight * mix(4.2, 5.8, seed) * l.grown * s.z, 11.0 / zoom) * (1.0 - exp(-since * 6.5)) * (1.0 - 0.35 * u * u);
-		float wide = max(weight * mix(1.35, 2.1, u) * l.grown * s.z, 4.0 / zoom);
-		vec2 place = s.xy + vec2(c.x * wide, (c.y * 0.5 - 0.5) * tall);
+		float tall = weight * mix(4.2, 5.8, seed) * GROWN * (1.0 - exp(-since * 6.5)) * (1.0 - 0.35 * u * u);
+		float wide = weight * mix(1.35, 2.1, u) * GROWN;
+		vec2 place = p + vec2(c.x * wide, (c.y * 0.5 - 0.5) * tall);
 		return Quad(COLUMN, place, vec4(water_of(l), 0.95 * smoothstep(0.0, 0.06, since) * smoothstep(1.0, 0.45, u) * there), vec4(u, seed, 0.0, 0.0));
 	}
 	// What falls back drifts off as a veil.
@@ -525,12 +532,13 @@ Quad sea(Lane l, vec2 c, int e) {
 		int by = (e % 6) / 3, n = e % 3;
 		vec2 p = ship_at(l, by, n, clock, heading);
 		// The one in the middle of each line the largest.
-		float big = n == 1 ? 1.0 : 0.76, there = l.clear * smoothstep(1.1, 1.9, zoom);
-		float half_ = max(2.5 * big * l.grown * mix(0.6, 1.0, clamp((l.wide - 6.0) / 8.0, 0.0, 1.0)), 7.0 * big / zoom);
+		float big = n == 1 ? 1.0 : 0.76;
+		float there = l.clear * far_smoke();
+		float half_ = 2.5 * big * GROWN * mix(0.6, 1.0, clamp((l.wide - 6.0) / 8.0, 0.0, 1.0));
 		if (e < 6) {
-			return laid(WAKE, c, p - heading * half_ * 2.3, 0.0, heading, vec2(half_ * 3.4, half_ * 0.92), vec4(water_of(l), 0.66 * there), vec4(clock * 0.16, float(n) * 0.3, 0.0, 0.0));
+			return laid(WAKE, c, p - heading * half_ * 2.3, heading, vec2(half_ * 3.4, half_ * 0.92), vec4(water_of(l), 0.66 * there), vec4(clock * 0.16, float(n) * 0.3, 0.0, 0.0));
 		}
-		return laid(HULL, c, p, 0.0, heading, vec2(half_ * 1.15, half_ * 0.42), vec4(mix(vec3(0.46, 0.48, 0.49), vec3(0.31, 0.325, 0.34), l.night), there), vec4(l.night, 0.0, 0.0, 0.0));
+		return laid(HULL, c, p, heading, vec2(half_ * 1.15, half_ * 0.42), vec4(mix(vec3(0.46, 0.48, 0.49), vec3(0.31, 0.325, 0.34), l.night), there), vec4(l.night, 0.0, 0.0, 0.0));
 	}
 	e -= 12;
 	if (e < 36) {
@@ -567,9 +575,9 @@ Quad sea(Lane l, vec2 c, int e) {
 			if (e < 12) {
 				if (e % 4 > 0) { return nothing(); }
 				float lit_ = exp(-since * 6.0) * 0.62 * light_of(l) * mix(0.6, 1.0, l.night);
-				return laid(GLOW, c, v.gun + v.toward * 4.6 * l.grown, 0.0, v.toward, vec2(8.6, 4.4) * l.grown, vec4(glow_colour * lit_, lit_ * mix(0.3, 0.0, l.night)), vec4(0.0));
+				return laid(GLOW, c, v.gun + v.toward * 4.6 * GROWN, v.toward, vec2(8.6, 4.4) * GROWN, vec4(glow_colour * lit_, lit_ * mix(0.3, 0.0, l.night)), vec4(0.0));
 			}
-			return e % 4 > 2 ? nothing() : streak(l, c, v.gun + v.toward * 4.0 * l.grown, 0.7, v.gun, 0.4, 0.34, fire_colour, 1.7 * exp(-since * 7.5));
+			return e % 4 > 2 ? nothing() : streak(l, c, v.gun + v.toward * 4.0 * GROWN, 0.7, v.gun, 0.4, 0.34, fire_colour, 1.7 * exp(-since * 7.5));
 		}
 		if (!v.hurts || landed < 0.0) { return nothing(); }
 		return e < 12 ? glow(l, c, v.hit, 10.0, exp(-landed * 3.5) * 0.6) : burst(l, c, v.hit, 0.6, 4.4, landed, 0.6, 1.2, v.seed);
@@ -605,12 +613,12 @@ const float OVER = 4.6;
 float over_water(Lane l) { return l.kind == 3 || ((l.kind == 4 || l.kind == 2) && l.guns > 0.5) ? 1.0 : 0.0; }
 
 Quad plane_of(Lane l, vec2 c, vec2 p, float high, vec2 way, float half_span, float shown, bool shadow, float engines) {
-	float s = max(half_span * l.flown, 6.0 / zoom);
-	shown *= l.clear * smoothstep(1.5, 2.6, zoom);
+	float s = half_span * FLOWN;
+	shown *= l.clear * far_smoke();
 	if (shadow) {
-		return laid(PLANE, c, p + vec2(0.36, 0.42) * high, 0.0, way, vec2(s * 1.15), vec4(vec3(0.0), 0.30 * shown * mix(1.0, 0.35, l.night)), vec4(engines, 1.0, 0.0, 0.0));
+		return laid(PLANE, c, p + vec2(0.36, 0.42) * high, way, vec2(s * 1.15), vec4(vec3(0.0), 0.30 * shown * mix(1.0, 0.35, l.night)), vec4(engines, 1.0, 0.0, 0.0));
 	}
-	return laid(PLANE, c, p, high, way, vec2(s), vec4(mix(vec3(0.17, 0.18, 0.17), vec3(0.085, 0.088, 0.095), l.night), shown), vec4(engines, 0.0, l.night, over_water(l)));
+	return laid(PLANE, c, p, way, vec2(s), vec4(mix(vec3(0.17, 0.18, 0.17), vec3(0.085, 0.088, 0.095), l.night), shown), vec4(engines, 0.0, l.night, over_water(l)));
 }
 
 Quad bombs(Lane l, vec2 c, int e, bool water) {
@@ -683,11 +691,9 @@ Quad air(Lane l, vec2 c, int e) {
 		float lag = n % 2 == 0 ? 0.0 : 0.95, step_ = 0.30, h, h2;
 		float u = (float(k) + (c.x * 0.5 + 0.5)) / float(CUTS), when = clock - lag - 0.10 - u * float(CUTS) * step_;
 		vec2 p = fighter(l, n / 2, when, h), q = fighter(l, n / 2, when + 0.05, h2);
-		vec3 s0 = seen(p, h), s1 = seen(q, h2);
-		vec2 along = normalize(s1.xy - s0.xy);
-		float shown = l.clear * smoothstep(1.3, 2.4, zoom) * (when < l.begun || when > l.ended + 1.0 ? 0.0 : 1.0) * mix(0.34, 0.22, l.night);
-		float half_width = max(mix(0.10, 0.62, u) * l.flown * s0.z, 1.0 / zoom);
-		return Quad(TRAIL, s0.xy + vec2(-along.y, along.x) * c.y * half_width, vec4(vec3(0.93, 0.95, 1.0) * mix(1.0, 0.55, l.night), shown), vec4(u, float(n), 0.0, 0.0));
+		vec2 along = normalize(q - p), wide = thin(mix(0.10, 0.62, u) * FLOWN);
+		float shown = l.clear * far_smoke() * wide.y * (when < l.begun || when > l.ended + 1.0 ? 0.0 : 1.0) * mix(0.34, 0.22, l.night);
+		return Quad(TRAIL, p + vec2(-along.y, along.x) * c.y * wide.x, vec4(vec3(0.93, 0.95, 1.0) * mix(1.0, 0.55, l.night), shown), vec4(u, float(n), 0.0, 0.0));
 	}
 	e -= CUTS * 6;
 	if (e < 6) {
@@ -721,7 +727,8 @@ void vertex() {
 	tint = q.tint;
 	more = q.more;
 	at = corner;
-	VERTEX = q.place;
+	// The one place the camera is asked where something is.
+	VERTEX = on_screen(q.place);
 }
 
 // ---- the drawing of each

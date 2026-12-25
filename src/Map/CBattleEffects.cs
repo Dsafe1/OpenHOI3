@@ -22,8 +22,8 @@ public partial class CBattleEffects : Node2D
 	/// <summary>The quads of a fight, the shader's <c>per_lane</c>.</summary>
 	private const int QuadsEach = 118;
 
-	/// <summary>Farther out than this, screen pixels to a map pixel, nothing is drawn: a flash is less than the map's own grain.</summary>
-	private const float LeastZoom = 0.6f;
+	/// <summary>Farther out than this, screen pixels to a map pixel, nothing is drawn: the light has gone by then.</summary>
+	private const float LeastZoom = 0.5f;
 
 	/// <summary>The shader's parameters, each name made once (<c>frontendlook.md</c>, section 10).</summary>
 	private static class Names

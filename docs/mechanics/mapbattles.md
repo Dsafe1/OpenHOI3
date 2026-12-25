@@ -72,8 +72,8 @@ rule says which battles he is shown and what of them, `CBattleSight` (tested in 
   trails behind them. **A raid or a fight in the air that is over in the game flies on to its end**: four hours are over in
   a moment at a high speed, and would never be seen.
 - **At sea** two lines of three ships turn slowly about the counters, a pale rim and a pale wake to each so that they are seen on a dark
-  sea; long flashes whose light lies far out over the water, and columns of water about the ship fired at, standing up as the counters
-  do; a hit is a burst, and once a side has some two thirds the other's largest ship burns under its smoke. Aircraft have the
+  sea; long flashes whose light lies far out over the water, and columns of water about the ship fired at;
+  a hit is a burst, and once a side has some two thirds the other's largest ship burns under its smoke. Aircraft have the
   same pale rim where a third or more of what lies about is sea, at an island too. Ships bombed in their port are shown as the port bombed. The lines are drawn no wider than there is water about them, and with too little none is: the
   flashes and the splashes alone (`CBattleScenes.RoomAt`).
 - **Night and day** by the map's own sun (`mapdraw.md`, section 9): at night the light on the ground is strong and the smoke
@@ -92,12 +92,16 @@ rule says which battles he is shown and what of them, `CBattleSight` (tested in 
   quad's number says what it is - the third round of the second gun - and the vertex shader works out from the fight's four
   vectors and the clock where it is, how large and how bright, or that it is nothing now. The quads of a fight are in the
   order drawn: smoke, then light. The colour is given multiplied by its cover, so that smoke covers and light adds in one call.
-- **Every point goes through the map's own camera**, with its height over the ground: shells rise in an arc, smoke stands up and
-  aircraft fly over their shadows on the leant ground. **A battle is to be noticed at a glance from where one plays**: down to there things are
-  nearly as large on the map at every height, are never less than some pixels large, and only close to the ground are held back; the
-  fighting spreads 95 to 210 pixels of the screen to either side, past the counters and the marker; two counters more than 520
-  pixels apart fight about their marker; and every salvo throws a light over the whole of the ground.
-  From farther up tracers and smoke go as the camera rises, and from far off a battle is a flicker of light.
+- **A battle lies on the ground as if painted there.** Every place, length and width is in map pixels and asks neither the zoom nor the
+  lean: `vertex()` alone takes the finished corner of a quad through the map's camera (`on_screen`), so zooming and leaning bring
+  a battle nearer or take it farther and nothing else. What stands or flies over the ground is drawn a fixed way north of its foot,
+  not through the camera's perspective, in which it slid over the provinces as one zoomed. *Until 2026-12-25 things shrank less than the
+  map from farther out and the fighting spread by pixels of the screen, so that a battle breathed with the zoom (the user: "They
+  don't stay constant on the provinces, but zooming they widen or shorten it's weird").* The sizes are chosen once, for the heights
+  one plays at (`GROWN`, `FLOWN`); the fighting spreads 10 to 14 map pixels to either side, and two counters more than 26 apart fight about
+  their marker. **The zoom says only how strong things are**: smoke, tracers, ships and aircraft go evenly as the camera rises, the light
+  last, so that from far out a battle is a flicker. A line that would be thinner than a pixel is drawn a pixel wide and as much
+  fainter. `BattleGroundTests` holds the shader's text to this.
 - **Under the names, the counters and the markers**, over the ground: nothing of it covers any of them.
 - **The smoke, the foam and the flames** are cut from one picture of 256 by 256 made by `CSmokeNoise` on a worker as the
   map is. No picture of anybody's is used.
