@@ -887,8 +887,10 @@ without it keeps the original's order.
   goes by its own foot: it changes places with a stack of its own only where they no longer touch. One whose unit is gone fades where it stood.
 - **What a click finds is what is drawn on top.**
 
-The pointer of a unit on the move, the flag and the figures go with their counter; the lines, the arrows, the battles' markers and the weather are
-layers of their own, as they were.
+- **The pointer of a stack's top counter lies over every counter** where it stands beside its own, so that a stack on that side does not hide where the
+  unit is going; the others' go with their counters. The original draws every pointer under every counter (`FINDINGS-billboardfx.md`).
+
+The flag and the figures go with their counter; the lines, the arrows, the battles' markers and the weather are layers of their own, as they were.
 
 `CCounterDepth` and `CCounterOrder` say it, tested in `CounterOrderTests`; `src/Map/CUnitCountersOrder.cs` draws by it. The stacks in the view are
 put in order as they are drawn, and drawn in it; between two drawings nothing is looked at unless a counter travels, and then the canvas

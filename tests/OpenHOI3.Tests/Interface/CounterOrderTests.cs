@@ -92,6 +92,14 @@ public class CounterOrderTests
 		Assert.Equal(3f, CCounterOrder.LowestEdge(Stack(5, 1), 0, Far, 0f), 3);
 	}
 
+	[Fact]
+	public void Only_a_top_counters_pointer_beside_it_lies_over_the_counters_nearer()
+	{
+		Assert.True(CCounterOrder.PointerOver(top: true, offset: 4.5f, half: 2.5f));
+		Assert.False(CCounterOrder.PointerOver(top: false, offset: 4.5f, half: 2.5f));
+		Assert.False(CCounterOrder.PointerOver(top: true, offset: 4.5f, half: 5.4f));    // a theatre's, far: on its own counter, under its figures
+	}
+
 	/// <summary>A counter sent from one province to the next, and which depth it has in each frame.</summary>
 	private static List<CCounterDepth> Walk(Vector2 from, Vector2 to, CCounterDepth left, CCounterDepth stands)
 	{

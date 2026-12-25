@@ -23,6 +23,9 @@ public partial class CUnitCounters
 	/// <summary>Items drawn one after the other that keep together: a stack's, or a counter's on its way.</summary>
 	private readonly record struct CDrawnRun(int First, int End, CCounterDepth Depth, CCounterGlide? Glide, float Half, float Reach);
 
+	/// <summary>The places of the items that lie over all the others begin here.</summary>
+	private const int OverAll = 1 << 20;
+
 	private readonly List<CSeenStack> _seen = new();
 	private readonly List<CDrawnRun> _runs = new();
 
@@ -171,7 +174,11 @@ public partial class CUnitCounters
 			_runPlaces[_runOrder[index].Run] = index;
 			for (int item = run.First; item < run.End; item++)
 			{
-				PlaceItem(item, place++);
+				if (_placed[item] < OverAll)
+				{
+					PlaceItem(item, place);
+				}
+				place++;
 			}
 		}
 	}

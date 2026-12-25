@@ -57,6 +57,13 @@ public static class CCounterOrder
 	}
 
 	/// <summary>
+	/// Whether a counter's pointer is drawn over every counter: the top one's of a stack, where it stands beside its own
+	/// counter - it says where the unit is going, which a nearer stack on that side would hide. Another's stays with its own.
+	/// </summary>
+	/// <param name="offset">How far from its counter's middle it stands, and <paramref name="half"/> half that counter's height.</param>
+	public static bool PointerOver(bool top, float offset, float half) => top && offset > half;
+
+	/// <summary>
 	/// The depth of a counter on its way: over the stack it goes to it is one of that stack's, over the one it left it is
 	/// still one of those, and between the two it stands by its own foot - so it changes places with a stack of its own
 	/// only where they no longer touch.

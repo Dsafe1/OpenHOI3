@@ -724,7 +724,8 @@ public partial class CUnitCounters : Node2D
 	}
 
 	/// <summary>The next canvas item of the counters, emptied, with no material, at its place in the order drawn.</summary>
-	private Rid NextItem()
+	/// <param name="over">Over every other item that is not: a pointer's place (<see cref="CCounterOrder.PointerOver"/>).</param>
+	private Rid NextItem(bool over = false)
 	{
 		if (_itemsUsed == _items.Count)
 		{
@@ -737,7 +738,7 @@ public partial class CUnitCounters : Node2D
 			_tinted.Add(false);
 		}
 		Rid item = _items[_itemsUsed];
-		PlaceItem(_itemsUsed, _itemsUsed);
+		PlaceItem(_itemsUsed, over ? OverAll + _itemsUsed : _itemsUsed);
 		if (_tinted[_itemsUsed])
 		{
 			_tinted[_itemsUsed] = false;
@@ -1164,7 +1165,7 @@ public partial class CUnitCounters : Node2D
 				(frame, heading, top) = (glide.Frame, glide.Heading, top || glide.Dress > 0f);   // on top it wears them, though nothing of them is there yet
 			}
 			int item = _itemsUsed;
-			(int plate, int pointer, int dress) = DrawCounter(kind, counter, rect, mark, worn, frame, heading, top);
+			(int plate, int pointer, int dress) = DrawCounter(kind, counter, rect, mark, worn, frame, heading, top, uppermost: index == drawn.Count - 1);
 			if (glide is not null)
 			{
 				if (glide.Travels)
@@ -1196,7 +1197,7 @@ public partial class CUnitCounters : Node2D
 	/// carries them, each an item of its own - the numbers of the three, the pointer's below nought where there is none.
 	/// </summary>
 	private (int Plate, int Pointer, int Dress) DrawCounter(CCounterKind kind, CMapCounter counter, Rect2 rect, ECounterMark mark,
-		ECounterRing worn, int? frame, float heading, bool dressed)
+		ECounterRing worn, int? frame, float heading, bool dressed, bool uppermost = false)
 	{
 		int plateAt = _itemsUsed;
 		Rid plate = NextItem();
@@ -1209,7 +1210,7 @@ public partial class CUnitCounters : Node2D
 		if (frame is { } shown)
 		{
 			pointerAt = _itemsUsed;
-			Rid pointer = NextItem();
+			Rid pointer = NextItem(NearerOver && CCounterOrder.PointerOver(uppermost, _pointer?.Offset ?? 0f, rect.Size.Y / 2f));
 			RenderingServer.CanvasItemSetMaterial(pointer, _pointerMaterial?.GetRid() ?? new Rid());
 			DrawPointer(pointer, heading, shown, rect.GetCenter());
 		}
