@@ -8,7 +8,7 @@ vehicles; at sea two lines of ships; in the air a formation and its bombs, or fi
 mod's block, and with the player's box off, nothing is drawn and nothing is worked out.
 
     openhoi_battle_effects = {          # in map_look of interface/openhoi/maplook.txt
-        most = 24                       # so many fights at once at the most, the largest of those in view
+        most = 24                       # so many fights at once at the most: the player's own first, then the largest in view
         light_day = 0.55                # how strong the fire's light is by day
         light_night = 1                 # and by night
         smoke = 1                       # how thick the smoke is
@@ -28,13 +28,33 @@ Every figure may be left out, and a theme's `map_look` may write any of them aga
 
 `CBattleScenes.Read`, asked where the markers are worked out and at no other time: the state is never read by a frame.
 
-- **Only those the player has a part in** (`CCombatViewText.TakesPart`), and **on land only a battle that has its marker**, which
-  is from its fourth hour. A battle at sea, one in the air and a bombing have no marker in the original; the player's own show.
+**The measure: a battle's effect tells the player nothing the rest of the interface does not tell him at the same hour.** One
+rule says which battles he is shown and what of them, `CBattleSight` (tested in `BattleKnowledgeTests`).
+
+- **His own**: on land the battles that have their marker, from the fourth hour and until the battle ends, also when his last unit has
+  left it, as the marker does. A battle at sea, one in the air and a bombing have no marker in the original; one shows from its first
+  round, with which its message comes, and as long as he is still in it (`CCombatSide.Standing`), as his outliner and his units'
+  panels have it. Who holds a province whose ground is bombed is in it with nobody there: he is told by `BOMBUS`.
+- **His friends'** (the user, 2026-12-25: "you can see your faction battle right?"): of a country he shares what he sees with -
+  his faction's, an ally by pact, his puppet or his master (`CProvinceIntel.SharesIntel`) - **where he sees the province**, which is a
+  level of 2 or more, the one at which the fog of war lifts and an enemy's counter is drawn; on land from the fourth hour too. At
+  sea the simulation shares nothing of what an ally's fleet sees, so an ally's sea battle shows only where the player's own ships or
+  radar see it. A country on his side of a war without a pact is no friend here.
+- **Nobody else's**: strangers', the enemy's with others, in sight or not; none for an observer, who plays no country.
+- **No raid on a convoy.** It is fought within its hour and on no list, and its own messages tell of it.
+
+| | in his own battle | where else he reads it | in a friend's |
+| --- | --- | --- | --- |
+| where each side stands | every unit's province | the window's `location`; the marker, half way between them | units whose counter is drawn for him; with none of a side, no fight is shown |
+| how large | every brigade, ship and wing of both sides, reserves too | the message, the row's tooltip, the window's lists | what a counter's tooltip counts (level 6), one for a counter it does not count, nothing for one that says "unknown"; with nothing known, a middling size |
+| who is winning | the attacker's share | the window's bar and the marker | the share where he is shown the strength of every unit of both sides (level 8); otherwise both sides fire evenly |
+| artillery and armour | every brigade of a unit whose counter's tooltip counts them (level 6); of one known less the one type its counter shows; nothing of "unknown" | the counter and its tooltip | the same |
+
 - **A land battle is shown once for each province it is attacked from**, three at the most, each between the attackers' counters
   there and the defenders'.
-- What is taken of it: the attacker's share, the marker's figure; its size, by the brigades, ships or wings on both sides; how
-  much of it is artillery (a type whose `unit_group` or name says so) and armour (`is_armor`), a third being the whole, **counted
-  over the units whose type the player's own map shows him** (`CUnitIntel`); and whose side the player is on.
+- What is taken of it: the attacker's share; its size, by the brigades, ships or wings, of a bombing the bombers'; how
+  much of it is artillery (a type whose `unit_group` or name says so) and armour (`is_armor`), a third being the whole; and whose
+  side the player, or his friend, is on - all of it as the table has it.
 - A bombing of a province with nobody in it falls on the point its units would stand at.
 
 ## 2. What it tells

@@ -47,7 +47,7 @@ public class BattleEffectsTests
 
 	private static CCombat Battle(CGameState state, ECombatKind kind, int province, CUnit[] attackers, params CUnit[] defenders)
 	{
-		var combat = new CCombat(province, kind) { Duration = CCombats.LeastHours };
+		var combat = new CCombat(province, kind) { Duration = CCombats.LeastHours, HasBegun = true };
 		state.Combats.Add(combat);
 		foreach (CUnit unit in attackers)
 		{

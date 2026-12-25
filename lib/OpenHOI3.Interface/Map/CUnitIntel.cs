@@ -25,6 +25,12 @@ public static class CUnitIntel
 	/// <summary>Under this the name is <c>???</c>.</summary>
 	public const int NameShown = 5;
 
+	/// <summary>Under this the counter's tooltip does not say how many brigades of a type there are.</summary>
+	public const int BrigadesShown = 6;
+
+	/// <summary>Under this it does not show each one's strength.</summary>
+	public const int StrengthShown = 8;
+
 	/// <summary>Under this the two figures are <c>?</c>.</summary>
 	public const int FiguresShown = 7;
 

@@ -219,7 +219,7 @@ public sealed class CBattleStage
 	public bool Moved => _moved;
 
 	/// <summary>
-	/// The fights in a view written as the shader reads them, the largest first where there are more than <paramref name="most"/>;
+	/// The fights in a view written as the shader reads them, the player's own first and the largest of them where there are more than <paramref name="most"/>;
 	/// how many. Nothing is made on the heap.
 	/// </summary>
 	public int Write(Vector2 least, Vector2 greatest, float mapWidth, int most, Span<Vector4> into)
@@ -239,7 +239,7 @@ public sealed class CBattleStage
 		most = Math.Min(most, into.Length / VectorsEach);
 		if (_seen.Count > most)
 		{
-			_seen.Sort(LargestFirst);
+			_seen.Sort(OwnAndLargestFirst);
 		}
 		int count = Math.Min(_seen.Count, most);
 		for (int index = 0; index < count; index++)
@@ -249,8 +249,9 @@ public sealed class CBattleStage
 		return count;
 	}
 
-	private static readonly Comparison<CBattleLane> LargestFirst = (a, b) =>
-		a.Told.Size != b.Told.Size ? b.Told.Size.CompareTo(a.Told.Size) : a.Told.Seed.CompareTo(b.Told.Seed);
+	private static readonly Comparison<CBattleLane> OwnAndLargestFirst = (a, b) =>
+		a.Told.OfFriends != b.Told.OfFriends ? a.Told.OfFriends.CompareTo(b.Told.OfFriends)
+		: a.Told.Size != b.Told.Size ? b.Told.Size.CompareTo(a.Told.Size) : a.Told.Seed.CompareTo(b.Told.Seed);
 
 	/// <summary>A fight as four vectors, in the order the shader's <c>lane_of</c> takes them.</summary>
 	public static void Write(CBattleLane lane, Span<Vector4> into)
