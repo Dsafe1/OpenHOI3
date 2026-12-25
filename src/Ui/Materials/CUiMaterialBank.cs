@@ -84,6 +84,7 @@ public sealed class CUiMaterialBank
 	{
 		_compiled.Clear();
 		_reported.Clear();
+		_halved.Clear();
 	}
 
 	/// <summary>

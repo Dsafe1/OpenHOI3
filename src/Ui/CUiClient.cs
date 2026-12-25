@@ -35,6 +35,10 @@ public sealed class CUiClient
 	public double CanvasWidth => _canvasWidth;
 
 	private CUiAnimator? _animator;
+	private CUiInspector? _inspector;
+
+	/// <summary>The window whose size is followed, while there is a surface to lay out by it.</summary>
+	private Window? _root;
 
 	private CUiClient(CDirectorySettings directories, CGuiContext context, CUiSet set)
 	{
@@ -259,18 +263,51 @@ public sealed class CUiClient
 			inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, _animator);
 			if (_inspected)
 			{
-				var inspector = new CUiInspector(this) { Name = "UiInspector" };
-				inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, inspector);
+				_inspector = new CUiInspector(this) { Name = "UiInspector" };
+				inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, _inspector);
 			}
 			// A window resized or the interface's scale moved: the width's conditions and the density taken again (18).
-			Window root = inTree.GetTree().Root;
-			root.SizeChanged += () => CanvasResized(root.GetVisibleRect().Size.X);
+			if (_root is null)
+			{
+				_root = inTree.GetTree().Root;
+				_root.SizeChanged += RootResized;
+			}
 			if (_inspected && CSession.UserArguments().Contains("--uiwatch"))
 			{
 				CUiWatch.Start(this, _directories);
 			}
 		}
 		return _animator;
+	}
+
+	private void RootResized() => CanvasResized(_root!.GetVisibleRect().Size.X);
+
+	/// <summary>
+	/// What it holds of the program let go once its last surface has left the tree: the nodes under the root and the root's
+	/// handler, which would keep it and all it read alive after the game it was made for, and restyle it at every resize. A
+	/// surface that comes later has them made again.
+	/// </summary>
+	private void Rest()
+	{
+		if (_surfaces.Count > 0)
+		{
+			return;                                         // one was only moved from one place in the tree to another
+		}
+		foreach (Node? node in new Node?[] { _animator, _inspector, SwayClock })
+		{
+			if (node is not null && GodotObject.IsInstanceValid(node))
+			{
+				node.QueueFree();
+			}
+		}
+		_animator = null;
+		_inspector = null;
+		SwayClock = null;
+		if (_root is not null && GodotObject.IsInstanceValid(_root))
+		{
+			_root.SizeChanged -= RootResized;
+		}
+		_root = null;
 	}
 
 	/// <summary>What tells the windows with a <c>lean</c> or a <c>sway</c> group how the map's camera moves; null before there was one.</summary>
@@ -309,6 +346,10 @@ public sealed class CUiClient
 		{
 			surface.KeptByWords = false;
 			_worded.Remove(surface);
+		}
+		if (_surfaces.Count == 0)
+		{
+			Callable.From(Rest).CallDeferred();
 		}
 	}
 

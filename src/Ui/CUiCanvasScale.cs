@@ -23,11 +23,15 @@ public static class CUiCanvasScale
 		Hold();
 	}
 
-	/// <summary>What a set just read says of the canvas; from whichever thread read it.</summary>
+	/// <summary>What a set just read says of the canvas, from whichever thread read it: taken, and the canvas held to it, on the main thread.</summary>
 	public static void Take(CUiSet set)
 	{
-		_least = set.Canvas?.LeastScale ?? 0;
-		Callable.From(Hold).CallDeferred();
+		double least = set.Canvas?.LeastScale ?? 0;
+		Callable.From(() =>
+		{
+			_least = least;
+			Hold();
+		}).CallDeferred();
 	}
 
 	private static void Hold()

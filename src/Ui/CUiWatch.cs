@@ -21,8 +21,12 @@ public static class CUiWatch
 	private static readonly List<FileSystemWatcher> Watchers = new();
 	private static int _changes;
 
+	/// <summary>Whose files they are now: the game played last, a later one's taking the place of an earlier one's.</summary>
+	private static System.WeakReference<CUiClient>? _client;
+
 	public static void Start(CUiClient client, CDirectorySettings directories)
 	{
+		_client = new System.WeakReference<CUiClient>(client);
 		if (Watchers.Count > 0)
 		{
 			return;
@@ -34,17 +38,17 @@ public static class CUiWatch
 				continue;
 			}
 			var watcher = new FileSystemWatcher(folder) { IncludeSubdirectories = true, EnableRaisingEvents = false };
-			watcher.Changed += (_, e) => Changed(client, e.FullPath);
-			watcher.Created += (_, e) => Changed(client, e.FullPath);
-			watcher.Deleted += (_, e) => Changed(client, e.FullPath);
-			watcher.Renamed += (_, e) => Changed(client, e.FullPath);
+			watcher.Changed += (_, e) => Changed(e.FullPath);
+			watcher.Created += (_, e) => Changed(e.FullPath);
+			watcher.Deleted += (_, e) => Changed(e.FullPath);
+			watcher.Renamed += (_, e) => Changed(e.FullPath);
 			watcher.EnableRaisingEvents = true;
 			Watchers.Add(watcher);
 			GD.Print($"--uiwatch: watching {folder}");
 		}
 	}
 
-	private static void Changed(CUiClient client, string path)
+	private static void Changed(string path)
 	{
 		if (!path.EndsWith(CUiLoader.Extension, StringComparison.OrdinalIgnoreCase)
 			&& !path.EndsWith(".shade", StringComparison.OrdinalIgnoreCase))
@@ -59,7 +63,10 @@ public static class CUiWatch
 				Callable.From(() =>
 				{
 					GD.Print($"--uiwatch: {Path.GetFileName(path)} changed; the interface files are read again.");
-					client.Reload();
+					if (_client is not null && _client.TryGetTarget(out CUiClient? client))
+					{
+						client.Reload();
+					}
 				}).CallDeferred();
 			}
 		});
