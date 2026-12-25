@@ -30,12 +30,14 @@ public static class CBattleScenes
 	/// <summary>How large a friend's fight is shown where the player knows the number of nobody in it, and its share where he cannot tell who wins.</summary>
 	public const float UnknownSize = 0.5f, UnknownShare = 0.5f;
 
+	/// <param name="friends">Whether his friends' battles are shown too: the player's own box.</param>
 	/// <param name="into">Emptied and filled: kept by who asks, since this is asked every hour.</param>
 	/// <param name="placeOf">Where a unit's counter stands.</param>
 	/// <param name="pointOf">Where a province's units stand: a province bombed with nobody in it.</param>
 	/// <param name="isWater">Whether a point of the map is sea.</param>
 	public static void Read(CGameState state, CCountryTag? player, Func<CUnit, Vector2> placeOf, Func<int, Vector2> pointOf,
-		Func<Vector2, bool> isWater, float mapWidth, List<CBattleScene> into)
+		Func<Vector2, bool> isWater, float mapWidth, List<CBattleScene> into,
+		bool friends = true)
 	{
 		into.Clear();
 		if (player is not { } played)
@@ -49,7 +51,7 @@ public static class CBattleScenes
 			{
 				continue;
 			}
-			if (CBattleSight.Of(state, combat, played) is not { } sight)
+			if (CBattleSight.Of(state, combat, played) is not { } sight || (!sight.Own && !friends))
 			{
 				continue;
 			}

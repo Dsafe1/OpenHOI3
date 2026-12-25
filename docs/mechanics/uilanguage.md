@@ -1303,6 +1303,10 @@ and stands it over the battle's province (`openhoi_battle_marker`; `combatview.m
   in the frame. What stands on the map is a node and no control: Godot snaps a control to whole units of its parent's, the map's,
   each many of the screen's pixels close in, which had the scene's markers step. A marker has no `place`; `reach`, `offset`, `enter` and
   `leave` are its own keys. It comes once: brought back into the view with the map, it is there. Out of the view it is hidden and costs nothing.
+- **A battle of the player's allies** is a marker of its own, `openhoi_allied_battle_marker`; declaring it is what gives such battles a marker
+  (`combatview.md`, section 8). Its `data` is `attacker`, `defender`, `attacker_flag`, `defender_flag`, and `known`: whether the player can tell who
+  is winning; only then do `share` and `percent` say it, being a half and nothing otherwise. Two keys are its alone: `most`, how many are shown at
+  once, and `fades = { 300 400 }`, the camera's heights over which they are gone as it rises. `reach` is how far from its place it is pointed at.
 - **`turn` may be bound** on any node, and is of what is drawn and pressed alike.
 - A marker takes a press only where it holds a `key`; the map is clicked through the rest of it, and a click within `reach` of
   the place is the engine's own: the battle's window.

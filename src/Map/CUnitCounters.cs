@@ -477,6 +477,9 @@ public partial class CUnitCounters : Node2D
 	/// <see cref="Refresh()"/> from what was read of the game beside the frame where it fits the game as it is now - nothing
 	/// run since, the same player and names (<see cref="CMapUnitsRead.Fits"/>) - else from the game itself.
 	/// </summary>
+	/// <summary>The battles shown on the ground read again: with the rest, and as the player's options change which he is shown. The game stands still for it.</summary>
+	public void RefreshBattles() => Battles?.Refresh(_state, Player, PlaceInBattle, PointOf);
+
 	/// <param name="read">What was read, or null; <paramref name="executed"/> the commands the game has run.</param>
 	public void Refresh(CMapUnitsRead? read, long executed = -1)
 	{
@@ -535,7 +538,7 @@ public partial class CUnitCounters : Node2D
 		var buildings = Debug.CFrameSections.Start();
 		_buildings.Refresh(read.Buildings, read.Capitals);
 		_markers.Refresh();
-		Battles?.Refresh(_state, Player, PlaceInBattle, PointOf);
+		RefreshBattles();
 		Debug.CFrameSections.Stop(BuildingsSection, buildings);
 		Redraw.Request();
 	}

@@ -2500,6 +2500,9 @@ public partial class CMapView : Node2D
 		}
 	}
 
+	/// <summary>The friend's battle whose marker is under the mouse, or null (combatview.md, section 8).</summary>
+	public CAlliedBattle? HoveredAlliedBattle => _counters is not null && _mouseOnMap ? _counters.Markers.AlliedAt(ScreenToMap(_mouse)) : null;
+
 	/// <summary>The unit whose counter is under the mouse, or null: over a counter the map's tooltip is the unit's (tooltips.md, section 7.1).</summary>
 	public CUnit? HoveredUnit => _counters is not null && _mouseOnMap ? _counters.UnitAt(ScreenToMap(_mouse)) : null;
 

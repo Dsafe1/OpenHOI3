@@ -106,5 +106,7 @@ rule says which battles he is shown and what of them, `CBattleSight` (tested in 
 - **Made ready while a game opens**: the quads, the picture and the shader, drawn for one frame with nothing to see, so that the first
   battle of a game does not hold the frame it appears in.
 
+The battles of his friends have a box of their own, `openhoi_allied_battles_checkbox`, for these and for their markers (`combatview.md`, section 8).
+
 The player's box is `openhoi_battle_effects_checkbox` in the window `openhoi_controls_options`, kept as `battle_effects` in
 `openhoi_settings.txt` (`gameoptions.md`, section 3). What it costs: `performance.md`, section 37.

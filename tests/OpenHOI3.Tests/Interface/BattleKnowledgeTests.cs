@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using OpenHOI3.Content.Settings;
 using OpenHOI3.Interface.Map;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
@@ -291,6 +292,107 @@ public class BattleKnowledgeTests
 		Assert.Equal(Rome, Assert.Single(Read(state)).Key.From);
 		// Italy's own window says where both stand.
 		Assert.Equal(new[] { Sea, Rome }, Read(state, Ita).Select(scene => scene.Key.From));
+	}
+
+	private static List<CAlliedBattle> Allied(CGameState state, CCountryTag? player)
+	{
+		var battles = new List<CAlliedBattle>();
+		CAlliedBattles.Read(state, player, unit => new Vector2(unit.Location == Malta ? 990f : unit.Location * 20f, 0f), 1000f, battles);
+		return battles;
+	}
+
+	[Fact]
+	public void The_allied_marker_shows_the_very_land_battles_the_effects_do()
+	{
+		CGameState state = State();
+		CCombat allied = Battle(state, ECombatKind.Land, Tobruk, Unit(state, Ita, Rome), Unit(state, Eng, Tobruk));
+		Battle(state, ECombatKind.Land, Rome, Unit(state, Eng, Tobruk), Unit(state, Ger, Rome));
+		Battle(state, ECombatKind.Land, Malta, Unit(state, Eng, Tobruk), Unit(state, Swe, Malta));
+		Battle(state, ECombatKind.Air, Tobruk, Unit(state, Ita, Tobruk, EUnitKind.Air), Unit(state, Eng, Tobruk, EUnitKind.Air));
+		foreach (int level in new[] { 0, 1, 2, 9 })
+		{
+			foreach (int province in new[] { Rome, Tobruk, Malta })
+			{
+				Know(state, province, level);
+			}
+			List<CAlliedBattle> shown = Allied(state, Ger);
+			Assert.Equal(Read(state).Where(scene => scene.OfFriends && scene.Kind == EBattleScene.Land).Select(scene => scene.Key.Province), shown.Select(battle => battle.Key.Province));
+			Assert.Equal(level >= 2 ? 1 : 0, shown.Count);
+			Assert.All(shown, battle => Assert.Equal((allied, new Vector2(30f, 0f), Ita, Eng), (battle.Combat, battle.Place, battle.Attacker, battle.Defender)));
+			Assert.All(shown, battle => Assert.Equal(level >= 8, battle.Share is not null));
+		}
+		Assert.Equal(50, Allied(state, Ger)[0].Share);
+		allied.Duration = 3;
+		Assert.Empty(Allied(state, Ger));
+		Assert.Empty(Allied(state, null));
+		// His own box takes the friends' off the ground and leaves his.
+		var scenes = new List<CBattleScene>();
+		allied.Duration = 4;
+		CBattleScenes.Read(state, Ger, _ => default, _ => default, _ => true, 1000f, scenes, friends: false);
+		Assert.Equal(Rome, Assert.Single(scenes).Key.Province);
+	}
+
+	[Fact]
+	public void The_allied_marker_names_whose_units_he_is_shown_and_no_other()
+	{
+		CGameState state = State();
+		Know(state, Tobruk, 9);
+		Know(state, Malta, 3);
+		// Sweden's division comes over a sea he does not see; its flag is not the marker's, and the tooltip does not name it.
+		CCombat combat = Battle(state, ECombatKind.Land, Tobruk, Unit(state, Swe, Sea), Unit(state, Ita, Tobruk));
+		combat.Attacker.Add(Unit(state, Eng, Malta));
+		CAlliedBattle battle = Assert.Single(Allied(state, Ger));
+		Assert.Equal((Eng, Ita, (int?)null), (battle.Attacker, battle.Defender, battle.Share));
+		// The short way round the map's edge.
+		Assert.Equal(1015f, battle.Place.X);
+		string Words(string key) => key switch
+		{
+			CAlliedBattleTooltip.Key => "$NAME$, $PROV$: $ATTACKER$ against $DEFENDER$",
+			CAlliedBattleTooltip.ShareKey => "$SHARE$%",
+			CAlliedBattleTooltip.UnknownKey => "not known",
+			_ => key,
+		};
+		Assert.Equal("BATTLE_OF Tobruk, Tobruk: ENG against ITA\nnot known", CAlliedBattleTooltip.For(Words, state, battle, Ger)!.Text);
+		Assert.EndsWith("\n37%", CAlliedBattleTooltip.For(Words, state, battle with { Share = 37 }, Ger)!.Text);
+		Assert.Null(CAlliedBattleTooltip.For(key => key, state, battle, Ger));
+	}
+
+	[Fact]
+	public void The_largest_battles_have_the_room_and_none_lies_on_another()
+	{
+		CGameState state = State();
+		Know(state, Tobruk, 6);
+		Know(state, Malta, 6);
+		Battle(state, ECombatKind.Land, Malta, Unit(state, Ita, Rome), Unit(state, Eng, Malta));
+		Battle(state, ECombatKind.Land, Tobruk, Unit(state, Ita, Rome), Unit(state, Eng, Tobruk, EUnitKind.Division, "a", "b", "c"));
+		Assert.Equal(new[] { (Tobruk, 4), (Malta, 2) }, Allied(state, Ger).Select(battle => (battle.Key.Province, battle.Size)));
+
+		var own = new List<(Vector2, Vector2)> { (new Vector2(100f, 100f), new Vector2(92f, 34f)) };
+		var size = new Vector2(74f, 24f);
+		Assert.False(CAlliedBattles.HasRoom(new Vector2(182f, 100f), size, own));
+		Assert.True(CAlliedBattles.HasRoom(new Vector2(184f, 100f), size, own));
+		Assert.True(CAlliedBattles.HasRoom(new Vector2(100f, 130f), size, own));
+	}
+
+	[Fact]
+	public void The_allied_markers_are_gone_as_the_camera_rises()
+	{
+		Assert.Equal((1f, 1f, 0.5f, 0f, 0f), (CAlliedBattles.ClearAt(100f, 300f, 400f), CAlliedBattles.ClearAt(300f, 300f, 400f),
+			CAlliedBattles.ClearAt(350f, 300f, 400f), CAlliedBattles.ClearAt(400f, 300f, 400f), CAlliedBattles.ClearAt(900f, 300f, 400f)));
+		Assert.Equal((1f, 0f), (CAlliedBattles.ClearAt(299f, 300f, 300f), CAlliedBattles.ClearAt(300f, 300f, 300f)));
+		Assert.Equal(1f, CAlliedBattles.ClearAt(5000f, float.MaxValue, float.MaxValue));
+	}
+
+	[Fact]
+	public void The_players_box_for_his_allies_battles_is_kept_and_on_until_he_says_otherwise()
+	{
+		var problems = new List<string>();
+		Assert.True(CEnhancedSettings.Default.AlliedBattles);
+		Assert.True(CEnhancedSettingsFile.Parse("battle_effects = no\n", "test", problems.Add).AlliedBattles);
+		string text = CEnhancedSettingsFile.Write(CEnhancedSettings.Default with { AlliedBattles = false });
+		CEnhancedSettings read = CEnhancedSettingsFile.Parse(text, "test", problems.Add);
+		Assert.Equal((false, true), (read.AlliedBattles, read.BattleEffects));
+		Assert.Empty(problems);
 	}
 
 	[Fact]

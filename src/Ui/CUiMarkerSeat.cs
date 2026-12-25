@@ -65,6 +65,21 @@ public partial class CUiMarkerSeat : Node2D
 		}
 	}
 
+	/// <summary>Its own box, in units, once it has been laid out.</summary>
+	public Vector2 Size => _laid.X > 0f ? _laid : Vector2.Zero;
+
+	/// <summary>Drawn so clear, whole at 1.</summary>
+	public void FadeTo(float clear)
+	{
+		if (clear != _clear)
+		{
+			_clear = clear;
+			Modulate = new Color(1f, 1f, 1f, clear);
+		}
+	}
+
+	private float _clear = 1f;
+
 	/// <summary>What it says of the thing marked; the same as it had, nothing is laid out again.</summary>
 	public void Take(IReadOnlyDictionary<string, object> data)
 	{

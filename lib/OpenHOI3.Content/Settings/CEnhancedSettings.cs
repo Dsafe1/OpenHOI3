@@ -70,6 +70,10 @@ namespace OpenHOI3.Content.Settings;
 /// Whether the battles show on the map as fire, smoke and aircraft, where a mod's map look asks (mapbattles.md): off, a battle
 /// has its marker alone.
 /// </param>
+/// <param name="AlliedBattles">
+/// Whether the battles of the player's allies show on the map too, where a mod asks: their markers (combatview.md, section 8)
+/// and their effects (mapbattles.md).
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
@@ -78,7 +82,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
 	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled, bool LegacyMap = false, float InterfaceSway = 1f,
 	bool CameraLean = true, string UiTheme = "", string UiDensity = "", bool UnitMotion = true,
-	bool BattleEffects = true)
+	bool BattleEffects = true, bool AlliedBattles = true)
 {
 	/// <summary>
 	/// Whether a save of a game is written compressed: as the player chose, and where nothing is chosen an enhanced

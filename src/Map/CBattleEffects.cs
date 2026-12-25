@@ -100,7 +100,7 @@ public partial class CBattleEffects : Node2D
 			Stop();
 			return;
 		}
-		CBattleScenes.Read(state, player, unit => Told(placeOf(unit)), province => Told(pointOf(province)), IsWater, _map.Width, _scenes);
+		CBattleScenes.Read(state, player, unit => Told(placeOf(unit)), province => Told(pointOf(province)), IsWater, _map.Width, _scenes, Gui.CInterfaceMotion.Allies);
 		Prepare();
 		_stage.Take(_scenes, Paused());
 	}

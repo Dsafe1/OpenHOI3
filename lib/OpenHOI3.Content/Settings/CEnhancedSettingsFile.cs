@@ -65,6 +65,7 @@ public static class CEnhancedSettingsFile
 	private const string CameraLeanKey = "camera_lean";
 	private const string UnitMotionKey = "unit_motion";
 	private const string BattleEffectsKey = "battle_effects";
+	private const string AlliedBattlesKey = "allied_battles";
 	private const string WikiThemeKey = "wiki_theme";
 	private const string FormerWikiGalleriesKey = "wiki_galleries";
 	private const string WikiFontSizeKey = "wiki_font_size";
@@ -162,6 +163,9 @@ public static class CEnhancedSettingsFile
 				case UnitMotionKey when value is "yes" or "no":
 					settings = settings with { UnitMotion = value == "yes" };
 					break;
+				case AlliedBattlesKey when value is "yes" or "no":
+					settings = settings with { AlliedBattles = value == "yes" };
+					break;
 				case BattleEffectsKey when value is "yes" or "no":
 					settings = settings with { BattleEffects = value == "yes" };
 					break;
@@ -242,6 +246,7 @@ public static class CEnhancedSettingsFile
 		text.Append(CultureInfo.InvariantCulture, $"{CameraLeanKey} = {(held.CameraLean ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{UnitMotionKey} = {(held.UnitMotion ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{BattleEffectsKey} = {(held.BattleEffects ? "yes" : "no")}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{AlliedBattlesKey} = {(held.AlliedBattles ? "yes" : "no")}\n");
 		// The look of the Wiki window's own controls.
 		text.Append(CultureInfo.InvariantCulture, $"{WikiThemeKey} = {held.WikiTheme}\n");
 		// And the rest of its window's own: the text's size, the explanations, and where the window was left once it was.

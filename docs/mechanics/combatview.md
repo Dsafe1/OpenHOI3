@@ -233,6 +233,29 @@ by the scene.
 Found then: with BlackICE's interface the billboard draws nothing on screen though its markers are made and placed;
 why is not established (BlackICE draws them by its own marker).
 
+*Ours*, **the battles of the player's friends** (the user, 2026-12-25: "Yeah I want them. And they have to look different from the ones my
+country is involved in"), where a mod declares the marker `openhoi_allied_battle_marker` beside the other; without it there is none, as in
+the original. The original has nothing at all for such a battle: no marker, no row in the outliner, no message, and no unit's panel with a
+row for it, since only the player's own units are selected - so nothing there can be clicked that would open its window.
+
+- **Which**, and what is told of it, is `CBattleSight`, the one rule for these markers and for the battles' effects (`mapbattles.md`,
+  section 1): a battle on land from its fourth hour, of a country of his faction, an ally by pact, his puppet or his master, in a
+  province he sees. `CAlliedBattles` reads them where the player's own markers are read.
+- **The flags are those of each side's first unit whose counter is drawn for him**, and it stands half way between these two; a side
+  with no such unit, no marker. **The attacker's share only where he is shown the strength of every unit of both sides** (level 8);
+  otherwise the declaration is told `known` is not so, `percent` is empty and `share` a half, which says nothing.
+- **Under his own markers, and never on one**: it gives way where its box would touch one of his or a larger friend's battle's, the
+  larger by the brigades he knows of, and past `most` of them in view it is not shown. Between the camera's heights `fades` it goes as
+  the camera rises, before the counters and his own markers do. One is made only as it first comes into the view, two a frame.
+- **Pointed at**, it says in the mod's words whose battle it is and where - `OPENHOI_ALLIED_BATTLE_TIP` with `$NAME$`, `$PROV$`,
+  `$ATTACKER$` and `$DEFENDER$`, the countries of the units he is shown; then `OPENHOI_ALLIED_BATTLE_TIP_SHARE` with `$SHARE$`, or
+  `OPENHOI_ALLIED_BATTLE_TIP_UNKNOWN` (`CAlliedBattleTooltip`). Without the first key the tooltip is what lies under it.
+- **It takes no press**: a click goes to the counter or the province under it. The battle's window would tell him every unit's name,
+  place, strength and organisation, whatever he knows of it.
+- The player's box is `openhoi_allied_battles_checkbox` (`gameoptions.md`, section 3), for the markers and the effects together.
+
+What the original does with its own marker:
+
 - **Only for a battle the player has a part in.** Nobody else's battle has a marker.
 - **Only for a battle on land, and not before its fourth hour.** The original refreshes the
   marker in one place, at the end of a battle's hour, beside the two questions of who has lost -

@@ -2018,5 +2018,8 @@ wrong before the font's own arithmetic was read.
   ([`mapunits.md`](mechanics/mapunits.md), 14).
 - **The battles shown on the map** (2026-12-25): fire exchanged between the counters, shells, smoke, ships, bombers and fighters over the player's own battles, by who is winning, who fights and the hour of the day; one instanced drawing, every shot
   worked out in the shader from a seed and a clock ([`mapbattles.md`](mechanics/mapbattles.md); [`performance.md`](performance.md), 37).
+- **What the battles on the map tell** (2026-12-25, the user: "I hope they are only rendered for battles that we are aware of"): held to what the rest of the interface tells the player at the same hour, by one rule, `CBattleSight` - no raid on a convoy, no
+  fight before its message or after his last unit has left it, no artillery told of behind a counter that does not say so; and the battles of his allies where he sees the province, with a marker of their own kind where a mod declares it and a box in the
+  options ([`mapbattles.md`](mechanics/mapbattles.md), 1; [`combatview.md`](mechanics/combatview.md), 8).
 - **A theme's last corners** (2026-12-25, from the review of the second theme): the name of the country the lamp is on in a colour of its own (`name_colour_lit`), the provinces' colours by their numbers for a mod's water effect, so that the end of
   an aircraft's reach at sea is the sea zone's border and no smear ([`mapdraw.md`](mechanics/mapdraw.md), 5.2 and 9; [`shaders.md`](mechanics/shaders.md), 2), and the credits in a theme's letters ([`frontend.md`](mechanics/frontend.md), 10).

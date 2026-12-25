@@ -16,5 +16,12 @@ public static class CUiMarkerKinds
 				+ "the attacker's share, nought to one, and as the number written; which of `good`, `even`, `bad` it goes for the player; whether he "
 				+ "defends; the way of the attack, in degrees clockwise from north",
 		},
+		new CUiMarkerKind("openhoi_allied_battle_marker")
+		{
+			Fields = new[] { "attacker", "defender", "attacker_flag", "defender_flag", "known", "share", "percent" },
+			Doc = "a battle on land of the player's friends in a province he sees, none of his units in it; declared, they have markers, under his own: the "
+				+ "tags and the flags' files of each side's first unit he is shown; whether he can tell who is winning, and if so the attacker's share, nought "
+				+ "to one, and as the number written, otherwise a half and nothing",
+		},
 	};
 }

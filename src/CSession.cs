@@ -2029,23 +2029,25 @@ public partial class CSession : Node
 	/// <summary>The game options' resolutions: <see cref="CGameOptionsWindow.DisplayModes"/>.</summary>
 	private List<CDisplayMode> DisplayModes() => CGameOptionsWindow.DisplayModes(Settings);
 
-	private ((int, EMapBuilding)? Base, CUnit? Unit, int Province, CMapView.MapMode Mode, CUnit? First, int Selected, long Executed) _mapSaidFor;
+	private (CAlliedBattle? Allied, (int, EMapBuilding)? Base, CUnit? Unit, int Province, CMapView.MapMode Mode, CUnit? First, int Selected, long Executed) _mapSaidFor;
 	private CTooltip? _mapSaid;
 	private ulong _mapSaidUntil;
 
 	/// <summary>
-	/// The tooltip of what is under the mouse on the map: a base's, a unit's, else the province's. Kept while the mouse is over
+	/// The tooltip of what is under the mouse on the map: a friend's battle's by its marker, a base's, a unit's, else the province's. Kept while the mouse is over
 	/// the same and no command has run, as an element's is (<see cref="CTooltips"/>): the map moving under it makes none again.
 	/// </summary>
 	private CTooltip? MapTooltip()
 	{
-		var asked = (_mapView.HoveredBase, _mapView.HoveredUnit, _mapView.HoveredProvince, _mapView.Mode, _mapView.Units.First,
+		var asked = (_mapView.HoveredAlliedBattle, _mapView.HoveredBase, _mapView.HoveredUnit, _mapView.HoveredProvince, _mapView.Mode, _mapView.Units.First,
 			_mapView.SelectedProvince, _simulation.Executed);
 		ulong now = Time.GetTicksMsec();
 		if (asked != _mapSaidFor || now >= _mapSaidUntil)
 		{
 			(_mapSaidFor, _mapSaidUntil) = (asked, now + CTooltips.Kept);
-			_mapSaid = asked.HoveredBase is { } hoveredBase
+			_mapSaid = asked.HoveredAlliedBattle is { } allied && Player is { } player
+				&& CAlliedBattleTooltip.For(_localisation.Localise, State, allied, player.Tag) is { } battle ? battle
+				: asked.HoveredBase is { } hoveredBase
 				? new CTooltip { Text = CBaseTooltip.Build(_localisation.Localise, State, hoveredBase.Province, hoveredBase.Kind, Player?.Tag) }
 				: asked.HoveredUnit is { } unit
 					? new CTooltip { Text = CUnitCounterTooltip.Build(_localisation.Localise, State, unit, Player?.Tag) }
@@ -2880,6 +2882,11 @@ public partial class CSession : Node
 		if (_events is not null)
 		{
 			_events.Place = settings.EventWindow;
+		}
+		// Whether the allies' battles show, which a game standing still would otherwise be told of only by its next hour.
+		if (!GameBusy)
+		{
+			_mapView.Counters?.RefreshBattles();
 		}
 	}
 

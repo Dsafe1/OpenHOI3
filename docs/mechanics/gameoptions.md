@@ -275,7 +275,9 @@ move being a matter of looks more than of controls (the user, 2026-12-24):
   where the mod's map look asks (`mapunits.md`, section 13); unticked, each is where its unit is at once.
 - **The battles on the map** (2026-12-25), the box `openhoi_battle_effects_checkbox`: ticked, the player's battles show as fire,
   smoke and aircraft where the mod's map look asks (`mapbattles.md`); unticked, a battle has its marker alone.
-- **Apply keeps them** as `interface_sway`, `camera_lean`, `unit_motion` and `battle_effects` in `openhoi_settings.txt` - in an enhanced game always,
+- **The allies' battles on the map** (2026-12-25), the box `openhoi_allied_battles_checkbox`: ticked, the battles of the player's allies in
+  provinces he sees show too, their markers where the mod declares one (`combatview.md`, section 8) and their effects; unticked, his own alone.
+- **Apply keeps them** as `interface_sway`, `camera_lean`, `unit_motion`, `battle_effects` and `allied_battles` in `openhoi_settings.txt` - in an enhanced game always,
   in any other where they differ from the file's - and puts them in force at once (`CInterfaceMotion`). With no window
   declared the file alone sets them.
 

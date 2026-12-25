@@ -99,6 +99,16 @@ public partial class CBattleMarkers : Node2D
 	private readonly Dictionary<(int Province, int Nth), CUiMarkerSeat> _seats = new();
 	private readonly List<CUiMarkerSeat> _going = new();
 
+	/// <summary>The markers of the player's friends' battles, where the mod declares them: under these.</summary>
+	private CAlliedBattleMarkers _allied = null!;
+	private readonly List<(System.Numerics.Vector2, System.Numerics.Vector2)> _stand = new();
+
+	/// <summary>The room the billboard and a scene's marker take of the screen, for those of friends to give way to.</summary>
+	private static readonly Vector2 PlainSize = new(64f, 64f);
+
+	/// <summary>The friend's battle whose marker is at a point of the map, or null: it is pointed at, and takes no press.</summary>
+	public CAlliedBattle? AlliedAt(Vector2 point) => _allied.At(point, _zoom);
+
 	/// <summary>A file of the mod's by its path in the game, for the scene's fonts and sounds.</summary>
 	public string ModFile(string gameRelative) => _gui.Directories?.Resolve(gameRelative) ?? gameRelative;
 
@@ -116,6 +126,9 @@ public partial class CBattleMarkers : Node2D
 		// its own over it, which the effect does not draw.
 		Material = CBillboardMaterial.Make(gui, billboards);
 		_numbers = RenderingServer.CanvasItemCreate();
+		_allied = new CAlliedBattleMarkers { Name = "Allied" };
+		_allied.Setup(map, state, gui);
+		AddChild(_allied);
 		_declared = gui.UiLanguage?.Set.FindMarker(SceneName) is not null;
 		if (_declared)
 		{
@@ -158,6 +171,31 @@ public partial class CBattleMarkers : Node2D
 		{
 			PlaceScene();
 		}
+		if (_allied.Declared)
+		{
+			StepAllied((float)delta);
+		}
+	}
+
+	/// <summary>The friends' markers, told where the player's own stand this frame, which they give way to.</summary>
+	private void StepAllied(float seconds)
+	{
+		float zoom = Mathf.Max(_zoom, 0.0001f);
+		_stand.Clear();
+		foreach (Marker marker in _markers)
+		{
+			Vector2 size = _declared && _seats.TryGetValue(marker.Key, out CUiMarkerSeat? seat) ? seat.Size : PlainSize, place = PlaceOf(marker);
+			for (int copy = -1; copy <= 1; copy++)
+			{
+				var here = new Vector2(place.X + copy * _map.Width, place.Y);
+				if (_view.Grow(size.X / zoom).HasPoint(here) && CLeanDraw.Place(Lean, here) is ({ } at, float scale))
+				{
+					_stand.Add((new System.Numerics.Vector2(at.X * zoom, at.Y * zoom), new System.Numerics.Vector2(size.X * scale, size.Y * scale)));
+					break;
+				}
+			}
+		}
+		_allied.Step(seconds, _zoom, CMapCamera.HeightAt(_zoom, GetViewportRect().Size.Y), _view, Lean, _stand);
 	}
 
 	/// <summary>
@@ -417,6 +455,10 @@ public partial class CBattleMarkers : Node2D
 			}
 		}
 		TellGlides();
+		if (_placeOf is { } places)
+		{
+			_allied.Refresh(Player, places, Motion);
+		}
 		if (_declared)
 		{
 			TellSeats();
