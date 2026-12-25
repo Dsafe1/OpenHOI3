@@ -249,12 +249,16 @@ public partial class CUnitCounters
 					continue;
 				}
 				var here = new Vector2(glide.Goal.X + copy * _map.Width, glide.Goal.Y);
+				int first = _itemsUsed;
 				(int plate, int pointer, int dress) = DrawCounter(kind, glide.Counter, RectAbout(kind, glide.Counter, here),
 					ECounterMark.None, ECounterRing.None, glide.Frame, glide.Heading, glide.Dress > 0f);
 				_moved.Add(new CMoved(glide, plate, pointer, dress, here, here));
+				float half = CCounterLayout.HalfHeight(kind.Type, glide.Counter.Size, CounterScale);
+				AddRun(first, _itemsUsed, glide.Depth ?? new CCounterDepth(glide.Goal.Y + half, glide.Province, EMapStack.Standing), -1, glide, half, kind.Aspect);
 			}
 		}
 		PlaceMoved();
+		OrderRuns();
 	}
 
 	private static readonly int MotionSection = Debug.CFrameSections.Register("counters moved");
@@ -269,6 +273,7 @@ public partial class CUnitCounters
 		var started = Debug.CFrameSections.Start();
 		motion.Step((float)delta);
 		PlaceMoved();
+		OrderRuns();
 		FollowWays(motion);
 		Debug.CFrameSections.Stop(MotionSection, started);
 	}

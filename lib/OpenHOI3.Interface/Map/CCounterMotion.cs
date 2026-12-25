@@ -174,7 +174,7 @@ public sealed class CCounterMotion
 			return;
 		}
 		// Too far to travel: it goes where it was and appears where it is.
-		var left = new CCounterGlide(glide.Counter, glide.Province, glide.Goal + glide.Offset);
+		var left = new CCounterGlide(glide.Counter, glide.Province, glide.Goal + glide.Offset) { Depth = glide.Depth };
 		left.Wear(glide.Dressed, 0f);
 		Leave(left, null, fade);
 		glide.Put(goal);

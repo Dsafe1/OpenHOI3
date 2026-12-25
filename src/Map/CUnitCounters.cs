@@ -713,6 +713,7 @@ public partial class CUnitCounters : Node2D
 			RenderingServer.FreeRid(item);
 		}
 		_items.Clear();
+		_placed.Clear();
 		_tinted.Clear();
 		_itemsUsed = 0;
 		_arrows.Free();
@@ -727,6 +728,7 @@ public partial class CUnitCounters : Node2D
 	{
 		if (_itemsUsed == _items.Count)
 		{
+			_placed.Add(_items.Count);
 			Rid made = RenderingServer.CanvasItemCreate();
 			RenderingServer.CanvasItemSetParent(made, _plates.GetCanvasItem());
 			RenderingServer.CanvasItemSetDrawIndex(made, _items.Count);
@@ -735,6 +737,7 @@ public partial class CUnitCounters : Node2D
 			_tinted.Add(false);
 		}
 		Rid item = _items[_itemsUsed];
+		PlaceItem(_itemsUsed, _itemsUsed);
 		if (_tinted[_itemsUsed])
 		{
 			_tinted[_itemsUsed] = false;
@@ -1087,6 +1090,7 @@ public partial class CUnitCounters : Node2D
 	{
 		ClearItems();
 		_drawnStacks.Clear();
+		ClearRuns();
 		_arrows.Clear();
 		DrawConvoyArrows();
 		DrawPlanArrows();
@@ -1101,27 +1105,33 @@ public partial class CUnitCounters : Node2D
 		float reach = kind.Type.Scale * 4f * Math.Max(1f, CounterScale); // further than any counter of a stack is from its place
 		Rect2 view = _view.Grow(reach);
 		BeginMotion(view);
+		_seen.Clear();
 		for (int index = 0; index < _stacks.Count; index++)
 		{
-			CMapStack stack = _stacks[index];
 			Vector2 place = _places[index];
 			for (int copy = -1; copy <= 1; copy++)
 			{
 				var here = new Vector2(place.X + copy * _map.Width, place.Y);
 				if (view.HasPoint(here) || StillIn(view, index, place, copy))
 				{
-					int first = _itemsUsed;
-					DrawStack(kind, stack, index, here, copy);
-					_drawnStacks.Add((first, _itemsUsed, here));
-					// Leant: the stack's items moved and scaled about its place to where the place shows.
-					if (Lean?.Place(new System.Numerics.Vector2(here.X, here.Y)) is ({ } flat, float scale))
-					{
-						var moved = new Transform2D(0f, new Vector2(scale, scale), 0f, new Vector2(flat.X, flat.Y) - here * scale);
-						for (int at = first; at < _itemsUsed; at++)
-						{
-							RenderingServer.CanvasItemSetTransform(_items[at], moved);
-						}
-					}
+					_seen.Add(new CSeenStack(index, copy, default));
+				}
+			}
+		}
+		OrderSeen(kind);
+		foreach (CSeenStack seen in _seen)
+		{
+			var here = new Vector2(_places[seen.Stack].X + seen.Copy * _map.Width, _places[seen.Stack].Y);
+			int first = _itemsUsed;
+			DrawStack(kind, _stacks[seen.Stack], seen, here);
+			_drawnStacks.Add((first, _itemsUsed, here));
+			// Leant: the stack's items moved and scaled about its place to where the place shows.
+			if (Lean?.Place(new System.Numerics.Vector2(here.X, here.Y)) is ({ } flat, float scale))
+			{
+				var moved = new Transform2D(0f, new Vector2(scale, scale), 0f, new Vector2(flat.X, flat.Y) - here * scale);
+				for (int at = first; at < _itemsUsed; at++)
+				{
+					RenderingServer.CanvasItemSetTransform(_items[at], moved);
 				}
 			}
 		}
@@ -1130,9 +1140,11 @@ public partial class CUnitCounters : Node2D
 		LayWaysLeant();
 	}
 
-	private void DrawStack(CCounterKind kind, CMapStack stack, int number, Vector2 place, int copy)
+	private void DrawStack(CCounterKind kind, CMapStack stack, CSeenStack seen, Vector2 place)
 	{
+		(int number, int copy) = (seen.Stack, seen.Copy);
 		List<CMapCounter> drawn = Drawn(stack);
+		int run = _itemsUsed;
 		for (int index = 0; index < drawn.Count; index++)
 		{
 			CMapCounter counter = drawn[index];
@@ -1151,7 +1163,22 @@ public partial class CUnitCounters : Node2D
 			{
 				(frame, heading, top) = (glide.Frame, glide.Heading, glide.Dress > 0f);
 			}
+			int item = _itemsUsed;
 			(int plate, int pointer, int dress) = DrawCounter(kind, counter, rect, mark, worn, frame, heading, top);
+			if (glide is not null)
+			{
+				if (glide.Travels)
+				{
+					// One on its way goes by itself among the others, which go as the stack they are.
+					AddRun(run, item, seen.Depth with { Part = index - 1 }, number);
+					AddRun(item, _itemsUsed, seen.Depth with { Part = index }, number, glide, CCounterLayout.HalfHeight(kind.Type, counter.Size, CounterScale), kind.Aspect);
+					run = _itemsUsed;
+				}
+				else
+				{
+					glide.Depth = seen.Depth with { Part = index };
+				}
+			}
 			if (glide is { Moves: true })
 			{
 				_moved.Add(new CMoved(glide, plate, pointer, dress, place, rect.GetCenter()));
@@ -1161,6 +1188,7 @@ public partial class CUnitCounters : Node2D
 				}
 			}
 		}
+		AddRun(run, _itemsUsed, seen.Depth with { Part = drawn.Count - 1 }, number);
 	}
 
 	/// <summary>
@@ -1313,7 +1341,7 @@ public partial class CUnitCounters : Node2D
 		}
 		float x = Mathf.PosMod(point.X, _map.Width);
 		CMapStack? found = null;
-		int width = _map.Width;
+		int foundAt = -1, width = _map.Width;
 		for (int index = 0; index < _stacks.Count; index++)
 		{
 			// Every stack is tested, several times a frame under the pointer: its place as made with the stacks.
@@ -1341,9 +1369,9 @@ public partial class CUnitCounters : Node2D
 			}
 			List<CMapCounter> drawn = Drawn(stack);
 			int top = drawn.Count - 1;
-			if (top >= 0 && RectOf(kind, drawn[top], place, top).HasPoint(local))
+			if (top >= 0 && RectOf(kind, drawn[top], place, top).HasPoint(local) && (found is null || DrawnOver(index, foundAt)))
 			{
-				found = stack;                               // of two that overlap, the one drawn later
+				(found, foundAt) = (stack, index);           // of two that overlap, the one drawn over the other
 			}
 		}
 		return found;

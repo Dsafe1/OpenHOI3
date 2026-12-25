@@ -2023,3 +2023,6 @@ wrong before the font's own arithmetic was read.
   options ([`mapbattles.md`](mechanics/mapbattles.md), 1; [`combatview.md`](mechanics/combatview.md), 8).
 - **A theme's last corners** (2026-12-25, from the review of the second theme): the name of the country the lamp is on in a colour of its own (`name_colour_lit`), the provinces' colours by their numbers for a mod's water effect, so that the end of
   an aircraft's reach at sea is the sea zone's border and no smear ([`mapdraw.md`](mechanics/mapdraw.md), 5.2 and 9; [`shaders.md`](mechanics/shaders.md), 2), and the credits in a theme's letters ([`frontend.md`](mechanics/frontend.md), 10).
+- **A counter nearer the viewer is drawn over one farther off** (2026-12-25): under BlackICE's map look the stacks lie by the row their foot is on, a province's together in the original's order, a counter on its way among them by where it is drawn, and a
+  click finds the one on top; the original's order, by the kind of stack, without it ([`mapunits.md`](mechanics/mapunits.md), 15). And no animation of a declared window begins, nor sounds, on what a fact begins with
+  ([`uilanguage.md`](mechanics/uilanguage.md), 14).

@@ -95,6 +95,12 @@ public sealed class CCounterGlide
 
 	private float _whole;
 
+	/// <summary>How near the viewer it was last drawn (<see cref="CCounterOrder"/>); null where it has not been told.</summary>
+	public CCounterDepth? Depth { get; set; }
+
+	/// <summary>The place it left for the way it is on, and its depth there; null where that was out of the view.</summary>
+	public (Vector2 Place, CCounterDepth Depth)? Left { get; private set; }
+
 	/// <summary>When its unit last changed its province, by the clock <see cref="CCounterMotion"/> counts; nothing before it has.</summary>
 	internal double? LastLeg { get; set; }
 
@@ -110,6 +116,7 @@ public sealed class CCounterGlide
 		Crosses = crosses || (Crosses && _place.Runs);
 		if (crosses)
 		{
+			Left = Depth is { } depth ? (goal + from, depth) : null;
 			_whole = from.Length();
 		}
 		Goal = goal;

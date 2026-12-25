@@ -2300,3 +2300,18 @@ Measured again the same day, with a battle made larger at the heights one plays 
 
 **The first battle of a game** holds no frame: over twenty seconds in which the first one appears, a frame's worst was 86 and 89 ms with it
 and 92 and 80 without - the hours' own - and its own step's worst 0.22.
+
+## 38. The counters in the order they stand (2026-12-25)
+
+What drawing the nearer counter over the farther one costs (`mechanics/mapunits.md`, 15), an export of before and of after in turn, BlackICE's save of 1960
+at 2560 by 1080 with every other window kept out, Europe whole with some hundreds of stacks in view and from close by; medians in ms:
+
+| | the frame, before | after | the counters drawn, before | after | a frame of their motion, before | after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Europe, paused | 2.37 and 2.36 | 2.39 | nothing | nothing | nothing | nothing |
+| panned | 3.79 and 3.92 | 3.91 | 0.74 | 0.80 | - | - |
+| the top speed | 2.38 and 2.38 | 2.44 | 1.46 (99th) | 1.71 (99th) | 0.01 | 0.04 |
+| close by, paused; panned; the top speed | 1.42; 2.80; 1.25 | 1.32; 2.83; 1.25 | 0.61, panned | 0.61 | 0.00 | 0.01 |
+
+At rest nothing is looked at. A frame in which a counter travels puts the stacks in order again, 0.1 ms with Europe in view. The memory a drawing takes is the same:
+266 KB, 84 close by.

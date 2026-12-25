@@ -863,6 +863,36 @@ drawn whole and fill nothing. The battle markers' bar and the hierarchy's lines 
 Only what is drawn: no command, no save, no hash knows of it. Of `--click=`, `ways:/folder/name.csv` writes down how far each selected unit's
 arrow is filled, a line a frame, and `ways:end` ends it.
 
+## 15. Which counter is drawn over which
+
+**The original's order**, and ours without a mod's word: a counter's picture faces the camera with every other at one height over the
+map, and each is drawn over those queued before it (`reversing/findings/FINDINGS-counters.md`, sections 10.1 and 10.3, `confirmed`).
+Within a province that is the order of its stacks - standing, moving, attacking, defending, air. From one province to another it is
+the order the map's objects come in, by nothing of where they stand; which that is was not read, and here every standing stack is
+drawn before every moving one, and so on. So a unit given an order went over the counters of the province south of it, its lower edge
+over their upper.
+
+*Ours*, 2026-12-25, at the user's report ("counters that should be behind others are rendered on top"), where a mod's map look declares
+the counters' motion (section 13), the player's box on or off: **what stands farther south is drawn over what stands north of it.** A game
+without it keeps the original's order.
+
+- **A counter's row is its foot's**, the lowest edge drawn of its stack: of one size, in the near view, the stack's own place; far, where a
+  higher rank's is larger, the largest's edge, longer on the ground by as much as the camera leans.
+- **The stacks of one province stay together** in the original's order, on the province's row with the lowest edge of them all, and each stack
+  in its own (section 3): a selected unit is on top of its stack and of no other's. A sea battle's two sides, which stand apart, each go by their own.
+- **Level ones** go by the province's number, so nothing flickers; and rows are the map's, not the screen's, so a camera moved, leaning or
+  swaying changes nothing.
+- **A counter on its way** is one of the stack it goes to while it is over it, else one of the stack it left while over that, and between the two
+  goes by its own foot: it changes places with a stack of its own only where they no longer touch. One whose unit is gone fades where it stood.
+- **What a click finds is what is drawn on top.**
+
+The pointer of a unit on the move, the flag and the figures go with their counter; the lines, the arrows, the battles' markers and the weather are
+layers of their own, as they were.
+
+`CCounterDepth` and `CCounterOrder` say it, tested in `CounterOrderTests`; `src/Map/CUnitCountersOrder.cs` draws by it. The stacks in the view are
+put in order as they are drawn, and drawn in it; between two drawings nothing is looked at unless a counter travels, and then the canvas
+items are told a place only where it is another than before. The cost: `docs/performance.md`, section 38.
+
 ## What is not built
 
 - ~~**A leader's name on a counter**, and the orange corner of a unit with a brigade being
