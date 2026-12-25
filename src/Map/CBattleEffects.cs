@@ -303,6 +303,11 @@ public partial class CBattleEffects : Node2D
 		{
 			if (_noise is not { IsCompletedSuccessfully: true } made)
 			{
+				if (_noise is { IsFaulted: true } failed && !_smokeFailed)
+				{
+					_smokeFailed = true;
+					GD.PushError($"The battle effects' smoke could not be made, and none of them are drawn: {failed.Exception!.GetBaseException().Message}");
+				}
 				return false;
 			}
 			Image image = Image.CreateFromData(CSmokeNoise.Side, CSmokeNoise.Side, false, Image.Format.Rg8, made.Result);
@@ -315,6 +320,7 @@ public partial class CBattleEffects : Node2D
 	}
 
 	private bool _smokeGiven;
+	private bool _smokeFailed;
 
 	private void TakeLook()
 	{
