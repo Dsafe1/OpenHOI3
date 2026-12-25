@@ -8,10 +8,32 @@ ones for testing and have no section of their own.
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-25
+
+### Added
+
+- The launcher has a choice of graphics driver: Direct3D 12, Vulkan, Direct3D 11 or OpenGL.
+- In enhanced games, a mod can offer a map mode that colours the land by faction.
+- A mod's new version can take over your settings from the version you played last.
+
 ### Fixed
 
 - A click on a column's icon in the Statistics screen sorts by it.
 - Checkbox buttons now flip when their hotkey is pressed.
+- The Home key centres the map on your capital.
+- Event and decision tooltips name the ruling party whose organisation or popularity changes.
+- Dropping a unit on its own commander in the order of battle moves it last.
+- The outliner's arrows for moving fleets and air units follow their orders.
+- A plains province without its own picture no longer shows the last province's.
+- A fleet with every ship on upgrade no longer disappears; the ships rejoin it.
+- Upgrading a carrier sends its air groups to the nearest air base.
+- In multiplayer, the AI no longer runs players' armies after a load.
+- In multiplayer, headquarters a player gave to the AI stay with it after a load.
+- In multiplayer, a mod's pages show each player their own country.
+- Battle plans are drawn over the units' counters, as in the original.
+- In enhanced games, military access no longer stops attacks out of an ally's land.
+- Loading screens show Chinese text correctly and centre lines that end in an ellipsis.
+- In a Chinese translation, text in Western fonts is no longer drawn too small.
 
 ## [1.1.1] - 2026-12-21
 
@@ -61,7 +83,7 @@ ones for testing and have no section of their own.
   - **Replays of a whole game**: recorded beside its saves, watched through any country, taken over at any hour
     and given to somebody else as one file.
   - **Windows of a mod's own**, drawn by the mod's Lua, and pages of a mod's inside the game's own screens.
-  - **More map modes**: a building's level, a resource's amount, supply, the weather, the factions.
+  - **More map modes**: a building's level, a resource's amount, the supply's and the weather's figures.
   - **Units dealt out again as units of one template**, from three or more selected in one province.
   - **A search in the leader window**, with a tick that lists the leaders already commanding a unit.
   - **The decision list folded into groups**, and a tick that takes a decision out of the alert.
