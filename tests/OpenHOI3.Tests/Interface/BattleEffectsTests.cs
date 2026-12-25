@@ -116,11 +116,15 @@ public class BattleEffectsTests
 		Battle(state, ECombatKind.NavalBombing, Sea, new[] { Unit(state, Ita, Sea, EUnitKind.Air) }, Unit(state, Eth, Sea, EUnitKind.Navy));
 		// The ground of a province is bombed with nobody on the other side but its holder.
 		Battle(state, ECombatKind.GroundBombing, Imi, new[] { Unit(state, Ita, Imi, EUnitKind.Air) }).Defender.AddCountry(Eth);
+		// Ships in their port, and a fight in the air over the sea.
+		Battle(state, ECombatKind.NavalBombing, Dolo, new[] { Unit(state, Ita, Dolo, EUnitKind.Air) }, Unit(state, Eth, Dolo, EUnitKind.Navy));
+		Battle(state, ECombatKind.Air, Sea, new[] { Unit(state, Ita, Sea, EUnitKind.Air) }, Unit(state, Eth, Sea, EUnitKind.Air));
 		List<CBattleScene> scenes = Read(state, Eth);
 
-		Assert.Equal(new[] { EBattleScene.Sea, EBattleScene.Air, EBattleScene.BombsAtSea, EBattleScene.Bombs }, scenes.Select(scene => scene.Kind));
+		Assert.Equal(new[] { EBattleScene.Sea, EBattleScene.Air, EBattleScene.BombsAtSea, EBattleScene.Bombs, EBattleScene.Bombs, EBattleScene.Air }, scenes.Select(scene => scene.Kind));
 		Assert.Equal(Point(Imi), scenes[3].To);
 		Assert.Equal((CBattleScenes.MostRoom, 0f), (scenes[0].Room, scenes[2].Room));
+		Assert.Equal((0f, CBattleScenes.MostRoom), (scenes[1].Room, scenes[5].Room));
 		Assert.All(scenes, scene => Assert.True(scene.Defends));
 	}
 
@@ -139,7 +143,7 @@ public class BattleEffectsTests
 	public void Ships_keep_to_the_water()
 	{
 		Assert.Equal(CBattleScenes.MostRoom, CBattleScenes.RoomAt(Vector2.Zero, _ => true));
-		Assert.InRange(CBattleScenes.RoomAt(Vector2.Zero, at => at.Y < 10f), 6f, 7.5f);
+		Assert.InRange(CBattleScenes.RoomAt(Vector2.Zero, at => at.Y < 10f), 5f, 6.5f);
 		Assert.True(CBattleScenes.RoomAt(Vector2.Zero, _ => false) < 6f);
 	}
 
@@ -313,6 +317,7 @@ public class BattleEffectsTests
 			""", problems.Add);
 		CBattleEffectsLook plain = looks.Plain.Battles!, theme = looks.For(new[] { "military" }).Battles!;
 		Assert.Equal((12, 0.4f, 1f, new Vector3(1f, 0.5f, 0.1f)), (plain.Most, plain.LightDay, plain.Smoke, plain.Fire));
+		Assert.Equal(new Vector3(0.9f, 0.8f, 0.7f), CMapLookReader.Parse("map_look = { openhoi_battle_effects = { water = { 0.9 0.8 0.7 } } }", problems.Add).Battles!.Water);
 		Assert.Equal((12, 0.4f, 1.3f, new Vector3(1f, 0.5f, 0.1f), new Vector3(0.6f, 0.5f, 0.4f)),
 			(theme.Most, theme.LightDay, theme.Smoke, theme.Fire, theme.Dust));
 		Assert.Single(problems);

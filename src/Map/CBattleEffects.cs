@@ -31,7 +31,8 @@ public partial class CBattleEffects : Node2D
 		public static readonly StringName Lanes = "lanes", Clock = "clock", Drift = "drift", Breath = "breath", Zoom = "zoom", Smoke = "smoke",
 			PerLane = "per_lane", Origin = "lean_origin", Eye = "lean_eye", Right = "lean_right", Up = "lean_up", Forward = "lean_forward",
 			Tan = "lean_tan", Centre = "lean_centre", Screen = "lean_screen", MapSize = "lean_map", Fire = "fire_colour", Glow = "glow_colour",
-			Own = "own_tracer", Enemy = "enemy_tracer", SmokeColour = "smoke_colour", Dust = "dust_colour", LightDay = "light_day",
+			Own = "own_tracer", Enemy = "enemy_tracer", SmokeColour = "smoke_colour", Dust = "dust_colour", Water = "water_colour",
+			LightDay = "light_day",
 			LightNight = "light_night", Strength = "smoke_strength", Paused = "paused_light";
 	}
 
@@ -327,6 +328,7 @@ public partial class CBattleEffects : Node2D
 		_material.SetShaderParameter(Names.Enemy, Colour(look.EnemyTracer));
 		_material.SetShaderParameter(Names.SmokeColour, Colour(look.SmokeColour));
 		_material.SetShaderParameter(Names.Dust, Colour(look.Dust));
+		_material.SetShaderParameter(Names.Water, Colour(look.Water));
 		_material.SetShaderParameter(Names.LightDay, look.LightDay);
 		_material.SetShaderParameter(Names.LightNight, look.LightNight);
 		_material.SetShaderParameter(Names.Strength, look.Smoke);

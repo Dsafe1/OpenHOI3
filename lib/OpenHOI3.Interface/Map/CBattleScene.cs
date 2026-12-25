@@ -13,7 +13,7 @@ namespace OpenHOI3.Interface.Map;
 /// <param name="Size">How large it is, 0 to 1.</param>
 /// <param name="Guns">How much of what fights is artillery, 0 to 1, a third of it already the whole.</param>
 /// <param name="Armour">How much of it is armour, likewise.</param>
-/// <param name="Room">At sea, how far from the middle there is water all round, for the ships; elsewhere nought.</param>
+/// <param name="Room">At sea, how far from the middle there is water all round: room for the ships; elsewhere nought.</param>
 /// <param name="Defends">Whether the player is on the defenders' side.</param>
 public readonly record struct CBattleScene((int Province, EBattleScene Kind, int From, int Nth) Key, Vector2 From, Vector2 To,
 	float Share, float Size, float Guns, float Armour, bool Defends, float Room = 0f)

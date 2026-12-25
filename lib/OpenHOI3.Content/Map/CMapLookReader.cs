@@ -268,6 +268,7 @@ public static class CMapLookReader
 			EnemyTracer = block.Triple("enemy_tracer", over.EnemyTracer, 0f, 2f),
 			SmokeColour = block.Triple("smoke_colour", over.SmokeColour, 0f, 2f),
 			Dust = block.Triple("dust", over.Dust, 0f, 2f),
+			Water = block.Triple("water", over.Water, 0f, 2f),
 		};
 		block.Done();
 		return look;

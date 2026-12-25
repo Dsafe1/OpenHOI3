@@ -39,7 +39,7 @@ public static class CBattleScenes
 		}
 		foreach (CCombat combat in state.Combats)
 		{
-			if (KindOf(combat) is not { } kind || combat.IsConcluded || !CCombatViewText.TakesPart(combat, played) || combat.Attacker.Units.Count == 0
+			if (KindOf(state, combat) is not { } kind || combat.IsConcluded || !CCombatViewText.TakesPart(combat, played) || combat.Attacker.Units.Count == 0
 				|| (combat.Defender.Units.Count == 0 && kind != EBattleScene.Bombs))
 			{
 				continue;
@@ -53,7 +53,7 @@ public static class CBattleScenes
 				float whole = kind == EBattleScene.Sea ? Ships : Wings;
 				int fighting = Count(combat.Attacker) + (kind is EBattleScene.Bombs or EBattleScene.BombsAtSea ? 0 : Count(combat.Defender));
 				Add(into, combat.Province, kind, combat.Province, at, to, share, SizeOf(fighting, whole), 0f, 0f, defends, mapWidth);
-				if (kind == EBattleScene.Sea)
+				if (kind == EBattleScene.Sea || (kind == EBattleScene.Air && state.Province(combat.Province).IsSea))
 				{
 					into[^1] = into[^1] with { Room = RoomAt((into[^1].From + into[^1].To) / 2f, isWater) };
 				}
@@ -78,13 +78,16 @@ public static class CBattleScenes
 		}
 	}
 
-	/// <summary>What a battle is shown as; null for one that is not: a land battle before it has its marker.</summary>
-	public static EBattleScene? KindOf(CCombat combat) => combat.Kind switch
+	/// <summary>
+	/// What a battle is shown as; null for one that is not: a land battle before it has its marker. Ships bombed in their port are
+	/// bombed as the port is, with no water about them to throw up.
+	/// </summary>
+	public static EBattleScene? KindOf(CGameState state, CCombat combat) => combat.Kind switch
 	{
 		ECombatKind.Land => CCombatViewText.HasMarker(combat) ? EBattleScene.Land : null,
 		ECombatKind.Naval => EBattleScene.Sea,
 		ECombatKind.Air => EBattleScene.Air,
-		ECombatKind.NavalBombing => EBattleScene.BombsAtSea,
+		ECombatKind.NavalBombing when state.Province(combat.Province).IsSea => EBattleScene.BombsAtSea,
 		_ => EBattleScene.Bombs,
 	};
 
@@ -104,7 +107,7 @@ public static class CBattleScenes
 			{
 				(float down, float across) = MathF.SinCos(index * MathF.Tau / Round);
 				// A ship's length past the ring itself.
-				if (!isWater(middle + new Vector2(across * RingAcross, down) * (room + 2.5f)))
+				if (!isWater(middle + new Vector2(across * RingAcross, down) * (room + 3.5f)))
 				{
 					return room - 1f;
 				}

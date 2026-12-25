@@ -258,7 +258,8 @@ public sealed class CBattleStage
 		CBattleScene told = lane.Told;
 		into[0] = new Vector4(lane.From, lane.To.X, lane.To.Y);
 		into[1] = new Vector4(lane.Share, lane.Size, told.Seed, (int)told.Kind);
-		into[2] = new Vector4(told.Guns, told.Armour, told.Defends ? 1f : 0f, WidthOf(lane));
+		// A fight in the air has no guns to tell of, and says there whether it is over the sea.
+		into[2] = new Vector4(told.Kind == EBattleScene.Air ? told.Room > 0f ? 1f : 0f : told.Guns, told.Armour, told.Defends ? 1f : 0f, WidthOf(lane));
 		into[3] = new Vector4(lane.Begun, lane.Ended, lane.Smoke, lane.Clear);
 	}
 }

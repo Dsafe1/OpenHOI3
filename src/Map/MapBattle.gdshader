@@ -39,6 +39,7 @@ uniform vec3 own_tracer = vec3(1.0, 0.80, 0.42);
 uniform vec3 enemy_tracer = vec3(1.0, 0.36, 0.20);
 uniform vec3 smoke_colour = vec3(0.30, 0.29, 0.28);
 uniform vec3 dust_colour = vec3(0.55, 0.47, 0.36);
+uniform vec3 water_colour = vec3(0.92, 0.97, 1.0);
 uniform float light_day = 0.45;
 uniform float light_night = 1.0;
 uniform float smoke_strength = 1.0;
@@ -49,7 +50,7 @@ varying flat vec4 tint;
 varying flat vec4 more;
 varying vec2 at;
 
-const int PUFF = 1, FLAME = 10, GLOW = 2, BURST = 3, STREAK = 4, PLANE = 5, FOAM = 6, TRAIL = 7, HULL = 8, WAKE = 9;
+const int PUFF = 1, FLAME = 10, GLOW = 2, BURST = 3, STREAK = 4, PLANE = 5, FOAM = 6, TRAIL = 7, HULL = 8, WAKE = 9, COLUMN = 11;
 const float TAU_ = 6.2831853;
 const vec2 WIND = vec2(0.62, -0.24);
 
@@ -252,7 +253,8 @@ Quad thrown(Lane l, vec2 corner, Shell sh, bool earth) {
 
 // ---- fires: where the losing side stands, burning as long as it goes badly
 
-struct Fire { float strength; vec2 p; float seed; };
+// `broad` how large its smoke is, a burning vehicle's 1.
+struct Fire { float strength; vec2 p; float seed; float broad; };
 
 Fire fire_of(Lane l, int n) {
 	Fire f;
@@ -270,6 +272,7 @@ Fire fire_of(Lane l, int n) {
 		: to + toward * l.inner * mix(-0.4, 1.4, chance(s)) + l.side * v * l.wide * 0.6;
 	f.strength = (at_line ? 0.45 : worse) * mix(0.55, 1.0, l.size) * (n == 2 ? smoothstep(0.45, 0.8, l.size) : 1.0) * smoothstep(0.0, 0.12, u) * smoothstep(1.0, 0.82, u);
 	f.seed = chance(s);
+	f.broad = 1.0;
 	return f;
 }
 
@@ -284,7 +287,7 @@ Quad fire_smoke(Lane l, vec2 corner, Fire f, int k, int of) {
 	float age = u * turn;
 	float wobble = sin(age * 0.9 + f.seed * 40.0) * 0.35 * u;
 	vec2 p = f.p + WIND * age * 1.05 + vec2(0.0, wobble);
-	return puff(l, corner, p, 0.4 + age * 0.85, mix(0.55, 3.1, sqrt(u)), smoke_colour * 0.62, f.strength * 0.62 * smoothstep(0.0, 0.08, u) * pow(1.0 - u, 1.3),
+	return puff(l, corner, p, 0.4 + age * 0.85, mix(0.55, 3.1, sqrt(u)) * f.broad, smoke_colour * 0.62, f.strength * 0.62 * smoothstep(0.0, 0.08, u) * pow(1.0 - u, 1.3),
 		u, exp(-age * 1.8) * 0.9, fract(f.seed + float(k) * 0.37));
 }
 
@@ -300,7 +303,7 @@ Quad fire_light(Lane l, vec2 corner, Fire f, bool ground) {
 	}
 	vec3 s = seen(f.p, 0.3);
 	// Dying down it draws together rather than pales.
-	float r = max(1.35 * mix(0.45, 1.0, smoothstep(0.1, 0.9, own_light)) * l.grown * s.z, 2.5 / zoom);
+	float r = max(1.35 / sqrt(f.broad) * mix(0.45, 1.0, smoothstep(0.1, 0.9, own_light)) * l.grown * s.z, 2.5 / zoom);
 	return Quad(FLAME, s.xy + corner * r, vec4(fire_colour, smoothstep(0.02, 0.35, own_light)), vec4(f.seed, mix(0.92, 0.35, l.night), 0.0, 0.0));
 }
 
@@ -448,21 +451,32 @@ Salvo salvo_of(Lane l, int group, int k) {
 	return v;
 }
 
-// A shell or a bomb in the sea: the ring it leaves and the column it throws.
+// How pale water thrown up is: white by day, and at night still the palest thing on the sea.
+vec3 water_of(Lane l) { return water_colour * mix(1.0, 0.74, l.night); }
+
+// A shell or a bomb in the sea: the ring it leaves, the column it throws, which stands up as the counters do, and its spray.
 Quad splash(Lane l, vec2 c, vec2 p, float since, float weight, float seed, int part) {
 	if (since < 0.0) { return nothing(); }
-	float bright = mix(1.0, 0.5, l.night) * l.clear * smoothstep(0.9, 2.2, zoom);
+	float there = l.clear * smoothstep(0.9, 1.8, zoom);
 	if (part == 0) {
-		float u = since / 4.2;
+		float u = since / 5.0;
 		if (u >= 1.0) { return nothing(); }
-		float r = weight * mix(0.5, 1.7, 1.0 - exp(-since * 1.6)) * l.grown;
-		return laid(FOAM, c, p, 0.0, vec2(cos(seed * 6.0), sin(seed * 6.0)), vec2(r), vec4(vec3(0.80, 0.87, 0.90) * bright, 0.62 * pow(1.0 - u, 1.6) * bright), vec4(u, seed, 0.0, 0.0));
+		float r = weight * mix(0.5, 1.9, 1.0 - exp(-since * 1.3)) * l.grown;
+		return laid(FOAM, c, p, 0.0, vec2(cos(seed * 6.0), sin(seed * 6.0)), vec2(r), vec4(water_of(l), 0.52 * pow(1.0 - u, 1.5) * there), vec4(u, seed, 0.0, 0.0));
 	}
-	float u = since / 1.7;
-	if (u >= 1.0) { return nothing(); }
-	float rise = sin(min(u * 1.15, 1.0) * PI) * 3.4 * weight, grow = mix(0.45, 1.15, u) * weight;
-	float k = part == 1 ? 0.28 : 0.85;
-	return puff(l, c, p, rise * k + 0.2, grow * mix(1.05, 0.72, k), vec3(0.93, 0.97, 1.0), 0.88 * smoothstep(0.0, 0.05, since) * pow(1.0 - u, 0.9) / max(smoke_strength * l.smoke, 0.05), u * 0.7, 0.0, seed);
+	if (part == 1) {
+		float u = since / 2.1;
+		if (u >= 1.0) { return nothing(); }
+		vec3 s = seen(p, 0.0);
+		float tall = max(weight * mix(4.2, 5.8, seed) * l.grown * s.z, 11.0 / zoom) * (1.0 - exp(-since * 6.5)) * (1.0 - 0.35 * u * u);
+		float wide = max(weight * mix(1.35, 2.1, u) * l.grown * s.z, 4.0 / zoom);
+		vec2 place = s.xy + vec2(c.x * wide, (c.y * 0.5 - 0.5) * tall);
+		return Quad(COLUMN, place, vec4(water_of(l), 0.95 * smoothstep(0.0, 0.06, since) * smoothstep(1.0, 0.45, u) * there), vec4(u, seed, 0.0, 0.0));
+	}
+	// What falls back drifts off as a veil.
+	float u = (since - 0.8) / 2.6;
+	if (u <= 0.0 || u >= 1.0) { return nothing(); }
+	return puff(l, c, p + WIND * u * 2.0, 1.2, weight * mix(0.9, 1.9, u), water_colour * mix(1.0, 1.35, l.night), 0.30 * smoothstep(0.0, 0.2, u) * (1.0 - u) / max(smoke_strength * l.smoke, 0.05), u, 0.0, seed);
 }
 
 Quad sea(Lane l, vec2 c, int e) {
@@ -472,13 +486,13 @@ Quad sea(Lane l, vec2 c, int e) {
 		vec2 heading;
 		int by = (e % 6) / 3, n = e % 3;
 		vec2 p = ship_at(l, by, n, clock, heading);
-		// The first of each line the largest; the weaker side's last ships fewer.
-		float big = n == 1 ? 1.0 : 0.74, there = l.clear * smoothstep(1.2, 2.4, zoom);
-		float half_ = 1.75 * big * l.grown * mix(0.6, 1.0, clamp((l.wide - 6.0) / 8.0, 0.0, 1.0));
+		// The one in the middle of each line the largest.
+		float big = n == 1 ? 1.0 : 0.76, there = l.clear * smoothstep(1.1, 1.9, zoom);
+		float half_ = max(2.5 * big * l.grown * mix(0.6, 1.0, clamp((l.wide - 6.0) / 8.0, 0.0, 1.0)), 7.0 * big / zoom);
 		if (e < 6) {
-			return laid(WAKE, c, p - heading * half_ * 2.6, 0.0, heading, vec2(half_ * 3.3, half_ * 0.95), vec4(vec3(0.74, 0.82, 0.86) * mix(1.0, 0.5, l.night), 0.42 * there), vec4(clock * 0.2, float(n) * 0.3, 0.0, 0.0));
+			return laid(WAKE, c, p - heading * half_ * 2.3, 0.0, heading, vec2(half_ * 3.4, half_ * 0.92), vec4(water_of(l), 0.66 * there), vec4(clock * 0.16, float(n) * 0.3, 0.0, 0.0));
 		}
-		return laid(HULL, c, p, 0.0, heading, vec2(half_, half_ * 0.30), vec4(mix(vec3(0.30, 0.32, 0.34), vec3(0.12, 0.13, 0.16), l.night), there), vec4(0.0));
+		return laid(HULL, c, p, 0.0, heading, vec2(half_ * 1.15, half_ * 0.42), vec4(mix(vec3(0.46, 0.48, 0.49), vec3(0.31, 0.325, 0.34), l.night), there), vec4(l.night, 0.0, 0.0, 0.0));
 	}
 	e -= 12;
 	if (e < 36) {
@@ -486,30 +500,41 @@ Quad sea(Lane l, vec2 c, int e) {
 		return !v.on || v.hurts ? nothing() : splash(l, c, v.hit, clock - v.lands, 1.0, v.seed, e / 12);
 	}
 	e -= 36;
-	if (e < 6) {
+	if (e < 7) {
 		if (l.wide < 6.0) { return nothing(); }
-		// Smoke from the ship that has it worst.
+		// The ship that has it worst burns once its side goes clearly badly, its smoke lit from below against the dark sea.
 		vec2 heading;
 		int loser = l.share > 0.5 ? 1 : 0;
 		Fire f;
 		f.p = ship_at(l, loser, 1, clock, heading);
-		f.strength = smoothstep(0.06, 0.28, abs(l.share - 0.5));
+		f.strength = 1.15 * smoothstep(0.10, 0.28, abs(l.share - 0.5));
 		f.seed = 0.31;
-		return e < 5 ? fire_smoke(l, c, f, e, 5) : fire_light(l, c, f, false);
+		f.broad = 1.5;
+		if (e < 5) {
+			Quad q = fire_smoke(l, c, f, e, 5);
+			q.tint.rgb = mix(smoke_colour * 0.55, smoke_colour * 1.25 + glow_colour * 0.05, l.night);
+			q.tint.a = min(q.tint.a * 1.5, 0.95);
+			q.more.z *= 0.45;
+			return q;
+		}
+		return fire_light(l, c, f, e == 5);
 	}
-	e -= 6;
+	e -= 7;
 	if (e < 24) {
 		Salvo v = salvo_of(l, (e % 12) / 4, e % 4);
 		if (!v.on) { return nothing(); }
 		float since = clock - v.fired, landed = clock - v.lands;
-		if (since >= 0.0 && since < 0.5) {
-			if (e % 4 > 2) { return nothing(); }
-			// A long tongue of flame the way it fires, its light on the water.
-			return e < 12 ? glow(l, c, v.gun + v.toward * 1.5, 6.0, exp(-since * 9.0) * 0.26)
-				: streak(l, c, v.gun, 0.4, v.gun + v.toward * 2.6 * l.grown, 0.7, 0.2, fire_colour, 1.5 * exp(-since * 11.0));
+		if (since >= 0.0 && since < 0.7) {
+			// A long tongue of flame the way it fires, and its light lying far out over the water.
+			if (e < 12) {
+				if (e % 4 > 0) { return nothing(); }
+				float lit_ = exp(-since * 6.0) * 0.62 * light_of(l) * mix(0.6, 1.0, l.night);
+				return laid(GLOW, c, v.gun + v.toward * 4.6 * l.grown, 0.0, v.toward, vec2(8.6, 4.4) * l.grown, vec4(glow_colour * lit_, lit_ * mix(0.3, 0.0, l.night)), vec4(0.0));
+			}
+			return e % 4 > 2 ? nothing() : streak(l, c, v.gun + v.toward * 4.0 * l.grown, 0.7, v.gun, 0.4, 0.34, fire_colour, 1.7 * exp(-since * 7.5));
 		}
 		if (!v.hurts || landed < 0.0) { return nothing(); }
-		return e < 12 ? glow(l, c, v.hit, 8.0, exp(-landed * 4.0) * 0.6) : burst(l, c, v.hit, 0.6, 4.0, landed, 0.6, 1.2, v.seed);
+		return e < 12 ? glow(l, c, v.hit, 10.0, exp(-landed * 3.5) * 0.6) : burst(l, c, v.hit, 0.6, 4.4, landed, 0.6, 1.2, v.seed);
 	}
 	return nothing();
 }
@@ -538,13 +563,16 @@ Raid raid_of(Lane l) {
 
 const float OVER = 4.6;
 
+// An aeroplane over the dark of the sea has a pale edge, or it could not be seen: a fight in the air is told so by its guns.
+float over_water(Lane l) { return l.kind == 3 || (l.kind == 4 && l.guns > 0.5) ? 1.0 : 0.0; }
+
 Quad plane_of(Lane l, vec2 c, vec2 p, float high, vec2 way, float half_span, float shown, bool shadow, float engines) {
 	float s = max(half_span * l.grown, 5.0 / zoom);
 	shown *= l.clear * smoothstep(1.5, 2.6, zoom);
 	if (shadow) {
 		return laid(PLANE, c, p + vec2(0.36, 0.42) * high, 0.0, way, vec2(s * 1.15), vec4(vec3(0.0), 0.30 * shown * mix(1.0, 0.35, l.night)), vec4(engines, 1.0, 0.0, 0.0));
 	}
-	return laid(PLANE, c, p, high, way, vec2(s), vec4(mix(vec3(0.17, 0.18, 0.17), vec3(0.085, 0.088, 0.095), l.night), shown), vec4(engines, 0.0, l.night, 0.0));
+	return laid(PLANE, c, p, high, way, vec2(s), vec4(mix(vec3(0.17, 0.18, 0.17), vec3(0.085, 0.088, 0.095), l.night), shown), vec4(engines, 0.0, l.night, over_water(l)));
 }
 
 Quad bombs(Lane l, vec2 c, int e, bool water) {
@@ -719,6 +747,12 @@ float box(vec2 p, vec2 centre, vec2 half_size) {
 	return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
 }
 
+// How much of an edge faces the light, which comes from the north west: by how the distance to the edge slopes on the screen.
+float facing(float d) {
+	vec2 slope = vec2(dFdx(d), dFdy(d));
+	return clamp(dot(slope / max(length(slope), 1e-5), vec2(-0.64, -0.77)) * 0.75 + 0.35, 0.0, 1.0);
+}
+
 // Seen from above, its nose to the right.
 vec4 draw_plane(vec2 p) {
 	p.y = abs(p.y);
@@ -736,6 +770,10 @@ vec4 draw_plane(vec2 p) {
 	float a = smoothstep(soft, -soft, d) * tint.a;
 	// The sun on the wing's front edge, or the moon.
 	vec3 colour = tint.rgb * (1.0 + smoothstep(0.05, 0.30, p.x) * 0.9) + vec3(0.035, 0.037, 0.042) * more.z;
+	if (more.w > 0.5) {
+		float rim = smoothstep(-0.09, 0.0, d) * facing(d);
+		colour = mix(vec3(0.34, 0.355, 0.37) * mix(1.0, 0.86, more.z), water_colour * mix(0.92, 0.74, more.z), rim * 0.8);
+	}
 	return vec4(colour * a, a);
 }
 
@@ -752,20 +790,49 @@ vec4 draw_trail(vec2 p) {
 	return vec4(tint.rgb * a, a);
 }
 
+float hull(vec2 p) {
+	// Below nought inside: a fine bow to the right, a fuller stern.
+	float half_ = p.x > 0.0 ? 0.60 * (1.0 - pow(clamp(p.x / 0.98, 0.0, 1.0), 2.3)) : 0.60 * sqrt(max(1.0 - pow(clamp(-p.x / 0.90, 0.0, 1.0), 5.0), 0.0));
+	return abs(p.y) - half_;
+}
+
+// A ship from above: a pale rim where the light catches its side, a deck with its bridge and turrets, its shadow on the water.
 vec4 draw_hull(vec2 p) {
-	float half_ = 0.92 * pow(max(1.0 - pow(abs(p.x), 2.6), 0.0), 0.7);
-	float a = smoothstep(half_, half_ - 0.22, abs(p.y)) * tint.a;
-	float deck = smoothstep(0.42, 0.30, abs(p.y)) * smoothstep(0.42, 0.34, abs(p.x + 0.05));
-	return vec4(tint.rgb * (1.0 + deck * 0.75 - p.y * 0.25) * a, a);
+	p.x *= 1.08;
+	float soft = max(fwidth(p.y), 0.04), d = hull(p);
+	float a = smoothstep(soft, -soft, d);
+	float house = smoothstep(0.30, 0.20, abs(p.y)) * smoothstep(0.30, 0.24, abs(p.x + 0.04));
+	float turret = smoothstep(0.20, 0.12, length((p - vec2(0.50, 0.0)) * vec2(1.9, 0.62))) + smoothstep(0.20, 0.12, length((p + vec2(0.52, 0.0)) * vec2(1.9, 0.62)));
+	vec3 colour = tint.rgb * (1.0 + house * 0.85 + min(turret, 1.0) * 0.5);
+	float rim = smoothstep(-0.34, -0.04, d) * facing(d);
+	colour = mix(colour, water_colour * mix(1.0, 0.80, more.x), rim * 0.85);
+	float shade = smoothstep(0.16, -0.22, hull(p - vec2(-0.03, 0.26))) * 0.45;
+	a *= tint.a;
+	shade *= tint.a * (1.0 - a);
+	return vec4(colour * a, a + shade);
 }
 
 vec4 draw_wake(vec2 p) {
 	// The ship at the right hand end: a bright churn behind it and two lines spreading.
 	float back = 0.5 - p.x * 0.5, n = texture(smoke, vec2(p.x * 0.4 + more.x, p.y * 0.3 + more.y)).g;
-	float churn = exp(-p.y * p.y * mix(60.0, 14.0, back)) * (0.4 + n * 0.8);
-	float arm = exp(-pow((abs(p.y) - 0.10 - back * 0.72) * 11.0, 2.0)) * 0.55;
-	float a = (churn + arm) * pow(1.0 - back, 1.4) * smoothstep(0.0, 0.06, back) * tint.a;
+	float churn = exp(-p.y * p.y * mix(46.0, 12.0, back)) * (0.55 + n * 0.75);
+	float arm = exp(-pow((abs(p.y) - 0.12 - back * 0.70) * 9.0, 2.0)) * (0.35 + n * 0.45);
+	float a = min(churn + arm, 1.0) * pow(1.0 - back, 1.25) * smoothstep(0.0, 0.08, back) * tint.a;
 	return vec4(tint.rgb * a, a);
+}
+
+// Water thrown up: narrow at its foot, feathered above, falling apart from the top.
+vec4 draw_column(vec2 p) {
+	float up = 0.5 - p.y * 0.5, u = more.x;
+	float n = texture(smoke, vec2(p.x * 0.30 + more.y * 5.0, up * 0.24 - u * 0.30 + more.y * 3.0)).r;
+	float m = texture(smoke, vec2(p.x * 0.70 - more.y * 7.0, up * 0.42 - u * 0.55)).g;
+	// A dense heart that leans a little, and a loose edge of spray wider towards the top.
+	float x = p.x - (more.y - 0.5) * 0.35 * up;
+	float half_ = mix(0.20, 0.46, smoothstep(0.0, 0.7, up)) * smoothstep(1.10, 0.55, up);
+	float body = half_ - abs(x) + (n - 0.5) * 0.75 + (m - 0.5) * 0.45 - u * up * 0.55;
+	float a = smoothstep(-0.18, 0.42, body) * smoothstep(1.0, 0.70, abs(p.x)) * smoothstep(0.0, 0.12, 1.0 - up) * smoothstep(-0.02, 0.10, up - x * x * 0.12) * tint.a;
+	vec3 colour = tint.rgb * (0.80 + 0.32 * n - x * 0.18);
+	return vec4(colour * a, a);
 }
 
 void fragment() {
@@ -792,6 +859,8 @@ void fragment() {
 		drawn = draw_hull(at);
 	} else if (shape == WAKE) {
 		drawn = draw_wake(at);
+	} else if (shape == COLUMN) {
+		drawn = draw_column(at);
 	}
 	COLOR = drawn;
 }

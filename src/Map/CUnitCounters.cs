@@ -330,6 +330,10 @@ public partial class CUnitCounters : Node2D
 		}
 	}
 
+	/// <summary>Where a battle shown on the ground has a unit: its counter's place, and a fleet in port in its harbour.</summary>
+	private Vector2 PlaceInBattle(CUnit unit) =>
+		unit.Kind == EUnitKind.Navy && HarbourOf(unit, unit.Location) is { } harbour ? Drawn(harbour) : PlaceOfUnit(unit);
+
 	/// <summary>
 	/// Where a unit's counter stands on the middle copy of the map: its stack's place,
 	/// or its province's own point for a unit that has no counter.
@@ -531,7 +535,7 @@ public partial class CUnitCounters : Node2D
 		var buildings = Debug.CFrameSections.Start();
 		_buildings.Refresh(read.Buildings, read.Capitals);
 		_markers.Refresh();
-		Battles?.Refresh(_state, Player, PlaceOfUnit, PointOf);
+		Battles?.Refresh(_state, Player, PlaceInBattle, PointOf);
 		Debug.CFrameSections.Stop(BuildingsSection, buildings);
 		Redraw.Request();
 	}

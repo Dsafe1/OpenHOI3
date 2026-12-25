@@ -33,6 +33,9 @@ public sealed record CBattleEffectsLook(int Most = CBattleEffectsLook.Greatest, 
 
 	public Vector3 SmokeColour { get; init; } = new(0.30f, 0.29f, 0.28f);
 
+	/// <summary>Water thrown up and churned, and the light on the rim of a ship and of an aeroplane over the sea.</summary>
+	public Vector3 Water { get; init; } = new(0.92f, 0.97f, 1f);
+
 	/// <summary>The earth a shell throws up.</summary>
 	public Vector3 Dust { get; init; } = new(0.55f, 0.47f, 0.36f);
 }

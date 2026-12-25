@@ -19,6 +19,7 @@ mod's block, and with the player's box off, nothing is drawn and nothing is work
         enemy_tracer = { 1 0.36 0.20 }
         smoke_colour = { 0.30 0.29 0.28 }
         dust = { 0.55 0.47 0.36 }       # the earth a shell throws up
+        water = { 0.92 0.97 1 }         # water thrown up and churned, and the light on a ship's and an aeroplane's rim
     }
 
 Every figure may be left out, and a theme's `map_look` may write any of them again (`mapdraw.md`, section 9).
@@ -49,8 +50,10 @@ Every figure may be left out, and a theme's `map_look` may write any of them aga
   behind them; a raid every fourteen seconds. **Fighters** turn about each other in pairs, one on the other's tail, with their
   trails behind them. **A raid or a fight in the air that is over in the game flies on to its end**: four hours are over in
   a moment at a high speed, and would never be seen.
-- **At sea** two lines of three ships turn slowly about the counters; long flashes, and columns of water about the ship fired at; a
-  hit is a burst, and the losing side's second ship trails smoke. The lines are drawn no wider than there is water about them, and with too little none is: the
+- **At sea** two lines of three ships turn slowly about the counters, a pale rim and a pale wake to each so that they are seen on a dark
+  sea; long flashes whose light lies far out over the water, and columns of water about the ship fired at, standing up as the counters
+  do; a hit is a burst, and once a side has some two thirds the other's largest ship burns under its smoke. Aircraft over the sea have
+  the same pale rim. Ships bombed in their port are shown as the port bombed. The lines are drawn no wider than there is water about them, and with too little none is: the
   flashes and the splashes alone (`CBattleScenes.RoomAt`).
 - **Night and day** by the map's own sun (`mapdraw.md`, section 9): at night the light on the ground is strong and the smoke
   dark, by day the dust and the smoke's shadows carry it.
