@@ -2301,6 +2301,24 @@ Measured again the same day, with a battle made larger at the heights one plays 
 **The first battle of a game** holds no frame: over twenty seconds in which the first one appears, a frame's worst was 86 and 89 ms with it
 and 92 and 80 without - the hours' own - and its own step's worst 0.22.
 
+**With the battles fixed on the ground and the allies' battles in** (2026-12-25, a fresh export, 2560 by 1080, both boxes off and both on, twice in
+turn): eighteen fights put there by hand and up to twenty-four markers of allied battles in view (`combatview.md`, section 8), at war in 1942; and the save of 1960, at
+peace, with none. Medians in ms, off and on:
+
+| | the frame | the processor's drawing | the graphics card | memory a frame |
+| --- | --- | --- | --- | --- |
+| eighteen fights and the markers, paused | 1.11, 1.28 | 0.52, 0.61 | 0.71, 0.74 | 32 KB, the same |
+| running slowly | 1.16, 1.28 | 0.55, 0.62 | 0.72, 0.75 | 40 KB, the same |
+| panned | 1.75, 1.88 | 0.58, 0.63 | 0.72, 0.75 | 8 KB, the same |
+| zoomed out and in | 1.77, 1.93 | 0.58, 0.64 | 0.72, 0.75 | 16 KB, the same |
+| the top speed | 1.87, 2.03 | 0.63, 0.70 | 0.75, 0.78 | 16 KB, the same |
+| 1960: paused | 1.37, 1.38 | 0.67, 0.67 | 0.73, 0.73 | 8 and 16 KB |
+| panned; zoomed; the top speed | 3.05, 3.01; 2.96, 2.97; 2.18, 2.17 | 0.71; 0.98; 0.95 | 0.73; 0.77; 0.80 | the same |
+
+So a sixth of a millisecond with a front full of them and nothing without. The fights' own step is under a hundredth; the rest is mostly the markers, some
+160 drawing calls for the lot. The table's first five rows are the first of the two pairs: the second gave the same at rest (1.12, 1.28), and its other phases ran
+beside other work on the machine and are left out. The rows of 1960 are the second pair; the first says the same but at rest (1.38, 1.46).
+
 ## 38. The counters in the order they stand (2026-12-25)
 
 What drawing the nearer counter over the farther one costs (`mechanics/mapunits.md`, 15), an export of before and of after in turn, BlackICE's save of 1960
