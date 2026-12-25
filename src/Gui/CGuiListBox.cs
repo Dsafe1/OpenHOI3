@@ -586,7 +586,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			{
 				foreach (Control entry in _entries)
 				{
-					entry.Resized += EntryResized;          // those added before the list was laid out
+					Follow(entry);                          // those added before the list was laid out
 				}
 			}
 		}
@@ -796,7 +796,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			{
 				continue;                                   // it cannot be made, and stays empty
 			}
-			row.Resized += EntryResized;
+			Follow(row);
 			above += foot <= ScrolledOffset ? row.Size.Y - reckoned : 0f;
 			made = true;
 		}
@@ -917,7 +917,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		_entries.Add(entry);
 		if (InPart && Surface is not null)
 		{
-			entry.Resized += EntryResized;                  // a declared entry is as high as what it holds, whenever that changes
+			Follow(entry);                                  // a declared entry is as high as what it holds, whenever that changes
 		}
 		_rows = CGuiLayout.ListRows(Mathf.RoundToInt(Size.Y + Gap), entry.Size.Y + Gap);
 		Settle();
@@ -1010,6 +1010,26 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 	}
 
+	/// <summary>The entries whose change of height the list hears of. Each once: a row may be taken out and put in again, or into another list.</summary>
+	private readonly HashSet<Control> _followed = new();
+
+	private void Follow(Control entry)
+	{
+		if (_followed.Add(entry))
+		{
+			entry.Resized += EntryResized;
+		}
+	}
+
+	/// <summary>An entry that leaves the list is no longer heard of, whoever has it next.</summary>
+	private void LeaveOff(Control entry)
+	{
+		if (_followed.Remove(entry) && IsInstanceValid(entry))
+		{
+			entry.Resized -= EntryResized;
+		}
+	}
+
 	private void EntryResized()
 	{
 		if (InPart)
@@ -1034,6 +1054,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		{
 			if (!wanted.Contains(entry))
 			{
+				LeaveOff(entry);
 				entry.GetParent()?.RemoveChild(entry);
 				entry.QueueFree();
 			}
@@ -1046,6 +1067,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			{
 				Widen(entry);
 				_content.AddChild(entry);
+				if (InPart && Surface is not null)
+				{
+					Follow(entry);
+				}
 			}
 			_entries.Add(entry);
 		}
@@ -1078,6 +1103,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		var entries = new List<Control>(_entries);
 		foreach (Control entry in entries)
 		{
+			LeaveOff(entry);
 			entry.GetParent()?.RemoveChild(entry);
 		}
 		_entries.Clear();
@@ -1097,6 +1123,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		{
 			if (!kept.Contains(entry))
 			{
+				LeaveOff(entry);
 				entry.GetParent()?.RemoveChild(entry);
 			}
 		}
@@ -1135,6 +1162,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 				entry.Free();
 				continue;
 			}
+			LeaveOff(entry);
 			entry.GetParent()?.RemoveChild(entry);
 			entry.QueueFree();
 		}
