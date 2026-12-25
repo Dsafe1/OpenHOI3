@@ -16,6 +16,7 @@ ones for testing and have no section of their own.
 
 ### Fixed
 
+- Event and decision tooltips name the country a war is declared on.
 - In enhanced games, the AI no longer storms fortress lines at hopeless odds.
 
 ## [1.1.2] - 2026-12-25

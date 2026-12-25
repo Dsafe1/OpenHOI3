@@ -165,6 +165,29 @@ public class ScriptTextTests
 			Effects("random_list = { 25 = { money = 1 } 75 = { } }"));
 	}
 
+	[Theory]
+	[InlineData("war = { target = POL }", false, "Declare War on §YPOL§W.\n")]
+	[InlineData("war = { target = THIS }", false, "Declare War on §YGER§W.\n")]
+	[InlineData("war = { target = FROM }", false, "Declare War on §YITA§W.\n")]
+	// At war already, it would do nothing and says nothing.
+	[InlineData("war = { target = POL }", true, "")]
+	[InlineData("add_wargoal = { target = POL war_goal = { casus_belli = conquer } }", true, "§W§YGER§W conquers §YPOL§W")]
+	public void A_wars_line_names_the_target_its_block_writes(string text, bool atWar, string expected)
+	{
+		CGameState state = ScriptWorld.State(atWar);
+		state.CasusBelliTypes = new[] { OpenHOI3.Sim.Wars.CCasusBelliType.Null, new OpenHOI3.Sim.Wars.CCasusBelliType("conquer", 1) };
+		var table = new Dictionary<string, string>
+		{
+			["WAR_EFFECT"] = "Declare War on $WHO$.\n",
+			["WARGOAL_EFFECT"] = "$GOAL$",
+			["conquer_setup"] = "$ACTOR$ conquers $RECIPIENT$",
+		};
+		var words = new CScriptWords(key => table.GetValueOrDefault(key, key), state, ScriptWorld.Ger);
+		CEventScope scope = CEventScope.Start(ScriptWorld.Ger, fromCountry: ScriptWorld.Ita);
+
+		Assert.Equal(expected.TrimEnd('\n'), CEffectText.For(words, ScriptWorld.Effects(text), scope).TrimEnd('\n'));
+	}
+
 	[Fact]
 	public void An_enhanced_games_kill_leader_says_what_he_commands_and_where()
 	{

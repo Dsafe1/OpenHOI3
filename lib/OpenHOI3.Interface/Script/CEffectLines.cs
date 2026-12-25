@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using OpenHOI3.Interface.Events;
 using OpenHOI3.Interface.Modifiers;
+using OpenHOI3.Interface.Screens;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Agreements;
 using OpenHOI3.Sim.Countries;
@@ -157,6 +158,11 @@ public static class CEffectLines
 		{
 			target = AsItStands(state, targeted, scope);
 		}
+		// In the game it is the country the effect would act on, found as the effect itself finds it.
+		if (!told && effect.Keyword is ("war" or "add_wargoal" or "undeclared_war"))
+		{
+			target = CWarEffects.WarTarget(state, effect, scope);
+		}
 		string Us() => words.Country(scope.Country);
 		string Them() => words.Country(target);
 		string Where() => words.Nested(Y + words.Province(scope.Province) + W);
@@ -251,10 +257,8 @@ public static class CEffectLines
 				return words.T("SPLIT_TROOPS_EFF", ("NAME", words.Country(scope.Root.Country)),
 					("VALUE", CScriptWords.Trimmed(CScriptWords.Percent(amount))));
 			case "add_wargoal":
-			{
-				string type = CEffects.Field(effect, "war_goal")?.Text ?? "";
-				return words.T("WARGOAL_EFFECT", ("GOAL", words.T(type + "_setup", ("ACTOR", Us()), ("RECIPIENT", Them()))));
-			}
+				return words.T("WARGOAL_EFFECT", ("GOAL", CWarText.Setup(words.Localise, state,
+					target is { } against ? CWarEffects.WrittenGoal(state, effect, scope, against) : null)));
 
 			// Politics.
 			case "government":

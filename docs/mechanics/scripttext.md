@@ -118,7 +118,10 @@ fold credited Italy with both; the original's words name no country and fold the
 **Each leaf's line** is `FINDINGS-scripttext.md`, sections 1 and 2, word for word. **A government
 position given a minister - `head_of_state = 1031` - is the original's `replace_minister`** (one class
 makes both): "Edward VIII will become Head of State.", nothing where he is not found, the post is not
-one of his, or the scope's country has him in it already. **Effects with no words**: the flags, the variables, the AI's strategies (`add_ai_strategy` and the rest),
+one of his, or the scope's country has him in it already. **`war`, `add_wargoal` and
+`undeclared_war` name the country they would act on**, found as the effect finds it: the block's `target`, and with none
+the controller of the scope's province (`reversing/findings/FINDINGS-effects.md`); `add_wargoal`'s $GOAL$ is the goal's
+description in the declare-war dialog (`war.md`, section 10). **Effects with no words**: the flags, the variables, the AI's strategies (`add_ai_strategy` and the rest),
 `add_division`. **Many lines are nothing where the effect would change nothing** - `create_alliance`
 where already allied, `add_core` where the core is had, `war` where at war - and asking that is asking
 the game, so **what the simulation does not hold answers as `triggers.md`, section 8, has it**: an
