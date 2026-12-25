@@ -1023,7 +1023,7 @@ drained, the midnights are others on either build: what an hour's AI posted then
 `twomachines ... tcp` with both sides looking: the base game 59 days, BlackICE 14, every midnight the same and the two saves
 without a line apart. A machine that follows another is never drained by hand: its next hour throws.
 
-**The declared interface's branch whole against the state it was begun from**, the base game with no mod: `headless <install>
+**The declared interface's branch whole against the main it stands on** (`e871b924`), the base game with no mod: `headless <install>
 1939.10.15 from=1939.9.1 hash`, 44 of 44 midnights the same; and September 1939 recorded by the older build (`record=`) and
 played back by both (`replay=`), 30 of 30.
 
