@@ -2251,3 +2251,21 @@ it moves the canvas items of the counters that travel, a few microseconds each, 
 what is new in a drawing is one look in a table for each counter in view. At rest it is a test of a count.
 
 The midnight hashes are the same with it on, off and in the build before it - five of 1936, and off and on eleven of 1960 at the top speed.
+
+## 36. The arrows of units' ways filling between the hours (2026-12-25)
+
+What it costs that an arrow fills evenly (`mechanics/mapunits.md`, section 14): one export of BlackICE and the one before it, on the save of
+1960 as the United States, **821 land units selected and ordered to Maine**, their arrows over the east coast, silent, `--perf`; the
+frame's median, 95th hundredth and worst in ms:
+
+| | before | after |
+| --- | --- | --- |
+| standing still, paused, the orders given | 1.29 / 1.63 / 5 | 1.30 / 1.51 / 4 |
+| half a second an hour, 10 s | 1.37 / 1.94 / 111 | 1.40 / 1.83 / 111 |
+| the top speed, 20 s, four days | 1.60 / 2.50 / 36 | 1.67 / 2.61 / 35 |
+| of it the counters and arrows drawn, 99th hundredth and worst; memory a frame | 1.47 / 12; 10.8 KB | 0.93 / 1.8; 4.0 KB |
+| standing still after it | 1.52 / 1.65 / 19 | 1.53 / 1.68 / 22 |
+
+The filling itself (`ways filled`): 0.00 / 0.01 / 0.05 at half a second an hour and 0.01 / 0.01 / 0.04 at the top speed, no memory; a figure of each
+arrow's material in view, and nothing at all once the game stands and the arrows show what they are to. **A way that is as it was is no longer laid
+again each hour**, which the drawing of the counters gains.

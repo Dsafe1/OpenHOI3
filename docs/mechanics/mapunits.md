@@ -854,7 +854,8 @@ length, the same - so that it is at the next province as the unit comes into it,
 effect: **`OpenhoiFill`** in the mod's `gfx/FX/arrow.fx`, nought in the file and set by the engine for these arrows alone. An effect
 without it - the base game's - is filled up to a whole cut, as ever, by the same flowing figure. Between two hours only
 `CurrentProgress` of each arrow in view is set, by the frame, from what was read as the arrows were laid; **nothing of the game is asked while
-its hours run**, and an arrow whose way is as it was is not laid again as an hour passes, as each was before.
+its hours run**, and an arrow whose way is as it was is not laid again as an hour passes, as each was before. The game standing and every arrow
+showing what it is to, nothing is looked at.
 
 An arrow of a strategic redeployment, a retreat, an attack, a landing, a fleet and an aircraft is the same arrow. The convoys' and the plans' are
 drawn whole and fill nothing. The battle markers' bar and the hierarchy's lines show no progress of a march and are left.

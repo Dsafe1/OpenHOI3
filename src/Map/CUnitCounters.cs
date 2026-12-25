@@ -600,6 +600,7 @@ public partial class CUnitCounters : Node2D
 		_resourceMap.ViewChanged(view);
 		_markers.ViewChanged(zoom, view);
 		_weather.ViewChanged(view);
+		_waysRest = false;
 		Redraw.Request();
 		// Held while the game's hours run, the drawing stays as it was - but a leant camera places each counter by where its
 		// spot shows, which moves with the camera: the stacks drawn are placed again for the camera as it is now, from what

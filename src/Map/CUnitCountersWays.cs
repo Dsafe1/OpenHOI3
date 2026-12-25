@@ -24,6 +24,9 @@ public partial class CUnitCounters
 	private readonly List<int> _notAny = new();
 	private readonly List<System.Numerics.Vector2> _read = new();
 
+	/// <summary>Whether the game stands and every arrow shows all it is to: nothing is looked at until the hours, the ways or the view change.</summary>
+	private bool _waysRest;
+
 	/// <summary>The time gone by since the ways' fill was last moved on.</summary>
 	private float _waysOwed;
 
@@ -45,6 +48,7 @@ public partial class CUnitCounters
 	/// <summary>The selected units' ways as the game has them now, where it may be read: each told to its fill, and laid where it is another.</summary>
 	private void LayFlowing(CCounterKind kind, CCounterMotion motion)
 	{
+		_waysRest = false;
 		_onTheirWay.Clear();
 		int count = 0;
 		foreach (CUnit unit in _selection.Units)
@@ -161,14 +165,23 @@ public partial class CUnitCounters
 			_pathsStale = true;
 			Redraw.Request();
 		}
+		if (!paused || Redraw.Held || (Motion?.Runs ?? false))
+		{
+			_waysRest = false;
+		}
+		else if (_waysRest)
+		{
+			return;
+		}
 		var started = Debug.CFrameSections.Start();
+		bool rest = paused;
 		foreach (CWay way in _ways)
 		{
 			if (way.Fill is not { } fill)
 			{
 				continue;
 			}
-			fill.Step(share, seconds, paused);
+			rest &= !fill.Step(share, seconds, paused);
 			// One whose counter travels is laid from it again each frame, filled by the way (FollowWays).
 			if (way.Followed || way.Away || !_pathLayer.Visible)
 			{
@@ -181,6 +194,7 @@ public partial class CUnitCounters
 				_paths.Fill(way.Arrow, filled);
 			}
 		}
+		_waysRest = rest;
 		Debug.CFrameSections.Stop(WaysSection, started);
 	}
 
