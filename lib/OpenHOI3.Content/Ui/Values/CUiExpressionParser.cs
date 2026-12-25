@@ -14,9 +14,20 @@ namespace OpenHOI3.Content.Ui.Values;
 /// </summary>
 public sealed class CUiExpressionParser
 {
+	/// <summary>
+	/// How deep brackets, functions and signs may stand in each other. The reader and everything that evaluates its tree
+	/// go down it by calling themselves, and a stack run out ends the process, which nothing can catch.
+	/// </summary>
+	public const int MostNested = 200;
+
+	/// <summary>How many operators one expression may hold: each is a level of its tree.</summary>
+	public const int MostOperators = 300;
+
 	private readonly string _text;
 	private readonly CUiRegistry _registry;
 	private int _at;
+	private int _nested;
+	private int _operators;
 
 	private CUiExpressionParser(string text, CUiRegistry registry)
 	{
@@ -48,14 +59,33 @@ public sealed class CUiExpressionParser
 		}
 	}
 
+	private void Deeper()
+	{
+		if (++_nested > MostNested)
+		{
+			throw new FormatException($"nested more than {MostNested} deep");
+		}
+	}
+
+	private void Join()
+	{
+		if (++_operators > MostOperators)
+		{
+			throw new FormatException($"more than {MostOperators} operators in one expression");
+		}
+	}
+
 	private CUiExpr Sum()
 	{
+		Deeper();
 		CUiExpr left = Product();
 		while (Peek() is '+' or '-')
 		{
 			EUiExprKind kind = _text[_at++] == '+' ? EUiExprKind.Add : EUiExprKind.Subtract;
+			Join();
 			left = new CUiExpr { Kind = kind, Operands = new[] { left, Product() } };
 		}
+		_nested--;
 		return left;
 	}
 
@@ -65,6 +95,7 @@ public sealed class CUiExpressionParser
 		while (Peek() is '*' or '/')
 		{
 			EUiExprKind kind = _text[_at++] == '*' ? EUiExprKind.Multiply : EUiExprKind.Divide;
+			Join();
 			left = new CUiExpr { Kind = kind, Operands = new[] { left, Unary() } };
 		}
 		return left;
@@ -75,7 +106,10 @@ public sealed class CUiExpressionParser
 		if (Peek() == '-')
 		{
 			_at++;
-			return new CUiExpr { Kind = EUiExprKind.Negate, Operands = new[] { Unary() } };
+			Deeper();
+			CUiExpr operand = Unary();
+			_nested--;
+			return new CUiExpr { Kind = EUiExprKind.Negate, Operands = new[] { operand } };
 		}
 		return Primary();
 	}

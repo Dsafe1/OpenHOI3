@@ -12,6 +12,9 @@ namespace OpenHOI3.Content.Ui.Values;
 /// </summary>
 public static class CUiBindingParser
 {
+	/// <summary>How deep bindings may stand in each other's paths: a text past it is reported, where the stack would run out.</summary>
+	public const int MostNested = 50;
+
 	/// <summary>Whether a text is one binding and nothing more: <c>"[element:threat.plain|ramp:threat]"</c>.</summary>
 	public static bool IsWhole(string text)
 	{
@@ -35,12 +38,17 @@ public static class CUiBindingParser
 	public static List<CUiBinding> Parse(string text, CUiRegistry registry, List<string> faults)
 	{
 		var bindings = new List<CUiBinding>();
-		Scan(text, registry, faults, bindings);
+		Scan(text, registry, faults, bindings, 0);
 		return bindings;
 	}
 
-	private static void Scan(string text, CUiRegistry registry, List<string> faults, List<CUiBinding> bindings)
+	private static void Scan(string text, CUiRegistry registry, List<string> faults, List<CUiBinding> bindings, int nested)
 	{
+		if (nested > MostNested)
+		{
+			faults.Add($"bindings nested more than {MostNested} deep");
+			return;
+		}
 		int i = 0;
 		while (i < text.Length)
 		{
@@ -73,7 +81,7 @@ public static class CUiBindingParser
 			}
 			string inner = text[(i + 1)..end];
 			bindings.Add(One(inner, registry, faults));
-			Scan(PathOf(inner), registry, faults, bindings);
+			Scan(PathOf(inner), registry, faults, bindings, nested + 1);
 			i = end + 1;
 		}
 	}

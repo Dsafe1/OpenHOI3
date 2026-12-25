@@ -175,4 +175,56 @@ vec4 surface() {
 		Assert.Equal("*", Assert.IsType<CShadeBinary>(Assert.IsType<CShadeBinary>(greater.Left).Right).Operator);
 		Assert.Equal("!", Assert.IsType<CShadeUnary>(and.Right).Operator);
 	}
+
+	private const int Far = 20_000;
+
+	private static string Times(string text, int count) => string.Concat(Enumerable.Repeat(text, count));
+
+	/// <summary>
+	/// What nothing can catch is a stack run out: every way a file can go deep, far past the limit, on a thread with a
+	/// small stack, is one report and the process goes on.
+	/// </summary>
+	[Theory]
+	[InlineData("float a = {0};", "(", "1.0", ")")]
+	[InlineData("float a = {0};", "-", "1.0", "")]
+	[InlineData("float a = {0};", "sin(", "1.0", ")")]
+	[InlineData("float a = {0};", "true ? 1.0 : ", "1.0", "")]
+	[InlineData("float a = 0.0; {0};", "a = ", "1.0", "")]
+	[InlineData("{0}", "{{", "", "}}")]
+	[InlineData("{0};", "if (true) ", "", "")]
+	[InlineData("{0};", "do ", "", "")]
+	public void What_is_nested_too_deep_is_reported_and_ends_nothing(string line, string open, string inner, string close)
+	{
+		open = open.Replace("{{", "{");
+		close = close.Replace("}}", "}");
+		string text = "shade 1\nvec4 surface() {\n" + line.Replace("{0}", Times(open, Far) + inner + Times(close, Far)) + "\nreturn vec4(0.0);\n}";
+
+		List<string> problems = Small.Stack(() => Problems(text));
+
+		Assert.Single(problems, problem => problem.EndsWith("nested more than 200 deep"));
+	}
+
+	[Fact]
+	public void An_endless_row_of_operators_or_components_is_reported_and_ends_nothing()
+	{
+		foreach (string more in new[] { " + 1.0", " * 2.0", ".x", "[0]" })
+		{
+			string text = "shade 1\nvec4 surface() {\nfloat a = 1.0;\na = a" + Times(more, Far) + ";\nreturn vec4(a);\n}";
+
+			Assert.Contains("more than 300 operators in one statement", Assert.Single(Small.Stack(() => Problems(text))));
+		}
+	}
+
+	/// <summary>What the limits let through is read, checked and written, on a small stack too.</summary>
+	[Fact]
+	public void What_is_as_deep_as_may_be_is_read_checked_and_written()
+	{
+		string row = "a" + Times(" + a", CShadeParser.MostJoined);
+		string deep = Times("sin(", CShadeParser.MostNested - 10) + row + Times(")", CShadeParser.MostNested - 10);
+		string text = "shade 1\nvec4 surface() {\nfloat a = 1.0;\na = " + deep + ";\nreturn vec4(a);\n}";
+
+		string code = Small.Stack(() => ShadeFixture.Write(text).Code);
+
+		Assert.Contains("sin(sin(", code);
+	}
 }

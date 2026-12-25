@@ -17,6 +17,16 @@ public sealed class CShadeParser
 	/// <summary>The newest version of the language this engine reads.</summary>
 	public const int Version = 1;
 
+	/// <summary>
+	/// How deep blocks, statements and expressions may stand in each other. The reader, the checker and the writer go
+	/// down a file by calling themselves, and a stack run out ends the process, which nothing can catch: a file past
+	/// this is reported like any other mistake.
+	/// </summary>
+	public const int MostNested = 200;
+
+	/// <summary>How many operators and components one statement may join: each is a level of the tree it is read into.</summary>
+	public const int MostJoined = 300;
+
 	private sealed class ParseError : Exception
 	{
 		public ParseError(CShadeToken at, string message) : base(message)
@@ -53,6 +63,8 @@ public sealed class CShadeParser
 	private readonly string _file;
 	private readonly List<CShadeProblem> _problems;
 	private int _at;
+	private int _nested;
+	private int _joined;
 
 	private CShadeParser(List<CShadeToken> tokens, string file, List<CShadeProblem> problems)
 	{
@@ -115,6 +127,24 @@ public sealed class CShadeParser
 		return Next();
 	}
 
+	/// <summary>One level further down: what calls it takes it back when done, and a caught error where it is caught.</summary>
+	private void Deeper()
+	{
+		if (++_nested > MostNested)
+		{
+			throw new ParseError(Current, $"nested more than {MostNested} deep");
+		}
+	}
+
+	/// <summary>One more operator, index or component joined to what is read of this statement.</summary>
+	private void Join(CShadeToken at)
+	{
+		if (++_joined > MostJoined)
+		{
+			throw new ParseError(at, $"more than {MostJoined} operators in one statement");
+		}
+	}
+
 	private void Report(CShadeToken at, string message) => _problems.Add(new CShadeProblem(_file, at.Line, at.Column, message));
 
 	private bool IsTypeName(CShadeToken token) =>
@@ -152,6 +182,8 @@ public sealed class CShadeParser
 		while (Current.Kind != EShadeTokenKind.End)
 		{
 			int start = _at;
+			_nested = 0;
+			_joined = 0;
 			try
 			{
 				CShadeToken head = Current;
@@ -460,6 +492,7 @@ public sealed class CShadeParser
 				throw new ParseError(open, "this '{' is never closed");
 			}
 			int start = _at;
+			int nested = _nested;
 			try
 			{
 				CShadeStatement? statement = ParseStatement();
@@ -471,6 +504,7 @@ public sealed class CShadeParser
 			catch (ParseError error)
 			{
 				Report(error.At, error.Message);
+				_nested = nested;
 				SkipStatement(start);
 			}
 		}
@@ -515,6 +549,15 @@ public sealed class CShadeParser
 	}
 
 	private CShadeStatement? ParseStatement()
+	{
+		Deeper();
+		_joined = 0;
+		CShadeStatement? statement = ReadStatement();
+		_nested--;
+		return statement;
+	}
+
+	private CShadeStatement? ReadStatement()
 	{
 		CShadeToken token = Current;
 		if (token.Is("{"))
@@ -658,6 +701,14 @@ public sealed class CShadeParser
 
 	private CShadeExpression ParseAssignment()
 	{
+		Deeper();
+		CShadeExpression expression = ReadAssignment();
+		_nested--;
+		return expression;
+	}
+
+	private CShadeExpression ReadAssignment()
+	{
 		CShadeExpression left = ParseConditional();
 		if (Current.Kind == EShadeTokenKind.Symbol && AssignmentOperators.Contains(Current.Text))
 		{
@@ -689,21 +740,26 @@ public sealed class CShadeParser
 		new[] { "<", ">", "<=", ">=" }, new[] { "<<", ">>" }, new[] { "+", "-" }, new[] { "*", "/", "%" },
 	};
 
-	private CShadeExpression ParseBinary(int level)
+	/// <summary>
+	/// Operators of <paramref name="loosest"/> and tighter, those of one level from the left. It calls itself for an
+	/// operator's right side alone, and not once for each level, so that brackets in brackets take little of the stack.
+	/// </summary>
+	private CShadeExpression ParseBinary(int loosest)
 	{
-		if (level == Levels.Length)
-		{
-			return ParseUnary();
-		}
-		CShadeExpression left = ParseBinary(level + 1);
-		while (Current.Kind == EShadeTokenKind.Symbol && Array.IndexOf(Levels[level], Current.Text) >= 0)
+		CShadeExpression left = ParseUnary();
+		while (LevelOf(Current) is var level && level >= loosest)
 		{
 			CShadeToken op = Next();
+			Join(op);
 			CShadeExpression right = ParseBinary(level + 1);
 			left = new CShadeBinary(op.Line, op.Column, op.Text, left, right);
 		}
 		return left;
 	}
+
+	/// <summary>Where a binary operator stands among <see cref="Levels"/>; -1 for anything else.</summary>
+	private static int LevelOf(CShadeToken token) =>
+		token.Kind == EShadeTokenKind.Symbol ? Array.FindIndex(Levels, level => Array.IndexOf(level, token.Text) >= 0) : -1;
 
 	private CShadeExpression ParseUnary()
 	{
@@ -711,7 +767,9 @@ public sealed class CShadeParser
 		if (token.Kind == EShadeTokenKind.Symbol && token.Text is "-" or "+" or "!" or "~" or "++" or "--")
 		{
 			Next();
+			Deeper();
 			CShadeExpression operand = ParseUnary();
+			_nested--;
 			return new CShadeUnary(token.Line, token.Column, token.Text, operand, false);
 		}
 		return ParsePostfix(ParsePrimary());
@@ -786,6 +844,10 @@ public sealed class CShadeParser
 		while (true)
 		{
 			CShadeToken token = Current;
+			if (token.Is(".") || token.Is("[") || token.Is("++") || token.Is("--"))
+			{
+				Join(token);
+			}
 			if (token.Is("."))
 			{
 				Next();

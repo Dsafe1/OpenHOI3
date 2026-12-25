@@ -195,4 +195,37 @@ public class UiValueTests
 		Assert.Equal("test.ui:2: `centr` is not a word of `justify`; the words are start, centre, end, between; did you mean " +
 			"`centre`?; passed over", fixture.Single("centr"));
 	}
+
+	private const int Far = 20_000;
+
+	private static string Times(string text, int count) => string.Concat(Enumerable.Repeat(text, count));
+
+	/// <summary>A stack run out ends the process, which nothing catches: an expression far past the limits is a report.</summary>
+	[Theory]
+	[InlineData("(", "1", ")", "nested more than 200 deep")]
+	[InlineData("-", "1", "", "nested more than 200 deep")]
+	[InlineData("max(1, ", "1", ")", "nested more than 200 deep")]
+	[InlineData("1 + ", "1", "", "more than 300 operators in one expression")]
+	[InlineData("1 * ", "1", "", "more than 300 operators in one expression")]
+	public void An_expression_too_deep_or_too_long_is_reported_and_ends_nothing(string open, string inner, string close, string said)
+	{
+		var fixture = new UiFixture();
+		string text = "window = { name = w\n spacer = { width = \"" + Times(open, Far) + inner + Times(close, Far) + "\" } }";
+
+		CUiFile file = Small.Stack(() => fixture.Read(text));
+
+		Assert.Contains(said, fixture.Single("width"));
+		Assert.Null(Assert.Single(Assert.Single(file.Windows).Content).Props.Get("width"));
+	}
+
+	[Fact]
+	public void Bindings_nested_too_deep_are_reported_and_end_nothing()
+	{
+		var fixture = new UiFixture();
+		string text = "window = { name = w\n label = { text = \"" + Times("[data.", Far) + "a" + Times("]", Far) + "\" } }";
+
+		Small.Stack(() => fixture.Read(text));
+
+		fixture.Single("bindings nested more than 50 deep");
+	}
 }
