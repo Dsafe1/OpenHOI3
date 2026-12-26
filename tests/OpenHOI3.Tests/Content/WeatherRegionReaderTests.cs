@@ -64,4 +64,28 @@ public class WeatherRegionReaderTests
 		Assert.Equal(Temperate.WinterDay, regional[2]!.WinterDay);
 		Assert.Single(problems);
 	}
+
+	[Fact]
+	public void A_region_s_autumn_and_months_stand_about_its_own_summer_and_winter_and_a_climate_s_are_moved_to_them()
+	{
+		CClimateSeason coast = Temperate with { Day = new CClimateFigure(20000, 0, Autumn: 15000) };
+		var climates = new CClimateSeason?[256];
+		climates[7] = coast;
+		var indices = new List<int> { 0, 7, 7 };
+		var problems = new List<string>();
+		IReadOnlyList<CClimateSeason?> regional = CWeatherRegionReader.Read(ClausewitzParser.Parse(
+			"egypt = { provinces = { 1 } winter_day = 4 winter_night = -5 oct_day = 18 jan_night = -1 }\n"
+			+ "warmer = { provinces = { 2 } summer_day = 22 summer_night = 10 }\n"), climates, indices, problems.Add);
+
+		Assert.Empty(problems);
+		// The region's own: its October's day about its winter of 4; its night's January, its climate's summer of 10.
+		CClimateSeason egypt = regional[1]!;
+		Assert.Equal((20000L, 4000L, (long?)null), (egypt.Day!.Summer, egypt.Day.Winter, egypt.Day.Autumn));
+		Assert.Equal(18000, egypt.Day.Months![9]);
+		Assert.Equal((10000L, -5000L, (long?)-1000), (egypt.Night!.Summer, egypt.Night.Winter, egypt.Night.Months![0]));
+		// None of its own: the climate's autumn, about the region's summer.
+		CClimateSeason warmer = regional[2]!;
+		Assert.Equal((22000L, 0L, (long?)15000), (warmer.Day!.Summer, warmer.Day.Winter, warmer.Day.Autumn));
+		Assert.Null(warmer.Night);
+	}
 }

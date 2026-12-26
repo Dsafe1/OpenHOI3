@@ -42,12 +42,24 @@ namespace OpenHOI3.Sim.Weather;
 /// How strongly an enhanced game's years and spells move its provinces' warmth and wetness, as a share of the defines'
 /// figures; none for all of them.
 /// </param>
+/// <param name="Day">
+/// The day's temperature through the year where the climate gives it for mid-spring, mid-autumn or a month as well,
+/// its summer and winter <paramref name="SummerDay"/> and <paramref name="WinterDay"/>; none for the curve between those two.
+/// </param>
+/// <param name="Night">The same of the night's, its summer and winter <paramref name="SummerNight"/> and <paramref name="WinterNight"/>.</param>
 public sealed record CClimateSeason(string Name, int Index, CFixedPoint SummerDay, CFixedPoint SummerNight,
 	CFixedPoint WinterDay, CFixedPoint WinterNight, CClimateFigure? Humidity = null, CClimateFigure? Precipitation = null,
 	CClimateFigure? Wind = null, CClimateFigure? SeaWind = null, CClimateFigure? SeaPrecipitation = null,
 	CClimateFigure? FrontWind = null, CClimateFigure? FrontHumidity = null,
-	CClimateFigure? SeaRainBar = null, CClimateFigure? Swing = null, CClimateFigure? RainBar = null)
+	CClimateFigure? SeaRainBar = null, CClimateFigure? Swing = null, CClimateFigure? RainBar = null,
+	CClimateFigure? Day = null, CClimateFigure? Night = null)
 {
+	/// <summary>The day's temperature through the year: <see cref="Day"/>, or the curve between its summer's and winter's.</summary>
+	public CClimateFigure DayFigure => Day ?? new CClimateFigure(SummerDay.Raw, WinterDay.Raw);
+
+	/// <summary>The night's temperature through the year: <see cref="Night"/>, or the curve between its summer's and winter's.</summary>
+	public CClimateFigure NightFigure => Night ?? new CClimateFigure(SummerNight.Raw, WinterNight.Raw);
+
 	/// <summary>The wind a province of this climate settles back to away from a front, or none for the original's calm.</summary>
 	public CClimateFigure? WindOver(bool sea) => sea ? SeaWind ?? Wind : Wind;
 }

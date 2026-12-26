@@ -59,6 +59,9 @@ public static class CClimateBlend
 		foreach ((CProvince province, _) in painted)
 		{
 			long weights = 0, summerDay = 0, summerNight = 0, winterDay = 0, winterNight = 0;
+			var dayMonths = new long[12];
+			var nightMonths = new long[12];
+			bool byMonth = false;
 			int cx = Mod(province.CentreX, width) / Cell, cy = province.CentreY / Cell;
 			// Across the map's edge the map goes on from the other side; where the reach spans every column, each is
 			// looked at once.
@@ -87,18 +90,47 @@ public static class CClimateBlend
 						summerNight += weight * climate.SummerNight.Raw;
 						winterDay += weight * climate.WinterDay.Raw;
 						winterNight += weight * climate.WinterNight.Raw;
+						byMonth |= climate.Day is not null || climate.Night is not null;
+						for (int k = 0; k < 12; k++)
+						{
+							dayMonths[k] += weight * MiddleOf(climate.DayFigure, k);
+							nightMonths[k] += weight * MiddleOf(climate.NightFigure, k);
+						}
 					}
 				}
 			}
-			province.ClimateTemperatures = new CClimateTemperatures(
-				Divide(summerDay, weights), Divide(summerNight, weights), Divide(winterDay, weights), Divide(winterNight, weights));
+			long blendSummerDay = Divide(summerDay, weights), blendSummerNight = Divide(summerNight, weights);
+			long blendWinterDay = Divide(winterDay, weights), blendWinterNight = Divide(winterNight, weights);
+			CClimateFigure? day = null, night = null;
+			// Where a climate in reach gives more of its year than summer and winter, the blend is of the middle of
+			// every month, the year drawn straight between them.
+			if (byMonth)
+			{
+				var dayFigures = new long?[12];
+				var nightFigures = new long?[12];
+				for (int k = 0; k < 12; k++)
+				{
+					dayFigures[k] = Divide(dayMonths[k], weights);
+					nightFigures[k] = Divide(nightMonths[k], weights);
+				}
+				day = new CClimateFigure(blendSummerDay, blendWinterDay, Months: dayFigures);
+				night = new CClimateFigure(blendSummerNight, blendWinterNight, Months: nightFigures);
+			}
+			province.ClimateTemperatures = new CClimateTemperatures(blendSummerDay, blendSummerNight, blendWinterDay, blendWinterNight, day, night);
 		}
 	}
 
 	/// <summary>The temperatures a province of the mod's climates is pulled toward: its blend, or its own climate's.</summary>
 	public static CClimateTemperatures Of(CProvince province, CClimateSeason climate) =>
 		province.ClimateTemperatures ?? new CClimateTemperatures(climate.SummerDay.Raw, climate.SummerNight.Raw,
-			climate.WinterDay.Raw, climate.WinterNight.Raw);
+			climate.WinterDay.Raw, climate.WinterNight.Raw, climate.Day, climate.Night);
+
+	/// <summary>A climate's temperature in the middle of a month, January nought, in the north's calendar.</summary>
+	private static long MiddleOf(CClimateFigure figure, int month)
+	{
+		int day = CClimateFigure.MiddleOfMonth[month];
+		return figure.At(CSeasonCurve.Cold(day), CSeasonCurve.IsWarming(day), day);
+	}
 
 	private static int Mod(int value, int by) => ((value % by) + by) % by;
 

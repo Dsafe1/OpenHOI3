@@ -99,6 +99,19 @@ whether or not `smooth_seasons` is chosen; a key not among `index`, `summer`, `s
 number, a climate with no index and a season given both ways, in part or not at all are reported
 (`CClimateSeasonReader`). Which hours are night is the original's own (`CDaylight.IsNight`).
 
+**A year that is not the same both ways** [mod: `map/openhoi_climates.txt`, `map/openhoi_weather_regions.txt`]: beside
+its summer and winter a climate or a region may give its day's and its night's temperature for mid-spring and
+mid-autumn, `autumn_day = 27 autumn_night = 16`, and for the middle of any month, `oct_day = 29 nov_night = 14`, by the
+months' first three letters; the year is then drawn through them as a weather figure's is (below), straight from the
+middle of each month that has a figure to the next, January's the winter's and July's the summer's where they give
+none. The curve alone turns as fast into the autumn as out of the spring, so October comes out as cold as April; a
+coast the sea keeps warm into the autumn - Libya's and Egypt's run 3 to 4 degrees warmer in October than the curve
+puts them (*measured*, GHCN stations 1936-1950 beside BlackICE's game) - needs its own. A region's figures stand in the
+place of all of its climate's; a region that gives none takes its climate's, drawn about the region's own summer and
+winter. **Where a climate in the blend's reach gives them**, the blend is made of the middle of every month - each
+climate's figure there, weighed as the four are - and the year is drawn straight between them; elsewhere the blend
+and the curve are as they were, to the thousandth. Made from the files at load, never kept in a save.
+
 **`smooth_seasons`** [mod: `common/openhoi_enhanced.txt`, `with`], for a province the file does not name: by day, the
 original's base and `5 + (winter - 5) x cold`, the winter's term the original's season 5 - `-4`, `-8` over a latitude
 of 650, `-10` over 950 - and at night the night's fall less. At a latitude of 250 or less, where the original has no

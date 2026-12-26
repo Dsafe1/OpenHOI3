@@ -324,6 +324,46 @@ public class ClimateWeatherTests
 	}
 
 	[Fact]
+	public void A_climate_s_autumn_and_months_draw_its_day_and_night_and_are_blended_by_the_middle_of_each_month()
+	{
+		// Summer 30 by day and 20 by night, winter 18 and 8; a warm autumn of 28 by day, a night of 14 in mid-November.
+		CClimateSeason coast = new("coast", 120, CFixedPoint.FromInt(30), CFixedPoint.FromInt(20), CFixedPoint.FromInt(18), CFixedPoint.FromInt(8),
+			Day: new CClimateFigure(30000, 18000, Autumn: 28000), Night: new CClimateFigure(20000, 8000, Months: new long?[] { null, null, null, null, null, null, null, null, null, null, 14000, null }));
+		CClimateSeason plain = coast with { Name = "plain", Index = 121, Day = null, Night = null };
+		var table = new CClimateSeason?[256];
+		table[120] = coast;
+		table[121] = plain;
+		CProvince own = new(1, "own", isSea: false) { CentreX = 100, CentreY = 300, IsNorthern = true, ClimateIndex = 120 };
+		CProvince near = new(2, "near", isSea: false) { CentreX = 110, CentreY = 300, IsNorthern = true, ClimateIndex = 121 };
+		CProvince far = new(3, "far", isSea: false) { CentreX = 600, CentreY = 300, IsNorthern = true, ClimateIndex = 121 };
+		var state = new CGameState(new CDate(1936, 10, 15), new[] { new CProvince(0, "", isSea: false), own, near, far },
+			Array.Empty<OpenHOI3.Sim.Countries.CCountry>())
+		{
+			MapWidth = 1000, MapHeight = 1000, ClimateSeasons = table,
+		};
+		state.Rules.CopyFrom(new CRules(Array.Empty<EFix>(), Array.Empty<EChoice>()));
+		CClimateBlend.Apply(state);
+
+		// Mid-October: the autumn's 28 by day, where the curve alone gives the plain one 24; the night is drawn straight
+		// from July's 20 to November's 14, 92 days of 123 along: 15.513, and the night takes the rest of the 28 off.
+		Assert.True(CProvinceWeather.AlongTheCurve(state, own, 700, out long day, out long night));
+		Assert.Equal(28000, day);
+		Assert.Equal(28000 - 15513, night);
+		Assert.True(CProvinceWeather.AlongTheCurve(state, far, 700, out day, out night));
+		Assert.Equal(24000, day);
+		Assert.Null(far.ClimateTemperatures);
+
+		// A reach of 20: the province itself weighs 400, one 10 away 300; each month's middle is blended.
+		state.Defines.Set(CProvinceWeather.Section, CClimateBlend.Define, CFixedPoint.FromInt(20));
+		CClimateBlend.Apply(state);
+		Assert.Equal(25714, near.ClimateTemperatures!.Day!.Months![9]);       // (400 x 24 + 300 x 28) / 700
+		Assert.True(CProvinceWeather.AlongTheCurve(state, near, 700, out day, out _));
+		Assert.Equal(25714, day);
+		// Nobody in reach gives more than summer and winter: the curve, as before.
+		Assert.Null(far.ClimateTemperatures!.Day);
+	}
+
+	[Fact]
 	public void Mud_dries_faster_for_each_degree_over_15_in_an_enhanced_game()
 	{
 		// No rain, a dry hour at 25 degrees: the original dries by its least 0.002 and 0.005 more over 15.

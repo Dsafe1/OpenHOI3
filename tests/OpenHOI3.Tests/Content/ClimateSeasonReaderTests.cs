@@ -138,4 +138,28 @@ public class ClimateSeasonReaderTests
 		Assert.Equal(new CClimateFigure(1500, 1500), climates[3]!.Swing);
 		Assert.Single(problems);
 	}
+
+	[Fact]
+	public void A_climate_may_give_its_day_and_night_for_spring_autumn_and_months_beside_summer_and_winter()
+	{
+		var problems = new List<string>();
+		IReadOnlyList<CClimateSeason?> climates = CClimateSeasonReader.Read(ClausewitzParser.Parse(
+			"coast = { index = 1 summer_day = 30 summer_night = 20 winter_day = 18 winter_night = 8 autumn_day = 28 nov_night = 14 }\n"
+			+ "plain = { index = 2 summer_day = 30 summer_night = 20 winter_day = 18 winter_night = 8 }\n"), problems.Add);
+
+		Assert.Empty(problems);
+		CClimateFigure day = climates[1]!.Day!;
+		Assert.Equal((30000L, 18000L, (long?)null, (long?)28000), (day.Summer, day.Winter, day.Spring, day.Autumn));
+		Assert.Null(day.Months);
+		CClimateFigure night = climates[1]!.Night!;
+		Assert.Equal((20000L, 8000L), (night.Summer, night.Winter));
+		Assert.Equal(14000, night.Months![10]);
+		Assert.Null(night.Months[9]);
+		// The year through them: mid-October's day is the autumn's, mid-November's night its own.
+		Assert.Equal(28000, day.At(500, false, 287));
+		Assert.Equal(14000, night.At(800, false, 318));
+		// Without them, none, and the curve between summer and winter.
+		Assert.Null(climates[2]!.Day);
+		Assert.Equal(new CClimateFigure(30000, 18000), climates[2]!.DayFigure);
+	}
 }

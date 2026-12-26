@@ -511,6 +511,15 @@ public static class CProvinceWeather
 		{
 			long cold = CSeasonCurve.Cold(state, province);
 			CClimateTemperatures figures = CClimateBlend.Of(province, climate);
+			if (figures.Day is not null || figures.Night is not null)
+			{
+				// Given for spring, autumn or months as well: the year through them.
+				bool? warming = CSeasonCurve.Warming(state, province);
+				int? dayOfYear = CSeasonCurve.DayOfItsYear(state, province);
+				day = (figures.Day ?? new CClimateFigure(figures.SummerDay, figures.WinterDay)).At(cold, warming, dayOfYear);
+				night = day - (figures.Night ?? new CClimateFigure(figures.SummerNight, figures.WinterNight)).At(cold, warming, dayOfYear);
+				return true;
+			}
 			day = CSeasonCurve.Between(figures.SummerDay, figures.WinterDay, cold);
 			night = day - CSeasonCurve.Between(figures.SummerNight, figures.WinterNight, cold);
 			return true;

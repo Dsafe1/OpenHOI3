@@ -15,7 +15,9 @@ namespace OpenHOI3.Content.Map;
 ///
 ///     russia_plain = { provinces = { 241 242 245 } summer_humidity = 0.3 winter_humidity = 1 winter_precipitation = 10 summer_precipitation = 0 }
 ///
-/// A region may give a season's temperatures too, as a climate gives them - <c>winter_day = -2 winter_night = -9</c>.
+/// A region may give a season's temperatures too, as a climate gives them - <c>winter_day = -2 winter_night = -9</c>,
+/// and a day's and a night's for mid-spring, mid-autumn or a month, <c>oct_day = 29</c>, which then stand in the place
+/// of all of its climate's; without them the climate's are kept, drawn about the region's own summer and winter.
 /// A province keeps its climate's temperatures and whatever figure the region does not give. So the climates of
 /// <c>map/openhoi_climates.txt</c>, which <c>climate.bmp</c>'s 256 palette places bound, group the map by its
 /// temperatures, and the regions by its rain, without a place of the palette each. The original never opens the file
@@ -101,7 +103,7 @@ public static class CWeatherRegionReader
 				else
 				{
 					warn(CDiagnostics.Located(file, figure.Line, $"{entry.Key}: '{key}' is not read; a weather region has {ProvincesKey} = {{ .. }} and, "
-						+ "a season's temperatures and, for the year or by summer_ and winter_ with spring_, autumn_ and the months jan_ to dec_, humidity, precipitation, "
+						+ "a season's temperatures, a day's and a night's by spring_, autumn_ and the months jan_ to dec_, and, for the year or by summer_ and winter_ with spring_, autumn_ and the months jan_ to dec_, humidity, precipitation, "
 						+ "wind, sea_wind, sea_precipitation, sea_rain_bar, rain_bar, front_wind, front_humidity and swing"));
 				}
 			}
@@ -136,6 +138,13 @@ public static class CWeatherRegionReader
 					continue;
 				}
 				regionOf[id] = entry.Key;
+				CFixedPoint summerDay = summer?.Day ?? climate.SummerDay, summerNight = summer?.Night ?? climate.SummerNight;
+				CFixedPoint winterDay = winter?.Day ?? climate.WinterDay, winterNight = winter?.Night ?? climate.WinterNight;
+				// The region's spring, autumn and months, else the climate's, about the region's own summer and winter.
+				CClimateFigure? day = CClimateSeasonReader.YearTemperature("day", summerDay.Raw, winterDay.Raw, figures)
+					?? (climate.Day is { } climateDay ? climateDay with { Summer = summerDay.Raw, Winter = winterDay.Raw } : null);
+				CClimateFigure? night = CClimateSeasonReader.YearTemperature("night", summerNight.Raw, winterNight.Raw, figures)
+					?? (climate.Night is { } climateNight ? climateNight with { Summer = summerNight.Raw, Winter = winterNight.Raw } : null);
 				regional[id] = climate with
 				{
 					Humidity = humidity ?? climate.Humidity,
@@ -148,10 +157,12 @@ public static class CWeatherRegionReader
 					SeaRainBar = seaRainBar ?? climate.SeaRainBar,
 					Swing = swing ?? climate.Swing,
 					RainBar = rainBar ?? climate.RainBar,
-					SummerDay = summer?.Day ?? climate.SummerDay,
-					SummerNight = summer?.Night ?? climate.SummerNight,
-					WinterDay = winter?.Day ?? climate.WinterDay,
-					WinterNight = winter?.Night ?? climate.WinterNight,
+					SummerDay = summerDay,
+					SummerNight = summerNight,
+					WinterDay = winterDay,
+					WinterNight = winterNight,
+					Day = day,
+					Night = night,
 				};
 			}
 		}

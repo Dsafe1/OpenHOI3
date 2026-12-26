@@ -17,7 +17,10 @@ namespace OpenHOI3.Content.Map;
 ///
 /// A season may give one figure instead, <c>summer = 14.5</c> or <c>winter = -18.0</c>, the mean of day and night,
 /// which the day stands half the original's night fall above and the night as far below: 2 degrees in summer, 5 in
-/// winter. The original never opens the file. A province painted with an index the file names is pulled toward that
+/// winter. A day's and a night's temperature may also be given for mid-spring and mid-autumn, <c>autumn_day = 27
+/// autumn_night = 16</c>, and for the middle of any month, <c>nov_night = 12</c>, which the year is then drawn through
+/// as a weather figure's is - so that a coast the sea keeps warm into the autumn is warmer in October than in April.
+/// The original never opens the file. A province painted with an index the file names is pulled toward that
 /// climate along the year's curve, in place of the original's base, terrain and season (<c>docs/mechanics/weather.md</c>,
 /// section 1a); an index it does not name keeps the original's rule. Anything else in the file is reported and passed
 /// over: a key that is not one of these, an index outside 0 to 255 or given twice, a figure that is not a number, a
@@ -61,8 +64,36 @@ public static class CClimateSeasonReader
 		|| Array.Exists(WeatherSeasons, season => (season + name).Equals(key, StringComparison.OrdinalIgnoreCase))
 		|| Array.Exists(Months, month => (month + name).Equals(key, StringComparison.OrdinalIgnoreCase)));
 
-	/// <summary>Whether a key is one of a season's temperatures.</summary>
-	internal static bool IsTemperatureKey(string key) => Array.Exists(FigureKeys, name => name.Equals(key, StringComparison.OrdinalIgnoreCase));
+	/// <summary>The times of the year beside summer and winter a day's or a night's temperature may be given for.</summary>
+	private static readonly string[] TemperatureTimes = { "spring_", "autumn_", "jan_", "feb_", "mar_", "apr_", "may_", "jun_", "jul_", "aug_", "sep_", "oct_", "nov_", "dec_" };
+
+	/// <summary>Whether a key is one of a season's temperatures, or a day's or night's for mid-spring, mid-autumn or a month.</summary>
+	internal static bool IsTemperatureKey(string key) => Array.Exists(FigureKeys, name => name.Equals(key, StringComparison.OrdinalIgnoreCase))
+		|| IsYearTemperatureKey(key);
+
+	private static bool IsYearTemperatureKey(string key) => Array.Exists(TemperatureTimes, time =>
+		(time + "day").Equals(key, StringComparison.OrdinalIgnoreCase) || (time + "night").Equals(key, StringComparison.OrdinalIgnoreCase));
+
+	/// <summary>
+	/// A day's or a night's temperature through the year, where the climate or region gives it for mid-spring, mid-autumn
+	/// or a month - <c>autumn_day = 27 oct_night = 18</c> - beside its summer's and winter's; none where it gives none.
+	/// </summary>
+	internal static CClimateFigure? YearTemperature(string half, long summer, long winter, Dictionary<string, CFixedPoint> figures)
+	{
+		long? spring = figures.TryGetValue("spring_" + half, out CFixedPoint springFigure) ? springFigure.Raw : null;
+		long? autumn = figures.TryGetValue("autumn_" + half, out CFixedPoint autumnFigure) ? autumnFigure.Raw : null;
+		var months = new long?[12];
+		for (int k = 0; k < 12; k++)
+		{
+			months[k] = figures.TryGetValue(Months[k] + half, out CFixedPoint monthFigure) ? monthFigure.Raw : null;
+		}
+		bool anyMonth = Array.Exists(months, month => month is not null);
+		if (spring is null && autumn is null && !anyMonth)
+		{
+			return null;
+		}
+		return new CClimateFigure(summer, winter, spring, autumn, anyMonth ? months : null);
+	}
 
 	/// <summary>The climates by palette index, 256 places; empty where the mod gives no file.</summary>
 	public static IReadOnlyList<CClimateSeason?> Read(CDirectorySettings directories, Action<string>? warn = null)
@@ -111,7 +142,7 @@ public static class CClimateSeasonReader
 						bad = true;
 					}
 				}
-				else if (Array.Exists(FigureKeys, name => name.Equals(key, StringComparison.OrdinalIgnoreCase)))
+				else if (IsTemperatureKey(key))
 				{
 					if (!CFixedPoint.TryParse(figure.Value, out CFixedPoint degrees))
 					{
@@ -137,7 +168,7 @@ public static class CClimateSeasonReader
 				else
 				{
 					warn(CDiagnostics.Located(file, figure.Line, $"{entry.Key}: '{key}' is not read; a climate has {IndexKey}, "
-						+ $"{string.Join(", ", FigureKeys)} and, for the year or by summer_ and winter_ with spring_, autumn_ and the months jan_ to dec_, {string.Join(", ", WeatherKeys)}"));
+						+ $"{string.Join(", ", FigureKeys)}, a day's and a night's by spring_, autumn_ and the months jan_ to dec_, and, for the year or by summer_ and winter_ with spring_, autumn_ and the months jan_ to dec_, {string.Join(", ", WeatherKeys)}"));
 				}
 			}
 			if (bad)
@@ -164,7 +195,8 @@ public static class CClimateSeasonReader
 				Weather(entry, "wind", figures, file, warn), Weather(entry, "sea_wind", figures, file, warn),
 				Weather(entry, "sea_precipitation", figures, file, warn), Weather(entry, "front_wind", figures, file, warn),
 				Weather(entry, "front_humidity", figures, file, warn), Weather(entry, "sea_rain_bar", figures, file, warn),
-				Weather(entry, "swing", figures, file, warn), Weather(entry, "rain_bar", figures, file, warn));
+				Weather(entry, "swing", figures, file, warn), Weather(entry, "rain_bar", figures, file, warn),
+				YearTemperature("day", summerDay.Raw, winterDay.Raw, figures), YearTemperature("night", summerNight.Raw, winterNight.Raw, figures));
 		}
 		return climates;
 	}
