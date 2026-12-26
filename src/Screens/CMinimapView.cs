@@ -49,8 +49,14 @@ public partial class CMinimapView : Control
 		}
 		_picture = Icon(Picture);
 		_overlay = Icon(Overlay);
+		TakePicture();
 		TakeMapLook();
 		_gui.MapLookChanged += TakeMapLook;
+		if (_gui.UiLanguage is { } language)
+		{
+			language.LookChanged += TakePicture;
+			TreeExiting += () => language.LookChanged -= TakePicture;
+		}
 		_frame = new CMinimapFrameLine { Name = "Frame" };
 		AddChild(_frame);
 		if (_picture is not null)
@@ -68,6 +74,31 @@ public partial class CMinimapView : Control
 		_map.CameraMoved -= UpdateFrame;
 		_gui.MapLookChanged -= TakeMapLook;
 	}
+
+	/// <summary>
+	/// The picture the theme has in place of the declared one (<c>docs/mechanics/uilanguage.md</c>, section 8.2), in that
+	/// one's room; the declared one where it has none.
+	/// </summary>
+	private void TakePicture()
+	{
+		if (_picture is not { GuiType: CGuiIconType { Sprite: var declared } } || _gui.UiLanguage is not { } language)
+		{
+			return;
+		}
+		string named = language.Look.Picture(declared);
+		if (named != declared && language.Pictures.Find(named).Texture is { } texture)
+		{
+			_picture.ShowPicture(texture);
+			_themed = true;
+		}
+		else if (_themed)
+		{
+			_picture.ShowSprite();
+			_themed = false;
+		}
+	}
+
+	private bool _themed;
 
 	private const string GradeCode = @"shader_type canvas_item;
 uniform vec3 dark;

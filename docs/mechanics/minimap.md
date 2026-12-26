@@ -36,7 +36,10 @@ and there is no way to shut it: the file's `minimap_closed` is commented out and
 
 ## 2. The picture, its frame and a press
 
-**The picture never changes**: no map mode, date or owner reaches it. `confirmed`
+**The picture never changes**: no map mode, date or owner reaches it. `confirmed`. *Ours, for an enhanced mod*: a theme of its
+interface may have another in its place - `picture = { name = "GFX_minimap" file = "gfx/openhoi/x/minimap.png" }`, by the
+sprite `minimap_pic` names (`uilanguage.md`, section 8.2) - drawn in the declared one's room and changed with the theme;
+the map look's `minimap` colours it as they do any (`mapdraw.md`, section 9).
 
 **The camera's view is a white frame a pixel wide**, made again whenever the camera moves or changes height:
 `confirmed`
