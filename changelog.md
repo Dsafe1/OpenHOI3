@@ -15,6 +15,7 @@ ones for testing and have no section of their own.
 - A technology can make a country's torpedoes harder to avoid and deadlier on critical hits.
 - The enhanced mode shows ship and torpedo range in km to one place everywhere.
 - Admirals' traits can raise convoy attack, surprise, torpedo and gun accuracy, and more.
+- A mod can give land, naval and air units their own starting experience.
 
 ## [1.1.1] - 2026-12-21
 

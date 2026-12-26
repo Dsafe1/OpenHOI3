@@ -491,8 +491,24 @@ public class UnitTests
 	[Fact]
 	public void ABrigadeNobodyGaveAnExperienceTakesItsCountrysLaw()
 	{
-		Assert.Equal(CFixedPoint.FromInt(15), CUnits.StartingExperience(Country(training: "15"), isReserve: false));
-		Assert.Equal(CFixedPoint.Zero, CUnits.StartingExperience(Country(training: "0"), isReserve: false));
+		Assert.Equal(CFixedPoint.FromInt(15), CUnits.StartingExperience(Country(training: "15"), EUnitBranch.Land, isReserve: false));
+		Assert.Equal(CFixedPoint.Zero, CUnits.StartingExperience(Country(training: "0"), EUnitBranch.Land, isReserve: false));
+	}
+
+	[Fact]
+	public void EachServicesOwnKindAddsToTheLawsForItsBrigadesAlone()
+	{
+		CCountry country = Country(conscription: "-0.5", training: "5");
+		country.Modifier.Set(CBranchExperience.LandKind, CFixedPoint.FromInt(10));
+		country.Modifier.Set(CBranchExperience.NavalKind, CFixedPoint.FromInt(20));
+
+		Assert.Equal(CFixedPoint.FromInt(15), CUnits.StartingExperience(country, EUnitBranch.Land, isReserve: false));
+		Assert.Equal(CFixedPoint.FromInt(25), CUnits.StartingExperience(country, EUnitBranch.Naval, isReserve: false));
+		Assert.Equal(CFixedPoint.FromInt(5), CUnits.StartingExperience(country, EUnitBranch.Air, isReserve: false));
+		// A reserve's share is of the two together, and the cap is over both.
+		Assert.Equal(CFixedPoint.Parse("7.5"), CUnits.StartingExperience(country, EUnitBranch.Land, isReserve: true));
+		country.Modifier.Set(CBranchExperience.AirKind, CFixedPoint.FromInt(200));
+		Assert.Equal(CFixedPoint.FromInt(100), CUnits.StartingExperience(country, EUnitBranch.Air, isReserve: false));
 	}
 
 	[Theory]
@@ -503,7 +519,7 @@ public class UnitTests
 	public void AReservesIsTheShareItsConscriptionLawLeaves(string penalty, string training, string expected)
 	{
 		Assert.Equal(CFixedPoint.Parse(expected),
-			CUnits.StartingExperience(Country(penalty, training), isReserve: true));
+			CUnits.StartingExperience(Country(penalty, training), EUnitBranch.Land, isReserve: true));
 	}
 
 	[Fact]
@@ -512,13 +528,13 @@ public class UnitTests
 		CCountry country = Country(conscription: "-0.5", training: "15");
 		country.Mobilised = true;
 
-		Assert.Equal(CFixedPoint.Parse("7.5"), CUnits.StartingExperience(country, isReserve: true));
+		Assert.Equal(CFixedPoint.Parse("7.5"), CUnits.StartingExperience(country, EUnitBranch.Land, isReserve: true));
 	}
 
 	[Fact]
 	public void ExperienceIsNeverMoreThanAHundred()
 	{
-		Assert.Equal(CFixedPoint.FromInt(100), CUnits.StartingExperience(Country(training: "250"), isReserve: false));
+		Assert.Equal(CFixedPoint.FromInt(100), CUnits.StartingExperience(Country(training: "250"), EUnitBranch.Land, isReserve: false));
 	}
 
 	[Fact]

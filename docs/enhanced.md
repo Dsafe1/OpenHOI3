@@ -1102,6 +1102,11 @@ names of keys and defines not built yet are proposals.
   section 4) follows the limit. It counts five to a command on both engines today, BiceLib not changing it, so an
   AI's corps holds five where the player's holds four; following the limit would change how many headquarters
   the AI makes.
+- ✅ **Starting experience by service**: three modifier kinds - `land_starting_experience`,
+  `naval_starting_experience`, `air_starting_experience` - each added to `unit_start_experience` for a brigade of its
+  service, so that a mod may train its army, navy and air force apart. Asked for by the user for BlackICE, whose
+  training law becomes three, one for each service. **Built** (`mechanics/units.md`, section 6.1). On the original the
+  three are dropped, so BlackICE's training laws there give no starting experience.
 - ❌ **Screens and capital ships**: two defines, the flat penalty and the screens wanted for each capital ship.
 - ❌ **A trait that counts only at some ranks**: `min_rank` and `max_rank` on the trait; no pair of traits to exchange,
   and nothing left out of a save. Off in the mod today, so it may come last.

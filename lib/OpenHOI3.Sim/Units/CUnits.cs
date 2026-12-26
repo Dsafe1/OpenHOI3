@@ -57,7 +57,7 @@ public static class CUnits
 				{
 					if (subUnit.Experience < CFixedPoint.Zero)
 					{
-						subUnit.Experience = StartingExperience(country, subUnit.IsReserve);
+						subUnit.Experience = StartingExperience(country, subUnit.Type.Branch, subUnit.IsReserve);
 					}
 				}
 			}
@@ -196,12 +196,13 @@ public static class CUnits
 
 	/// <summary>
 	/// The experience of a brigade whose line gave none: what the country's training
-	/// law says, and for a reserve only the share of it the conscription law leaves -
-	/// mobilised or not.
+	/// law says - in an enhanced game with what its service's own kind adds
+	/// (<see cref="CBranchExperience"/>) - and for a reserve only the share of it the
+	/// conscription law leaves, mobilised or not.
 	/// </summary>
-	public static CFixedPoint StartingExperience(CCountry owner, bool isReserve)
+	public static CFixedPoint StartingExperience(CCountry owner, EUnitBranch branch, bool isReserve)
 	{
-		long experience = owner.Modifier[UnitStartExperience].Raw;
+		long experience = CBranchExperience.Of(owner, branch);
 		if (isReserve)
 		{
 			experience = experience * (CFixedPoint.Scale + owner.Modifier[ReservesPenaltySize].Raw) / CFixedPoint.Scale;

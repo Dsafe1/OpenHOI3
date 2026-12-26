@@ -423,6 +423,31 @@ below nothing - the "not given" it was made with: `confirmed`
 - **Mobilising does not spare a reserve's experience**: this rule has no test for it.
 - **An experience the line gives is kept as it is**, reserve or not.
 
+### 6.1 Each service's own, in an enhanced game
+
+Ours, asked for by the user for BlackICE's three training laws (`enhanced.md`). The original has one kind for it,
+and every new brigade takes it, land, naval and air alike. An enhanced game's files may name three more, from a law,
+a triggered modifier or anything else a modifier comes from `[mod]`:
+
+    land_starting_experience     a brigade whose unit type is `type = land`
+    naval_starting_experience    `type = naval`
+    air_starting_experience      `type = air`
+
+and wherever the original asks a country for `unit_start_experience` for a brigade, the brigade's service's kind is
+added to it (`CBranchExperience`):
+
+- a new game's brigades given none, above, before a reserve's share and the cap of 100;
+- a line in the production queue, which gathers the figure as it is built, and the rest of it on the day it is
+  delivered (`buildqueue.md`), by the service of the line's first brigade;
+- the men reinforcement adds, who water a brigade's experience down towards the figure (`upkeep.md`);
+- a theatre's new headquarters, at a fifth (`theatres.md`), by its `hq_brigade`'s service.
+
+The original logs and drops the three as it does any key it does not know, and a faithful game's loaders drop them
+too, so there each is nought and the rules above are the original's. Nothing new is kept: each is a modifier, made
+again from the laws and modifiers a save holds. A law that carries one of them does not stop a new game's walk of its
+group, as one with `unit_start_experience` does (`politics.md`, section 13): that walk is the original's and asks only
+its kind.
+
 ## 7. The officers a country starts with
 
 Straight after its order of battle is read: `confirmed`
