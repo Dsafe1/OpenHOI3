@@ -90,6 +90,39 @@ public partial class CProvinceNames : Node2D
 
 	private Color? _litInk;
 
+	/// <summary>The colour of the sea provinces' names, the mod's map look's <c>province_name_colour_sea</c>; null for <see cref="Ink"/> there too. *Ours*.</summary>
+	public Color? SeaInk
+	{
+		set
+		{
+			if (_seaInk != value)
+			{
+				_seaInk = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	private Color? _seaInk;
+
+	/// <summary>The thin edge round those names, the look's <c>province_name_edge_sea</c>; null for none. *Ours*.</summary>
+	public Color? SeaEdge
+	{
+		set
+		{
+			if (_seaEdge != value)
+			{
+				_seaEdge = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	private Color? _seaEdge;
+
+	/// <summary>How thick that edge is, a share of the letters' size.</summary>
+	private const float EdgeShare = 0.16f;
+
 	/// <summary>Whether each province lies wholly in the lamp's light, as the map's colours were last made.</summary>
 	private bool[] _lit = Array.Empty<bool>();
 
@@ -328,8 +361,17 @@ public partial class CProvinceNames : Node2D
 			}
 			// The copy of the map nearest the view, by the name's first letter.
 			float copy = MathF.Round((view.X - (letters[0].X + 0.5f)) / _map.Width) * _map.Width;
-			Color own = _litInk is { } bright && province < _lit.Length && _lit[province] ? bright : _ink ?? font.Ink;
+			bool sea = _map.IsSea(province);
+			Color own = sea && _seaInk is { } afloat ? afloat : _litInk is { } bright && province < _lit.Length && _lit[province] ? bright : _ink ?? font.Ink;
 			Color ink = own with { A = font.Ink.A * alpha / 255f };
+			// The whole name's edge first: a letter's never lies over the letter before it.
+			if (sea && _seaEdge is { } rim)
+			{
+				foreach (CMapNameLetter letter in letters)
+				{
+					DrawLetter(letter, font.Font, font.Descriptor, rim with { A = ink.A }, copy, EdgeShare);
+				}
+			}
 			foreach (CMapNameLetter letter in letters)
 			{
 				DrawLetter(letter, font.Font, font.Descriptor, ink, copy);
@@ -338,8 +380,11 @@ public partial class CProvinceNames : Node2D
 		DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 	}
 
-	/// <summary>A letter drawn so that its glyph's box stands where the layout put it, as the country names' are.</summary>
-	private void DrawLetter(CMapNameLetter letter, CGuiFont font, CFontDescriptor descriptor, Color ink, float copy)
+	/// <summary>
+	/// A letter drawn so that its glyph's box stands where the layout put it, as the country names' are; with an
+	/// <paramref name="edge"/>, a share of the letters' size, its outline alone.
+	/// </summary>
+	private void DrawLetter(CMapNameLetter letter, CGuiFont font, CFontDescriptor descriptor, Color ink, float copy, float edge = 0f)
 	{
 		CFontGlyph glyph = descriptor.Glyph(letter.Character) ?? default;
 		float k = letter.Scale;
@@ -354,11 +399,21 @@ public partial class CProvinceNames : Node2D
 		if (descriptor.IsStandIn(letter.Character) && _fonts.WideFont(bold: false) is { } wide)
 		{
 			DrawSetTransform(origin, angle, new Vector2(k, k));
-			DrawString(wide, Vector2.Zero, letter.Character.ToString(), HorizontalAlignment.Left, -1f, descriptor.WideSide, ink);
+			DrawGlyph(wide, letter.Character.ToString(), descriptor.WideSide, ink, edge);
 			return;
 		}
 		DrawSetTransform(origin, angle, new Vector2(k * font.Narrowing, k));
 		string shown = Interface.Text.CWindows1252.ToDisplay(letter.Character.ToString());
-		DrawString(font.Font!, Vector2.Zero, shown, HorizontalAlignment.Left, -1f, font.Size, ink);
+		DrawGlyph(font.Font!, shown, font.Size, ink, edge);
+	}
+
+	private void DrawGlyph(Font font, string shown, int size, Color ink, float edge)
+	{
+		if (edge > 0f)
+		{
+			DrawStringOutline(font, Vector2.Zero, shown, HorizontalAlignment.Left, -1f, size, Math.Max(1, Mathf.RoundToInt(size * edge)), ink);
+			return;
+		}
+		DrawString(font, Vector2.Zero, shown, HorizontalAlignment.Left, -1f, size, ink);
 	}
 }

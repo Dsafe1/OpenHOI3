@@ -308,6 +308,8 @@ public static class CMapLookReader
 			NameColourLit = block.Has("name_colour_lit") ? block.Triple("name_colour_lit", Vector3.One, 0f, 1f) : over.NameColourLit,
 			ProvinceNameColour = block.Has("province_name_colour") ? block.Triple("province_name_colour", Vector3.One, 0f, 1f) : over.ProvinceNameColour,
 			ProvinceNameColourLit = block.Has("province_name_colour_lit") ? block.Triple("province_name_colour_lit", Vector3.One, 0f, 1f) : over.ProvinceNameColourLit,
+			ProvinceNameColourSea = block.Has("province_name_colour_sea") ? block.Triple("province_name_colour_sea", Vector3.One, 0f, 1f) : over.ProvinceNameColourSea,
+			ProvinceNameEdgeSea = block.Has("province_name_edge_sea") ? block.Triple("province_name_edge_sea", Vector3.Zero, 0f, 1f) : over.ProvinceNameEdgeSea,
 			Minimap = Minimap(block.Block("minimap"), over.Minimap),
 			Battles = BattleEffects(block.Block(BattleEffectsKey), over.Battles),
 		};

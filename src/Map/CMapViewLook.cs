@@ -90,6 +90,8 @@ public partial class CMapView
 		if (_provinceNames is not null)
 		{
 			_provinceNames.Ink = NewLook && _mapLook.ProvinceNameColour is { } small ? new Color(small.X, small.Y, small.Z) : null;
+			_provinceNames.SeaInk = NewLook && _mapLook.ProvinceNameColourSea is { } sea ? new Color(sea.X, sea.Y, sea.Z) : null;
+			_provinceNames.SeaEdge = NewLook && _mapLook.ProvinceNameEdgeSea is { } edge ? new Color(edge.X, edge.Y, edge.Z) : null;
 		}
 	}
 

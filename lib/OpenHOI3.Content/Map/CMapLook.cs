@@ -97,6 +97,12 @@ public sealed record CMapLook(bool NearAtEveryHeight = false, float? BorderCutof
 	/// <summary>The colour of the provinces' names on that land, near the ground, where it is printed too dark for black; null for the font's own.</summary>
 	public Vector3? ProvinceNameColourLit { get; init; }
 
+	/// <summary>The colour of the sea provinces' names, for a sea on which the land's colour is lost; null for <see cref="ProvinceNameColour"/> there too.</summary>
+	public Vector3? ProvinceNameColourSea { get; init; }
+
+	/// <summary>A thin edge round those names, for where a light one lies over a light coast; null for none.</summary>
+	public Vector3? ProvinceNameEdgeSea { get; init; }
+
 	/// <summary>The minimap's picture drawn from one colour in its darkest to another in its lightest; null as it is.</summary>
 	public (Vector3 Dark, Vector3 Light)? Minimap { get; init; }
 

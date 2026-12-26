@@ -25,6 +25,7 @@ public class MapLookThemeTests
 			theme = military
 			vignette = 0.5 vignette_from = 0.6 grade_shadows = { 1.1 1 0.9 } grade_lights = { 1.2 1 0.8 }
 			name_colour = { 0.9 0.8 0.7 } name_colour_lit = { 0.1 0.2 0 } province_name_colour = { 0.5 0.6 0.7 } province_name_colour_lit = { 1 0.9 0.7 }
+			province_name_colour_sea = { 0.8 0.9 1 } province_name_edge_sea = { 0.1 0.2 0.3 }
 			minimap = { dark = { 0.1 0.1 0 } light = { 1 0.9 0.8 } }
 			lamp = { allies = 0.6 spread = 20 nobody = 0.25 }
 			openhoi_counter_motion = { move = 0.1 }
@@ -47,6 +48,7 @@ public class MapLookThemeTests
 		Assert.Equal((new Vector3(0.9f, 0.8f, 0.7f), new Vector3(0.1f, 0.2f, 0f)), (look.NameColour, look.NameColourLit));
 		Assert.Equal(new Vector3(0.5f, 0.6f, 0.7f), look.ProvinceNameColour);
 		Assert.Equal(new Vector3(1f, 0.9f, 0.7f), look.ProvinceNameColourLit);
+		Assert.Equal((new Vector3(0.8f, 0.9f, 1f), new Vector3(0.1f, 0.2f, 0.3f)), (look.ProvinceNameColourSea, look.ProvinceNameEdgeSea));
 		Assert.Equal((new Vector3(0.1f, 0.1f, 0f), new Vector3(1f, 0.9f, 0.8f)), look.Minimap);
 		Assert.Equal(new CMapLampLook(Allies: 0.6f, Spread: 20f, Nobody: 0.25f), look.Lamp);
 		// What it does not is the plain one's, inside its blocks too.
@@ -76,6 +78,8 @@ public class MapLookThemeTests
 		Assert.Null(plain.NameColourLit);
 		Assert.Null(plain.ProvinceNameColour);
 		Assert.Null(plain.ProvinceNameColourLit);
+		Assert.Null(plain.ProvinceNameColourSea);
+		Assert.Null(plain.ProvinceNameEdgeSea);
 		Assert.Equal(new CColor(10 / 255f, 20 / 255f, 30 / 255f), plain.CountryColours!["GER"]);
 		Assert.Equal(new[] { 0.1f, 0.2f, 0.3f }, plain.EffectFigures["OpenhoiSeaDeep"]);
 		// And the same theme is the same object, by which who draws can tell that nothing changed.
