@@ -119,7 +119,7 @@ public sealed partial class CStrategicEffectsView : Control
 		{
 			return;
 		}
-		box.GivesUpKeyboard = true;
+		box.Searches = true;
 		box.Typed += () =>
 		{
 			_search = box.Text;

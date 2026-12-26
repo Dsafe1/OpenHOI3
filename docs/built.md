@@ -2003,3 +2003,5 @@ wrong before the font's own arithmetic was read.
   other as the camera crosses a height, or under the pointer, by the renderer alone; a friend's battle likewise, and one that ends now goes as it came ([`uilanguage.md`](mechanics/uilanguage.md), 11.7; [`combatview.md`](mechanics/combatview.md), 8).
 - **The Godot scenes' support taken out** (the user's word): a mod's `.tscn` is read nowhere any more - not for a window, the tooltip, the loading screen or the battles' markers -, and what stood in the screens for it is gone. The interface
   language is the one way a mod draws a window ([`uilanguage.md`](mechanics/uilanguage.md), 1 and 22; [`frontendlook.md`](mechanics/frontendlook.md), 10).
+- **An edit box shows that it is typed into** (the state `focus` of an `edit`, a caret in the letters' own colour), Escape empties and leaves a search box before it shuts anything, and **a list of `uneven` rows shows no row its filter left out**:
+  the Technology search had shown lines of what was typed before under what is found, which no press chose ([`uilanguage.md`](mechanics/uilanguage.md), 9.3 and 10.3; [`technologyscreen.md`](mechanics/technologyscreen.md), 8).

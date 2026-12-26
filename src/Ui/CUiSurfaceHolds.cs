@@ -149,6 +149,7 @@ public partial class CUiSurface
 			case CGuiTextBox text:
 				Add("disabled", text.IsGreyed);
 				Add("empty", text.Text.Length == 0);
+				Add("focus", text.HasKeyboard);
 				break;
 			case CGuiScrollbar bar:
 				Add("hover", bar.Pointed != EScrollbarPart.None || bar.Held);

@@ -480,6 +480,14 @@ public sealed class CEditText
 		CaretShown = false;
 	}
 
+	/// <summary>Ours, for a declared window's box: the caret shown now, its blink begun anew.</summary>
+	public void ShowCaret()
+	{
+		_clock = 0;
+		_phase = 0;
+		CaretShown = true;
+	}
+
 	/// <summary>
 	/// A frame's time for the blink, while the box has the keyboard: under half a second the first phase, between half
 	/// a second and one the second, and at exactly a half or at one or more the clock starts again. Into the second

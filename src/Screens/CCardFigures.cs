@@ -35,6 +35,7 @@ public sealed class CCardFigures
 			window.AddChild(search);
 			if (search.FindTextBox(SearchTextName) is { } box)
 			{
+				box.Searches = true;
 				box.Typed += () => Fill(box.Text.Trim());
 			}
 		}

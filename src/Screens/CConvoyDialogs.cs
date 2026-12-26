@@ -76,6 +76,7 @@ public sealed class CConvoyDialogs
 		_portSearch = search.FindTextBox(PortSearchText);
 		if (_portSearch is not null)
 		{
+			_portSearch.Searches = true;
 			_portSearch.Typed += ShowPorts;
 		}
 	}

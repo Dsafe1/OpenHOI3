@@ -18,7 +18,7 @@ public static class CUiStates
 		new CUiEntry("checked") { Doc = "a checkbox is ticked" },
 		// The open state is raised by nothing yet: no action opens a part (src/Ui).
 		new CUiEntry("urgent") { Doc = "the screen says it needs the player" },
-		new CUiEntry("focus") { Doc = "the keyboard's choice is on it: moved there by the arrows in a container that has `walk`" },
+		new CUiEntry("focus") { Doc = "the keyboard's choice is on it: moved there by the arrows in a container that has `walk`; what is typed goes into it, an edit box" },
 		new CUiEntry("empty") { Doc = "a text with no words, a list with no rows" },
 		new CUiEntry("scrolls") { Doc = "a list with a rail that holds more than it shows: its rows end before the rail's strip" },
 		new CUiEntry("odd") { Doc = "a window that is the first, the third, the fifth row of its list, those filtered out not counted" },

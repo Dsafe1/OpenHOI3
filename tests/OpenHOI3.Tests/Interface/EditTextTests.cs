@@ -333,6 +333,25 @@ public class EditTextTests
 	}
 
 	[Fact]
+	public void A_caret_asked_for_is_there_at_once_and_blinks_from_then()
+	{
+		CEditText box = Box("a");
+		box.Tick(0.6);
+		Assert.False(box.CaretShown);
+		box.ShowCaret();                                    // the box is clicked while its blink was off
+		Assert.True(box.CaretShown);
+		box.Tick(0.4);
+		Assert.True(box.CaretShown);
+		box.Tick(0.2);
+		Assert.False(box.CaretShown);
+		box.Tick(0.5);
+		Assert.True(box.CaretShown);
+		box.Type('b', false, false);
+		box.ShowCaret();
+		Assert.True(box.CaretShown);
+	}
+
+	[Fact]
 	public void A_typed_character_is_the_byte_windows_1252_gives_it()
 	{
 		Assert.Equal('a', CWindows1252.FromUnicode('a'));

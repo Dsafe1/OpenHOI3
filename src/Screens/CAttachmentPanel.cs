@@ -63,6 +63,7 @@ public sealed class CAttachmentPanel
 			_order = EAttachmentOrder.Distance;
 			if (search.FindTextBox("search_text") is { } box)
 			{
+				box.Searches = true;
 				box.Typed += () =>
 				{
 					_sought = box.Text.Trim();

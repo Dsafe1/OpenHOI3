@@ -23,6 +23,7 @@ public sealed class CNationSearch
 		_text = window.FindTextBox(TextName);
 		if (_text is not null)
 		{
+			_text.Searches = true;
 			_text.Typed += () => Changed?.Invoke();
 		}
 		Filters = window.TryFindButton(FiltersName);

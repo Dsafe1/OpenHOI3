@@ -645,7 +645,7 @@ The states [engine]:
 | `disabled` | the element is greyed (`CGuiObject.IsGreyed`), or an icon drawn in its greyed look (`SetLook`): the screen's doing |
 | `chosen`, `checked` | the screen marked the element chosen; a checkbox is ticked |
 | `urgent` | the screen says it needs the player (a diplomatic offer running out: today's `openhoi_urgent`) |
-| `focus` | the keyboard's choice is on it (section 16) |
+| `focus` | the keyboard's choice is on it (section 16); **an `edit` that is typed into** |
 | `empty` | a text with no words, a list with no rows |
 | `scrolls` | a list with a rail that holds more than it shows: its rows end before the rail's strip (section 16) |
 | `odd` | the window is the first, the third, the fifth row of its list, those filtered out not counted: its root's style |
@@ -947,6 +947,12 @@ Keys every element takes, beside a child's own of 10.1:
 - **`typed_in`**, an `edit`'s - a font of the interface files its line is drawn and typed in, in place of the one its `.gui` declaration names, which
   the original reads too: `typed_in = "bi_fx_m"`. It is a font by its name there, not a theme's typeface.
   Its line is in that font's own colour, **or in the one its style's `text` says**, the caret with it: `style = { name = typed text = { colour = @colour.rest } }` in a theme whose fields are light.
+- **An `edit` with a style is on a ground of the mod's**, so its caret is a line in the letters' own colour, two units wide - the original's `cursor` picture is a brown one
+  for its paper, not seen on a dark field -, there at once as the box is clicked and with each letter, and blinking from then (`CEditText.ShowCaret`). **What shows that a
+  box is typed into is the mod's, by the state `focus`**: a node over the box's ground with `states_of = "<the edit>"`, whose style lights an edge `focus = { ... }`, and the words that stand in an empty
+  box taken away by `when = { of = "<the edit>" state = focus shown = no }`. BlackICE has the one for all its boxes: the template and the style `typing`, in `find_box` and beside every other `edit`.
+- **A search box of a screen's own** (`CGuiTextBox.Searches`: every `search_text`) **gives the keyboard up to a press anywhere else, and Escape empties it and leaves it** and goes no further, so that the
+  page is not shut with it; the next one does. A box a name is typed in keeps the original's ways (`interface.md`, section 8).
 - **`hit`** (section 16), and **`states_of = "<element>"`** on any node: its style follows that element's states -
   a row lit as its button is. **It may name a container of the window** that has a `name`: the words of a row, lit wherever on the
   row the pointer is.

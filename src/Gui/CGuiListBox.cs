@@ -344,13 +344,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			}
 			_rowWidth = value;
 			// Laid out once at the end: a row that comes out another height would have it laid out, and others made, on the way.
-			Fill(() =>
-			{
-				foreach (Control entry in _entries)
-				{
-					Widen(entry);
-				}
-			});
+			Fill(WidenAll);
 		}
 	}
 
@@ -732,9 +726,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			Settle();                                       // laid out again with their own heights, and what those bring near made too
 			return;
 		}
-		foreach (Node node in _scrolledEntries.GetChildren())
+		// Those listed alone, not all it holds: a row a filter leaves out (Filter) stays hidden, wherever it last lay.
+		foreach (Control entry in _entries)
 		{
-			if (node is Control entry)
+			if (entry.GetParent() == _scrolledEntries)
 			{
 				bool near = entry.Position.Y + entry.Size.Y >= from && entry.Position.Y <= to;
 				if (entry.Visible != near)
@@ -826,27 +821,30 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	public void Filter(Callable keep)
 	{
 		MakeAll();
-		DropFilter();
-		if (keep.Delegate is not null || keep.Target is not null)
+		Fill(() =>
 		{
-			var all = new List<Control>(_entries);
-			_entries.Clear();
-			foreach (Control entry in all)
+			Unfilter();
+			if (keep.Delegate is not null || keep.Target is not null)
 			{
-				if (keep.Call(entry).AsBool())
+				var all = new List<Control>(_entries);
+				_entries.Clear();
+				foreach (Control entry in all)
 				{
-					_entries.Add(entry);
+					if (keep.Call(entry).AsBool())
+					{
+						_entries.Add(entry);
+					}
+					else
+					{
+						entry.Visible = false;
+					}
 				}
-				else
-				{
-					entry.Visible = false;
-				}
+				_unfiltered = all;
 			}
-			_unfiltered = all;
-		}
-		_kept = -1;
-		_first = 0;
-		Settle();
+			WidenAll();
+			_kept = -1;
+			_first = 0;
+		});
 	}
 
 	/// <summary>Every entry listed again, in its order (<see cref="Filter"/>).</summary>
@@ -858,6 +856,28 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	}
 
 	private void DropFilter()
+	{
+		if (_unfiltered is null)
+		{
+			return;
+		}
+		Unfilter();
+		bool within = _filling;
+		_filling = true;                                    // whoever drops it lays the list out once done
+		WidenAll();
+		_filling = within;
+	}
+
+	/// <summary>The rows listed as wide as the list's are now: one left out while that changed has the width it had.</summary>
+	private void WidenAll()
+	{
+		foreach (Control entry in _entries)
+		{
+			Widen(entry);
+		}
+	}
+
+	private void Unfilter()
 	{
 		if (_unfiltered is null)
 		{

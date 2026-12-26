@@ -384,6 +384,12 @@ public partial class CGuiTextBox : CGuiObject
 			QueueRedraw();
 			return;
 		}
+		if (Searches && key.Keycode == Key.Escape)
+		{
+			GetViewport().SetInputAsHandled();
+			LeaveSearch();
+			return;
+		}
 		bool taken = key.Keycode switch
 		{
 			Key.Left => editor.Key(EEditKey.Left, shift, ctrl),
@@ -412,11 +418,55 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			Entered?.Invoke();
 		}
+		if (CentresLine)
+		{
+			editor.ShowCaret();                             // the original's hides from a key; a declared window's stays with what is typed
+		}
 		QueueRedraw();
+	}
+
+	/// <summary>
+	/// Whether what is looked for in a list is typed in it: a press anywhere else takes the keyboard from it, and Escape empties
+	/// it and leaves it, and goes no further (<c>docs/mechanics/uilanguage.md</c>, section 10.3). Every search box of ours is one.
+	/// </summary>
+	public bool Searches
+	{
+		get => _searches;
+		set
+		{
+			_searches = value;
+			GivesUpKeyboard = value;
+		}
+	}
+
+	private bool _searches;
+
+	/// <summary>The keyboard given up by the box, where it has it.</summary>
+	public void LeaveKeyboard()
+	{
+		if (_context?.KeyboardFocus == this)
+		{
+			_context.KeyboardFocus = null;
+			QueueRedraw();
+		}
+	}
+
+	/// <summary>Nothing looked for any more: the box empty, the keyboard no longer its.</summary>
+	private void LeaveSearch()
+	{
+		LeaveKeyboard();
+		if (_text.Length > 0)
+		{
+			Text = "";
+			Typed?.Invoke();
+		}
 	}
 
 	/// <summary>The colour of a caret the engine draws itself (<see cref="CGuiTextBoxType.BuiltInCaret"/>).</summary>
 	private static readonly Color BuiltInCaretColour = new(0.1f, 0.08f, 0.05f);
+
+	/// <summary>How wide the caret of a box a declared window's style draws the ground of is.</summary>
+	private const float CaretWidth = 2f;
 
 	/// <summary>What is selected in a box is drawn over, under its letters - ours, the original's box having no selection.</summary>
 	private static readonly Color SelectionColour = new(0.25f, 0.45f, 0.85f, 0.45f);
@@ -442,7 +492,12 @@ public partial class CGuiTextBox : CGuiObject
 		if (HasKeyboard != _hadKeyboard)
 		{
 			_hadKeyboard = HasKeyboard;
+			if (_hadKeyboard && CentresLine)
+			{
+				Editor!.ShowCaret();                        // there at once, and not wherever its blink was left
+			}
 			QueueRedraw();
+			TellSurface();                                  // the state `focus` of a declared window's style
 		}
 		if (HasKeyboard)
 		{
@@ -820,6 +875,13 @@ public partial class CGuiTextBox : CGuiObject
 					// An enhanced game's own: a line at the end of what stands before the caret, the text's line tall.
 					float at = left + LineWidth(CColouredText.Parse(_font.Shown(shown[..Editor.CaretColumn]))) + 1f;
 					DrawRect(new Rect2(at, top + 1f, 1f, _font.LineHeight - 2f), BuiltInCaretColour);
+				}
+				else if (HasKeyboard && Editor.CaretShown && !DrawsPicture)
+				{
+					// On a ground of a style's own, light or dark: in the colour the letters are read in there, where the original's
+					// caret is a brown one for its paper.
+					float at = left + LineWidth(CColouredText.Parse(_font.Shown(shown[..Editor.CaretColumn]))) + 1f;
+					DrawRect(new Rect2(at, top, CaretWidth, _font.LineHeight), Colour ?? _font.Color);
 				}
 				else if (HasKeyboard && Editor.CaretShown && _context?.Sprites.Find("cursor") is { } sprite
 					&& _context.Textures.Load(sprite) is { } caret)

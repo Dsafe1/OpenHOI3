@@ -74,12 +74,13 @@ public sealed class CTechFinder
 			_lines.Add(line);
 			_list.Add(line);
 		}
-		box.GivesUpKeyboard = true;
+		box.Searches = true;
 		box.Typed += Fill;
 		box.Entered += () =>
 		{
 			if (_count > 0 && _shown[0] is { } first)
 			{
+				box.LeaveKeyboard();                        // on to the technology: the next Escape shuts that
 				Clear();
 				Chosen?.Invoke(first);
 			}
@@ -147,6 +148,7 @@ public sealed class CTechFinder
 		if (up)
 		{
 			_list.Filter(Godot.Callable.From((Godot.Control line) => _lines.IndexOf((CGuiWindow)line) < _count));
+			_list.ScrollTo(0);                              // what is found best stands first, wherever the last ones were scrolled to
 			_found.Publish(AnyFact, _count > 0 ? "yes" : "no");
 		}
 		if (_found.Visible != up)

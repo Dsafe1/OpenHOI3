@@ -515,7 +515,7 @@ public partial class CLobby : Control
 		if (window.TryFindElement(CLobbyText.SaveSearchName) is CGuiTextBox search)
 		{
 			_saveSearch = search;
-			search.GivesUpKeyboard = true;
+			search.Searches = true;
 			search.Typed += ListSaves;
 		}
 		if (window.TryFindButton(CLobbyText.SaveFolderButtonName) is not { } button)

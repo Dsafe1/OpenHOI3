@@ -296,7 +296,9 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
   - `openhoi_tech_search`, the box `search_text` and the key `clear`, and `openhoi_tech_found`, its list `lines` of
     `openhoi_tech_found_entry` windows with a key `open` (`CTechFinder`, `CTechnologySearch`): what is typed is looked for in
     every technology's name and folder, all its words, the names that begin with it first, twenty-four at the most, in lines made
-    once. A press, or Enter for the first, chooses the technology, its folder coming up with it.
+    once. A press, or Enter for the first, chooses the technology, its folder coming up with it. **A line left out by what is typed
+    next is hidden and stays so** (`CGuiListBox.Filter`): in a list of `uneven` rows it was shown again where it had last
+    lain, a technology not found that no press chose - under the two of "die" stood seven of "di".
 - **Each folder's tree is made once and kept**, the folders not open hidden: the original empties the tree
   and makes it again for each folder chosen, which shows the same entries; here every folder's is made where the screen
   is first made - behind the loading screen, where a mod's declaration says so (`prepare = at_load`; `CCountryView.DrawUnseen`, `FilledUnseen`) - so that
