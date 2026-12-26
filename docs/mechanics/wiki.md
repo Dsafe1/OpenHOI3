@@ -36,8 +36,9 @@ to share, which the menu's *Share* saves (`src/Screens/CWikiExport.cs`, section 
   player's notes stay in the save untouched (section 8), to come back once the rule is on again. The rule is the host's,
   in the lobby alone; a save's record is dropped at Play as it is turned off, and begun at the load as it is turned on.
 - A **button in the screen's top right corner**, a serif W - a mod's `topbarbutton_openhoiwiki` where its interface
+  declares one (in `topbar`, or in its own window `openhoi_topbar`, `topbar.md`, section 15), else one the engine adds (entry 41) - shows and hides it, on the main page or the page last read.
   declares one, else one the engine adds (entry 41) - shows and hides it, on the main page or the page last read.
-  **The engine's own** (`CTopBar.DressWikiButton`, `CWikiButtonFace`) stands 10 from the right and 8
+  **The engine's own** (6 December 2026; `CTopBar.DressWikiButton`, `CWikiButtonFace`) stands 10 from the right and 8
   from the top, in the look and size of the game's alert icons - the small square buttons under the top bar
   (`alerts.md`): a frame of `GFX_alerticons` with its picture taken away, and a serif W (EB Garamond, already shipped)
   in the colour of the alerts' pictures. The face is made of the strip's frames that tell - green over red in their
@@ -3004,6 +3005,9 @@ story. `lib/OpenHOI3.Interface/Wiki/Stories/`.
   closes; search finding stories by title; a story's map scene.
 
 ## 5. The window
+
+**Its way in and out** is a mod's to give, as for a window of the files: a `window_motion` for `openhoi_wiki` fades it and
+slides it to its place and away (`frontendlook.md`, section 8); with none it is shown and hidden at once.
 
 **The title** wraps at the body's right edge - beside a floating infobox, at its left - and **the infobox's title**
 inside the box, each line centred; at first each was one line, and a long one ran past the box or under the
@@ -5980,6 +5984,8 @@ to the next value, Disabled followed by Normal. Three elements, found by their n
 - `wiki_behavior`, a `guiButtonType` whose text the engine writes, the value's word; a press steps on, and the lobby's
   chat says the change as it says an option's ("Wiki behavior has changed to: No fog of war"). Greyed on a client,
   which shows the host's choice. In BlackICE a built-in `button` of 94 by 20, where the statistics tick stood.
+- `wiki_behavior_prev` and `wiki_behavior_next`, two `guiButtonType` a mod may put at its sides: the arrow back and the
+  one on, as a press of it goes. None need be there.
 - `wiki_behavior_label`, an `instantTextBoxType` whose text is the key `OPENHOI_RULE_WIKI_BEHAVIOR`.
 - `wiki_behavior_help`, a `guiButtonType` ("?") whose tooltip is `OPENHOI_RULE_WIKI_BEHAVIOR_TIP` and nothing else.
 

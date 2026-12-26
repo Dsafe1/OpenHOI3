@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using Godot;
 using OpenHOI3.Content.Gui;
 using OpenHOI3.Gui;
@@ -36,6 +37,11 @@ public sealed partial class CEventWindowView : Control
 
 	private bool _answered;
 
+	/// <summary>What a grown window keeps between its foot and the screen's.</summary>
+	private const float OnScreenMargin = 10f;
+	private CGuiWindow? _window;
+	private bool _dismissed;
+
 	public COpenEvent Open { get; private set; } = null!;
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
@@ -68,6 +74,9 @@ public sealed partial class CEventWindowView : Control
 	/// <summary>Whether its option has been chosen here, before the answer has run.</summary>
 	public bool Answered => _answered;
 
+	/// <summary>Whether a mod's card is playing its way out.</summary>
+	public bool IsShutting => _window is { } window && IsInstanceValid(window) && window.IsLeaving;
+
 	public override void _Ready()
 	{
 		MouseFilter = MouseFilterEnum.Ignore;
@@ -80,6 +89,13 @@ public sealed partial class CEventWindowView : Control
 		if (window is null)
 		{
 			return;
+		}
+		_window = window;
+		// Where a mod gives the window a motion it is readied hidden and shown once it is filled, so its way in plays
+		// (frontendlook.md, section 8).
+		if (window.HasMotion)
+		{
+			window.ShowQuietly(false);
 		}
 		AddChild(window);
 		Name = "Event" + shown.Id;
@@ -107,8 +123,14 @@ public sealed partial class CEventWindowView : Control
 			CEventScope own = scope.Detached();
 			own.ResetToSeed();
 			string immediate = CEffectText.For(Words(), shown.Immediate.Effects, own);
-			description.Text = Text(shown.Description) + (immediate.Length > 1 ? "\n\n§W" + immediate : "");
+			string told = Text(shown.Description);
+			if (window.IsDeclared)
+			{
+				told = told.TrimStart('\n', '\r', ' ');      // an event moved down in the original's box begins with empty lines
+			}
+			description.Text = told + (immediate.Length > 1 ? "\n\n§W" + immediate : "");
 		}
+		Tell(window, shown, scope, Text);
 		if (window.FindIcon("event_images") is { } picture)
 		{
 			string? path = CEventWindowLayout.PicturePath(shown);
@@ -122,6 +144,52 @@ public sealed partial class CEventWindowView : Control
 			}
 		}
 		AddOptions(window, scope, Text);
+		if (window.HasMotion)
+		{
+			window.Visible = true;
+		}
+	}
+
+	/// <summary>
+	/// What a mod's declaration may lay the window out by: how many choices there are and how long the longest is, so that many
+	/// short ones may stand side by side, and whether the player has events at the left (<see cref="Place"/>).
+	/// </summary>
+	private void Tell(CGuiWindow window, CEvent shown, CEventScope scope, System.Func<string, string> text)
+	{
+		int longest = 0;
+		foreach (CEventOption option in shown.Options)
+		{
+			longest = System.Math.Max(longest, text(option.Name).Length);
+		}
+		window.Publish("options", shown.Options.Count.ToString(CultureInfo.InvariantCulture));
+		window.Publish("option_letters", longest.ToString(CultureInfo.InvariantCulture));
+		window.Publish("at_left", Place == OpenHOI3.Content.Settings.EEventWindowPlace.Left && scope.Province < 1 ? "1" : "0");
+	}
+
+	/// <summary>
+	/// The window put away: at once, or where a mod gives it a way out, hidden and gone once that has played - the
+	/// picture of the window that plays it stands under this node.
+	/// </summary>
+	public void Dismiss()
+	{
+		if (_dismissed)
+		{
+			return;
+		}
+		_dismissed = true;
+		if (_window is { IsDeclared: true })
+		{
+			// A window a mod declares goes by its own leave, begun as it was answered where it was (uilanguage.md, section 14).
+			CGuiWindow.FreeGoing(this, _window);
+			return;
+		}
+		if (_window is { HasMotion: true } window && IsInsideTree())
+		{
+			window.Visible = false;
+			CGuiWindow.FreeAfter(this, window.MotionOut + 0.05f);
+			return;
+		}
+		QueueFree();
 	}
 
 	private void AddOptions(CGuiWindow window, CEventScope scope, System.Func<string, string> text)
@@ -133,11 +201,26 @@ public sealed partial class CEventWindowView : Control
 		CGuiPoint offset = _context.Types.FindPosition(CEventWindowLayout.OffsetName(scope))?.Position ?? default;
 		int height = ((CGuiWindowType)window.GuiType).Size.Y;
 		IReadOnlyList<CEventOption> options = Open.Event.Options;
+		// Ours: where a mod's view stands over the description, the options are not let cover it - the window grows down
+		// by what they would, and is moved up as far as it then crosses the screen's foot (frontendlook.md, section 8).
+		if (window.View is { } view && CEventWindowLayout.GrownHeight(height, options.Count, offset, view.Bottom) is var grown
+			&& grown > height)
+		{
+			height = grown;
+			window.OffsetBottom = window.OffsetTop + height;
+			float room = GetViewportRect().Size.Y - OnScreenMargin;
+			if (window.OffsetBottom > room)
+			{
+				float up = Mathf.Min(window.OffsetBottom - room, window.OffsetTop);
+				window.OffsetTop -= up;
+				window.OffsetBottom -= up;
+			}
+		}
 		for (int i = 0; i < options.Count; i++)
 		{
 			var button = new CGuiButton();
 			button.Initialise(type, _context);
-			window.AddChild(button);
+			window.AddBeside(button, CEventWindowLayout.OffsetName(scope));
 			Vector2 size = button.Size;
 			CGuiPoint at = CEventWindowLayout.OptionPosition(height, options.Count, i, offset);
 			button.AnchorLeft = 0f;
@@ -153,7 +236,13 @@ public sealed partial class CEventWindowView : Control
 			CEventOption shownOption = options[i];
 			button.Tooltip = () => new CTooltip { Text = CEffectText.For(Words(), shownOption.Effects, TooltipScope()) };
 			button.Disabled = true;
-			if (Chosen is { } taken && taken != i)
+			if (Chosen is { } taken && window.IsDeclared)
+			{
+				// A mod that draws the window is told the option taken by its button's mark, and draws the rest faint itself.
+				button.Chosen = taken == i;
+				window.Publish(AnsweredFact, "yes");
+			}
+			else if (Chosen is { } notTaken && notTaken != i)
 			{
 				button.Modulate = NotTaken;
 			}
@@ -195,7 +284,7 @@ public sealed partial class CEventWindowView : Control
 			_lastSeen = now;
 			if (_stood >= ShownSeconds)
 			{
-				QueueFree();
+				Dismiss();
 				return;
 			}
 		}
@@ -208,6 +297,9 @@ public sealed partial class CEventWindowView : Control
 			}
 		}
 	}
+
+	/// <summary>A declared window's fact that an option of its event has been taken: the one <c>chosen</c>.</summary>
+	private const string AnsweredFact = "answered";
 
 	private void Choose(int option)
 	{
@@ -223,10 +315,28 @@ public sealed partial class CEventWindowView : Control
 		if (Chosen is not null)
 		{
 			// A playback's window: a click puts it away, and answers nothing.
-			QueueFree();
+			Dismiss();
 			return;
 		}
 		_simulation.Post(new CSelectEventOptionCommand(Open.Event, Open.Scope, option));
-		Visible = false;
+		// Its way out plays while the answer is taken - a declared window's leave, or a mod's motion; without one it goes at
+		// once, as it did.
+		if (_window is { IsDeclared: true } declared)
+		{
+			_options[option].Chosen = true;
+			declared.Publish(AnsweredFact, "yes");
+			if (declared.GoDeclared() <= 0f)
+			{
+				Visible = false;
+			}
+		}
+		else if (_window is { HasMotion: true } shown)
+		{
+			shown.Visible = false;
+		}
+		else
+		{
+			Visible = false;
+		}
 	}
 }

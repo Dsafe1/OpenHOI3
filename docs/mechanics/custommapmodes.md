@@ -129,6 +129,10 @@ Both windows and the list's row, `openhoi_mapmode_entry` with its button `pick`,
 `interface/openhoi/mapmodes.gui`, every picture a built-in element (`builtin.md`); the texts are in its
 `localisation/openhoi`.
 
+**A declared legend** has the fact `shows`: `some`, or where not one province has any of the source `none` - `no_supply` for one of the supply
+map's, of which the days of supplies and of fuel need what the last midnight's supply pass reckoned for each province (`SupplyNeed`), which no save has: **a game
+just loaded shows neither until the day turns** (seen by the user, as a map that looked broken). The list shuts by a button `close` where its window has one.
+
 ## 7. The province's tooltip
 
 The host mode's own, since the mode is the host's: a supply figure under the Supply mode's lines, a resource under
@@ -218,4 +222,4 @@ Asked for: "Faction display for the political map mode. So that the provinces a 
 **The legend** is a window of its own, `openhoi_mapmode_faction_legend`, in place of the shades': `title`, `close`, and
 as many pairs `swatch_1`, `under_1` ... as the mod declares - a faction each, by the game's own name for it, and the last
 shown `OPENHOI_MAPMODE_NO_FACTION`. Swatches not needed are put away; with more factions than swatches the last factions
-are left out. The background's tooltip is `OPENHOI_MAPMODE_FACTIONS_DESC`. The province's tooltip is the political mode's.
+are left out. The background's tooltip is `OPENHOI_MAPMODE_FACTIONS_DESC`. In a window declared in the interface language `shows` is `some`. The province's tooltip is the political mode's.

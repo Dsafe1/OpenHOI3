@@ -53,6 +53,11 @@ public partial class CDivisionDesignerView : CBuilderWindow
 
 	protected override string WindowName => "division_designer";
 
+	protected override IEnumerable<CGuiWindow> Windows() => _picker is null ? base.Windows() : base.Windows().Append(_picker);
+
+	/// <summary>The fact each template's key is told by, whether it holds a design (builders.md, section 5).</summary>
+	private static readonly string[] TemplateFacts = Enumerable.Range(1, MostTemplates).Select(slot => "template_" + slot.ToString(CultureInfo.InvariantCulture)).ToArray();
+
 	protected override void Build(CGuiWindow window)
 	{
 		_picker = CGuiWindow.Create(Context, PickerWindow);
@@ -178,6 +183,9 @@ public partial class CDivisionDesignerView : CBuilderWindow
 	}
 
 	/// <summary>The brigades the country may put in a division, as it would build each today.</summary>
+	/// <summary>The picker's lines, kept for the next time it is filled.</summary>
+	private List<CBuilderListEntry>? _pickerLines;
+
 	private void Populate()
 	{
 		if (_pickerList is null)
@@ -187,8 +195,8 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		CGameState state = Simulation.State;
 		List<CSubUnit> brigades = CBuilderLists.Sorted(
 			CBuilderLists.AsBuiltToday(state, Player, EUnitBranch.Land), _sortBy, _sortSmallestFirst);
-		foreach (CBuilderListEntry entry in CBuilderListEntry.Fill(Context, _pickerList, PickerEntry,
-			CBuilderLists.Land, Player, brigades))
+		_pickerLines = CBuilderListEntry.Fill(Context, _pickerList, PickerEntry, CBuilderLists.Land, Player, brigades, _pickerLines);
+		foreach (CBuilderListEntry entry in _pickerLines)
 		{
 			entry.ColourByGroup(state, ListButtonSprite);
 			CSubUnitType type = entry.Type;
@@ -214,6 +222,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 			at--;
 		}
 		_design.Insert(at, type);
+		_changes++;
 	}
 
 	/// <summary>Puts brigades in the design by their types' keys, as clicking each in the picker would.</summary>
@@ -235,6 +244,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 			return;
 		}
 		_design.Clear();
+		_changes++;
 		foreach (string key in Player.Templates[index].Brigades)
 		{
 			if (Simulation.State.SubUnitTypes.TryGetValue(key, out CSubUnitType? type))
@@ -255,11 +265,13 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		for (int index = 0; index < _templates.Count; index++)
 		{
 			_templates[index]?.SetFrame(index == _template ? 2 : 1);
+			Window?.Publish(TemplateFacts[index], index < Player.Templates.Count && Player.Templates[index].Brigades.Count > 0 ? "design" : "empty");
 		}
 		ShowDesign();
 
 		var brigades = _design.Select(type => CBuilderLists.AsBuiltToday(Player, type, out long _)).ToList();
-		foreach ((string element, string text) in new CDesignTotals(brigades).Figures())
+		_totals = new CDesignTotals(brigades);
+		foreach ((string element, string text) in _totals.Figures())
 		{
 			if (_figures.TryGetValue(element, out CGuiTextBox? box))
 			{
@@ -313,6 +325,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 						if (at < _design.Count)
 						{
 							_design.RemoveAt(at);
+							_changes++;
 						}
 					};
 				}
@@ -341,6 +354,29 @@ public partial class CDivisionDesignerView : CBuilderWindow
 	{
 		return _design.Count == 0 ? null : CBuildQueue.Quote(Player, _design, _reserves?.Checked ?? false);
 	}
+
+	/// <summary>
+	/// Ours, for a declared window (builders.md, section 13): the totals its columns have no element for, and the men as the
+	/// table's lines write them. One division's, whatever number is ordered.
+	/// </summary>
+	protected override void Quoted(CConstruction? quote)
+	{
+		if (Window is not { OwnSurface: not null } window)
+		{
+			return;
+		}
+		foreach ((string fact, string text) in CDesignTotals.Facts(_totals, quote))
+		{
+			window.Publish(fact, text);
+		}
+	}
+
+	/// <summary>Counted up as a brigade is put in or taken out.</summary>
+	private int _changes;
+
+	protected override int Chosen() => HashCode.Combine(_changes, _template, _reserves?.Checked ?? false);
+
+	private CDesignTotals _totals = new(Array.Empty<CSubUnit>());
 
 	protected override bool MayOrder()
 	{

@@ -45,4 +45,7 @@ public static class CWikiBehavior
 
 	/// <summary>The next of the three a press gives, Disabled followed by Normal.</summary>
 	public static EWikiBehavior Next(EWikiBehavior behaviour) => (EWikiBehavior)(((int)behaviour + 1) % Count);
+
+	/// <summary>The one before, for a mod's arrow back: Normal followed by Disabled.</summary>
+	public static EWikiBehavior Previous(EWikiBehavior behaviour) => (EWikiBehavior)(((int)behaviour + Count - 1) % Count);
 }

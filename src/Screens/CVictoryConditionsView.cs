@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
@@ -14,6 +15,8 @@ namespace OpenHOI3.Screens;
 /// <summary>
 /// The victory conditions' window, <c>vc_window</c>, behind the bottom bar's goals button and the alert: a picture and a list of the conditions of the player's
 /// faction, and each faction's count and bar. The game goes on under it. See <c>docs/mechanics/endgame.md</c>, section 5.
+/// What declares the window (<c>uilanguage.md</c>) is told by the facts <c>vc_faction</c> whose conditions are shown,
+/// <c>none</c> where the player's has none, and <c>vc_to_win</c> how many win; a row by <c>met_on</c> the day its condition was met.
 /// </summary>
 public sealed partial class CVictoryConditionsView : Control
 {
@@ -24,7 +27,7 @@ public sealed partial class CVictoryConditionsView : Control
 	private CCountry _player = null!;
 	private CGuiWindow? _window;
 	private CGuiListBox? _list;
-	private readonly List<(CGuiIcon? Background, CVictoryCondition Condition)> _rows = new();
+	private readonly List<(CGuiWindow Row, CGuiIcon? Background, CVictoryCondition Condition)> _rows = new();
 	private string? _builtFor;
 	private CDate? _filledOn;
 
@@ -38,7 +41,7 @@ public sealed partial class CVictoryConditionsView : Control
 	/// <summary>Raised when it opens, which shuts the Strategic Effects window.</summary>
 	public event Action? Opened;
 
-	public bool IsOpen => _window is { Visible: true };
+	public bool IsOpen => _window is { IsUp: true };
 
 	public override void _Ready()
 	{
@@ -54,7 +57,7 @@ public sealed partial class CVictoryConditionsView : Control
 		_list = _window.FindListBox("vc_list");
 		if (_window.TryFindButton("close_button") is { } close)
 		{
-			close.Pressed += () => _window.Visible = false;
+			close.Pressed += Shut;
 		}
 		_window.Visible = false;
 	}
@@ -66,26 +69,20 @@ public sealed partial class CVictoryConditionsView : Control
 		{
 			return;
 		}
-		if (_window.Visible)
+		if (_window.IsUp)
 		{
-			_window.Visible = false;
+			Shut();
 			return;
 		}
-		_window.Visible = true;
+		_window.ShowAgain();
 		_builtFor = null;
 		_filledOn = null;
 		Refresh();
 		Opened?.Invoke();
 	}
 
-	/// <summary>Shuts it, which the Strategic Effects window's opening does.</summary>
-	public void Shut()
-	{
-		if (_window is not null)
-		{
-			_window.Visible = false;
-		}
-	}
+	/// <summary>Shuts it, which the Strategic Effects window's opening does too: one a mod declares with a way out takes it first.</summary>
+	public void Shut() => _window?.HideGoing();
 
 	public override void _Process(double delta)
 	{
@@ -119,8 +116,10 @@ public sealed partial class CVictoryConditionsView : Control
 			}
 			_window.TryFindIcon($"vc_{name}_progress")?.SetProgress(CVictoryWindowText.Progress(state, tag));
 		}
-		foreach ((CGuiIcon? background, CVictoryCondition condition) in _rows)
+		_window.Publish("vc_to_win", CVictoryConditions.ToWin(state).ToString(CultureInfo.InvariantCulture));
+		foreach ((CGuiWindow row, CGuiIcon? background, CVictoryCondition condition) in _rows)
 		{
+			row.Publish("met_on", CEndGameText.LongDate(_context.Localisation.Localise, condition));
 			background?.SetFrame(CVictoryWindowText.Frame(condition));
 		}
 	}
@@ -128,10 +127,12 @@ public sealed partial class CVictoryConditionsView : Control
 	/// <summary>The picture of the player's faction and its rows; with no faction of those, no picture and no list, and the file's own line shows.</summary>
 	private void Build(CGameState state)
 	{
+		_builtFor = _player.Faction;
 		string? picture = CVictoryWindowText.Picture(_player.Faction);
+		_window!.Publish("vc_faction", picture is null ? "none" : _player.Faction);
 		foreach (string name in new[] { "vc_bg_axis", "vc_bg_allies", "vc_bg_com" })
 		{
-			if (_window!.TryFindIcon(name) is { } icon)
+			if (_window.TryFindIcon(name) is { } icon)
 			{
 				icon.Visible = name == picture;
 			}
@@ -145,7 +146,6 @@ public sealed partial class CVictoryConditionsView : Control
 		{
 			return;
 		}
-		_builtFor = _player.Faction;
 		_list.Clear();
 		_rows.Clear();
 		Func<string, string> localise = _context.Localisation.Localise;
@@ -164,7 +164,7 @@ public sealed partial class CVictoryConditionsView : Control
 			{
 				Text = CVictoryWindowText.RowTooltip(new CScriptWords(localise, _simulation.State, _player.Tag), shown),
 			}, "vc_name");
-			_rows.Add((row.TryFindIcon("vc_entry_bg"), condition));
+			_rows.Add((row, row.TryFindIcon("vc_entry_bg"), condition));
 			_list.Add(row);
 		}
 		_filledOn = null;

@@ -23,6 +23,22 @@ public sealed partial class CMessageLogView : Control
 	public const string BarName = "menubar";
 	public const string RowName = "logtext";
 
+	private CGuiWindow? MakeRow(CMessage message, string text)
+	{
+		if (CGuiWindow.CreateEntry(_context, RowName) is not { } row)
+		{
+			return null;
+		}
+		if (row.TryFindButton("messagelogbutton") is { } button)
+		{
+			button.SetText(_whole ? text.TrimStart() : text);
+			button.Pressed += () => RowPressed?.Invoke(message);
+			button.RightPressed += () => RowRightPressed?.Invoke(message);
+		}
+		CWikiClicks.Mark(row, () => WikiPage?.Invoke(message));
+		return row;
+	}
+
 	private static readonly (string Box, EMessageCategory Category)[] Boxes =
 	{
 		("messagecat_combat", EMessageCategory.Combat),
@@ -36,6 +52,7 @@ public sealed partial class CMessageLogView : Control
 	private CGuiContext _context = null!;
 	private CGuiWindow? _log;
 	private CGuiListBox? _list;
+	private bool _whole;
 	private CGuiButton? _open;
 
 	public CMessageLog Log { get; private set; } = null!;
@@ -148,6 +165,9 @@ public sealed partial class CMessageLogView : Control
 	/// <summary>Raised when the button that opens and shuts the victory conditions' window is pressed.</summary>
 	public event System.Action? GoalsPressed;
 
+	/// <summary>The bar's window, once the log is in the tree.</summary>
+	public CGuiWindow? Bar { get; private set; }
+
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CGuiContext context)
 	{
@@ -166,6 +186,13 @@ public sealed partial class CMessageLogView : Control
 				}
 			}
 		}
+		// A row a mod declares breaks its words itself, in its own typeface: a row a message, and not one a line.
+		if (CGuiWindow.CreateEntry(context, RowName) is { } first)
+		{
+			_whole = first.IsDeclared;
+			first.Free();
+		}
+		width = _whole ? float.PositiveInfinity : width;
 		Log = new CMessageLog(context.Localisation.Localise, width, text => font?.Width(text) ?? text.Length,
 			context.Fonts.Chinese ? context.Fonts.Shown : null);
 	}
@@ -179,10 +206,12 @@ public sealed partial class CMessageLogView : Control
 		{
 			return;
 		}
+		Bar = bar;
 		AddChild(bar);
 		// The bar holds the chat as well, which is not built, so it is not shown; the log, the Strategic Effects button, the
-		// map modes' buttons, the zoom buttons and the minimap's shadow are (minimap.md).
-		foreach (Node child in bar.GetChildren())
+		// map modes' buttons, the zoom buttons and the minimap's shadow are (minimap.md). A bar a mod
+		// declares builds only what it places, and none of that is hidden.
+		foreach (Node child in bar.IsDeclared ? new Godot.Collections.Array<Node>() : bar.GetChildren())
 		{
 			string name = child.Name.ToString();
 			if (child is Control shown && name != "messagelog_window" && name != "OPENbutton" && name != ModifiersButtonName
@@ -313,14 +342,20 @@ public sealed partial class CMessageLogView : Control
 	/// <summary>Ours: the open button shows only while the log is shut, which was not read.</summary>
 	private void SetOpen(bool open)
 	{
-		if (_log is not null)
+		if (open)
 		{
-			_log.Visible = open;
+			_log?.ShowAgain();
+		}
+		else
+		{
+			_log?.HideGoing();                              // by a mod's way out of it, where it declares one
 		}
 		if (_open is not null)
 		{
 			_open.Visible = !open;
 		}
+		// What a mod lays over the button goes and comes with it (uilanguage.md, section 13.4).
+		Bar?.Publish("log_shut", open ? "no" : "yes");
 	}
 
 	private void Refill()
@@ -332,22 +367,24 @@ public sealed partial class CMessageLogView : Control
 		}
 		// The original puts the log's scrollbar back where it was (docs/mechanics/interface.md, section 2).
 		_list.ClearKeepingPlace();
-		foreach ((CMessage message, string text) in Log.Rows)
+		CGuiListBox list = _list;
+		// All alike, each made once it comes near what the list shows: the whole log is written again with every message.
+		list.Fill(() =>
 		{
-			if (CGuiWindow.CreateEntry(_context, RowName) is not { } row)
+			float height = 0f;
+			foreach ((CMessage message, string text) in Log.Rows)
 			{
-				return;
+				if (height > 0f)
+				{
+					list.AddLater(height, () => MakeRow(message, text));
+				}
+				else if (MakeRow(message, text) is { } first)
+				{
+					height = first.DeclaredSize?.Y ?? first.Size.Y;
+					list.Add(first);
+				}
 			}
-			if (row.TryFindButton("messagelogbutton") is { } button)
-			{
-				button.SetText(text);
-				CMessage pressed = message;
-				button.Pressed += () => RowPressed?.Invoke(pressed);
-				button.RightPressed += () => RowRightPressed?.Invoke(pressed);
-			}
-			CWikiClicks.Mark(row, () => WikiPage?.Invoke(message));
-			_list.Add(row);
-		}
-		_list.ShowLast();
+		});
+		list.ShowLast();
 	}
 }

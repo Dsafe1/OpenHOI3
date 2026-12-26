@@ -79,7 +79,7 @@ public sealed class CCombatShipEntry
 		}
 		int place = CCombatViewText.ShipPlace(Ship, _isAttacker, Mathf.RoundToInt(Window.Size.X),
 			Mathf.RoundToInt(_picture.Size.X));
-		_picture.Position = new Vector2(place, _picture.Position.Y);
+		_picture.PutAt(new Vector2(place, _picture.Position.Y));
 		_picture.SetFrame(CCombatViewText.ShipFrame(_combat, Ship, _isAttacker));
 	}
 }

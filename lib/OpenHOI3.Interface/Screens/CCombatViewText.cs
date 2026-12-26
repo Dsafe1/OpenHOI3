@@ -192,6 +192,66 @@ public static class CCombatViewText
 		return sprites;
 	}
 
+	/// <summary>
+	/// Ours, for a window a mod declares: whom a modifier in play helps and whom it hinders, as the keys of the mod's words for
+	/// it - <c>OPENHOI_BT_HELPS_ATTACKER</c> and its like -, the attacker's first. A side none of whose units has it, or for
+	/// whom it comes to nothing, is left out.
+	/// </summary>
+	public static List<string> ModifierSides(CCombat combat, string key)
+	{
+		var words = new List<string>();
+		foreach (CCombatSide side in new[] { combat.Attacker, combat.Defender })
+		{
+			long sum = 0;
+			foreach (CUnit unit in side.Units)
+			{
+				sum += Of(unit.CombatModifiers, key);
+				if (combat.Kind != ECombatKind.Land)
+				{
+					foreach (CSubUnit ship in unit.SubUnits)
+					{
+						sum += Of(ship.CombatModifiers, key);
+					}
+				}
+			}
+			if (sum != 0)
+			{
+				words.Add("OPENHOI_BT_" + (sum > 0 ? "HELPS_" : "HINDERS_") + (side.IsAttacker ? "ATTACKER" : "DEFENDER"));
+			}
+		}
+		return words;
+
+		static long Of(IEnumerable<CCombatModifier> modifiers, string key)
+		{
+			long sum = 0;
+			foreach (CCombatModifier modifier in modifiers)
+			{
+				foreach ((ECombatModifier kind, string named) in ModifierKeys)
+				{
+					if (kind == modifier.Kind && named == key)
+					{
+						sum += modifier.Attack.Raw + modifier.Defence.Raw;
+					}
+				}
+			}
+			return sum;
+		}
+	}
+
+	/// <summary>Ours: the word a count is told by in a mod's text, <c>none</c>, <c>one</c> or <c>many</c>.</summary>
+	public static string Many(int count) => count == 0 ? "none" : count == 1 ? "one" : "many";
+
+	/// <summary>The width a side's front takes, in whole units.</summary>
+	public static long FrontWidth(CGameState state, CCombatSide side)
+	{
+		long width = 0;
+		foreach (CUnit unit in side.Front)
+		{
+			width += CFrontLine.UnitWidth(state, unit).Raw;
+		}
+		return width / Scale;
+	}
+
 	/// <summary>The file of a province's own picture, which few provinces have.</summary>
 	public static string ProvincePicture(CCombat combat)
 	{
@@ -210,14 +270,9 @@ public static class CCombatViewText
 	/// <summary>The line over a side's front: how many units stand on it and how much of the width they take.</summary>
 	public static string CommittedLabel(Func<string, string> localise, CGameState state, CCombatSide side)
 	{
-		long width = 0;
-		foreach (CUnit unit in side.Front)
-		{
-			width += CFrontLine.UnitWidth(state, unit).Raw;
-		}
 		return CTextTemplate.Fill(localise(CommittedKey),
 			("COUNT", side.Front.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-			("WIDTH", (width / Scale).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+			("WIDTH", FrontWidth(state, side).ToString(System.Globalization.CultureInfo.InvariantCulture)));
 	}
 
 	/// <summary>The line over a side's reserves.</summary>
@@ -346,13 +401,19 @@ public static class CCombatViewText
 	/// <summary>The line over a side's ships: how many there are, in yellow, and the word for them.</summary>
 	public static string ShipsLabel(Func<string, string> localise, CCombatSide side)
 	{
+		return "§Y" + Ships(side).ToString(System.Globalization.CultureInfo.InvariantCulture) + "§W "
+			+ localise(ShipsKey);
+	}
+
+	/// <summary>How many ships a side has.</summary>
+	public static int Ships(CCombatSide side)
+	{
 		int ships = 0;
 		foreach (CUnit fleet in side.Units)
 		{
 			ships += fleet.SubUnits.Count;
 		}
-		return "§Y" + ships.ToString(System.Globalization.CultureInfo.InvariantCulture) + "§W "
-			+ localise(ShipsKey);
+		return ships;
 	}
 
 	/// <summary>A side's positioning as a percentage with one figure after the point.</summary>

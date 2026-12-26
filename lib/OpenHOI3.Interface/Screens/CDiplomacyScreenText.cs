@@ -188,6 +188,24 @@ public static class CDiplomacyScreenText
 		return lines;
 	}
 
+	/// <summary>
+	/// The status lines with none said twice, their two colours by turns as before: what a mod's declared list shows. The
+	/// original writes a line for each war, so two wars against the same countries read as one line repeated.
+	/// </summary>
+	public static List<string> Once(IReadOnlyList<string> lines)
+	{
+		var said = new HashSet<string>(StringComparer.Ordinal);
+		var once = new List<string>();
+		foreach (string line in lines)
+		{
+			if (said.Add(line[2..]))
+			{
+				once.Add((once.Count % 2 == 0 ? White : "§Y") + line[2..]);
+			}
+		}
+		return once;
+	}
+
 	private static bool Opposed(CWar war, CCountryTag one, CCountryTag other)
 	{
 		return (war.Attackers.Contains(one) && war.Defenders.Contains(other))
@@ -246,10 +264,10 @@ public static class CDiplomacyScreenText
 		return flag ? rows.OrderByDescending(row => row.Value).ToList() : rows.OrderBy(row => row.Value).ToList();
 	}
 
-	/// <summary>A relation row's name: the flag and the name, with no space between.</summary>
-	public static string RelationName(CCountry country)
+	/// <summary>A relation row's name: the flag and the name, with no space between but in a mod's own row.</summary>
+	public static string RelationName(CCountry country, bool spaced = false)
 	{
-		return "@" + country.Tag.Value + country.Name;
+		return "@" + country.Tag.Value + (spaced ? " " : "") + country.Name;
 	}
 
 	/// <summary>A relation's colour, f = (v + 200) / 400 as (1 - f, f, |0.5 - f|).</summary>

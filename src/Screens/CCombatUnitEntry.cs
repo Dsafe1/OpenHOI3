@@ -39,6 +39,7 @@ public sealed class CCombatUnitEntry
 		// The picture is decided as the entry is made and kept until the list is made again, as the original's.
 		window.FindIcon("counter_type")?.SetSprite(CCombatViewText.UnitSprite(state, unit, player));
 		window.FindIcon("unit_cw_strip")?.SetFrame(CCombatViewText.UnitWidthFrame(unit));
+		window.Publish("width", Interface.Text.CNumberText.Trimmed(CUnitPanelText.Width(unit)));      // the figure the strip stands for
 		window.FindIcon("combat_unit_bg")?.SetProgress(WholePlate);
 		if (window.FindTextBox("name") is { } name)
 		{

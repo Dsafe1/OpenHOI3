@@ -38,6 +38,12 @@ public sealed class CClock
 	/// </summary>
 	public bool IsTopSpeed => _speed == SpeedCount - 1;
 
+	/// <summary>
+	/// The real seconds until the next hour is due, by the frames counted so far: for what is drawn flowing from hour to hour,
+	/// and for nothing that decides.
+	/// </summary>
+	public double SecondsUntilDue => Math.Max(SecondsPerHour[_speed] - _owed, 0);
+
 	/// <summary>A game starts paused, as the original's does.</summary>
 	public bool Paused { get; set; } = true;
 

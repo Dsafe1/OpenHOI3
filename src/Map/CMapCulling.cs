@@ -90,6 +90,19 @@ public sealed class CMapCulling
 		var entry = new Entry(instance, x0, z0, x1, z1, middleX) { WarmUntil = _frame + WarmFrames };
 		_entries.Add(entry);
 		_warming.Add(entry);
+		_byInstance[instance] = entry;
+	}
+
+	private readonly Dictionary<MeshInstance3D, Entry> _byInstance = new();
+
+	/// <summary>Whether the culling last showed a mesh; false for none, true for a mesh it does not hold.</summary>
+	public bool Shown(MeshInstance3D? instance)
+	{
+		if (instance is null)
+		{
+			return false;
+		}
+		return !_byInstance.TryGetValue(instance, out Entry? entry) || entry.Given != 0;
 	}
 
 	/// <summary>
@@ -127,13 +140,20 @@ public sealed class CMapCulling
 		}
 	}
 
+	/// <remarks>
+	/// The layers last given are kept with the entry and the mesh is asked of only where they change: asked each frame -
+	/// whether it was still there and what layers it had, two calls into the engine for each of some ten thousand meshes -
+	/// a moving camera spent 1.5 ms of every frame here, up to 11, and on a screen of 180 Hz frames missed its refresh
+	/// (measured). Nothing else sets a surface mesh's layers after it is made.
+	/// </remarks>
 	private void Show(Entry entry, CMapSurfaceCamera camera)
 	{
 		bool seen = !Enabled || entry.WarmUntil > _frame || Sees(camera, entry);
 		uint layers = seen ? entry.Layers : 0;
-		if (GodotObject.IsInstanceValid(entry.Instance) && entry.Instance.Layers != layers)
+		if (entry.Given != layers && GodotObject.IsInstanceValid(entry.Instance))
 		{
 			entry.Instance.Layers = layers;
+			entry.Given = layers;
 		}
 	}
 
@@ -148,6 +168,13 @@ public sealed class CMapCulling
 	/// </summary>
 	public static bool Sees(CMapSurfaceCamera camera, float aspect, float x0, float z0, float x1, float z1, float middleX)
 	{
+		if (camera.Tilt > 0f)
+		{
+			// Leant back, the ground seen is the camera's footprint (frontendlook.md, section 7).
+			float shifted = camera.Shift(middleX);
+			return x1 + shifted >= camera.FootX0 - Margin && x0 + shifted <= camera.FootX1 + Margin
+				&& z1 >= camera.FootZ0 - Margin && z0 <= camera.FootZ1 + Margin;
+		}
 		float halfZ = camera.Height * MathF.Tan(CMapSurfaceCamera.FieldOfView / 2f) + Margin;
 		float halfX = (halfZ - Margin) * aspect + Margin;
 		float shift = camera.Shift(middleX);
@@ -177,5 +204,8 @@ public sealed class CMapCulling
 
 		/// <summary>The render layers it is drawn on where it is seen; none where it is not.</summary>
 		public uint Layers { get; init; } = Instance.Layers;
+
+		/// <summary>The layers last given to the mesh - at first those it was made with.</summary>
+		public uint Given { get; set; } = Instance.Layers;
 	}
 }

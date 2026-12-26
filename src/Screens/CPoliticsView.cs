@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Godot;
 using OpenHOI3.Gfx;
@@ -47,6 +48,7 @@ public sealed partial class CPoliticsView : CCountryView
 	private CGuiWindow? _lawSelect;
 	private CGuiListBox? _lawChoices;
 	private Control? _confirm;
+	private CGuiWindow? _confirmWindow;
 	private CLaw? _confirmLaw;
 
 	private readonly List<CPolicyEntry> _policies = new();
@@ -60,6 +62,10 @@ public sealed partial class CPoliticsView : CCountryView
 
 	private CGuiIcon? _pie;
 	private List<(int Percent, CColor Colour)> _slices = new();
+
+	/// <summary>The legend's rows and the organisation bars, each with its ideology's place among the slices.</summary>
+	private readonly Dictionary<Node, int> _parties = new();
+	private int _pointed = -1;
 	private CGuiWindow? _warfare;
 	private CGuiButton? _mobilise;
 	private CGuiButton? _demobilise;
@@ -90,14 +96,14 @@ public sealed partial class CPoliticsView : CCountryView
 		_lawChoices = _lawSelect?.FindListBox("law_list");
 		if (_lawSelect?.FindButton("cancel") is { } cancelLaw)
 		{
-			cancelLaw.Pressed += () => _lawSelect.Visible = false;
+			cancelLaw.Pressed += () => _lawSelect.HideGoing();
 		}
 		_policyList = window.FindListBox(COccupationText.ListName);
 		_policySelect = window.FindWindow(COccupationText.WindowName);
 		_policyChoices = _policySelect?.FindListBox(COccupationText.ChoiceListName);
 		if (_policySelect?.FindButton("cancel") is { } cancelPolicy)
 		{
-			cancelPolicy.Pressed += () => _policySelect.Visible = false;
+			cancelPolicy.Pressed += () => _policySelect.HideGoing();
 		}
 
 		_mobilise = window.FindButton("mobilize");
@@ -178,6 +184,7 @@ public sealed partial class CPoliticsView : CCountryView
 				if (chart.TryFindIcon(ideology.Name + "_org") is { } bar)
 				{
 					int index = ideology.Index;
+					_parties[bar] = index - 1;
 					bar.Tooltip = () => CPoliticsTooltips.Organisation(Localise, State, Player, index);
 				}
 			}
@@ -198,6 +205,7 @@ public sealed partial class CPoliticsView : CCountryView
 		}
 		FillPie();
 		SetOrganisationBars();
+		TellParties(-1);
 		foreach (string name in new[] { "minister_select_win", "law_selection_window", "policy_selection_window", "puppet_select", "liberate_select" })
 		{
 			if (Window?.FindWindow(name) is { } hidden)
@@ -245,6 +253,10 @@ public sealed partial class CPoliticsView : CCountryView
 			row.Refresh();
 		}
 		RefreshButtons();
+		if (PartyPointed() is var pointed && pointed != _pointed)
+		{
+			TellParties(pointed);
+		}
 		if (_warfare is not null)
 		{
 			Set(_warfare.FindTextBox("convoys_val"), CPoliticsScreenText.StrategicWarfare(Player.StrategicWarfare.ConvoyImpact));
@@ -317,7 +329,7 @@ public sealed partial class CPoliticsView : CCountryView
 		Set(Window.FindTextBox("ruling_ideology"), CPartyText.Name(Localise, Player.RulingIdeology, Player.Tag.Value));
 		if (Window.TryFindIcon("ruling_ideology_icon") is { } icon && State.Ideology(Player.RulingIdeology) is { } ruling)
 		{
-			icon.Modulate = ruling.Colour.ToGodot();
+			icon.Tint(ruling.Colour.ToGodot());
 		}
 	}
 
@@ -325,6 +337,60 @@ public sealed partial class CPoliticsView : CCountryView
 	{
 		_slices = CPoliticsScreenText.PieSlices(State, Player);
 		_pie?.SetSlices(_slices.Select(slice => (slice.Percent, slice.Colour.ToGodot())).ToList());
+	}
+
+	/// <summary>
+	/// What a declared window shows of a party beyond the original's elements (<c>docs/mechanics/politics.md</c>, section 11), as
+	/// facts: on each row of the legend its share of the people, its organisation and whether the pointer is on it; on the
+	/// screen the party pointed at - in the pie, the legend or its bar - or the ruling one where none is.
+	/// </summary>
+	private void TellParties(int pointed)
+	{
+		_pointed = pointed;
+		foreach ((Node node, int party) in _parties)
+		{
+			if (node is CGuiWindow row && IsInstanceValid(row))
+			{
+				row.Publish("party_share", Share(party).ToString(CultureInfo.InvariantCulture));
+				row.Publish("party_organisation", Organised(party).ToString(CultureInfo.InvariantCulture));
+				row.Publish("party_pointed", party == pointed ? "yes" : "no");
+			}
+		}
+		if (_pie is not null)
+		{
+			_pie.ChosenSlice = pointed;
+		}
+		if (Window is null || (pointed >= 0 ? State.Ideologies.ElementAtOrDefault(pointed + 1) : State.Ideology(Player.RulingIdeology)) is not { } shown)
+		{
+			return;
+		}
+		int place = shown.Index - 1;
+		Window.Publish("party_name", CPartyText.Name(Localise, shown.Name, Player.Tag.Value));
+		Window.Publish("party_colour", "#" + shown.Colour.ToGodot().ToHtml(false));
+		Window.Publish("party_share", Share(place).ToString(CultureInfo.InvariantCulture));
+		Window.Publish("party_organisation", Organised(place).ToString(CultureInfo.InvariantCulture));
+		Window.Publish("party_pointed", pointed >= 0 ? "yes" : "no");
+	}
+
+	private int Share(int party) => party >= 0 && party < _slices.Count ? _slices[party].Percent : 0;
+
+	private int Organised(int party) => party + 1 < Player.Organisation.Count ? CPoliticsScreenText.OrganisationBar(Player, party + 1) : 0;
+
+	/// <summary>The party the pointer is on: a slice of the pie, a row of the legend or an organisation bar; -1 for none.</summary>
+	private int PartyPointed()
+	{
+		for (Node? at = GetViewport()?.GuiGetHoveredControl(); at is not null && at != this; at = at.GetParent())
+		{
+			if (at == _pie)
+			{
+				return _pie!.SliceAt(_pie.MouseAt);
+			}
+			if (_parties.TryGetValue(at, out int party))
+			{
+				return party;
+			}
+		}
+		return -1;
 	}
 
 	/// <summary>The slice under the mouse: slice i is ideology i + 1.</summary>
@@ -377,9 +443,12 @@ public sealed partial class CPoliticsView : CCountryView
 			}
 			if (row.TryFindIcon("legend_color") is { } colour)
 			{
-				colour.Modulate = ideology.Colour.ToGodot();
+				colour.Tint(ideology.Colour.ToGodot());
 			}
+			_parties[row] = ideology.Index - 1;
 			legend.Add(row);
+			// What lies over a declared table's lines - each party's bar of its organisation - is as high as its name needs.
+			window.Publish("party_" + ideology.Name, CPartyText.Name(Localise, ideology.Name, Player.Tag.Value));
 		}
 	}
 
@@ -425,7 +494,7 @@ public sealed partial class CPoliticsView : CCountryView
 				_ministerChoices.Add(row.Window);
 			}
 		}
-		_ministerSelect.Visible = true;
+		_ministerSelect.ShowAgain();
 	}
 
 	/// <summary>The choice posted as it is, nothing asked.</summary>
@@ -439,7 +508,7 @@ public sealed partial class CPoliticsView : CCountryView
 	{
 		if (_ministerSelect is not null)
 		{
-			_ministerSelect.Visible = false;
+			_ministerSelect.HideGoing();
 		}
 		SetListsVisible(true);
 	}
@@ -496,7 +565,7 @@ public sealed partial class CPoliticsView : CCountryView
 				_lawChoices.Add(row.Window);
 			}
 		}
-		_lawSelect.Visible = true;
+		_lawSelect.ShowAgain();
 	}
 
 	/// <summary>The occupied countries, a row each, made as the screen goes up and not while it is up.</summary>
@@ -525,7 +594,7 @@ public sealed partial class CPoliticsView : CCountryView
 		{
 			if (Window?.FindWindow(name) is { } selection)
 			{
-				selection.Visible = false;
+				selection.HideGoing();
 			}
 		}
 	}
@@ -551,7 +620,7 @@ public sealed partial class CPoliticsView : CCountryView
 				}
 				list!.Add(row);
 			}
-			selection!.Visible = true;
+			selection!.ShowAgain();
 		}
 	}
 
@@ -567,6 +636,8 @@ public sealed partial class CPoliticsView : CCountryView
 					continue;
 				}
 				Set(row.FindTextBox("name"), target.Name);
+				// Ours, for a mod's look: what it gets back, which the original says in the question alone.
+				row.Publish("returns", CPuppetRowsText.LiberateDialogText(Localise, State, Player, target));
 				if (row.TryFindButton("selection_button") is { } flag)
 				{
 					flag.SetCountry(target);
@@ -575,14 +646,14 @@ public sealed partial class CPoliticsView : CCountryView
 				}
 				list!.Add(row);
 			}
-			selection!.Visible = true;
+			selection!.ShowAgain();
 		}
 	}
 
 	private bool FillSelection(string name, out CGuiListBox? list, out CGuiWindow? selection)
 	{
 		HideSelections();
-		_policySelect?.Hide();
+		_policySelect?.HideGoing();
 		selection = Window?.FindWindow(name);
 		list = selection?.FindListBox("select_list");
 		list?.Clear();
@@ -594,7 +665,8 @@ public sealed partial class CPoliticsView : CCountryView
 	{
 		HideSelections();
 		_puppetDialog?.Close();
-		_puppetDialog = CConfirmDialog.Open(this, Context, "DefaultDialog", target.Name, text);
+		_puppetDialog = CConfirmDialog.Open(this, Context, "DefaultDialog", target.Name, text,
+			new CDialogSubject(command is CLiberateCountryCommand ? "LIBERATE" : "PUPPET"));
 		if (_puppetDialog is null)
 		{
 			return;
@@ -629,12 +701,12 @@ public sealed partial class CPoliticsView : CCountryView
 				row.SelectPressed += chosen =>
 				{
 					Simulation.Post(new CChangeOccupationPolicyCommand(Player.Tag, occupied.Tag, chosen.Name));
-					_policySelect.Visible = false;
+					_policySelect.HideGoing();
 				};
 				_policyChoices.Add(row.Window);
 			}
 		}
-		_policySelect.Visible = true;
+		_policySelect.ShowAgain();
 	}
 
 	/// <summary>
@@ -650,9 +722,11 @@ public sealed partial class CPoliticsView : CCountryView
 		}
 		var holder = new Control { Name = "law_confirm", MouseFilter = MouseFilterEnum.Ignore };
 		holder.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		holder.AddChild(window);
 		layer.AddChild(holder);
+		CConfirmDialog.Tell(window, new CDialogSubject("LAW"));
+		CGuiWindow.PutUp(holder, window);
 		_confirm = holder;
+		_confirmWindow = window;
 		_confirmLaw = law;
 		window.OffsetLeft += 150f;
 		window.OffsetRight += 150f;
@@ -670,7 +744,7 @@ public sealed partial class CPoliticsView : CCountryView
 				Simulation.Post(new CChangeLawCommand(Player.Tag, law.Name, law.Group, payCost: true, postMessage: true));
 				if (_lawSelect is not null)
 				{
-					_lawSelect.Visible = false;
+					_lawSelect.HideGoing();
 				}
 				CloseConfirm();
 			};
@@ -685,7 +759,7 @@ public sealed partial class CPoliticsView : CCountryView
 	{
 		if (_confirm is not null && IsInstanceValid(_confirm))
 		{
-			_confirm.QueueFree();
+			CGuiWindow.FreeGoing(_confirm, _confirmWindow);
 		}
 		_confirm = null;
 		_confirmLaw = null;

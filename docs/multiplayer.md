@@ -374,6 +374,7 @@ to each session, and loads the game it says to.
 | --- | --- |
 | `W`, from a client | the country its player would play, by its tag |
 | `P`, from the host | the countries played in the game about to be offered, the host's first |
+| `N`, from the host | the game about to be offered is new, sent at its first frame before a mod's opening event was posted: each machine's player posts his own (`frontendlook.md`, section 3; ours) |
 
 **Checked**, 2026-11-20, a host and a client as two processes of the client on one machine, Germany hosted at the
 top speed and the United Kingdom joining on 31 January 1936: the save of 10 MiB sent and loaded by both, and **131
@@ -749,7 +750,8 @@ play checksum counts and the original's does not - the AI's Lua first of all.
 **The rule** is `CGamePlaySettings.AllowOtherFiles`, the host's, off unless it is turned on, **of an enhanced game
 alone**: a faithful game's host lets nobody in by it, whatever is chosen (`Main.AllowOtherFiles`). It is the
 session's: in no save, and a save chosen in the lobby leaves it as it was chosen. It is turned by the button `other_files` of the lobby's window of rules,
-`openhoi_lobby_rules`, which shows an `X` while it is on; `other_files_help` beside it says what it does under the
+`openhoi_lobby_rules`, which shows an `X` while it is on, or as a `checkboxType` its ticked frame
+(`mechanics/statisticsrecord.md`, section 6); `other_files_help` beside it says what it does under the
 mouse and `other_files_label` names it. **The window and its elements are the mod's**, declared in a file of its
 `interface/openhoi` as the statistics rule's are (`mechanics/statisticsrecord.md`, section 6) - BlackICE's
 `interface/openhoi/lobbyrules.gui` - and where no file declares the button there is no rule to turn; the engine

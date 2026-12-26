@@ -28,6 +28,7 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 	private readonly CGuiTextBox? _strength;
 	private readonly CGuiTextBox? _leader;
 	private readonly CGuiIcon? _photo;
+	private readonly CGuiIcon? _background;
 
 	/// <summary>The leader whose portrait is up, so that it is loaded again only when he changes.</summary>
 	private CLeader? _shownLeader;
@@ -69,6 +70,8 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 		_owner = owner;
 		_unit = unit;
 		_player = player;
+		// Which of the two the window is here, for a mod's declaration of it: they are one window of the files.
+		window.Publish("row", row ? "yes" : "no");
 
 		_name = window.FindTextBox("unitname");
 		// The name is filled once, here, with the caret at its start, held to one line, and never filled again while the
@@ -90,6 +93,7 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 		_strength = window.FindTextBox("unitstrength");
 		_leader = window.FindTextBox("unitleader");
 		_photo = window.FindIcon("leader_photo");
+		_background = window.FindIcon("unitpanel_bg");
 		_activity = window.FindIcon("unit_activity");
 		_size = window.FindIcon("counter_size");
 		_organisationBar = window.FindIcon("org_bar");
@@ -191,7 +195,8 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 	{
 		if (_only is not null)
 		{
-			_only.Position = _onlyHome + (kept ? new Godot.Vector2(15f, 0f) : Godot.Vector2.Zero);
+			_only.PutAt(_onlyHome + (kept ? new Godot.Vector2(15f, 0f) : Godot.Vector2.Zero));
+			_only.Chosen = kept;
 		}
 	}
 
@@ -199,6 +204,10 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 	{
 		_size?.SetFrame(CDeployMenuText.SizeFrame(_unit));
 		_activity?.SetFrame(CUnitPanelText.ActivityFrame(_unit));
+		if (_background is { } background)
+		{
+			background.SetFrame(Interface.Screens.CUnitTint.Frame(1, 1, background.FrameCount, _unit));
+		}
 		Set(_strength, CUnitPanelText.Strength(_state, _unit));
 		Set(_leader, CUnitPanelText.Leader(_state, _unit, _context.Localisation.Localise));
 		_organisationBar?.SetProgress(CUnitPanelText.OrganisationBar(_owner, _unit));
@@ -209,6 +218,7 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 			_leaderButton.Disabled = !CUnitPanelText.MayChangeLeader(_state, _unit, _player);
 		}
 		_leaderTypes?.SetFrame(CUnitPanelText.LeaderTypeFrame(_unit));
+		Window.Publish("leader", _unit.Leader is null ? "no" : "yes");
 	}
 
 	/// <summary>

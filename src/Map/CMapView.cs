@@ -28,6 +28,31 @@ namespace OpenHOI3.Map;
 /// </summary>
 public partial class CMapView : Node2D
 {
+	/// <summary>The shader parameters this file sets, each name made once: a name given as text is a new tracked
+	/// StringName at every call, and set every frame they kept the collector busy (frontendlook.md, section 10).</summary>
+	private static class ShaderNamesMapView
+	{
+		public static readonly Godot.StringName N_has_stripes = "has_stripes";
+		public static readonly Godot.StringName N_hovered_province = "hovered_province";
+		public static readonly Godot.StringName N_lean_centre = "lean_centre";
+		public static readonly Godot.StringName N_lean_eye = "lean_eye";
+		public static readonly Godot.StringName N_lean_forward = "lean_forward";
+		public static readonly Godot.StringName N_lean_map = "lean_map";
+		public static readonly Godot.StringName N_lean_origin = "lean_origin";
+		public static readonly Godot.StringName N_lean_right = "lean_right";
+		public static readonly Godot.StringName N_lean_screen = "lean_screen";
+		public static readonly Godot.StringName N_lean_tan = "lean_tan";
+		public static readonly Godot.StringName N_lean_up = "lean_up";
+		public static readonly Godot.StringName N_lean_zoom = "lean_zoom";
+		public static readonly Godot.StringName N_map_size = "map_size";
+		public static readonly Godot.StringName N_palette = "palette";
+		public static readonly Godot.StringName N_province_border = "province_border";
+		public static readonly Godot.StringName N_province_ids = "province_ids";
+		public static readonly Godot.StringName N_selection = "selection";
+		public static readonly Godot.StringName N_stripe_palette = "stripe_palette";
+		public static readonly Godot.StringName N_stripes = "stripes";
+	}
+
 	/// <summary>What a province's colour says about it.</summary>
 	public enum MapMode
 	{
@@ -118,6 +143,13 @@ public partial class CMapView : Node2D
 	/// </summary>
 	public event Action<IReadOnlyList<CUnit>, int, bool>? UnitsOrdered;
 
+	/// <summary>
+	/// Ours: the right button let go over a province where it went down with no unit selected, nothing being placed and
+	/// no theatre being painted - what the original does nothing with. The session opens Diplomacy on its owner in an
+	/// enhanced game.
+	/// </summary>
+	public event Action<int>? ProvinceAsked;
+
 	/// <summary>Ctrl and a digit with units selected: the group is to become them (selection.md, section 7).</summary>
 	public event Action<int, IReadOnlyList<CUnit>>? GroupStored;
 
@@ -181,6 +213,12 @@ public partial class CMapView : Node2D
 	// A game starts in the terrain mode, as the original's does (minimap.md, section 3).
 	private MapMode _mode = MapMode.Terrain;
 	private CUnitCounters? _counters;
+
+	/// <summary>The battles shown on the ground, where a mod's map look asks (mapbattles.md); drawn first, under the names. Ours.</summary>
+	private CBattleEffects? _battles;
+
+	/// <summary>Whether the game's clock stands still, which the battles on the map hold their breath by.</summary>
+	public Func<bool> GamePaused { get; set; } = () => false;
 	private HashSet<int>? _places;
 
 	/// <summary>The units selected, in the order selected and of one kind (selection.md, section 1).</summary>
@@ -209,10 +247,16 @@ public partial class CMapView : Node2D
 	{
 		_counters = new CUnitCounters { Name = "Counters", CounterDistance = () => CounterDistance() };
 		_counters.Setup(_map, _state, gui, types, billboards, arrows);
+		_counters.MotionLook = gui.MapLook.CounterMotion;
+		_battles = new CBattleEffects { Name = "BattleEffects", Paused = () => GamePaused() };
+		_battles.Setup(_map);
+		_battles.Look = gui.MapLook.Battles;
+		_counters.Battles = _battles;
 		_planMarkers = new CPlanMarkerLayer { Name = "PlanMarkers" };
 		_planMarkers.Setup(_map, _state, gui, billboards);
 		AddChild(_planMarkers);
 		_counters.Markers.Player = _player;
+		_counters.Markers.Pointer = PointerOnMap;
 		_counters.Player = _player;
 		_counters.AirMap.Player = _player;
 		_counters.NavalMap.Player = _player;
@@ -238,6 +282,8 @@ public partial class CMapView : Node2D
 		CMapSurfaceKeeper keeper, IReadOnlyList<CQuadTile>? read = null)
 	{
 		IReadOnlyList<CQuadTile> tiles = read ?? CQuadCache.Load(cache, problem => GD.PushWarning($"map: {problem}"));
+		_mapLook = gui.MapLook;
+		_lookOf = gui;
 		// The borders' corners are this view's own: their bytes carry over from one change of hands to the next. A copy of
 		// those read from the cache once (CMapSurfaceKeeper.Corners).
 		_corners = keeper.Corners(cache, _map);
@@ -258,6 +304,7 @@ public partial class CMapView : Node2D
 		_names.Setup(_map, _state, gui.Fonts);
 		_provinceNames = new CProvinceNames { Name = "ProvinceNames" };
 		_provinceNames.Setup(_map, _state, gui.Fonts);
+		TakeNameColour();
 		_mapTexts = new CMapTexts
 		{
 			Name = "MapTexts", GameSpeed = () => MapTextSpeed(),
@@ -392,6 +439,39 @@ public partial class CMapView : Node2D
 		return _map.Level(height) > 0 && Style(_mode) != 0;
 	}
 
+	/// <summary>
+	/// The seconds the names and the counters fade in and out over as the camera crosses the heights that show them: the
+	/// mod's map look's <c>layer_fade</c>, under the mod's look (the player's Legacy map off); else at once, as the original.
+	/// </summary>
+	private float LayerFade => NewLook ? _mapLook.LayerFade : 0f;
+
+	/// <summary>How much of the country names shows, eased towards <see cref="NamesShown"/> over <see cref="LayerFade"/>.</summary>
+	private float _namesAlpha;
+
+	/// <summary>
+	/// The country names shown where <see cref="NamesShown"/> says, faded in and out over <see cref="LayerFade"/>: each frame,
+	/// the game's hours running or not, for it reads nothing of the game.
+	/// </summary>
+	private void StepCountryNames(double delta)
+	{
+		if (_names is null)
+		{
+			return;
+		}
+		float target = NamesShown() && TextShown ? 1f : 0f;
+		float fade = LayerFade;
+		_namesAlpha = fade <= 0f ? target : Mathf.MoveToward(_namesAlpha, target, (float)delta / fade);
+		bool visible = _namesAlpha > 0f;
+		if (_names.Visible != visible)
+		{
+			_names.Visible = visible;
+		}
+		if (visible && _names.Modulate.A != _namesAlpha)
+		{
+			_names.Modulate = new Color(1, 1, 1, _namesAlpha);
+		}
+	}
+
 	/// <summary>Whether the camera is in the far view, above the first of `terrain_sheet_heights`: where the AI debugger writes nothing.</summary>
 	public bool InFarView => _map.Level(GetViewportRect().Size.Y / _camera.Zoom.Y / (2f * Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f))) > 0;
 
@@ -510,6 +590,9 @@ public partial class CMapView : Node2D
 
 	/// <summary>The style the surface draws in: the mode's own.</summary>
 	private int SurfaceStyle => CustomInFull ? FullStyle(CustomSource!) : Style(_mode);
+
+	/// <summary>Whether the political map mode is what is shown, a mod's own figure in full not over it: told to the effects.</summary>
+	private bool PoliticalShown => _mode == MapMode.Political && !CustomInFull;
 
 	/// <summary>
 	/// The style a weather figure in full colours is drawn in: the supply and infrastructure modes', as every other custom
@@ -650,6 +733,11 @@ public partial class CMapView : Node2D
 		get => _mode;
 		set
 		{
+			// Ours, in the mod's look: the change faded in from the frame on screen (CMapViewTransitions).
+			if (value != _mode)
+			{
+				FadeModeFrom();
+			}
 			_mode = value;
 			if (_counters is not null)
 			{
@@ -667,6 +755,7 @@ public partial class CMapView : Node2D
 			{
 				_surface.Style = SurfaceStyle;
 				_surface.TreeSnow = value == MapMode.Weather ? Snowed : null;
+				CMapSurface.PoliticalShown = PoliticalShown;
 			}
 			RefreshColours();
 		}
@@ -721,6 +810,18 @@ public partial class CMapView : Node2D
 		_ => 2,
 	};
 
+	/// <summary>
+	/// The map view last shown, for the interface that moves with the camera and the developer's logs; null where none is in
+	/// the tree.
+	/// </summary>
+	public static CMapView? Shown { get; private set; }
+
+	public override void _EnterTree()
+	{
+		Shown = this;
+		FollowMapLook(true);
+	}
+
 	public override void _Ready()
 	{
 		// The surface is the keeper's child, not the view's, so that it outlives the view.
@@ -728,11 +829,12 @@ public partial class CMapView : Node2D
 		{
 			_surface.Style = SurfaceStyle;
 			_surface.PreparesTint = _state.Rules.Enhanced;
+			CMapSurface.PoliticalShown = PoliticalShown;
 		}
 		_material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath) };
 		_provinceIds = BuildProvinceTexture();
-		_material.SetShaderParameter("province_ids", _provinceIds);
-		_material.SetShaderParameter("map_size", new Vector2I(_map.Width, _map.Height));
+		_material.SetShaderParameter(ShaderNamesMapView.N_province_ids, _provinceIds);
+		_material.SetShaderParameter(ShaderNamesMapView.N_map_size, new Vector2I(_map.Width, _map.Height));
 		Material = _material;
 
 		int rows = (_map.ProvinceCount + PaletteWidth - 1) / PaletteWidth;
@@ -741,26 +843,30 @@ public partial class CMapView : Node2D
 		_stripeBytes = new byte[PaletteWidth * rows * 4];
 		_paletteImage = Image.CreateEmpty(PaletteWidth, rows, false, Image.Format.Rgba8);
 		_paletteTexture = ImageTexture.CreateFromImage(_paletteImage);
-		_material.SetShaderParameter("palette", _paletteTexture);
+		_material.SetShaderParameter(ShaderNamesMapView.N_palette, _paletteTexture);
 		_stripeImage = Image.CreateEmpty(PaletteWidth, rows, false, Image.Format.Rgba8);
 		_stripeTexture = ImageTexture.CreateFromImage(_stripeImage);
-		_material.SetShaderParameter("stripe_palette", _stripeTexture);
+		_material.SetShaderParameter(ShaderNamesMapView.N_stripe_palette, _stripeTexture);
 		// A texel a province, lit where it is selected: every selected province is outlined (provinceview.md, section 1).
 		_selectionImage = Image.CreateEmpty(PaletteWidth, rows, false, Image.Format.R8);
 		_selectionTexture = ImageTexture.CreateFromImage(_selectionImage);
-		_material.SetShaderParameter("selection", _selectionTexture);
+		_material.SetShaderParameter(ShaderNamesMapView.N_selection, _selectionTexture);
 
 		// The stripes are the original's own picture, and without it nothing is striped.
 		if (_textures?.LoadImage(StripesPath) is { } stripes)
 		{
-			_material.SetShaderParameter("stripes", ImageTexture.CreateFromImage(StripeMask(stripes)));
-			_material.SetShaderParameter("has_stripes", true);
+			_material.SetShaderParameter(ShaderNamesMapView.N_stripes, ImageTexture.CreateFromImage(StripeMask(stripes)));
+			_material.SetShaderParameter(ShaderNamesMapView.N_has_stripes, true);
 		}
 		RefreshColours();
 
 		_camera = new Camera2D { Position = new Vector2(_map.Width / 2f, _map.Height / 2f) };
 		AddChild(_camera);
 		_camera.MakeCurrent();
+		if (_battles is not null)
+		{
+			AddChild(_battles);
+		}
 		// The names are drawn before the units' layers, as the original's scene draws them (FINDINGS-mapdraw.md, C.1).
 		if (_names is not null)
 		{
@@ -813,6 +919,11 @@ public partial class CMapView : Node2D
 
 	public override void _ExitTree()
 	{
+		FollowMapLook(false);
+		if (Shown == this)
+		{
+			Shown = null;
+		}
 		if (GetViewport() is { } viewport)
 		{
 			viewport.SizeChanged -= ViewResized;
@@ -1054,6 +1165,7 @@ public partial class CMapView : Node2D
 			if (_surface is not null)
 			{
 				_surface.Style = SurfaceStyle;
+				CMapSurface.PoliticalShown = PoliticalShown;
 			}
 			RefreshColours();
 		}
@@ -1078,6 +1190,7 @@ public partial class CMapView : Node2D
 	{
 		var started = Debug.CFrameSections.Start();
 		RefreshColoursCore();
+		UpdateFronts();
 		Debug.CFrameSections.Stop(ColoursSection, started);
 	}
 
@@ -1103,11 +1216,15 @@ public partial class CMapView : Node2D
 		}
 		Interface.Map.CFactionMapColours? factions = custom?.Factions?.Invoke(_state);
 		bool changed = false;
+		bool knowledgeInAlpha = _surface?.KnowledgeInAlpha == true;
+		Func<Sim.Countries.CCountry, CColor>? countryColour = _surface?.CountryColour;
+		byte[]? light = knowledgeInAlpha ? BeginLight() : null;
 		for (int id = 0; id < _map.ProvinceCount; id++)
 		{
 			CProvince province = _state.Provinces[id];
 			Color colour;
 			Color? stripe = null;
+			bool dimmed = false, seen = false;
 			if (id == 0)
 			{
 				colour = NothingColour;
@@ -1210,13 +1327,16 @@ public partial class CMapView : Node2D
 				(CColor ground, CColor stripes) = CResourceMapColours.Of(_state, province, Player);
 				colour = ground.ToGodot();
 				stripe = stripes.ToGodot();
+				dimmed = true;
 			}
 			else if (_mode == MapMode.SimplifiedTerrain)
 			{
 				colour = CSimplifiedTerrainColours.Of(_state, province, Player).ToGodot();
+				dimmed = true;
 			}
 			else if (_mode == MapMode.Region)
 			{
+				dimmed = true;
 				colour = (_continentPainting
 					? CRegionMapColours.OfContinent(_state, province, Player, ContinentColours)
 					: CRegionMapColours.Of(_state, province, Player, RegionColours)).ToGodot();
@@ -1233,6 +1353,7 @@ public partial class CMapView : Node2D
 			}
 			else if (theatres is not null)
 			{
+				dimmed = true;
 				float b = CVictoryPointMapColours.Brightness(_state, province, Player);
 				colour = (theatres.TryGetValue(id, out CColor painted)
 					? CSimplifiedTerrainColours.Scaled(painted, b)
@@ -1242,9 +1363,23 @@ public partial class CMapView : Node2D
 			{
 				// The controller's colour with the owner's as the thin stripes - the other way round in the lobby
 				// (mapmodes.md, section 1).
-				(CColor ground, CColor stripes) = CPoliticalMapColours.Of(_state, province, Player, IsLobby);
+				(CColor ground, CColor stripes) = CPoliticalMapColours.Of(_state, province, Player, IsLobby, countryColour);
 				colour = ground.ToGodot();
 				stripe = stripes.ToGodot();
+				dimmed = !IsLobby;
+			}
+			// Where the effect files draw the mod's own map colours, what the player knows of the province goes in the
+			// colours' alpha, their own brightness kept, for the files to show as they choose (shaders.md, section 2).
+			if (dimmed && knowledgeInAlpha)
+			{
+				float b = CVictoryPointMapColours.Brightness(_state, province, Player);
+				colour = Undimmed(colour, b);
+				stripe = stripe is { } s ? Undimmed(s, b) : null;
+				seen = b > 0.75f;
+			}
+			if (light is not null && !province.IsSea)
+			{
+				light[id] = LightOn(province, seen);
 			}
 			changed |= PutColour(_paletteBytes, id, colour);
 			changed |= PutColour(_stripeBytes, id, stripe ?? colour);
@@ -1262,6 +1397,11 @@ public partial class CMapView : Node2D
 		// player knows little.
 		var surface = Debug.CFrameSections.Start();
 		_surface?.SetColours(_paletteBytes, _stripeBytes, OverrideColours is null ? KnownWell : _ => 1f);
+		if (light is not null)
+		{
+			_surface!.SetLight(light, _mapLook.Lamp!);
+		}
+		LightNames(light);
 		Debug.CFrameSections.Stop(SurfaceColoursSection, surface);
 		RefreshTint();
 		// The borders follow at most four times a second: at the top speed of a war, hands change most hours.
@@ -1277,6 +1417,12 @@ public partial class CMapView : Node2D
 	/// channel times 255, kept between 0 and 255 and cut to a whole byte, not rounded - answering whether any of its four
 	/// bytes changed.
 	/// </summary>
+	/// <summary>A colour dimmed by how little is known of its province brought back to its own, that brightness its alpha.</summary>
+	private static Color Undimmed(Color colour, float b)
+	{
+		return b <= 0f ? colour : new Color(Math.Min(colour.R / b, 1f), Math.Min(colour.G / b, 1f), Math.Min(colour.B / b, 1f), b);
+	}
+
 	private static bool PutColour(byte[] bytes, int id, Color colour)
 	{
 		int at = id * 4;
@@ -1465,7 +1611,7 @@ public partial class CMapView : Node2D
 	{
 		zoom = Mathf.Clamp(zoom, MinZoom(), MaxZoom());
 		_camera.Zoom = new Vector2(zoom, zoom);
-		_material.SetShaderParameter("province_border", Mathf.SmoothStep(1.2f, 2.5f, zoom));
+		_material.SetShaderParameter(ShaderNamesMapView.N_province_border, Mathf.SmoothStep(1.2f, 2.5f, zoom));
 		ClampCamera();
 	}
 
@@ -1485,9 +1631,203 @@ public partial class CMapView : Node2D
 		_camera.Position = position;
 
 		Vector2 seen = GetViewportRect().Size / _camera.Zoom;
-		_counters?.ViewChanged(_camera.Zoom.X, new Rect2(position - seen / 2f, seen));
-		_surface?.SetView(position, _camera.Zoom.X, GetViewportRect().Size);
+		var view = new Rect2(position - seen / 2f, seen);
+		// Leant, the counters drawn where their places show on its ground, over all it sees (CLeanView).
+		if (UpdateLean() is { } lean)
+		{
+			(System.Numerics.Vector2 min, System.Numerics.Vector2 max) = lean.Seen();
+			view = new Rect2(min.X, min.Y, max.X - min.X, max.Y - min.Y);
+		}
+		_counters?.ViewChanged(_camera.Zoom.X, view);
+		_surface?.SetView(position, _camera.Zoom.X, GetViewportRect().Size, ShownTilt, ShownTurn);
 		CameraMoved?.Invoke();
+	}
+
+	/// <summary>
+	/// Ours, for a mod's lobby (<c>docs/mechanics/frontendlook.md</c>, section 7): how far the map's 3D camera leans back
+	/// from looking straight down, in radians. What is drawn flat over the map - the names, the counters, the texts and
+	/// the box - cannot lean with it, and fades out as it leans. Nought everywhere else.
+	/// </summary>
+	public float Tilt { get; set; }
+
+	/// <summary>The mod's map look, where it has the camera lean when close (<see cref="CMapLook.TiltAt"/>).</summary>
+	private CMapLook _mapLook = CMapLook.None;
+
+	/// <summary>
+	/// How far the camera leans for the height, where the mod's map look asks and the effect files draw its map (the
+	/// player's Legacy map off): nought otherwise (<c>docs/mechanics/mapdraw.md</c>, section 9).
+	/// </summary>
+	private float CloseTilt => _surface is { KnowledgeInAlpha: true } && Gui.CInterfaceMotion.Lean ? _mapLook.TiltAt(CameraHeight) : 0f;
+
+	/// <summary>
+	/// The leant camera's view for what is drawn over the map, made for the camera as it stands: the counters and the
+	/// buildings stand on its ground (CUnitCounters.Lean), and the names, the plans, the texts, the box and the hierarchy's
+	/// lines are laid on it by MapLean.gdshader - where the height leans it; the lobby's arrival fades them instead, as
+	/// it was made to. Null, and every layer flat, with no lean.
+	/// </summary>
+	private CLeanView? UpdateLean()
+	{
+		float tilt = ShownTilt;
+		CLeanView? lean = null;
+		// Asked some times a frame, by each step that may have moved the camera: made again only where one has.
+		var stands = (_camera.Position, _camera.Zoom.X, GetViewportRect().Size, tilt, ShownTurn);
+		bool moved = _leanMade is null || stands != _leanStands;
+		if (tilt > 0f && !moved)
+		{
+			lean = _leanMade;
+		}
+		else if (tilt > 0f)
+		{
+			Vector2 size = GetViewportRect().Size;
+			lean = new CLeanView(new System.Numerics.Vector2(_camera.Position.X, _camera.Position.Y), _camera.Zoom.X,
+				new System.Numerics.Vector2(size.X, size.Y), _map.Width, _map.Height, tilt, ShownTurn);
+		}
+		(_leanMade, _leanStands) = (lean, stands);
+		if (_counters is not null)
+		{
+			_counters.Lean = lean;
+		}
+		bool drape = lean is not null && Tilt <= 0f;
+		if (drape && (moved || !_draped))
+		{
+			_leanMaterial ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://src/Map/MapLean.gdshader") };
+			CMapSurfaceCamera camera = lean!.Camera;
+			(System.Numerics.Vector3 eye, System.Numerics.Vector3 forward, System.Numerics.Vector3 right, System.Numerics.Vector3 up) = camera.Axes();
+			Vector2 size = GetViewportRect().Size;
+			float tanY = Mathf.Tan(CMapSurfaceCamera.FieldOfView / 2f);
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_origin, new Vector2(camera.X, camera.Z));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_eye, new Vector3(eye.X, eye.Y, eye.Z));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_forward, new Vector3(forward.X, forward.Y, forward.Z));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_right, new Vector3(right.X, right.Y, right.Z));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_up, new Vector3(up.X, up.Y, up.Z));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_tan, new Vector2(tanY * size.X / size.Y, tanY));
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_centre, _camera.Position);
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_zoom, _camera.Zoom.X);
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_screen, size);
+			_leanMaterial.SetShaderParameter(ShaderNamesMapView.N_lean_map, new Vector2(_map.Width, _map.Height));
+		}
+		foreach (CanvasItem? layer in DrapedLayers())
+		{
+			if (layer is null)
+			{
+				continue;
+			}
+			if (drape)
+			{
+				layer.Material = _leanMaterial;
+			}
+			else if (ReferenceEquals(layer.Material, _leanMaterial))
+			{
+				layer.Material = null;
+			}
+		}
+		_draped = drape;
+		return lean;
+	}
+
+	private ShaderMaterial? _leanMaterial;
+
+	/// <summary>The leant view last made, and how the camera stood for it.</summary>
+	private CLeanView? _leanMade;
+	private (Vector2 Position, float Zoom, Vector2 Size, float Tilt, float Turn) _leanStands;
+
+	/// <summary>Whether the layers are laid on the leant ground now.</summary>
+	private bool _draped;
+
+	/// <summary>The layers MapLean.gdshader lays on the leant ground.</summary>
+	private IEnumerable<CanvasItem?> DrapedLayers()
+	{
+		yield return _names;
+		yield return _provinceNames;
+		yield return PlanSigns;
+		yield return _mapTexts;
+		yield return _box;
+		if (_counters is not null)
+		{
+			yield return _counters.Hierarchy;
+		}
+	}
+
+	/// <summary>
+	/// The lean the 3D camera is given: the lobby's arrival's or the height's, the more - the height's swayed a little by how
+	/// the camera moves (<see cref="CMapLook.TiltSway"/>).
+	/// </summary>
+	public float ShownTilt => Mathf.Max(Tilt, Mathf.Min(CloseTilt * (1f + _sway), CMapSurfaceCamera.MostTilt));
+
+	/// <summary>The lean's sway now, a share of the height's lean, easing towards what the camera's motion asks.</summary>
+	private float _sway;
+
+	/// <summary>
+	/// How far the lean is turned now, in radians, as the camera goes east or west (<see cref="CMapLook.TurnSway"/>): only
+	/// where the height leans it, and never in the lobby's arrival.
+	/// </summary>
+	public float ShownTurn => Tilt > 0f || CloseTilt <= 0f ? 0f : _turn;
+
+	private float _turn;
+
+	/// <summary>
+	/// The lean swayed by the camera's motion this frame, where the mod's map look asks: more as it goes north or comes
+	/// down, less as it goes south or rises, by its speed across the screen, settling as it stops. Only where the camera
+	/// leans already, so the straight-down view far out is never leant.
+	/// </summary>
+	private void StepSway(double delta, Vector2 before, float zoomBefore)
+	{
+		float most = _mapLook.TiltSway;
+		float turns = _mapLook.TurnSway;
+		if ((most <= 0f && turns <= 0f) || delta <= 0d || CloseTilt <= 0f || Tilt > 0f)
+		{
+			_sway = 0f;
+			_turn = 0f;
+			return;
+		}
+		float seconds = (float)delta;
+		// Screen pixels a second, north up and east to the right; and the zoom's rate, in e-folds a second.
+		float north = (before.Y - _camera.Position.Y) * _camera.Zoom.X / seconds;
+		float east = (_camera.Position.X - before.X) * _camera.Zoom.X / seconds;
+		// A jump across the map's seam reads as a pass the other way at once: not a motion.
+		if (Mathf.Abs(east) > 40000f)
+		{
+			east = 0f;
+		}
+		float diving = Mathf.Log(Mathf.Max(_camera.Zoom.X, 1e-6f) / Mathf.Max(zoomBefore, 1e-6f)) / seconds;
+		float want = most * (0.6f * Mathf.Clamp(north / 2400f, -1f, 1f) + 0.4f * Mathf.Clamp(diving / 3f, -1f, 1f));
+		_sway = Settle(_sway + (want - _sway) * Mathf.Min(1f, seconds * 3.5f), want);
+		// Turned the way it goes, as one turns one's head: looking on east as it goes east.
+		float wantTurn = turns * Mathf.Clamp(east / 2400f, -1f, 1f);
+		_turn = Settle(_turn + (wantTurn - _turn) * Mathf.Min(1f, seconds * 3f), wantTurn);
+	}
+
+	/// <summary>What is left of a sway let go, too small to see - a hundredth of a pixel - is nought: the camera then stands still.</summary>
+	private static float Settle(float at, float to) => to == 0f && Mathf.Abs(at) < 1e-5f ? 0f : at;
+
+	private float _overlaysShown = 1f;
+	private float _overlaysLaid = 1f;
+
+	/// <summary>The effect files' names the colours were last made for (<see cref="CMapSurface.DefinesMade"/>).</summary>
+	private int _coloursUnder = -1;
+
+	/// <summary>The flat layers over the map as clear as the tilt allows.</summary>
+	private void ShowOverlays()
+	{
+		float shown = 1f - Mathf.SmoothStep(0.01f, 0.12f, ShownTilt);
+		// Laid on the leant ground, the names and the rest stay; in the lobby's arrival they fade.
+		float laid = _draped ? 1f : shown;
+		if (shown == _overlaysShown && laid == _overlaysLaid)
+		{
+			return;
+		}
+		_overlaysShown = shown;
+		_overlaysLaid = laid;
+		foreach (CanvasItem? layer in new CanvasItem?[] { _names, _provinceNames, PlanSigns, _mapTexts, _box })
+		{
+			if (layer is not null)
+			{
+				layer.Modulate = new Color(1, 1, 1, laid);
+			}
+		}
+		// The counters stand on the leant ground (CUnitCounters.Lean) and the hierarchy's lines lie on it; the rest of
+		// their layer fades as the others do.
+		_counters?.FadeAllButCounters(shown, laid);
 	}
 
 	/// <summary>Raised whenever the camera moves or its height changes: what the minimap's frame follows.</summary>
@@ -1504,12 +1844,18 @@ public partial class CMapView : Node2D
 
 	/// <summary>
 	/// The camera over a point of the map at once, its height left alone: what a press on the minimap does
-	/// (<c>docs/mechanics/minimap.md</c>, section 2). Y is counted north.
+	/// (<c>docs/mechanics/minimap.md</c>, section 2). Y is counted north. Under a mod's map look it glides there, as a
+	/// province chosen does (<see cref="GlideTo"/>).
 	/// </summary>
 	public void JumpTo(float x, float yNorth)
 	{
+		var at = new Vector2(x, _map.Height - yNorth);
+		if (GlideTo(at, null))
+		{
+			return;
+		}
 		StopEase(height: false);
-		_camera.Position = new Vector2(x, _map.Height - yNorth);
+		_camera.Position = at;
 		ClampCamera();
 	}
 
@@ -1546,7 +1892,38 @@ public partial class CMapView : Node2D
 
 	private Vector2 ScreenToMap(Vector2 screen)
 	{
+		float tilt = ShownTilt;
+		if (tilt > 0f)
+		{
+			// Leant, the ground under the pointer is where its ray meets it (CMapSurfaceCamera.GroundAt).
+			Vector2 size = GetViewportRect().Size;
+			var camera = new CMapSurfaceCamera(new System.Numerics.Vector2(_camera.Position.X, _camera.Position.Y), _camera.Zoom.X,
+				new System.Numerics.Vector2(size.X, size.Y), _map.Width, _map.Height, tilt: tilt, turn: ShownTurn);
+			System.Numerics.Vector2 ground = camera.GroundAt(new System.Numerics.Vector2(screen.X, screen.Y));
+			return new Vector2(ground.X, ground.Y);
+		}
 		return _camera.Position + (screen - GetViewportRect().Size / 2f) / _camera.Zoom;
+	}
+
+	/// <summary>
+	/// Where on the screen a unit's counter is drawn in this frame, on its way or not, by the unit's name: for a script's
+	/// <c>counter:</c>, which presses it there; null where none of the name is in view.
+	/// </summary>
+	public Vector2? CounterOnScreen(string unit)
+	{
+		Vector2? found = null;
+		_counters?.Log((drawn, place, _) =>
+		{
+			if (found is null && drawn.Name == unit)
+			{
+				float x = _camera.Position.X + Mathf.PosMod(place.X - _camera.Position.X + _map.Width / 2f, _map.Width) - _map.Width / 2f;
+				if (CLeanDraw.Place(_counters.Lean, new Vector2(x, place.Y)) is ({ } at, _))
+				{
+					found = (at - _camera.Position) * _camera.Zoom + GetViewportRect().Size / 2f;
+				}
+			}
+		});
+		return found;
 	}
 
 	/// <summary>
@@ -1582,10 +1959,16 @@ public partial class CMapView : Node2D
 	/// target landed on a limit or the pointer is within six pixels of an edge, the look target pulled about an eighth of
 	/// the way towards the point under the pointer, in or out. Both are then eased to, a frame at a time
 	/// (<see cref="EaseCamera"/>). With <c>use_legacy_camera</c> the height is taken at once and nothing is pulled.
+	/// *Ours*, where the camera goes by the spring (<see cref="Springs"/>): every notch counts, each sized by the height wanted
+	/// and not by the one the camera has got to - which lags, so that a quick turn went far past its notches - and the spot
+	/// under the pointer is held there in place of the pull (<see cref="HoldSpot"/>) - unless the player is moving the map,
+	/// which is his before the wheel's: it then zooms about the middle.
 	/// </summary>
 	private void WheelNotch(Vector2 screen, bool inwards)
 	{
-		if (_notched)
+		_opening = null;
+		bool springs = Springs;
+		if (_notched && !springs)
 		{
 			return;
 		}
@@ -1595,7 +1978,9 @@ public partial class CMapView : Node2D
 		float height = CameraHeight;
 		float lowest = _leastHeight;
 		float highest = HighestHeight();
-		float wanted = CMapZoom.NotchTarget(_heightWanted ?? height, height, speed, inwards, lowest, highest);
+		bool zooming = _heightWanted is not null;
+		float from = HeightToZoomFrom();
+		float wanted = CMapZoom.NotchTarget(from, springs ? from : height, speed, inwards, lowest, highest);
 		if (legacy)
 		{
 			_heightWanted = null;
@@ -1603,6 +1988,15 @@ public partial class CMapView : Node2D
 			return;
 		}
 		_heightWanted = wanted;
+		if (springs)
+		{
+			if (!PlayerMoves)
+			{
+				_spot = new Rect2(Vector2.Zero, size).Grow(-CMapZoom.PullMargin).HasPoint(screen) ? screen : null;
+				_hold.Take(zooming);
+			}
+			return;
+		}
 		bool inside = inwards ? wanted > lowest : highest > wanted;
 		if (inside && screen.X > CMapZoom.PullMargin && screen.Y > CMapZoom.PullMargin
 			&& screen.X < size.X - CMapZoom.PullMargin && screen.Y < size.Y - CMapZoom.PullMargin)
@@ -1624,40 +2018,182 @@ public partial class CMapView : Node2D
 		return CMapCamera.HeightAt(MinZoom(), GetViewportRect().Size.Y);
 	}
 
+	/// <summary>The camera's speeds under a mod's map look: of the height's logarithm, and of the look point, a second.</summary>
+	private float _heightSpeed;
+	private Vector2 _aimSpeed;
+
+	/// <summary>The logarithm of the height the spring goes to, on its way to the one wanted (<see cref="CCameraSpring.Lead"/>); null at rest.</summary>
+	private float? _heightLead;
+
+	/// <summary>Whether the camera goes by a spring and a paced clock: under a mod's map look, the player's Legacy map off.</summary>
+	private bool Springs => NewLook && CameraSettings?.Invoke().Legacy != true;
+
 	/// <summary>
-	/// One frame of the original's ease: the height and the look point each close 0.197 of the gap to the ones wanted -
-	/// a frame, not a second, as the original's does (<c>docs/enhanced.md</c>). A few thousandths short is taken as there.
+	/// The place on the screen the map is held at while the wheel zooms: where the pointer was at the last notch. Null once
+	/// the zoom and the lean's sway have come to rest, the player has moved the map, or the camera is put somewhere.
 	/// </summary>
-	private void EaseCamera()
+	private Vector2? _spot;
+
+	/// <summary>How much of the spot is held: let go of as the player moves the map (<see cref="CSpotHold"/>).</summary>
+	private readonly CSpotHold _hold = new();
+
+	/// <summary>Whether the frame's scrolling moved the map, or an arrow is held that will with its next repeat.</summary>
+	private bool _scrolls;
+
+	/// <summary>Whether the middle button, held, has moved the map: the wheel is that button, and pressed a little as it turns.</summary>
+	private bool _dragged;
+
+	/// <summary>Whether the player is moving the map, or it is on its way to where he sent it: the wheel then zooms about the middle.</summary>
+	private bool PlayerMoves => _scrolls || _glide is not null || (_dragging && _dragged);
+
+	/// <summary>
+	/// The height the next turn of the wheel or zoom button goes from: the one wanted, or that of a glide going to one, which
+	/// is the zoom's from here on - never what a glide has lifted the camera to for its journey.
+	/// </summary>
+	private float HeightToZoomFrom()
 	{
-		if (_heightWanted is null && _aimWanted is null)
+		if (_glide is not { } glide)
+		{
+			return _heightWanted ?? CameraHeight;
+		}
+		float from = _heightWanted ?? glide.HeightTo ?? glide.Height;
+		if (glide.HeightTo is not null)
+		{
+			_heightSpeed = glide.HeightSpeed(lifted: false);
+			glide.LeaveHeight();
+		}
+		return from;
+	}
+
+	/// <summary>How far <see cref="HoldSpot"/> has moved the camera in all, so that <see cref="Felt"/> can leave it out.</summary>
+	private Vector2 _heldBy;
+
+	/// <summary>
+	/// The camera as what sways with it feels it: its zoom, and its place without the moves that only hold a spot still under
+	/// the pointer while it zooms. Those turn round with the wheel at some thousand pixels a second, and swung the interface
+	/// from side to side.
+	/// </summary>
+	public (Vector2 Centre, float Zoom) Felt => (_camera.Position - _heldBy, _camera.Zoom.X);
+
+	/// <summary>
+	/// The camera moved so that <paramref name="ground"/>, the map's point that was at the <see cref="_spot"/> before the frame's
+	/// zoom, lean and scroll, is there after them. Worked from the lean as it is now, so it holds while that changes too. Of
+	/// that move, what the player's own leaves of it (<see cref="CSpotHold"/>); where the map eases or glides to goes with it.
+	/// </summary>
+	private void HoldSpot(Vector2 ground)
+	{
+		if (_spot is not { } spot)
 		{
 			return;
 		}
+		Vector2 off = ground - ScreenToMap(spot), from = _camera.Position;
+		off.X = Mathf.Wrap(off.X, -_map.Width / 2f, _map.Width / 2f);
+		System.Numerics.Vector2 made = _hold.Move(new System.Numerics.Vector2(off.X, off.Y));
+		_camera.Position += new Vector2(made.X, made.Y);
+		ClampCamera();
+		Vector2 moved = _camera.Position - from;
+		ShiftAim(moved);
+		HoldAim();
+		_glide?.Shift(made);
+		_heldBy += moved;
+		if (_hold.Gone || _heightWanted is null && _sway == 0f && _turn == 0f)
+		{
+			_spot = null;
+		}
+	}
+
+	/// <summary>
+	/// One frame of the original's ease: the height and the look point each close 0.197 of the gap to the ones wanted -
+	/// a frame, not a second, as the original's does (<c>docs/enhanced.md</c>). A few thousandths short is taken as there.
+	/// *Ours*, under a mod's map look with the player's Legacy map off: a damped spring instead (<see cref="CCameraSpring"/>;
+	/// <c>mapdraw.md</c>, section 9), its speed built up and let down - the original's ease starts at full speed, which
+	/// the user found "smooth but extremely sharp" - the height's on its logarithm, so every notch alike.
+	/// </summary>
+	private void EaseCamera(double delta)
+	{
+		if (_heightWanted is null && _aimWanted is null)
+		{
+			_heightSpeed = 0f;
+			_heightLead = null;
+			_aimSpeed = Vector2.Zero;
+			return;
+		}
 		Vector2 size = GetViewportRect().Size;
+		bool springs = Springs;
+		// A long frame - the colours made again, a window filled - taken as a twentieth, so the camera does not leap.
+		float step = Mathf.Min((float)delta, 1f / 20f);
 		if (_heightWanted is { } wanted)
 		{
-			float next = CMapZoom.EaseTowards(CameraHeight, wanted);
-			if (Math.Abs(wanted - next) <= wanted * 1e-5f)
+			float next;
+			if (springs)
 			{
-				next = wanted;
-				_heightWanted = null;
+				float target = Mathf.Log(wanted), at = Mathf.Log(_glide?.Height ?? CameraHeight);
+				float lead = CCameraSpring.Lead(_heightLead ?? at, target, step);
+				_heightLead = lead;
+				float now = CCameraSpring.Step(at, lead, ref _heightSpeed, CCameraSpring.ZoomSeconds, step);
+				next = Mathf.Exp(now);
+				if (CCameraSpring.Settled(now, target, _heightSpeed, 2e-4f))
+				{
+					next = wanted;
+					_heightWanted = null;
+					_heightLead = null;
+					_heightSpeed = 0f;
+				}
+				else if (next < _leastHeight || next > HighestHeight())
+				{
+					// Turned round at a limit: it stops there, and does not press on past it unseen.
+					_heightSpeed = 0f;
+				}
+			}
+			else
+			{
+				next = CMapZoom.EaseTowards(CameraHeight, wanted);
+				if (Math.Abs(wanted - next) <= wanted * 1e-5f)
+				{
+					next = wanted;
+					_heightWanted = null;
+				}
+			}
+			if (_glide is { } glide)
+			{
+				// Under a glide the zoom goes on, and the glide's lift stands on what it has come to.
+				glide.Height = next;
+				next = Mathf.Min(glide.Shown, HighestHeight());
 			}
 			_camera.Zoom = Vector2.One * Mathf.Clamp(CMapCamera.ZoomAt(next, size.Y), MinZoom(), MaxZoom());
-			_material.SetShaderParameter("province_border", Mathf.SmoothStep(1.2f, 2.5f, _camera.Zoom.X));
+			_material.SetShaderParameter(ShaderNamesMapView.N_province_border, Mathf.SmoothStep(1.2f, 2.5f, _camera.Zoom.X));
 		}
 		if (_aimWanted is { } aim)
 		{
 			Vector2 from = _camera.Position;
 			// The short way round the map: the camera folds back onto the middle copy, the aim may not have.
 			aim.X = from.X + Mathf.Wrap(aim.X - from.X, -_map.Width / 2f, _map.Width / 2f);
-			Vector2 next = new(CMapZoom.EaseTowards(from.X, aim.X), CMapZoom.EaseTowards(from.Y, aim.Y));
-			if ((aim - next).Length() <= 0.01f)
+			Vector2 next;
+			if (springs)
 			{
-				next = aim;
-				_aimWanted = null;
+				next = new Vector2(CCameraSpring.Step(from.X, aim.X, ref _aimSpeed.X, CCameraSpring.PanSeconds, step),
+					CCameraSpring.Step(from.Y, aim.Y, ref _aimSpeed.Y, CCameraSpring.PanSeconds, step));
+				if (CCameraSpring.Settled(next.X, aim.X, _aimSpeed.X, 0.02f) && CCameraSpring.Settled(next.Y, aim.Y, _aimSpeed.Y, 0.02f))
+				{
+					next = aim;
+					_aimWanted = null;
+					_aimSpeed = Vector2.Zero;
+				}
+			}
+			else
+			{
+				next = new(CMapZoom.EaseTowards(from.X, aim.X), CMapZoom.EaseTowards(from.Y, aim.Y));
+				if ((aim - next).Length() <= 0.01f)
+				{
+					next = aim;
+					_aimWanted = null;
+				}
 			}
 			_camera.Position = next;
+		}
+		if (_spot is not null)
+		{
+			return;                                             // held under the pointer and to the map once it has leant, in ProcessFrame
 		}
 		ClampCamera();
 		HoldAim();
@@ -1693,9 +2229,14 @@ public partial class CMapView : Node2D
 	private void StopEase(bool height)
 	{
 		_aimWanted = null;
+		_aimSpeed = Vector2.Zero;
+		EndGlide();
+		_spot = null;
 		if (height)
 		{
 			_heightWanted = null;
+			_heightLead = null;
+			_heightSpeed = 0f;
 		}
 	}
 
@@ -1707,7 +2248,7 @@ public partial class CMapView : Node2D
 	public void StepZoom(bool inwards)
 	{
 		Sounds?.PlayUnlessPlaying("click");
-		float wanted = CMapZoom.ButtonTarget(_heightWanted ?? CameraHeight, inwards, _leastHeight, CMapCamera.HighestHeight);
+		float wanted = CMapZoom.ButtonTarget(HeightToZoomFrom(), inwards, _leastHeight, CMapCamera.HighestHeight);
 		if (CameraSettings?.Invoke().Legacy == true)
 		{
 			_heightWanted = null;
@@ -1715,6 +2256,7 @@ public partial class CMapView : Node2D
 			return;
 		}
 		_heightWanted = wanted;
+		_spot = null;
 	}
 
 	/// <summary>Puts a province in the middle of the screen, using its bounding box.</summary>
@@ -1725,15 +2267,26 @@ public partial class CMapView : Node2D
 			return;
 		}
 		CProvinceShape shape = _map.Shapes[provinceId];
+		var at = new Vector2(shape.CentreX + 0.5f, _map.DisplayRow(shape.CentreY) + 0.5f);
+		float atZoom = zoom ?? _camera.Zoom.X;
+		// Under a mod's map look, once on screen, it glides there (CMapViewTransitions); otherwise at once, as the original.
+		if (GlideTo(at, zoom is null ? null : CMapCamera.HeightAt(atZoom, GetViewportRect().Size.Y)))
+		{
+			return;
+		}
 		StopEase(height: zoom is not null);
-		_camera.Position = new Vector2(shape.CentreX + 0.5f, _map.DisplayRow(shape.CentreY) + 0.5f);
-		SetZoom(zoom ?? _camera.Zoom.X);
+		_camera.Position = at;
+		SetZoom(atZoom);
 	}
 
 	/// <summary>A province in the middle of the screen, seen from a height of the original's camera.</summary>
 	public void CentreOnFrom(int provinceId, float height)
 	{
+		// A game's first place: at once, its opening coming down onto it.
+		bool glides = Glides;
+		Glides = false;
 		CentreOn(provinceId, CMapCamera.ZoomAt(height, GetViewportRect().Size.Y));
+		Glides = glides;
 	}
 
 	/// <summary>
@@ -1803,10 +2356,11 @@ public partial class CMapView : Node2D
 	{
 		_selection.Clear();
 		_selection.AddRange(provinces);
-		LightSelection();
+		LightSelection(whole: true);
+		TakeChosen();
 	}
 
-	private void LightSelection()
+	private void LightSelection(bool whole = false)
 	{
 		_selectionImage.Fill(Colors.Black);
 		foreach (int province in _selection)
@@ -1816,7 +2370,7 @@ public partial class CMapView : Node2D
 		_selectionTexture.Update(_selectionImage);
 		// On the surface the selected provinces are lifted in its lookups, and nothing marks the one under the mouse (B.9).
 		var lit = new HashSet<int>(_selection);
-		_surface?.SetSelection(lit.Contains);
+		_surface?.SetSelection(lit.Contains, whole);
 	}
 
 	/// <summary>The units selected, in the order selected.</summary>
@@ -1948,6 +2502,9 @@ public partial class CMapView : Node2D
 		}
 	}
 
+	/// <summary>The friend's battle whose marker is under the mouse, or null (combatview.md, section 8).</summary>
+	public CAlliedBattle? HoveredAlliedBattle => _counters is not null && _mouseOnMap ? _counters.Markers.AlliedAt(ScreenToMap(_mouse)) : null;
+
 	/// <summary>The unit whose counter is under the mouse, or null: over a counter the map's tooltip is the unit's (tooltips.md, section 7.1).</summary>
 	public CUnit? HoveredUnit => _counters is not null && _mouseOnMap ? _counters.UnitAt(ScreenToMap(_mouse)) : null;
 
@@ -1981,6 +2538,9 @@ public partial class CMapView : Node2D
 		}
 	}
 
+	/// <summary>Where on the map the pointer is, with no window under it and the map not dragged by it; null otherwise. Asks nothing of the game.</summary>
+	private Vector2? PointerOnMap() => _mouseOnMap && !_dragging && GetViewport().GuiGetHoveredControl() is null ? ScreenToMap(_mouse) : null;
+
 	private Vector2 _mouse;
 	private bool _mouseOnMap;
 
@@ -1994,7 +2554,7 @@ public partial class CMapView : Node2D
 			return;
 		}
 		_hovered = province;
-		_material.SetShaderParameter("hovered_province", province);
+		_material.SetShaderParameter(ShaderNamesMapView.N_hovered_province, province);
 		EmitSignal(SignalName.ProvinceHovered, province);
 	}
 
@@ -2015,6 +2575,7 @@ public partial class CMapView : Node2D
 				break;
 			case InputEventMouseButton { ButtonIndex: MouseButton.Middle } button:
 				_dragging = button.Pressed;
+				_dragged = false;
 				break;
 			case InputEventMouseButton { ButtonIndex: MouseButton.Right } button:
 				// The right button orders the selected unit when it is let go where it went down. It does not move the
@@ -2028,6 +2589,12 @@ public partial class CMapView : Node2D
 				{
 					_rightPress = null;
 					UnitsOrdered?.Invoke(new List<CUnit>(_units.Units), target, button.ShiftPressed);
+				}
+				else if (_rightPress is { } at && (button.Position - at).Length() <= ClickSlack && _units.Count == 0
+					&& _places is null && _mode != MapMode.TheatreEditor && ProvinceAtScreen(button.Position) is int asked && asked > 0)
+				{
+					_rightPress = null;
+					ProvinceAsked?.Invoke(asked);
 				}
 				else
 				{
@@ -2092,8 +2659,13 @@ public partial class CMapView : Node2D
 				}
 				break;
 			case InputEventMouseMotion motion when _dragging:
-				_camera.Position -= motion.Relative / _camera.Zoom;
-				ShiftAim(-motion.Relative / _camera.Zoom);
+				_opening = null;
+				EndGlide();
+				Vector2 dragged = -motion.Relative / _camera.Zoom;
+				_dragged = true;
+				_hold.Release(new System.Numerics.Vector2(dragged.X, dragged.Y));
+				_camera.Position += dragged;
+				ShiftAim(dragged);
 				ClampCamera();
 				break;
 			case InputEventMouseMotion motion:
@@ -2111,6 +2683,17 @@ public partial class CMapView : Node2D
 				break;
 		}
 	}
+
+	/// <summary>
+	/// The unit whose counter is under a click that waits for the game's hours, or null: the click is for it wherever its
+	/// counter has travelled by the time it is given out (<see cref="UnderHeldClick"/>). Asks nothing of the game.
+	/// </summary>
+	public CUnit? UnderClick(InputEvent @event) =>
+		@event is InputEventMouseButton { Pressed: false, ButtonIndex: MouseButton.Left } release
+			? _counters?.TopAt(ScreenToMap(release.Position)) : null;
+
+	/// <summary>While a click that waited is given out, what stood under it as the button was let go; else null.</summary>
+	public CUnit? UnderHeldClick { get; set; }
 
 	/// <summary>
 	/// The release of the left button where it was no drag: what is under the pointer is selected, or with Shift added
@@ -2160,7 +2743,7 @@ public partial class CMapView : Node2D
 			unit = CMapBuildings.Next(_state, Picker, airfield, EMapBuilding.Airfield, lone);
 			building = true;
 		}
-		if (unit is null && _places is null && _counters?.Click(clicked) is { } counter)
+		if (unit is null && _places is null && _counters?.Click(clicked, UnderHeldClick) is { } counter)
 		{
 			unit = counter;
 			building = false;
@@ -2265,7 +2848,7 @@ public partial class CMapView : Node2D
 			var box = Debug.CFrameSections.Start();
 			CBoxSelection.Take(_state, player, _map.Positions, _map.BuildingPositions,
 				from.X - 0.5f, _map.Height - 0.5f - from.Y, to.X - 0.5f, _map.Height - 0.5f - to.Y, _map.Width, _units,
-				_map.LabelPositions);
+				_map.LabelPositions, _counters is { } drawn ? drawn.ShiftOf : null);
 			Debug.CFrameSections.Stop(BoxSection, box);
 		}
 		UnitsChanged();
@@ -2329,6 +2912,9 @@ public partial class CMapView : Node2D
 	/// </summary>
 	public bool EdgeScrolling { get; set; } = true;
 
+	/// <summary>Where a script's <c>edge:</c> step has the pointer for the edges, in the view's pixels, whatever <see cref="EdgeScrolling"/> says.</summary>
+	public Vector2? DrivenEdge { get; set; }
+
 	/// <summary>The player's <c>counter_distance</c>, which the counters and the battle markers go by.</summary>
 	public Func<float> CounterDistance { get; set; } = () => CMapCamera.CounterDistance;
 
@@ -2385,17 +2971,33 @@ public partial class CMapView : Node2D
 	{
 		(_, float speed, bool legacy) = CameraSettings?.Invoke() ?? (CMapZoom.DefaultSpeed, CMapScroll.DefaultSpeed, false);
 		System.Numerics.Vector2 steps = System.Numerics.Vector2.Zero;
-		if (_keyDown && !_dragging)
+		if (!_dragging)
 		{
-			(bool heldAcross, bool heldDown) = ScrollKeysHeld?.Invoke() ?? (false, false);
-			steps = CMapScroll.Keys(!heldDown && Input.IsKeyPressed(Key.Up), !heldDown && Input.IsKeyPressed(Key.Down),
-				!heldAcross && Input.IsKeyPressed(Key.Left), !heldAcross && Input.IsKeyPressed(Key.Right));
+			bool up = Input.IsKeyPressed(Key.Up), down = Input.IsKeyPressed(Key.Down);
+			bool left = Input.IsKeyPressed(Key.Left), right = Input.IsKeyPressed(Key.Right);
+			if ((up || down || left || right) && ScrollKeysHeld?.Invoke() is var (heldAcross, heldDown))
+			{
+				(up, down, left, right) = (up && !heldDown, down && !heldDown, left && !heldAcross, right && !heldAcross);
+			}
+			steps = CMapScroll.Keys(up, down, left, right);
+		}
+		// Held between two of its repeats an arrow moves nothing, and is the player moving the map all the same.
+		_scrolls = steps != System.Numerics.Vector2.Zero;
+		if (!_keyDown)
+		{
+			steps = System.Numerics.Vector2.Zero;
 		}
 		// The pointer at the screen's edge: only in the window that has the keyboard, and not under a main window, the
 		// menu or a window over the whole screen - the lobby's map scrolls so, its wheel alone held. Asked of the screen
 		// and not of the window, which hears nothing of a pointer that has left it: past an edge, on a second screen, it
 		// scrolls on.
-		if (EdgeScrolling && WheelHeld?.Invoke() != true && GetWindow().HasFocus())
+		if (DrivenEdge is { } driven)
+		{
+			Vector2 seen = GetViewportRect().Size;
+			steps += CMapScroll.Edges(CMapEdgeScroll.Direction(new System.Numerics.Vector2(driven.X, driven.Y),
+				new System.Numerics.Vector2(seen.X, seen.Y)));
+		}
+		else if (EdgeScrolling && WheelHeld?.Invoke() != true && GetWindow().HasFocus())
 		{
 			Vector2I pointer = DisplayServer.MouseGetPosition() - GetWindow().Position;
 			Vector2I view = GetWindow().Size;
@@ -2406,8 +3008,12 @@ public partial class CMapView : Node2D
 		{
 			return;
 		}
+		_scrolls = true;
+		EndGlide();
 		System.Numerics.Vector2 moved = CMapScroll.Move(steps, CMapScroll.Step(delta, speed, CameraHeight));
-		Vector2 by = new(moved.X, moved.Y);		if (legacy)
+		Vector2 by = new(moved.X, moved.Y);
+		_hold.Release(moved);
+		if (legacy)
 		{
 			_camera.Position += by;
 			ShiftAim(by);
@@ -2438,6 +3044,9 @@ public partial class CMapView : Node2D
 
 	private static readonly int FrameSection = Debug.CFrameSections.Register("map view");
 
+	/// <summary>The camera's frame time, held to its recent median (<see cref="CFramePace"/>).</summary>
+	private readonly CFramePace _pace = new();
+
 	public override void _Process(double delta)
 	{
 		var started = Debug.CFrameSections.Start();
@@ -2447,12 +3056,31 @@ public partial class CMapView : Node2D
 
 	private void ProcessFrame(double delta)
 	{
+		StepModeFade(delta);
+		StepOpening(delta);
+		StepGlide(delta);
+		StepFocus(delta);
+		StepSun(delta);
+		StepScreen();
+		_surface?.StepLight(delta);
 		Vector2 before = _camera.Position;
+		float zoomBefore = _camera.Zoom.X;
+		// Under the new look the camera moves by the recent frames' median time, a slow frame's made up little by little, so
+		// that the burst after it does not make the map lurch (CFramePace); the original's look keeps the frame's own.
+		double moving = Springs ? _pace.Next(delta) : delta;
+		Vector2? ground = _spot is { } spot ? ScreenToMap(spot) : null;
 		if (!_pulled)
 		{
-			Scroll(delta);
+			Scroll(moving);
 		}
-		EaseCamera();
+		EaseCamera(moving);
+		StepSway(moving, before, zoomBefore);
+		_hold.Step((float)moving);
+		if (ground is { } under)
+		{
+			// What was under the pointer goes with the frame's scroll, and stays there through its zoom and its lean.
+			HoldSpot(under + _camera.Position - before);
+		}
 		_notched = false;
 		_pulled = false;
 		_keyDown = false;
@@ -2461,8 +3089,30 @@ public partial class CMapView : Node2D
 			UpdateHover(GetViewport().GetMousePosition());
 		}
 		// The surface follows the 2D camera wherever it was moved from; nothing is made again where it has not.
-		_surface?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size);
+		_surface?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, ShownTilt, ShownTurn);
+		if (ShownTilt > 0f || _draped)
+		{
+			UpdateLean();
+		}
+		_battles?.ViewChanged(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, _leanMade);
+		ShowOverlays();
+		// The colours made again where the effect files' names have changed: what is known goes in their alpha or not.
+		if (_surface is { } drawn && drawn.DefinesMade != _coloursUnder && !GameBusy)
+		{
+			_coloursUnder = drawn.DefinesMade;
+			TakeNameColour();
+			RefreshColours();
+		}
+		if (_provinceNames is not null)
+		{
+			_provinceNames.FadeSeconds = LayerFade;
+		}
+		if (_counters is not null)
+		{
+			_counters.FadeSeconds = LayerFade;
+		}
 		_provinceNames?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, delta);
+		StepCountryNames(delta);
 		_mapTexts?.SetView(CameraHeight);
 		_sinceBorders += delta;
 		_sinceCustom += delta;
@@ -2490,8 +3140,11 @@ public partial class CMapView : Node2D
 			}
 		}
 		UpdateFrontLines();
-		if (_planMarkers is not null && _counters is not null)
+		// Every unit of the country's looked at: again where a command has run or another unit is chosen, not every frame.
+		if (_planMarkers is not null && _counters is not null
+			&& (_counters.Executed is not { } ran || _markersFor != (_units.Single, ran(), _state, _player)))
 		{
+			_markersFor = _counters.Executed is { } now ? (_units.Single, now(), _state, _player) : null;
 			CPlanMarkers.CMarkers markers = CPlanMarkers.Of(_state, _state.Country(_player), _units.Single);
 			_planMarkers.SetObjectives(markers.Objectives);
 			_counters.PlanArrows = markers.Arrows;
@@ -2504,10 +3157,6 @@ public partial class CMapView : Node2D
 				: new List<CObjectiveMarker>());
 		}
 		ChooseCursor();
-		if (_names is not null)
-		{
-			_names.Visible = NamesShown() && TextShown;
-		}
 		if (_bordersDirty && (_sinceBorders >= BordersInterval || _bordersAt < 0))
 		{
 			_bordersDirty = false;
@@ -2517,6 +3166,9 @@ public partial class CMapView : Node2D
 			Debug.CFrameSections.Stop(BordersSection, borders);
 		}
 	}
+
+	/// <summary>What the plans' markers were last made for: the one unit selected, the commands run, the game and whose eyes.</summary>
+	private (Sim.Units.CUnit? Unit, long Executed, CGameState State, CCountryTag? Player)? _markersFor;
 
 	/// <summary>The convoy arrows made when each country's convoys had last changed this many times; a country not in it has changed since.</summary>
 	private readonly Dictionary<CCountryTag, int> _convoyChangesDrawn = new();

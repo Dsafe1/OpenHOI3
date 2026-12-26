@@ -28,6 +28,8 @@ public sealed class CUnitChildrenEntry : CUnitPanelEntry
 	private readonly CGuiListBox? _list;
 	private readonly int _label;
 	private readonly int _fileHeight;
+	/// <summary>The units listed, in order, and the rows made for those that have come near view.</summary>
+	private readonly List<CUnit> _units = new();
 	private readonly List<CUnitChildRow> _rows = new();
 
 	/// <summary>Raised with the unit of a row that was clicked.</summary>
@@ -71,7 +73,7 @@ public sealed class CUnitChildrenEntry : CUnitPanelEntry
 	public override void Update()
 	{
 		Resized = false;
-		if (!_rows.Select(row => row.Unit).SequenceEqual(CUnitPanelText.Children(_unit)))
+		if (!_units.SequenceEqual(CUnitPanelText.Children(_unit)))
 		{
 			Fill();
 			return;
@@ -89,19 +91,36 @@ public sealed class CUnitChildrenEntry : CUnitPanelEntry
 		Set(_men, CUnitPanelText.ChildrenMen(_unit));
 		_list?.Clear();
 		_rows.Clear();
+		_units.Clear();
+		_units.AddRange(CUnitPanelText.Children(_unit));
 		int rowHeight = 0;
-		foreach (CUnit child in CUnitPanelText.Children(_unit))
+		_list?.Fill(() =>
 		{
-			if (CUnitChildRow.Create(_context, _state, _owner, child) is not { } row)
+			foreach (CUnit child in _units)
 			{
-				continue;
+				if (rowHeight > 0)
+				{
+					_list.AddLater(rowHeight, () => MakeRow(child)?.Window);
+				}
+				else if (MakeRow(child) is { } row)
+				{
+					_list.Add(row.Window);
+					rowHeight = (int)row.Window.Size.Y;
+				}
 			}
-			row.Selected += () => Selected?.Invoke(child);
-			row.DragStarted += () => DragStarted?.Invoke(child);
-			_rows.Add(row);
-			_list?.Add(row.Window);
-			rowHeight = (int)row.Window.Size.Y;
+		});
+		Resized = SetHeight(CUnitPanelText.RowsHeight(_label, _units.Count, rowHeight, _fileHeight));
+	}
+
+	private CUnitChildRow? MakeRow(CUnit child)
+	{
+		if (CUnitChildRow.Create(_context, _state, _owner, child) is not { } row)
+		{
+			return null;
 		}
-		Resized = SetHeight(CUnitPanelText.RowsHeight(_label, _rows.Count, rowHeight, _fileHeight));
+		row.Selected += () => Selected?.Invoke(child);
+		row.DragStarted += () => DragStarted?.Invoke(child);
+		_rows.Add(row);
+		return row;
 	}
 }

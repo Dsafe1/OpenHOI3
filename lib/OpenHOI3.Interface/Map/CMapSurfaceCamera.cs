@@ -31,20 +31,141 @@ public sealed class CMapSurfaceCamera
 	/// How many of the map's widths east of the map itself the camera hangs: the 2D view folds its camera back onto the map
 	/// as it crosses the seam, and the surface counts the folds, so that the camera it draws by never jumps.
 	/// </param>
-	public CMapSurfaceCamera(Vector2 centre, float zoom, Vector2 screen, int mapWidth, int mapHeight, int lap = 0)
+	/// <param name="tilt">
+	/// Ours, for a mod's lobby (frontendlook.md, section 7): how far the camera leans back from looking straight down, in
+	/// radians, still looking at the view's middle from as far away - the north of the map rising to the top of the screen.
+	/// Nought, as everywhere else, is the original's camera.
+	/// </param>
+	public CMapSurfaceCamera(Vector2 centre, float zoom, Vector2 screen, int mapWidth, int mapHeight, int lap = 0, float tilt = 0f,
+		float turn = 0f)
 	{
 		MapWidth = mapWidth;
 		Lap = lap;
+		_mapHeight = mapHeight;
+		_screen = screen;
 		Height = screen.Y / zoom / (2f * MathF.Tan(FieldOfView / 2f));
 		FoldedX = centre.X - 0.5f;
 		X = FoldedX + lap * (float)mapWidth;
 		Z = mapHeight - 0.5f - centre.Y;
-		View = CD3DMatrix.LookAtLH(new Vector3(0, Height, 0), Vector3.Zero, Vector3.UnitZ);
-		Projection = CD3DMatrix.PerspectiveFovLH(FieldOfView, screen.X / screen.Y, Near, MathF.Max(Far, Height + FarMargin));
+		Tilt = Math.Clamp(tilt, 0f, MostTilt);
+		Turn = Math.Clamp(turn, -MostTurn, MostTurn);
+		// Leant, the eye stands back from the centre to the south - and, turned, round to the west or the east of it, looking
+		// on east or west - the north kept up the screen.
+		_eye = new Vector3(-Height * MathF.Sin(Tilt) * MathF.Sin(Turn), Height * MathF.Cos(Tilt),
+			-Height * MathF.Sin(Tilt) * MathF.Cos(Turn));
+		View = CD3DMatrix.LookAtLH(_eye, Vector3.Zero, Vector3.UnitZ);
+		float aspect = screen.X / screen.Y;
+		(FootX0, FootZ0, FootX1, FootZ1, float farthest) = Footprint(aspect);
+		float far = Tilt > 0f ? MathF.Max(Far, farthest + FarMargin) : MathF.Max(Far, Height + FarMargin);
+		Projection = CD3DMatrix.PerspectiveFovLH(FieldOfView, aspect, Near, far);
 		ViewProjection = CD3DMatrix.Multiply(View, Projection);
 	}
 
+	/// <summary>The most the camera leans: short of the horizon's coming down into the top of the screen.</summary>
+	public const float MostTilt = 1.1f;
+
+	/// <summary>How far the camera leans back from straight down, in radians.</summary>
+	public float Tilt { get; }
+
+	/// <summary>
+	/// How far the lean is turned from the south, in radians, positive to the west, so that the camera looks on east; nought
+	/// where it does not lean. Ours, for a mod's map look (<c>docs/mechanics/mapdraw.md</c>, section 9).
+	/// </summary>
+	public float Turn { get; }
+
+	/// <summary>The most the lean is turned either way.</summary>
+	public const float MostTurn = 0.6f;
+
+	/// <summary>The eye, from the view's middle on the ground.</summary>
+	private readonly Vector3 _eye;
+
+	/// <summary>
+	/// The ground the camera sees, in the world's x and z, the map's copies not folded: from straight down the rectangle
+	/// of the screen, leant back a wedge wider at the top, given here as the rectangle around it.
+	/// </summary>
+	public float FootX0 { get; }
+	public float FootZ0 { get; }
+	public float FootX1 { get; }
+	public float FootZ1 { get; }
+
+	/// <summary>The ground seen by the screen's four corners, and the farthest of them from the eye.</summary>
+	private (float X0, float Z0, float X1, float Z1, float Farthest) Footprint(float aspect)
+	{
+		Vector3 forward = Vector3.Normalize(-_eye);
+		Vector3 right = Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, forward));
+		Vector3 up = Vector3.Cross(forward, right);
+		float tanY = MathF.Tan(FieldOfView / 2f);
+		float tanX = tanY * aspect;
+		float x0 = float.MaxValue, z0 = float.MaxValue, x1 = float.MinValue, z1 = float.MinValue, farthest = 0f;
+		foreach ((float sx, float sy) in new[] { (-1f, -1f), (1f, -1f), (-1f, 1f), (1f, 1f) })
+		{
+			Vector3 ray = forward + right * (sx * tanX) + up * (sy * tanY);
+			// A ray at or over the horizon is taken as far as eight heights.
+			float t = ray.Y < -1e-4f ? MathF.Min(-_eye.Y / ray.Y, 8f * Height / ray.Length()) : 8f * Height / ray.Length();
+			Vector3 hit = _eye + ray * t;
+			farthest = MathF.Max(farthest, (ray * t).Length());
+			x0 = MathF.Min(x0, hit.X);
+			x1 = MathF.Max(x1, hit.X);
+			z0 = MathF.Min(z0, hit.Z);
+			z1 = MathF.Max(z1, hit.Z);
+		}
+		return (X + x0, Z + z0, X + x1, Z + z1, farthest);
+	}
+
 	public int MapWidth { get; }
+
+	private readonly int _mapHeight;
+	private readonly Vector2 _screen;
+
+	/// <summary>The eye from the view's middle on the ground, and the way it looks, its right and its up.</summary>
+	public (Vector3 Eye, Vector3 Forward, Vector3 Right, Vector3 Up) Axes()
+	{
+		Vector3 forward = Vector3.Normalize(-_eye);
+		Vector3 right = Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, forward));
+		return (_eye, forward, right, Vector3.Cross(forward, right));
+	}
+
+	/// <summary>
+	/// Where a point of the map, in map pixels with rows counting down, is on the screen, and how far in front of the eye
+	/// it is along the way it looks - the map's copy nearest the camera taken. Nought or less for a point behind the eye.
+	/// </summary>
+	public (Vector2 Screen, float Depth) Project(Vector2 mapPoint)
+	{
+		Vector3 forward = Vector3.Normalize(-_eye);
+		Vector3 right = Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, forward));
+		Vector3 up = Vector3.Cross(forward, right);
+		var relative = new Vector3(Wrap(mapPoint.X - 0.5f - X), 0f, _mapHeight - 0.5f - mapPoint.Y - Z) - _eye;
+		float depth = Vector3.Dot(relative, forward);
+		if (depth <= 1e-3f)
+		{
+			return (new Vector2(float.NaN, float.NaN), depth);
+		}
+		float tanY = MathF.Tan(FieldOfView / 2f);
+		float tanX = tanY * _screen.X / _screen.Y;
+		float sx = Vector3.Dot(relative, right) / (depth * tanX);
+		float sy = Vector3.Dot(relative, up) / (depth * tanY);
+		return (new Vector2((sx + 1f) / 2f * _screen.X, (1f - sy) / 2f * _screen.Y), depth);
+	}
+
+	/// <summary>
+	/// The point of the map under a point of the screen, in map pixels with rows counting down as the 2D view has them:
+	/// the ray through it met with the ground - from straight down, the 2D view's own (centre + offset / zoom); leant
+	/// back, farther north toward the top of the screen. A ray at or over the horizon is taken eight heights out.
+	/// </summary>
+	public Vector2 GroundAt(Vector2 screenPoint)
+	{
+		Vector3 forward = Vector3.Normalize(-_eye);
+		Vector3 right = Vector3.Normalize(Vector3.Cross(Vector3.UnitZ, forward));
+		Vector3 up = Vector3.Cross(forward, right);
+		float tanY = MathF.Tan(FieldOfView / 2f);
+		float tanX = tanY * _screen.X / _screen.Y;
+		float sx = 2f * screenPoint.X / _screen.X - 1f;
+		float sy = 1f - 2f * screenPoint.Y / _screen.Y;
+		Vector3 ray = forward + right * (sx * tanX) + up * (sy * tanY);
+		float t = ray.Y < -1e-4f ? MathF.Min(-_eye.Y / ray.Y, 8f * Height / ray.Length()) : 8f * Height / ray.Length();
+		Vector3 hit = _eye + ray * t;
+		return new Vector2(X + hit.X + 0.5f, _mapHeight - 0.5f - (Z + hit.Z));
+	}
 
 	/// <summary>The camera's height.</summary>
 	public float Height { get; }
@@ -85,7 +206,7 @@ public sealed class CMapSurfaceCamera
 	/// followed by the same look - while the view is one matrix for every tile and a tile's own changes only where it
 	/// crosses the seam, so moving the camera sets one matrix and not a thousand (<c>docs/mechanics/mapdraw.md</c>, section 3).
 	/// </summary>
-	public float[] ViewAt => CD3DMatrix.LookAtLH(new Vector3(X, Height, Z), new Vector3(X, 0, Z), Vector3.UnitZ);
+	public float[] ViewAt => CD3DMatrix.LookAtLH(new Vector3(X + _eye.X, _eye.Y, Z + _eye.Z), new Vector3(X, 0, Z), Vector3.UnitZ);
 
 	/// <summary>A tile's world matrix to go with <see cref="ViewAt"/>: its middle, moved a map's width where that is nearer.</summary>
 	public float[] WorldAt(float middleX, float middleZ)

@@ -64,6 +64,24 @@ table styles, a row a line (`builtin.md`, section 8). The original's tooltips ar
    (`docs/compatibility.md`, entry 58);
 8. the box is placed (section 8).
 
+*Ours*, shown the same: **the words of step 1 are kept while the mouse rests on the same thing**, nothing is pressed or turned and no
+command has run, a tenth of a second at the most (`CTooltips.SaidOf`; over the map `CSession.MapTooltip`), and put together again only
+of other words. A technology's under BlackICE took 0.2 MB each time (`docs/performance.md`, section 39).
+
+*An enhanced game's, where a mod has the box in a look of its own* - the style `tooltip` of its interface language
+(`uilanguage.md`, section 16) - and nowhere else, the original's dashes standing without it:
+
+- **A line of nothing but six dashes or more is a divider** (`CTooltipDivider`): a line drawn across the box, in the style
+  `tooltip_divider` where the mod has one and else in the words' colour at three tenths. The line of step 2 and 3, the one a
+  screen writes itself and a localisation's own dashes are all one. It is a line high, as any line of the box, so that the
+  text scrolls by it; the colour set on it runs on; several under one another are one, and none stands before the first
+  words or after the last.
+- **The words are written as the style's `text` says**, where it says anything: the token's typeface at its own widths, its size and its
+  leading. Without it they are in the font `core.gui` names, which is narrowed to its descriptor's widths (`interface.md`, section 6) and
+  set its letters unevenly at a small size. A game whose texts are read in another charset keeps the file's font.
+- **A colour escape is the theme's** `code_` for its letter where the theme has one, as in a window's words with
+  `codes = theme` (`uilanguage.md`, section 9.4).
+
 ## 4. The delay
 
 The moment the mouse last moved is kept **truncated to a whole second** of a clock that counts
@@ -101,6 +119,20 @@ So **a tooltip hangs 64 below the top of the element it belongs to, from its lef
 an element in the lowest fifth of the screen, stands on its top. `confirmed` for the arithmetic;
 that the corner is in screen coordinates is `inferred`.
 
+*An enhanced game's, in a window a mod declares in the interface language* (`uilanguage.md`, section 16), in
+this order over what the element's screen says:
+
+1. the mod's own words on the element, where its screen says nothing, and under whatever is said **why it is off** while it is
+   (`CTooltipText.WithDeclared`);
+2. the words of a part of the mod's own under the mouse, where that is drawn over what is hovered or what is hovered says
+   nothing (`CTooltipUnder.Part`);
+3. **the whole of words that are drawn cut under the mouse** (`CTooltipCut`): by themselves where nothing is said; over what is
+   said, as a yellow heading where they are one line and as they are written with a divider under them where they are more;
+   and not at all where what is said has them already, whatever their case, their colours and where their lines are broken.
+   They hang from the words' own corner where nothing else is said.
+
+Parts and cut words take no mouse: what they lie on keeps its presses.
+
 ## 6. A button's shortcut
 
 When a button gives a shortcut in its file (`shortcut = "F2"`) and its tooltip's `delayed_extra` is
@@ -116,6 +148,9 @@ the mouse's own - one routine with a part for each map mode - and its point is *
 on the map the mouse is. Nothing under the mouse gives an empty tooltip. `confirmed`: corrected
 (`reversing/findings/FINDINGS-minimap.md`, section 8; `minimap.md`, section 6), where this said 50 left of the mouse
 and 20 above it - the original's routine takes the minimap's corner, which the fact base had read as the camera's.
+*An enhanced game's*, for a mod's look: `map_tooltip_offset = { x y }` in `interface/openhoi/hud.txt` moves that point by
+so many canvas units, the box still standing above it - BlackICE lays its map modes and keys about the minimap, which
+the box would stand on. Nothing where the file does not say it; tested by `TopBarTextTests`.
 
 **What it says** was read whole (`reversing/findings/FINDINGS-provincetooltip.md`)
 and is built (`CProvinceTooltip`), all of it in `text`, in this order:
@@ -236,9 +271,14 @@ with more lines than the screen has room for shows as many as fit and is moved t
 - **A line stands for what is left out**, above and below, each taking one of the lines there is room for:
   `OPENHOI_TOOLTIP_MORE_ABOVE` and `OPENHOI_TOOLTIP_MORE_BELOW` with `$COUNT$`, the mod's words; a yellow `...`
   where the localisation has none. BiceLib's has none below.
-- **The place is kept while the text stays the same** and starts again at the top when it changes; it stops where
+- **The place is kept while the text stays the same** and starts again at the top when it changes or the tooltip has gone; it stops where
   the text's last line shows.
 - **Any tooltip**, where BiceLib's is a requirement's alone. A box with room for fewer than three lines is left be.
+
+*Where a mod has the box in a look of its own* (section 3) **no tooltip is higher than half the screen**, or than the share of
+it the theme's `number` token `tooltip_share` gives - its density another, nought or one the whole screen - and one with more
+lines is scrolled in the same way, with or without that fix: the two lines that stand for what is left out are the mod's words,
+and where they say how to scroll the player is told so in every tooltip that scrolls.
 
 ## 9. The interface files' own keys
 

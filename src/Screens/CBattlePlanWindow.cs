@@ -7,6 +7,7 @@ using OpenHOI3.Content;
 using OpenHOI3.Content.BattlePlans;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.BattlePlans;
+using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Map;
 using OpenHOI3.Sim;
@@ -56,7 +57,7 @@ public partial class CBattlePlanWindow : Control
 	/// <summary>Whether plans are drawn with the window shut: the menu bar's toggle.</summary>
 	public bool ShowOnMap { get; set; } = true;
 
-	public bool IsOpen => _window is { Visible: true };
+	public bool IsOpen => _window is { IsUp: true };
 
 	public void Setup(CGuiContext context, CGameState state, CCountry player, CDirectorySettings directories, string savedRoot, CMapView map,
 		CBattlePlanSettings settings, CPlanObjectTypes types)
@@ -106,12 +107,12 @@ public partial class CBattlePlanWindow : Control
 		_tabHistorical = Tab("tab_historical", HistoricalTab, "BP_TOOLTIP_TAB_HISTORICAL");
 		_tabSaved = Tab("tab_saved", SavedTab, "BP_TOOLTIP_TAB_SAVED");
 		Bind(_actionsCurrent, "new_plan", "BP_TOOLTIP_NEW_PLAN", NewPlan);
-		Bind(_actionsCurrent, "remove_plan", "BP_TOOLTIP_REMOVE_PLAN", RemovePlan);
-		Bind(_actionsCurrent, "save_plan", "BP_TOOLTIP_SAVE_PLAN", SavePlan);
-		Bind(_actionsCurrent, "rename_plan", "BP_TOOLTIP_RENAME_PLAN", RenamePlan);
-		Bind(_actionsHistorical, "load_plan", "BP_TOOLTIP_IMPORT_PLAN", LoadPlan);
-		Bind(_actionsSaved, "load_plan", "BP_TOOLTIP_IMPORT_PLAN", LoadPlan);
-		Bind(_actionsSaved, "delete_plan", "BP_TOOLTIP_REMOVE_PLAN", DeletePlan);
+		Bind(_actionsCurrent, "remove_plan", "BP_TOOLTIP_REMOVE_PLAN", RemovePlan, _planKeys);
+		Bind(_actionsCurrent, "save_plan", "BP_TOOLTIP_SAVE_PLAN", SavePlan, _planKeys);
+		Bind(_actionsCurrent, "rename_plan", "BP_TOOLTIP_RENAME_PLAN", RenamePlan, _planKeys);
+		Bind(_actionsHistorical, "load_plan", "BP_TOOLTIP_IMPORT_PLAN", LoadPlan, _fileKeys);
+		Bind(_actionsSaved, "load_plan", "BP_TOOLTIP_IMPORT_PLAN", LoadPlan, _fileKeys);
+		Bind(_actionsSaved, "delete_plan", "BP_TOOLTIP_REMOVE_PLAN", DeletePlan, _fileKeys);
 		if (_saveConfirm is not null)
 		{
 			_saveConfirm.Pressed += SaveConfirm;
@@ -149,10 +150,11 @@ public partial class CBattlePlanWindow : Control
 		return button;
 	}
 
-	private void Bind(CGuiWindow? window, string name, string tooltip, Action action)
+	private void Bind(CGuiWindow? window, string name, string tooltip, Action action, List<CGuiButton>? among = null)
 	{
 		if (window?.TryFindButton(name) is { } button)
 		{
+			among?.Add(button);
 			button.Pressed += action;
 			button.Tooltip = () => new CTooltip { Text = L(tooltip) };
 		}
@@ -176,7 +178,27 @@ public partial class CBattlePlanWindow : Control
 			button.Tooltip = () => new CTooltip { Text = L(CBattlePlanText.ToolTip(chosen)) };
 			_toolButtons.Add(button);
 		}
+		// Ours: the pen, where a mod declares its key - a window of the mod's own, put among the tools at its place
+		// (battleplans.md, section 9).
+		if (CGuiWindow.CreateDeclared(_context, CBattlePlanText.PenWindowName) is { } pen)
+		{
+			_tools.AddChild(pen);
+			_penWindow = pen;
+			if (pen.TryFindButton(CBattlePlanText.PenButtonName) is { } key)
+			{
+				key.Pressed += () => PressTool(EPlanTool.Pen);
+				key.Tooltip = () => new CTooltip { Text = L(CBattlePlanText.PenTip) };
+				_penButton = key;
+			}
+			if (_toolMarker?.GetParent() == _tools)
+			{
+				_tools.MoveChild(_toolMarker, _tools.GetChildCount() - 1);
+			}
+		}
 	}
+
+	private CGuiWindow? _penWindow;
+	private CGuiButton? _penButton;
 
 	private void PressTool(EPlanTool tool)
 	{
@@ -207,17 +229,35 @@ public partial class CBattlePlanWindow : Control
 			var button = new CGuiButton();
 			button.Initialise(type, _context);
 			int chosen = index;
-			button.Position = OptionPlace(index, width);
+			button.PutAt(OptionPlace(index, width));
 			button.Pressed += () => Editor.ChooseOption(chosen);
 			button.Tooltip = () => Editor.OptionsOf(Editor.Tool) is { } tool && chosen < tool.Options.Count
 				? new CTooltip { Text = L(tool.Options[chosen].Name) }
 				: CTooltip.Empty;
-			_options.AddChild(button);
+			// Where a mod's declaration of the window has the place, there, laid out by it (uilanguage.md, section 11.4).
+			_options.AddBeside(button, CBattlePlanText.OptionPlaceName);
 			_optionButtons.Add(button);
 		}
-		if (_optionMarker is not null)
+		if (_optionMarker?.GetParent() == _options)
 		{
 			_options.MoveChild(_optionMarker, _options.GetChildCount() - 1);
+		}
+	}
+
+	/// <summary>A window of this one's shown or put away: one a mod declares with a way in and out takes it, any other at once.</summary>
+	private static void Put(CGuiWindow? window, bool up)
+	{
+		if (window is null || window.IsUp == up)
+		{
+			return;
+		}
+		if (up)
+		{
+			window.ShowAgain();
+		}
+		else
+		{
+			window.HideGoing();
 		}
 	}
 
@@ -242,7 +282,7 @@ public partial class CBattlePlanWindow : Control
 		{
 			return;
 		}
-		_window.Visible = true;
+		_window.ShowAgain();
 		_window.MoveToFront();
 		_tab = CurrentTab;
 		_saving = false;
@@ -256,7 +296,8 @@ public partial class CBattlePlanWindow : Control
 			return;
 		}
 		Editor.ClearSelection();
-		_window.Visible = false;
+		// One a mod declares with a way out takes it first (uilanguage.md, section 14).
+		_window.HideGoing();
 	}
 
 	private string TagFolder(string root) => Path.Combine(root, _player.Tag.Value);
@@ -359,7 +400,7 @@ public partial class CBattlePlanWindow : Control
 		{
 			return;
 		}
-		Confirm("DefaultConfirm", L("BP_DELETE_CURRENT_PLAN_PROMPT"), () =>
+		Confirm("DefaultConfirm", L("BP_DELETE_CURRENT_PLAN_PROMPT"), new CDialogSubject("DELETE_PLAN", plan.Title), () =>
 		{
 			// Every other machine deletes it too, by its place in its country's list (docs/mechanics/battleplans.md, section 9).
 			PlanDeleted?.Invoke(plan.Country, Book.Of(plan.Country).IndexOf(plan));
@@ -369,9 +410,9 @@ public partial class CBattlePlanWindow : Control
 		});
 	}
 
-	private void Confirm(string window, string text, Action agreed)
+	private void Confirm(string window, string text, CDialogSubject about, Action agreed)
 	{
-		_dialog = CConfirmDialog.Open(this, _context, window, "", text);
+		_dialog = CConfirmDialog.Open(this, _context, window, "", text, about);
 		if (_dialog is not null)
 		{
 			_dialog.Agreed += agreed;
@@ -433,13 +474,13 @@ public partial class CBattlePlanWindow : Control
 		}
 		if (!CBattlePlanText.IsLegalFileName(name))
 		{
-			CConfirmDialog.Open(this, _context, "DefaultInfoDialog", L("BP_FAILED_SAVE_FILE"), L("BP_ILLEGAL_FILE_NAME"));
+			CConfirmDialog.Open(this, _context, "DefaultInfoDialog", L("BP_FAILED_SAVE_FILE"), L("BP_ILLEGAL_FILE_NAME"), new CDialogSubject("NOT_SAVED", name));
 			return;
 		}
 		string path = Path.Combine(TagFolder(_savedRoot), CBattlePlanText.WithExtension(name));
 		if (File.Exists(path))
 		{
-			Confirm("DefaultConfirm", L("BP_SAVE_PLAN_PROMPT"), () => WriteTo(path));
+			Confirm("DefaultConfirm", L("BP_SAVE_PLAN_PROMPT"), new CDialogSubject("OVERWRITE", CBattlePlanText.FileNameShown(path)), () => WriteTo(path));
 		}
 		else
 		{
@@ -494,7 +535,7 @@ public partial class CBattlePlanWindow : Control
 		{
 			return;
 		}
-		Confirm("DefaultConfirm", L("BP_DELETE_SAVED_PLAN_PROMPT"), () =>
+		Confirm("DefaultConfirm", L("BP_DELETE_SAVED_PLAN_PROMPT"), new CDialogSubject("DELETE_PLAN", row.Title), () =>
 		{
 			try
 			{
@@ -516,6 +557,13 @@ public partial class CBattlePlanWindow : Control
 		if (input is InputEventMouse mouse)
 		{
 			_mouse = mouse.Position;
+		}
+		// The pen takes every place the mouse passes, not only where it is at a frame: a line drawn faster than the
+		// frames come keeps its shape.
+		if (input is InputEventMouseMotion motion && _leftHeld && Editor.Drawing is not null && Editor.Tool == EPlanTool.Pen)
+		{
+			(float x, float y) = _map.WorldAt(motion.Position);
+			Editor.Move(x, y);
 		}
 		if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } release && _leftHeld)
 		{
@@ -553,6 +601,10 @@ public partial class CBattlePlanWindow : Control
 	private void DrawOnMap(double delta)
 	{
 		_time += delta;
+		if (_mapClear && Book.IsEmpty)
+		{
+			return;                                         // nothing drawn, and nothing to draw: most of a game
+		}
 		var strokes = new List<CPlanStroke>();
 		var icons = new List<CPlanIcon>();
 		var texts = new List<CPlanText>();
@@ -583,7 +635,11 @@ public partial class CBattlePlanWindow : Control
 		_map.DrawBattlePlans(strokes, icons, _types, Editor.Colour, _time);
 		(float r, float g, float b) = Editor.Colour(0);
 		_map.PlanSigns?.Show(texts, arrows, new Color(r, g, b), _time);
+		_mapClear = strokes.Count + icons.Count + texts.Count == 0;
 	}
+
+	/// <summary>Whether the last drawing of the plans was of none.</summary>
+	private bool _mapClear;
 
 	/// <summary>Raised each frame with whether plans are drawn and whether the window is up, for the bar's buttons.</summary>
 	public event Action<bool, bool>? ButtonsShown;
@@ -616,8 +672,32 @@ public partial class CBattlePlanWindow : Control
 		Editor.Move(x, y);
 	}
 
+	/// <summary>The tools as the fact <c>tool</c> names the one in hand, by their number: as their keys are called.</summary>
+	private static readonly string[] ToolNames = Enum.GetValues<EPlanTool>()
+		.Select(tool => tool == EPlanTool.Pen ? CBattlePlanText.PenButtonName : CBattlePlanText.ToolButtons[(int)tool]).ToArray();
+
+	private readonly Dictionary<CPlanToolOption, Texture2D> _swatches = new();
+
+	/// <summary>A colour of the palette as a picture: the sprite has four frames and BlackICE fifteen colours. Nothing for another tool's options.</summary>
+	private Texture2D? SwatchOf(CPlanTool tool, int index)
+	{
+		if (!ReferenceEquals(tool, Editor.OptionsOf(EPlanTool.Colours)))
+		{
+			return null;
+		}
+		CPlanToolOption option = tool.Options[index];
+		if (!_swatches.TryGetValue(option, out Texture2D? swatch))
+		{
+			var image = Image.CreateEmpty(4, 4, false, Image.Format.Rgba8);
+			image.Fill(new Color(option.Red, option.Green, option.Blue));
+			_swatches[option] = swatch = ImageTexture.CreateFromImage(image);
+		}
+		return swatch;
+	}
+
 	private void SetFrames()
 	{
+		_window?.Publish("plans", _tab switch { HistoricalTab => "historical", SavedTab => "saved", _ => "current" });
 		_tabCurrent?.SetFrame(_tab == CurrentTab ? 1 : 2);
 		_tabHistorical?.SetFrame(_tab == HistoricalTab ? 1 : 2);
 		_tabSaved?.SetFrame(_tab == SavedTab ? 1 : 2);
@@ -651,7 +731,25 @@ public partial class CBattlePlanWindow : Control
 			_saveConfirm.Visible = naming;
 			_saveConfirm.SetText(L(_renaming ? "SM_APPLY" : "BP_SAVE_PLAN_CONFIRM"));
 		}
+		if (_window is not { IsDeclared: true } window)
+		{
+			return;
+		}
+		// Ours, for a mod's look: what is being named, and the keys there is nothing for switched off - the original's look as
+		// they ever do and do nothing.
+		window.Publish("naming", _renaming ? "plan" : _saving ? "file" : "none");
+		foreach (CGuiButton key in _planKeys)
+		{
+			key.Disabled = Own is null;
+		}
+		foreach (CGuiButton key in _fileKeys)
+		{
+			key.Disabled = _selected is not { IsLive: false, FilePath.Length: > 0 };
+		}
 	}
+
+	/// <summary>The keys that want a plan of the player's own chosen, and those that want a file.</summary>
+	private readonly List<CGuiButton> _planKeys = new(), _fileKeys = new();
 
 	private void ShowTools()
 	{
@@ -661,21 +759,42 @@ public partial class CBattlePlanWindow : Control
 		{
 			return;
 		}
-		_tools.Visible = up;
+		Put(_tools, up);
 		int toolIndex = (int)Editor.Tool;
+		// The one in hand, said of the key itself: a mod's look shows it so, the original's by its marker.
+		for (int index = 0; index < _toolButtons.Count; index++)
+		{
+			_toolButtons[index].Chosen = index == toolIndex;
+		}
+		if (_penButton is not null)
+		{
+			_penButton.Chosen = Editor.Tool == EPlanTool.Pen;
+		}
 		if (_toolMarker is not null)
 		{
-			_toolMarker.Visible = toolIndex < _toolButtons.Count;
-			if (_toolMarker.Visible)
+			if (Editor.Tool == EPlanTool.Pen)
 			{
-				_toolMarker.Position = _toolButtons[toolIndex].Position;
+				_toolMarker.Visible = _penButton is not null && _penWindow is not null;
+				if (_penButton is not null && _penWindow is not null)
+				{
+					_toolMarker.Position = _penWindow.Position + _penButton.Position;
+				}
+			}
+			else
+			{
+				_toolMarker.Visible = toolIndex < _toolButtons.Count;
+				if (_toolMarker.Visible)
+				{
+					_toolMarker.Position = _toolButtons[toolIndex].Position;
+				}
 			}
 		}
 		if (_textPrompt is not null)
 		{
-			_textPrompt.Visible = up && Editor.Tool == EPlanTool.Text;
+			Put(_textPrompt, up && Editor.Tool == EPlanTool.Text);
 		}
 		CPlanTool? tool = Editor.OptionsOf(Editor.Tool);
+		_tools.Publish("tool", ToolNames[Math.Min(toolIndex, ToolNames.Length - 1)]);
 		if (_options is null)
 		{
 			return;
@@ -696,9 +815,11 @@ public partial class CBattlePlanWindow : Control
 				if (!ReferenceEquals(tool, _optionsDrawn))
 				{
 					button.SetSprite(tool.Icon);
-					button.Position = OptionPlace(index, _options.Size.X);
+					button.PutAt(OptionPlace(index, _options.Size.X));
+					button.Swatch = _window is { IsDeclared: true } ? SwatchOf(tool, index) : null;
 				}
 				button.SetFrame(index + 1);
+				button.Chosen = index == Editor.OptionOf(Editor.Tool);
 			}
 		}
 		_optionsDrawn = tool;

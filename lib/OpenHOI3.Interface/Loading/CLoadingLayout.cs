@@ -37,6 +37,31 @@ public static class CLoadingLayout
 		return (new Vector2(width / 2f - half, height / 2f - half), new Vector2(2f * half, 2f * half));
 	}
 
+	/// <summary>
+	/// A mod's picture covering the screen (<c>docs/mechanics/frontendlook.md</c>, section 2): scaled by the larger of the
+	/// screen's width over its own and the screen's height over its own, centred, the overflow cut.
+	/// </summary>
+	public static (Vector2 Position, Vector2 Size) Cover(float width, float height, float pictureWidth, float pictureHeight)
+	{
+		if (pictureWidth <= 0f || pictureHeight <= 0f)
+		{
+			return (Vector2.Zero, new Vector2(width, height));
+		}
+		float scale = System.Math.Max(width / pictureWidth, height / pictureHeight);
+		var size = new Vector2(pictureWidth * scale, pictureHeight * scale);
+		return (new Vector2((width - size.X) / 2f, (height - size.Y) / 2f), size);
+	}
+
+	/// <summary>
+	/// A mod's picture as high as the screen and in its middle, its own shape kept: of one size whatever the screen's width
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 4.2, <c>fit = height</c>).
+	/// </summary>
+	public static (Vector2 Position, Vector2 Size) ByHeight(float width, float height, float pictureWidth, float pictureHeight)
+	{
+		float across = pictureHeight <= 0f ? width : pictureWidth * height / pictureHeight;
+		return (new Vector2((width - across) / 2f, 0f), new Vector2(across, height));
+	}
+
 	/// <summary>The strip, centred across.</summary>
 	public static (Vector2 Position, Vector2 Size) Strip(float width, float height)
 	{

@@ -111,6 +111,63 @@ under the sliders' one on the production screen, the two together in the middle 
 for money, the stockpile it sells above and the one it stops buying above. Tried with `--click`: opened from its
 button, Apply answered "Applied". With it none of the mod's three AI settings pages is in its own windows' menu.
 
+**All three are declared in the interface language** (`interface/openhoi/ui/automatons.ui`, `uilanguagenotes.md`, *Found while
+building the panels at the screen's side*): each a plate beside the key that opens it, coming and going by itself, at every density. A tick is
+a `checkboxType` set with `SetChecked`; what became of the last Apply is told by a mark on Apply and by the words, in the colour of the
+words' own escape; a priority two categories share is written in red.
+
 **A window a unit is ordered from counts as the production screen shut**: while one of the builder windows is up, a page hosted on the production screen has its opener and its window taken down, as when the screen is closed (`CProductionView.BuilderOpen`, `CSession.HostScreenOpen`). The opener comes back with the screen; the window stays shut until it is opened again.
 
+**An opener is put up hidden and then shown**, so that a `window_motion` a mod gives it plays as the host
+screen opens - BlackICE's two openers wait for its production page to have dropped and fade in on it (`delay`,
+`frontendlook.md`, section 8); covered and uncovered it is shown and hidden at once.
+
 **A window of the screen's own that stands over part of it puts the openers away**: the production screen's convoy windows - the convoys' settings, a convoy's details, the making of one - and the dialog an order is confirmed in. An opener is drawn in the pages' layer, over the country screens, so it showed through those windows where it stood: BlackICE's Sliders AI and Trade AI buttons lay on the convoy settings' three boxes. While one is up the openers are hidden and come back as it shuts; a page's window that is open stays as it is (`CProductionView.DialogOpen`, `CSession.HostScreenCovered`). Seen under BlackICE with `--click`: both buttons gone with the settings and with a convoy's details up, and back after Close.
+
+## 7. A page whose window the mod declares, docked in a screen
+
+Asked by the user, for BlackICE's utility to be "integrated into our new UI ... native": the Insert key's
+Country Info pages shown in the country screens and the top bar. BlackICE's ten are such.
+
+- **What the window shows.** A page's window declared in the interface language (`uilanguage.md`, section 17.1) has what the page's
+  `Collect` last answered as its `data`: `[data.rows.1.name]`, repeated over by `each`. It is handed over after each gathering where it
+  changed: a table whose keys run 1 to n is an array, any other an object; numbers, texts and truths as they are; what else a table may
+  hold is null. **The window never reads the game**: it shows what it is handed.
+- **`dock = "<name>"`** with a `host`: the page's window is made as its host comes up and put **inside the host's window**,
+  where the host's declaration places the page's window by its name, so that it moves, leans and goes with the screen; it is kept after,
+  hidden with the host, and gathered only while the host is up. `host = "hud"` is the in-game interface's top bar, up
+  the whole game. Where the host places no such window it stands over the screen at its own position.
+  A docked page has no opener and no close. It reads the facts its host publishes: the diplomacy and the intelligence screens their
+  `chosen_country`, the page having gathered for every country it may be.
+- **`Act(action, value, player)`**: a key's `press = { act = <action> value = ... }` asks it. It is done where the game may be read, as a
+  `Collect` is - what the mod's Lua posts there is the player's order - and the page gathers again a quarter of a second later.
+
+A page with a window needs a `Fill`, a `Collect` or an `Act`: one whose window only shows what it gathers needs only its `Collect`. A
+declared window opens a country screen by the name a host is given (`open_screen`), as its tab would, and opens or shuts a native page's
+window by its page's name (`toggle_page`); a condition says whether one is up (`page_open`), for a tab drawn for it.
+**A page's own window - neither host nor dock - stands as a screen**: it shuts the country screens and the Statistics as it opens, an
+opening country screen shuts it, an event's window that stood over it goes under it (`countryviews.md`, section 4), what lies behind it
+is blurred as behind a screen, and its `leave` plays as it is shut.
+
+*Ours*: where the host screen is made ready behind the loading screen (`uilanguage.md`, `prepare = at_load`),
+its docked pages are gathered and filled there with it: a page's first `Collect` reads the mod's files once, and held the
+frame the politics screen was first opened in some 90 ms.
+
+## 8. A mod's own screen
+
+Asked by the user, of BlackICE's BICE page: "the bice tab does not behave like the other tabs ... I was
+under the impression that the code would have been reused". **`screen = "<name>"`** on a page that names a window
+makes that window a country screen of its own, after the six (`CModScreenView`, a `CCountryView`): made, opened and
+closed by the same code - under the top bar with them, the picture or blur behind it, the minimap and the outliner
+standing aside, shut by Escape, by its close button and by another screen's opening, opening it shutting the others and
+the Statistics, an event's window going under it, and its `leave` played as it shuts. The native pages serve the
+page into the screen's window while it is open, as a docked page's (section 7). A page may name it as its `host` and
+dock in it; a key opens it with **`toggle_screen = <name>`**, as a tab does, and the condition **`screen_open`**
+lights its tab - both for the six too, by the names a host gives them.
+
+**`shortcut = "<key>"`** on such a page is the key that opens and shuts the screen, as F1 to F6 do the six's (asked by
+the user: "a key for the tab, F9"). It is the engine's name for a key and only one no screen or game key
+holds - F9, F10, F13 to F24; any other is reported and ignored. It acts as the six's keys do: only while the top bar is
+up, not while the game's hours run beside the frame, not with Ctrl, Alt, Shift or Meta held, and not when the key went
+to an edit box first. The original's own `shortcut` of a `.gui` button is untouched: its names stop at F8.
+

@@ -92,6 +92,9 @@ The window is `combat` of `interface/combat.gui`. `confirmed` unless marked.
   (`CFallBackCommand`); before that a land unit was only halted, which broke an attack off and
   left a defender standing.
 
+*Ours*, for a mod that declares the window (`uilanguage.md`): the kind of battle is the fact `battle` (`land`, `sea`, `air`), each side's window
+has the fact `side` (`attacker`, `defender`) and hangs at the place `left_pos` or `right_pos`. BlackICE's is `interface/openhoi/ui/battle.ui`.
+
 ## 3. Every frame
 
 `confirmed`, in this order:
@@ -208,6 +211,46 @@ both of its sides have a country and a unit.
 ## 8. The marker on the map
 
 `confirmed` unless marked.
+
+*Ours*, where a mod declares the `marker` `openhoi_battle_marker` in the interface language (`uilanguage.md`, section 11.7), as BlackICE
+does: its declaration is drawn in the billboard's place, handed for each battle its two sides and their flags, the share and
+how it goes for the player, and a click within its `reach` is the battle's. The battles it shows and when are the billboard's.
+
+Found then: with BlackICE's interface the billboard draws nothing on screen though its markers are made and placed;
+why is not established (BlackICE draws them by its own marker).
+
+*Ours*, **two views of a marker** (the user: "I'm not sold on these huge battle bubbles. They looked good when very zoomed in, not so much when zoomed out"),
+where a mod's `marker` has `views` (`uilanguage.md`, section 11.7); the heights, the sizes and what is drawn are the mod's. BlackICE's: close by, under a height
+of 115 of the camera's, the plate with the flags and the number; from further off a round badge of twenty units, crossed swords in a ring that fills with the player's own share, in
+the colour of how it goes for him, a point at its top where it goes well and one at its foot where it goes badly, so that the three are told apart without their colours.
+It opens and closes between the two in a quarter of a second, and opens under the pointer. It stands on its place at every height: a small one hides neither
+the counters beside it nor the fight, and the 16 units the large one was raised by from far off are gone. A friend's battle is a flat tag of fourteen units with the swords alone, and a point only where
+he can tell who is winning.
+
+*Ours*, **the battles of the player's friends** (the user: "Yeah I want them. And they have to look different from the ones my
+country is involved in"), where a mod declares the marker `openhoi_allied_battle_marker` beside the other; without it there is none, as in
+the original. The original has nothing at all for such a battle: no marker, no row in the outliner, no message, and no unit's panel with a
+row for it, since only the player's own units are selected - so nothing there can be clicked that would open its window.
+
+- **Which**, and what is told of it, is `CBattleSight`, the one rule for these markers and for the battles' effects (`mapbattles.md`,
+  section 1): a battle on land from its fourth hour, of a country of his faction, an ally by pact, his puppet or his master, in a
+  province he sees. `CAlliedBattles` reads them where the player's own markers are read.
+- **The flags are those of each side's first unit whose counter is drawn for him**, and it stands half way between these two; a side
+  with no such unit, no marker. **The attacker's share only where he is shown the strength of every unit of both sides** (level 8);
+  otherwise the declaration is told `known` is not so, `percent` is empty and `share` a half, which says nothing.
+- **Under his own markers, and never on one**: it gives way where its box would touch one of his or a larger friend's battle's, the
+  larger by the brigades he knows of, and past `most` of them in view it is not shown. Between the camera's heights `fades` it goes as
+  the camera rises, before the counters and his own markers do. One is made only as it first comes into the view, two a frame.
+- **From far off it may stand a little over its place** where the mod asks it (`lift`, `uilanguage.md`, section 11.7).
+- **It has two views where the mod gives it two**, as his own have (below); the small one says how it goes only where `known` is so.
+- **Pointed at**, it says in the mod's words whose battle it is and where - `OPENHOI_ALLIED_BATTLE_TIP` with `$NAME$`, `$PROV$`,
+  `$ATTACKER$` and `$DEFENDER$`, the countries of the units he is shown; then `OPENHOI_ALLIED_BATTLE_TIP_SHARE` with `$SHARE$`, or
+  `OPENHOI_ALLIED_BATTLE_TIP_UNKNOWN` (`CAlliedBattleTooltip`). Without the first key the tooltip is what lies under it.
+- **It takes no press**: a click goes to the counter or the province under it. The battle's window would tell him every unit's name,
+  place, strength and organisation, whatever he knows of it.
+- The player's box is `openhoi_allied_battles_checkbox` (`gameoptions.md`, section 3), for the markers and the effects together.
+
+What the original does with its own marker:
 
 - **Only for a battle the player has a part in.** Nobody else's battle has a marker.
 - **Only for a battle on land, and not before its fourth hour.** The original refreshes the
@@ -553,6 +596,14 @@ save, two hours in: 90.4 soft attack to 185.0, 26.5 strength and 41.4 organisati
 **The damage is display only** - nothing in the game reads it, and it is not in the state's hash - **and in an
 enhanced save** (`savegame.md`, section 21), so a loaded game's battle says what it said, where BiceLib's starts
 afresh.
+
+### For a declared window
+
+*Ours*, where a mod declares the windows: a sign of the modifiers in play says under its name whom it helps and whom it
+hinders - `CCombatViewText.ModifierSides`, by the sum of its figures over the side's units, in the mod's words `OPENHOI_BT_HELPS_ATTACKER`,
+`OPENHOI_BT_HINDERS_DEFENDER` and their like. A side's window has its counts as facts, so that one unit is not said to be units: `front`,
+`front_many` (`one`, `many`), `front_width`, `reserve`, `reserve_many` on land; `count` and `many` at sea and in the air, `none` for the
+bombed side of a bombing. A unit's row has the fact `width`, the figure its strip stands for.
 
 ## What is not built
 

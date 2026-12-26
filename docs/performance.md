@@ -1961,11 +1961,19 @@ measure as this table's.
 
 ## 32. The map's seam crossed without a hitch
 
+The user, 2026-12-18: the map "feels jittery when moving the camera through the edges of the screen", on a screen of
+180 Hz - 5.5 ms a frame. Measured with the camera driven to the right each frame, the game paused, Italy (`--perf`): the
+map view took 2.1 ms of every frame, and of it the surface's culling 1.5 ms at the median and up to 11 ms - `CMapCulling`
+asked each of some ten thousand meshes, every frame the camera moved, whether it was still there and what layers it had,
+two calls into the engine each. One frame in a hundred ran past the screen's refresh.
 The camera crossing the map's seam stopped the frame: the 2D view folds its camera back onto the map there, the
 surface's was folded with it, and every tile of the land was given the copy of the map on the other side in one frame -
 its world matrix set again on each of its materials, which Godot then uploaded as it drew. Now the surface's camera runs
 on a lap east or west and a tile changes copy only as it passes half the world away (`mechanics/mapdraw.md`, section 3).
 
+Each entry now keeps the layers last given to its mesh, and the engine is asked of only where they change (nothing else
+sets a surface mesh's layers after it is made). The same run: frames 4.38 / 4.78 / 6.27 ms at the median, 95th and 99th
+hundredths before, 3.73 / 4.17 / 4.53 after; the map view 2.12 to 1.45 ms at the median.
 Measured with the `Play OpenHOI3 (fast)` build, Germany at the start, a jump of the minimap from beside the seam to
 just over it set beside a jump as long that crosses nothing, by `--perf` phases; the surface's part timed by a probe
 taken out after:
@@ -2149,3 +2157,195 @@ build before and the build with it, in turn, two runs each, a base game at the s
 
 Nothing beyond the spread of the runs, and the view is not drawn while there is no plan. The plans themselves cost about
 5 ms at that many icons, before and after alike: each icon is two meshes with a material of its own.
+## 39. The interface's own garbage, in play and as a page opens (2026-12-24)
+
+Looked through after the redesign of BlackICE's interface, on exports, silent, paused, with `--perf` and, for whose memory it was,
+`dotnet-trace`'s allocation ticks. **What an interface allocates is felt as its collections**: a young one holds a frame 20 to 45 ms on
+BlackICE, with three thousand declared windows in the tree, and nearly every worst frame of a phase below is one.
+
+**At rest a frame made 16 KB for nothing, 143 over a sea.** Now it makes 8, which is the frame log's own:
+
+- **Who stands where was made again every frame** for the cursor of a land unit chosen over a sea. What a screen is shown while no
+  command runs is thrown away as the game goes on (`CGameState.ScreensLook`), and every drain of the command queue counted as that, an empty one
+  too - one a frame of a paused game. A drain of nothing now leaves it (`CSimulation.PumpCore`). The supply network shown a screen was made again so as well.
+- **A tooltip's words** were asked and put together each frame: 2 to 17 KB for most, **206 to 214 KB for a technology's**. They are kept while
+  nothing changes (`mechanics/tooltips.md`, section 3), the map's too, which the map moving under a still pointer made each frame (section 32).
+- The figure the map's colours follow diplomacy by walked every country beside every other each frame; it is asked where a command has run. The battle plans'
+  drawing and the Wiki's maps gathered lists of nothing each frame.
+- The province view worked its rows out each frame, and a covert mission's four times a second for a while, which left a key on for up to a quarter of a second after
+  its points were spent. All of it is the game's, so it is worked out where a command has run.
+
+**As a page opens or a key fades:**
+
+- **Every declared window heard of every other laid out**, for the few that stand beside one: a call to each of some three thousand for each window of a
+  page, and a list of them all copied as each came or went. The few alone are told (`CUiClient.TellRelaid`).
+- **A face fading** put a dozen names a layer together in every frame of it (`CUiStyleTween`); they are kept by the layer's name, and a face come to rest is handed over as it is.
+- **A long page of the statistics** has one cell for a figure that many rows have (`CLedgerPages.Figure`) and its rows' words are read off the page as they are drawn.
+
+| BlackICE | before | after |
+| --- | --- | --- |
+| a frame at rest, the map | 16 KB | 8 KB |
+| a land unit chosen, the pointer on a sea, a frame | 143 KB, 1.55 ms | 8 KB, 1.24 ms |
+| the technology tree scrolled under the pointer, a frame, and in all | 248 KB, 161 MB | 24 KB, 48 MB |
+| a category opened the first time, the worst frame | 31 ms | 11 ms |
+| the United States, 1960: the figures of 13,549 brigades (page 17) made the first time | 78 ms, 28 MB | 23 ms, 13 MB |
+| the same save, the page of its brigades (14) turned to, the worst frame and its garbage | 142 ms, 22 MB, a collection and the script's looking in it | 12 ms, 5.6 MB |
+| the statistics opened there | 101 ms | 29 ms |
+
+**A script's `press:` by a name is no frame's any more**: the looking goes through every node, 17 to 20 ms and 10 MB, and was counted with what the press
+brought up - most of the 57 ms a category's opening was first said to take. The clocks begin again after it (`CClickScript.Aimed`), as after a phase's writing.
+
+**Left**: the four pies of the land army in 1960 are 35 to 45 ms the first time, the supply, the fuel and the reinforcement of every brigade; and a switch of density, 2 MB a
+frame while every window is laid out again.
+
+## 40. The zoom, and an event answered (2026-12-24)
+
+The user: "the game doesn't feel smooth for some reason when zooming in and zooming out", and "when accepting an event, the
+animation is stuttery". Measured on exports of BlackICE on a screen of 180 Hz, silent, with two steps of `--click=` made for it:
+`wheel:` turns the wheel by the clock as a hand does, and `cam:` writes each frame's time by the clock on the wall and how the map's
+camera stands in it - with the screen's refresh waited on and without `--perf`, whose own walks of the tree bring collections on. The
+wheel turned over a point off the middle, slowly, fast, and to and fro. How the camera moves was the larger half
+(`mechanics/mapdraw.md`, section 9). What held the frames:
+
+- **The interface held and let go at every run of hours: 11 to 15 ms each, on the frame's thread** - 36,000 nodes told of it, nearly all
+  of them in screens that are shut. What stops the telling at a hidden window (`CGuiWindow.FollowShown`) was asked for where a mod has
+  scenes, and went with BlackICE's last one; it is asked where a mod declares its interface too, and a window hidden with its screen
+  counts as hidden. Under half a millisecond.
+- **The province names' font was made in the first frame that came low enough for them**: 80 to 208 ms, 105 MB. It is made with the map.
+- **A new event's card is made in 8 to 15 ms**, and all that came in an hour in one frame. A card a frame, and none while one is being shut.
+
+| BlackICE | before | after |
+| --- | --- | --- |
+| twelve quick notches in, 1936, paused: the zoom's greatest speed, in e-folds a second, and its hardest pull, a second squared | 21.4; 282 | 6.3; 20 |
+| the map's point under the pointer, how far it went from it | up to 1,228 pixels | 0 (but where the whole map is on screen) |
+| the worst frame of those notches the first time | 80 to 149 ms | 14 ms |
+| the clock at the top speed, `--perf`: the interface held, 95th hundredth and worst | 13.8; 30 ms | 0.5; 14 ms (a collection in it) |
+| the same, the process step of a frame while zooming, 95th hundredth | 16.2 ms | 3.0 ms |
+
+The steps `edge:`, `middle:`, `centre:` and `also:` of `--click=`, made after it, move the map as a hand does while the wheel turns; `cam:`
+tells which of them does in its last column.
+
+Of the rest of a zoomed frame the map's surface takes 0.3 ms, the names 0.2, the interface leaning with the camera 0.1, the counters
+next to nothing; the GPU 0.6.
+
+**Left**, at the top speed: the hours' own garbage, whose young collections hold a frame 10 to 20 ms five to eight times a second; the frame
+after a run of hours, some 6 ms, of it the top bar laid out again 2.5; and the frame a day turns in, up to 45.
+
+## 41. The unit counters on their way (2026-12-24)
+
+What the counters' motion (`mechanics/mapunits.md`, section 13) costs, one export of BlackICE with the player's box off and on, on
+the save of 1960 as the United States, over Italy with some sixty stacks in view, silent, `--perf`; the frame's median, 95th and
+worst in ms:
+
+| | off | on |
+| --- | --- | --- |
+| standing still, paused | 1.31 / 1.52 / 16 | 1.31 / 1.61 / 16 |
+| the memory a frame there | 8 KB | 8 KB |
+| panned by the arrows; of it the counters drawn, median | 2.13 / 2.77 / 19; 0.24 | 2.16 / 2.36 / 18; 0.30 |
+| the clock at the top speed for 40 s, twelve days | 1.61 / 4.80 / 137 | 1.79 / 4.97 / 138 |
+| the moving itself there (`counters moved`), median, 95th, 99th and worst | - | 0.00 / 0.01 / 0.01 / 0.46 |
+
+In 1936, with the build before it beside: still 1.00 and 0.95 ms, panned 1.88 and 1.80, the top speed 1.68 and 1.64. A motion draws nothing again:
+it moves the canvas items of the counters that travel, a few microseconds each, and laying a selected unit's arrow again is some 25;
+what is new in a drawing is one look in a table for each counter in view. At rest it is a test of a count.
+
+The midnight hashes are the same with it on, off and in the build before it - five of 1936, and off and on eleven of 1960 at the top speed.
+
+## 42. The arrows of units' ways filling between the hours (2026-12-25)
+
+What it costs that an arrow fills evenly (`mechanics/mapunits.md`, section 14): one export of BlackICE and the one before it, on the save of
+1960 as the United States, **821 land units selected and ordered to Maine**, their arrows over the east coast, silent, `--perf`; the
+frame's median, 95th hundredth and worst in ms:
+
+| | before | after |
+| --- | --- | --- |
+| standing still, paused, the orders given | 1.29 / 1.63 / 5 | 1.30 / 1.51 / 4 |
+| half a second an hour, 10 s | 1.37 / 1.94 / 111 | 1.40 / 1.83 / 111 |
+| the top speed, 20 s, four days | 1.60 / 2.50 / 36 | 1.67 / 2.61 / 35 |
+| of it the counters and arrows drawn, 99th hundredth and worst; memory a frame | 1.47 / 12; 10.8 KB | 0.93 / 1.8; 4.0 KB |
+| standing still after it | 1.52 / 1.65 / 19 | 1.53 / 1.68 / 22 |
+
+The filling itself (`ways filled`): 0.00 / 0.01 / 0.05 at half a second an hour and 0.01 / 0.01 / 0.04 at the top speed, no memory; a figure of each
+arrow's material in view, and nothing at all once the game stands and the arrows show what they are to. **A way that is as it was is no longer laid
+again each hour**, which the drawing of the counters gains.
+
+## 43. The battles on the map (2026-12-25)
+
+What the battles shown on the ground (`mechanics/mapbattles.md`) cost, one export of BlackICE with the player's box off and on, twice each
+in turn, with eighteen fights in view at once put there by hand - land, sea, bombers, fighters, three quarters of the most
+there can be - 1920 by 1080, silent, `--perf` with every other window kept out; medians in ms:
+
+| | the frame, off | on | the processor's drawing, off | on | the graphics card, off | on | its own step, on |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| paused | 0.79 | 0.81 | 0.37 | 0.38 | 0.58 | 0.60 | 0.00 |
+| running slowly | 0.81 | 0.82 | 0.38 | 0.38 | 0.58 | 0.60 | 0.00 |
+| panned | 1.57 | 1.60 | 0.41 | 0.41 | 0.58 | 0.61 | 0.00 |
+| the top speed | 1.42 and 1.54 | 2.11 and 1.42 | 0.51 | 0.53 | 0.68 | 0.70 | 0.00 (99th 0.02) |
+
+So a fiftieth of a millisecond on either side; the top speed's frames differ from run to run by what happens in the game, on and off alike. The
+memory a frame is the same, 8 KB. Every shot is worked out in the vertex shader from its number and the clock: a frame sets three
+figures, and the fights' own vectors only as one of them changes or the camera moves. With no battle in view the layer is hidden.
+
+Measured again the same day, with a battle made larger at the heights one plays at and a hundred and eighteen quads to a fight, at 2560 by 1080; medians in ms:
+
+| | the frame, off | on | the graphics card, off | on |
+| --- | --- | --- | --- | --- |
+| the eighteen fights, all in view, paused | 0.90 | 0.92 | 0.70 | 0.74 |
+| running slowly; panned | 0.91; 1.69 | 0.92; 1.69 | 0.70 | 0.75 |
+| from close by, paused | 0.87 | 0.91 | 0.65 | 0.77 |
+| running slowly; panned | 0.87; 2.11 | 0.91; 2.14 | 0.65 | 0.78; 0.76 |
+| the save of 1960, none of the player's battles in view, paused | 1.20 | 1.20 | 0.56 | 0.56 |
+| running slowly; panned; the top speed | 1.20; 2.81; 2.20 | 1.20; 2.83; 2.18 | 0.56; 0.55; 0.66 | the same |
+
+**The first battle of a game** holds no frame: over twenty seconds in which the first one appears, a frame's worst was 86 and 89 ms with it
+and 92 and 80 without - the hours' own - and its own step's worst 0.22.
+
+**With the battles fixed on the ground and the allies' battles in** (2026-12-25, a fresh export, 2560 by 1080, both boxes off and both on, twice in
+turn): eighteen fights put there by hand and up to twenty-four markers of allied battles in view (`combatview.md`, section 8), at war in 1942; and the save of 1960, at
+peace, with none. Medians in ms, off and on:
+
+| | the frame | the processor's drawing | the graphics card | memory a frame |
+| --- | --- | --- | --- | --- |
+| eighteen fights and the markers, paused | 1.11, 1.28 | 0.52, 0.61 | 0.71, 0.74 | 32 KB, the same |
+| running slowly | 1.16, 1.28 | 0.55, 0.62 | 0.72, 0.75 | 40 KB, the same |
+| panned | 1.75, 1.88 | 0.58, 0.63 | 0.72, 0.75 | 8 KB, the same |
+| zoomed out and in | 1.77, 1.93 | 0.58, 0.64 | 0.72, 0.75 | 16 KB, the same |
+| the top speed | 1.87, 2.03 | 0.63, 0.70 | 0.75, 0.78 | 16 KB, the same |
+| 1960: paused | 1.37, 1.38 | 0.67, 0.67 | 0.73, 0.73 | 8 and 16 KB |
+| panned; zoomed; the top speed | 3.05, 3.01; 2.96, 2.97; 2.18, 2.17 | 0.71; 0.98; 0.95 | 0.73; 0.77; 0.80 | the same |
+
+So a sixth of a millisecond with a front full of them and nothing without. The fights' own step is under a hundredth; the rest is mostly the markers, some
+160 drawing calls for the lot. The table's first five rows are the first of the two pairs: the second gave the same at rest (1.12, 1.28), and its other phases ran
+beside other work on the machine and are left out. The rows of 1960 are the second pair; the first says the same but at rest (1.38, 1.46).
+
+## 44. The counters in the order they stand (2026-12-25)
+
+What drawing the nearer counter over the farther one costs (`mechanics/mapunits.md`, 15), an export of before and of after in turn, BlackICE's save of 1960
+at 2560 by 1080 with every other window kept out, Europe whole with some hundreds of stacks in view and from close by; medians in ms:
+
+| | the frame, before | after | the counters drawn, before | after | a frame of their motion, before | after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Europe, paused | 2.37 and 2.36 | 2.39 | nothing | nothing | nothing | nothing |
+| panned | 3.79 and 3.92 | 3.91 | 0.74 | 0.80 | - | - |
+| the top speed | 2.38 and 2.38 | 2.44 | 1.46 (99th) | 1.71 (99th) | 0.01 | 0.04 |
+| close by, paused; panned; the top speed | 1.42; 2.80; 1.25 | 1.32; 2.83; 1.25 | 0.61, panned | 0.61 | 0.00 | 0.01 |
+
+At rest nothing is looked at. A frame in which a counter travels puts the stacks in order again, 0.1 ms with Europe in view. The memory a drawing takes is the same:
+266 KB, 84 close by.
+
+## 45. A battle's marker in two views (2026-12-25)
+
+What the small view of the battles' markers and the way between the two cost (`mechanics/uilanguage.md`, 11.7, `views`): one export with BlackICE's markers as they
+were, the plate at every height, and with two views, by turns, three runs of the one and one of the other as it ended up, twenty-four markers put there by hand beside the real ones, eight of them going badly and so swelling, the war of 1942 at 2560 by 1080 with every
+other window kept out; medians in ms:
+
+| | the frame, one view | two | the processor's drawing, one | two | the graphics card, one | two | memory a frame |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| from far off, paused | 1.25, 1.26, 1.26 | 1.23 | 0.57 to 0.59 | 0.58 | 0.73 | 0.71 | 16 KB, the same |
+| running slowly | 1.29, 1.29, 1.28 | 1.25 | 0.59 | 0.59 | 0.73 | 0.71 | the same |
+| moved | 2.03 | 2.08 | 0.52 | 0.52 | 0.68 | 0.68 | 88 KB, the same |
+| zoomed to and fro through the height they open at, seven times | 2.03 (99th 3.03 to 3.20) | 2.04 (3.12) | 0.60 | 0.60 | 0.75 | 0.74 | 96 KB, the same |
+| from close by, paused | 2.00 | 2.01 | 0.63 | 0.63 | 0.77 | 0.77 | the same |
+
+**A ring was a hundred and ninety-four smoothed lines**: each edge of a polygon that is neither across nor down has a smoothed line of its own, three commands of the renderer's, and two dozen
+badges cost the drawing 1.6 ms a frame, at rest, before their edges were smoothed in one piece (`CUiCanvasPainter.EdgesTogether`). That is done for the markers alone: a window has a ring or two, and its look stays to the pixel.

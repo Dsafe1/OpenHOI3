@@ -50,6 +50,19 @@ public sealed class CSongPicker
 		return chosen;
 	}
 
+	/// <summary>
+	/// A song played as chosen without a pick - an enhanced mod's first song of a game (<c>docs/mechanics/frontendlook.md</c>,
+	/// section 3): it joins the six chosen last as a pick's would.
+	/// </summary>
+	public void Chosen(int index)
+	{
+		if (_recent.Count > RecentCount - 1)
+		{
+			_recent.RemoveAt(0);
+		}
+		_recent.Add(index);
+	}
+
 	/// <summary>The original's pick: a roll a song, the heaviest of chance times roll, the first of equals.</summary>
 	private int Heaviest(IReadOnlyList<CSong> songs, Func<CSong, long> chance, Func<int> draw)
 	{

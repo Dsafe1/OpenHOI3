@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Godot;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Definitions;
@@ -221,6 +222,66 @@ public partial class CFrontEnd : Node
 		GD.Print($"Front end's map made in {clock.ElapsedMilliseconds} ms.");
 	}
 
+	/// <summary>
+	/// The next way of drawing the map's surface nothing has made yet, made now: the loading screen's step, so that the lobby
+	/// does not stop on them (<c>loadingscreen.md</c>, section 3). False once all are made.
+	/// </summary>
+	public bool PrepareMapStep() => _mapView?.Surface3D?.PrepareNow() == true;
+
+	/// <summary>
+	/// The lobby going, as Play was pressed, over so many seconds before the loading screen comes up: nothing in it answers
+	/// the mouse any more, its window plays its going (<see cref="CLobby.Leaving"/>), and the map goes down into blur and on
+	/// into black, so that the loading screen comes up out of the dark (<c>frontendlook.md</c>, section 3).
+	/// </summary>
+	public async System.Threading.Tasks.Task Leave(float seconds)
+	{
+		// A way there or back not yet over is at its end: what goes now is the one that is up.
+		_lobbyEntrance?.Finish();
+		// Continue goes from the main menu, Play from the lobby: whichever is up plays its going.
+		if (_lobbyOpen)
+		{
+			_lobby?.Leaving();
+		}
+		else
+		{
+			_menu.Leaving(seconds);
+		}
+		ulong start = Time.GetTicksUsec();
+		while (IsInsideTree())
+		{
+			float t = (Time.GetTicksUsec() - start) / 1_000_000f / seconds;
+			if (t >= 1f)
+			{
+				break;
+			}
+			if (_mapView is not null)
+			{
+				// Blurring at once, darkening slowly and then to black, the way a strike's glare goes.
+				_mapView.Focus = (6f * Mathf.Min(1f, t * 2.5f), Mathf.Min(1f, t * t * 1.25f));
+			}
+			await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		}
+		if (_mapView is not null)
+		{
+			_mapView.Focus = (6f, 1f);
+		}
+	}
+
+	/// <summary>A window of the lobby's options taken into the lobby's own, where the mod's declaration of that places it.</summary>
+	public bool LobbyTakesIn(Gui.CGuiWindow window) => _lobby?.TakesIn(window) == true;
+
+	/// <summary>
+	/// The lobby shown or hidden again behind the loading screen, unopened, so that its first frames - shaders compiled, faces
+	/// laid out - are drawn where nobody sees them (<c>loadingscreen.md</c>, section 3).
+	/// </summary>
+	public void DrawLobbyUnseen(bool shown)
+	{
+		if (_lobby is not null)
+		{
+			_lobby.Visible = shown;
+		}
+	}
+
 	public override void _Ready()
 	{
 		var clock = Stopwatch.StartNew();
@@ -235,12 +296,20 @@ public partial class CFrontEnd : Node
 			string path = _directories.Resolve(Interface.Screens.CCreditsText.File);
 			return System.IO.File.Exists(path) ? System.IO.File.ReadAllBytes(path) : null;
 		});
+		// A mod's main menu, where it declares one (frontendlook.md, section 4).
+		if (Look.MainMenu is { } menuLook)
+		{
+			_menu.SetLook(menuLook, _directories, () => Settings);
+		}
 		// The Quick Start panel first where the settings say simple, as the original picks its first view (bookmarks.md,
 		// section 4); the toggle keeps simple in step.
 		_menu.Begin(Settings.Simple);
 		_menu.Switched += quick => Settings = Settings with { Simple = quick };
 		_menu.QuickStartPressed += QuickStart;
+		_menu.ContinuePressed += ContinueNewest;
 		layer.AddChild(_menu);
+		// Once the menu has made its windows, as it enters the tree.
+		FillContinue();
 		_lobby = new CLobby();
 		_lobby.Setup(this);
 		layer.AddChild(_lobby);
@@ -248,6 +317,11 @@ public partial class CFrontEnd : Node
 		_lobbyOptions.Setup(this);
 		layer.AddChild(_lobbyOptions);
 		_lobbyOptions.Changed += line => _lobby.Say(line);
+		if (Look.Lobby is not null)
+		{
+			_lobbyEntrance = new CLobbyEntrance();
+			layer.AddChild(_lobbyEntrance);
+		}
 		_lobbyOptions.Imported += () => _lobby.ShowSavedGames();
 		_options = new CGameOptionsWindow();
 		_options.Setup(_gui, () => Settings, settings => Settings = settings, CGameOptionsWindow.DisplayModes(Settings),
@@ -263,7 +337,7 @@ public partial class CFrontEnd : Node
 			{
 				if (_mapView is not null)
 				{
-					_mapView.EdgeScrolling = enhanced.EdgeScrolling && !CSession.IsScriptedRun();
+					_mapView.EdgeScrolling = _lobbyOpen && enhanced.EdgeScrolling && !CSession.IsScriptedRun();
 				}
 			};
 		}
@@ -366,11 +440,15 @@ public partial class CFrontEnd : Node
 	/// </summary>
 	public void Begin()
 	{
+		_menu?.Enter();
 		if (_first)
 		{
 			RunClicks();
 		}
 	}
+
+	/// <summary>What the mod declares of the front end's look (<c>docs/mechanics/frontendlook.md</c>); set before the node enters the tree.</summary>
+	public Content.Frontend.CFrontEndLook Look { get; set; } = Content.Frontend.CFrontEndLook.None;
 
 	/// <summary>The localisation the front end was made with, which the loading screen writes its lines from.</summary>
 	public CLocalisation Localisation => _localisation;
@@ -381,8 +459,18 @@ public partial class CFrontEnd : Node
 	/// </summary>
 	public override void _ExitTree()
 	{
+		// The surface goes on to the game, which makes what is left of it as it loads.
+		if (_mapView?.Surface3D is { } surface)
+		{
+			surface.PrepareHeld = false;
+		}
 		if (_handedOver)
 		{
+			return;
+		}
+		if (_readingSave)
+		{
+			_scriptsGoAfterRead = true;
 			return;
 		}
 		_aiScripts?.Dispose();
@@ -511,6 +599,12 @@ public partial class CFrontEnd : Node
 	/// <summary>The lobby of a game between machines kept in step: a host says how its lobby stands, a client shows it.</summary>
 	public override void _Process(double delta)
 	{
+		// The map's ways not made under a mod's animated menu, each stopping it; the lobby, where the map is seen, makes them.
+		if (_mapView?.Surface3D is { } surface)
+		{
+			surface.PrepareHeld = Look.MainMenu?.Scene is not null && _menu is not null && _menu.Visible
+				|| _lobbyEntrance?.Playing == true;
+		}
 		if (_lobby is null || _menu is null)
 		{
 			return;
@@ -637,6 +731,8 @@ public partial class CFrontEnd : Node
 	/// <summary>The main menu on its backdrop, the lobby hidden; a loaded save is let go and the world is the start again.</summary>
 	public void ShowMenu()
 	{
+		// A save still being read for the lobby left is not shown when it ends (LoadSaveAsync).
+		_worldStamp++;
 		HostAs = null;
 		if (LobbyNet is not null)
 		{
@@ -650,6 +746,30 @@ public partial class CFrontEnd : Node
 			}
 			NetLobbyLeft?.Invoke();
 		}
+		bool open = _lobbyOpen;
+		_lobbyOpen = false;
+		if (_mapView is not null)
+		{
+			_mapView.EdgeScrolling = false;
+		}
+		// The menu comes back as the lobby came, where the mod declares that: over the lobby, which is put away once it is covered.
+		if (open && Arrival is { } arrival)
+		{
+			_lobby.Going();
+			_menu.ShowPanel(true);
+			_menu.SetAway(false);
+			_lobbyEntrance!.Back(arrival, _menu, _mapView, _lobby.Covered, PutLobbyAway);
+			return;
+		}
+		_lobbyEntrance?.Finish();
+		PutLobbyAway();
+		_menu.SetAway(false);
+		_menu.ShowPanel(true);
+	}
+
+	/// <summary>The lobby closed under the main menu, and what it showed let go.</summary>
+	private void PutLobbyAway()
+	{
 		if (SaveLoaded)
 		{
 			MakeWorld();
@@ -659,27 +779,56 @@ public partial class CFrontEnd : Node
 		{
 			_lobbyOptions.Visible = false;
 		}
-		_menu.Visible = true;
-		_menu.ShowPanel(true);
-		if (_mapView is not null)
-		{
-			_mapView.ClearSelection();
-		}
+		_mapView?.ClearSelection();
 	}
 
-	/// <summary>Single Player: the main menu hidden and the lobby open on the start (frontend.md, section 3).</summary>
+	/// <summary>
+	/// The lobby's arrival, where the mod declares one and it is played: a run a script drives has the lobby at once, unless
+	/// <c>--animate</c> says otherwise.
+	/// </summary>
+	private CLobbyLook? Arrival => _lobbyEntrance is not null && (!CSession.IsScriptedRun() || CSession.UserArguments().Contains("--animate"))
+		? Look.Lobby : null;
+
+	/// <summary>
+	/// Single Player: the main menu hidden and the lobby open on the start (frontend.md, section 3) - or, where the mod
+	/// declares the lobby's arrival, the menu faded off the map as the camera comes up and the lobby's elements come in
+	/// (frontendlook.md, section 7). A run a script drives has it at once, unless <c>--animate</c> says otherwise.
+	/// </summary>
 	private void OpenLobby()
 	{
-		_menu.Visible = false;
 		_lobby.Open();
+		_lobbyOpen = true;
+		_mapView.EdgeScrolling = EdgeScrolling();
 		ShowOptions();
+		if (Arrival is { } arrival)
+		{
+			_menu.SetAway(true);
+			_lobbyEntrance!.Begin(arrival, _menu, _mapView,
+				new Node[] { _lobby, _lobbyOptions ?? (Node)_lobby });
+			return;
+		}
+		_menu.Visible = false;
 	}
+
+	/// <summary>The lobby's arrival, where the mod declares one.</summary>
+	private CLobbyEntrance? _lobbyEntrance;
 
 	/// <summary>
 	/// The Options panel shown with the world's choices, as the original's shows it as the lobby opens and after each save
 	/// loaded (<c>reversing/findings/FINDINGS-frontend.md</c>, C.1 and C.3).
 	/// </summary>
 	private void ShowOptions()
+	{
+		TakeOptions();
+		if (_lobbyOptions is not null)
+		{
+			_lobbyOptions.Refresh();
+			_lobbyOptions.Visible = true;
+		}
+	}
+
+	/// <summary>The lobby's choices taken from the world shown, as its Options panel shows them; touches no engine object.</summary>
+	private void TakeOptions()
 	{
 		// The rule on other files is the host's session's and in no save: it stays as it was chosen.
 		bool otherFiles = ChosenPlay.AllowOtherFiles;
@@ -690,11 +839,6 @@ public partial class CFrontEnd : Node
 		// and a new game's stays as it was chosen (docs/replay.md, section 10).
 		ChosenPlay.RecordReplay = SaveLoaded ? World.ReplayLink is not null : recorded;
 		ChosenAutomation.CopyFrom(World.Automation);
-		if (_lobbyOptions is not null)
-		{
-			_lobbyOptions.Refresh();
-			_lobbyOptions.Visible = true;
-		}
 	}
 
 	/// <summary>
@@ -734,6 +878,7 @@ public partial class CFrontEnd : Node
 		var clock = Stopwatch.StartNew();
 		CGameState before = World;
 		bool fromSave = SaveLoaded;
+		_worldStamp++;
 		World = BuildWorldAt(hours);
 		SaveLoaded = false;
 		// The Wiki's fog of war is a game's own, and a save's says what that game was played by - off, for one made
@@ -780,6 +925,54 @@ public partial class CFrontEnd : Node
 	/// screen, as Play's is, with the five areas handed to the AI and the tech minister on sliders and research
 	/// (<c>docs/mechanics/bookmarks.md</c>, section 4).
 	/// </summary>
+	/// <summary>The newest save, its path and its header, where the main menu offers to continue it.</summary>
+	private (string Path, Content.Saves.CSaveHeader Header)? _newest;
+
+	/// <summary>
+	/// The main menu's section that continues the newest save, where the mod declares one (frontendlook.md, section 4.2):
+	/// the newest of the saves the lobby lists, its player's flag, name and date written in; hidden where there is none, or
+	/// its player is no country of the world.
+	/// </summary>
+	private void FillContinue()
+	{
+		_newest = null;
+		if (_menu?.ContinueWindow is not { } window)
+		{
+			return;
+		}
+		System.Collections.Generic.List<string> folders = _directories.UserAndLayerFolders(Content.Saves.CSaveFiles.FolderFor(_directories)).ToList();
+		System.Collections.Generic.IReadOnlyList<string> saves = Content.Saves.CSaveFiles.List(folders);
+		string? path = saves.Count > 0 ? Content.Saves.CSaveFiles.Find(folders, saves[0]) : null;
+		Content.Saves.CSaveHeader? header = path is null ? null : Content.Saves.CSaveHeader.Read(path);
+		if (path is null || header is not { Player: { } player } || World.Country(player) is not { } country)
+		{
+			_menu.SetContinuable(false);
+			return;
+		}
+		_newest = (path, header);
+		// A key or an icon: an icon may be drawn smaller (its scale), under the section's key.
+		window.SetFlag("continue_flag", country);
+		window.SetText("continue_country", country.Name);
+		window.SetText("continue_date", header.Hours is { } hours ? CLobbyText.Day(Localise, hours) : "");
+		_menu.SetContinuable(true);
+	}
+
+	/// <summary>The newest save loaded into the front end's world and played at once as its player, as Play after its row.</summary>
+	private void ContinueNewest()
+	{
+		if (_newest is not { Header.Player: { } player } newest || !File.Exists(newest.Path))
+		{
+			return;
+		}
+		// Read behind the loading screen, in Prepare: read here, the menu stood still for the whole of the save's load before
+		// the loading screen came up. The lobby's map is never shown for it, so nothing of the read needs the engine.
+		_continuePath = newest.Path;
+		Launch(player);
+	}
+
+	/// <summary>The save Continue chose, read as the game is prepared; null where none is waiting.</summary>
+	private string? _continuePath;
+
 	private void QuickStart(CQuickStart start)
 	{
 		if (_aiScripts is null)
@@ -825,28 +1018,108 @@ public partial class CFrontEnd : Node
 	public bool LoadSave(string path)
 	{
 		CGameState before = World;
+		if (!ReadSave(path))
+		{
+			return false;
+		}
+		ShowOnMap(World);
+		ShowOptions();
+		LetGo(before);
+		return true;
+	}
+
+	/// <summary>
+	/// A save read into the front end's world, on countries read afresh, as every world the front end makes is - nothing
+	/// shown, so it touches no engine object and may run on the loading screen's thread; answers whether it loaded.
+	/// </summary>
+	private bool ReadSave(string path) => ReadSaveFile(path) is { } read && TakeSave(path, read);
+
+	/// <summary>A save read into a world of its own, on countries read afresh, setting nothing: null where it did not load.</summary>
+	private (CGameState State, CCountries Countries)? ReadSaveFile(string path)
+	{
 		try
 		{
-			// On countries read afresh, as every world the front end makes is.
 			CCountries countries = CCountries.Load(_directories, _localisation);
 			(CGameState state, CSaveReport _) = CSaveLoader.Load(_directories, _map, _localisation, countries, path,
 				aiScripts: _aiScripts);
-			World = state;
-			_countries = countries;
+			return (state, countries);
 		}
 		catch (Exception failed) when (failed is IOException or InvalidDataException or FormatException)
 		{
 			CDiagnostics.Warn($"Could not load '{path}': {failed.Message}");
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Ours: a save chosen in the lobby read on a thread of its own, the lobby going on drawing - a late game's save takes
+	/// seconds - then shown on the main thread as <see cref="LoadSave"/> shows it (frontend.md, section 9).
+	/// </summary>
+	public async Task<bool> LoadSaveAsync(string path)
+	{
+		int stamp = _worldStamp;
+		var clock = Stopwatch.StartNew();
+		_readingSave = true;
+		(CGameState State, CCountries Countries)? read;
+		try
+		{
+			read = await Task.Run(() => ReadSaveFile(path));
+		}
+		finally
+		{
+			_readingSave = false;
+			// A front end gone while the read used its Lua lets the Lua go now.
+			if (_scriptsGoAfterRead)
+			{
+				_aiScripts?.Dispose();
+				_aiScripts = null;
+			}
+		}
+		if (read is not { } taken)
+		{
 			return false;
 		}
+		// The lobby moved on while the save was read - another world shown, the lobby left, the front end gone: what the
+		// read made is let go, not shown.
+		if (stamp != _worldStamp || !IsInstanceValid(this) || !IsInsideTree())
+		{
+			taken.State.Playthrough.Dispose();
+			return false;
+		}
+		CGameState before = World;
+		TakeSave(path, taken);
+		long readMs = clock.ElapsedMilliseconds;
+		clock.Restart();
+		ShowOnMap(World);
+		ShowOptions();
+		LetGo(before);
+		GD.Print($"Save read in {readMs} ms on a worker, shown in {clock.ElapsedMilliseconds} ms.");
+		return true;
+	}
+
+	/// <summary>
+	/// Ours: counts the worlds the front end has shown and the times the lobby was left, so a save read on a thread that
+	/// comes back after either is dropped rather than shown (<see cref="LoadSaveAsync"/>).
+	/// </summary>
+	private int _worldStamp;
+
+	/// <summary>Whether a save is being read on a thread, on the front end's Lua.</summary>
+	private bool _readingSave;
+
+	/// <summary>Whether the front end left the tree while a save was read, its Lua to go once the read is done.</summary>
+	private bool _scriptsGoAfterRead;
+
+	/// <summary>The world read from a save made the front end's.</summary>
+	private bool TakeSave(string path, (CGameState State, CCountries Countries) read)
+	{
+		_worldStamp++;
+		World = read.State;
+		_countries = read.Countries;
 		SaveLoaded = true;
 		_loadedSavePath = path;
 		LoadedReplay = World.ReplayLink is { } link && System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(path)) is { } folder
 			? Content.Replays.CReplayStore.Probe(Content.Replays.CReplayStore.Folder(folder), link, MadeWith?.Invoke() ?? "")
 			: null;
-		ShowOnMap(World);
-		ShowOptions();
-		LetGo(before);
 		return true;
 	}
 
@@ -877,7 +1150,11 @@ public partial class CFrontEnd : Node
 		// view enters the tree, so that its surface is made in that style alone and not in the terrain's first, which the
 		// lobby never draws - 0.6 s of a still window (loadingscreen.md, section 3).
 		_mapView.IsLobby = true;
-		_mapView.EdgeScrolling = EdgeScrolling();
+		// Still behind the main menu: the map moves with the pointer at the screen's edge only once the lobby is open, or a
+		// pointer resting at an edge scrolls the hidden map under the menu, each step of it a stall of the menu's frames.
+		_mapView.EdgeScrolling = false;
+		// A country chosen glides the camera to it under a mod's map look (CMapViewTransitions) - not in a scripted run.
+		_mapView.Glides = !CSession.IsScriptedRun() || CSession.UserArguments().Contains("--animate");
 		_mapView.Mode = CMapView.MapMode.Political;
 		AddChild(_mapView);
 		MoveChild(_mapView, 0);
@@ -896,6 +1173,9 @@ public partial class CFrontEnd : Node
 	/// Whether the lobby's map moves with the pointer at the screen's edge, as a game's does: always in a faithful game,
 	/// as the enhanced game's option says in an enhanced one, and never in a run a script drives.
 	/// </summary>
+	/// <summary>Whether the lobby is open over the map: only then does the map follow the pointer to the screen's edge.</summary>
+	private bool _lobbyOpen;
+
 	private bool EdgeScrolling()
 	{
 		bool wanted = !Content.Rules.CRulesReader.IsEnhanced(_directories)
@@ -946,8 +1226,14 @@ public partial class CFrontEnd : Node
 		{
 			return;
 		}
+		// Pressed once: the lobby may take a moment to go (Leave), and a second press must not start a second game.
+		if (_handedOver)
+		{
+			return;
+		}
 		// The Lua goes with the game from here: the front end leaves the tree as the game is made, and keeps it alive.
 		_handedOver = true;
+		Ui.CUiEarly.Nation = chosen.ToString();
 		PlayRequested?.Invoke(chosen);
 	}
 
@@ -970,6 +1256,18 @@ public partial class CFrontEnd : Node
 			GD.Print($"Quick Start as {chosen} at {made.Date}.{made.Hour} set up in {clock.ElapsedMilliseconds} ms.");
 			_handedOver = true;
 			return new CPreparedGame(made, _map, _localisation, _gui, _aiScripts!, _mapCache, _quadTiles);
+		}
+		// Continue's save, read now behind the loading screen; a save that will not read fails the start as a load would.
+		if (_continuePath is { } continuing)
+		{
+			_continuePath = null;
+			CGameState shown = World;
+			if (!ReadSave(continuing))
+			{
+				throw new IOException($"Could not load '{continuing}'.");
+			}
+			TakeOptions();
+			LetGo(shown);
 		}
 		CGameState state = World;
 		// The Options panel's choices are the game's from Play, a loaded save's too (frontend.md, section 4).
@@ -1003,7 +1301,14 @@ public partial class CFrontEnd : Node
 			.FirstOrDefault(argument => argument.StartsWith("--screenshot=", StringComparison.Ordinal));
 		if (clicks is not null)
 		{
-			await new Debug.CClickScript(this).Run(clicks["--click=".Length..]);
+			// As in a game: --perf= measures the frames, by the script's perf: steps, and look: chooses a density or a theme.
+			Debug.CFrameWatch? watch = null;
+			if (CSession.UserArguments().FirstOrDefault(argument => argument.StartsWith("--perf=", StringComparison.Ordinal)) is { } perf
+				&& double.TryParse(perf["--perf=".Length..], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double seconds))
+			{
+				AddChild(watch = new Debug.CFrameWatch(seconds));
+			}
+			await new Debug.CClickScript(this, perf: watch is null ? null : watch.Phase, look: look => _gui.UiLanguage?.ChooseByStep(look)).Run(clicks["--click=".Length..]);
 		}
 		if (screenshot is null || !IsInsideTree())
 		{

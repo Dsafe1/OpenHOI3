@@ -208,6 +208,9 @@ public class MultiplayerJoinTests
 		Assert.False(COrderCheck.MayGive(new CSetChoiceCommand("sub_surprise_per_ship", true), null));
 		Assert.False(COrderCheck.MayGive(new CReseedCommand(42), Ger));
 		Assert.False(COrderCheck.MayGive(new CReseedCommand(42), null));
+		// A mod's opening event, which a client posts for its own player (frontendlook.md, section 3), and no other's.
+		Assert.True(COrderCheck.MayGive(new CFireEventCommand(59990, Ger), Ger));
+		Assert.False(COrderCheck.MayGive(new CFireEventCommand(59990, Ger), Pol));
 	}
 
 	[Fact]

@@ -13,13 +13,19 @@ namespace OpenHOI3.Interface.BattlePlans;
 public static class CArrowMesh
 {
 	/// <summary>How far apart, squared, two points are left.</summary>
-	private const float Spacing = 25f;
+	public const float Spacing = 25f;
 
 	/// <summary>A last segment shorter than this, squared, is not sampled.</summary>
 	private const float ShortestTail = 0.05f;
 
 	/// <summary>The first point twice; then a new point when the last but one is over five away; and the last always follows.</summary>
-	public static void AddPoint(List<(float X, float Y)> points, float x, float y)
+	public static void AddPoint(List<(float X, float Y)> points, float x, float y) => AddPoint(points, x, y, Spacing);
+
+	/// <summary>The pen's spacing, squared: a point three quarters of a map pixel from the last.</summary>
+	public const float PenSpacing = 0.5625f;
+
+	/// <summary>As <see cref="AddPoint(List{ValueTuple{float, float}}, float, float)"/>, the points this far apart, squared.</summary>
+	public static void AddPoint(List<(float X, float Y)> points, float x, float y, float spacing)
 	{
 		if (points.Count == 0)
 		{
@@ -28,11 +34,27 @@ public static class CArrowMesh
 			return;
 		}
 		(float X, float Y) previous = points[^2];
-		if (Squared(x - previous.X, y - previous.Y) > Spacing)
+		if (Squared(x - previous.X, y - previous.Y) > spacing)
 		{
 			points.Add((x, y));
 		}
 		points[^1] = (x, y);
+	}
+
+	/// <summary>How long a pen's dot is: a press let go where it was made.</summary>
+	public const float DotLength = 0.6f;
+
+	/// <summary>A pen's line too short to make a curve given the length of a dot, so that a tap leaves a mark.</summary>
+	public static void MakeDot(List<(float X, float Y)> points)
+	{
+		if (points.Count == 0 || Samples(points).Count > 0)
+		{
+			return;
+		}
+		(float X, float Y) first = points[0];
+		points.Clear();
+		points.Add(first);
+		points.Add((first.X + DotLength, first.Y));
 	}
 
 	/// <summary>Each point but the ends becomes a quarter itself and three quarters its neighbours' middle, from the old values.</summary>

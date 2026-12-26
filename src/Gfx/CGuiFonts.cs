@@ -79,6 +79,9 @@ public sealed class CGuiFonts
 		return text.AsSpan().IndexOfAnyExceptInRange('\0', 'ÿ') >= 0 ? text : Content.Charsets.CGbkText.Decode(text);
 	}
 
+	/// <summary>None of the files' fonts: for what is drawn before they are read.</summary>
+	public static CGuiFonts None(CDirectorySettings directories) => new(directories);
+
 	public static CGuiFonts Load(CDirectorySettings directories)
 	{
 		var registry = new CGuiFonts(directories);
@@ -141,6 +144,12 @@ public sealed class CGuiFonts
 
 	/// <summary>What an escape letter stands for in a font with no colour of its own for it.</summary>
 	private CFontColourTable _shared = new();
+
+	/// <summary>
+	/// The shared <c>colorcodes</c> table, for text drawn in no font of the files: a declared window's words keep the
+	/// original's colours by it (<c>docs/mechanics/uilanguage.md</c>, section 9.4).
+	/// </summary>
+	public CFontColourTable SharedColours => _shared;
 
 	/// <summary>
 	/// Resolves a font as named by the GUI. A name with a <c>bitmapfont</c> entry is that; one with a <c>font = { }</c>

@@ -89,7 +89,7 @@ public sealed class CStrategicEffectsEntry
 		{
 			return;
 		}
-		name.Text = _enhanced ? CLongWordBreak.Break(text, name.MaxWidth, name.Measure) : text;
+		name.Text = _enhanced && !Window.IsDeclared ? CLongWordBreak.Break(text, name.MaxWidth, name.Measure) : text;
 	}
 
 	/// <summary>The values: in the list where the mod declares one, a line a row, else in <c>modifier_effect</c>.</summary>
@@ -181,7 +181,9 @@ public sealed class CStrategicEffectsEntry
 		}
 		if (_expiry?.TryFindElement(CEventEffectsText.ExpiresDateName) is CGuiTextBox shownDate)
 		{
-			shownDate.Colour = CEventEffectsText.Urgency(state, given) switch
+			EExpiryUrgency urgency = CEventEffectsText.Urgency(state, given);
+			_expiry.Publish("expires", urgency switch { EExpiryUrgency.Week => "week", EExpiryUrgency.Month => "month", _ => "later" });
+			shownDate.Colour = urgency switch
 			{
 				EExpiryUrgency.Week => WeekColour,
 				EExpiryUrgency.Month => MonthColour,

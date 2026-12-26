@@ -666,6 +666,38 @@ nothing under an enhanced game's fix `shown_figures`, which reads nothing past t
 trait's progress shows above nothing and short of the whole. **The original lists them in the
 order the traits lie in its memory; here in the order of the traits file** (*ours*).
 
+## Ours: a mod's look for the panel
+
+- **A unit's rows tinted by its kind** (the user: "units should have a slightly different tint based on what they are.
+  hq's (by level), land units, naval, air"): where a mod's picture holds a frame for each kind - division, corps, army,
+  army group, theatre, fleet, air, in that order (`CUnitTint`) - the header's `unitpanel_bg`, a unit above's `unit`
+  button and a unit under it's `select` button show the frame of their unit's kind; with fewer frames, the first, as
+  before. The original's pictures have one frame, so nothing changes there.
+- **The panel's way in and out**: the panel's node stays up while its window has a mod's motion (`windows.txt`), so the
+  window's way out plays as the last unit is let go; selecting another unit writes the panel again in place. Beside the
+  order of battle browser it slides to its new place over 0.26 s rather than jumping. A panel a mod
+  declares in the interface language goes by its own `leave` as the last unit is let go, its entries kept until it has gone, and to its new place by its
+  `move`; it has the fact `unit`, and the head, which is each row of several units too, the fact `row` (`yes`, `no`). BlackICE's is
+  `interface/openhoi/ui/units.ui`.
+- **The rows are written again where a command has run**, an hour being one, not every frame, and the units under a unit get their
+  rows as they come near view (`uilanguagenotes.md`): nothing shown differs.
+- **A brigade's model level is written once an hour** or when its type changes, not every frame: asked every frame it
+  walked the country's models and allocated, some 22 MB a second with a division selected, which collected the garbage
+  about once a second (measured). The level moves with research and the brigade's type alone.
+- **What a declared panel is told besides** (after the user's review), each a fact of the row's window: a unit above `ai`,
+  why its name is green, and `first`; the head `leader`, whether there is one, and `first`, that nothing stands over it; the status
+  `land`, `width`, the figure of the width's strip, and `supplied_from` and `range`, which the original's line says in one; the order
+  `order`, whether there is one to call off; a headquarters' row `under_ai` and `aggression` (`defensive`, `neutral`, `aggressive`, by its own
+  tooltip's thresholds); a stance's `stance`, its key, and `arm`; the power's row `our_power` and `their_power`; a brigade's row `width` and
+  `ship`; a unit under it `unit`, `leader` and `order`; what is aboard `capacity`, `carries` and, a row's own, `weight`. The panel itself
+  has `pushed`, how far the order of battle has moved it in, and `browser`, whether that is open.
+- **Three stances in one row**: where a mod declares the window `openhoi_unit_stances` with the place `openhoi_stances`, the three
+  rows of a headquarters under an AI are put into it side by side (`CUnitStancesEntry`). In a declared list of stances the one in force is
+  `chosen`, and the key that opened it shuts it.
+- **A count's word**: the counts over the units under one, and the order of battle's tooltip, take `OPENHOI_ONE_` or `OPENHOI_MANY_` before
+  the original's key where a mod's localisation has them (`CCountWord`): "1 Division", "2 Divisions" for `Division(s)`.
+- **A brigade's row is marked while its card is up**: its `select` button is `chosen` (`CBrigadeCards.Has`).
+
 ## What is not built
 
 What this listed besides is built: the tooltips (section 10; a battle row's are `combatview.md`'s,

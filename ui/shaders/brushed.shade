@@ -1,0 +1,45 @@
+shade 1
+// The engine's brushed metal (docs/mechanics/uilanguage.md, section 15.2): dark iron, the fill's own colour, with fine
+// streaks down it, darker away from its edge and to its foot; along the shape's outline - a cut corner too, through
+// edge - a lip catching the light, the plate's thickness below it warmed by the fires out on the map, and a hairline.
+// The look of BlackICE's hud_iron and iron_slab, which drew the same with the cut said again as their own parameters.
+blend mix;
+
+param color hairline = #B81712FF;     // the line on the outline; its alpha nought for none
+param color fire     = #FF5C1FFF;     // the fires' light along the edge and over the plate when lit
+param float grain    = 1.0 : 0.25..8.0;   // the finest streak's width, in units
+param float streak   = 1.0 : 0..2;        // how strongly the streaks show
+param float falloff  = 56.0 : 1..400;     // how far in from the edge the iron darkens, in units
+param float lip      = 3.0 : 0..16;       // the plate's thickness showing along the edge, in units
+param float foot     = 0.22 : 0..1;       // how much darker the iron is at its foot
+param vec3 lip_light = vec3(0.075, 0.068, 0.062);   // what the lip catches
+
+const float WIDE = 3.0;           // a wide streak is so many fine ones
+const float BREAK = 41.0;         // the streaks break every so many units down
+
+vec4 surface() {
+	float column = floor(at.x / grain);
+	float fine = hash(column);
+	float wide = hash(floor(column / WIDE) + 17.0);
+	float broken = hash(column * 0.37 + floor(at.y / BREAK) * 91.0);
+	float streaks = 1.0 + streak * (0.2 * fine + 0.18 * wide + 0.07 * (broken - 0.5) - 0.2);
+
+	// Darker away from the edge, as the light comes off the map, and towards the foot.
+	float away = 1.0 - 0.28 * smoothstep(0.0, falloff, edge);
+	float down = 1.0 - foot * smoothstep(size.y * 0.35, size.y, at.y);
+	vec3 iron = base.rgb * streaks * away * down;
+
+	// The fires' light, flickering faintly near the edge, and over the whole when lit.
+	float flicker = 0.7 + 0.3 * noise(vec2((at.x + at.y) / 240.0, time * 0.7));
+	vec3 warm = fire.rgb * fire.a;
+	iron += warm * 0.035 * (1.0 - smoothstep(0.0, 16.0, edge)) * flicker;
+	iron += warm * 0.05 * hover;
+
+	// The edge as a plate of some thickness seen from above: the top's lip, the narrow face below it, the hairline.
+	float top = 1.0 - smoothstep(0.0, 1.2, abs(edge - lip - 0.6));
+	iron += lip_light * top;
+	vec3 side = base.rgb * (0.5 + 0.15 * fine) + warm * 0.07 * flicker;
+	iron = mix(iron, side, (1.0 - smoothstep(lip - 0.5, lip + 0.3, edge)) * step(1.0, edge));
+	iron = mix(iron, hairline.rgb, hairline.a * (1.0 - smoothstep(0.0, 1.1, edge)));
+	return vec4(iron, base.a);
+}

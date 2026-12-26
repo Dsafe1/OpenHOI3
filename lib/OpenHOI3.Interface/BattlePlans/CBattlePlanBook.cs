@@ -20,6 +20,22 @@ public sealed class CBattlePlanBook
 		return plans;
 	}
 
+	/// <summary>Whether no country has a plan: nothing to look through at every frame.</summary>
+	public bool IsEmpty
+	{
+		get
+		{
+			foreach (List<CBattlePlan> plans in _plans.Values)
+			{
+				if (plans.Count > 0)
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+	}
+
 	public void Add(CBattlePlan plan) => Of(plan.Country).Add(plan);
 
 	public void Remove(CBattlePlan plan) => Of(plan.Country).Remove(plan);

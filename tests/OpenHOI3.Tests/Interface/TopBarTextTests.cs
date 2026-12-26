@@ -352,8 +352,44 @@ public class TopBarTextTests
 		Assert.Equal(1, CTopBarText.SpeedFrame(paused: true, speed: 3));
 		Assert.Equal(2, CTopBarText.SpeedFrame(paused: false, speed: 0));
 		Assert.Equal(6, CTopBarText.SpeedFrame(paused: false, speed: CClock.SpeedCount - 1));
+		// Ours: an enhanced game's indicator with frames for the speeds paused shows the speed set while paused.
+		Assert.Equal(10, CTopBarText.SpeedFrame(paused: true, speed: 3, frames: 11, enhanced: true));
+		Assert.Equal(7, CTopBarText.SpeedFrame(paused: true, speed: 0, frames: 11, enhanced: true));
+		Assert.Equal(1, CTopBarText.SpeedFrame(paused: true, speed: 3, frames: 11, enhanced: false));
+		Assert.Equal(1, CTopBarText.SpeedFrame(paused: true, speed: 3, frames: 6, enhanced: true));
+		Assert.Equal(5, CTopBarText.SpeedFrame(paused: false, speed: 3, frames: 11, enhanced: true));
 
 		Assert.Equal(1, CTopBarText.PauseFrame(paused: true));
 		Assert.Equal(2, CTopBarText.PauseFrame(paused: false));
+	}
+
+	[Theory]
+	[InlineData(2580000, "2.58M")]
+	[InlineData(2589999, "2.58M")]
+	[InlineData(25812345, "25.8M")]
+	[InlineData(258999999, "258M")]
+	[InlineData(850000, "850K")]
+	[InlineData(9567, "9.56K")]
+	[InlineData(12500, "12.5K")]
+	[InlineData(999, "999")]
+	[InlineData(0, "0")]
+	[InlineData(-1500, "-1.50K")]
+	public void ShortManpowerIsMenToThreeFiguresCutDown(long men, string expected)
+	{
+		// The figure is held in thousands, so its raw thousandths are the men themselves.
+		Assert.Equal(expected, CTopBarText.ShortManpower(new CFixedPoint(men)));
+	}
+
+	[Fact]
+	public void TheHudFileAsksForShortManpowerAndSaysWhatItDoesNotKnow()
+	{
+		var problems = new System.Collections.Generic.List<string>();
+		Assert.True(OpenHOI3.Content.Frontend.CHudLookReader.Parse("short_manpower = yes\nshort_money = yes", problems.Add).ShortManpower);
+		Assert.Single(problems);
+		Assert.Contains("short_money", problems[0], System.StringComparison.Ordinal);
+		Assert.False(OpenHOI3.Content.Frontend.CHudLookReader.Parse("").ShortManpower);
+		Assert.Equal(new System.Numerics.Vector2(40, -36),
+			OpenHOI3.Content.Frontend.CHudLookReader.Parse("map_tooltip_offset = { 40 -36 }").MapTooltipOffset);
+		Assert.Equal(System.Numerics.Vector2.Zero, OpenHOI3.Content.Frontend.CHudLookReader.Parse("").MapTooltipOffset);
 	}
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
@@ -22,6 +23,9 @@ public sealed partial class CReplayBar : Control
 	public const string BarWindowName = "openhoi_replay_bar";
 	public const string ListWindowName = "openhoi_replay_countries";
 	public const string EntryWindowName = "openhoi_replay_country_entry";
+
+	/// <summary>The search over the countries, where the mod declares it and its list has a place for it.</summary>
+	public const string SearchWindowName = "openhoi_replay_search";
 
 	private CGuiContext _context = null!;
 	private CSimulation _simulation = null!;
@@ -66,7 +70,7 @@ public sealed partial class CReplayBar : Control
 			return;
 		}
 		AddChild(_bar);
-		if (s_place is { } place)
+		if (s_place is { } place && !_bar.IsDeclared)      // a declared one remembers its place itself
 		{
 			_bar.DragTo(place);
 		}
@@ -117,11 +121,15 @@ public sealed partial class CReplayBar : Control
 		}
 		button.SetText(CReplayText.Text(Localise, key, words));
 		string tip = CReplayText.Text(Localise, tipKey, tipWords);
-		button.Tooltip = () => new CTooltip
+		button.Tooltip = () =>
 		{
-			Text = Seek?.Invoke() is { } seek
-				? CReplayBarText.SeekTip(Localise, tip, direction > 0 ? seek.Next : seek.Previous, seek)
-				: tip,
+			CReplaySeekView? seek = Seek?.Invoke();
+			int? target = direction > 0 ? seek?.Next : seek?.Previous;
+			if (target is null && _bar.IsDeclared)
+			{
+				return CTooltip.Empty;                       // nowhere to go: the mod's bar says why it is off
+			}
+			return new CTooltip { Text = seek is null ? tip : CReplayBarText.SeekTip(Localise, tip, target, seek) };
 		};
 		button.Pressed += () => SeekRequested?.Invoke(direction);
 		// A right click lists every save to go to, from either button - greyed or not.
@@ -144,6 +152,10 @@ public sealed partial class CReplayBar : Control
 	/// </summary>
 	private void PlaceBeside(CGuiWindow window)
 	{
+		if (window.IsDeclared)
+		{
+			return;                                         // it stands by the bar where its declaration says
+		}
 		Rect2 screen = GetViewport().GetVisibleRect();
 		Rect2 bar = _bar!.GetGlobalRect();
 		Vector2 size = window.GetGlobalRect().Size;
@@ -209,7 +221,13 @@ public sealed partial class CReplayBar : Control
 					break;
 				}
 				pick.SetText(CReplayBarText.SaveRow(Localise, seek, place));
-				pick.Disabled = place == seek.At && seek.Previous != seek.At;
+				bool here = place == seek.At && seek.Previous != seek.At;
+				pick.Disabled = here;
+				(string when, string names) = CReplayBarText.SaveParts(Localise, seek, place);
+				entry.Publish("when", when);
+				entry.Publish("names", names);
+				entry.Publish("here", here ? "yes" : "no");
+				entry.Publish("at_once", seek.AtOnce(place) ? "yes" : "no");
 				int chosen = place;
 				pick.Pressed += () =>
 				{
@@ -224,7 +242,7 @@ public sealed partial class CReplayBar : Control
 
 	private void CloseSaves()
 	{
-		_saves?.QueueFree();
+		_saves?.Leave();
 		_saves = null;
 	}
 
@@ -245,6 +263,11 @@ public sealed partial class CReplayBar : Control
 		if (window.FindListBox("list") is { } list)
 		{
 			CGameState state = _simulation.State;
+			var names = new Dictionary<Control, string>();
+			if (CNationSearch.Create(_context, window, SearchWindowName) is { } search)
+			{
+				search.Changed += () => search.Narrow(list, names);
+			}
 			foreach (CCountry country in CReplayBarText.Countries(state))
 			{
 				if (CGuiWindow.CreateEntry(_context, EntryWindowName) is not { } entry || entry.TryFindButton("pick") is not { } pick)
@@ -253,6 +276,11 @@ public sealed partial class CReplayBar : Control
 				}
 				pick.SetText(CReplayBarText.Row(country, state.Played.Contains(country.Tag)));
 				CCountryTag tag = country.Tag;
+				entry.Publish("country", country.Name);
+				entry.Publish("flag", "@" + tag.Value);
+				entry.Publish("played", state.Played.Contains(tag) ? "yes" : "no");
+				pick.Chosen = window.IsDeclared && tag == _looked?.Tag;
+				names[entry] = country.Name;
 				pick.Pressed += () =>
 				{
 					CloseList();
@@ -269,7 +297,7 @@ public sealed partial class CReplayBar : Control
 
 	private void CloseList()
 	{
-		_list?.QueueFree();
+		_list?.Leave();
 		_list = null;
 	}
 }

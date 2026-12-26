@@ -34,6 +34,9 @@ Over a black backdrop (*Ours*: the original's device is cleared; the screen's pi
 | `<f>_vp` | `END_VICTORY_POINTS`, its progress in whole points |
 | `<f>_progress` | a bar, its points x 100 over the three factions' sum, cut; the bare points x 100 where they have none between them |
 
+For a mod's declared screen (`uilanguage.md`, section 13.4) it also publishes whose victory it is, `winner` - the faction's tag, `none` for a
+stalemate -, and each faction's points, `allies_points` and so on. BlackICE declares it (`interface/openhoi/ui/endscreen.ui`).
+
 `factions` is declared and nothing fills it, and `loser_background` stands under everything, untouched [exe]. **The screen has no tooltips.**
 
 **The result** [exe], for each faction with `met` the count of its chosen conditions met today and `vp` its points, against the other two:
@@ -102,6 +105,9 @@ Each frame the picture of the player's faction is shown by its exact tag - `vc_b
 
 The rows `vc_entry` are the player's faction's chosen conditions. `vc_entry_bg` is frame 2 where met and 1 where not, and nothing else changes; the date is not shown. Any element of a row answers with the condition's trigger, written out with no country in scope (`scripttext.md`).
 
+**What declares the window** (`uilanguage.md`) is told by facts what the original's does not show: `vc_faction`, whose conditions these are, `none` where the player's faction has none;
+`vc_to_win`, how many win; and of a row `met_on`, the day its condition was met, the day first: "11 November 1958" (nothing where it is not). The `.gui` file's own window shows neither, as ever.
+
 ## 6. Alert 14
 
 Up while a faction but the player's has met at least three quarters of what wins - 9 of 12 - asked every three seconds with the other alerts (`alerts.md`). The tooltip is `VC_ALERT`, and its delayed half `VC_DANGER` with the faction and its count, **each faction writing over the last, so that only the last is named** [exe]. A click opens the window where it is shut and does nothing where it is open.
@@ -110,7 +116,7 @@ The alerts stand in the order they came up, the first at `alerticon_startpositio
 
 ## 7. The lobby's window
 
-`victory_conditions_window` [mod: `interface/victory_conditions.gui`], from `victoryconditions_button`, which is enabled only with no save loaded and a country that is **its faction's first member** [exe] (the scenarios' "or anyone" has no use here), and while greyed says `VC_BUTTON_DISABLED_SAVE` or `VC_BUTTON_DISABLED_INVALID`. Play cannot be pressed while it is up.
+`victory_conditions_window` [mod: `interface/victory_conditions.gui`], from `victoryconditions_button`, which is enabled only with no save loaded and a country that is **its faction's first member** [exe] (the scenarios' "or anyone" has no use here), and while greyed says `VC_BUTTON_DISABLED_SAVE` or `VC_BUTTON_DISABLED_INVALID`. Play cannot be pressed while it is up. BlackICE declares it in the interface language (`lobby.ui`), a drawer out of the lobby's right slab.
 
 A row `condition_entry` for every condition of the faction in the file's order, `active` ticked where chosen, `name`, and the trigger as its tooltip; the header `VC_FACTION_HEADER`. A click toggles the box, **with no limit** [exe]; `info` is ticked and the number, the ticked in red where they differ. `accept_button` is never greyed, its tooltip `VC_ACCEPT_DISABLED` only while they differ. Accept fits the ticks to the number - too many lose some at random, too few take random others of the faction's - and the window goes; Cancel only hides it, and the next opening ticks from what is chosen.
 

@@ -110,7 +110,13 @@ public partial class CUnitPanel : Control
 	/// </summary>
 	private void ShowUpgradeList(CUnitBrigadeRow row)
 	{
+		bool again = ReferenceEquals(_upgradeRow, row);
 		CloseUpgradeList();
+		// The key that opened a mod's list shuts it, as the X in its corner does; the original's has a line to cancel by.
+		if (again && _window?.FindWindow(UpgradeWindowName) is { IsDeclared: true })
+		{
+			return;
+		}
 		if (_player is null || row.SubUnit is not { } brigade || _window?.FindWindow(UpgradeWindowName) is not { } window
 			|| window.FindListBox("list") is not { } list || row.UpgradeButton is not { } button)
 		{
@@ -119,16 +125,23 @@ public partial class CUnitPanel : Control
 		_upgradeRow = row;
 		button.SetFrame(2);
 		list.Clear();
-		foreach (CSubUnitType target in CBrigadeUpgrades.Targets(_simulation.State, _player, brigade))
+		List<CSubUnitType> targets = CBrigadeUpgrades.Targets(_simulation.State, _player, brigade);
+		window.Publish("brigade", brigade.Name);
+		window.Publish("type", _context.Localisation.Localise(brigade.Type.Key));
+		foreach (CSubUnitType target in window.IsDeclared ? CUpgradeListText.ByName(_context.Localisation.Localise, targets) : targets)
 		{
 			AddUpgradeRow(list, _context.Localisation.Localise(target.Key), target, brigade);
 		}
-		AddUpgradeRow(list, _context.Localisation.Localise("UPGRADE_CANCEL"), null, brigade);
+		if (!window.IsDeclared)
+		{
+			AddUpgradeRow(list, _context.Localisation.Localise("UPGRADE_CANCEL"), null, brigade);
+		}
 		list.Visible = true;
+		window.StandBy(row.Window);
 		window.Visible = true;
 		// The figure is a place on the screen and not inside the window; the last pixel is measured (upgrades.md, section 5).
 		Vector2 offset = row.Window.GlobalPosition - _window.GlobalPosition;
-		list.GlobalPosition = button.Position + offset + Vector2.Down;
+		list.PutAtGlobal(button.Position + offset + Vector2.Down);
 	}
 
 	private void AddUpgradeRow(CGuiListBox list, string text, CSubUnitType? target, CSubUnit brigade)
@@ -164,7 +177,8 @@ public partial class CUnitPanel : Control
 	{
 		Func<string, string> localise = _context.Localisation.Localise;
 		_disband = (CConfirmDialog.Open(this, _context, "DefaultConfirm", localise("CONFIRM_DISBAND_TITLE"),
-			Interface.Text.CTextTemplate.Fill(localise("CONFIRM_DISBAND_DESC"), ("NAME", unit.Name))), unit);
+			Interface.Text.CTextTemplate.Fill(localise("CONFIRM_DISBAND_DESC"), ("NAME", unit.Name)),
+			CDialogSubject.Of("DISBAND", _simulation.State, unit, sprite => _context.Sprites.Find(sprite) is not null)), unit);
 		if (_disband?.Dialog is { } dialog)
 		{
 			dialog.Agreed += () => Post(new CDisbandCommand(unit.Id), unit);
@@ -175,7 +189,8 @@ public partial class CUnitPanel : Control
 	private void OpenAttachment(CCountry owner, CUnit unit)
 	{
 		CloseAttachment();
-		_attachment = CAttachmentPanel.Open(this, _context, _simulation, owner, unit);
+		// Over the order of battle browser, as the leader window is: made anew at each press, it comes up in front of what is up.
+		_attachment = CAttachmentPanel.Open(Over.IsInsideTree() ? Over : this, _context, _simulation, owner, unit);
 	}
 
 	private void CloseAttachment()
@@ -219,14 +234,44 @@ public partial class CUnitPanel : Control
 		}
 	}
 
+	/// <summary>The brigades' cards that may be up, whose rows the panel marks.</summary>
+	public CBrigadeCards? Cards { get; set; }
+
+	/// <summary>Whether the order of battle is open beside the panel: the fact <c>browser</c>, for a mod's key that opens and shuts it.</summary>
+	public void TellBrowser(bool open)
+	{
+		_window?.Publish("browser", open ? "yes" : "no");
+	}
+
 	/// <summary>The panel stands this far from the screen's left, beside the order of battle browser.</summary>
 	public void SetLeft(float x)
 	{
-		if (_window is not null)
+		if (_window is null)
 		{
-			_window.Position = new Vector2(x, _window.Position.Y);
+			return;
 		}
+		// How far in it stands, for a mod's declaration: what of the screen's foot the panel has to leave free hangs on it.
+		_window.Publish("pushed", x.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		_slide?.Kill();
+		_slide = null;
+		// A mod's motion for the panel: it slides to its new place while it is up, rather than jumping (frontendlook.md, s. 8).
+		if (_window is { HasMotion: true } && _window.IsVisibleInTree() && Math.Abs(_window.Position.X - x) > 0.5f)
+		{
+			_slide = CWindowMotion.Unheld(CreateTween());
+			_slide.TweenProperty(_window, "position:x", x, SlideSeconds).SetTrans(Tween.TransitionType.Cubic)
+				.SetEase(Tween.EaseType.Out);
+			return;
+		}
+		_window.MoveTo(new Vector2(x, _top));
 	}
+
+	/// <summary>Where its file puts the panel down the screen.</summary>
+	private float _top;
+
+	private Tween? _slide;
+
+	/// <summary>How long the panel takes to slide beside the order of battle as it opens or shuts.</summary>
+	private const float SlideSeconds = 0.26f;
 
 	/// <summary>Raised when the panel asks for the map to show a province.</summary>
 	public event Action<int>? ProvinceWanted;
@@ -248,7 +293,7 @@ public partial class CUnitPanel : Control
 		_player = player;
 	}
 
-	public bool IsOpen => Visible;
+	public bool IsOpen => (_unit is not null && _list is not null) || _multi is { Visible: true };
 
 	/// <summary>Raised by the multi-unit panel to change the units selected (selection.md, section 5).</summary>
 	public event Action<Action<CSelection>>? SelectionChanging;
@@ -280,6 +325,7 @@ public partial class CUnitPanel : Control
 			return;
 		}
 		AddChild(_window);
+		_top = _window.GuiType is Content.Gui.CGuiWindowType { Position: var place } ? place.Y : _window.Position.Y;
 		_window.Visible = _unit is not null;                 // up only for one unit; the multi-unit panel may be up without it
 		_list = _window.FindListBox("list");
 		_list?.UseEntryHeights();
@@ -291,6 +337,10 @@ public partial class CUnitPanel : Control
 			{
 				child.Visible = false;
 			}
+		}
+		if (_window.FindWindow(UpgradeWindowName) is { } upgrades)
+		{
+			upgrades.CloseAsked += CloseUpgradeList;
 		}
 		if (_window.FindButton("oob_button") is { } browser)
 		{
@@ -321,18 +371,61 @@ public partial class CUnitPanel : Control
 		{
 			return;
 		}
+		bool wasShown = _unit is not null;
 		_unit = unit;
 		if (_window is not null)
 		{
+			// A declared panel with a leave (uilanguage.md, section 14) goes where it
+			// stands, its entries kept as they were until it has gone, and the list emptied then - unless a unit was
+			// selected again meanwhile.
+			if (unit is null && wasShown && _window is { HasLeave: true, Visible: true } && IsVisibleInTree())
+			{
+				CloseLeaders();
+				CloseUpgradeList();
+				float seconds = _window.GoInPlace();
+				if (seconds > 0f)
+				{
+					int going = ++_goings;
+					_goingOut = true;
+					GetTree().CreateTimer(seconds + 0.05).Timeout += () =>
+					{
+						if (!IsInstanceValid(this) || going != _goings)
+						{
+							return;
+						}
+						_goingOut = false;
+						_window.EndGoingInPlace();
+						_window.Visible = _unit is not null;
+						ShowPanels();
+						Rebuild();
+					};
+					ShowPanels();
+					return;
+				}
+			}
+			if (_window.GoingInPlace)
+			{
+				++_goings;
+				_goingOut = false;
+				_window.EndGoingInPlace();
+			}
 			_window.Visible = unit is not null;
 		}
 		ShowPanels();
 		Rebuild();
 	}
 
+	/// <summary>Whether the panel is going, its entries kept until it has (<see cref="ShowUnit"/>).</summary>
+	private bool _goingOut;
+
+	/// <summary>Counts the panel's goings, so that one overtaken by a new selection does not end the next.</summary>
+	private int _goings;
+
 	private void ShowPanels()
 	{
-		Visible = (_unit is not null && _list is not null) || _multi is { Visible: true };
+		// A mod's motion for the panel plays its way out: the node stays up, the window it holds hidden and drawn going
+		// (frontendlook.md, section 8); a declared panel's leave the same.
+		Visible = IsOpen || _window is { HasMotion: true } || _goingOut;
 	}
 
 	public override void _Process(double delta)
@@ -374,6 +467,20 @@ public partial class CUnitPanel : Control
 		{
 			_boarding = null;
 		}
+		foreach (CUnitPanelEntry entry in _entries)
+		{
+			entry.Follow();
+		}
+		// All else is the game's alone, and is asked again only where a command - an hour is one - has run since: asked every
+		// frame, as the original does, it made 150 KB of texts a frame with nothing changing.
+		if (_written && _simulation.Executed == _writtenExecuted && ReferenceEquals(_simulation.State, _writtenState))
+		{
+			FollowLeaders();
+			return;
+		}
+		_written = true;
+		_writtenExecuted = _simulation.Executed;
+		_writtenState = _simulation.State;
 		// The run of entries depends on what is above the unit, on whether anything is
 		// under it and on the battles it is in; when any of them changes the list is made
 		// again.
@@ -393,7 +500,17 @@ public partial class CUnitPanel : Control
 		{
 			_list.Relayout();
 		}
-		// The original's header writes the leader window each frame, and ends it once hidden.
+		FollowLeaders();
+	}
+
+	/// <summary>The commands the game had run when the entries were last written from it, and the game (<see cref="CMultiUnitPanel"/> the same).</summary>
+	private long _writtenExecuted = long.MinValue;
+	private CGameState? _writtenState;
+	private bool _written;
+
+	/// <summary>The original's header writes the leader window each frame, and ends it once hidden.</summary>
+	private void FollowLeaders()
+	{
 		if (_leaders is not null)
 		{
 			if (_leaders.IsShown)
@@ -436,13 +553,14 @@ public partial class CUnitPanel : Control
 	{
 		_confirm?.Close();
 		// It stands over the interface, not in the unit's panel: it outlives the leader window.
-		if (GetParent() is not { } layer)
+		// Over the interface: the layer, past the 2D node the interface's plane may carry the panel on (CHudPlane).
+		if ((GetParent() is Node2D carrier ? carrier.GetParent() : GetParent()) is not { } layer)
 		{
 			return;
 		}
 		Func<string, string> localise = _context.Localisation.Localise;
 		_confirm = CConfirmDialog.Open(layer, _context, CLeaderWindowText.ConfirmWindowName,
-			localise(CLeaderWindowText.ConfirmTitleKey), localise(CLeaderWindowText.ConfirmTextKey));
+			localise(CLeaderWindowText.ConfirmTitleKey), localise(CLeaderWindowText.ConfirmTextKey), new CDialogSubject("LEADERS"));
 		if (_confirm is not null)
 		{
 			_confirm.Agreed += () =>
@@ -507,6 +625,7 @@ public partial class CUnitPanel : Control
 		{
 			return;
 		}
+		_written = false;
 		CloseUpgradeList();
 		// The header going sends the name typed into it, as the original's header sends it as it is destroyed - when the
 		// selection changes or the panel is made again (FINDINGS-unitrename.md, section 3.2). *Ours*: the original also
@@ -526,6 +645,7 @@ public partial class CUnitPanel : Control
 		}
 		CGameState state = _simulation.State;
 		bool mayOrder = _player is not null && unit.Owner == _player.Tag;
+		_window?.Publish("unit", unit.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
 
 		_parents.AddRange(Above(unit));
 		foreach (CUnit parent in _parents)
@@ -533,6 +653,7 @@ public partial class CUnitPanel : Control
 			if (CUnitParentEntry.Create(_context, parent) is { } row)
 			{
 				row.Selected += () => ChooseRow(parent);
+				row.Window.Publish("first", ReferenceEquals(parent, _parents[0]) ? "yes" : "no");
 				Add(row);
 			}
 		}
@@ -540,6 +661,8 @@ public partial class CUnitPanel : Control
 		if (CUnitHeaderEntry.Create(_context, state, owner, unit, _player?.Tag) is { } header)
 		{
 			_header = header;
+			// For a mod's declaration: whether it is the first of the list, with no headquarters over it.
+			header.Window.Publish("first", _parents.Count == 0 ? "yes" : "no");
 			header.Deselected += () => UnitChosen?.Invoke(null);
 			header.LeaderPressed += () => OpenLeaders(unit);
 			header.LeaderDragStarted += leader => LeaderDragStarted?.Invoke(leader);
@@ -599,6 +722,7 @@ public partial class CUnitPanel : Control
 			brigades.BrigadeChosen += subUnit => BrigadeChosen?.Invoke(subUnit);
 			brigades.UnitCardWanted += wanted => UnitCardWanted?.Invoke(wanted);
 			brigades.BrigadeDragStarted += subUnit => BrigadeDragStarted?.Invoke(subUnit);
+			brigades.Cards = Cards;
 			Add(brigades);
 		}
 		// Only the units it lists: an air group based on a carrier is under its fleet but not in this list.
@@ -669,12 +793,21 @@ public partial class CUnitPanel : Control
 		{
 			return;
 		}
+		var stances = new List<CUnitStanceEntry>();
 		foreach (EPlanStanceKind kind in new[] { EPlanStanceKind.Ground, EPlanStanceKind.Air, EPlanStanceKind.Naval })
 		{
 			if (CUnitStanceEntry.Create(_context, change, unit, kind, command => Post(command, unit)) is { } stance)
 			{
-				Add(stance);
+				stances.Add(stance);
 			}
+		}
+		if (CUnitStancesEntry.Create(_context, stances) is { } together)
+		{
+			Add(together);
+		}
+		else
+		{
+			stances.ForEach(Add);
 		}
 		if (CPowerRatioEntry.Create(_context, unit) is { } power)
 		{

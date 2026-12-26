@@ -110,7 +110,8 @@ public partial class CReorgWindow : Control
 				_simulation.Post(new CClearAllowedEmptyCommand(unit.Owner, unit.Id));
 			}
 		}
-		_window.QueueFree();
+		// Freed at once, or once its way out has played.
+		_window.Leave();
 		_window = null;
 		_leftList = null;
 		_rightList = null;

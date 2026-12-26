@@ -73,6 +73,13 @@ public sealed class CCombatSideView : ICombatSideView
 	{
 		Set(_committedLabel, CCombatViewText.CommittedLabel(_context.Localisation.Localise, _state, _side));
 		Set(_reservesLabel, CCombatViewText.ReservesLabel(_context.Localisation.Localise, _side));
+		if (Window.IsDeclared)
+		{
+			// The same figures by themselves, for a mod's words of one unit or of several.
+			Publish("front", _side.Front.Count, "front_many");
+			Publish("reserve", _side.Reserves.Count, "reserve_many");
+			Window.Publish("front_width", CCombatViewText.FrontWidth(_state, _side).ToString(System.Globalization.CultureInfo.InvariantCulture));
+		}
 		Fill(_committed, _front, _side.Front, false);
 		// Only the attacker's reserves say their chance of coming up; the defender's say a unit's whole.
 		Fill(_reserves, _waiting, _side.Reserves, _side.IsAttacker);
@@ -140,6 +147,12 @@ public sealed class CCombatSideView : ICombatSideView
 			}
 		}
 		list.Relayout();
+	}
+
+	private void Publish(string fact, int count, string many)
+	{
+		Window.Publish(fact, count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		Window.Publish(many, count == 1 ? "one" : "many");
 	}
 
 	private static void Set(CGuiTextBox? box, string text)

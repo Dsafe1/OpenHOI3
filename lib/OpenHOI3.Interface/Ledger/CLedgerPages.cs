@@ -83,7 +83,42 @@ public sealed class CLedgerPages
 		_localise = localise;
 	}
 
+	/// <summary>The group of pages one begins, by the name of the original's key that turns to it - and the pies, which have none; null for any other page.</summary>
+	public static string? GroupFrom(int page) => page switch
+	{
+		Overview => "overview",
+		Economy => "economy",
+		Misc => "misc",
+		Military => "military",
+		FirstPiePage => "charts",
+		_ => null,
+	};
+
 	public static bool IsPies(int page) => page >= FirstPiePage;
+
+	/// <summary>
+	/// The column whose words the rows of a page newly made stand in the order of; -1 where they stand in one of their own: the pools of
+	/// goods, the resources' provinces, the convoys, and the pies.
+	/// </summary>
+	public static int OrderedBy(int page) => page switch
+	{
+		5 => 1,
+		8 or 9 or 10 or 11 or >= FirstPiePage => -1,
+		_ => 0,
+	};
+
+	/// <summary>
+	/// Whether a page is a table of how many there are of each of many kinds - the allies' brigades, ships and wings, the buildings of the
+	/// provinces -, in which a kind there is none of at all says nothing.
+	/// </summary>
+	public static bool CountsKinds(int page) => page is 2 or 3 or 4 or 7;
+
+	/// <summary>The page of the ships sunk, and the first of its columns that tell of what sank one: empty where the game has forgotten it.</summary>
+	public const int ShipsSunk = 5;
+	public const int SinkerColumn = 3;
+
+	/// <summary>Whether a page's columns are lists side by side, the provinces of each strategic resource, whose first names no row.</summary>
+	public static bool ListsPlaces(int page) => page is 9 or 10;
 
 	/// <summary>The next page or the one before, going round.</summary>
 	public static int Step(int page, bool forward) => (page + (forward ? 1 : Count - 1)) % Count;
@@ -94,6 +129,39 @@ public sealed class CLedgerPages
 		built.Spans = CLedgerColumns.Of(page, built.Columns.Count);
 		return built;
 	}
+
+	/// <summary>
+	/// A page's title without the page being made - each title as <see cref="Build"/> gives it - for a mod's window that
+	/// lists every page at once.
+	/// </summary>
+	public string Title(int page) => page switch
+	{
+		0 => _localise("ELEDGER_NATIONAL_STATISTICS"),
+		1 => "Nation Statistics",
+		2 => _localise("LEDGER_ALLARMIES_TITLE"),
+		3 => _localise("LEDGER_ALLNAVIES_TITLE"),
+		4 => _localise("LEDGER_ALLAIR_TITLE"),
+		5 => _localise("LEDGER_SUNK_SHIP"),
+		6 => _localise("LEDGER_TERRITORIAL_TITLE"),
+		7 => _localise("LEDGER_BUILDING_TITLE"),
+		8 => _localise("LEDGER_FLOW_TITLE"),
+		9 or 10 => _localise("PW_STRAT_RESOURCES"),
+		11 => _localise("LEDGER_CONVOYS_TITLE"),
+		12 => _localise("LEDGER_POLITICIANS_TITLE"),
+		13 => _localise("LEDGER_BRIGADE_TITLE"),
+		14 => _localise("LEDGER_SHIP_TITLE"),
+		15 => _localise("LEDGER_PLANE_TITLE"),
+		16 => _localise("LEDGER_BRIGADE_STATS"),
+		17 => _localise("LEDGER_SHIP_STATS"),
+		18 => _localise("LEDGER_PLANE_STATS"),
+		19 => _localise("LEDGER_LAND_COMMMANDER"),
+		20 => _localise("LEDGER_SEA_COMMMANDER"),
+		21 => _localise("LEDGER_AIR_COMMMANDER"),
+		22 => _localise("LEDGER_PIE_ALL"),
+		23 => _localise("LEDGER_PIE_LAND"),
+		24 => _localise("LEDGER_PIE_AIR"),
+		_ => _localise("LEDGER_PIE_NAVAL"),
+	};
 
 	private CLedgerPage Make(int page) => page switch
 	{
@@ -127,7 +195,7 @@ public sealed class CLedgerPages
 
 	private static bool IsLand(CUnit unit) => unit.Kind is not EUnitKind.Navy and not EUnitKind.Air;
 
-	private CLedgerColumn Column(string key) => new(_localise(key));
+	private CLedgerColumn Column(string key) => new(_localise(key), Key: key);
 
 	private string CountryName(CCountryTag? tag) => tag is { } known ? _state.Country(known)?.Name ?? known.Value : "";
 
@@ -180,7 +248,7 @@ public sealed class CLedgerPages
 	{
 		List<CSubUnitType> types = _state.SubUnitTypes.Values.Where(type => type.Branch == branch && CUnitAvailability.IsBuildableType(type)).ToList();
 		var columns = new List<CLedgerColumn> { Column("LEDGER_COUNTRY") };
-		columns.AddRange(types.Select(type => new CLedgerColumn(_localise(type.Key + "_short"))));
+		columns.AddRange(types.Select(type => new CLedgerColumn(_localise(type.Key + "_short"), null, _localise(type.Key))));
 		columns.Add(Column("LEDGER_TOTAL"));
 		var rows = new List<CLedgerRow>();
 		foreach (CCountry country in Compared())
@@ -225,17 +293,56 @@ public sealed class CLedgerPages
 	{
 		var columns = new[] { "LEDGER_OWNER", "LEDGER_SHIP", "LEDGER_TYPE", "LEDGER_SINKER_NAME", "LEDGER_SINKER_TYPE", "LEDGER_SINKER_COUNTRY" }.Select(Column).ToList();
 		var rows = new List<CLedgerRow>();
+		Dictionary<int, (CSubUnit By, CCountryTag? Owner)> sinkers = Sinkers();
 		foreach (CSunkShip sunk in _state.SunkShips)
 		{
-			CUnit? sinker = _state.Countries.SelectMany(country => country.AllUnits()).FirstOrDefault(unit => unit.Id == sunk.Ship.SunkById);
+			(CSubUnit? sinker, CCountryTag? owner) = sunk.Ship.SunkById != 0 && sinkers.TryGetValue(sunk.Ship.SunkById, out var found) ? found : default;
 			rows.Add(new CLedgerRow(sunk.Ship.Name, new[]
 			{
 				CLedgerCell.Of(CountryName(sunk.Owner)), CLedgerCell.Of(sunk.Ship.Name), CLedgerCell.Of(_localise(sunk.Ship.Type.Key)),
-				CLedgerCell.Of(sinker?.Name ?? ""), CLedgerCell.Of(sinker is null ? "" : _localise(sinker.SubUnits.FirstOrDefault()?.Type.Key ?? "")),
-				CLedgerCell.Of(CountryName(sinker?.Owner)),
+				CLedgerCell.Of(sinker?.Name ?? ""), CLedgerCell.Of(sinker is null ? "" : _localise(sinker.Type.Key)), CLedgerCell.Of(CountryName(owner)),
 			}));
 		}
 		return new CLedgerPage(_localise("LEDGER_SUNK_SHIP"), columns, rows);
+	}
+
+	/// <summary>
+	/// What sank the ships sunk, by its number, and whose it is - a sinker is a ship or a wing and not the fleet it is of -: looked for among
+	/// the units there are, then among the ships sunk themselves.
+	/// </summary>
+	private Dictionary<int, (CSubUnit By, CCountryTag? Owner)> Sinkers()
+	{
+		var sinkers = new Dictionary<int, (CSubUnit, CCountryTag?)>();
+		var wanted = _state.SunkShips.Select(sunk => sunk.Ship.SunkById).Where(id => id != 0).ToHashSet();
+		if (wanted.Count == 0)
+		{
+			return sinkers;
+		}
+		foreach (CCountry country in _state.Countries)
+		{
+			foreach (CUnit unit in country.AllUnits())
+			{
+				if (unit.IsRemoved || IsLand(unit))
+				{
+					continue;
+				}
+				foreach (CSubUnit subUnit in unit.SubUnits)
+				{
+					if (wanted.Contains(subUnit.Id))
+					{
+						sinkers.TryAdd(subUnit.Id, (subUnit, unit.Owner));
+					}
+				}
+			}
+		}
+		foreach (CSunkShip sunk in _state.SunkShips)
+		{
+			if (wanted.Contains(sunk.Ship.Id))
+			{
+				sinkers.TryAdd(sunk.Ship.Id, (sunk.Ship, sunk.Owner));
+			}
+		}
+		return sinkers;
 	}
 
 	private IEnumerable<CProvince> Controlled => Provinces.Where(province => province.Controller == _player.Tag);
@@ -256,12 +363,16 @@ public sealed class CLedgerPages
 		return new CLedgerPage(_localise("LEDGER_TERRITORIAL_TITLE"), columns, rows);
 	}
 
-	private static CLedgerCell Figure(CFixedPoint value) => CLedgerCell.Float(value.Raw / 1000f);
+	/// <summary>A figure's cell, one for all the rows it stands in: an army's brigades have two dozen figures each and few that differ.</summary>
+	private CLedgerCell Figure(CFixedPoint value) =>
+		_figures.TryGetValue(value.Raw, out CLedgerCell? cell) ? cell : _figures[value.Raw] = CLedgerCell.Float(value.Raw / 1000f);
+
+	private readonly Dictionary<long, CLedgerCell> _figures = new();
 
 	private CLedgerPage Buildings()
 	{
 		var columns = new List<CLedgerColumn> { Column("LEDGER_PROVINCE") };
-		columns.AddRange(_state.Buildings.Select(building => new CLedgerColumn("", building.Key + "_icon")));
+		columns.AddRange(_state.Buildings.Select(building => new CLedgerColumn("", building.Key + "_icon", _localise(building.Key))));
 		var rows = new List<CLedgerRow>();
 		foreach (CProvince province in Controlled)
 		{
@@ -293,7 +404,7 @@ public sealed class CLedgerPages
 		for (int index = 0; index < pools.Length; index++)
 		{
 			(string key, CGoodsPool? pool) = pools[index];
-			var cells = new List<CLedgerCell> { CLedgerCell.Of(_localise(key)) };
+			var cells = new List<CLedgerCell> { new(_localise(key), Key: key) };
 			cells.AddRange(AllGoods.Select(goods => Figure(pool is null ? CFixedPoint.Zero : pool[goods])));
 			rows.Add(new CLedgerRow(index.ToString("D2", CultureInfo.InvariantCulture), cells));
 		}
@@ -397,6 +508,13 @@ public sealed class CLedgerPages
 		return "";
 	}
 
+	/// <summary>The cell of a brigade's type, one for all of the type: its name is looked up once.</summary>
+	private Func<CSubUnit, CLedgerCell> TypeCells()
+	{
+		var cells = new Dictionary<CSubUnitType, CLedgerCell>();
+		return brigade => cells.TryGetValue(brigade.Type, out CLedgerCell? cell) ? cell : cells[brigade.Type] = CLedgerCell.Of(_localise(brigade.Type.Key));
+	}
+
 	private CLedgerPage Brigades()
 	{
 		var columns = new[]
@@ -404,16 +522,18 @@ public sealed class CLedgerPages
 			"LEDGER_NAME", "LEDGER_TYPE", "LEDGER_STRENGTH", "LEDGER_ORG", "LEDGER_LOCATION", "LEDGER_DIVISION", "LEDGER_CORP", "LEDGER_ARMY", "LEDGER_ARMYGROUP", "LEDGER_THEATRE", "LEDGER_ORDER",
 		}.Select(Column).ToList();
 		var rows = new List<CLedgerRow>();
+		Func<CSubUnit, CLedgerCell> type = TypeCells();
 		foreach (CUnit unit in PlayerUnits(IsLand))
 		{
+			// Where a unit stands and what is above it is one for all its brigades.
+			CLedgerCell where = CLedgerCell.Of(unit.Location > 0 ? _state.Province(unit.Location).Name : ""), division = CLedgerCell.Of(Higher(unit, EUnitKind.Division)),
+				corps = CLedgerCell.Of(Higher(unit, EUnitKind.Corps)), army = CLedgerCell.Of(Higher(unit, EUnitKind.Army)),
+				group = CLedgerCell.Of(Higher(unit, EUnitKind.ArmyGroup)), theatre = CLedgerCell.Of(Higher(unit, EUnitKind.Theatre)), order = CLedgerCell.Of("");
 			foreach (CSubUnit brigade in unit.SubUnits)
 			{
 				rows.Add(new CLedgerRow(brigade.Name, new[]
 				{
-					CLedgerCell.Of(brigade.Name), CLedgerCell.Of(_localise(brigade.Type.Key)), Figure(brigade.Strength), Figure(brigade.Organisation),
-					CLedgerCell.Of(unit.Location > 0 ? _state.Province(unit.Location).Name : ""), CLedgerCell.Of(Higher(unit, EUnitKind.Division)),
-					CLedgerCell.Of(Higher(unit, EUnitKind.Corps)), CLedgerCell.Of(Higher(unit, EUnitKind.Army)), CLedgerCell.Of(Higher(unit, EUnitKind.ArmyGroup)),
-					CLedgerCell.Of(Higher(unit, EUnitKind.Theatre)), CLedgerCell.Of(""),
+					CLedgerCell.Of(brigade.Name), type(brigade), Figure(brigade.Strength), Figure(brigade.Organisation), where, division, corps, army, group, theatre, order,
 				}));
 			}
 		}
@@ -424,13 +544,14 @@ public sealed class CLedgerPages
 	{
 		var columns = new[] { "LEDGER_NAME", "LEDGER_TYPE", "LEDGER_STRENGTH", "LEDGER_ORG", "LEDGER_LOCATION", groupColumn, "LEDGER_BASE", "LEDGER_ORDER" }.Select(Column).ToList();
 		var rows = new List<CLedgerRow>();
+		Func<CSubUnit, CLedgerCell> type = TypeCells();
 		foreach (CUnit unit in PlayerUnits(each => each.Kind == kind))
 		{
 			foreach (CSubUnit ship in unit.SubUnits)
 			{
 				rows.Add(new CLedgerRow(ship.Name, new[]
 				{
-					CLedgerCell.Of(ship.Name), CLedgerCell.Of(_localise(ship.Type.Key)), Figure(ship.Strength), Figure(ship.Organisation),
+					CLedgerCell.Of(ship.Name), type(ship), Figure(ship.Strength), Figure(ship.Organisation),
 					CLedgerCell.Of(unit.Location > 0 ? _state.Province(unit.Location).Name : ""), CLedgerCell.Of(unit.Name),
 					CLedgerCell.Of(unit.Base > 0 ? _state.Province(unit.Base).Name : ""), CLedgerCell.Of(""),
 				}));
@@ -439,20 +560,24 @@ public sealed class CLedgerPages
 		return new CLedgerPage(_localise(title), columns, rows);
 	}
 
+	/// <summary>The localisation's key of a figure's name, as the brigade's card has it: its own in capitals, but for the organisation.</summary>
+	public static string StatKey(string stat) => stat == CSubUnitType.DefaultOrganisation ? "DEFAULT_ORG" : stat.ToUpperInvariant();
+
 	private CLedgerPage UnitStats(string title, Func<CUnit, bool> kind, (string Icon, string Stat)[] stats, bool withExperience)
 	{
 		var columns = new List<CLedgerColumn> { Column("LEDGER_NAME"), Column("LEDGER_TYPE"), Column("LEDGER_MODELNAME") };
-		columns.AddRange(stats.Select(stat => new CLedgerColumn("", stat.Icon)));
+		columns.AddRange(stats.Select(stat => new CLedgerColumn("", stat.Icon, _localise(StatKey(stat.Stat)))));
 		if (withExperience)
 		{
 			columns.Add(Column("LEDGER_EXPERIENCE2"));
 		}
 		var rows = new List<CLedgerRow>();
+		Func<CSubUnit, CLedgerCell> type = TypeCells();
 		foreach (CUnit unit in PlayerUnits(kind))
 		{
 			foreach (CSubUnit brigade in unit.SubUnits)
 			{
-				var cells = new List<CLedgerCell> { CLedgerCell.Of(brigade.Name), CLedgerCell.Of(_localise(brigade.Type.Key)), CLedgerCell.Of("") };
+				var cells = new List<CLedgerCell> { CLedgerCell.Of(brigade.Name), type(brigade), CLedgerCell.Of("") };
 				cells.AddRange(stats.Select(stat => Figure(brigade.Stats[stat.Stat])));
 				if (withExperience)
 				{
@@ -518,9 +643,9 @@ public sealed class CLedgerPages
 	/// <summary>A figure as the pies write it: with no decimals, rounded.</summary>
 	private static string Whole(float figure) => Math.Round((double)figure, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
 
-	/// <summary>A slice: its legend's line - the name, a dash, the figure and the word for what is counted - its percent and its colour.</summary>
-	private CLedgerSlice Slice(string name, string figure, string word, int percent, CColor colour) =>
-		new(name + " - " + figure + " " + _localise(word), percent, colour);
+	/// <summary>A slice: its legend's line - the name, a dash, the figure as it is written and the word for what is counted -, its percent of the whole and its colour.</summary>
+	private CLedgerSlice Slice(string name, float figure, string written, string word, float total, CColor colour) =>
+		new(name + " - " + written + " " + _localise(word), Percent(figure, total), colour) { Name = name, Figure = figure, Share = total > 0f ? (double)figure / total : 0 };
 
 	private IEnumerable<CSubUnit> PlayerBrigades(EUnitBranch branch) =>
 		PlayerUnits(_ => true).SelectMany(unit => unit.SubUnits).Where(brigade => brigade.Type.Branch == branch);
@@ -562,7 +687,7 @@ public sealed class CLedgerPages
 		var split = new List<CLedgerSlice>();
 		for (int slice = 0; slice < 3; slice++)
 		{
-			split.Add(Slice(names[slice], count[slice].ToString(CultureInfo.InvariantCulture), counted[slice], Percent(count[slice], all), colours[slice]));
+			split.Add(Slice(names[slice], count[slice], count[slice].ToString(CultureInfo.InvariantCulture), counted[slice], all, colours[slice]));
 		}
 
 		List<CLedgerSlice> Of(float[] figures, string word)
@@ -572,7 +697,7 @@ public sealed class CLedgerPages
 			for (int slice = 0; slice < 3; slice++)
 			{
 				float figure = figures[exchanged[slice]];
-				slices.Add(Slice(names[slice], Whole(figure), word, Percent(figure, total), colours[slice]));
+				slices.Add(Slice(names[slice], figure, Whole(figure), word, total, colours[slice]));
 			}
 			return slices;
 		}
@@ -580,10 +705,10 @@ public sealed class CLedgerPages
 		float needed = (float)((double)need[0] + need[1] + need[2]);
 		var pies = new List<CLedgerPie>
 		{
-			new(_localise("LEDGER_UNIT_SPLIT"), split),
-			new(_localise("LEDGER_SUPPLY_CONSUMPTION"), Of(supply, "LE_SUPPLIES")),
-			new(_localise("LEDGER_FUEL_CONSUMPTION"), Of(fuel, "LE_FUEL")),
-			new(_localise("LEDGER_UNIT_REINFORCE_NEED"), needed > LeastNeed ? Of(need, "IC_MOD_TECH") : new List<CLedgerSlice>()),
+			new(_localise("LEDGER_UNIT_SPLIT"), split, "units"),
+			new(_localise("LEDGER_SUPPLY_CONSUMPTION"), Of(supply, "LE_SUPPLIES"), "supplies"),
+			new(_localise("LEDGER_FUEL_CONSUMPTION"), Of(fuel, "LE_FUEL"), "fuel"),
+			new(_localise("LEDGER_UNIT_REINFORCE_NEED"), needed > LeastNeed ? Of(need, "IC_MOD_TECH") : new List<CLedgerSlice>(), "reinforcement"),
 		};
 		return new CLedgerPage(_localise("LEDGER_PIE_ALL"), pies);
 	}
@@ -630,7 +755,7 @@ public sealed class CLedgerPages
 			var slices = new List<CLedgerSlice>();
 			for (int type = 0; type < figures.Count; type++)
 			{
-				slices.Add(Slice(names[type], Whole(figures[type]), word, Percent(figures[type], total), TypeColours[type % TypeColours.Length]));
+				slices.Add(Slice(names[type], figures[type], Whole(figures[type]), word, total, TypeColours[type % TypeColours.Length]));
 			}
 			return slices;
 		}
@@ -639,8 +764,7 @@ public sealed class CLedgerPages
 		var split = new List<CLedgerSlice>();
 		for (int type = 0; type < count.Count; type++)
 		{
-			split.Add(Slice(names[type], count[type].ToString(CultureInfo.InvariantCulture), counted, Percent(count[type], all),
-				TypeColours[type % TypeColours.Length]));
+			split.Add(Slice(names[type], count[type], count[type].ToString(CultureInfo.InvariantCulture), counted, all, TypeColours[type % TypeColours.Length]));
 		}
 		float needed = 0f;
 		foreach (float figure in need)
@@ -649,10 +773,10 @@ public sealed class CLedgerPages
 		}
 		return new CLedgerPage(_localise(title), new List<CLedgerPie>
 		{
-			new(_localise("LEDGER_UNIT_SPLIT"), split),
-			new(_localise("LEDGER_SUPPLY_CONSUMPTION"), Of(supply, "LE_SUPPLIES")),
-			new(_localise("LEDGER_FUEL_CONSUMPTION"), Of(fuel, "LE_FUEL")),
-			new(_localise("LEDGER_UNIT_REINFORCE_NEED"), needed > LeastNeed ? Of(need, "IC_MOD_TECH") : new List<CLedgerSlice>()),
+			new(_localise("LEDGER_UNIT_SPLIT"), split, "units"),
+			new(_localise("LEDGER_SUPPLY_CONSUMPTION"), Of(supply, "LE_SUPPLIES"), "supplies"),
+			new(_localise("LEDGER_FUEL_CONSUMPTION"), Of(fuel, "LE_FUEL"), "fuel"),
+			new(_localise("LEDGER_UNIT_REINFORCE_NEED"), needed > LeastNeed ? Of(need, "IC_MOD_TECH") : new List<CLedgerSlice>(), "reinforcement"),
 		});
 	}
 }

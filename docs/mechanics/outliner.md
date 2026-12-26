@@ -9,6 +9,9 @@ tooltip, the land units' tree and an army's tooltip, the naval units' counts. Ev
 
 - **The top bar's `topbar_outlinerbutton`** opens and closes it, showing frame 2 while it is open and frame 1 while it is
   shut. The outliner is made with the top bar.
+- **Open and shut is its window, `outliner`, shown and hidden**, so a mod's motion for that window plays as
+  the button opens and shuts it (`frontendlook.md`, section 8); a screen covering it hides the whole of it at once, its
+  window shut and opened unseen, with no motion. Nothing else changes: what is open is what the settings keep.
 - **While any country screen is open** - production, technology, diplomacy, politics, intelligence, theatres - or the
   ledger, the outliner is shut and the button hidden; when the screen goes, the button comes back, and the outliner
   opens again if it was shut that way.
@@ -108,7 +111,7 @@ expanded or collapsed changes what the land section holds, so it is made again. 
 Two windows: `outliner_unit_entry_bg`, whose button `outliner_standard` is the whole row, and in it
 `outliner_top_unit_entry` with `expand_button`, `entry_text`, `info_text` and `movment`.
 
-- **`entry_text`**: the unit's name cut at 21 characters to its first 18 and `...`; on a land row where the unit or any
+- **`entry_text`**: the unit's name cut at 21 characters to its first 18 and `...` (whole in a row a mod declares, which fits it); on a land row where the unit or any
   unit above it has an AI agent, first `§G`, never closed - **the player's own too**, a headquarters he has handed to the
   AI and all under it, for nothing asks whose unit it is (built, read on the listing; ours greens it once the
   AI's pass has taken the headquarters up, and when the original's agent comes was not read); otherwise, where the unit

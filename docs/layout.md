@@ -3,8 +3,10 @@
 Every folder and what it is for. A folder is a namespace, and a new type goes in the folder of its subject.
 
 ```
-scenes/Main.tscn        main scene (run/main_scene)
+scenes/Main.tscn        the program's one scene (run/main_scene)
 fonts/                  the open typefaces all text is drawn in, with their licences
+ui/shaders/             ours: the engine's own materials, written in the interface's shading language (.shade;
+                        docs/mechanics/uilanguage.md, sections 15.2 and 15.4)
 src/                    the Godot client
 src/Map/                the map view, and the unit counters on it
 src/Gfx/                decoding the original's textures and fonts
@@ -20,6 +22,13 @@ src/Audio/              the music and the sound effects, one player of each for 
 src/FrontEnd/           the main menu and the lobby, with the world they offer, and the game Play
                         hands to a session
 src/Gui/                the interface runtime: windows from the original's .gui files
+src/Ui/                 ours: the interface language on Godot (docs/mechanics/uilanguage.md, section 5) - a declared
+                        window's elements built from their .gui declarations, its surface drawing the display list
+                        with canvas items and taking the pointer, the one animator, the typefaces, the measure of
+                        words and the pictures answered from Godot, the engine's shadow and mask, --uicheck,
+                        --uiwatch and the inspector
+    Materials/          a .shade file compiled for Godot: the refusal noticed by the sentinel and worded by a
+                        logger, one material a picture, a node's own values packed into per-instance uniforms
 src/Screens/            one class for each screen: the top bar, production, technology,
                         the builder windows, the deploy menu, the alerts
 lib/OpenHOI3.Sim/       our own data model and the simulation: the game state, the tick,
@@ -147,7 +156,16 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
                         the provinces' shapes (docs/mapeditor.md, docs/mapshapes.md), its rivers (docs/maprivers.md)
     Definitions/        what common/, technologies/ and units/ declare
     History/            what history/ gives on the start date, orders of battle among it
-    Gui/                the interface files' declarations, and font descriptors
+    Gui/                the interface files' declarations, font descriptors, and a typeface file's metrics read with
+                        no engine (COpenTypeReader, for the interface language's check)
+    Ui/                 ours: the interface language's files, interface/openhoi/ui/**/*.ui - read over every
+                        layer, merged by name, checked (docs/mechanics/uilanguage.md, sections 5, 6 and 20.1)
+      Schema/           a key, a schema, a value type and a version: what every block is validated by
+      Registry/         the registry's tables: value types, token groups, layer kinds, states, conditions,
+                        sources, formats, actions, animations, eases, changes, materials, markers, axes
+      Kinds/            the kinds of node, one class each, and the keys they share
+      Effects/          the engine's effects of the atmosphere and of a group, one class each
+      Values/           a value as read: colours, tokens, expressions' trees, bindings
     Headless/           ours: common/openhoi_headless.txt, how a mod's game nobody plays is set up: the country
                         played as, its decisions at the start, its answers
     Script/             events and decisions: their words, the keyword tables, the names
@@ -172,12 +190,17 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
     Windows/            ours: the windows a mod defines, as a screen asks for them - a page, who answers for
                         the pages, and the widgets a page draws with (docs/mechanics/modwindows.md); the mod's
                         Lua answers, in OpenHOI3.Lua, and Dear ImGui draws, in the client and addons/imgui-godot
-    Frontend/           the bookmarks of common/bookmarks.txt, the lobby's Historical Start
+    Frontend/           the bookmarks of common/bookmarks.txt, the lobby's Historical Start; ours: a mod's
+                        interface/openhoi/frontend.txt, the front end's look (docs/mechanics/frontendlook.md)
     Music/              the songs of music/*.txt
     Sound/              the sound effects of interface/sound.sfx
     Cursors/            the original's thirteen mouse cursors by number, and the .cur and .ani files read
     Shaders/            the original's effect files: the preprocessor, the parser, the syntax tree and the writer
                         that translates each pass of a technique into a Godot shader
+    Ui/                 ours: the interface language's files (docs/mechanics/uilanguage.md)
+      Shading/          the interface's shading language, .shade files: the lexer, the parser and its tree, the
+                        checker with its built-ins and their capabilities, the packing of a node's own values, and
+                        the writer of a Godot canvas shader with its line map (uilanguage.md, section 15.4)
     Textures/           a picture's file told by its content; DDS and TGA headers, and the decoders for what
                         Godot's do not read - 8- and 16-bit and palette DDS, odd-sized DXT, colour-mapped TGA
 lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and placement at its root
@@ -220,20 +243,36 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
     Map/                the unit counters: which units have one, how they stack, what one
                         says, where its parts go, the painting of one, and the shape of
                         the arrow along a selected unit's way
+                        - and ours, the battles shown on the ground (docs/mechanics/mapbattles.md)
     MapInspect/         ours: the map inspector's views, their colours and legends (docs/mapinspector.md)
     Events/             an event's and a decision's text with its $VARIABLES$, and which
                         window an event is shown in and where its options stand
     Script/             what a block of conditions and a block of effects say of
                         themselves: each leaf's line, the blocks, the asterisks
     Messages/           a message, its words, and the log it is kept in
-    Music/              which song plays next, and how loud
+    Music/              which song plays next, and how loud, and a mod's title music in its parts
     Sound/              how loud a sound effect plays, and which a button, a unit and a battle play
-    Loading/            the loading screen's pictures and where its parts stand
+    Loading/            the loading screen's pictures and where its parts stand, and a mod's slideshow by the clock
+    Frontend/           ours: a mod's main menu - the lightning over its scene and its entrance (frontendlook.md)
     Screenshots/        the two pictures a game saves: the map's colours, the names, the frames between and the file
     AiDebug/            what the AI debugger copies out of an AI country's agents, and its words (docs/aidebug.md)
     Windows/            a window of the drawing library's by its title bar's buttons: as the player left it, its
                         bar alone or over the whole screen, and the place it goes back to
                         (docs/mechanics/modwindows.md, section 7)
+    Ui/                 ours: the interface language turned into what is shown, with no engine - a rectangle and
+                        an edge's sum at its root (docs/mechanics/uilanguage.md, section 5)
+      Tokens/           the look: one context of each axis, tokens followed through themes and densities, colours
+                        mixed premultiplied, expressions evaluated
+      Conditions/       a when's conditions asked, and what answers them
+      Bindings/         a text's bindings written out with their formats and ramps
+      Tree/             a declared window's tree: templates instantiated, patches applied, the union of elements
+      Styles/           a node's computed face: parents, a theme's own styles, states, whens, the node's keys
+      Shapes/           a shape's outline, and what is asked of an outline
+      Layout/           boxes, the measure and the pictures asked, the six passes, edges on pixels, a window's place
+      Motion/           eases, transitions, animations and a value's change, as functions of the wall's clock
+      Hits/             the hit table: the drawn shape, in the file's order
+      Draw/             the display list's commands, the order drawn, and the painter that writes and patches them
+      Check/            the check's rules, as functions of a window laid out (section 20.2)
 lib/OpenHOI3.Lua/       the install's Lua, run on the simulation: the state the original
                         makes, its searcher and autoexec, and what the game asks it
     Native/             the interpreter's C API, the trampoline, a state, a call, a class
@@ -246,6 +285,9 @@ native/luajit/          LuaJIT's source, its licence and the build of openhoi3_l
 native/lua/             Lua 5.1.4's source, its licence, our trampoline and the build of
                         openhoi3_lua514.dll, the original's interpreter, behind a switch
 tools/OpenHOI3.SaveCheck/   checks the libraries against a savegame the original wrote
+tools/OpenHOI3.UiCheck/ ours: the interface language's check with no window - every declared window opened under every
+                        theme, density, screen and language, laid out and checked; words measured from the typefaces'
+                        own files and pictures from their headers (docs/uicheck.md)
 tools/build_*.ps1       the builds: build_engine the standalone engine, build_launcher the launcher, build_both
                         the launcher with the engine in its engine folder (docs/launcher.md, section 7)
 tools/build_*.sh        the same three for Linux (docs/linux.md, section 5)
@@ -258,8 +300,10 @@ docs/mapeditor.md       the map editor: painting, moving points, saving, the col
 docs/mapshapes.md       the map editor: borders, the coast, provinces split and merged
 docs/maprivers.md       the map editor: rivers, river crossings, straits and canals
 docs/launcher.md        the launcher: choosing the mods and the engine each one runs on
+docs/uicheck.md         the interface language's check: its options, what it reads, measures and reports, and what it gave
 tests/OpenHOI3.Tests/   Sim/, Content/, Interface/ and Lua/: the tests of each library; Docs/: a document set
-                        beside the sources it describes (docs/enhanced-features.md)
+                        beside the sources it describes (docs/enhanced-features.md); Tools/: the interface
+                        language's check run over a fake mod the tests write (docs/uicheck.md)
 ```
 
 Nothing under `lib/` references Godot, and `OpenHOI3.Sim` references nothing at all. The

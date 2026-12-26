@@ -46,9 +46,112 @@ public partial class CProvinceNames : Node2D
 
 	private HashSet<int> _visible = new();
 	private bool _shown;
+
+	/// <summary>
+	/// The seconds the names take to fade in or out as a whole as the camera crosses <see cref="NameHeight"/> - the mod's
+	/// map look's <c>layer_fade</c>; nought, the original's, shows and hides them at once. *Ours*.
+	/// </summary>
+	public float FadeSeconds { get; set; }
+
+	/// <summary>The one colour the names are written in, the mod's map look's <c>province_name_colour</c>; null for the font's own. *Ours*.</summary>
+	public Color? Ink
+	{
+		get => _ink;
+		set
+		{
+			if (_ink != value)
+			{
+				_ink = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	private Color? _ink;
+
+	/// <summary>How much of the layer shows: one under the height, nought above, eased between over <see cref="FadeSeconds"/>.</summary>
+	private float _layerAlpha;
 	private double _clock;
 	private (CGuiFont Font, CFontDescriptor Descriptor, Color Ink)? _font;
 	private bool _fontLooked;
+
+	/// <summary>The colour of the names on the land the map look's lamp is wholly on - a mod's <c>province_name_colour_lit</c>; null for the font's own everywhere. *Ours*.</summary>
+	public Color? LitInk
+	{
+		set
+		{
+			if (_litInk != value)
+			{
+				_litInk = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	private Color? _litInk;
+
+	/// <summary>The colour of the sea provinces' names, the mod's map look's <c>province_name_colour_sea</c>; null for <see cref="Ink"/> there too. *Ours*.</summary>
+	public Color? SeaInk
+	{
+		set
+		{
+			if (_seaInk != value)
+			{
+				_seaInk = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	private Color? _seaInk;
+
+	/// <summary>The thin edge round those names, the look's <c>province_name_edge_sea</c>; null for none. *Ours*.</summary>
+	public Color? SeaEdge
+	{
+		set
+		{
+			if (_seaEdge != value)
+			{
+				_seaEdge = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	private Color? _seaEdge;
+
+	/// <summary>How thick that edge is, a share of the letters' size.</summary>
+	private const float EdgeShare = 0.16f;
+
+	/// <summary>Whether each province lies wholly in the lamp's light, as the map's colours were last made.</summary>
+	private bool[] _lit = Array.Empty<bool>();
+
+	/// <summary>The least light, of 255, that is the whole of it: an ally's land has less.</summary>
+	private const byte WhollyLit = 250;
+
+	/// <summary>The light of each province as the map's colours were made with; null where all is lit alike.</summary>
+	public void TakeLight(byte[]? light)
+	{
+		if (_litInk is null || light is null)
+		{
+			return;
+		}
+		if (_lit.Length != light.Length)
+		{
+			_lit = new bool[light.Length];
+		}
+		bool changed = false;
+		for (int province = 0; province < light.Length; province++)
+		{
+			bool lit = light[province] >= WhollyLit;
+			changed |= lit != _lit[province];
+			_lit[province] = lit;
+		}
+		if (changed)
+		{
+			QueueRedraw();
+		}
+	}
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CMap map, CGameState state, CGuiFonts fonts)
@@ -73,6 +176,8 @@ public partial class CProvinceNames : Node2D
 				_tileProvinces[tile].Add(id);
 			}
 		}
+		// Their font is made now, with the map: some 200 ms of it was the first frame a zoom came low enough for them.
+		Font();
 	}
 
 	/// <summary>
@@ -104,11 +209,19 @@ public partial class CProvinceNames : Node2D
 			_spareTiles = _visible;
 			_visible = visible;
 		}
-		bool shown = height < NameHeight;
-		if (shown)
+		bool wanted = height < NameHeight;
+		if (wanted)
 		{
 			TakeSlots();
 		}
+		float target = wanted ? 1f : 0f;
+		_layerAlpha = FadeSeconds <= 0f ? target : Mathf.MoveToward(_layerAlpha, target, (float)delta / FadeSeconds);
+		if (Modulate.A != _layerAlpha && _layerAlpha > 0f)
+		{
+			Modulate = new Color(1, 1, 1, _layerAlpha);
+		}
+		// Drawn while any of the layer shows: fading out, the names stay as they were.
+		bool shown = _layerAlpha > 0f;
 		// Drawn again where anything drawn would differ: the names shown or their slots, a name still fading in, the view
 		// moved - which copy of the map a name is drawn on goes by it. Every frame, a long game's frame drew a thousand names
 		// letter by letter the same as the last (docs/performance.md, section 14).
@@ -248,7 +361,17 @@ public partial class CProvinceNames : Node2D
 			}
 			// The copy of the map nearest the view, by the name's first letter.
 			float copy = MathF.Round((view.X - (letters[0].X + 0.5f)) / _map.Width) * _map.Width;
-			Color ink = font.Ink with { A = font.Ink.A * alpha / 255f };
+			bool sea = _map.IsSea(province);
+			Color own = sea && _seaInk is { } afloat ? afloat : _litInk is { } bright && province < _lit.Length && _lit[province] ? bright : _ink ?? font.Ink;
+			Color ink = own with { A = font.Ink.A * alpha / 255f };
+			// The whole name's edge first: a letter's never lies over the letter before it.
+			if (sea && _seaEdge is { } rim)
+			{
+				foreach (CMapNameLetter letter in letters)
+				{
+					DrawLetter(letter, font.Font, font.Descriptor, rim with { A = ink.A }, copy, EdgeShare);
+				}
+			}
 			foreach (CMapNameLetter letter in letters)
 			{
 				DrawLetter(letter, font.Font, font.Descriptor, ink, copy);
@@ -257,8 +380,11 @@ public partial class CProvinceNames : Node2D
 		DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 	}
 
-	/// <summary>A letter drawn so that its glyph's box stands where the layout put it, as the country names' are.</summary>
-	private void DrawLetter(CMapNameLetter letter, CGuiFont font, CFontDescriptor descriptor, Color ink, float copy)
+	/// <summary>
+	/// A letter drawn so that its glyph's box stands where the layout put it, as the country names' are; with an
+	/// <paramref name="edge"/>, a share of the letters' size, its outline alone.
+	/// </summary>
+	private void DrawLetter(CMapNameLetter letter, CGuiFont font, CFontDescriptor descriptor, Color ink, float copy, float edge = 0f)
 	{
 		CFontGlyph glyph = descriptor.Glyph(letter.Character) ?? default;
 		float k = letter.Scale;
@@ -273,11 +399,21 @@ public partial class CProvinceNames : Node2D
 		if (descriptor.IsStandIn(letter.Character) && _fonts.WideFont(bold: false) is { } wide)
 		{
 			DrawSetTransform(origin, angle, new Vector2(k, k));
-			DrawString(wide, Vector2.Zero, letter.Character.ToString(), HorizontalAlignment.Left, -1f, descriptor.WideSide, ink);
+			DrawGlyph(wide, letter.Character.ToString(), descriptor.WideSide, ink, edge);
 			return;
 		}
 		DrawSetTransform(origin, angle, new Vector2(k * font.Narrowing, k));
 		string shown = Interface.Text.CWindows1252.ToDisplay(letter.Character.ToString());
-		DrawString(font.Font!, Vector2.Zero, shown, HorizontalAlignment.Left, -1f, font.Size, ink);
+		DrawGlyph(font.Font!, shown, font.Size, ink, edge);
+	}
+
+	private void DrawGlyph(Font font, string shown, int size, Color ink, float edge)
+	{
+		if (edge > 0f)
+		{
+			DrawStringOutline(font, Vector2.Zero, shown, HorizontalAlignment.Left, -1f, size, Math.Max(1, Mathf.RoundToInt(size * edge)), ink);
+			return;
+		}
+		DrawString(font, Vector2.Zero, shown, HorizontalAlignment.Left, -1f, size, ink);
 	}
 }

@@ -99,6 +99,9 @@ While the view is up, every frame:
 **Also every frame**: each building row (section 4), the `underground` window (section 5), `cov_ops_points` and the
 covert operations' buttons (section 6), and the allied-objectives box when its count changes.
 
+*Ours:* all of it is read of the game alone, so it is made again where a command has run since it last was - an hour is one -
+and not every frame, which comes to the same (`CProvinceView.UpdateFrame`).
+
 ## 4. Buildings
 
 **The rows** are made once, the first time the view is filled, and only their province changes after. The buildings
@@ -152,6 +155,19 @@ works; otherwise `PV_BUILD_DESC` "This building has been damaged and is currentl
 level §Y$MAX$§W, but will take time to repair. Further combat may reduce it even further." - CURR the working level to
 three places and MAX the built to none, rounded - and then, where **the holder** has a line of it in the province,
 "\n" + `PV_CURR_CONS_MORE` "Currently constructing more.". **No tooltip gives a cost, a time or what the building does.**
+
+*Ours*: a building's row has the fact `name`, the building's own name, for a row a mod declares: the original's says it in the
+button's tooltip alone. And the fact `level`: `unknown` where below intelligence 6 the building is known to stand there and not how much of it -
+the original then leaves its first pip as an earlier province had it -, else `known`.
+
+*Ours, asked for by the user, where a mod's view places the two windows* `openhoi_province_add_key` (the key `open`) and
+`openhoi_province_add` (`list`, `close`; BlackICE's are `interface/openhoi/province.gui`): **the view's two lists hold only the buildings that
+stand in the province or are on their way there**, as far as their pips say so to the player, in two halves of the file's order; the others are
+in the list the key opens, those that may be ordered now first and then those that may not, each with the tooltip above
+(`CProvinceBuildingRows.Apart`). A row is one and the same in either place: it goes from one list to the other as its building is ordered or
+gone, says which by the fact `to_add`, and keeps its shortcut, which works while the row is on screen. The view says by the fact `standing`
+whether there is any. The list stays open from one province to the next, and shuts the covert missions' and the allies' as they shut it; the key is
+off in a province the player does not hold.
 
 ## 5. The underground
 
@@ -256,6 +272,9 @@ pictures' group and so shown where they are, without the depth test. Its picture
 it blends by are taken to be the map's objects' (`billboard.fx`'s, SRCALPHA and INVSRCALPHA), which the original's
 draw does not set (*inferred*). Checked with `--click`: Britain asking France and Iraq to take Calais
 put France's flag in frame 1 at Calais; the run before the ticking, the control, had none there.
+
+*Ours*, for a mod that declares the view (`uilanguage.md`): with `prepare = at_load` it is made and drawn once, on the player's capital, behind the
+loading screen. BlackICE's is `interface/openhoi/ui/province.ui`.
 
 ## 7. The other tooltips
 

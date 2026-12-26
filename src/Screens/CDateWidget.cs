@@ -49,6 +49,13 @@ public sealed class CDateWidget
 		{
 			return null;
 		}
+		// A window a mod declares takes it into its place of the name (uilanguage.md, section 11.4); any other window at the
+		// place's position.
+		if (owner.HasPlace(place))
+		{
+			owner.AddBeside(window, place);
+			return new CDateWidget(window, state, context.Localisation.Localise, hour);
+		}
 		if (context.Types.FindPosition(place) is { } position)
 		{
 			window.MoveTo(new Vector2(position.Position.X, position.Position.Y));

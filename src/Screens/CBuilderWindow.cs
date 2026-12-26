@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
@@ -136,28 +137,66 @@ public abstract partial class CBuilderWindow : Control
 			label.Text = Context.Localisation.Localise("PW_IC_COST");
 		}
 		Build(Window);
+		foreach (CGuiWindow part in Windows())
+		{
+			part.ShowQuietly(false);
+		}
 	}
 
-	public bool IsOpen => Visible;
+	/// <summary>Whether it is up, and not on its way out.</summary>
+	public bool IsOpen { get; private set; }
+
+	/// <summary>The windows it is made of, which come and go together, each by its own motion where a mod declares one.</summary>
+	protected virtual IEnumerable<CGuiWindow> Windows()
+	{
+		if (Window is not null)
+		{
+			yield return Window;
+		}
+	}
 
 	public void Open()
 	{
-		if (Window is null || Visible)
+		if (Window is null || IsOpen)
 		{
 			return;
 		}
+		IsOpen = true;
 		Visible = true;
+		foreach (CGuiWindow part in Windows())
+		{
+			part.ShowAgain();
+		}
+		_shown = (-1, 0, 0, 0);
+		Opened();
+		Refresh();
+	}
+
+	/// <summary>
+	/// Ours: the window's lists filled while it is not up, behind the loading screen - so that its first opening keeps their
+	/// lines (CBuilderListEntry.Fill) and makes none, where a mod declares them.
+	/// </summary>
+	public void FillUnseen()
+	{
+		if (Window is null || IsOpen)
+		{
+			return;
+		}
 		Opened();
 		Refresh();
 	}
 
 	public void Close()
 	{
-		if (!Visible)
+		if (!IsOpen)
 		{
 			return;
 		}
-		Visible = false;
+		IsOpen = false;
+		foreach (CGuiWindow part in Windows())
+		{
+			part.HideGoing();
+		}
 		_repeating = null;
 		Closed?.Invoke();
 	}
@@ -168,7 +207,7 @@ public abstract partial class CBuilderWindow : Control
 	/// </summary>
 	public bool Accept()
 	{
-		if (!Visible || Window is null)
+		if (!IsOpen || Window is null)
 		{
 			return false;
 		}
@@ -182,22 +221,35 @@ public abstract partial class CBuilderWindow : Control
 		return true;
 	}
 
-	/// <summary>Every frame while it is up, as the original does.</summary>
+	/// <summary>Every frame while it is up.</summary>
 	public override void _Process(double delta)
 	{
-		if (!Visible || Window is null)
+		if (!IsOpen || Window is null)
 		{
 			return;
 		}
 		Repeat(delta);
-		Refresh();
+		// What it shows is the game's and the player's choices': worked out again where a command has run since - an hour is one -
+		// or he has chosen otherwise, and not every frame (docs/performance.md, section 14).
+		(long, int, int, int) now = (Simulation.Executed, Serial, Parallel, Chosen());
+		if (now != _shown)
+		{
+			_shown = now;
+			Refresh();
+		}
 	}
+
+	private (long Executed, int Serial, int Parallel, int Chosen) _shown = (-1, 0, 0, 0);
+
+	/// <summary>What the player has chosen in the window, as a number that is another once he chooses otherwise.</summary>
+	protected abstract int Chosen();
 
 	private void Refresh()
 	{
 		Update();
 
 		CConstruction? quote = Quote();
+		Quoted(quote);
 		CFixedPoint daily = quote?.Cost ?? CFixedPoint.Zero;
 		CFixedPoint men = quote?.Manpower ?? CFixedPoint.Zero;
 		CFixedPoint duration = quote?.Duration ?? CFixedPoint.Zero;
@@ -291,13 +343,18 @@ public abstract partial class CBuilderWindow : Control
 	{
 	}
 
-	/// <summary>Fills the window's own elements, every frame.</summary>
+	/// <summary>Fills the window's own elements, each time what it shows may have changed.</summary>
 	protected virtual void Update()
 	{
 	}
 
 	/// <summary>What one unit of what is chosen would cost, or null when nothing is chosen.</summary>
 	protected abstract CConstruction? Quote();
+
+	/// <summary>What one of what is chosen costs has just been asked, or null for nothing chosen.</summary>
+	protected virtual void Quoted(CConstruction? quote)
+	{
+	}
 
 	/// <summary>Whether what is chosen may be ordered, so many lines of so many.</summary>
 	protected abstract bool MayOrder();

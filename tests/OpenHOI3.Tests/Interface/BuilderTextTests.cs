@@ -211,6 +211,12 @@ public class BuilderTextTests
 		Assert.Equal("3", figures["piercing_value"]);          // the best
 		Assert.Equal("2", figures["armored_value"]);
 
+		// The columns the original's line leaves empty, for a mod's: the men as the table writes them, nothing quoted.
+		Dictionary<string, string> facts = CDesignTotals.Facts(totals, null).ToDictionary(fact => fact.Fact, fact => fact.Text);
+		Assert.Equal("7k", facts["total_str"]);
+		Assert.Equal("0", facts["total_off"]);
+		Assert.Equal("0.00", facts["total_ic"]);
+
 		Assert.Equal("0", new CDesignTotals(new List<CSubUnit>()).Figures().First(figure => figure.Element == "speed_value").Text);
 		Assert.Equal("5%", CDesignTotals.CombinedArms(CFixedPoint.Parse("0.05")));
 		Assert.Equal("4", CDesignTotals.Allowed(4));

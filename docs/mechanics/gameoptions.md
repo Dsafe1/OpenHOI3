@@ -14,7 +14,8 @@ confirmed in the original. `confirmed` unless marked.
   It pauses nothing of its own - the menu has. Nothing in it has a tooltip [exe].
 - **The tabs** `settings_tab_1` to `_4` [mod: settings.gui] are **plain buttons**, not checkboxes: each hides the tab
   shown and shows `menu_settings_GAME`, `_VIDEO`, `_AUDIO` or `_CONTROLS` in its place [exe]. Nothing marks the one
-  chosen. **The window opens on Video the first time** and afterwards on the tab last shown [exe].
+  chosen. *Ours:* the tab's button is marked chosen, which only a mod's button look shows - in an enhanced game, a
+  picture and a colour for its words (`frontendlook.md`, section 6); BlackICE's amber line under the open tab. **The window opens on Video the first time** and afterwards on the tab last shown [exe].
 - **Each opening makes every control again from the settings** - all but the autosave frequency's, which is read from
   them once, as the window is made [exe]. So what was not applied is dropped at the next opening, the autosave choice
   apart.
@@ -258,6 +259,28 @@ the base game, with no list, shows them so. Not tried: the other country screens
 were declared, greyed and saying why, and puts away the scale's heading and figure where it gives them. At first
 the whole window was put away then, the box left as its file has it.
 
+**How the interface and the camera move, ours** - asked for by the user: "Make the UI tilting editable in
+settings ... like a slider for the tilting level. Ah also on/off for camera tilting": rows a mod's interface files
+declare on the Controls tab, in the window `openhoi_controls_options` (`CMotionRow`), made as a part of
+`menu_settings_CONTROLS` - or of `menu_settings_VIDEO`, where a mod's declaration of that tab has a place for it, how things
+move being a matter of looks more than of controls (the user):
+
+- **The interface's sway**, the slider `openhoi_interface_sway_slider` with `openhoi_interface_sway_label` and
+  `openhoi_interface_sway_value` ("75%"), 0 to 1: how much a mod's interface sways and leans with the map's camera
+  (`CInterfaceMotion`): its plane's and its groups' motion is multiplied by it, and nought holds the interface still.
+  In force as the slider moves; Back puts the old one back.
+- **The camera's lean**, the box `openhoi_camera_lean_checkbox`: ticked, the camera leans as it comes down where the
+  mod's map look asks (`mapdraw.md`, section 9); unticked, it looks straight down.
+- **The unit counters' motion**, the box `openhoi_unit_motion_checkbox`: ticked, the counters travel, turn and fade
+  where the mod's map look asks (`mapunits.md`, section 13); unticked, each is where its unit is at once.
+- **The battles on the map**, the box `openhoi_battle_effects_checkbox`: ticked, the player's battles show as fire,
+  smoke and aircraft where the mod's map look asks (`mapbattles.md`); unticked, a battle has its marker alone.
+- **The allies' battles on the map**, the box `openhoi_allied_battles_checkbox`: ticked, the battles of the player's allies in
+  provinces he sees show too, their markers where the mod declares one (`combatview.md`, section 8) and their effects; unticked, his own alone.
+- **Apply keeps them** as `interface_sway`, `camera_lean`, `unit_motion`, `battle_effects` and `allied_battles` in `openhoi_settings.txt` - in an enhanced game always,
+  in any other where they differ from the file's - and puts them in force at once (`CInterfaceMotion`). With no window
+  declared the file alone sets them.
+
 **The mouse cursors, ours** - asked for by the user, the cursor "into the 'video' one": the original's own
 cursors or the system's arrow, `game_cursors` in `openhoi_settings.txt` (`cursors.md`, section 4), in any game, a
 faithful one too:
@@ -311,6 +334,11 @@ others', the room between the arrows holding no more. Tried with `--click` in Bl
 three displays: the row under the refresh rate in both windows, the right arrow stepping from "1: 2560x1440" to
 "2: 1920x1080", and Apply writing `adapter=1`.
 
+**BlackICE lays both windows out anew** in its front end's look (`frontendlook.md`, section 6), on its
+`openhoi-frontend` branch: 560 by 700, centred, each row its name on the left and its control on the right, with
+pictures and fonts of its own and its two `openhoi_` windows laid out with them - so the stretched frames above, the
+in-game menu's picture among them, are no longer what either window shows there. Every element keeps its name.
+
 ### Audio
 
 `mastervolume_slider`, `effectvolume_slider`, `musicvolume_slider`: 0 to 100, step 1 [mod: settings.gui], into
@@ -344,13 +372,15 @@ original would draw, its contents never hidden.
 - **The mod's interface files declare them**, as they declare every element (the user's word: "it should
   become its own elements in the .gui files", the utility's windows having to come the same way): one window,
   `openhoi_game_options`, which the engine makes as a part of `menu_settings_GAME`, so that its position is measured
-  from that tab's corner. In it, for each of the rows `premonth`, `timed`, `edge` and `event`: `openhoi_<row>_label`,
+  from that tab's corner. In it, for each of the rows `premonth`, `timed`, `edge`, `event`, `popup` and `legacy`: `openhoi_<row>_label`,
   whose text is the file's own; `openhoi_<row>_value`, which the screen writes; and the arrows
   `decrease_openhoi_<row>_button` and `increase_openhoi_<row>_button` (`CEnhancedOptionRows`). The names are the
   contract, as everywhere; the layout is the mod's. With no file declaring the window there are no rows, reported as
   any missing window is. The first shape of it, the engine copying the tab's autosave row, lasted an hour. The same
   window holds the port's row (section 3), which any game shows; a game that is not enhanced makes
-  the window where a file declares it, these five rows' elements put away.
+  the window where a file declares it, these six rows' elements put away.
+- In a window declared in the interface language each row's choice is a fact under the row's name (`uilanguage.md`, section 13.4): `edge` and `legacy` `on` or `off`,
+  `premonth`, `timed`, `event`, `popup` likewise by the end of their value's key (`event_left`).
 - **A mod keeps such files in `interface/openhoi/`**, a folder of its own, read after `interface/*.gui` and only in an
   enhanced game (`CGuiTypes.EnhancedDirectory`). They are not in `settings.gui` because the original reads that and
   draws what it finds in a window it makes - every child a window declares is built, shown and drawn with it, asked
@@ -377,6 +407,13 @@ original would draw, its contents never hidden.
     asked for after BlackICE's file had the other four - and a file without it is not told of it, the row simply not
     there (`CEnhancedOptions.OptionalRows`). BlackICE's port row stands on one line, its name left of its box, to
     keep the compressed saves' box above the window's buttons.
+  - *Legacy map* (the user's names for it: Daltonic map colours, then Legacy map): Off, On - **Off lets the mod's effect files draw the
+    map in colours of their own, On keeps the colours they draw without** (the row `legacy`, the key
+    `legacy_map`, off until chosen). The engine defines `OPENHOI3_MAP_COLOURS` for the effect files unless it
+    is on (`shaders.md`, section 2), and Apply has the map's ways of drawing the land take the files again at once, in
+    the front end and in a game. With a mod whose files name nothing of it, the row changes nothing. BlackICE's
+    terrain file draws its countries rich over the ground's relief where it is defined, and the original's colours
+    otherwise - the original, which defines nothing, draws those.
 - **Every word is the localisation's** (the user's word: "Please dont build it in. Always use
   localisation."): the engine words nothing, and a key no table has shows as itself, as every missing text does. A
   label's key is whatever its file says. A value's is the engine's (`CEnhancedOptionsText`): `OPENHOI_OPT_OFF`,
@@ -388,9 +425,9 @@ original would draw, its contents never hidden.
   value has the width between the two arrows and no more.
 - **Made again from their file at every opening and stored by Apply**, after `settings.txt` is written: in force at
   once and written to **`openhoi_settings.txt`** in the player's folder, beside `settings.txt` and not in it - the
-  original reads that one too and has to find it as it wrote it (`CEnhancedSettingsFile`; UTF-8, five keys:
-  `premonth_autosave_days`, `timed_autosave_minutes`, `edge_scrolling`, `event_window`, `popup_window` - the last two
-  `default`, `left` or `centre`). A failure to write is told as
+  original reads that one too and has to find it as it wrote it (`CEnhancedSettingsFile`; UTF-8, six keys:
+  `premonth_autosave_days`, `timed_autosave_minutes`, `edge_scrolling`, `event_window` and `popup_window`,
+  these two `default`, `left` or `centre`, and `legacy_map`). A failure to write is told as
   the settings' own is. **Two more keys are in that file and no row shows them**: `window_key` and
   `window_theme`, the key and the look of a mod's own windows, set from a page of theirs (`modwindows.md`, section
   6.4); the rows are made from the file and Apply writes those two back as they were (`CEnhancedOptions`). And

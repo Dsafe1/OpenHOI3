@@ -39,4 +39,14 @@ public partial class CBrigadeBuilderView : CTypeBuilderView
 		base.Build(window);
 		_reserves = window.FindButton("as_reserves");
 	}
+
+	/// <summary>Ours, in a declared window that has the list: the type's technologies a row each, as the air builder's (builders.md, section 13).</summary>
+	protected override void ShowPicked(CSubUnitType? type)
+	{
+		base.ShowPicked(type);
+		if (Window is { OwnSurface: not null })
+		{
+			ListTechnologies("selected_brigade_description_list", type);
+		}
+	}
 }

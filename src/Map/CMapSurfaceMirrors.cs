@@ -64,6 +64,8 @@ public partial class CMapSurface
 	internal void AimMirror(CMapMirror mirror, System.Numerics.Vector2 centre, float zoom, Vector2I size)
 	{
 		ClearMirror(mirror);
+		// The view's materials are worked out from the game's, so every tile's has to be where the game's camera wants it.
+		PlaceTiles(every: true);
 		size = new Vector2I(Math.Max(1, size.X), Math.Max(1, size.Y));
 		mirror.Viewport.Size = size;
 		// The near look seen from high up is drawn at twice the picture's size each way and averaged down to it: its terrain
@@ -158,7 +160,7 @@ public partial class CMapSurface
 		float shift = camera.Shift(middleX);
 		// How far the view's copy of the map lies from the one the game's camera has the mesh drawn at.
 		float moved = shift - (_camera?.Shift(middleX) ?? 0f);
-		foreach ((string name, StringName key) in MirrorUniforms(shader))
+		foreach ((string name, StringName key, string? fxName) in MirrorUniforms(shader, game.Shader))
 		{
 			Variant value = name switch
 			{
@@ -167,6 +169,14 @@ public partial class CMapSurface
 				SharedTime => 0f,
 				_ => game.GetShaderParameter(key),
 			};
+			// What an enhanced mod's map look is handed of the live game (mapdraw.md, section 9) a view of another moment is
+			// not shown: every Wiki map mode is a colouring of the political style's; no night; the distance fields, made for
+			// the live game's borders, not fresh; every province known, none selected, no front.
+			if (fxName is not null && MirrorStandIn(fxName) is { } standIn)
+			{
+				made.SetShaderParameter(key, standIn);
+				continue;
+			}
 			if (value.VariantType == Variant.Type.Projection && name == "WorldMatrix")
 			{
 				Projection world = value.AsProjection();
@@ -195,22 +205,79 @@ public partial class CMapSurface
 	/// Each shader's uniforms, by name, read once from the engine: a view of a whole world takes some thousands of meshes, and
 	/// the engine's list of a shader's uniforms, asked for each, was most of an aim's time.
 	/// </summary>
-	private readonly Dictionary<Shader, (string Name, StringName Key)[]> _mirrorUniforms = new();
+	private readonly Dictionary<Shader, (string Name, StringName Key, string? FxName)[]> _mirrorUniforms = new();
 
-	private (string Name, StringName Key)[] MirrorUniforms(Shader shader)
+	/// <summary>
+	/// A mirror's shader's uniforms, each with the effect's name for it where the translation it was made from has one - a
+	/// parameter's name, or the texture a sampler reads - so that a view swaps by what the effect asks for.
+	/// </summary>
+	private (string Name, StringName Key, string? FxName)[] MirrorUniforms(Shader shader, Shader original)
 	{
 		if (!_mirrorUniforms.TryGetValue(shader, out var uniforms))
 		{
-			var list = new List<(string, StringName)>();
+			var fxNames = new Dictionary<string, string>(StringComparer.Ordinal);
+			if (_gui.Effects.TranslationOf(original) is { } translation)
+			{
+				foreach (Content.Shaders.CShaderUniform uniform in translation.Uniforms)
+				{
+					fxNames.TryAdd(uniform.Name, uniform.FxName);
+				}
+				foreach (Content.Shaders.CShaderTexture texture in translation.Textures)
+				{
+					if (texture.Texture is { } named)
+					{
+						fxNames.TryAdd(texture.Name, named);
+					}
+				}
+			}
+			var list = new List<(string, StringName, string?)>();
 			foreach (Godot.Collections.Dictionary uniform in shader.GetShaderUniformList())
 			{
 				string name = uniform["name"].AsString();
-				list.Add((name, new StringName(name)));
+				list.Add((name, new StringName(name), fxNames.GetValueOrDefault(name)));
 			}
 			_mirrorUniforms[shader] = uniforms = list.ToArray();
 		}
 		return uniforms;
 	}
+
+	/// <summary>
+	/// What a view gives an enhanced mod's map look in place of the live game's (mapdraw.md, sections 7 and 9), by the
+	/// effect's name for the parameter or texture; null for anything taken as the surface's material has it.
+	/// </summary>
+	private Variant? MirrorStandIn(string fxName)
+	{
+		switch (fxName)
+		{
+			case "OpenhoiPolitical":
+				return 1f;
+			case "OpenhoiSun":
+				return Vector4.Zero;
+			case "OpenhoiGlobe":
+				return _globe;
+			case FreshName:
+				return 0f;
+			case "OpenhoiCountryMap":
+				return _mirrorAllKnown ??= ImageTexture.CreateFromImage(
+					Image.CreateFromData(1, 1, false, Image.Format.Rgba8, new byte[] { 255, 255, 255, 255 }));
+			case "OpenhoiSelection":
+				return _mirrorNoneSelected ??= ImageTexture.CreateFromImage(
+					Image.CreateFromData(1, 1, false, Image.Format.R8, new byte[] { 0 }));
+			case LightTexture:
+			case LightOfTexture:
+				return _mirrorAllLit ??= AllLit();
+			case LightShareName:
+				return 1f;
+			case FrontsTexture:
+				return _mirrorNoFronts ??= ImageTexture.CreateFromImage(
+					Image.CreateFromData(1, 1, false, Image.Format.R8, new byte[] { 255 }));
+			default:
+				return null;
+		}
+	}
+
+	/// <summary>A view's stand-ins for the live game's map of what is known, its selection, its fronts and its light.</summary>
+	private ImageTexture? _mirrorAllLit, _mirrorAllKnown, _mirrorNoneSelected, _mirrorNoFronts;
 
 	/// <summary>The view's camera and the textures a view swaps for its own, worked out once an aim rather than once a mesh.</summary>
 	private Variant _aimView, _aimProjection;
@@ -479,11 +546,15 @@ public partial class CMapSurface
 			}
 		}
 		_mirrorShaders.Clear();
-		foreach ((string _, StringName key) in _mirrorUniforms.Values.SelectMany(uniforms => uniforms))
+		foreach ((string _, StringName key, string? _) in _mirrorUniforms.Values.SelectMany(uniforms => uniforms))
 		{
 			key.Dispose();
 		}
 		_mirrorUniforms.Clear();
+		_mirrorAllKnown?.Dispose();
+		_mirrorNoneSelected?.Dispose();
+		_mirrorNoFronts?.Dispose();
+		_mirrorAllKnown = _mirrorNoneSelected = _mirrorNoFronts = null;
 		_mirrorCorners = null;
 	}
 

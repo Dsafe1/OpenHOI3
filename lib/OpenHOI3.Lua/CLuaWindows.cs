@@ -42,16 +42,54 @@ public sealed class CLuaWindows : IModPages
 local pages, data = {}, {}
 function __ohoi_window_register(name, page)
 	if type(page) ~= 'table' then error('the page ' .. name .. ' does not return a table', 0) end
-	-- A page that names a window is a native one and fills it; any other draws itself.
+	-- A page that names a window is a native one and fills it, or hands it what to show; any other draws itself.
 	local native = type(page.window) == 'string' and page.window ~= ''
-	if native and type(page.Fill) ~= 'function' then error('the page ' .. name .. ' names a window and has no Fill function', 0) end
+	if native and type(page.Fill) ~= 'function' and type(page.Collect) ~= 'function'
+		and type(page.Act) ~= 'function' then
+		error('the page ' .. name .. ' names a window and has no Fill, Collect or Act function', 0)
+	end
 	if not native and type(page.Draw) ~= 'function' then error('the page ' .. name .. ' has no Draw function', 0) end
 	pages[name] = page
 	return tostring(page.title or ''), tonumber(page.order) or 0, tostring(page.group or ''), tonumber(page.group_order) or 0,
-		native and page.window or '', tostring(page.host or ''), tostring(page.opener or '')
+		native and page.window or '', tostring(page.host or ''), tostring(page.opener or ''), tostring(page.dock or ''),
+		tostring(page.screen or ''), tostring(page.shortcut or '')
 end
 function __ohoi_window_fill(name, player)
-	pages[name].Fill(data[name], player)
+	local page = pages[name]
+	if type(page.Fill) == 'function' then page.Fill(data[name], player) end
+end
+-- A value as JSON, for a declared window: a table whose keys run 1 to n an array, any other an object; what JSON cannot hold null.
+local function json(value, depth)
+	local kind = type(value)
+	if kind == 'boolean' then return value and 'true' or 'false' end
+	if kind == 'number' then
+		if value ~= value or value == math.huge or value == -math.huge then return '0' end
+		return string.format('%.10g', value)
+	end
+	if kind == 'string' then
+		return '""' .. value:gsub('[%c""\\]', function(c) return string.format('\\u%04x', string.byte(c)) end) .. '""'
+	end
+	if kind ~= 'table' or depth > 16 then return 'null' end
+	local n = #value
+	local parts = {}
+	if n > 0 then
+		for i = 1, n do parts[i] = json(value[i], depth + 1) end
+		return '[' .. table.concat(parts, ',') .. ']'
+	end
+	for key, item in pairs(value) do
+		local k = type(key)
+		if k == 'string' or k == 'number' then
+			parts[#parts + 1] = json(tostring(key), depth + 1) .. ':' .. json(item, depth + 1)
+		end
+	end
+	return '{' .. table.concat(parts, ',') .. '}'
+end
+function __ohoi_window_shown(name)
+	return json(data[name], 0)
+end
+function __ohoi_window_act(name, player, action, value)
+	local page = pages[name]
+	if type(page.Act) == 'function' then page.Act(action, value, player) end
 end
 function __ohoi_window_collect(name, player)
 	local page = pages[name]
@@ -272,10 +310,10 @@ end"), "=OpenHOI3"))
 		try
 		{
 			// No game is asked while a page is registered: a page reads one in its Collect.
-			if (_scripts.Lua.Call("__ohoi_w_register", 7) is [string title, double order, string group, double groupOrder,
-				string window, string host, string opener])
+			if (_scripts.Lua.Call("__ohoi_w_register", 10) is [string title, double order, string group, double groupOrder,
+				string window, string host, string opener, string dock, string screen, string shortcut])
 			{
-				_pages.Add(new CModPage(name, title, (int)order, group, (int)groupOrder, window, host, opener));
+				_pages.Add(new CModPage(name, title, (int)order, group, (int)groupOrder, window, host, opener, dock, screen, shortcut));
 			}
 		}
 		catch (CLuaException e)
@@ -362,6 +400,40 @@ end"), "=OpenHOI3"))
 	public string? TakeWikiOpen() => _calls.TakeWikiOpen();
 
 	public int TakeMapCentre() => _calls.TakeMapCentre();
+
+	public string? Shown(CModPage page)
+	{
+		if (_failed.ContainsKey(page.Name))
+		{
+			return null;
+		}
+		object?[]? answer = _scripts.CallOutsideGame("__ohoi_window_shown", 1, page.Name);
+		if (answer is not [string text])
+		{
+			_failed[page.Name] = $"LUA Error: the page {page.Name} could not hand its window what to show";
+			return null;
+		}
+		return text;
+	}
+
+	public void Act(CGameState state, CModPage page, CCountryTag player, string action, string value)
+	{
+		// A page that failed does nothing asked of its window, as it hands its window nothing, until it gathers afresh.
+		if (_failed.ContainsKey(page.Name))
+		{
+			return;
+		}
+		_game.State = state;
+		try
+		{
+			// As a page's Collect: what the mod's Lua posts is the player's order (section 6.1).
+			_scripts.CallInGame(state, _game.Posted, player, "__ohoi_window_act", 0, page.Name, player.Value, action, value);
+		}
+		finally
+		{
+			_game.State = null;
+		}
+	}
 
 	public bool TakeRefresh() => _calls.TakeRefresh();
 

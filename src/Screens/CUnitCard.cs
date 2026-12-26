@@ -2,6 +2,7 @@ using System;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Units;
@@ -29,6 +30,8 @@ public sealed class CUnitCard
 		_simulation = simulation;
 		_owner = unit.Owner;
 		UnitId = unit.Id;
+		// Put up hidden, and shown once it is filled, so that a mod's motion plays its way in (frontendlook.md, section 8).
+		window.ShowQuietly(false);
 		parent.AddChild(window);
 
 		Func<string, string> localise = context.Localisation.Localise;
@@ -66,25 +69,12 @@ public sealed class CUnitCard
 		{
 			name.Text = unit.Name;
 		}
-		if (window.FindListBox("list") is { } list)
-		{
-			foreach ((string rowLabel, string value) in CUnitCardText.Rows(localise, state, owner, unit))
-			{
-				if (CGuiWindow.CreateEntry(context, CBrigadeCardText.RowName) is not { } row)
-				{
-					continue;
-				}
-				if (row.FindTextBox("label") is { } rowText)
-				{
-					rowText.Text = rowLabel;
-				}
-				if (row.FindTextBox("value") is { } rowValue)
-				{
-					rowValue.Text = value;
-				}
-				list.Add(row);
-			}
-		}
+		_ = new CCardFigures(context, window, CUnitCardText.Rows(localise, state, owner, unit));
+		// What the card says at a glance beside the picture, for a mod's declaration.
+		window.Publish("ship", "no");
+		window.Publish("strength", CUnitPanelText.Strength(state, unit));
+		window.Publish("organisation", CNumberText.Format(CUnitTotals.AverageOrganisation(unit), 0));
+		window.Publish("experience", CNumberText.Format(CUnitTotals.AverageExperienceWithPride(state, unit), 1));
 		if (window.FindButton("close") is { } close)
 		{
 			close.Pressed += () => _closed = true;
@@ -104,7 +94,13 @@ public sealed class CUnitCard
 	public static CUnitCard? Open(Node parent, CGuiContext context, CSimulation simulation, CCountry owner, CUnit unit)
 	{
 		CGuiWindow? window = CGuiWindow.Create(context, CBrigadeCardText.WindowName);
-		return window is null ? null : new CUnitCard(parent, window, context, simulation, owner, unit);
+		if (window is null)
+		{
+			return null;
+		}
+		var made = new CUnitCard(parent, window, context, simulation, owner, unit);
+		window.Visible = true;
+		return made;
 	}
 
 	/// <summary>Each frame, while it is up; goes if it was shut or its unit cannot be found.</summary>
@@ -112,7 +108,7 @@ public sealed class CUnitCard
 	{
 		if (_closed || CUnitFinder.Find(_simulation.State, _owner, UnitId) is null)
 		{
-			_window.QueueFree();
+			_window.Leave();
 			Closed?.Invoke();
 		}
 	}

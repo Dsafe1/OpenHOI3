@@ -27,6 +27,91 @@ public partial class CGuiWindow : CGuiObject
 	/// <summary>How many of its children are of kinds nothing draws yet.</summary>
 	public int Unbuilt { get; private set; }
 
+	/// <summary>
+	/// How long the window's way out a mod declares takes, in seconds: nought where it declares none
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 8). Whoever hides what holds the window waits that long, or the way
+	/// out is hidden with it.
+	/// </summary>
+	public float MotionOut { get; private set; }
+
+	/// <summary>Whether a mod gave the window a motion at all.</summary>
+	public bool HasMotion { get; private set; }
+
+	/// <summary>
+	/// Set while the window is shown or hidden without its motion - a screen put away behind a window of its own, or a
+	/// window readied hidden before it is first shown.
+	/// </summary>
+	public bool MotionHeld { get; set; }
+
+	private CWindowMotion? _motion;
+	private CWindowView? _view;
+
+	/// <summary>A mod's view over part of the window (<c>frontendlook.md</c>, section 8.1), if it declares one.</summary>
+	public CWindowView? View => _view;
+
+	/// <summary>A mod's view over part of the window back at its corner, for a screen that shows other things in it.</summary>
+	public void ResetView()
+	{
+		_view?.Reset();
+		if ((OwnSurface ?? LaidBy) is { } surface && GuiType is { } type)
+		{
+			surface.ResetScrolls(type.Name);
+		}
+	}
+
+	/// <summary>
+	/// What the window shows is about to change while it stays up: a mod's <c>change</c> for it plays, the window as it
+	/// was going over the window as it is next (<c>docs/mechanics/frontendlook.md</c>, section 8). Nothing without one.
+	/// </summary>
+	public void PlayChange()
+	{
+		_motion?.Change();
+	}
+
+	/// <summary>
+	/// A window made fresh for a moment - a card, a list - goes: with a mod's motion, hidden and drawn going, freed once its
+	/// way out is over; without, freed at once (frontendlook.md, section 8).
+	/// </summary>
+	public void Leave()
+	{
+		// A declared window with a way out of its own (uilanguage.md, section 14): held on the screen while it goes, freed after.
+		if (GoDeclared() is > 0f and float going)
+		{
+			FreeAfter(this, going + 0.05f);
+			return;
+		}
+		if (!HasMotion || !IsInsideTree() || !Visible)
+		{
+			QueueFree();
+			return;
+		}
+		Visible = false;
+		FreeAfter(this, MotionOut + 0.05f);
+	}
+
+	/// <summary>
+	/// A node freed after so many seconds, unless it has gone already - its parent freed first, a screen let go: the timer
+	/// outlives what it was set for, and a call on a freed node fails.
+	/// </summary>
+	public static void FreeAfter(Node node, double seconds)
+	{
+		node.GetTree().CreateTimer(seconds).Timeout += () =>
+		{
+			if (IsInstanceValid(node) && !node.IsQueuedForDeletion())
+			{
+				node.QueueFree();
+			}
+		};
+	}
+
+	/// <summary>The window shown or hidden at once, its motion not played.</summary>
+	public void ShowQuietly(bool shown)
+	{
+		MotionHeld = true;
+		Visible = shown;
+		MotionHeld = false;
+	}
+
 	private bool _dragging;
 
 	/// <summary>Where the mouse was when the drag last moved the window: it is the step from there that moves it again.</summary>
@@ -35,8 +120,19 @@ public partial class CGuiWindow : CGuiObject
 	/// <summary>The child the window names as its background, where it has one that could be made.</summary>
 	private Control? _background;
 
+	/// <summary>
+	/// A window of a mod's own declaring (<c>openhoi_...</c>), made when the mod declares it and nothing otherwise - with
+	/// no problem reported, the window being optional.
+	/// </summary>
+	public static CGuiWindow? CreateDeclared(CGuiContext context, string name)
+		=> context.Types.FindWindow(name) is null ? null : Create(context, name);
+
 	/// <summary>Makes the top-level window of that name, or answers null when no file declares one.</summary>
-	public static CGuiWindow? Create(CGuiContext context, string name)
+	/// <param name="within">
+	/// The window it is made for, where it is made apart and put in that one by its screen - a list's row - so that a mod
+	/// may declare it for that one alone (<c>name = "within/name"</c>; uilanguage.md, section 11.2).
+	/// </param>
+	public static CGuiWindow? Create(CGuiContext context, string name, string? within = null)
 	{
 		CGuiWindowType? type = context.Types.FindWindow(name);
 		if (type is null)
@@ -45,7 +141,22 @@ public partial class CGuiWindow : CGuiObject
 			return null;
 		}
 		var window = new CGuiWindow();
-		window.Initialise(type, context);
+		window.Initialise(type, context, within);
+		return window;
+	}
+
+	/// <summary>
+	/// Makes a window of the engine's own that no <c>.gui</c> file declares, as large as the screen, from the mod's declaration
+	/// (<c>uilanguage.md</c>, section 11.9); null where the mod declares none, or its declaration failed.
+	/// </summary>
+	public static CGuiWindow? CreateOwn(CGuiContext context, string name)
+	{
+		if (context.UiLanguage?.FindWindow(name, null) is null)
+		{
+			return null;
+		}
+		var window = new CGuiWindow();
+		window.Initialise(new CGuiWindowType { Name = name, FullScreen = true }, context);
 		return window;
 	}
 
@@ -53,9 +164,9 @@ public partial class CGuiWindow : CGuiObject
 	/// Makes a window that is one of many of its type - a line of a list, an entry of
 	/// the technology tree - with its upper left corner where its owner will put it.
 	/// </summary>
-	public static CGuiWindow? CreateEntry(CGuiContext context, string name)
+	public static CGuiWindow? CreateEntry(CGuiContext context, string name, string? within = null)
 	{
-		CGuiWindow? window = Create(context, name);
+		CGuiWindow? window = Create(context, name, within);
 		if (window is not null)
 		{
 			window.MoveTo(Vector2.Zero);
@@ -67,7 +178,7 @@ public partial class CGuiWindow : CGuiObject
 	public void MoveTo(Vector2 position)
 	{
 		var type = (CGuiWindowType)GuiType;
-		var size = new Vector2(type.Size.X, type.Size.Y);
+		Vector2 size = DeclaredSize ?? new Vector2(type.Size.X, type.Size.Y);
 		AnchorLeft = 0f;
 		AnchorRight = 0f;
 		AnchorTop = 0f;
@@ -76,9 +187,23 @@ public partial class CGuiWindow : CGuiObject
 		OffsetTop = position.Y;
 		OffsetRight = position.X + size.X;
 		OffsetBottom = position.Y + size.Y;
+		OwnSurface?.PutHost(position);
 	}
 
-	public void Initialise(CGuiWindowType type, CGuiContext context)
+	/// <summary>Processed while shown, not while hidden, by its own flag or with the screen it is in (see <see cref="Initialise"/>).</summary>
+	private void FollowShown()
+	{
+		bool shown = Visible && (!IsInsideTree() || IsVisibleInTree());
+		ProcessModeEnum mode = shown ? ProcessModeEnum.Inherit : ProcessModeEnum.Disabled;
+		if (ProcessMode != mode)
+		{
+			ProcessMode = mode;
+		}
+	}
+
+	/// <param name="within">The name of the window this one is declared in, where it is one: a mod's declaration of
+	/// <c>parent/name</c> is taken before one of the name alone.</param>
+	public void Initialise(CGuiWindowType type, CGuiContext context, string? within = null)
 	{
 		if (type.FullScreen)
 		{
@@ -94,6 +219,17 @@ public partial class CGuiWindow : CGuiObject
 		// A window is a place for things and takes no clicks itself; what is in it does.
 		MouseFilter = MouseFilterEnum.Ignore;
 
+		// A window hidden is not processed, nor anything in it (ours): it draws nothing and answers nothing. So holding the
+		// interface while hours run (CSession.HoldInterface), which passes the mode down to every node under the HUD, stops
+		// at the hidden ones - the screens made ahead and their kept rows, some 50,000 nodes, made each hold and each letting
+		// go take some 70 ms, at every hour the game ran. Where a mod declares windows in its interface language, whose screens
+		// are made ahead: a faithful game's windows are processed as they always were.
+		if (context.UiLanguage is not null)
+		{
+			VisibilityChanged += FollowShown;
+			Ready += FollowShown;
+		}
+
 		// Its up sound as it is shown and its down sound as it is hidden, its parent's showing and hiding it with it, as the
 		// original's Show and Hide reach every child; no check that one is playing (sound.md, section 5).
 		if (type.UpSound.Length > 0 || type.DownSound.Length > 0)
@@ -108,10 +244,22 @@ public partial class CGuiWindow : CGuiObject
 			};
 		}
 
+		// A mod's declaration in its interface language in place of what the file declares in the window, where the mod
+		// gives one in an enhanced game (uilanguage.md, section 11). Its elements are those the declaration places, made from
+		// their .gui declarations, laid out and drawn by its surface; its window_motion and window_view are not applied
+		// (section 14).
+		if (Ui.CUiBuilder.Build(this, type, context, within))
+		{
+			if (context.WindowMotions.FindHush(type.Name) is { } declaredHush)
+			{
+				Audio.CMusicHush.Attach(this, declaredHush);
+			}
+			return;
+		}
+
 		foreach (CGuiType child in type.Children)
 		{
-			bool isBackground = type.Background.Length > 0
-				&& child.Name.Equals(type.Background, StringComparison.OrdinalIgnoreCase);
+			bool isBackground = type.Background.Length > 0 && child.Name.Equals(type.Background, StringComparison.OrdinalIgnoreCase);
 			if (isBackground && child is CGuiButtonType backgroundType && Background(backgroundType, context) is { } background)
 			{
 				AddChild(background);
@@ -120,64 +268,271 @@ public partial class CGuiWindow : CGuiObject
 				continue;
 			}
 
-			switch (child)
+			MakeChild(child, this, context, type.Name, null);
+		}
+
+		// How a mod would have it come in and go out, drawn alone (frontendlook.md, section 8).
+		if (context.WindowMotions.Find(type.Name) is { } motion)
+		{
+			_motion = CWindowMotion.Attach(this, motion);
+			HasMotion = motion.In is not null || motion.Out is not null;
+			MotionOut = motion.Out?.Time ?? 0f;
+		}
+		// The music hushed while the window is shown, where a mod asks (frontendlook.md, section 8.4).
+		if (context.WindowMotions.FindHush(type.Name) is { } hush)
+		{
+			Audio.CMusicHush.Attach(this, hush);
+		}
+		// A mod's view over part of the window, its elements drawn larger and scrolled (frontendlook.md, section 8.1).
+		if (context.WindowMotions.FindView(type.Name) is { } viewLook)
+		{
+			_view = CWindowView.Attach(this, viewLook);
+		}
+	}
+
+	/// <summary>
+	/// An element of the window made from its <c>.gui</c> declaration, put in a node, and kept in the index the screens find
+	/// it by. A window in it is made the same way, the name of this one its <c>within</c>; <paramref name="laidBy"/> is the
+	/// surface of a declared window that lays out and draws what the inner window holds (uilanguage.md, section 11.2).
+	/// Null for a kind nothing builds, counted in <see cref="Unbuilt"/>.
+	/// </summary>
+	internal Control? MakeChild(CGuiType child, Node parent, CGuiContext context, string within, Ui.CUiSurface? laidBy)
+	{
+		switch (child)
+		{
+			case CGuiWindowType windowType:
+				var window = new CGuiWindow { LaidBy = laidBy };
+				window.Initialise(windowType, context, within);
+				parent.AddChild(window);
+				_windows.TryAdd(child.Name, window);
+				return window;
+
+			case CGuiButtonType buttonType:
+				var button = new CGuiButton();
+				button.Initialise(buttonType, context);
+				parent.AddChild(button);
+				_buttons.TryAdd(child.Name, button);
+				return button;
+
+			case CGuiIconType iconType:
+				var icon = new CGuiIcon();
+				icon.Initialise(iconType, context);
+				parent.AddChild(icon);
+				_icons.TryAdd(child.Name, icon);
+				return icon;
+
+			case CGuiTextBoxType textBoxType:
+				var textBox = new CGuiTextBox();
+				textBox.Initialise(textBoxType, context);
+				parent.AddChild(textBox);
+				// The original keeps text boxes in an index where a second of one
+				// name takes the place of the first.
+				_textBoxes[child.Name] = textBox;
+				return textBox;
+
+			case CGuiListBoxType listBoxType:
+				var listBox = new CGuiListBox();
+				listBox.Initialise(listBoxType, context);
+				parent.AddChild(listBox);
+				_listBoxes.TryAdd(child.Name, listBox);
+				return listBox;
+
+			case CGuiScrollbarType scrollbarType:
+				var scrollbar = new CGuiScrollbar();
+				scrollbar.Initialise(scrollbarType, context);
+				parent.AddChild(scrollbar);
+				_scrollbars.TryAdd(child.Name, scrollbar);
+				return scrollbar;
+
+			case CGuiOverlappingBoxType boxType:
+				var box = new CGuiOverlappingBox();
+				box.Initialise(boxType);
+				parent.AddChild(box);
+				_boxes.TryAdd(child.Name, box);
+				return box;
+
+			default:
+				Unbuilt++;
+				return null;
+		}
+	}
+
+	/// <summary>
+	/// Whether what is in the window is built from a mod's declaration in its interface language
+	/// (<c>docs/mechanics/uilanguage.md</c>, section 11): its elements those the declaration places, laid out and drawn by
+	/// its surface - its own, or the surface of the declared window it is placed in (<see cref="LaidBy"/>).
+	/// </summary>
+	public bool IsDeclared { get; internal set; }
+
+	/// <summary>
+	/// What the window draws, in its own coordinates, where it leans with the in-game interface's plane
+	/// (<see cref="CHudPlane"/>): a declared window that says so (<c>tilt = with_hud</c>), or one its files draw;
+	/// null for a declared one that does not.
+	/// </summary>
+	public Rect2? OnPlane => OwnSurface is { } surface ? surface.LeansWithHud ? surface.DrawnRect : null : new Rect2(Vector2.Zero, Size);
+
+	/// <summary>
+	/// The size a declared window's layout gives it, in place of its file's - never the file's where the two differ
+	/// (uilanguage.md, section 11.3): what a list counts a declared row by. Null for any other window.
+	/// </summary>
+	public Vector2? DeclaredSize { get; internal set; }
+
+	/// <summary>The surface of the declared window this one is placed in and laid out by; null where it is laid out alone.</summary>
+	internal Ui.CUiSurface? LaidBy { get; set; }
+
+	private Dictionary<string, string>? _facts;
+
+	/// <summary>
+	/// A fact of the interface's own published under this window, for what declares it and the windows in it
+	/// (<c>docs/mechanics/uilanguage.md</c>, section 13.4): which way a list is sorted, whether a part is open - never the
+	/// game's. It dies with the window. Nothing for a window no mod declares, which has nobody to ask.
+	/// </summary>
+	public void Publish(string name, string value)
+	{
+		_facts ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		if (_facts.TryGetValue(name, out string? known) && known == value)
+		{
+			return;
+		}
+		_facts[name] = value;
+		OwnSurface?.FactChanged(name);
+	}
+
+	/// <summary>
+	/// Brought up beside something of the interface - the row or the key it was asked at: what a declared window's place measures
+	/// from as <c>beside</c> (<c>docs/mechanics/uilanguage.md</c>, section 7). Nothing for any other window, which its screen puts there.
+	/// </summary>
+	public void StandBy(Control what) => OwnSurface?.StandBy(what);
+
+	/// <summary>
+	/// What was put at a place of the window (<see cref="AddBeside"/>) in this order there. Nothing where its screen places each.
+	/// </summary>
+	public void ArrangeBeside(IReadOnlyList<Control> elements) => (OwnSurface ?? LaidBy)?.Arrange(elements);
+
+	/// <summary>Whether the window's declaration places a window of the files' top level by that name, which its screen may put in it.</summary>
+	public bool PutsIn(string window) => OwnSurface?.PutsIn(window) == true;
+
+	/// <summary>Whether the window's declaration has a place of that name, for what a screen makes there.</summary>
+	public bool HasPlace(string name) => (OwnSurface ?? LaidBy)?.IsPlace(name) == true;
+
+	/// <summary>How high a named place of a declared window may grow with the window kept on the screen; null for any other.</summary>
+	public float? RoomFor(string place) => OwnSurface?.RoomFor(place);
+
+	private Dictionary<string, Interface.Ui.Tables.CUiTableData>? _tables;
+
+	/// <summary>Whether the window's declaration has a <c>table</c> of that name (<c>docs/mechanics/uilanguage.md</c>, section 10.2), for its screen to fill.</summary>
+	public bool HasTable(string name) => OwnSurface?.HasTable(name) == true;
+
+	/// <summary>What the window's declared table of that name shows from here on.</summary>
+	public void ShowTable(string name, Interface.Ui.Tables.CUiTableData data)
+	{
+		(_tables ??= new Dictionary<string, Interface.Ui.Tables.CUiTableData>(StringComparer.OrdinalIgnoreCase))[name] = data;
+		OwnSurface?.TableGiven(name);
+	}
+
+	/// <summary>What its screen gave a table; null before it has.</summary>
+	internal Interface.Ui.Tables.CUiTableData? TableOf(string name) => _tables?.GetValueOrDefault(name);
+
+	/// <summary>A fact published under this window, or under the nearest window it stands in that has it; null where none has.</summary>
+	public string? FactOf(string name)
+	{
+		for (Node? at = this; at is not null; at = at.GetParent())
+		{
+			if (at is CGuiWindow { _facts: { } facts } && facts.TryGetValue(name, out string? value))
 			{
-				case CGuiWindowType windowType:
-					var window = new CGuiWindow();
-					window.Initialise(windowType, context);
-					AddChild(window);
-					_windows.TryAdd(child.Name, window);
-					break;
-
-				case CGuiButtonType buttonType:
-					var button = new CGuiButton();
-					button.Initialise(buttonType, context);
-					AddChild(button);
-					_buttons.TryAdd(child.Name, button);
-					break;
-
-				case CGuiIconType iconType:
-					var icon = new CGuiIcon();
-					icon.Initialise(iconType, context);
-					AddChild(icon);
-					_icons.TryAdd(child.Name, icon);
-					break;
-
-				case CGuiTextBoxType textBoxType:
-					var textBox = new CGuiTextBox();
-					textBox.Initialise(textBoxType, context);
-					AddChild(textBox);
-					// The original keeps text boxes in an index where a second of one
-					// name takes the place of the first.
-					_textBoxes[child.Name] = textBox;
-					break;
-
-				case CGuiListBoxType listBoxType:
-					var listBox = new CGuiListBox();
-					listBox.Initialise(listBoxType, context);
-					AddChild(listBox);
-					_listBoxes.TryAdd(child.Name, listBox);
-					break;
-
-				case CGuiScrollbarType scrollbarType:
-					var scrollbar = new CGuiScrollbar();
-					scrollbar.Initialise(scrollbarType, context);
-					AddChild(scrollbar);
-					_scrollbars.TryAdd(child.Name, scrollbar);
-					break;
-
-				case CGuiOverlappingBoxType boxType:
-					var box = new CGuiOverlappingBox();
-					box.Initialise(boxType);
-					AddChild(box);
-					_boxes.TryAdd(child.Name, box);
-					break;
-
-				default:
-					Unbuilt++;
-					break;
+				return value;
 			}
 		}
+		return null;
+	}
+
+	/// <summary>The surface that lays this window out and draws it from its own declaration; null for any other window.</summary>
+	internal Ui.CUiSurface? OwnSurface { get; set; }
+
+	/// <summary>
+	/// Whether it is on its declared way out (uilanguage.md, section 14): still on the screen, drawn going and taking no
+	/// mouse, to be freed once it has gone - no longer up, for whoever asks.
+	/// </summary>
+	public bool IsLeaving => OwnSurface is { Leaving: true };
+
+	/// <summary>
+	/// A declared window made for a moment begun on its way out, its <c>leave</c> playing where it stands: answers how many
+	/// seconds that takes, for whoever holds it to free it after; nought where it declares none or is not on the screen,
+	/// to be freed at once.
+	/// </summary>
+	public float GoDeclared()
+	{
+		if (OwnSurface is not { } surface || !IsInstanceValid(surface) || !IsVisibleInTree())
+		{
+			return 0f;
+		}
+		return surface.Go();
+	}
+
+	/// <summary>
+	/// A window made for a moment put up by whoever opens it: in its opener, as ever - but a declared window whose veil
+	/// covers the screen (<c>docs/mechanics/uilanguage.md</c>, section 16) over the whole interface, in the session's place
+	/// for such windows (<see cref="CGuiContext.OverAll"/>), the top bar and all under its veil. **It is its opener's all
+	/// the same**: hidden and shown with it, and freed as it goes.
+	/// </summary>
+	public static void PutUp(Node opener, CGuiWindow window)
+	{
+		if (window.OwnSurface is not { CoversScreen: true } surface || surface.Client.Context.OverAll is not { } over
+			|| !IsInstanceValid(over) || !over.IsInsideTree())
+		{
+			opener.AddChild(window);
+			return;
+		}
+		void Gone()
+		{
+			if (IsInstanceValid(window) && !window.IsQueuedForDeletion())
+			{
+				window.QueueFree();
+			}
+		}
+		void Follow()
+		{
+			if (IsInstanceValid(window) && !window.IsLeaving && opener is CanvasItem item)
+			{
+				window.Visible = item.IsVisibleInTree();
+			}
+		}
+		opener.TreeExiting += Gone;
+		if (opener is CanvasItem shown)
+		{
+			shown.VisibilityChanged += Follow;
+		}
+		window.TreeExited += () =>
+		{
+			if (IsInstanceValid(opener))
+			{
+				opener.TreeExiting -= Gone;
+				if (opener is CanvasItem item)
+				{
+					item.VisibilityChanged -= Follow;
+				}
+			}
+		};
+		over.AddChild(window);
+	}
+
+	/// <summary>
+	/// What holds a window made for a moment - the window itself, or a node of a screen's around it - freed: once the
+	/// window's declared way out has played, else at once.
+	/// </summary>
+	public static void FreeGoing(Node holder, CGuiWindow? window)
+	{
+		if (!IsInstanceValid(holder) || holder.IsQueuedForDeletion())
+		{
+			return;
+		}
+		float going = window is not null && IsInstanceValid(window) ? window.GoDeclared() : 0f;
+		if (going > 0f && holder.IsInsideTree())
+		{
+			FreeAfter(holder, going + 0.05f);
+			return;
+		}
+		holder.QueueFree();
 	}
 
 	/// <summary>
@@ -242,8 +597,9 @@ public partial class CGuiWindow : CGuiObject
 
 	/// <summary>
 	/// Whether the window may be dragged: its file says <c>moveable</c>, and it is not the screen.
+	/// A declared window is dragged by its <c>grip</c> alone, which is not built: it is not dragged (uilanguage.md, section 16).
 	/// </summary>
-	private bool IsMoveable => GuiType is CGuiWindowType { Moveable: true, FullScreen: false };
+	private bool IsMoveable => GuiType is CGuiWindowType { Moveable: true, FullScreen: false } && !IsDeclared;
 
 	/// <summary>
 	/// A moveable window is dragged by the left button held anywhere on it but a button, a
@@ -495,6 +851,12 @@ public partial class CGuiWindow : CGuiObject
 		if (index.TryGetValue(name, out T? found))
 		{
 			return found;
+		}
+		// A window declared in the interface language has not the elements its declaration leaves out, and asking is no problem
+		// (uilanguage.md, section 11.1).
+		if (IsDeclared)
+		{
+			return null;
 		}
 		CDiagnostics.Problem(GuiType.File, GuiType.Line, $"interface: the window '{GuiType.Name}' has no {kind} named '{name}'");
 		return null;

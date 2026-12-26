@@ -576,6 +576,11 @@ original draws for frame 0 was not read.
    round, another starts it the right way. **The key outlives the window and the game**: every
    run starts by name, ascending.
 
+*Ours:* the rows are made for the first fourteen leaders as the window opens and for the rest eight a frame after, and
+the trait filter's rows eight a frame once those are made - all of them at once where the filter is opened first.
+Made all at once, a hundred and fifty generals and the filter's hundred traits held the frame the window opened in for a
+third of a second (BlackICE's Italy); the list is the same, only made over a few frames.
+
 A row shows his portrait, name, skill, rank and traits, and **its button may be pressed only
 where the unit may take him** (section 4, the first test) - a general of a corps' rank is listed
 for a division and cannot be chosen. Its promotion buttons are always live.
@@ -663,6 +668,11 @@ side whose leader has more skill has the arrow of initiative (`combatview.md`, s
     had; the original's window always asks it on. Shut, or the tick off, the list and the buttons are the original's.
     Tried with `--click` on BlackICE: Auer, of the 1. Kavallerie-Brigade in Insterburg, listed with both lines, chosen
     for the 1. Infanterie-Division and moved.
+- *Ours, for a mod's declaration of the window* (after the user's review). A row has the facts `commands`, that he leads this unit now,
+  `rank_name`, and `gains`, that he is on the way to a trait and `gaintrait_info` has something to say; the head `leader`, `rank_name` and `gains`; the window
+  `filtering`, that some trait is let out. A row of the filter has the fact `sign`, the trait's picture. **Where the filter's declaration places
+  `openhoi_trait_filter_keys`**, a window of the mod's, its button `all_on` ticks every trait and `all_off` unticks them, so that the few looked for are ticked after,
+  and its box `search_text` keeps the traits whose names hold what is typed. The filter may have an X (`close = yes`).
 
 ## 13. The window's tooltips
 

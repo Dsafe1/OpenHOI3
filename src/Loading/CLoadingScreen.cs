@@ -28,10 +28,28 @@ public partial class CLoadingScreen : CanvasLayer
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	/// <param name="firstOnly">Whether the first main menu has come up, after which every loading screen shows the first picture.</param>
-	public void Setup(CDirectorySettings directories, bool firstOnly)
+	/// <param name="slideshow">A mod's slideshow (<c>docs/mechanics/frontendlook.md</c>, section 2), or null.</param>
+	public void Setup(CDirectorySettings directories, bool firstOnly, Content.Frontend.CLoadingSlideshowLook? slideshow = null)
 	{
 		_directories = directories;
 		_firstOnly = firstOnly;
+		_slideshow = slideshow;
+	}
+
+	private Content.Frontend.CLoadingSlideshowLook? _slideshow;
+
+	/// <summary>The whole screen come up out of black over so many seconds, not waited for: the load goes on under it.</summary>
+	public void FadeFromBlack(float seconds) => _picture.FadeFromBlack(seconds);
+
+	/// <summary>The whole screen faded to black over so many seconds, and waited for.</summary>
+	public async Task FadeToBlack(float seconds)
+	{
+		_picture.FadeToBlack(seconds);
+		ulong until = Time.GetTicksUsec() + (ulong)(seconds * 1_000_000);
+		while (Time.GetTicksUsec() < until)
+		{
+			await Drawn();
+		}
 	}
 
 	/// <summary>
@@ -53,7 +71,7 @@ public partial class CLoadingScreen : CanvasLayer
 		Layer = ScreenLayer;
 		ProcessMode = ProcessModeEnum.Always;
 		_picture = new CLoadingPicture { Name = "Picture" };
-		_picture.Setup(_directories, _firstOnly);
+		_picture.Setup(_directories, _firstOnly, _slideshow);
 		AddChild(_picture);
 	}
 
@@ -79,21 +97,24 @@ public partial class CLoadingScreen : CanvasLayer
 		{
 			text = CLoadingSteps.MapModesText;
 		}
+		_picture.Key = key;
 		_picture.Line = _localisation is null ? "" : text ?? _localisation.Localise(key);
-		if (_picture.Line.Length > 0 && ShotPath() is { } path)
+		if (_picture.Line.Length > 0 && !_shooting && ShotPath() is { } path)
 		{
-			_shotTaken = true;
+			_shotTaken = _shooting = true;
+			_everyShot = path.Contains('*');
 			TakeShot(path);
 		}
 	}
 
 	/// <summary>
-	/// <c>--loadingshot=path.png</c>: the first loading screen with a line on it saved as a picture, once that line is drawn -
-	/// a look at the screen, which no other switch can take since the game's own come after it.
+	/// <c>--loadingshot=path.png</c>: the first loading screen with a line on it saved as a picture, a second and a half after -
+	/// a look at the screen, which no other switch can take since the game's own come after it. With a <c>*</c> in the path one
+	/// is saved every second and a half for as long as the screen is up, and of every later loading screen, numbered in its place.
 	/// </summary>
 	private static string? ShotPath()
 	{
-		if (_shotTaken)
+		if (_shotTaken && !_everyShot)
 		{
 			return null;
 		}
@@ -109,12 +130,29 @@ public partial class CLoadingScreen : CanvasLayer
 
 	private const string ShotSwitch = "--loadingshot=";
 	private static bool _shotTaken;
+	private static bool _everyShot;
+	private static int _shotsTaken;
+	private bool _shooting;
 
 	private async void TakeShot(string path)
 	{
-		await Drawn(2);
-		Error saved = GetViewport().GetTexture().GetImage().SavePng(path);
-		GD.Print($"--loadingshot: {path} {(saved == Error.Ok ? "saved" : "not saved: " + saved)}.");
+		do
+		{
+			// A second and a half after the first line, so that what comes in with it is in.
+			ulong until = Time.GetTicksMsec() + 1500;
+			while (Time.GetTicksMsec() < until)
+			{
+				await Drawn();
+				if (!IsInstanceValid(this) || !IsInsideTree())
+				{
+					return;
+				}
+			}
+			string to = path.Replace("*", (++_shotsTaken).ToString(System.Globalization.CultureInfo.InvariantCulture));
+			Error saved = GetViewport().GetTexture().GetImage().SavePng(to);
+			GD.Print($"--loadingshot: {to} {(saved == Error.Ok ? "saved" : "not saved: " + saved)}.");
+		}
+		while (_everyShot);
 	}
 
 	/// <summary>A step whose work touches no engine object: its line shown, then the work run on a thread of its own.</summary>
@@ -122,7 +160,15 @@ public partial class CLoadingScreen : CanvasLayer
 	{
 		Say(key, steps);
 		await Drawn();
-		await Task.Run(work);
+		_picture.MayChange = true;
+		try
+		{
+			await Task.Run(work);
+		}
+		finally
+		{
+			_picture.MayChange = false;
+		}
 	}
 
 	/// <summary>As <see cref="Work"/>, the work answering something.</summary>
@@ -130,7 +176,15 @@ public partial class CLoadingScreen : CanvasLayer
 	{
 		Say(key, steps);
 		await Drawn();
-		return await Task.Run(work);
+		_picture.MayChange = true;
+		try
+		{
+			return await Task.Run(work);
+		}
+		finally
+		{
+			_picture.MayChange = false;
+		}
 	}
 
 	/// <summary>A step that makes nodes or textures: its line shown and drawn, then the work run on the main thread.</summary>
@@ -138,7 +192,52 @@ public partial class CLoadingScreen : CanvasLayer
 	{
 		Say(key, steps);
 		await Drawn();
+		await Breathe();
+		await AtRest();
 		work();
+	}
+
+	/// <summary>
+	/// Between two pieces of main-thread work: a picture of a mod's slideshow that has held its time let come in now, its fade
+	/// drawn whole before the next piece, so that the slideshow carries on through a load done on the main thread rather than
+	/// stopping on one picture until it ends (<c>docs/mechanics/frontendlook.md</c>, section 2). At once where none is due.
+	/// </summary>
+	public async Task Breathe()
+	{
+		if (!_picture.Due)
+		{
+			return;
+		}
+		bool was = _picture.MayChange;
+		_picture.MayChange = true;
+		try
+		{
+			// The next picture may still be read on its thread: a few frames for it, then the fade.
+			for (int frame = 0; frame < 30 && _picture.Due && !_picture.Fading; frame++)
+			{
+				await Drawn();
+			}
+			while (_picture.Fading)
+			{
+				await Drawn();
+			}
+		}
+		finally
+		{
+			_picture.MayChange = was;
+		}
+	}
+
+	/// <summary>
+	/// Waits for a mod's slideshow to finish the fade under way, so that what stops the frames stops it on a picture that
+	/// holds (<c>docs/mechanics/frontendlook.md</c>, section 2). At once where none is.
+	/// </summary>
+	public async Task AtRest()
+	{
+		while (_picture.Fading)
+		{
+			await Drawn();
+		}
 	}
 
 	/// <summary>Waits for the next frame to have been drawn, so that what was just set is on the screen.</summary>

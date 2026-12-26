@@ -385,6 +385,16 @@ public sealed partial class CWikiWindow : Node
 
 	public bool IsShown => _shown;
 
+	/// <summary>The mod's motion for the window (<c>window_motion</c> for <c>openhoi_wiki</c>); none, shown and hidden at once.</summary>
+	public Content.Frontend.CWindowMotionLook? Motion
+	{
+		set => _motion.Use(value);
+	}
+
+	private readonly CImGuiWindowMotion _motion = new();
+	private System.Numerics.Vector2 _motionHome;
+	private double _delta;
+
 	/// <summary>
 	/// Whether the window is shown and its tab's page is still to be made, a map on it still to be drawn, or a step of
 	/// <c>--wikitry=</c> still to be played: a picture of it waits (<c>--screenshot=</c>).

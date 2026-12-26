@@ -51,7 +51,7 @@ At first this section said the builder stood on the production screen's frame,
 reading the eight elements as shown; the screenshot corrected it
 (`reversing/findings/FINDINGS-builders.md`, section 7).
 
-Each window is filled again on every frame it is up. `confirmed`
+Each window is filled again on every frame it is up. `confirmed` Ours works it out again only where it may have changed (section 13).
 
 ## 2. What a country may build
 
@@ -137,6 +137,10 @@ name and the number of the type's group, counted from one, when there is a sprit
 name - `GFX_divdesigner_listbutton` in the designer's picker, `GFX_brigade_listbutton` in
 the brigade builder, five of each in the base game. A ship's and a wing's lines are all one
 colour. `confirmed`
+
+*Ours*: the line of the type picked is marked (`CBuilderListEntry.Mark`, the state `chosen` of its key in a declared window), the pinned one with
+it; a window comes and goes by its own `enter` and `leave` where a mod declares them, open to its screen from the press on and shut to it from
+the next; and the designer publishes `template_1` to `template_12`, `design` or `empty`, for its keys.
 
 ## 4. The division designer
 
@@ -539,3 +543,17 @@ original's tooltips:
 ## 12. The air builder's description
 
 *From `reversing/findings/FINDINGS-smallbatch.md`, section 4.* `selected_plane_desc_list` has a row for each technology of the type, `air_desc_entry`: its name, ` : §Y`, the name of the country's level of it. The original asks for the level's name with no country, so a country's own name for a level does not come in. Neither the ship builder nor any other has such a list.
+
+## 13. What the windows say of themselves
+
+*Ours*, for a mod's declared windows (`uilanguage.md`, section 13.4); the original's are left as they are.
+
+- **The designer's totals** for the columns its line has no element for, as facts of `division_designer`: `total_off` the officers added up,
+  `total_ic`, `total_mp` and `total_time` one division's cost, men and days as quoted, whatever number is ordered; and `total_str`, the men
+  written as the table's lines write them (`9k`), where `str_value` has the comma's (`9,000`).
+- **`selected_brigade_description_list`**, which BlackICE's brigade builder has beside its text, is filled as the air builder's list is
+  (section 12) in a declared window alone; `level`, the level of a row's technology, is a fact of the row in both.
+- **What a window shows is worked out where it may have changed** - a command has run since, an hour among them, or the player has chosen
+  otherwise (`CBuilderWindow.Chosen`) - and not every frame: a design's totals and its quote cost a tenth of a megabyte a frame at rest.
+- **The line of what is picked** (`stats_pos`) is made for its panel's window, so that a mod may declare it apart from the table's:
+  `selected_ship_window/build_ship_entry`.

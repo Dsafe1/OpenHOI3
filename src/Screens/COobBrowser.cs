@@ -26,8 +26,13 @@ public partial class COobBrowser : Control
 		public required CGuiWindow Window { get; init; }
 		public required CGuiListBox List { get; init; }
 		public COobTree Tree { get; } = new();
-		public List<COobEntry> Entries { get; } = new();
+		/// <summary>The rows, null where one has not come near view and is not made.</summary>
+		public List<COobEntry?> Entries { get; } = new();
 		public int ShownVersion { get; set; } = -1;
+
+		/// <summary>What of the list its rows were last written for, and whether something was dragged then.</summary>
+		public (int First, int Last, int Version, CUnit? Selected) Written { get; set; }
+		public bool Dragged { get; set; }
 		public CGuiButton? Collapse { get; init; }
 		public CGuiButton? Uncollapse { get; init; }
 	}
@@ -81,20 +86,41 @@ public partial class COobBrowser : Control
 
 	public bool IsOpen => _open;
 
-	private bool SplitShown => _split is { Window.Visible: true };
+	private bool SplitShown => _split is { Window.IsUp: true };
 
-	/// <summary>How much of the screen's left the browser takes.</summary>
-	public float TotalWidth => !_open ? 0f : COobBrowserText.WindowWidth * (SplitShown ? 2 : 1);
+	/// <summary>The width last told (<see cref="WidthChanged"/>).</summary>
+	private float _toldWidth;
+
+	private void TellWidth()
+	{
+		_toldWidth = TotalWidth;
+		WidthChanged?.Invoke(_toldWidth);
+	}
+
+	/// <summary>How much of the screen's left it takes, both views where both are up.</summary>
+	public float TotalWidth => !_open ? 0f : ViewWidth * (SplitShown ? 2 : 1);
+
+	/// <summary>
+	/// A view's width: its window's, as its file gives it - the original's file's is the width the original keeps
+	/// (<see cref="COobBrowserText.WindowWidth"/>), and a mod's wider window pushes the unit panel as far.
+	/// </summary>
+	private float ViewWidth => _window is { } window && window.Size.X > 0f ? window.Size.X : COobBrowserText.WindowWidth;
 
 	/// <summary>Where its file puts the browser across, which the deploy menu pushes it aside from.</summary>
 	private float _baseX;
+	private float _baseY;
 
 	/// <summary>The browser moved this far right of where its file puts it: beside the deploy menu, where that is open.</summary>
 	public void SetLeft(float x)
 	{
 		if (_window is not null)
 		{
-			_window.Position = new Vector2(_baseX + x, _window.Position.Y);
+			if (_window.IsDeclared)
+			{
+				_window.MoveTo(new Vector2(_baseX + x, _baseY));
+				return;
+			}
+			_window.Position = new Vector2(_baseX + x, _window.Position.Y);     // as high as Resize made it, which MoveTo would undo
 		}
 	}
 
@@ -110,8 +136,14 @@ public partial class COobBrowser : Control
 		}
 		AddChild(_window);
 		_window.Visible = false;
-		_baseX = _window.Position.X;
+		(_baseX, _baseY) = _window.IsDeclared && _window.GuiType is Content.Gui.CGuiWindowType { Position: var place } ? (place.X, place.Y) : (_window.Position.X, _window.Position.Y);
 		CGuiWindow? split = _window.FindWindow(COobBrowserText.SplitName);
+		// A mod's X in either view's corner: the browser's shuts it, the second's that one alone.
+		_window.CloseAsked += Close;
+		if (split is not null)
+		{
+			split.CloseAsked += ToggleSplit;
+		}
 		_main = MakeView(_window);
 		_split = split is null ? null : MakeView(split);
 		if (split is not null)
@@ -139,10 +171,8 @@ public partial class COobBrowser : Control
 		};
 	}
 
-	private static T? Direct<T>(Node window, string name) where T : Node
-	{
-		return window.GetChildren().OfType<T>().FirstOrDefault(child => child.Name == name);
-	}
+	private static T? Direct<T>(Node window, string name) where T : Node =>
+		window.GetChildren().OfType<T>().FirstOrDefault(child => child.Name == name);
 
 	private CGuiWindow? MakeFloating(string name)
 	{
@@ -223,7 +253,7 @@ public partial class COobBrowser : Control
 			return;
 		}
 		_open = true;
-		_window.Visible = true;
+		_window.ShowAgain();
 		_window.MoveToFront();
 		_split?.Window.Hide();
 		if (_window.FindTextBox("oob_label") is { } label)
@@ -241,10 +271,15 @@ public partial class COobBrowser : Control
 			_moves.Take(_player);
 		}
 		_selected = Selection().FirstOrDefault();
+		// The branches the unit stands in opened first, so that the rows are made once.
+		if (_selected is { } unit)
+		{
+			_main.Tree.EnsureRow(unit);
+		}
 		Refresh();
 		ScrollToSelected(_main);
 		ShowSplitFrame();
-		WidthChanged?.Invoke(TotalWidth);
+		TellWidth();
 	}
 
 	/// <summary>The window as high as the screen allows, and each list keeping its difference from it.</summary>
@@ -257,7 +292,10 @@ public partial class COobBrowser : Control
 			{
 				continue;
 			}
-			view.Window.Size = new Vector2(view.Window.Size.X, height);
+			if (!view.Window.IsDeclared)
+			{
+				view.Window.Size = new Vector2(view.Window.Size.X, height);     // a declared one's place says how high it is
+			}
 			view.List.SetHeight(height - COobBrowserText.ListMargin);
 			if (Direct<CGuiButton>(view.Window, "Background") is { } background)
 			{
@@ -275,10 +313,10 @@ public partial class COobBrowser : Control
 		_open = false;
 		if (_window is not null)
 		{
-			_window.Visible = false;
+			_window.HideGoing();
 		}
 		ClearDrag();
-		WidthChanged?.Invoke(0f);
+		TellWidth();
 	}
 
 	private void ToggleSplit()
@@ -287,14 +325,18 @@ public partial class COobBrowser : Control
 		{
 			return;
 		}
-		split.Window.Visible = !split.Window.Visible;
-		if (split.Window.Visible)
+		if (split.Window.IsUp)
 		{
+			split.Window.HideGoing();
+		}
+		else
+		{
+			split.Window.ShowAgain();
 			MatchViews();
 			split.List.ScrollTo(main.List.First);
 		}
 		ShowSplitFrame();
-		WidthChanged?.Invoke(TotalWidth);
+		TellWidth();
 	}
 
 	private void ShowSplitFrame()
@@ -323,7 +365,11 @@ public partial class COobBrowser : Control
 		{
 			return;
 		}
-		Rebuild(view);
+		// The rows stand as they are where no branch had to be opened for it.
+		if (view.ShownVersion != view.Tree.Version)
+		{
+			Rebuild(view);
+		}
 		view.List.ScrollTo(view.Tree.ScrollFor(index, view.List.Rows));
 	}
 
@@ -361,27 +407,48 @@ public partial class COobBrowser : Control
 		int first = view.List.First;
 		view.List.ClearKeepingPlace();
 		view.Entries.Clear();
-		for (int index = 0; index < view.Tree.Rows.Count; index++)
+		view.List.Fill(() =>
 		{
-			COobRow row = view.Tree.Rows[index];
-			if (COobEntry.Create(_context, _simulation.State, row.Unit, row.Level) is not { } entry)
+			float height = 0f;
+			for (int index = 0; index < view.Tree.Rows.Count; index++)
 			{
-				continue;
-			}
-			entry.Chosen += () => RowChosen(row.Unit);
-			entry.ExpandPressed += () => view.Tree.Toggle(view.Tree.IndexOf(row.Unit));
-			entry.DragStarted += () => BeginDrag(row.Unit, null, null);
-			entry.LeaderDragStarted += () =>
-			{
-				if (row.Unit.Leader is { } leader)
+				COobRow row = view.Tree.Rows[index];
+				int at = index;
+				view.Entries.Add(null);
+				if (height > 0f)
 				{
-					BeginDrag(null, null, leader);
+					view.List.AddLater(height, () => MakeRow(view, row, at)?.Window);
 				}
-			};
-			view.Entries.Add(entry);
-			view.List.Add(entry.Window);
-		}
+				else if (MakeRow(view, row, at) is { } made)
+				{
+					view.List.Add(made.Window);
+					height = made.Window.Size.Y;
+				}
+			}
+		});
 		view.List.ScrollTo(first);
+	}
+
+	/// <summary>A row made as it comes near view, and written as it stands.</summary>
+	private COobEntry? MakeRow(CView view, COobRow row, int index)
+	{
+		if (COobEntry.Create(_context, _simulation.State, row.Unit, row.Level) is not { } entry)
+		{
+			return null;
+		}
+		entry.Chosen += () => RowChosen(row.Unit);
+		entry.ExpandPressed += () => view.Tree.Toggle(view.Tree.IndexOf(row.Unit));
+		entry.DragStarted += () => BeginDrag(row.Unit, null, null);
+		entry.LeaderDragStarted += () =>
+		{
+			if (row.Unit.Leader is { } leader)
+			{
+				BeginDrag(null, null, leader);
+			}
+		};
+		view.Entries[index] = entry;
+		entry.Update(ReferenceEquals(row.Unit, _selected), index < view.Tree.Rows.Count && view.Tree.IsOpen(index), dragging: false, allowed: true, over: false);
+		return entry;
 	}
 
 	private void RowChosen(CUnit unit)
@@ -523,7 +590,7 @@ public partial class COobBrowser : Control
 	{
 		foreach (CView? view in new[] { _main, _split })
 		{
-			if (view is null || !view.Window.IsVisibleInTree() || view.Entries.FirstOrDefault(entry => entry.Holds(point)) is not { } entry)
+			if (view is null || !view.Window.IsVisibleInTree() || view.Entries.FirstOrDefault(entry => entry?.Holds(point) == true) is not { } entry)
 			{
 				continue;
 			}
@@ -592,24 +659,54 @@ public partial class COobBrowser : Control
 			Close();
 			return;
 		}
+		if (TotalWidth != _toldWidth)
+		{
+			TellWidth();                                    // another density of a mod's, another width
+			_foundAgain = 2;
+		}
+		// Another number of rows shows in a list a mod declares: another density, or the player's window made larger or smaller.
+		if (_main.Window.IsDeclared && _main.List.Rows != _rowsShown)
+		{
+			_rowsShown = _main.List.Rows;
+			_foundAgain = 2;
+		}
+		// Its rows are of another height then, and the list has laid them out a frame later: the unit chosen is looked for again,
+		// which stood in view before.
+		if (_foundAgain > 0 && --_foundAgain == 0)
+		{
+			ScrollToSelected(_main);
+		}
 		if (!ReferenceEquals(selection[0], _selected))
 		{
 			_selected = selection[0];
 			ScrollToSelected(_main);
 		}
-		Refresh();
+		// Which units there are and where in the command changes with a command alone; every unit looked at each frame was
+		// three thousand of them in a long war.
+		bool ran = _refreshedExecuted != _simulation.Executed;
+		if (ran || _main.ShownVersion != _main.Tree.Version || _split is { Window.IsUp: true } other && other.ShownVersion != other.Tree.Version)
+		{
+			_refreshedExecuted = _simulation.Executed;
+			Refresh();
+		}
 		Vector2 mouse = _mouse;
 		UpdateDrag(delta, mouse);
 		foreach (CView? view in new[] { _main, _split })
 		{
 			if (view is not null && view.Window.IsVisibleInTree())
 			{
-				UpdateView(view, mouse);
+				UpdateView(view, mouse, ran);
 			}
 		}
 	}
 
-	private void UpdateView(CView view, Vector2 mouse)
+	private long _refreshedExecuted = long.MinValue;
+
+	/// <summary>How many frames until the chosen unit is looked for again, another density having come.</summary>
+	private int _foundAgain;
+	private int _rowsShown;
+
+	private void UpdateView(CView view, Vector2 mouse, bool ran)
 	{
 		bool indented = view.Tree.AnyIndented;
 		if (view.Collapse is not null)
@@ -621,11 +718,23 @@ public partial class COobBrowser : Control
 			view.Uncollapse.Visible = !indented;
 		}
 		int first = view.List.First;
-		int last = Math.Min(first + view.List.Rows, view.Entries.Count);
+		// Two more than go whole into the box: a list scrolled by the pixel shows parts of rows at both its ends.
+		int last = Math.Min(first + view.List.Rows + 2, view.Entries.Count);
+		// The rows in view are written again where something they show may have changed: a command run, others in view, another
+		// unit chosen, the tree another - and each frame while something is dragged over them.
+		var written = (first, last, view.ShownVersion, _selected);
+		if (!ran && !Dragging && !view.Dragged && view.Written == written)
+		{
+			return;
+		}
+		view.Written = written;
+		view.Dragged = Dragging;
 		for (int index = first; index < last; index++)
 		{
-			COobEntry entry = view.Entries[index];
-			entry.Update(ReferenceEquals(entry.Unit, _selected), view.Tree.IsOpen(index), Dragging, !Dragging || Allows(entry.Unit), entry.Holds(mouse));
+			if (view.Entries[index] is { } entry)
+			{
+				entry.Update(ReferenceEquals(entry.Unit, _selected), view.Tree.IsOpen(index), Dragging, !Dragging || Allows(entry.Unit), entry.Holds(mouse));
+			}
 		}
 	}
 
@@ -724,7 +833,7 @@ public partial class COobBrowser : Control
 			{
 				continue;
 			}
-			over = view.Entries.FirstOrDefault(entry => entry.Holds(mouse));
+			over = view.Entries.FirstOrDefault(entry => entry?.Holds(mouse) == true);
 			if (over is not null)
 			{
 				holder = view;

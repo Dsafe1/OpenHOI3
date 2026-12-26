@@ -14,7 +14,7 @@ namespace OpenHOI3.Interface.Messages;
 /// </summary>
 public static class CMessageText
 {
-	private static readonly string[] Months =
+	internal static readonly string[] Months =
 	{
 		"January", "February", "March", "April", "May", "June",
 		"July", "August", "September", "October", "November", "December",
@@ -94,6 +94,41 @@ public static class CMessageText
 	{
 		return Text(localise, message, "_" + line.ToString(CultureInfo.InvariantCulture)).Replace("§W", "§b");
 	}
+
+	/// <summary>
+	/// A popup's lines under its first run together as the sentences they are, for a mod's card whose text wraps by itself: the files
+	/// break one sentence over up to five lines, for the original's narrow box. Begun on a line of its own is a line that breaks
+	/// itself - a list of what a technology does - and a whole sentence after one that ends in no stop.
+	/// </summary>
+	public static string Told(IEnumerable<string> lines)
+	{
+		var told = new System.Text.StringBuilder();
+		bool broken = false;
+		foreach (string line in lines)
+		{
+			string text = line.Trim(' ');
+			if (text.Length == 0)
+			{
+				continue;
+			}
+			if (told.Length > 0)
+			{
+				bool list = text.Contains('\n');
+				told.Append(broken || list || (IsSentence(text) && !Stops(told)) ? '\n' : ' ');
+			}
+			told.Append(text);
+			broken = text.Contains('\n');
+		}
+		return told.ToString();
+	}
+
+	/// <summary>A sentence that breaks off for what is listed after it, "have engaged us with", with its colon; one that ends, or a list of its own, as it is.</summary>
+	public static string LeadingOn(string told) => told.Length == 0 || told.Contains('\n') || !char.IsLetter(told[^1]) ? told : told + ":";
+
+	private static bool IsSentence(string text) =>
+		char.IsUpper(text[0]) && text[^1] is '.' or '!' or '?' && text.Split(' ').Length > 2;
+
+	private static bool Stops(System.Text.StringBuilder told) => told[^1] is '.' or '!' or '?' or ',' or ':' or ';';
 
 	/// <summary>A line of the log: the date, a space, and the type's <c>_LOG</c>.</summary>
 	public static string Log(Func<string, string> localise, CMessage message)

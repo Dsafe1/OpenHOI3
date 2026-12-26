@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Gui;
+using OpenHOI3.Gfx;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Ui.Styles;
 
 namespace OpenHOI3.FrontEnd;
 
@@ -20,6 +22,10 @@ public sealed partial class CCreditsScreen : Control
 	private const string WindowName = "CreditsWindow";
 	private const string PlainBox = "CreditsText";
 	private const string BoldBox = "CreditsTextBold";
+
+	/// <summary>The styles a theme may write its lines and its headings in.</summary>
+	private const string LineStyle = "credits_line";
+	private const string HeadStyle = "credits_head";
 
 	private readonly CGuiContext _context;
 	private readonly Func<byte[]?> _readFile;
@@ -58,7 +64,16 @@ public sealed partial class CCreditsScreen : Control
 	/// below the band, the window with its Back button. Ours: with no file, or an empty one, the window is still made, where
 	/// the original leaves the player with nothing to press.
 	/// </summary>
-	public void Open()
+	public void Open() => Open(inPlace: false);
+
+	/// <summary>Whether the credits are rolling.</summary>
+	public bool IsOpen => Visible;
+
+	/// <summary>
+	/// The credits rolled; <paramref name="inPlace"/>, over the main menu as it stands - ours, for a mod's section beside
+	/// its entries (frontendlook.md, section 4.5): no window, so no Back, and put away by <see cref="Hide"/>.
+	/// </summary>
+	public void Open(bool inPlace)
 	{
 		Clear();
 		if (_readFile() is { Length: > 0 } file)
@@ -70,7 +85,7 @@ public sealed partial class CCreditsScreen : Control
 			CDiagnostics.Problem($"interface: {CCreditsText.File} could not be read or is empty");
 		}
 		_scroll = new CCreditsScroll(_lines.Count);
-		_window = CGuiWindow.Create(_context, WindowName);
+		_window = inPlace ? null : CGuiWindow.Create(_context, WindowName);
 		if (_window is not null)
 		{
 			AddChild(_window);
@@ -82,6 +97,13 @@ public sealed partial class CCreditsScreen : Control
 		Array.Fill(_shownLine, -2);
 		Visible = true;
 		Place();
+	}
+
+	/// <summary>The credits put away where they were rolled in place: nothing else is told.</summary>
+	public new void Hide()
+	{
+		Visible = false;
+		Clear();
 	}
 
 	private void Close()
@@ -141,6 +163,34 @@ public sealed partial class CCreditsScreen : Control
 		}
 	}
 
+	/// <summary>
+	/// Ours: a line in the letters and the colour a theme of the declared interface gives it, by a style of this name
+	/// (<c>frontend.md</c>, section 10); in its box's own font where no theme has one. Answers whether it is in capitals.
+	/// </summary>
+	private bool TakeStyle(CGuiTextBox box, string name)
+	{
+		if (_context.UiLanguage is not { } look)
+		{
+			return false;
+		}
+		var sheet = new CUiStyleSheet(look.Look);
+		if (sheet.Chain(name).Count == 0)
+		{
+			return false;
+		}
+		CUiTextStyle style = sheet.Compute(name).Text;
+		Font face = look.Faces.For(style.Font);
+		int size = Math.Max(1, (int)Math.Round(style.Size));
+		box.ChangeFont(new CGuiFont
+		{
+			Name = name, Font = face, Size = size, SharedColours = look.Colours,
+			// Its letters stand on the line the box's own stood on, one row over the next.
+			Ascent = box.Font?.Ascent ?? CGuiFonts.OwnAscent(face, size), LineHeight = box.Font?.LineHeight ?? CGuiFonts.OwnHeight(face, size),
+			Color = new Color((float)style.Colour.R, (float)style.Colour.G, (float)style.Colour.B, (float)style.Colour.A),
+		});
+		return style.Upper;
+	}
+
 	private CGuiTextBox? Box(CCreditsLine line)
 	{
 		if (_context.Types.Find(line.Bold ? BoldBox : PlainBox) is not CGuiTextBoxType type)
@@ -149,7 +199,8 @@ public sealed partial class CCreditsScreen : Control
 		}
 		var box = new CGuiTextBox();
 		box.Initialise(type, _context);
-		box.Text = line.Text;
+		bool upper = TakeStyle(box, line.Bold ? HeadStyle : LineStyle);
+		box.Text = upper ? line.Text.ToUpperInvariant() : line.Text;
 		box.Visible = false;
 		AddChild(box);
 		return box;

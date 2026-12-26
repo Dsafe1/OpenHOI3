@@ -203,7 +203,8 @@ public partial class COrdersWindow : Control
 			_air = null;
 			AreaShown?.Invoke(null);
 		}
-		_window.QueueFree();
+		// Freed at once, or once its way out has played.
+		_window.Leave();
 		_window = null;
 		_accept = null;
 		_stanceValue = null;
@@ -344,10 +345,15 @@ public partial class COrdersWindow : Control
 			}
 			COrderRow order = _rows[index];
 			CUnit unit = _unit!;
+			// For a declared row: which order it is, by the game's name of it, and the game's words about it where it has any.
+			string about = _context.Localisation.Localise(order.NameKey + "_DESC");
+			entry.Publish("order", order.NameKey);
+			entry.Publish("about", about == order.NameKey + "_DESC" ? "" : about);
 			// The land window's rows say nothing (landorders.md, section 9).
 			if (!_isLand)
 			{
-				entry.SetTooltips(_ => COrdersTooltips.Row(_context.Localisation.Localise, state, unit, target, order), "name");
+				// A declared row is one key from end to end: it answers itself, and says why it is off.
+				entry.SetTooltips(_ => COrdersTooltips.Row(_context.Localisation.Localise, state, unit, target, order), entry.IsDeclared ? System.Array.Empty<string>() : new[] { "name" });
 			}
 			if (entry.FindButton("checkbox") is { } box)
 			{
@@ -415,6 +421,8 @@ public partial class COrdersWindow : Control
 
 	private void ShowFigures()
 	{
+		_window?.Publish("stance", COrdersText.StanceKey(_stance));
+		_window?.Publish("priority", _priority.ToString(System.Globalization.CultureInfo.InvariantCulture));
 		if (_stanceValue is not null)
 		{
 			_stanceValue.Text = _context.Localisation.Localise(COrdersText.StanceKey(_stance));
@@ -431,6 +439,7 @@ public partial class COrdersWindow : Control
 		{
 			return;
 		}
+		_window?.Publish("accepted", "yes");                // it goes another way than one put away
 		// The order goes to every selected unit of the window's kind, each its own command (selection.md, section 6).
 		if (_isLand)
 		{

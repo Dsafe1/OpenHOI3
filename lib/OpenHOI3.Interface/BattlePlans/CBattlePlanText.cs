@@ -23,6 +23,19 @@ public static class CBattlePlanText
 
 	public static string ToolTip(int tool) => ToolTips[tool];
 
+	/// <summary>Ours: the mod's window that holds the pen's key, and the key; the key's tooltip, the mod's words.</summary>
+	public const string PenWindowName = "openhoi_plan_pen";
+
+	public const string PenButtonName = "pen";
+
+	/// <summary>
+	/// Where the option keys a tool's options window makes are put where a mod declares that window: its place of this name
+	/// (uilanguage.md, section 11.4).
+	/// </summary>
+	public const string OptionPlaceName = "openhoi_option_keys";
+
+	public const string PenTip = "OPENHOI_BP_TOOLTIP_TOOL_PEN";
+
 	/// <summary>A file row's name: after the last slash and before the first point.</summary>
 	public static string FileNameShown(string path)
 	{
@@ -30,6 +43,15 @@ public static class CBattlePlanText
 		int point = name.IndexOf('.');
 		return point >= 0 ? name[..point] : name;
 	}
+
+	/// <summary>Ours: a file's name where it is another than the plan's title, by their letters and figures alone; nothing where it says the same.</summary>
+	public static string OtherName(string title, string path)
+	{
+		string name = path.Length == 0 ? "" : FileNameShown(path);
+		return Bare(name) == Bare(title) ? "" : name;
+	}
+
+	private static string Bare(string name) => string.Concat(name.Where(char.IsLetterOrDigit)).ToUpperInvariant();
 
 	/// <summary>Whether a name typed may be a file's: no byte of 0x80 or above and no slash.</summary>
 	public static bool IsLegalFileName(string name)

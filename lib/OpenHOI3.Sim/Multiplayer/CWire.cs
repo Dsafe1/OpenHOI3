@@ -90,6 +90,13 @@ public static class CWire
 	public const char Played = 'P';
 
 	/// <summary>
+	/// Host to client, before a game is offered: the game is a new one, sent at its first frame before its players'
+	/// opening events were posted - each machine's primary player posts his own as the game opens
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 3).
+	/// </summary>
+	public const char Opening = 'N';
+
+	/// <summary>
 	/// Host to client, while the host is in its lobby: the place of the bookmark it has chosen, then the players - each
 	/// a name and the tag of the country chosen or nothing, the host's first - as <c>name=TAG</c> with <c>&amp;</c>
 	/// between, the names escaped as a URL's are.

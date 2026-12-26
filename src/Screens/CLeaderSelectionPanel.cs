@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
@@ -47,9 +48,36 @@ public sealed class CLeaderSelectionPanel
 	private readonly CGuiListBox? _list;
 	private readonly CGuiIcon? _rank;
 	private readonly List<CLeaderEntry> _rows = new();
+
+	/// <summary>
+	/// The leaders the list shows, in its order; its rows are made for the first of them at once and for the rest a few a
+	/// frame (<see cref="RowsAtOnce"/>, <see cref="RowsAFrame"/>), so that a long list - a hundred and fifty generals - does
+	/// not hold the frame it opens in (leaders.md, section 12).
+	/// </summary>
+	private List<CLeader> _shown = new();
+
+	/// <summary>The rows made at once: more than the list shows.</summary>
+	private const int RowsAtOnce = 14;
+
+	/// <summary>
+	/// The rows made in the frame a mod's declared window opens in, which has the window itself to make: the list has the rest
+	/// it shows a frame or two later, while the window is still coming in.
+	/// </summary>
+	private const int RowsAsItOpens = 5;
+	private bool _opened;
+
+	/// <summary>The rows made each frame after: a frame's few milliseconds.</summary>
+	private const int RowsAFrame = 8;
 	private readonly List<CTraitFilterRow> _filterRows = new();
+
+	/// <summary>
+	/// The traits the filter's rows are made for, a few a frame once the list's are made (<see cref="RowsAFrame"/>): a
+	/// trait filter of a hundred rows made with the window held the frame it opens in. Opening the filter makes the rest.
+	/// </summary>
+	private List<CTrait?> _filterTraits = new();
 	private readonly CLeaderSearch _search = new() { Names = s_searchNames, Traits = s_searchTraits, Deployed = s_searchDeployed };
 	private CGuiWindow? _searchWindow;
+	private CGuiButton? _searchKey;
 	private CGuiTextBox? _searchText;
 
 	/// <summary>Raised by "remove all": whoever owns the window asks first.</summary>
@@ -169,15 +197,25 @@ public sealed class CLeaderSelectionPanel
 		}
 
 		_list = window.FindListBox("leaderlist");
+		ShowSort();
 		Fill();
 
 		_filterWindow = CGuiWindow.Create(context, CLeaderWindowText.FilterWindowName);
 		if (_filterWindow is not null)
 		{
 			parent.AddChild(_filterWindow);
-			MakeFilterRows();
+			_filterTraits = CLeaderWindowText.FilterTraits(_simulation.State, _type).ToList();
 			_filterWindow.Visible = false;
+			// A mod's X in the filter's corner shuts it as the key that opened it does.
+			_filterWindow.CloseAsked += ToggleFilter;
+			MakeFilterKeys(_filterWindow);
 		}
+		// What the head says besides, for a mod's declaration: whether there is a leader, his rank's name, and whether he is on
+		// the way to a trait.
+		window.Publish("leader", _leader is null ? "no" : "yes");
+		window.Publish("rank_name", _leader is null ? "" : CLeaderTooltip.RankName(context.Localisation.Localise, _leader));
+		window.Publish("gains", _leader is not null && CLeaderTooltip.IsGaining(_leader) ? "yes" : "no");
+		TellFilter();
 		Update();
 	}
 
@@ -194,6 +232,15 @@ public sealed class CLeaderSelectionPanel
 	/// <summary>Each frame: the head's rank, and every row's.</summary>
 	public void Update()
 	{
+		if (_rows.Count < _shown.Count)
+		{
+			MakeRows(RowsAFrame);
+			_list?.Relayout();
+		}
+		else if (_filterRows.Count < _filterTraits.Count)
+		{
+			MakeFilterRows(RowsAFrame);
+		}
 		CLeaderEntry.SetRankFrame(_rank, CLeaderWindowText.RankFrame(_leader));
 		foreach (CLeaderEntry row in _rows)
 		{
@@ -205,19 +252,59 @@ public sealed class CLeaderSelectionPanel
 	public void Close()
 	{
 		Save();
-		_window.Visible = false;
+		Hide(_window);
 		if (_filterWindow is not null)
 		{
-			_filterWindow.Visible = false;
+			Hide(_filterWindow);
 		}
+	}
+
+	/// <summary>
+	/// A window hidden: where a mod's declaration gives it a leave, after its going, shown still and the mouse let through it
+	/// while it goes (uilanguage.md, section 14); else at once.
+	/// </summary>
+	private static void Hide(CGuiWindow window)
+	{
+		if (!window.Visible)
+		{
+			return;
+		}
+		float going = window.GoInPlace();
+		if (going <= 0f || !window.IsInsideTree())
+		{
+			window.Visible = false;
+			return;
+		}
+		window.GetTree().CreateTimer(going + 0.02f).Timeout += () =>
+		{
+			if (GodotObject.IsInstanceValid(window))
+			{
+				window.EndGoingInPlace();
+			}
+		};
 	}
 
 	/// <summary>Takes the window down for good.</summary>
 	public void Destroy()
 	{
 		Save();
-		_window.QueueFree();
-		_filterWindow?.QueueFree();
+		// A window with a way out goes before it is freed (CGuiWindow.Leave); any other is freed at once.
+		LetGo(_window, _list);
+		if (_filterWindow is not null)
+		{
+			LetGo(_filterWindow, _filterWindow.TryFindListBox("filterslist"));
+		}
+	}
+
+	/// <summary>A window still shown goes its way out and is freed after; one hidden, as each is once closed, a few rows a frame.</summary>
+	private static void LetGo(CGuiWindow window, CGuiListBox? list)
+	{
+		if (window.Visible)
+		{
+			window.Leave();
+			return;
+		}
+		CFreeBySteps.Take(window, list);
 	}
 
 	private void Save()
@@ -251,7 +338,25 @@ public sealed class CLeaderSelectionPanel
 	private void Resort(ELeaderSort pressed)
 	{
 		(s_sort, s_reversed) = CLeaderWindowText.Resort(s_sort, s_reversed, pressed);
+		ShowSort();
 		Fill();
+	}
+
+	/// <summary>
+	/// The key the list is sorted by marked chosen, and which way published as the fact <c>sort_reversed</c>, for a mod's
+	/// declared window (uilanguage.md, section 13.4). The original's keys show neither.
+	/// </summary>
+	private void ShowSort()
+	{
+		foreach ((string name, ELeaderSort sort) in new[]
+			{ ("sort_name", ELeaderSort.Name), ("sort_skill", ELeaderSort.Skill), ("sort_rank", ELeaderSort.Rank), ("sort_traits", ELeaderSort.Traits) })
+		{
+			if (_window.TryFindButton(name) is { } key && key.Chosen != (sort == s_sort))
+			{
+				key.Chosen = sort == s_sort;
+			}
+		}
+		_window.Publish("sort_reversed", s_reversed ? "yes" : "no");
 	}
 
 	/// <summary>
@@ -268,10 +373,10 @@ public sealed class CLeaderSelectionPanel
 		List<CLeader> leaders = CLeaderWindowText.Leaders(_simulation.State, _unit, _filter, s_sort, s_reversed, deployed);
 		// After the sort, so that what the search keeps stands in the order the whole list has.
 		_search.Narrow(leaders, _context.Localisation.Localise);
-		bool same = leaders.Count == _rows.Count;
+		bool same = leaders.Count == _shown.Count;
 		for (int i = 0; same && i < leaders.Count; i++)
 		{
-			same = _rows[i].Leader == leaders[i];
+			same = _shown[i] == leaders[i];
 		}
 		if (same)
 		{
@@ -284,28 +389,48 @@ public sealed class CLeaderSelectionPanel
 		}
 		_list.Clear();
 		_rows.Clear();
-		foreach (CLeader leader in leaders)
-		{
-			if (CLeaderEntry.Create(_context, leader, _unit, RowTooltip(leader),
-				CLeaderWindowText.Skill(_simulation.State, leader, _context.Localisation.Localise)) is { } row)
-			{
-				row.Chosen += chosen =>
-				{
-					if (LooksOn)
-					{
-						return;
-					}
-					// A deployed leader, where the search lists them, is taken off what he commands (the command's own way).
-					Post(new CAssignLeaderCommand(_unit.Owner, _unit.Id, chosen.Id, onlyFree: !_search.ListsDeployed));
-					Close();
-				};
-				row.Promoted += Promote;
-				row.SetDeployed(_simulation.State, deployed);
-				_rows.Add(row);
-				_list.Add(row.Window);
-			}
-		}
+		_shown = leaders;
+		MakeRows(_opened || !_window.IsDeclared ? RowsAtOnce : RowsAsItOpens);
+		_opened = true;
 		_list.Relayout();
+	}
+
+	/// <summary>The next rows of the list made, as many as given or as are left.</summary>
+	private void MakeRows(int count)
+	{
+		if (_list is null)
+		{
+			return;
+		}
+		bool deployed = _search.ListsDeployed;
+		int end = System.Math.Min(_shown.Count, _rows.Count + count);
+		for (int i = _rows.Count; i < end; i++)
+		{
+			CLeader leader = _shown[i];
+			if (CLeaderEntry.Create(_context, leader, _unit, RowTooltip(leader),
+				CLeaderWindowText.Skill(_simulation.State, leader, _context.Localisation.Localise)) is not { } row)
+			{
+				// A row the files cannot make is left out of the count: the list goes on without it.
+				_shown.RemoveAt(i);
+				i--;
+				end = System.Math.Min(_shown.Count, end);
+				continue;
+			}
+			row.Chosen += chosen =>
+			{
+				if (LooksOn)
+				{
+					return;
+				}
+				// A deployed leader, where the search lists them, is taken off what he commands (the command's own way).
+				Post(new CAssignLeaderCommand(_unit.Owner, _unit.Id, chosen.Id, onlyFree: !_search.ListsDeployed));
+				Close();
+			};
+			row.Promoted += Promote;
+			row.SetDeployed(_simulation.State, deployed);
+			_rows.Add(row);
+			_list.Add(row.Window);
+		}
 	}
 
 	/// <summary>A row's tooltips: its own, and where it says nothing the window's.</summary>
@@ -319,30 +444,37 @@ public sealed class CLeaderSelectionPanel
 			leader, name);
 	}
 
-	private void MakeFilterRows()
+	private void MakeFilterRows(int count)
 	{
 		if (_filterWindow?.FindListBox("filterslist") is not { } list)
 		{
 			return;
 		}
-		foreach (CTrait? trait in CLeaderWindowText.FilterTraits(_simulation.State, _type))
+		int end = System.Math.Min(_filterTraits.Count, _filterRows.Count + count);
+		for (int i = _filterRows.Count; i < end; i++)
 		{
-			if (CTraitFilterRow.Create(_context, trait, _filter.IsOn(trait)) is { } row)
+			CTrait? trait = _filterTraits[i];
+			if (CTraitFilterRow.Create(_context, trait, _filter.IsOn(trait)) is not { } row)
 			{
-				row.Ticked += (ticked, on) =>
-				{
-					_filter.Set(ticked, on);
-					Fill();
-				};
-				row.Soloed += soloed =>
-				{
-					_filter.Solo(soloed);
-					ShowFilter();
-					Fill();
-				};
-				_filterRows.Add(row);
-				list.Add(row.Window);
+				_filterTraits.RemoveAt(i);
+				i--;
+				end = System.Math.Min(_filterTraits.Count, end);
+				continue;
 			}
+			row.Ticked += (ticked, on) =>
+			{
+				_filter.Set(ticked, on);
+				TellFilter();
+				Fill();
+			};
+			row.Soloed += soloed =>
+			{
+				_filter.Solo(soloed);
+				ShowFilter();
+				Fill();
+			};
+			_filterRows.Add(row);
+			list.Add(row.Window);
 		}
 		list.Relayout();
 	}
@@ -352,6 +484,65 @@ public sealed class CLeaderSelectionPanel
 		foreach (CTraitFilterRow row in _filterRows)
 		{
 			row.Show(_filter.IsOn(row.Trait));
+		}
+		TellFilter();
+	}
+
+	/// <summary>Whether any trait of this kind's is let out, the fact <c>filtering</c>: a mod's key for the filter shows it.</summary>
+	private void TellFilter()
+	{
+		_window.Publish("filtering", _filterTraits.TrueForAll(_filter.IsOn) ? "no" : "yes");
+	}
+
+	/// <summary>The mod's window put into the filter, where it places it: a key that ticks every trait, one that unticks them, and a box to find one in.</summary>
+	private const string FilterKeysName = "openhoi_trait_filter_keys";
+
+	private void MakeFilterKeys(CGuiWindow filter)
+	{
+		if (!filter.PutsIn(FilterKeysName) || _context.Types.FindWindow(FilterKeysName) is null
+			|| CGuiWindow.Create(_context, FilterKeysName) is not { } keys)
+		{
+			return;
+		}
+		filter.AddChild(keys);
+		void SetAll(bool on)
+		{
+			foreach (CTrait? trait in _filterTraits)
+			{
+				_filter.Set(trait, on);
+			}
+			ShowFilter();
+			Fill();
+		}
+		if (keys.TryFindButton("all_on") is { } all)
+		{
+			all.Pressed += () => SetAll(true);
+		}
+		if (keys.TryFindButton("all_off") is { } none)
+		{
+			none.Pressed += () => SetAll(false);
+		}
+		if (keys.FindTextBox(CLeaderSearch.TextName) is { } box && filter.FindListBox("filterslist") is { } list)
+		{
+			box.Searches = true;
+			box.Typed += () =>
+			{
+				string sought = box.Text.Trim();
+				if (sought.Length == 0)
+				{
+					list.ClearFilter();
+					return;
+				}
+				var kept = new HashSet<Control>();
+				foreach (CTraitFilterRow row in _filterRows)
+				{
+					if (Interface.Text.CSearchMatch.Holds(CLeaderWindowText.FilterName(row.Trait, _context.Localisation.Localise), sought))
+					{
+						kept.Add(row.Window);
+					}
+				}
+				list.Filter(Callable.From((Control entry) => kept.Contains(entry)));
+			};
 		}
 	}
 
@@ -379,6 +570,7 @@ public sealed class CLeaderSelectionPanel
 		Func<string, string> localise = _context.Localisation.Localise;
 		if (opener.TryFindButton(CLeaderSearch.ButtonName) is { } button)
 		{
+			_searchKey = button;
 			button.Pressed += ToggleSearch;
 			button.Tooltip = () => new CTooltip { Text = localise(CLeaderSearch.ButtonTipKey) };
 		}
@@ -412,6 +604,7 @@ public sealed class CLeaderSelectionPanel
 		_searchText = search.FindTextBox(CLeaderSearch.TextName);
 		if (_searchText is { } box)
 		{
+			box.Searches = true;
 			box.Typed += () =>
 			{
 				_search.Text = box.Text;
@@ -429,6 +622,10 @@ public sealed class CLeaderSelectionPanel
 		}
 		_search.Open = !_search.Open;
 		_searchWindow.Visible = _search.Open;
+		if (_searchKey is not null)
+		{
+			_searchKey.Chosen = _search.Open;
+		}
 		if (_search.Open)
 		{
 			_searchText?.TakeKeyboard();
@@ -436,11 +633,32 @@ public sealed class CLeaderSelectionPanel
 		Fill();
 	}
 
+	private void ShowFilterOpen(bool open)
+	{
+		if (_window.TryFindButton("filter_traits") is { } key)
+		{
+			key.Chosen = open;
+		}
+	}
+
 	private void ToggleFilter()
 	{
-		if (_filterWindow is not null)
+		if (_filterWindow is null)
 		{
-			_filterWindow.Visible = !_filterWindow.Visible;
+			return;
+		}
+		if (_filterWindow.Visible && !_filterWindow.GoingInPlace)
+		{
+			Hide(_filterWindow);
+			ShowFilterOpen(false);
+		}
+		else
+		{
+			ShowFilterOpen(true);
+			// Every row of it made before it shows.
+			MakeFilterRows(_filterTraits.Count);
+			_filterWindow.EndGoingInPlace();
+			_filterWindow.Visible = true;
 		}
 	}
 }

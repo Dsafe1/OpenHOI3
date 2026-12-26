@@ -23,6 +23,7 @@ namespace OpenHOI3.Screens;
 public sealed partial class CDiploOffers : Control
 {
 	private const string BarName = "diplomessageicons_window";
+
 	private const string IconWindowName = "diplomessageicon_entry_window";
 	private const string StartName = "diplomessageicon_start";
 	private const string OffsetName = "diplomessageicon_offset";
@@ -180,10 +181,17 @@ public sealed partial class CDiploOffers : Control
 				Decline(icon);
 				continue;
 			}
-			if (icon.Button is { } button)
+			bool blinks = COfferAskText.Blinks(icon.ShownAt, now);
+			if (icon.Window.IsDeclared)
 			{
-				float alpha = COfferAskText.Blinks(icon.ShownAt, now) ? COfferAskText.BlinkAlpha(_clock) : 1f;
-				button.Modulate = new Color(1f, 1f, 1f, alpha);
+				if (icon.Button is { } declared)
+				{
+					declared.Urgent = blinks;               // its style shows it (uilanguage.md, section 9.3)
+				}
+			}
+			else if (icon.Button is { } button)
+			{
+				button.Modulate = new Color(1f, 1f, 1f, blinks ? COfferAskText.BlinkAlpha(_clock) : 1f);
 			}
 		}
 	}

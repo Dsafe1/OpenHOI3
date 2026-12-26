@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Sim.Commands;
@@ -22,6 +23,8 @@ public sealed partial class CTheatreView : CCountryView
 	private CGuiListBox? _own;
 	private CGuiListBox? _allied;
 	private CGuiListBox? _areas;
+	private CGuiListBox? _forces;
+	private readonly List<CGuiWindow> _forceRows = new();
 	private CGuiWindow? _selected;
 	private CGuiButton? _goTo;
 	private CGuiButton? _build;
@@ -59,6 +62,64 @@ public sealed partial class CTheatreView : CCountryView
 		{
 			_build.Pressed += Build;
 		}
+		// Ours, where a mod declares the window: each kind it is short of by its name.
+		if (_selected is { IsDeclared: true } && _selected.FindTextBox("immediate_needs") is { } line)
+		{
+			line.PassiveTooltip = () => CTheatreScreenText.NeedsTooltip(Context.Localisation.Localise, Simulation.State, line.Text);
+		}
+		BuildForces();
+	}
+
+	/// <summary>
+	/// Ours: a mod's list of the forces, a row a type, in place of the line of them (theatresscreen.md, section 9). Without
+	/// the mod's window the line stays.
+	/// </summary>
+	private void BuildForces()
+	{
+		if (_selected is null || Context.Types.FindWindow(CTheatreScreenText.ForcesWindowName) is null
+			|| CGuiWindow.Create(Context, CTheatreScreenText.ForcesWindowName) is not { } forces)
+		{
+			return;
+		}
+		_selected.AddChild(forces);
+		_forces = forces.FindListBox(CTheatreScreenText.ForcesListName);
+		if (_forces is not null && _selected.FindTextBox("forces") is { } line)
+		{
+			line.Visible = false;
+		}
+	}
+
+	private void FillForces(CTheatre theatre, CUnit headquarters)
+	{
+		if (_forces is null)
+		{
+			return;
+		}
+		Func<string, string> localise = Context.Localisation.Localise;
+		var shown = new List<Control>();
+		foreach ((string type, int count) in CTheatreScreenText.ForceCounts(Simulation.State, theatre, headquarters))
+		{
+			CGuiWindow? row = shown.Count < _forceRows.Count ? _forceRows[shown.Count] : CGuiWindow.CreateEntry(Context, CTheatreScreenText.ForceRowName);
+			if (row is null)
+			{
+				break;
+			}
+			if (shown.Count == _forceRows.Count)
+			{
+				_forceRows.Add(row);
+			}
+			Set(row.FindTextBox("counter"), CTheatreScreenText.Counter(type));
+			Set(row.FindTextBox("count"), count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			Set(row.FindTextBox("name"), localise(type));
+			shown.Add(row);
+		}
+		// Every row made is kept in the list for the next theatre, those past this one's types filtered out (ours: made again
+		// at each choice, a theatre of twenty types took twenty milliseconds).
+		_forces.Arrange(_forceRows);
+		var listed = new HashSet<Control>(shown);
+		_forces.Filter(Callable.From((Control row) => listed.Contains(row)));
+		_forces.ScrollTo(0);
+		_forces.Relayout();
 	}
 
 	protected override void Opened()
@@ -74,6 +135,10 @@ public sealed partial class CTheatreView : CCountryView
 		{
 			_dirty = false;
 			Fill(found.Theatre, found.Headquarters);
+			foreach (CTheatreEntry row in _ownRows.Concat(_alliedRows))
+			{
+				row.Mark(ReferenceEquals(row.Theatre, found.Theatre));
+			}
 		}
 	}
 
@@ -153,9 +218,11 @@ public sealed partial class CTheatreView : CCountryView
 		Set(_selected.FindTextBox("air_stance"), localise(CTheatreScreenText.AirStanceKey(plan.AirStance)));
 		Set(_selected.FindTextBox("naval_stance"), localise(CTheatreScreenText.NavalStanceKey(plan.NavalStance)));
 		Set(_selected.FindTextBox("forces"), CTheatreScreenText.Forces(state, theatre, headquarters));
+		FillForces(theatre, headquarters);
 		_filledFor = headquarters;
 		_needs = CTheatreScreenText.Needs(state, Player, headquarters, null);
 		Set(_selected.FindTextBox("immediate_needs"), CTheatreScreenText.NeedsText(localise, state, _needs));
+		_selected.Publish("theatre_needs", _needs is null ? "no" : "yes");
 		if (_build is not null)
 		{
 			_build.Disabled = _needs is null || headquarters.Owner != Player.Tag;

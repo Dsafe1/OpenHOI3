@@ -49,13 +49,40 @@ namespace OpenHOI3.Content.Settings;
 /// opens (so decided). The player's choice holds in any game; set by the game options' Game tab where a mod
 /// declares its box (gameoptions.md, section 3; savegame.md, section 30; <c>docs/compatibility.md</c>, entry 49).
 /// </param>
+/// <param name="LegacyMap">
+/// Whether the map keeps the colours its effect files give without the engine's <c>OPENHOI3_MAP_COLOURS</c>: on, the
+/// original's colours, for a player who tells colours apart badly; off, an enhanced game's effect files may draw the
+/// map in colours of their own (shaders.md, section 2; gameoptions.md, section 5).
+/// </param>
+/// <param name="InterfaceSway">
+/// How much a mod's interface sways and leans with the map's camera, 0 to 1: its own motion multiplied by it, nought
+/// holding it still (gameoptions.md, section 3).
+/// </param>
+/// <param name="CameraLean">
+/// Whether the map's camera leans back as it comes down, where a mod's map look asks it to (mapdraw.md, section 9): off,
+/// it looks straight down at every height.
+/// </param>
+/// <param name="UnitMotion">
+/// Whether the unit counters travel, turn and fade on the map, where a mod's map look asks (mapunits.md, section 13): off,
+/// each is where its unit is at once.
+/// </param>
+/// <param name="BattleEffects">
+/// Whether the battles show on the map as fire, smoke and aircraft, where a mod's map look asks (mapbattles.md): off, a battle
+/// has its marker alone.
+/// </param>
+/// <param name="AlliedBattles">
+/// Whether the battles of the player's allies show on the map too, where a mod asks: their markers (combatview.md, section 8)
+/// and their effects (mapbattles.md).
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
 	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true,
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
 	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
-	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled)
+	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled, bool LegacyMap = false, float InterfaceSway = 1f,
+	bool CameraLean = true, string UiTheme = "", string UiDensity = "", bool UnitMotion = true,
+	bool BattleEffects = true, bool AlliedBattles = true)
 {
 	/// <summary>
 	/// Whether a save of a game is written compressed: as the player chose, and where nothing is chosen an enhanced
@@ -142,6 +169,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 			WindowKey = string.IsNullOrWhiteSpace(WindowKey) ? DefaultWindowKey : WindowKey.Trim(),
 			WindowTheme = Array.IndexOf(WindowThemes, WindowTheme) >= 0 ? WindowTheme : DefaultWindowTheme,
 			UiScale = UiScale is { } scale ? Math.Clamp(scale, LeastUiScale, MostUiScale) : null,
+			InterfaceSway = float.IsFinite(InterfaceSway) ? Math.Clamp(InterfaceSway, 0f, 1f) : 1f,
 			WeatherDisplay = Array.IndexOf(WeatherDisplays, WeatherDisplay) >= 0 ? WeatherDisplay : DefaultWeatherDisplay,
 			WikiTheme = Array.IndexOf(WikiThemes, WikiTheme) >= 0 ? WikiTheme : DefaultWikiTheme,
 			WikiFontSize = Array.IndexOf(WikiFontSizes, WikiFontSize) >= 0 ? WikiFontSize : DefaultWikiFontSize,

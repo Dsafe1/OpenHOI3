@@ -14,13 +14,13 @@ public sealed class CEnhancedOptions
 	public static readonly int[] MinuteSteps = { 0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240 };
 
 	/// <summary>The rows, in the order they stand below the autosave frequency.</summary>
-	public static readonly string[] Rows = { "premonth", "timed", "edge", "event", "popup" };
+	public static readonly string[] Rows = { "premonth", "timed", "edge", "event", "popup", "legacy" };
 
 	/// <summary>
 	/// The rows a mod's file may leave out without being told of it: those that came after its file was written, which
 	/// then stand only where it declares them.
 	/// </summary>
-	public static readonly string[] OptionalRows = { "popup" };
+	public static readonly string[] OptionalRows = { "popup", "legacy" };
 
 	public int PreMonthDays { get; private set; }
 
@@ -31,6 +31,7 @@ public sealed class CEnhancedOptions
 	public EEventWindowPlace EventWindow { get; private set; }
 
 	public EEventWindowPlace MessagePopup { get; private set; }
+	public bool LegacyMap { get; private set; }
 
 	/// <summary>Every row made again from the settings.</summary>
 	public void Refresh(CEnhancedSettings settings)
@@ -41,6 +42,7 @@ public sealed class CEnhancedOptions
 		EdgeScrolling = held.EdgeScrolling;
 		EventWindow = held.EventWindow;
 		MessagePopup = held.MessagePopup;
+		LegacyMap = held.LegacyMap;
 	}
 
 	/// <summary>
@@ -52,7 +54,7 @@ public sealed class CEnhancedOptions
 	public CEnhancedSettings Apply(CEnhancedSettings now)
 	{
 		return now with { PreMonthDays = PreMonthDays, TimedMinutes = TimedMinutes, EdgeScrolling = EdgeScrolling, EventWindow = EventWindow,
-			MessagePopup = MessagePopup };
+			MessagePopup = MessagePopup, LegacyMap = LegacyMap };
 	}
 
 	/// <summary>A row stepped up or down by its arrows.</summary>
@@ -69,6 +71,9 @@ public sealed class CEnhancedOptions
 				break;
 			case "edge":
 				EdgeScrolling = !EdgeScrolling;
+				break;
+			case "legacy":
+				LegacyMap = !LegacyMap;
 				break;
 			case "event":
 				EventWindow = (EEventWindowPlace)Wrap((int)EventWindow + by, 3);

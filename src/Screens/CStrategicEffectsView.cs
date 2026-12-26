@@ -25,7 +25,11 @@ public sealed partial class CStrategicEffectsView : Control
 	private CCountry _player = null!;
 	private CGuiWindow? _window;
 	private CGuiListBox? _list;
-	private readonly List<CStrategicEffectsEntry> _rows = new();
+	/// <summary>The list's rows, each null until it is made: only what comes near the view is.</summary>
+	private readonly List<CStrategicEffectsEntry?> _rows = new();
+
+	/// <summary>What fills a row with what stands at its place, as the list was last filled.</summary>
+	private Action<CStrategicEffectsEntry, int> _show = (_, _) => { };
 	private CDate? _filledOn;
 
 	/// <summary>The two tabs, where the mod declares them in an enhanced game.</summary>
@@ -45,6 +49,13 @@ public sealed partial class CStrategicEffectsView : Control
 	/// <summary>What the search's box holds; kept while the window is shut, as the box keeps it.</summary>
 	private string _search = "";
 
+	/// <summary>The search's two keys, where the mod declares them: the effects in force alone, and those that are not; pressed again, all.</summary>
+	private CGuiButton? _onlyActive;
+	private CGuiButton? _onlyInactive;
+
+	/// <summary>Which are listed: those in force, those not in force, or both where null; kept as the text is.</summary>
+	private bool? _inForce;
+
 	public void Setup(CGuiContext context, CSimulation simulation, CCountry player)
 	{
 		_context = context;
@@ -52,7 +63,7 @@ public sealed partial class CStrategicEffectsView : Control
 		_player = player;
 	}
 
-	public bool IsOpen => _window is { Visible: true };
+	public bool IsOpen => _window is { IsUp: true };
 
 	public override void _Ready()
 	{
@@ -93,11 +104,22 @@ public sealed partial class CStrategicEffectsView : Control
 		window.AddChild(search);
 		_searchHint = search.TryFindElement(CModifierSearch.HintName);
 		_searchText = search.FindTextBox(CModifierSearch.TextName);
+		_onlyActive = search.TryFindButton(CModifierSearch.ActiveName);
+		_onlyInactive = search.TryFindButton(CModifierSearch.InactiveName);
+		if (_onlyActive is not null)
+		{
+			_onlyActive.Pressed += () => Only(true);
+		}
+		if (_onlyInactive is not null)
+		{
+			_onlyInactive.Pressed += () => Only(false);
+		}
+		ShowOnly();
 		if (_searchText is not { } box)
 		{
 			return;
 		}
-		box.GivesUpKeyboard = true;
+		box.Searches = true;
 		box.Typed += () =>
 		{
 			_search = box.Text;
@@ -110,6 +132,31 @@ public sealed partial class CStrategicEffectsView : Control
 			}
 		};
 		ShowHint();
+	}
+
+	/// <summary>One of the two keys pressed: those effects alone, or all of them again.</summary>
+	private void Only(bool inForce)
+	{
+		_inForce = _inForce == inForce ? null : inForce;
+		ShowOnly();
+		if (IsOpen)
+		{
+			Fill();
+			_list?.ScrollTo(0);
+		}
+	}
+
+	/// <summary>The key of what is listed lit; both off over the events' effects, which are all in force.</summary>
+	private void ShowOnly()
+	{
+		foreach ((CGuiButton? key, bool inForce) in new[] { (_onlyActive, true), (_onlyInactive, false) })
+		{
+			if (key is not null)
+			{
+				key.Chosen = !_events && _inForce == inForce;
+				key.Disabled = _events;
+			}
+		}
 	}
 
 	/// <summary>The search's hint shown while nothing is typed.</summary>
@@ -159,6 +206,7 @@ public sealed partial class CStrategicEffectsView : Control
 		}
 		_events = events;
 		ShowTabs();
+		ShowOnly();
 		if (IsOpen)
 		{
 			Fill();
@@ -168,6 +216,7 @@ public sealed partial class CStrategicEffectsView : Control
 	/// <summary>The chosen tab in its sprite's first frame and the other in its second, as the original's tabs are drawn.</summary>
 	private void ShowTabs()
 	{
+		_window?.Publish("effects", _events ? "events" : "triggered");
 		_strategicTab?.SetFrame(_events ? 2 : 1);
 		_eventTab?.SetFrame(_events ? 1 : 2);
 	}
@@ -184,16 +233,19 @@ public sealed partial class CStrategicEffectsView : Control
 		{
 			return;
 		}
-		_window.Visible = open;
-		if (open)
+		// One a mod declares with a way out takes it first (uilanguage.md, section 14).
+		if (!open)
 		{
-			Fill();
+			_window.HideGoing();
+			if (_searchText is not null && _context.KeyboardFocus == _searchText)
+			{
+				// Shut, the search's box gives the keyboard up, so that it does not type again unasked as the window opens.
+				_context.KeyboardFocus = null;
+			}
+			return;
 		}
-		else if (_searchText is not null && _context.KeyboardFocus == _searchText)
-		{
-			// Shut, the search's box gives the keyboard up, so that it does not type again unasked as the window opens.
-			_context.KeyboardFocus = null;
-		}
+		_window.ShowAgain();
+		Fill();
 	}
 
 	/// <summary>Once a game day while it is open.</summary>
@@ -206,6 +258,16 @@ public sealed partial class CStrategicEffectsView : Control
 	}
 
 	private void Fill()
+	{
+		if (_list is null)
+		{
+			FillRows();
+			return;
+		}
+		_list.Fill(FillRows);                               // laid out once at the end, not at every row
+	}
+
+	private void FillRows()
 	{
 		CGameState state = _simulation.State;
 		_filledOn = state.Date;
@@ -223,53 +285,73 @@ public sealed partial class CStrategicEffectsView : Control
 				given.RemoveAll(one => !CModifierSearch.Passes(_search, CEventEffectsText.Name(localise, one),
 					CEventEffectsText.Effect(localise, one)));
 			}
-			if (MakeRows(given.Count, true))
-			{
-				for (int i = 0; i < given.Count; i++)
-				{
-					_rows[i].ShowTimed(state, given[i]);
-				}
-			}
+			ShowRows(given.Count, true, (row, i) => row.ShowTimed(state, given[i]));
 			return;
 		}
 		List<CStrategicEffectRow> rows = CStrategicEffectsText.Rows(state, _player);
+		if (_inForce is { } wanted)
+		{
+			rows.RemoveAll(row => row.Present != wanted);
+		}
 		if (narrows)
 		{
 			rows.RemoveAll(row => !CModifierSearch.Passes(_search, CStrategicEffectsText.Name(localise, row.Entry),
 				CStrategicEffectsText.Effect(localise, row.Entry)));
 		}
-		if (MakeRows(rows.Count, false))
-		{
-			for (int i = 0; i < rows.Count; i++)
-			{
-				_rows[i].Show(rows[i]);
-			}
-		}
+		ShowRows(rows.Count, false, (row, i) => row.Show(rows[i]));
 	}
 
 	/// <summary>
 	/// The list's rows, made again only where their number has changed - or the view has, so that no row keeps what the
-	/// other view set on it. Answers false where a row could not be made.
+	/// other view set on it -, each as it comes near what the list shows; those there are filled again.
 	/// </summary>
-	private bool MakeRows(int count, bool events)
+	private void ShowRows(int count, bool events, Action<CStrategicEffectsEntry, int> show)
 	{
+		_show = show;
 		if (count == _rows.Count && events == _rowsForEvents)
 		{
-			return true;
+			for (int i = 0; i < count; i++)
+			{
+				if (_rows[i] is { } there)
+				{
+					show(there, i);
+				}
+			}
+			return;
 		}
 		_list!.Clear();
 		_rows.Clear();
 		_rowsForEvents = events;
+		float height = 0f;
 		for (int i = 0; i < count; i++)
 		{
-			if (CStrategicEffectsEntry.Create(_context, Words, _player, _simulation.State.Rules.Enhanced) is not { } row)
+			int at = i;
+			_rows.Add(null);
+			if (i > 0)
 			{
-				return false;
+				_list.AddLater(height, () => MakeRow(at));
 			}
-			_rows.Add(row);
-			_list.Add(row.Window);
+			else if (MakeRow(0) is { } first)
+			{
+				_list.Add(first);
+				height = first.Size.Y;
+			}
+			else
+			{
+				return;
+			}
 		}
-		return true;
+	}
+
+	private CGuiWindow? MakeRow(int at)
+	{
+		if (CStrategicEffectsEntry.Create(_context, Words, _player, _simulation.State.Rules.Enhanced) is not { } row)
+		{
+			return null;
+		}
+		_rows[at] = row;
+		_show(row, at);
+		return row.Window;
 	}
 
 	private CScriptWords Words() => new(_context.Localisation.Localise, _simulation.State, _player.Tag);

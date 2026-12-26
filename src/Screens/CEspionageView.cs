@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Godot;
 using OpenHOI3.Content;
@@ -37,9 +38,15 @@ public sealed partial class CEspionageView : CCountryView
 	private Func<List<CCountry>> _list = () => new List<CCountry>();
 	private readonly List<CCountry> _countries = new();
 	private readonly List<CEspionageCountryEntry> _rows = new();
+	private readonly Dictionary<CCountry, CEspionageCountryEntry> _made = new();
 	private CGuiListBox? _countryList;
 	private ESpySort _sort = ESpySort.Name;
 	private bool _descending = true;
+
+	// Ours, where a mod declares it: a search over the list, and each row's window with its nation's name for it.
+	private const string SearchName = "openhoi_espionage_search";
+	private CNationSearch? _search;
+	private readonly Dictionary<Control, string> _rowNames = new();
 
 	// The player's own side.
 	private CGuiWindow? _own;
@@ -49,6 +56,8 @@ public sealed partial class CEspionageView : CCountryView
 
 	// The chosen country's panel.
 	private CCountry? _chosen;
+
+	public override CCountry? ChosenCountry => _chosen;
 	private CGuiWindow? _info;
 	private CGuiButton? _targetPriority;
 	private int _targetFrame;
@@ -107,6 +116,11 @@ public sealed partial class CEspionageView : CCountryView
 		_chosen = CEspionageLists.FirstChosen(State, Player);
 		_countryList = window.FindListBox("country_listbox");
 		_list = ListAll;
+		_search = CNationSearch.Create(Context, window, SearchName);
+		if (_search is not null)
+		{
+			_search.Changed += () => _search.Narrow(_countryList, _rowNames);
+		}
 
 		Tab(window, "majors_button", () => CEspionageLists.Majors(State, Player));
 		Tab(window, "neighbours_button", () => CEspionageLists.Neighbours(State, Player));
@@ -123,6 +137,8 @@ public sealed partial class CEspionageView : CCountryView
 		}
 		BuildFactionButtons(window);
 		BuildContinentButtons(window);
+		// It opens on every country.
+		MarkLister(window.TryFindButton("all_button"));
 		BuildOwn(window);
 		BuildPanel(window);
 	}
@@ -142,7 +158,29 @@ public sealed partial class CEspionageView : CCountryView
 	{
 		if (window.FindButton(name) is { } button)
 		{
+			Lists(button);
 			button.Pressed += () => Fill(fill);
+		}
+	}
+
+	/// <summary>The buttons that each fill the country list with countries of their own: a tab, a continent, a faction's.</summary>
+	private readonly List<CGuiButton> _listers = new();
+
+	/// <summary>
+	/// Ours: the button the list was last filled by marked the chosen one of them, as the diplomacy screen's. Nothing of the
+	/// original's shows it; a mod's look may (<see cref="CGuiButton.Chosen"/>).
+	/// </summary>
+	private void Lists(CGuiButton lister)
+	{
+		_listers.Add(lister);
+		lister.Pressed += () => MarkLister(lister);
+	}
+
+	private void MarkLister(CGuiButton? lister)
+	{
+		foreach (CGuiButton button in _listers)
+		{
+			button.Chosen = button == lister;
 		}
 	}
 
@@ -157,7 +195,7 @@ public sealed partial class CEspionageView : CCountryView
 			{
 				continue;
 			}
-			window.AddChild(box);
+			window.AddBeside(box, "espionage_faction_start");
 			box.MoveTo(at);
 			at += step;
 			if (box.FindButton("faction_symbol_button") is { } button)
@@ -165,6 +203,7 @@ public sealed partial class CEspionageView : CCountryView
 				string faction = group.Faction;
 				button.SetSprite("GFX_sort_" + faction);
 				button.SetText(Localise(faction));
+				Lists(button);
 				button.Pressed += () => Fill(() => CEspionageLists.FactionMembers(State, Player, faction));
 			}
 		}
@@ -188,10 +227,11 @@ public sealed partial class CEspionageView : CCountryView
 			var button = new CGuiButton();
 			button.Initialise(type, Context);
 			button.Name = "cont_button_" + i;
-			window.AddChild(button);
+			window.AddBeside(button, "espionage_continent_offset");
 			PutAt(button, places[i].X, places[i].Y);
 			string continent = continents[i];
 			button.SetText(Localise(continent));
+			Lists(button);
 			button.Pressed += () => Fill(() => CEspionageLists.OnContinent(State, Player, continent));
 		}
 	}
@@ -321,11 +361,39 @@ public sealed partial class CEspionageView : CCountryView
 		// The list is made again from nothing at every opening.
 		Fill(_list);
 		ShowChosen();
+		ShowRowOfChosen();
+	}
+
+	/// <summary>Ours, in a list a mod declares: as the screen opens the list is moved to the row of the country it is about.</summary>
+	private void ShowRowOfChosen()
+	{
+		if (Window is not { IsDeclared: true } || _countryList is null)
+		{
+			return;
+		}
+		int at = _rows.FindIndex(row => row.Country == _chosen);
+		if (at >= 0)
+		{
+			_countryList.ScrollTo(Math.Max(0, at - _countryList.Rows / 2));
+		}
+	}
+
+	protected override void Closing()
+	{
+		base.Closing();
+		if (_search?.Clear() == true)
+		{
+			_search.Narrow(_countryList, _rowNames);
+		}
 	}
 
 	protected override void Refresh()
 	{
 		RefreshOwn();
+		if (PartyPointed() is var pointed && pointed != _pointed)
+		{
+			TellParties(pointed);
+		}
 		if (_chosen is null)
 		{
 			return;
@@ -341,7 +409,7 @@ public sealed partial class CEspionageView : CCountryView
 		{
 			foreach (CSpyProductionEntry row in _production)
 			{
-				row.Update();
+				row.Update(State.Date);
 			}
 		}
 		foreach (CSpyMissionEntry row in _missions)
@@ -406,6 +474,11 @@ public sealed partial class CEspionageView : CCountryView
 		MakeRows(CEspionageLists.Sorted(Player, _countries, sort, descending));
 	}
 
+	/// <summary>
+	/// The list made of these countries' rows. Each row the list already holds is taken again, renewed as if made, and only
+	/// given its new place, and the list starts at its top as the original's emptied and filled again does: made anew,
+	/// the 150-odd rows of the All tab stalled every opening of the screen (ours).
+	/// </summary>
 	private void MakeRows(IReadOnlyList<CCountry> countries)
 	{
 		_rows.Clear();
@@ -413,9 +486,22 @@ public sealed partial class CEspionageView : CCountryView
 		{
 			return;
 		}
-		_countryList.Clear();
+		var windows = new List<Control>(countries.Count);
+		var listed = new HashSet<CCountry>(countries);
+		foreach (CCountry gone in _made.Keys.Where(country => !listed.Contains(country)).ToList())
+		{
+			_rowNames.Remove(_made[gone].Window);
+			_made.Remove(gone);
+		}
 		foreach (CCountry country in countries)
 		{
+			if (_made.TryGetValue(country, out CEspionageCountryEntry? kept))
+			{
+				kept.Renew();
+				_rows.Add(kept);
+				windows.Add(kept.Window);
+				continue;
+			}
 			if (CEspionageCountryEntry.Create(Context, country, Player) is { } row)
 			{
 				row.Chosen += Choose;
@@ -429,10 +515,16 @@ public sealed partial class CEspionageView : CCountryView
 					}
 				};
 				_rows.Add(row);
-				_countryList.Add(row.Window);
+				_made[country] = row;
+				_rowNames[row.Window] = country.Name;
+				windows.Add(row.Window);
 			}
 		}
+		MarkRows();
+		_countryList.Arrange(windows);
+		_countryList.ScrollTo(0);
 		_countryList.Relayout();
+		_search?.Narrow(_countryList, _rowNames);
 	}
 
 	/// <summary>A country chosen - never the player - and its panel filled, back on Production.</summary>
@@ -443,7 +535,16 @@ public sealed partial class CEspionageView : CCountryView
 			return;
 		}
 		_chosen = country;
+		MarkRows();
 		ShowChosen();
+	}
+
+	private void MarkRows()
+	{
+		foreach (CEspionageCountryEntry row in _rows)
+		{
+			row.Mark(row.Country == _chosen);
+		}
 	}
 
 	private void ShowChosen()
@@ -549,6 +650,47 @@ public sealed partial class CEspionageView : CCountryView
 		}
 		_slices = CPoliticsScreenText.PieSlices(State, _chosen);
 		_pie?.SetSlices(_slices.Select(slice => (slice.Percent, slice.Colour.ToGodot())).ToList());
+		TellParties(-1);
+	}
+
+	/// <summary>The slice the pointer was last on, by its place in the pie; -1 for none.</summary>
+	private int _pointed = -1;
+
+	private int PartyPointed() =>
+		_pie is not null && GetViewport()?.GuiGetHoveredControl() == _pie ? _pie.SliceAt(_pie.MouseAt) : -1;
+
+	/// <summary>
+	/// Ours, for a mod's look (<c>docs/mechanics/espionagescreen.md</c>, section 4): the pie's shares as facts, largest first -
+	/// <c>party_1_share</c>, <c>party_1_colour</c>, <c>party_1_name</c> and on, nothing for a party without any - the place among them the pointer is
+	/// on, and its share and colour, the largest's where it is on none.
+	/// </summary>
+	private void TellParties(int pointed)
+	{
+		_pointed = pointed;
+		if (_pie is not null)
+		{
+			_pie.ChosenSlice = pointed;
+		}
+		if (Window is null)
+		{
+			return;
+		}
+		List<int> order = Enumerable.Range(0, _slices.Count).Where(i => _slices[i].Percent > 0).OrderByDescending(i => _slices[i].Percent).ToList();
+		string Share(int slice) => _slices[slice].Percent.ToString(CultureInfo.InvariantCulture) + "%";
+		string Colour(int slice) => "#" + _slices[slice].Colour.ToGodot().ToHtml(false);
+		string Name(int slice) => _chosen is not null && State.Ideologies.ElementAtOrDefault(slice + 1) is { } ideology
+			? CPartyText.Name(Localise, ideology.Name, _chosen.Tag.Value) : "";
+		for (int place = 0; place < _slices.Count; place++)
+		{
+			Window.Publish($"party_{place + 1}_share", place < order.Count ? Share(order[place]) : "");
+			Window.Publish($"party_{place + 1}_colour", place < order.Count ? Colour(order[place]) : "");
+			Window.Publish($"party_{place + 1}_name", place < order.Count ? Name(order[place]) : "");
+		}
+		Window.Publish("party_pointed", pointed >= 0 ? $"place_{order.IndexOf(pointed) + 1}" : "none");
+		int shown = pointed >= 0 ? pointed : order.Count > 0 ? order[0] : -1;
+		Window.Publish("party_share", shown >= 0 ? Share(shown) : "");
+		Window.Publish("party_colour", shown >= 0 ? Colour(shown) : "");
+		Window.Publish("party_name", shown >= 0 ? Name(shown) : "");
 	}
 
 	/// <summary>The slice under the mouse: slice i is ideology i + 1.</summary>
@@ -587,7 +729,7 @@ public sealed partial class CEspionageView : CCountryView
 			queue.Clear();
 			foreach (CConstruction construction in CEspionageScreenText.SeenConstructions(State, Player, _chosen))
 			{
-				if (CSpyProductionEntry.Create(Context, construction) is { } row)
+				if (CSpyProductionEntry.Create(Context, construction, State.Date) is { } row)
 				{
 					_production.Add(row);
 					queue.Add(row.Window);

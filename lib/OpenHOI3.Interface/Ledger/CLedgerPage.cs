@@ -38,6 +38,23 @@ public sealed class CLedgerPage
 	/// <summary>The four pies of a pie page; null on a table.</summary>
 	public IReadOnlyList<CLedgerPie>? Pies { get; }
 
+	/// <summary>
+	/// The rows with nothing in a column put after all the others, whichever way they are sorted by it - and, as a page is made, the ones with
+	/// no name, a ship the AI never named: the original's order has them first.
+	/// </summary>
+	/// <param name="column">-1 for the rows' names.</param>
+	public void BlankLast(int column = -1)
+	{
+		var said = new List<CLedgerRow>(Rows.Count);
+		var blank = new List<CLedgerRow>();
+		foreach (CLedgerRow row in Rows)
+		{
+			((column < 0 ? row.Key : column < row.Cells.Count ? row.Cells[column].Text : "").Length == 0 ? blank : said).Add(row);
+		}
+		said.AddRange(blank);
+		Rows = said;
+	}
+
 	/// <summary>The rows put in the order of one column, ties left as they stood.</summary>
 	public void Sort(int column, bool ascending)
 	{

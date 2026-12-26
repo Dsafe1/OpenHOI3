@@ -54,7 +54,7 @@ public sealed class CEditText
 	private const double HalfPeriod = 0.5;
 
 	private readonly Func<string, float> _width;
-	private readonly float _innerWidth;
+	private float _innerWidth;
 	private readonly bool _fontEffect;
 	private string _text = "";
 	private int _caret;
@@ -73,6 +73,23 @@ public sealed class CEditText
 		_width = width;
 		_innerWidth = innerWidth;
 		_fontEffect = fontEffect;
+	}
+
+	/// <summary>
+	/// A line's room in a box laid out wider or narrower than its file has it, as the interface language does: what is typed
+	/// wraps there, and a box of one line takes as much as it shows.
+	/// </summary>
+	public float InnerWidth
+	{
+		get => _innerWidth;
+		set
+		{
+			if (_innerWidth != value)
+			{
+				_innerWidth = value;
+				StoreLineLength();
+			}
+		}
 	}
 
 	/// <summary>
@@ -461,6 +478,14 @@ public sealed class CEditText
 	private void Typed()
 	{
 		CaretShown = false;
+	}
+
+	/// <summary>Ours, for a declared window's box: the caret shown now, its blink begun anew.</summary>
+	public void ShowCaret()
+	{
+		_clock = 0;
+		_phase = 0;
+		CaretShown = true;
 	}
 
 	/// <summary>

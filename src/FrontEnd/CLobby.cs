@@ -39,7 +39,7 @@ public partial class CLobby : Control
 	private CGuiWindow? _panel;
 	private CGuiButton? _play;
 	private Control _shields = null!;
-	private readonly List<CGuiButton> _saveBoxes = new();
+	private readonly List<(string Path, CGuiButton Box)> _saveBoxes = new();
 	private bool _savesShown;
 	private bool _startChosen;
 	private CCountryTag? _chosen;
@@ -51,6 +51,18 @@ public partial class CLobby : Control
 
 	/// <summary>Back pressed: the main menu again, a loaded save let go.</summary>
 	public event Action? BackPressed;
+
+	/// <summary>
+	/// The lobby going, Play pressed: nothing in it answers the mouse from now, and its window, where a mod declares it, is told by
+	/// the fact <c>leaving</c> (<c>frontendlook.md</c>, section 3).
+	/// </summary>
+	public void Leaving()
+	{
+		var still = new Control { Name = "Leaving", MouseFilter = MouseFilterEnum.Stop };
+		still.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		AddChild(still);
+		_window?.Publish("leaving", "yes");
+	}
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CFrontEnd frontEnd)
@@ -78,6 +90,7 @@ public partial class CLobby : Control
 		_shields = new Control { Name = "Shields", MouseFilter = MouseFilterEnum.Ignore };
 		_shields.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		AddChild(_shields);
+		_shields.Resized += PlaceShields;
 
 		_newGameTab = _window.TryFindButton("newgame_tab");
 		_savedGamesTab = _window.TryFindButton("savedgame_tab");
@@ -149,7 +162,14 @@ public partial class CLobby : Control
 		MakeSaveFolderButton();
 		if (_window.TryFindButton("back_button") is { } back)
 		{
-			back.Pressed += () => BackPressed?.Invoke();
+			// Not while a save is read: the read would come back to a lobby gone (frontend.md, section 9).
+			back.Pressed += () =>
+			{
+				if (_loadingSave is null)
+				{
+					BackPressed?.Invoke();
+				}
+			};
 		}
 		if (_play is not null)
 		{
@@ -176,6 +196,7 @@ public partial class CLobby : Control
 	/// </summary>
 	public void Open()
 	{
+		Stay();
 		Visible = true;
 		_chosen = null;
 		_frontEnd.LookAtStart();
@@ -184,6 +205,10 @@ public partial class CLobby : Control
 		Say(Localise("CONNECTED"));
 		FillPlayers();
 		_savesShown = false;
+		if (_saveSearch is not null)
+		{
+			_saveSearch.Text = "";
+		}
 		SetTabs();
 		ChooseBookmark(_frontEnd.Bookmarks.Count > 0 ? _frontEnd.Bookmarks[0] : null);
 		Say(Interface.Text.CTextTemplate.Fill(Localise("PLR_CONNECT"), ("NAME", _frontEnd.PlayerName)));
@@ -246,16 +271,63 @@ public partial class CLobby : Control
 	private CGuiWindow? _playerRow;
 	private const string PlayerRowName = "multiplayer_entry";
 
+	/// <summary><c>yes</c> while the lobby goes back to the main menu (<see cref="Going"/>).</summary>
+	private const string AwayFact = "away";
+
+	/// <summary>Whether it is on its way back to the main menu: seen still, and pressed no more.</summary>
+	private bool _going;
+
+	/// <summary>
+	/// The lobby on its way back to the main menu, before it is closed: its window told, so that its parts go by their own
+	/// declaration while the menu comes over it, and nothing in it in the pointer's way.
+	/// </summary>
+	public void Going()
+	{
+		_going = true;
+		MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Disabled;
+		_victorySelect?.Shut();
+		if (GoesByItself)
+		{
+			_window!.Publish(AwayFact, "yes");
+		}
+	}
+
+	/// <summary>Whether the lobby's declaration has a word for being away: its parts go by themselves then.</summary>
+	private bool GoesByItself => _window is { OwnSurface: not null } window && window.FactOf(AwayFact) is not null;
+
+	/// <summary>How much of the main menu is over it on that way, 0 to 1: a lobby with no way of its own to go fades under it.</summary>
+	public void Covered(float share)
+	{
+		if (_going && !GoesByItself)
+		{
+			Modulate = Modulate with { A = 1f - share };
+		}
+	}
+
+	/// <summary>Come back to, or closed: as it is declared again.</summary>
+	private void Stay()
+	{
+		_going = false;
+		MouseBehaviorRecursive = MouseBehaviorRecursiveEnum.Inherited;
+		Modulate = Modulate with { A = 1f };
+		if (GoesByItself)
+		{
+			_window!.Publish(AwayFact, "no");
+		}
+	}
+
 	public void Close()
 	{
 		Visible = false;
+		Stay();
 		ClearShields();
+		_context.UiLanguage?.TakeNation("");
 	}
 
 	/// <summary>A click on the map, while the lobby is up: the owner of the province chosen, where it has one.</summary>
 	public void ProvinceClicked(int province)
 	{
-		if (!Visible || province <= 0 || province >= World.Provinces.Count || World.Province(province).Owner is not { } owner)
+		if (!Visible || _going || province <= 0 || province >= World.Provinces.Count || World.Province(province).Owner is not { } owner)
 		{
 			return;
 		}
@@ -274,8 +346,8 @@ public partial class CLobby : Control
 			// Between machines: never on a client, whose game the host starts; and on the host not while a player has
 			// chosen no country or one of no land (docs/multiplayer.md, section 7).
 			// A client joining a game that runs presses it to join as the country it has chosen (section 10).
-			_play.Disabled = HotJoinMode ? _chosen is null
-				: WhyNot() is not null || _victorySelect is { IsOpen: true } || ClientMode || WhyNotPlayers() is not null;
+			_play.Disabled = _loadingSave is not null || (HotJoinMode ? _chosen is null
+				: WhyNot() is not null || _victorySelect is { IsOpen: true } || ClientMode || WhyNotPlayers() is not null);
 		}
 		if (_victoryButton is not null)
 		{
@@ -345,6 +417,12 @@ public partial class CLobby : Control
 	/// </summary>
 	private void ShowStartTab()
 	{
+		// While a save is read the tabs wait, as its row and Play do: a world made now would be made on the Lua the read uses.
+		if (_loadingSave is not null)
+		{
+			SetTabs();
+			return;
+		}
 		_savesShown = false;
 		SetTabs();
 		if (!_frontEnd.SaveLoaded)
@@ -354,10 +432,7 @@ public partial class CLobby : Control
 		_frontEnd.MakeWorld();
 		_chosen = null;
 		_startChosen = false;
-		foreach (CGuiButton box in _saveBoxes)
-		{
-			box.Checked = false;
-		}
+		TickSave(null);
 		LightRow(null);
 		ClearShields();
 		RefreshPanel();
@@ -369,6 +444,11 @@ public partial class CLobby : Control
 
 	private void ShowSavesTab()
 	{
+		if (_loadingSave is not null)
+		{
+			SetTabs();
+			return;
+		}
 		_savesShown = true;
 		SetTabs();
 		FillSaves();
@@ -395,6 +475,28 @@ public partial class CLobby : Control
 	private CGuiWindow? _saveFolder;
 
 	/// <summary>
+	/// A window that stands beside the lobby's put up: in the lobby's own, where its declaration places it (uilanguage.md, section
+	/// 11.2), else in what holds it. Answers false where it is left to its holder.
+	/// </summary>
+	public bool TakesIn(CGuiWindow window)
+	{
+		if (_window is null || window.GuiType is not { } type || !_window.PutsIn(type.Name))
+		{
+			return false;
+		}
+		_window.AddChild(window);
+		return true;
+	}
+
+	private void PutUp(CGuiWindow window)
+	{
+		if (!TakesIn(window))
+		{
+			AddChild(window);
+		}
+	}
+
+	/// <summary>
 	/// The mod's window with the button that opens the player's folder of saves, shown with the Saved Games tab - ours
 	/// (<c>docs/mechanics/frontend.md</c>, section 3). With none declared there is none. The folder is made where it is
 	/// not there yet, as a first save would make it.
@@ -408,7 +510,14 @@ public partial class CLobby : Control
 		}
 		_saveFolder = window;
 		window.Visible = false;
-		AddChild(window);
+		PutUp(window);
+		// A box beside it, where the mod's window has one: what is typed narrows the list to the saves whose name holds it.
+		if (window.TryFindElement(CLobbyText.SaveSearchName) is CGuiTextBox search)
+		{
+			_saveSearch = search;
+			search.Searches = true;
+			search.Typed += ListSaves;
+		}
 		if (window.TryFindButton(CLobbyText.SaveFolderButtonName) is not { } button)
 		{
 			return;
@@ -486,6 +595,12 @@ public partial class CLobby : Control
 			LightRow(_frontEnd.Bookmark);
 			return;
 		}
+		// Nor while a save is read: the bookmark's world would be built on the Lua the read is using.
+		if (_loadingSave is not null && !byHost)
+		{
+			LightRow(null);
+			return;
+		}
 		bool fromSave = _frontEnd.SaveLoaded;
 		if (bookmark is not null)
 		{
@@ -499,10 +614,7 @@ public partial class CLobby : Control
 		{
 			_chosen = null;
 		}
-		foreach (CGuiButton box in _saveBoxes)
-		{
-			box.Checked = false;
-		}
+		TickSave(null);
 		_startChosen = true;
 		LightRow(bookmark);
 		MakeShields();
@@ -546,13 +658,25 @@ public partial class CLobby : Control
 		}
 		Gfx.CGuiFont? font = boxType is null ? null : _context.Fonts.Find(boxType.Font);
 		IEnumerable<string> lines = font is null || boxType is null ? text.Split('\n')
-			: Interface.Text.CTextLayoutLineBreak.Break(font.Shown(text), boxType.MaxWidth - ChatRoomShort,
+			: Interface.Text.CTextLayoutLineBreak.Break(font.Shown(text), 
+				// A mod's lobby may give its chat less room than the files do.
+				(chat.Surface is null || chat.Size.X <= 0f ? boxType.MaxWidth : Math.Min(boxType.MaxWidth, (int)chat.Size.X)) - ChatRoomShort,
 				run => Interface.Text.CTextIcons.Measure(run, font.Width));
 		foreach (string line in lines)
 		{
 			if (CGuiWindow.CreateEntry(_context, ChatRowName) is not { } row)
 			{
 				return;
+			}
+			if (row.IsDeclared)
+			{
+				// A mod's row wraps the line itself, as wide as its list gives it (the game's own chat does the same).
+				if (row.FindTextBox(ChatTextName) is { } whole)
+				{
+					whole.Text = text;
+				}
+				chat.Add(row);
+				break;
 			}
 			if (row.FindTextBox(ChatTextName) is { } box)
 			{
@@ -573,20 +697,45 @@ public partial class CLobby : Control
 	/// A shield of <c>lobby.gui</c>'s top-level <c>shield</c> for each of the start's countries, in the bookmark's order,
 	/// centred on <c>shield_position</c> from the bottom middle and <c>shield_offset</c> apart.
 	/// </summary>
+	private const string ShieldIndex = "shield_index";
+	private CGuiPoint _shieldAt;
+	private CGuiPoint _shieldOffset;
+	private int _shieldCount;
+
+	/// <summary>
+	/// Each shield's corner, before it turns about its middle: the row centred on the bottom middle's offset, measured on
+	/// a screenshot of the original's lobby - the middle one's middle at x 960, every one's at y 845 - and
+	/// placed again whenever the screen's size changes, as the window is made full screen or the interface's scale is
+	/// set (at first placed once, by the size the lobby opened at).
+	/// </summary>
+	private void PlaceShields()
+	{
+		Vector2 canvas = _shields.Size;
+		float first = canvas.X / 2 + _shieldAt.X - _shieldOffset.X * _shieldCount / 2f;
+		foreach (Node child in _shields.GetChildren())
+		{
+			if (child is Control shield && shield.HasMeta(ShieldIndex))
+			{
+				int i = shield.GetMeta(ShieldIndex).AsInt32();
+				shield.Position = new Vector2(first + _shieldOffset.X * i, canvas.Y + _shieldAt.Y);
+			}
+		}
+	}
+
 	private void MakeShields()
 	{
 		ClearShields();
+		// A declared lobby lays them out itself, where it has a place for them (uilanguage.md, section 11.4).
+		bool placed = _window?.HasPlace(ShieldPlace) == true;
 		if (_frontEnd.Bookmark is not { } start || _context.Types.Find(ShieldName) is not CGuiButtonType type)
 		{
 			return;
 		}
 		CGuiPoint at = _context.Types.FindPosition("shield_position")?.Position ?? default;
 		CGuiPoint offset = _context.Types.FindPosition("shield_offset")?.Position ?? default;
-		// Each shield's corner, before it turns about its middle: the row centred on the bottom middle's offset, measured on
-		// a screenshot of the original's lobby - the middle one's middle at x 960, every one's at
-		// y 845.
-		Vector2 canvas = GetViewportRect().Size;
-		float first = canvas.X / 2 + at.X - offset.X * start.Countries.Count / 2f;
+		_shieldAt = at;
+		_shieldOffset = offset;
+		_shieldCount = start.Countries.Count;
 		for (int i = 0; i < start.Countries.Count; i++)
 		{
 			if (World.Country(start.Countries[i]) is not { } country)
@@ -596,9 +745,17 @@ public partial class CLobby : Control
 			var shield = new CGuiButton();
 			shield.Initialise(type, _context);
 			shield.Name = "shield_" + country.Tag.Value;
-			_shields.AddChild(shield);
+			if (placed)
+			{
+				_window!.AddBeside(shield, ShieldPlace);
+				_laid.Add((shield, country.Tag));
+			}
+			else
+			{
+				_shields.AddChild(shield);
+			}
 			shield.SetCountry(country);
-			shield.Position = new Vector2(first + offset.X * i, canvas.Y + at.Y);
+			shield.SetMeta(ShieldIndex, i);
 			CCountryTag tag = country.Tag;
 			shield.Pressed += () =>
 			{
@@ -610,10 +767,32 @@ public partial class CLobby : Control
 				Text = Interface.Text.CTextTemplate.Fill(Localise("SHORTCUT_SHIELD"), ("TAG", country.Name)),
 			};
 		}
+		PlaceShields();
+		MarkChosen();
+	}
+
+	private const string ShieldPlace = "shield_position";
+
+	/// <summary>The shields a declared lobby has in its own place, each with its country.</summary>
+	private readonly List<(CGuiButton Shield, CCountryTag Tag)> _laid = new();
+
+	/// <summary>The country chosen marked on its shield, for a declared lobby to show it by.</summary>
+	private void MarkChosen()
+	{
+		foreach ((CGuiButton shield, CCountryTag tag) in _laid)
+		{
+			shield.Chosen = _chosen is { } chosen && chosen.Equals(tag);
+		}
 	}
 
 	private void ClearShields()
 	{
+		foreach ((CGuiButton shield, _) in _laid)
+		{
+			shield.GetParent()?.RemoveChild(shield);
+			shield.QueueFree();
+		}
+		_laid.Clear();
 		foreach (Node shield in _shields?.GetChildren() ?? new Godot.Collections.Array<Node>())
 		{
 			_shields!.RemoveChild(shield);
@@ -622,11 +801,32 @@ public partial class CLobby : Control
 	}
 
 	/// <summary>
-	/// The player's folder of saves and the install's, newest first, a row each, none ticked; then, in an enhanced game,
+	/// The player's folder of saves and the install's, newest first, read again, none ticked; then, in an enhanced game,
 	/// each earlier version's folder the mod says it loads the saves of, newest first in each and each row marked - a
 	/// name in two folders listed from both (<c>docs/mechanics/frontend.md</c>, section 3).
 	/// </summary>
 	private void FillSaves()
+	{
+		_tickedSave = null;
+		List<string> folders = SaveFolders();
+		_saveFiles = SavesOf(folders, compatible: null);
+		foreach (CSaveCompatFolder compatible in CSaveCompat.Folders(_frontEnd.Directories))
+		{
+			_saveFiles.AddRange(SavesOf(new List<string> { compatible.Folder }, compatible));
+		}
+		ListSaves();
+	}
+
+	private static List<(string Text, string Path, CSaveCompatFolder? Compatible)> SavesOf(List<string> folders, CSaveCompatFolder? compatible) =>
+		CSaveFiles.List(folders).Select(file => (Text: CSaveFiles.RowText(file), Path: CSaveFiles.Find(folders, file)))
+			.Where(save => save.Path is not null).Select(save => (save.Text, save.Path!, compatible)).ToList();
+
+	/// <summary>
+	/// A row for each save of the folders as they were last read, or for those alone whose name holds what is typed in the
+	/// mod's box. The first is made at once and the others, all alike, as they come near view, each save's header read then: a
+	/// folder of hundreds of saves was read through before the list came up.
+	/// </summary>
+	private void ListSaves()
 	{
 		_saveBoxes.Clear();
 		if (_saves?.FindListBox("save_games_list") is not { } list)
@@ -634,37 +834,53 @@ public partial class CLobby : Control
 			return;
 		}
 		list.Clear();
-		List<string> folders = SaveFolders();
-		foreach (string file in CSaveFiles.List(folders))
+		string sought = _saveSearch?.Text.Trim() ?? "";
+		List<(string Text, string Path, CSaveCompatFolder? Compatible)> shown = sought.Length == 0 ? _saveFiles
+			: _saveFiles.Where(save => Interface.Text.CSearchMatch.Holds(save.Text, sought)).ToList();
+		// For a mod's declared list to say that it holds nothing, and why (uilanguage.md, section 13.4).
+		_window?.Publish("saves", shown.Count > 0 ? "some" : _saveFiles.Count > 0 ? "none_found" : "none");
+		list.Fill(() =>
 		{
-			AddSaveRow(list, folders, file, compatible: null);
-		}
-		foreach (CSaveCompatFolder compatible in CSaveCompat.Folders(_frontEnd.Directories))
-		{
-			var only = new List<string> { compatible.Folder };
-			foreach (string file in CSaveFiles.List(only))
+			float height = 0f;
+			foreach ((string text, string path, CSaveCompatFolder? compatible) in shown)
 			{
-				AddSaveRow(list, only, file, compatible);
+				if (height > 0f)
+				{
+					list.AddLater(height, () => MakeSaveRow(text, path, compatible));
+				}
+				else if (MakeSaveRow(text, path, compatible) is { } first)
+				{
+					list.Add(first);
+					height = first.Size.Y;
+				}
 			}
-		}
+		});
 	}
 
-	/// <summary>A row of the list for a save of the folders, marked with the mod's window where it is an earlier version's.</summary>
-	private void AddSaveRow(CGuiListBox list, List<string> folders, string file, CSaveCompatFolder? compatible)
+	/// <summary>The saves of the folders, newest first in each: what a row says of each, its file, and the earlier version's folder it is of.</summary>
+	private List<(string Text, string Path, CSaveCompatFolder? Compatible)> _saveFiles = new();
+
+	/// <summary>The save whose row is ticked: the one chosen last, from the time its row is pressed.</summary>
+	private string? _tickedSave;
+
+	/// <summary>The box a name is typed in to narrow the list, where a mod's window has one.</summary>
+	private CGuiTextBox? _saveSearch;
+
+	/// <summary>A row of the list, marked with the mod's window where its save is an earlier version's.</summary>
+	private CGuiWindow? MakeSaveRow(string text, string path, CSaveCompatFolder? compatible)
 	{
-		if (CGuiWindow.CreateEntry(_context, SaveRowName) is not { } row || row.TryFindButton("save_game") is not { } box
-			|| CSaveFiles.Find(folders, file) is not { } path)
+		if (CGuiWindow.CreateEntry(_context, SaveRowName) is not { } row || row.TryFindButton("save_game") is not { } box)
 		{
-			return;
+			return null;
 		}
 		CSaveHeader header = CSaveHeader.Read(path);
 		if (compatible is not null)
 		{
-			MarkCompatible(row, compatible, () => ChooseSave(path, header, box));
+			MarkCompatible(row, compatible, () => ChooseSave(path, header));
 		}
 		if (row.FindTextBox("title") is { } title)
 		{
-			title.Text = CSaveFiles.RowText(file);
+			title.Text = text;
 		}
 		if (row.FindTextBox("date") is { } date)
 		{
@@ -682,14 +898,14 @@ public partial class CLobby : Control
 				shield.Visible = false;
 			}
 		}
-		box.Checked = false;
-		box.Pressed += () => ChooseSave(path, header, box);
+		box.Checked = path == _tickedSave;
+		box.Pressed += () => ChooseSave(path, header);
 		if (shield is not null)
 		{
-			shield.Pressed += () => ChooseSave(path, header, box);
+			shield.Pressed += () => ChooseSave(path, header);
 		}
-		_saveBoxes.Add(box);
-		list.Add(row);
+		_saveBoxes.Add((path, box));
+		return row;
 	}
 
 	/// <summary>
@@ -704,7 +920,8 @@ public partial class CLobby : Control
 		{
 			return;
 		}
-		row.AddChild(mark);
+		// In a row a mod declares, at the place of the window's name, where the declaration has one; and the row is told.
+		row.AddBeside(mark, CLobbyText.SaveCompatWindowName);
 		Func<CTooltip> tooltip = () => new CTooltip { Text = CLobbyText.SaveCompatTooltip(Localise, compatible.UserDir) };
 		if (mark.TryFindButton(CLobbyText.SaveCompatMarkName) is { } button)
 		{
@@ -717,22 +934,32 @@ public partial class CLobby : Control
 		}
 	}
 
+	/// <summary>The row of one save ticked and no other's, those not made yet by <see cref="_tickedSave"/>; of none with null.</summary>
+	private void TickSave(string? path)
+	{
+		_tickedSave = path;
+		foreach ((string of, CGuiButton box) in _saveBoxes)
+		{
+			box.Checked = of == path;
+		}
+	}
+
+	/// <summary>Ours: the save being read, while it is; every save's row, the shields and Play wait meanwhile.</summary>
+	private string? _loadingSave;
+
 	/// <summary>
 	/// A save chosen: the start unchosen and its shields gone, the row ticked and the others not, the save loaded at once,
 	/// and its player chosen and the map put over its capital.
 	/// </summary>
-	private void ChooseSave(string path, CSaveHeader header, CGuiButton box)
+	private async void ChooseSave(string path, CSaveHeader header)
 	{
-		// On a client the game is the host's to choose.
-		if (ClientMode)
+		// On a client the game is the host's to choose; and one save at a time.
+		if (ClientMode || _loadingSave is not null)
 		{
-			box.Checked = false;
+			TickSave(_loadingSave);
 			return;
 		}
-		foreach (CGuiButton other in _saveBoxes)
-		{
-			other.Checked = ReferenceEquals(other, box);
-		}
+		TickSave(path);
 		_startChosen = false;
 		LightRow(null);
 		ClearShields();
@@ -745,9 +972,30 @@ public partial class CLobby : Control
 		{
 			Say(Localise("TRANSERING_SAVE"));
 		}
-		if (!_frontEnd.LoadSave(path))
+		_loadingSave = path;
+		_window?.Publish("save_name", System.IO.Path.GetFileNameWithoutExtension(path));
+		_window?.Publish("save_loading", "yes");
+		RefreshPanel();
+		bool loaded;
+		try
 		{
-			box.Checked = false;
+			loaded = await _frontEnd.LoadSaveAsync(path);
+		}
+		finally
+		{
+			_loadingSave = null;
+			if (IsInstanceValid(this))
+			{
+				_window?.Publish("save_loading", "no");
+			}
+		}
+		if (!IsInstanceValid(this))
+		{
+			return;
+		}
+		if (!loaded)
+		{
+			TickSave(null);
 			RefreshPanel();
 			return;
 		}
@@ -766,6 +1014,10 @@ public partial class CLobby : Control
 
 	private void Choose(CCountryTag tag)
 	{
+		if (_loadingSave is not null)
+		{
+			return;
+		}
 		_chosen = tag;
 		RefreshPanel();
 	}
@@ -816,6 +1068,8 @@ public partial class CLobby : Control
 		{
 			_chatEdit.Visible = shown;
 		}
+		// Whether it is a game between machines, for a mod's declared lobby to head itself by (uilanguage.md, section 13.4).
+		_window?.Publish("between_machines", shown || HotJoinMode ? "yes" : "no");
 	}
 
 	/// <summary>The country chosen on the map, or none.</summary>
@@ -925,11 +1179,15 @@ public partial class CLobby : Control
 	/// <summary>The year label, and the chosen country's panel - hidden with none chosen.</summary>
 	private void RefreshPanel()
 	{
+		// The look as the country chosen has it, where the theme has one for it: what the game will be seen in (uilanguage.md, section 8.2).
+		_context.UiLanguage?.TakeNation(_chosen?.ToString() ?? "");
 		ChosenChanged?.Invoke();
+		MarkChosen();
+		string name = _frontEnd.SaveLoaded || !_startChosen ? Localise(CLobbyText.SavedGameKey)
+				: _frontEnd.Bookmark is { } start ? Localise(start.Name) : "";
+		_window?.Publish("start", name);
 		if (_window?.FindTextBox("year_label") is { } year)
 		{
-			string name = _frontEnd.SaveLoaded || !_startChosen ? Localise(CLobbyText.SavedGameKey)
-				: _frontEnd.Bookmark is { } start ? Localise(start.Name) : "";
 			year.Text = CLobbyText.YearLabel(Localise, name, World.Date);
 		}
 		if (_panel is null)

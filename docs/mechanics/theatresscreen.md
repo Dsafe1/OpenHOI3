@@ -102,3 +102,26 @@ An active plan's own. For an inactive one `our` is the sum over its brigades of 
 ## 8. The production screen's list
 
 *From `reversing/findings/FINDINGS-smallbatch.md`, section 3.* `ai_need_queue` is the same needs, a row for each of the played country's theatres whose headquarters stands, for any country. `CAiNeedEntry`. A row has the headquarters' name, the counts with **the trailing comma the theatres screen cuts**, or `NO_NEEDS_FOR_BUILDS` and `build` greyed, and `build` orders as the screen's Build does, with no test of whose it is. The line's tooltip names each type, a comma a new line. *Ours:* the row is worked out again as the hour turns or the queue's length changes and not each frame, and is not hidden while a builder window is up, the windows standing over it.
+
+## 9. Ours: a mod's list of the forces
+
+*Ours, presentation only (`frontendlook.md`, section 8.3).* The line of forces runs out of room for a large theatre (the
+original cuts it with an ellipsis). A mod may declare, in its `interface/openhoi/` files, a window
+`openhoi_theatre_forces` holding a listbox `forces_list`, and a row window `openhoi_theatre_force_entry` with three text
+boxes: `counter`, `count` and `name`. With the window declared the screen makes it a part of `selected_theatre` and fills
+the list with a row for each type the line names, in the line's order (`CTheatreScreenText.ForceCounts`): `counter` gets
+the type's mark (`£` and the type, drawing its counter as the line does), `count` the number, `name` the type's
+localisation. The line itself, `forces`, is then hidden. Filled when the rest of the theatre is (section 3). Without the
+window nothing changes. Tested in `TheatreScreenTests` (the counts, the line made from them, the counter's text).
+
+The rows are made once and kept: a theatre chosen fills as many as it has types, makes more only past those already
+made, and filters out the rest (`CGuiListBox.Filter`) rather than freeing them. Made again at each choice, as the
+original makes its lists, a theatre of twenty types took some twenty milliseconds with rows a mod
+draws; kept, one to three.
+
+**The theatre shown is marked**: its row's `background_button` is `Chosen`, for a mod's look; the original shows it
+nowhere, and nothing of its look changes with it.
+
+**What is needed, by its name**: where a mod declares the windows, the line of the theatre's needs and a front's say in a
+tooltip each kind they count, a line each (`CTheatreScreenText.NeedsTooltip`), as the production screen's line does; and the facts
+`theatre_needs` of the chosen theatre and `needs` of a front's row are `yes` or `no`, so that the mod may have words of its own for none.

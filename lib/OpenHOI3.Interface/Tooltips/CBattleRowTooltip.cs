@@ -185,9 +185,9 @@ public static class CBattleRowTooltip
 	/// A side's units one to a line, as a battle's popup lists them: each name cut to twenty letters, and past the limit
 	/// the table's <c>AND_MORE</c> in place of the rest.
 	/// </summary>
-	public static string ShortNames(Func<string, string> localise, CGameState state, CCombatSide side, int limit, CCountryTag? player)
+	/// <param name="mostLetters">How many letters of a name are kept: the original's twenty where not given.</param>
+	public static string ShortNames(Func<string, string> localise, CGameState state, CCombatSide side, int limit, CCountryTag? player, int mostLetters = 20)
 	{
-		const int MostLetters = 20;
 		var text = new StringBuilder();
 		int written = 0;
 		foreach (CUnit unit in side.Units)
@@ -202,7 +202,7 @@ public static class CBattleRowTooltip
 				{
 					return text.Append(localise("AND_MORE")).ToString();
 				}
-				string name = unit.Name.Length > MostLetters ? unit.Name[..MostLetters] : unit.Name;
+				string name = unit.Name.Length > mostLetters ? unit.Name[..mostLetters] : unit.Name;
 				text.Append('@').Append(unit.Owner.Value).Append(" £").Append(key).Append(' ').Append(name).Append('\n');
 				written++;
 			}

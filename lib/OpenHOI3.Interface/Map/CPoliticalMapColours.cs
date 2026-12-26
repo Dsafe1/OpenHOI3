@@ -15,8 +15,14 @@ public static class CPoliticalMapColours
 	/// <summary>Land nobody owns: 0x99 in every byte [exe].</summary>
 	public static readonly CColor Unowned = new(0.6f, 0.6f, 0.6f, 0.6f);
 
-	public static (CColor Ground, CColor Stripes) Of(CGameState state, CProvince province, CCountryTag? player, bool lobby)
+	/// <param name="colourOf">
+	/// The colour a country is drawn in, where a mod's map look gives the map colours of its own; its own colour where
+	/// null (<c>docs/mechanics/mapdraw.md</c>, section 9).
+	/// </param>
+	public static (CColor Ground, CColor Stripes) Of(CGameState state, CProvince province, CCountryTag? player, bool lobby,
+		System.Func<CCountry, CColor>? colourOf = null)
 	{
+		colourOf ??= country => country.Color;
 		CCountry? owner = province.Owner is { } tag ? state.Country(tag) : null;
 		if (owner is null)
 		{
@@ -25,9 +31,9 @@ public static class CPoliticalMapColours
 		CCountry controller = province.Controller is { } held && state.Country(held) is { } holder ? holder : owner;
 		if (lobby)
 		{
-			return (owner.Color, controller.Color);
+			return (colourOf(owner), colourOf(controller));
 		}
 		float b = CVictoryPointMapColours.Brightness(state, province, player);
-		return (CSimplifiedTerrainColours.Scaled(controller.Color, b), CSimplifiedTerrainColours.Scaled(owner.Color, b));
+		return (CSimplifiedTerrainColours.Scaled(colourOf(controller), b), CSimplifiedTerrainColours.Scaled(colourOf(owner), b));
 	}
 }

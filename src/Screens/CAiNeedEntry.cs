@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
@@ -44,7 +45,15 @@ public sealed class CAiNeedEntry
 		}
 		if (_build is not null)
 		{
-			_build.Pressed += Build;
+			_build.Pressed += () =>
+			{
+				if (Opened is { } open)
+				{
+					open(this);
+					return;
+				}
+				Order();
+			};
 		}
 	}
 
@@ -56,9 +65,22 @@ public sealed class CAiNeedEntry
 		return window is null ? null : new CAiNeedEntry(window, context, simulation, player, theatre);
 	}
 
+	/// <summary>Ours: what a press of its button does in place of ordering, where a mod has a window for a theatre's needs (<see cref="CTheatreNeedsWindow"/>).</summary>
+	public Action<CAiNeedEntry>? Opened { get; set; }
+
+	/// <summary>The headquarters' name, as the row shows it.</summary>
+	public string Title => _name?.Text ?? "";
+
+	/// <summary>Whether it is the row of the same theatre as another.</summary>
+	public bool IsOf(CAiNeedEntry other) => ReferenceEquals(other._theatre, _theatre);
+
+	/// <summary>What it wants, by type, in the database's order.</summary>
+	public List<(string Type, int Count)> Wanted() => CTheatreScreenText.NeedLines(_simulation.State, _needs);
+
 	private uint Draw() => (uint)_draw.NextInt64(uint.MaxValue);
 
-	private void Build()
+	/// <summary>Orders all it wants.</summary>
+	public void Order()
 	{
 		CGameState state = _simulation.State;
 		if (_needs is null || CTheatres.Headquarters(state, _theatre) is not { } headquarters)

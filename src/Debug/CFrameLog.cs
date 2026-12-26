@@ -146,7 +146,8 @@ public sealed class CFrameLog
 			GD.Print("--perf gc2 " + Collection(System.GCKind.FullBlocking) + " | " + Collection(System.GCKind.Background)
 				+ $" | latency {System.Runtime.GCSettings.LatencyMode}");
 		}
-		if (length > 50 || hours > 0)
+		// One over 25 ms is written too: the budget of opening a window (uilanguage.md, section 19.2).
+		if (length > 25 || hours > 0)
 		{
 			if (length > 50)
 			{
@@ -160,7 +161,7 @@ public sealed class CFrameLog
 					parts.Append($" [{CFrameSections.Name(section)}] {sample.Sections[section]:0.0}ms/{sample.SectionKilobytes[section]:0}KB");
 				}
 			}
-			GD.Print($"--perf {(length > 50 ? "hitch" : "hourframe")} at {at / 1000:0.00}s: {length:0.0} ms, work {process:0.0} (process {_stretches.Process:0.0}, "
+			GD.Print($"--perf {(length > 50 ? "hitch" : length > 25 ? "slow frame" : "hourframe")} at {at / 1000:0.00}s: {length:0.0} ms, work {process:0.0} (process {_stretches.Process:0.0}, "
 				+ $"draw {_stretches.Draw:0.0}, rest {_stretches.Others:0.0}), gc pause {pauseMs:0.0} ms, collections "
 				+ $"{sample.Collections[0]}/{sample.Collections[1]}/{sample.Collections[2]}, hours {hours}"
 				+ (hours > 0 ? $", read beside {readBeside:0.0} ms" : "")
@@ -204,8 +205,8 @@ public sealed class CFrameLog
 		_phase = name == "end" ? null : name;
 	}
 
-	/// <summary>The clocks and the collector's counts taken again, so that what the measuring did is no frame's.</summary>
-	private void StartAfterWriting()
+	/// <summary>The clocks and the collector's counts taken again, so that what the measuring did - or a script, looking for what to press - is no frame's.</summary>
+	public void StartAfterWriting()
 	{
 		_lastFrameAt = _wall.Elapsed.TotalMilliseconds;
 		_workFrom = CThreadClock.Milliseconds();

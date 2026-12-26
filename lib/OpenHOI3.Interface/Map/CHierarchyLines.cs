@@ -53,19 +53,24 @@ public static class CHierarchyLines
 	/// <param name="pointOf">The unit point of a province, in map pixels.</param>
 	/// <param name="mapWidth">The map's width, for the short way round; 0 for a map with no seam.</param>
 	/// <param name="isOutOfReach">Whether a unit is out of radio range of the chain above it; nobody is where it is not given.</param>
+	/// <param name="ends">
+	/// Ours, for lines whose ends travel with their units (section 13): filled with each line's two units, the unit's and its
+	/// commander's - and then a line of no length is made for a unit where its commander is too, which nothing is drawn of
+	/// until one of the two is on its way.
+	/// </param>
 	public static List<CHierarchyLine> Build(CUnit selected, Func<int, Vector2> pointOf, float mapWidth,
-		Func<CUnit, bool>? isOutOfReach = null)
+		Func<CUnit, bool>? isOutOfReach = null, List<(CUnit Unit, CUnit Commander)>? ends = null)
 	{
 		var lines = new List<CHierarchyLine>();
-		Add(selected, selected, pointOf, mapWidth, isOutOfReach ?? (_ => false), lines);
+		Add(selected, selected, pointOf, mapWidth, isOutOfReach ?? (_ => false), lines, ends);
 		return lines;
 	}
 
 	private static void Add(CUnit unit, CUnit selected, Func<int, Vector2> pointOf, float mapWidth,
-		Func<CUnit, bool> isOutOfReach, List<CHierarchyLine> lines)
+		Func<CUnit, bool> isOutOfReach, List<CHierarchyLine> lines, List<(CUnit Unit, CUnit Commander)>? ends)
 	{
 		if (CMovementSpeed.IsLand(unit) && unit.Parent is { } commander && unit.Location > 0 && commander.Location > 0
-			&& unit.Location != commander.Location)
+			&& (unit.Location != commander.Location || ends is not null))
 		{
 			Vector2 from = pointOf(unit.Location);
 			Vector2 to = pointOf(commander.Location);
@@ -85,10 +90,11 @@ public static class CHierarchyLines
 			bool outOfReach = isOutOfReach(unit);
 			lines.Add(new CHierarchyLine(from, to, CCounterText.SizeFrame(unit) * HalfWidthAStep,
 				ColourOf(unit, selected, outOfReach), outOfReach));
+			ends?.Add((unit, commander));
 		}
 		foreach (CUnit child in unit.Children)
 		{
-			Add(child, selected, pointOf, mapWidth, isOutOfReach, lines);
+			Add(child, selected, pointOf, mapWidth, isOutOfReach, lines, ends);
 		}
 	}
 

@@ -644,7 +644,7 @@ Over every playback of a game on its own - not a client's following - **a bar of
 button `choose` (`OPENHOI_REPLAY_BAR_CHOOSE`, its tooltip `_TIP`). With no such window declared there is no bar.
 
 **The bar is dragged where its file says `moveable`**, as BlackICE's does: by any spot of it but a button, as every
-moveable window is (`interface.md`, section 7). Once dragged it comes up where it was left - after a change of country,
+moveable window is (`interface.md`, section 7). One a mod draws by the interface language is dragged by its declaration's `grip` and remembers its place by its `remember`, its lists standing where theirs says (`uilanguage.md`, 11.3). Once dragged it comes up where it was left - after a change of country,
 which makes it anew, and in every playback after that until the client is shut; the place is the interface's and is
 not saved. A list it opens goes under it with its left edge on the bar's, or over it where under it would run past the
 foot of the screen, held inside the screen's sides, and goes with the bar while it is dragged.
@@ -754,6 +754,8 @@ which save to go to"): the mod's window `openhoi_replay_saves` under the bar, wi
 `openhoi_replay_save_entry` rows, each a button `pick`; with neither declared there is no list. A row is when the place
 stands and the saves in the folder that name it - "0:00, 4 January, 1936 - one" - the first "the start"
 (`OPENHOI_REPLAY_SAVES_START`), an autosave written over since, nothing; the place the playback stands at is greyed.
+What declares the rows (`uilanguage.md`) is told the parts of one: `when`, `names`, `here` and `at_once` of a save, `country`, `flag` and `played` of a country, whose list takes a mod's search
+`openhoi_replay_search`.
 A row chosen moves the playback there as a button would (`Main.SeekTo`). **A row marked `*` is loaded at once**, being a
 place the player loaded the game at whose start is kept; any other is run to from the nearest start before it. **When each place stands** is read once as the playback begins, beside it (`CReplayTimeline`): the
 first recording's start is the date its start save names, each place its recording's start and the hours ticked
@@ -800,14 +802,22 @@ next's tooltip "On to the next save: 0:00, 4 January, 1936."; the list "0:00, 1 
 "... 4 January ... - one", "... 7 January ... - two"; "two" chosen ran across the crossing to 7 January, and on a
 playback of one recording "the start" chosen from its end reloaded it to 1 January. **Not tried**: a long campaign, a
 chain with recordings made before starts were kept, a host's recording. *Of the trial*: a playback started by the switches runs
-them again in each session after a crossing (section 10.4) - and so after a seek's reload - its `--click` among them.
+them again in each session after a crossing (section 10.4) - its `--click` among them no longer, below.
 
 **Going on at once, tried** on 2026-12-17 with `--click` and `--hash` on a copy of the user's Ireland game under BlackICE, two
 recordings, saved and loaded on 10 October 1936 at 10h: that save's row chosen at the start of January loads it and stands
 there, and the 50 midnights after it are those of the client run through the load; the row of 1 November loads the same
-start and runs on to it, 22 of 22; on an export 10 of 10, in 42 s with both loads. A `--click=` script's session that gives
-way to such a load stops there, as `--days=` did, and the next session runs the switches for itself. **Not tried**: a
+start and runs on to it, 22 of 22; on an export 10 of 10, in 42 s with both loads. **Not tried**: a
 chain with a game taken over in the client - its places and dates are under test - and a host's.
+
+**A `--click=` script is played once, across the sessions** (`CPlaybackScript`). Its steps go on in the session that
+takes the place of the one it was begun in - back at a save, or across a load - each waiting while that is loaded, an `h48`
+with the hours it has left; then the picture of `--screenshot=` is taken there and the run quits. Of the other switches such a
+session takes `--hash` and `--perf=` alone, the rest having been carried out before the first step. *Before*, each session was
+to run the switches for itself, but one gone back to the playback's first recording ran none, while the script of the session it
+replaced played on and at its end left the picture and the quitting to it: the run stayed up until it was ended by hand. After a
+later recording's load the script began again beside the one still playing. Only such a run ever showed it: a player's playback
+goes back and plays on. Where `--days=` reaches a load before the first step, the next session still runs every switch.
 
 **Not built: within one long recording.** A war played without a load is one recording, and a move back in it runs
 from its start - up to half an hour of a whole war. Three ways, each with a cost, are kept for later: copies of the

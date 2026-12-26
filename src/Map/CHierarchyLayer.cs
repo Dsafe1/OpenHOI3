@@ -91,10 +91,65 @@ public partial class CHierarchyLayer : Node2D
 	/// </summary>
 	public CMapSurface? Surface { get; set; }
 
+	/// <summary>
+	/// Ours, where a mod's map look has the counters travel (<c>mapunits.md</c>, section 13): the lines' ends travel with their
+	/// units, over the same time. Null, and in a tool, they are where they are at once.
+	/// </summary>
+	public CCounterMotion? Motion { get; set; }
+
+	/// <summary>The lines as they come to be, the two units of each, and how far each unit's point still is from its province's.</summary>
+	private List<CHierarchyLine> _goals = new();
+	private readonly List<(CUnit Unit, CUnit Commander)> _ends = new();
+	private readonly CPointGlides<int> _points = new();
+	private CUnit? _pointsOf;
+
+	/// <summary>The lines' points told again as they are now: another unit's lines are where they are at once.</summary>
+	private void TellPoints(CCounterMotion motion)
+	{
+		if (!ReferenceEquals(_pointsOf, _unit))
+		{
+			_pointsOf = _unit;
+			_points.Clear();
+		}
+		System.Func<float, float> seconds = motion.WaySeconds;
+		_points.Begin();
+		foreach ((CUnit unit, CUnit commander) in _ends)
+		{
+			_points.Tell(unit.Id, MapPointOf(unit.Location), seconds, motion.LongestWay, _map.Width);
+			_points.Tell(commander.Id, MapPointOf(commander.Location), seconds, motion.LongestWay, _map.Width);
+		}
+		_points.End();
+	}
+
+	/// <summary>The lines from where their units are drawn now, from what was last made of the game.</summary>
+	private List<CHierarchyLine> Drawn()
+	{
+		if (!_points.Runs)
+		{
+			return _goals;
+		}
+		var lines = new List<CHierarchyLine>(_goals.Count);
+		for (int index = 0; index < _goals.Count; index++)
+		{
+			CHierarchyLine line = _goals[index];
+			lines.Add(line with
+			{
+				From = line.From + _points.ShiftOf(_ends[index].Unit.Id),
+				To = line.To + _points.ShiftOf(_ends[index].Commander.Id),
+			});
+		}
+		return lines;
+	}
+
 	private static readonly int LinesSection = Debug.CFrameSections.Register("hierarchy lines");
 
 	public override void _Process(double delta)
 	{
+		// On their way with their units, whatever hours run: nothing of the game is asked for it.
+		if (Motion is not null && Surface is { } travelled && _points.Step((float)delta))
+		{
+			travelled.SetHierarchy(Drawn());
+		}
 		// The lines are made from the unit's tree, which is the hours' while they run beside the frame: the last stay.
 		if (Redraw.Held)
 		{
@@ -107,9 +162,22 @@ public partial class CHierarchyLayer : Node2D
 			var started = Debug.CFrameSections.Start();
 			_linesFor = Executed is null ? null : (_unit, drawn, Executed(), surface);
 			// In the map's own coordinates, y north, a unit point as the original takes it.
-			surface.SetHierarchy(drawn
-				? CHierarchyLines.Build(_unit!, MapPointOf, _map.Width, unit => CCommandReach.IsOutOfRange(_state, unit))
-				: new List<CHierarchyLine>());
+			_ends.Clear();
+			_goals = drawn
+				? CHierarchyLines.Build(_unit!, MapPointOf, _map.Width, unit => CCommandReach.IsOutOfRange(_state, unit),
+					Motion is null ? null : _ends)
+				: new List<CHierarchyLine>();
+			if (Motion is { } motion && drawn)
+			{
+				TellPoints(motion);
+				surface.SetHierarchy(Drawn());
+			}
+			else
+			{
+				_points.Clear();
+				_pointsOf = null;
+				surface.SetHierarchy(_goals);
+			}
 			Debug.CFrameSections.Stop(LinesSection, started);
 		}
 		if (!drawn)

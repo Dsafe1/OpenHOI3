@@ -30,5 +30,21 @@ public sealed class CPowerRatioEntry : CUnitPanelEntry
 		(int ours, int theirs) = CPlanRowsText.PowerBars(_unit.Plan.OurPower, _unit.Plan.TheirPower);
 		_ours?.SetProgress(ours);
 		_theirs?.SetProgress(theirs);
+		// The two figures the bars compare, for a mod's declaration: an enemy of nought is none that is known of.
+		Tell("our_power", _unit.Plan.OurPower, ref _toldOurs);
+		Tell("their_power", _unit.Plan.TheirPower, ref _toldTheirs);
+	}
+
+	private long _toldOurs = long.MinValue;
+	private long _toldTheirs = long.MinValue;
+
+	private void Tell(string fact, long power, ref long told)
+	{
+		long whole = power <= 0 ? 0 : System.Math.Max(1, power / Sim.CFixedPoint.Scale);
+		if (told != whole)
+		{
+			told = whole;
+			Window.Publish(fact, whole.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture));
+		}
 	}
 }

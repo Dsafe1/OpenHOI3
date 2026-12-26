@@ -343,6 +343,12 @@ is drawn here as its colour alone. *Ours*: an ideology with no bar in the file i
 use it untested. The legend has a row for every ideology from 1, its name for the country and its colour, under the
 names of the country played when the screen was made.
 
+*Ours, for a window declared in the interface language* (`uilanguage.md`): the screen publishes, as facts that change nothing of
+the original's look, each legend row's `party_share`, `party_organisation` (whole percents) and `party_pointed`, and on the
+screen the `party_name`, `party_colour`, `party_share` and `party_organisation` of the party the pointer is on - in the pie, the
+legend or its bar - or the ruling one's, with `party_pointed` saying which; and the pie's chosen slice is that party's. The
+screen also tells every party's name, `party_<ideology>`, so that what lies over the legend's rows - each party's bar - may be as high as they are.
+
 **The cabinet.** The posts in their file's order, the first half - `count / 2` of them - in `minister_list1` and the
 rest in `minister_list2`. A row shows the post's name, the holder's name, his personality in that post and what it
 does - its modifier's values, then **a line for each technology category whose decay it changes**, in the
@@ -358,6 +364,11 @@ and has a posting for it. **The row words the button itself**, `REPLACE_MINISTER
 who has a posting for the post, in the pool's order, the holder among them**; a choice's SELECT is greyed where the
 post is not changeable, and posts `CChangeMinisterCommand` (section 9) with nothing asked. `cancel` brings the cabinet
 back.
+
+*Ours, for a declared window*: each row tells `minister_note`, the mod's words for the holder's type, `OPENHOI_MINISTER_<type>`, nothing where
+it has none - in BlackICE the buildings he works towards, as `decisions/Minister_count.txt` counts them. A row of the choice tells
+`in_office`, and the holder's own, where a mod declares it, is no choice, where the original gives him a SELECT with the rest. A row of
+`liberate_select` tells `returns`, the provinces it gets back, which the original says in the question alone.
 
 **The laws.** A row for every law group, in the file's order: the group's name, the country's law's
 `<law>_<TAG>` text where there is one, else its name, and a button that opens the choice. **The choice lists every law

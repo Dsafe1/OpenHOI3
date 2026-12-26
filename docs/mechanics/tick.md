@@ -63,7 +63,12 @@ add up the times of the frames it is processed in: at the top speed most frames 
 window's second before its options may be pressed, counted so, came to several (fixed in
 `CEventWindowView`). The interface then has at least that frame with the game to itself before the next
 hour starts, so at the top speed an hour is run for every frame the interface has the game - the
-original's hour a frame. Tools and tests run hours in line (`Advance`, `RunHours`), and both ways run the
+original's hour a frame. **A window hidden, by its own flag or with the screen it is in, is not processed** (ours,
+`CGuiWindow.FollowShown`), nor anything in it: holding the interface passes the HUD's mode down to every node
+under it, and with the country screens made ahead behind the loading screen and their lists' rows kept - some 50,000
+nodes, a thousand of them shown - each hold and each letting go took some 70 ms, at every hour run; the mode now stops at
+the hidden windows, and a hold takes under half a millisecond. So it is wherever a mod declares windows in its interface
+language, and a faithful game's windows are processed as they always were (`performance.md`, section 40). Tools and tests run hours in line (`Advance`, `RunHours`), and both ways run the
 same hours in the same order. Measured 2026-11-18 at the top speed, Germany, with the original's clock:
 Their Finest Hour 83 frames a second and 55 days a minute, BlackICE 80 and 23 - where with every hour run
 in the frame, under the clock of before, BlackICE drew 8 frames a second.

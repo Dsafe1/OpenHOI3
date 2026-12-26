@@ -95,6 +95,10 @@ public static class CTradeListText
 	/// </summary>
 	public static bool InactiveOnImport(CTradeRoute route, CCountryTag player) => route.InactiveCountry == player;
 
+	/// <summary>How much of a good a route carries a day, to two places: an icon's tooltip has it, and a mod's line beside the icon.</summary>
+	public static string Amount(CTradeRoute route, EGoods goods) =>
+		CNumberText.Format(new CFixedPoint(route.Terms.From(goods) > 0 ? route.Terms.From(goods) : route.Terms.To(goods)), 2);
+
 	/// <summary>
 	/// An icon's tooltip: <c>PW_EXPORTING</c> or <c>PW_IMPORTING</c>, the good's amount a day to two
 	/// places, its name and the partner's.
@@ -102,11 +106,9 @@ public static class CTradeListText
 	public static string IconTooltip(Func<string, string> localise, CGameState state, CTradeRoute route, CCountryTag player,
 		CTradeIcon icon)
 	{
-		bool fromBlock = route.Terms.From(icon.Goods) > 0;
-		long amount = fromBlock ? route.Terms.From(icon.Goods) : route.Terms.To(icon.Goods);
 		CCountryTag partner = Partner(route, player);
 		return CTextTemplate.Fill(localise(icon.PlayerGives ? "PW_EXPORTING" : "PW_IMPORTING"),
-			("NUM", CNumberText.Format(new CFixedPoint(amount), 2)),
+			("NUM", Amount(route, icon.Goods)),
 			("TYPE", localise(CTradeWindowText.GoodsName(icon.Goods))),
 			("COUNTRY", state.Country(partner)?.Name ?? partner.Value));
 	}

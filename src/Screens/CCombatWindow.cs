@@ -85,6 +85,12 @@ public partial class CCombatWindow : Control
 		}
 		_window = window;
 		_combat = combat;
+		// A mod's motion for the window plays as it is first shown, so it is put up hidden and shown once it is filled
+		// (frontendlook.md, section 8).
+		if (window.HasMotion)
+		{
+			window.ShowQuietly(false);
+		}
 		AddChild(window);
 		// An enhanced game's Alt and a click on the window: the battle's page; on a leader or a unit, his or its (wiki.md,
 		// section 1).
@@ -117,6 +123,7 @@ public partial class CCombatWindow : Control
 				terrain.SetPictureSprite(sprite);
 			}
 		}
+		window.Publish("battle", isNaval ? "sea" : isAir ? "air" : "land");
 		// The window serves every kind of battle and has a background for each.
 		string shown = isNaval ? "combat_naval_bg" : isAir ? "combat_air_bg" : "combat_bg";
 		foreach (string each in new[] { "combat_bg", "combat_naval_bg", "combat_air_bg" })
@@ -164,14 +171,20 @@ public partial class CCombatWindow : Control
 			: CCombatSideView.Create(_context, state, combat.Defender, _player?.Tag);
 		if (_attacker is not null)
 		{
-			window.AddChild(_attacker.Window);
+			_attacker.Window.Publish("side", "attacker");
+			window.AddBeside(_attacker.Window, "left_pos");
 		}
 		if (_defender is not null)
 		{
-			window.AddChild(_defender.Window);
+			_defender.Window.Publish("side", "defender");
+			window.AddBeside(_defender.Window, "right_pos");
 		}
 		_shown = new List<string>();
 		Refresh();
+		if (window.HasMotion)
+		{
+			window.Visible = true;
+		}
 		Toggled?.Invoke();
 		return true;
 	}
@@ -182,7 +195,21 @@ public partial class CCombatWindow : Control
 		{
 			return;
 		}
-		_window.QueueFree();
+		// With a mod's motion or a leave of its own the window plays its way out and is freed after it; the battle
+		// is let go at once.
+		if (_window is { IsDeclared: true } declared)
+		{
+			CGuiWindow.FreeGoing(declared, declared);
+		}
+		else if (_window is { Visible: true, HasMotion: true } going && IsInsideTree())
+		{
+			going.Visible = false;
+			CGuiWindow.FreeAfter(going, going.MotionOut + 0.05f);
+		}
+		else
+		{
+			_window.QueueFree();
+		}
 		_window = null;
 		_combat = null;
 		_attacker = null;
@@ -219,7 +246,9 @@ public partial class CCombatWindow : Control
 		if (_context.Sounds is { } sounds && (_battleSound is null || !sounds.IsPlaying(_battleSound)))
 		{
 			_battleSound = Interface.Sound.CBattleSounds.Name(combat.Kind, _battleRolls.Next());
-			sounds.Play(_battleSound);
+			// On the world's bus, hushed with the music, only where a mod hushes it (frontendlook.md, section 8.4); a faithful
+			// game's battles are heard as any sound is.
+			sounds.Play(_battleSound, world: _context.WindowMotions.HushCount > 0);
 		}
 
 		_progress?.SetProgress(CCombatViewText.Progress(CCombatViewText.Share(combat)));
@@ -255,7 +284,10 @@ public partial class CCombatWindow : Control
 				{
 					icon.SetSprite(sprite);
 					string key = sprite[CCombatViewText.ModifierSprite.Length..];
-					icon.Tooltip = () => CBattleTooltips.ModifierIcon(_context.Localisation.Localise, key);
+					// Where a mod declares the window, whom it helps too.
+					bool sides = _window.IsDeclared;
+					icon.Tooltip = () => CBattleTooltips.ModifierIcon(_context.Localisation.Localise, key,
+						sides && _combat is { } fought ? CCombatViewText.ModifierSides(fought, key) : null);
 				}
 				_modifiers.Add(entry);
 			}

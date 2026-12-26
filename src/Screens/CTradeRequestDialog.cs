@@ -75,6 +75,10 @@ public sealed partial class CTradeRequestDialog : Control
 			(EGoods _, string slider, string _, string reset) = CTradeWindowText.Sliders[i];
 			_sliders[i] = Window.FindScrollbar(slider);
 			_starts[i] = _sliders[i]?.Value.Raw ?? 500;
+			if (_sliders[i] is { } marked)
+			{
+				marked.Mark = marked.Value;                 // drawn by a mod's declared bar alone: where it moves nothing
+			}
 			// Unlike any place, so the first frame sets every good.
 			_places[i] = -1000;
 			int index = i;
@@ -112,6 +116,10 @@ public sealed partial class CTradeRequestDialog : Control
 
 	public override void _Process(double delta)
 	{
+		if (Window is { IsLeaving: true })
+		{
+			return;
+		}
 		if (!COfferRules.IsValid(_simulation.State, Offer))
 		{
 			Close();
@@ -154,7 +162,10 @@ public sealed partial class CTradeRequestDialog : Control
 			{
 				description.Text = CTradeWindowText.Description(localise, terms, recipient);
 			}
-			string chance = CDiplomacyActions.Chance(localise, state, Offer);
+			// The same said by side, for a mod's look: what each of the two gives a day.
+			Window.Publish("we_give", CTradeWindowText.Goods(localise, terms.From));
+			Window.Publish("they_give", CTradeWindowText.Goods(localise, terms.To));
+			string chance = CDiplomacyRequestDialog.PublishAnswer(Window, CDiplomacyActions.Answer(state, Offer), localise);
 			if (Window.FindTextBox("chance_string") is { } chanceText)
 			{
 				chanceText.Text = chance;
@@ -180,11 +191,12 @@ public sealed partial class CTradeRequestDialog : Control
 
 	public void Close()
 	{
-		if (IsQueuedForDeletion())
+		if (IsQueuedForDeletion() || Window is { IsLeaving: true })
 		{
 			return;
 		}
 		Closed?.Invoke();
-		QueueFree();
+		// By its own way out, where a mod declares one (uilanguage.md, section 14).
+		CGuiWindow.FreeGoing(this, Window);
 	}
 }

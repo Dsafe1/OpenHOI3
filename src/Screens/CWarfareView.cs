@@ -24,6 +24,7 @@ public sealed partial class CWarfareView : Control
 	private readonly List<CWarfareEntry> _rows = new();
 	private readonly HashSet<CCountryTag> _selected = new();
 	private readonly Dictionary<string, CLineChart> _charts = new();
+	private readonly Dictionary<string, CGuiIcon> _lineIcons = new();
 	private CGuiContext _context = null!;
 	private CSimulation _simulation = null!;
 	private CGuiWindow? _window;
@@ -33,6 +34,7 @@ public sealed partial class CWarfareView : Control
 	private bool _opened;
 	private long _drawnHour = -1;
 	private string _rowsFor = "";
+	private long _executed = -1;
 
 	public void Setup(CGuiContext context, CSimulation simulation)
 	{
@@ -110,13 +112,21 @@ public sealed partial class CWarfareView : Control
 	/// <summary>A chart for each <c>linechart_</c> element of a tab, standing in its place, its tooltip its own.</summary>
 	private void MakeCharts(CGuiWindow sub)
 	{
-		foreach (Node child in sub.GetChildren())
+		// In a declared window the icons stand where its declaration has them, not straight in the window.
+		foreach (Node child in sub.IsDeclared ? sub.FindChildren("linechart_*", "", true, false) : sub.GetChildren())
 		{
 			if (child is not CGuiIcon icon || !icon.Name.ToString().StartsWith("linechart_", StringComparison.Ordinal))
 			{
 				continue;
 			}
 			string name = icon.Name;
+			// A declared window draws its charts itself from the icon's lines (uilanguage.md, section 10.3, `as = lines`).
+			if (sub.IsDeclared)
+			{
+				_lineIcons[name] = icon;
+				icon.Tooltip = () => CWarfareText.Tooltip(_context.Localisation.Localise, name);
+				continue;
+			}
 			if (_context.Sprites.Find("GFX_swm_linechart") is not { } sprite)
 			{
 				continue;
@@ -155,10 +165,12 @@ public sealed partial class CWarfareView : Control
 
 	public override void _Process(double delta)
 	{
-		if (!IsOpen)
+		// The records change with the hours and with a player's commands, a war declared among them: at rest nothing is looked at again.
+		if (!IsOpen || _executed == _simulation.Executed)
 		{
 			return;
 		}
+		_executed = _simulation.Executed;
 		RebuildRows();
 		if (_drawnHour != _simulation.State.TotalHours)
 		{
@@ -264,6 +276,8 @@ public sealed partial class CWarfareView : Control
 		{
 			_window?.TryFindButton("duration_" + (duration + 1))?.SetFrame(duration == _duration ? 1 : 2);
 		}
+		// How far back the charts go, for a declared window to say: a month, a year, the game's years.
+		_window?.Publish("duration", (_duration + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
 	}
 
 	private List<CWarfareSeries> Lines(int category, int column)
@@ -309,6 +323,13 @@ public sealed partial class CWarfareView : Control
 
 	private void Draw(string chart, IReadOnlyList<CWarfareSeries> lines, long scale)
 	{
+		if (_lineIcons.TryGetValue(chart, out CGuiIcon? icon))
+		{
+			icon.Lines = lines.Count == 0
+				? new (IReadOnlyList<int>, Color)[] { (new[] { 0, 0, 0 }, new Color(0f, 1f, 0f)) }
+				: lines.Select(line => ((IReadOnlyList<int>)line.Values.Select(value => CWarfareText.Height(value, scale)).ToList(), line.Colour.ToGodot())).ToList();
+			return;
+		}
 		if (!_charts.TryGetValue(chart, out CLineChart? drawn))
 		{
 			return;
@@ -392,5 +413,38 @@ public sealed partial class CWarfareView : Control
 		Text("man_loss_avg_them", Filled("SWM_GRAPH_TOTAL_VAL", "TOT", mt, 2));
 		Frame("comparator_ic", CWarfareText.LandIcFrame(iu, it));
 		Frame("comparator_man", CWarfareText.LandMenFrame(mu, mt));
+	}
+
+	/// <summary>Whether a mod declares the window as a card over the whole screen (made here, where it was not yet); see <see cref="CLedgerView.OverAll"/>.</summary>
+	public bool OverAll
+	{
+		get
+		{
+			Make();
+			return _window?.OwnSurface is { CoversScreen: true };
+		}
+	}
+
+	/// <summary>
+	/// The window shown at a kind, quietly, behind the loading screen, so that its kinds lay themselves out and draw once
+	/// before the player first opens it - each kind's first showing stalled a frame for a fifth of a second
+	/// (<c>CSession.PrepareMapModes</c>); and hidden again, at the kind it is opened on.
+	/// </summary>
+	public void DrawUnseen(bool shown, int tab = 0)
+	{
+		if (_window is null)
+		{
+			return;
+		}
+		if (shown)
+		{
+			_tab = tab;
+			ShowTab();
+			_window.ShowQuietly(true);
+			return;
+		}
+		_window.ShowQuietly(false);
+		_tab = 0;
+		ShowTab();
 	}
 }

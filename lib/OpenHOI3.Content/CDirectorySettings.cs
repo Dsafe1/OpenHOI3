@@ -497,7 +497,7 @@ public sealed class CDirectorySettings
 			{
 				continue;
 			}
-			IEnumerable<string> entries = directories ? Directory.EnumerateDirectories(dir) : Directory.EnumerateFiles(dir);
+			IEnumerable<string> entries = directories ? CFolderListing.Folders(dir) : CFolderListing.Files(dir);
 			if (!OperatingSystem.IsWindows())
 			{
 				// Two names in one folder that differ only in case, which Windows cannot hold: the first by ordinal order is

@@ -72,6 +72,22 @@ that narrows both views by name or effect, an enhanced game's, the mod's window.
 asked, to be confirmed**: the text is kept while the window is shut; the box takes the keyboard at a click, not as the
 window opens; one text is looked for whole, not word by word; the hint stands in the font's black, its grey being too
 pale on the field.
+**A mod's front end look** (`mechanics/frontendlook.md`), the start of the user's rework of BlackICE's every screen ("a
+mix of cyberpunk and CoD: World at War"). Built, each a mod's to declare: the loading screen's slideshow and the title
+music in parts timed to it, the main menu's scene with its lightning, the lobby's arrival and the game's start with the
+map coming into focus, buttons of glass, windows' ways in and out; and the map's own look by theme - its colours, the
+camera that leans, glides and springs, the counters on their way and in the order they stand, the arrows that fill
+evenly, the battles shown over the player's and his friends' fights (`mapdraw.md`, `mapunits.md`, `mapbattles.md`).
+
+**The interface language** (`mechanics/uilanguage.md`): BlackICE's team asked for the mod's Godot scenes to go - their
+code duplicated window by window and tied to Godot - so a mod's windows are declared in `.ui` files of the original's
+syntax, with materials in a shading language of its own (`.shade`), and drawn by the engine. Every window of BlackICE's
+is declared, the main menu and the lobby too, in two themes and three densities, and the engine reads scenes no more.
+How each was built is in `mechanics/uilanguagenotes.md`, what is specified and not built at the end of the spec.
+**Not tried by hand**: a second player in the lobby (the kick and ban keys, a client's greyed lobby), its replay keys; in a
+window of 1024 by 768 the orders of land units and fleets, the restructure and reorganise windows, and the diplomatic
+dialogs with lists in them. **Loose**: `CUiSurface` is one class, its files parted by subject;
+`UiCheck`'s findings on BlackICE are accepted one by one in the mod's file (`uicheck.md`, section 6).
 
 **The AI debugger - begun** (`docs/aidebug.md`). Stage 1, the inspector, is built: the window on
 `--aidebug`, Shift and 5 and `debug ai`, what an AI country's agents keep, written on the map. Stage 2, the decision

@@ -45,7 +45,8 @@ public sealed partial class CTradeCancelDialog : Control
 		{
 			return;
 		}
-		AddChild(Window);
+		CConfirmDialog.Tell(Window, new CDialogSubject("TRADE"));
+		CGuiWindow.PutUp(this, Window);
 		Func<string, string> localise = _context.Localisation.Localise;
 		if (Window.FindTextBox("Title") is { } title)
 		{
@@ -84,6 +85,7 @@ public sealed partial class CTradeCancelDialog : Control
 		{
 			return;
 		}
-		QueueFree();
+		// Gone its way out, where a mod declares the window with one (uilanguage.md, section 14); else at once.
+		CGuiWindow.FreeGoing(this, Window);
 	}
 }

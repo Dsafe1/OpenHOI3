@@ -23,6 +23,7 @@ public sealed class COutlinerUnitEntry
 	private readonly CCountry _player;
 	private readonly CUnit _unit;
 	private readonly COutlinerRow _row;
+	private readonly bool _whole;
 	private readonly CGuiTextBox? _name;
 	private readonly CGuiTextBox? _figure;
 	private readonly CGuiIcon? _moving;
@@ -52,6 +53,9 @@ public sealed class COutlinerUnitEntry
 		CWikiClicks.Mark(window, () => CWikiTargets.Unit(_unit.Id));
 		bool headquarters = COutlinerText.IsHeadquartersRow(row);
 		_landName = row.Section == EOutlinerSection.LandUnits || headquarters;
+		_whole = unitWindow.IsDeclared;
+		// How deep it stands, for a declared row that ends with its list however far in it begins.
+		unitWindow.Publish("level", (row.Section == EOutlinerSection.LandUnits || COutlinerContents.InHierarchy(state) ? row.Depth : 0).ToString(System.Globalization.CultureInfo.InvariantCulture));
 		window.AddChild(unitWindow);
 		// What lies over the row's button takes none of its clicks, the expand button aside.
 		unitWindow.MouseFilter = Control.MouseFilterEnum.Ignore;
@@ -115,7 +119,7 @@ public sealed class COutlinerUnitEntry
 	{
 		if (_name is not null)
 		{
-			_name.Text = COutlinerText.UnitName(_player, _unit, _landName);
+			_name.Text = COutlinerText.UnitName(_player, _unit, _landName, _whole);
 		}
 		string figure = Figure();
 		if (_figure is not null && figure != _figureFor)

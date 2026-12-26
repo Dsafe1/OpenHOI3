@@ -215,6 +215,50 @@ public partial class CCountryMapNames : Node2D
 		return made;
 	}
 
+	private Color? _ink;
+
+	/// <summary>The one colour every name is written in, a mod's map look's (mapdraw.md, section 9); null for each font's own.</summary>
+	public Color? Ink
+	{
+		set
+		{
+			if (_ink != value)
+			{
+				_ink = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	private Color? _litInk;
+	private CCountryTag? _lit;
+
+	/// <summary>The colour of the name of the country whose land the look's lamp is on, where cream on lit land would be lost; null for <see cref="Ink"/>.</summary>
+	public Color? LitInk
+	{
+		set
+		{
+			if (_litInk != value)
+			{
+				_litInk = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	/// <summary>Whose land the lamp is on, none where everything is lit alike.</summary>
+	public void LightOn(CCountryTag? country)
+	{
+		if (_lit != country)
+		{
+			_lit = country;
+			if (_litInk is not null)
+			{
+				QueueRedraw();
+			}
+		}
+	}
+
 	public override void _Draw()
 	{
 		foreach ((CCountryTag tag, (int signature, int fontIndex, HashSet<int> piece, string text)) in _wanted)
@@ -236,7 +280,7 @@ public partial class CCountryMapNames : Node2D
 			{
 				foreach (float copy in new[] { -_map.Width, 0f, _map.Width })
 				{
-					DrawName(name, font, descriptor, ink, copy);
+					DrawName(name, font, descriptor, (tag == _lit ? _litInk : null) ?? _ink ?? ink, copy);
 				}
 			}
 		}

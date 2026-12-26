@@ -220,6 +220,10 @@ public class DiplomacyScreenTests
 			"§WReceiving Lend-lease from POL",
 		}, CDiplomacyScreenText.StatusLines(Localise, state, germany));
 
+		// A mod's own list says no line twice, and keeps the two colours by turns.
+		Assert.Equal(new[] { "§WAt war with A.", "§YB.", "§WC." },
+			CDiplomacyScreenText.Once(new[] { "§WAt war with A.", "§YAt war with A.", "§WB.", "§YC." }));
+
 		// A truce runs a hundred days from the last war.
 		CGameState.Status(germany, C(state, ScriptWorld.Pol)).LastWar = state.TotalHours - 2400;
 		Assert.DoesNotContain("§WTruce with POL.", CDiplomacyScreenText.StatusLines(Localise, state, germany));
@@ -239,6 +243,7 @@ public class DiplomacyScreenTests
 		Assert.Equal(new[] { "POL", "ITA" },
 			CDiplomacyScreenText.RelationRows(state, germany, byName: true, flag: true).Select(row => row.Country.Name));
 		Assert.Equal("@POLPOL", CDiplomacyScreenText.RelationName(C(state, ScriptWorld.Pol)));
+		Assert.Equal("@POL POL", CDiplomacyScreenText.RelationName(C(state, ScriptWorld.Pol), spaced: true));
 	}
 
 	[Fact]

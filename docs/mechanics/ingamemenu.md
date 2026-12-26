@@ -34,7 +34,8 @@ Opening it, in order:
 **While it is up, nothing behind it takes a click or a key** - an account of the original:
 "The original blocks clicks and button presses to the background (so 'enter' doesnt close message popups)". So the map,
 the panels and the top bar cannot be pressed, and no button behind the menu answers its shortcut; the menu's own
-buttons and the dialog it opens do. Following from it: **the top bar's menu button cannot shut the menu** it opened, a
+buttons and the dialog it opens do. *Ours*: nor does the map show its tooltip while the menu is up - with the pointer off the game's
+window the tooltips asked the map, which named the province last under it over the menu. Following from it: **the top bar's menu button cannot shut the menu** it opened, a
 second press never reaching it, and Escape is the menu's own - its Close's shortcut, and where Close is not shown the
 original's Escape, which closes the menu (section 2). *Ours*: the clock's keys - Space, plus and minus - and the map's,
 which are not buttons, are held too; whether the original's are was not said.
@@ -48,6 +49,8 @@ which are not buttons, are held too; whether the original's are was not said.
 menu's own windows - the save dialog, the message settings - or the game options screen is up:
 
 - **if one is**, the menu is hidden and opened again as in section 1 - **back on the six buttons**, not on the map;
+  *Ours*: the menu stays up through it, nothing of the original's hiding being seen there, and only the window left goes out and
+  the buttons come in, by a mod's ways where it gives any;
 - **if none is**, the clock is started again only where it is stopped and the menu stopped it - that is, where it was
   running when the menu opened - and the menu is hidden.
 

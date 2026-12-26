@@ -599,6 +599,12 @@ public sealed class CSimulation
 		// carries the next turn's number - it will run in the next drain.
 		_turn++;
 		int executed = 0;
+		// Nothing waits, as in nearly every frame of a paused game: nothing runs, and what screens were shown still holds. Thrown
+		// away here all the same, who stands where was made again every frame for the cursor over a sea (docs/performance.md, 39).
+		if (_queue.Count == 0)
+		{
+			return executed;
+		}
 		// Only what runs from here to the end may make what the game keeps (CGameState.ScreensLook).
 		State.Executing(begins: true);
 		try

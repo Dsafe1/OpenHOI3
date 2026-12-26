@@ -95,6 +95,10 @@ and has the target on its list. Its tooltip is `MULTI_SEL_UPGRADE_DESC` with the
 
 **Ours**: the window is moved above the panel's rows, which here are the panel's own children and would otherwise cover it.
 
+**Ours, for a mod's declaration of either list** (after the user's review): the types come by their names, there is no line to cancel by - the window's X
+(`close = yes`, `uilanguage.md`, section 13.5) and the button that opened it shut it -, the window has the facts `brigade` and `type` of the one brigade asked about, and a row of a
+selection's list the fact `from`, which of its brigades would become the type, counted by what they are now: "2 Infantry, 1 Garrison Detachment" (`CUpgradeListText`).
+
 ## 7. The counter and the save
 
 A unit with a line under way shows the orange corner, after red and before yellow, to its own player (`mapunits.md`, section 2).

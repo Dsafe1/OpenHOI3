@@ -68,8 +68,10 @@ public sealed partial class CMessagePopups : Control
 		AddChild(popup);
 		// Under the popups that stand: the original sends each new popup's window behind every other window.
 		MoveChild(popup, 0);
-		if (popup.Window is not { } window)
+		if (popup.Window is not { } window || window.IsDeclared)
 		{
+			// A declared popup stands where its declaration and its deck say, which is told of the player's option as an event's window is.
+			popup.Window?.Publish("at_left", Place?.Invoke() == OpenHOI3.Content.Settings.EEventWindowPlace.Left ? "1" : "0");
 			return;
 		}
 		_count = (_count + 1) % CPopupPlacement.Places;
@@ -79,5 +81,9 @@ public sealed partial class CMessagePopups : Control
 		(float x, float y) = CPopupPlacement.Place(fileX, window.Position.Y, window.Size.X, window.Size.Y,
 			screen.X, screen.Y, _count, keepOnScreen);
 		window.Position = new Vector2(x, y);
+		if (window.HasMotion)
+		{
+			window.Visible = true;
+		}
 	}
 }

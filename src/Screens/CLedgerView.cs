@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Godot;
 using OpenHOI3.Content.Gui;
 using OpenHOI3.Gfx;
@@ -119,6 +120,11 @@ public sealed partial class CLedgerView : Control
 		Bind("ledger_economy", () => ShowPage(CLedgerPages.Economy));
 		Bind("ledger_misc", () => ShowPage(CLedgerPages.Misc));
 		Bind("ledger_military", () => ShowPage(CLedgerPages.Military));
+		if (_window.HasTable(CLedgerPagesView.Table))
+		{
+			_declared = new CLedgerPagesView(_context, _window);
+			_declared.PageChosen += ShowPage;
+		}
 		_window.Visible = false;
 	}
 
@@ -187,7 +193,7 @@ public sealed partial class CLedgerView : Control
 	/// <summary>The wheel over the window moves the table, and goes no further: the map under it stays where it is.</summary>
 	public override void _Input(InputEvent input)
 	{
-		if (!IsOpen || _window is null || input is not InputEventMouseButton { Pressed: true } button
+		if (!IsOpen || _window is null || _declared is not null || input is not InputEventMouseButton { Pressed: true } button
 			|| button.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown)
 			|| !_window.GetGlobalRect().HasPoint(button.Position))
 		{
@@ -212,9 +218,13 @@ public sealed partial class CLedgerView : Control
 		_page = page;
 		_firstRow = 0;
 		_shown = new CLedgerPages(_simulation.State, _player, _context.Localisation.Localise).Build(page);
+		if (_declared is not null)
+		{
+			_shown.BlankLast();
+		}
 		if (_sorts.TryGetValue(page, out (int Column, bool Ascending) sort))
 		{
-			_shown.Sort(sort.Column, sort.Ascending);
+			Sorted(_shown, sort.Column, sort.Ascending);
 		}
 		if (_header is not null)
 		{
@@ -227,6 +237,11 @@ public sealed partial class CLedgerView : Control
 		if (_overlay is not null)
 		{
 			_overlay.Visible = _shown.Pies is null;
+		}
+		if (_declared is not null)
+		{
+			ShowDeclared(fromTop: true);
+			return;
 		}
 		MakeScrollbar();
 		Redraw();
@@ -350,13 +365,35 @@ public sealed partial class CLedgerView : Control
 		return box;
 	}
 
+	/// <summary>A page sorted by a column; in a declared window what has nothing there stands last.</summary>
+	private void Sorted(CLedgerPage page, int column, bool ascending)
+	{
+		page.Sort(column, ascending);
+		if (_declared is not null)
+		{
+			page.BlankLast(column);
+		}
+	}
+
 	/// <summary>A click on a header sorts by that column, the second time the other way; each page keeps its own.</summary>
 	private void SortBy(int column)
 	{
 		bool ascending = !_sorts.TryGetValue(_page, out (int Column, bool Ascending) sort) || sort.Column != column || !sort.Ascending;
+		if (_declared is not null)
+		{
+			ascending = NextWay(column);
+		}
 		_sorts[_page] = (column, ascending);
-		_shown?.Sort(column, ascending);
+		if (_shown is not null)
+		{
+			Sorted(_shown, column, ascending);
+		}
 		_firstRow = 0;
+		if (_declared is not null)
+		{
+			ShowDeclared(fromTop: false);
+			return;
+		}
 		ShowScrollbarAt();
 		Redraw();
 	}
@@ -475,5 +512,93 @@ public sealed partial class CLedgerView : Control
 		}
 		box.Text = text;
 		return box;
+	}
+
+	private CLedgerPagesView? _declared;
+
+	/// <summary>The column the page shown is sorted by and which way: as it was made, where no head of it was pressed; -1 for none.</summary>
+	private (int Column, bool Ascending) SortedNow => _sorts.TryGetValue(_page, out (int Column, bool Ascending) sort) ? sort : (CLedgerPages.OrderedBy(_page), true);
+
+	/// <summary>
+	/// Which way a press of a declared window's head sorts: the other way where the rows stand by it already - they are shown so from the
+	/// first, by the names a page is made in the order of -, else words from their beginning and figures from the greatest.
+	/// </summary>
+	private bool NextWay(int column) => SortedNow is var (by, ascending) && by == column ? !ascending
+		: _shown?.Rows.Select(row => column < row.Cells.Count ? row.Cells[column] : null).FirstOrDefault(cell => cell is { Text.Length: > 0 }) is not { } cell
+			|| (cell.SortInt is null && cell.SortFloat is null);
+
+	/// <summary>The keys a mod words a page's title by, the page's number after it, for its declared window.</summary>
+	private const string TitlePrefix = "OPENHOI_LED_PAGE_";
+
+	/// <summary>A page's title, the mod's own where it has one; where the page beside it has the same - the two of strategic resources - which of them it is.</summary>
+	private string Title(CLedgerPages pages, int page)
+	{
+		if (_context.Localisation.Find(TitlePrefix + (page + 1).ToString(CultureInfo.InvariantCulture)) is { } worded)
+		{
+			return worded;
+		}
+		string title = pages.Title(page);
+		return page > 0 && pages.Title(page - 1) == title ? title + " II" : page + 1 < CLedgerPages.Count && pages.Title(page + 1) == title ? title + " I" : title;
+	}
+
+	private void ShowDeclared(bool fromTop)
+	{
+		if (_declared is null || _shown is not { } page)
+		{
+			return;
+		}
+		var pages = new CLedgerPages(_simulation.State, _player, _context.Localisation.Localise);
+		_declared.MakeIndex(Enumerable.Range(0, CLedgerPages.Count).Select(each => Title(pages, each)).ToList());
+		_declared.Show(page, _page, Title(pages, _page), _player.Name, SortedNow, fromTop, SortBy, row =>
+		{
+			if (page.Rows[row].Unit is { } unit)
+			{
+				UnitChosen?.Invoke(unit);
+				SetClosed();
+			}
+		});
+	}
+
+	public override void _Process(double delta)
+	{
+		if (_declared is not null && IsOpen)
+		{
+			_declared.Follow(GetViewport()?.GuiGetHoveredControl());
+		}
+	}
+
+	/// <summary>
+	/// Whether a mod declares the window as a card over the whole screen (made here, where it was not yet): it stands over the
+	/// top bar, and is drawn once behind the loading screen.
+	/// </summary>
+	public bool OverAll
+	{
+		get
+		{
+			Make();
+			return _window?.OwnSurface is { CoversScreen: true };
+		}
+	}
+
+	/// <summary>
+	/// The window shown at a page, quietly, behind the loading screen, so that it lays out and draws a table and the
+	/// pies once before the player first opens it (<c>CSession.PrepareMapModes</c>); and hidden again, back at its first page,
+	/// the game's pause not touched.
+	/// </summary>
+	public void DrawUnseen(bool shown, int page = 0)
+	{
+		if (_window is null)
+		{
+			return;
+		}
+		if (shown)
+		{
+			_window.ShowQuietly(true);
+			ShowPage(page);
+			return;
+		}
+		_window.ShowQuietly(false);
+		_page = 0;
+		_shown = null;
 	}
 }

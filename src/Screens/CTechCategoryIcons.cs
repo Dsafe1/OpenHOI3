@@ -45,7 +45,7 @@ public static class CTechCategoryIcons
 		box.Clear();
 		foreach ((string category, CFixedPoint weight) in technology.ResearchBonusFrom)
 		{
-			if (CGuiWindow.CreateEntry(context, "tech_category_entry") is not { } entry)
+			if (CGuiWindow.CreateEntry(context, "tech_category_entry", small ? "tech_entry" : "tech_details") is not { } entry)
 			{
 				return;
 			}

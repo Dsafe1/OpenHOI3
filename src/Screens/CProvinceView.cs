@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
@@ -54,6 +55,19 @@ public sealed partial class CProvinceView : Control
 	private readonly List<CAlliedObjectiveEntry> _allies = new();
 	private int _askedCount = -1;
 
+	/// <summary>A mod's parts of the view, <c>interface/openhoi/province.gui</c>: the key to what may be built there, and the list it opens (section 4).</summary>
+	private const string AddKeyName = "openhoi_province_add_key";
+	private const string AddName = "openhoi_province_add";
+	private CGuiWindow? _addKey;
+	private CGuiWindow? _add;
+	private CGuiListBox? _addList;
+
+	/// <summary>Whether the player has the list open: it stays so from one province to the next.</summary>
+	private bool _adding;
+
+	/// <summary>The game, the commands it had run and whether it took any, when the view was last made again (<see cref="UpdateFrame"/>).</summary>
+	private (CGameState? State, long Executed, bool LooksOn) _updatedFor;
+
 	public void Setup(CGuiContext context, CSimulation simulation, CCountry? player)
 	{
 		_context = context;
@@ -90,6 +104,7 @@ public sealed partial class CProvinceView : Control
 		AddChild(_window);
 		_underground = _window.FindWindow("underground");
 		_covertOps = _window.FindWindow("cov_ops");
+		MakeAdding(_window);
 
 		_window.SetTooltips(Tooltip, PassiveTexts);
 		// An enhanced game's Alt and a click: the province's page, and on a flag its country's (wiki.md, section 1).
@@ -137,7 +152,74 @@ public sealed partial class CProvinceView : Control
 				mission.RightPressed += () => StepMission(mission, forward: false);
 			}
 		}
-		_window.Visible = false;
+		// Hidden without a mod's motion playing: it plays as the view is shown and put away (frontendlook.md, section 8).
+		_window.ShowQuietly(false);
+	}
+
+	/// <summary>
+	/// Ours, where a mod's files have the two windows and its declaration of the view places them: the view lists the buildings
+	/// that stand in the province or are on their way there, and the rest in a list of its own a key opens (section 4).
+	/// </summary>
+	private void MakeAdding(CGuiWindow window)
+	{
+		if (window.OwnSurface is not { } surface || !surface.PutsIn(AddName) || !surface.PutsIn(AddKeyName)
+			|| _context.Types.FindWindow(AddName) is null || _context.Types.FindWindow(AddKeyName) is null
+			|| CGuiWindow.Create(_context, AddName) is not { } add || CGuiWindow.Create(_context, AddKeyName) is not { } key)
+		{
+			return;
+		}
+		window.AddChild(key);
+		window.AddChild(add);
+		add.ShowQuietly(false);
+		(_add, _addKey, _addList) = (add, key, add.FindListBox("list"));
+		if (key.TryFindButton("open") is { } open)
+		{
+			open.Pressed += () => SetAdding(true);
+		}
+		if (add.TryFindButton("close") is { } close)
+		{
+			close.Pressed += () => SetAdding(false);
+		}
+	}
+
+	/// <summary>The list of what may be added opened or shut; one list beside the view at a time.</summary>
+	private void SetAdding(bool open)
+	{
+		_adding = open;
+		if (open)
+		{
+			SetPanel(_covertOps, false);
+			SetAllies(false);
+		}
+		ShowAdding();
+	}
+
+	/// <summary>The key, or the list it opens, as the player left it: of a province nobody of ours holds, the key alone and off.</summary>
+	private void ShowAdding()
+	{
+		if (_add is null || _addKey is null)
+		{
+			return;
+		}
+		bool ours = false;
+		foreach (CProvince province in Targets())
+		{
+			ours |= province.Controller == _viewer.Tag;
+		}
+		ours &= !LooksOn;
+		if (_addKey.TryFindButton("open") is { } key)
+		{
+			key.Disabled = !ours;
+		}
+		bool shown = _adding && ours;
+		if (_add.Visible != shown)
+		{
+			_add.Visible = shown;
+		}
+		if (_addKey.Visible == shown)
+		{
+			_addKey.Visible = !shown;
+		}
 	}
 
 	/// <summary>
@@ -174,6 +256,26 @@ public sealed partial class CProvinceView : Control
 		UpdateFrame();
 	}
 
+	/// <summary>
+	/// Ours, where a mod's declaration of the view says <c>prepare = at_load</c> (uilanguage.md, section 11.3): the view made,
+	/// filled with a province and drawn once behind the loading screen, or put away again - its building rows are half a
+	/// hundred windows, which held the frame of the first province chosen. Nothing is told that it was up.
+	/// </summary>
+	public bool Prepared => _window is not null && _context.UiLanguage?.FindWindow(WindowName, null) is { } declared
+		&& declared.Props.Text("prepare") == "at_load";
+
+	public void DrawUnseen(bool shown, CProvince? province)
+	{
+		if (!shown || province is null)
+		{
+			_window?.ShowQuietly(false);
+			_province = null;
+			return;
+		}
+		_window?.ShowQuietly(true);
+		Show(province, new[] { province });
+	}
+
 	/// <summary>Puts the view's window away; the node itself stays.</summary>
 	public new void Hide()
 	{
@@ -197,7 +299,10 @@ public sealed partial class CProvinceView : Control
 				_writtenHour = State.TotalHours;
 				ShowOne(province);
 			}
-			UpdateFrame();
+			if (_updatedFor != (State, _simulation.Executed, LooksOn))
+			{
+				UpdateFrame();
+			}
 		}
 	}
 
@@ -359,14 +464,58 @@ public sealed partial class CProvinceView : Control
 						: CProvinceViewTooltips.Pip(Localise, State, _viewer, _province, entry.Building));
 				entry.Pressed += Build;
 				_buildings.Add(entry);
-				list?.Add(entry.Window);
+				if (_addList is null)
+				{
+					list?.Add(entry.Window);
+				}
 			}
 		}
 	}
 
-	/// <summary>What is made again every frame: the weather, the rows, the underground, the points and the asked allies.</summary>
+	private List<(bool Stands, bool Enabled)> _apart = new();
+
+	/// <summary>
+	/// The rows put where they belong, where the view lists apart what may be added: a row goes from one list to another as its
+	/// building is ordered or gone, and says which it stands in by the fact <c>to_add</c>.
+	/// </summary>
+	private void SetApart(List<(bool Stands, bool Enabled)> rows)
+	{
+		if (_addList is not { } others || _window?.FindListBox("buildings_left") is not { } left || _window.FindListBox("buildings_right") is not { } right
+			|| rows.SequenceEqual(_apart))
+		{
+			return;
+		}
+		_apart = rows;
+		(List<int> first, List<int> second, List<int> rest) = CProvinceBuildingRows.Apart(rows);
+		(CGuiListBox List, List<Control> Rows)[] lists = { (left, Windows(first)), (right, Windows(second)), (others, Windows(rest)) };
+		foreach ((CGuiListBox list, List<Control> held) in lists)
+		{
+			list.LetGo(new HashSet<Control>(held));
+		}
+		foreach (int row in rest)
+		{
+			_buildings[row].Window.Publish("to_add", "yes");
+		}
+		foreach (int row in first.Concat(second))
+		{
+			_buildings[row].Window.Publish("to_add", "no");
+		}
+		foreach ((CGuiListBox list, List<Control> held) in lists)
+		{
+			list.Arrange(held);
+		}
+		_window.Publish("standing", first.Count > 0 ? "yes" : "no");
+
+		List<Control> Windows(List<int> of) => of.ConvertAll(row => (Control)_buildings[row].Window);
+	}
+
+	/// <summary>
+	/// What the original makes again every frame: the weather, the rows, the underground, the points and the asked allies. All of
+	/// it is read of the game alone, so it is made again where a command has run since - an hour is one - and shows the same.
+	/// </summary>
 	private void UpdateFrame()
 	{
+		_updatedFor = (State, _simulation.Executed, LooksOn);
 		if (_window is null || _province is not { } province)
 		{
 			return;
@@ -378,11 +527,16 @@ public sealed partial class CProvinceView : Control
 		_window.TryFindIcon("wind_status")?.SetProgress(CProvinceViewText.WindPercent(weather));
 		SetText("temperature_txt", CProvinceViewText.Temperature(weather));
 
+		var apart = new List<(bool Stands, bool Enabled)>(_buildings.Count);
 		foreach (CBuildingMemberEntry row in _buildings)
 		{
-			row.Show(!LooksOn && CProvinceBuildingRows.Enabled(State, _viewer, row.Building, province, _selected),
-				CProvinceBuildingRows.Pips(State, _viewer, row.Building, province));
+			bool enabled = !LooksOn && CProvinceBuildingRows.Enabled(State, _viewer, row.Building, province, _selected);
+			int[] pips = CProvinceBuildingRows.Pips(State, _viewer, row.Building, province);
+			row.Show(enabled, pips);
+			apart.Add((CProvinceBuildingRows.Stands(pips), enabled));
 		}
+		SetApart(apart);
+		ShowAdding();
 		UpdateUnderground(province);
 		SetText("cov_ops_points", CProvinceCovertOpsText.Points(State, _viewer, _controller)
 			.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -499,6 +653,7 @@ public sealed partial class CProvinceView : Control
 		}
 		int frame = CProvinceUndergroundText.Step(CProvinceUndergroundText.MissionFrame(State, about), forward);
 		mission.SetFrame(frame);
+		_updatedFor = default;                              // until the order has run, or where it does not, it shows the mission there is
 		foreach (CProvince province in Targets())
 		{
 			if (province.UndergroundOwner == _viewer.Tag && CUndergrounds.Has(State, province))
@@ -530,6 +685,8 @@ public sealed partial class CProvinceView : Control
 			return;
 		}
 		SetAllies(false);
+		_adding = false;
+		ShowAdding();
 		CGuiListBox? list = _covertOps.FindListBox("cov_ops_list");
 		list?.Clear();
 		_operations.Clear();
@@ -560,6 +717,8 @@ public sealed partial class CProvinceView : Control
 			return;
 		}
 		SetPanel(_covertOps, false);
+		_adding = false;
+		ShowAdding();
 		// Emptying the list frees its rows, so they are made again each time it opens.
 		list.Clear();
 		_allies.Clear();

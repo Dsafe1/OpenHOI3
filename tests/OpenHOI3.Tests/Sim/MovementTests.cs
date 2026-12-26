@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Interface.Map;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Commands;
@@ -439,6 +440,52 @@ public class MovementTests
 		unit.Location = Potsdam;                                            // one province on: two legs left
 		unit.Path.RemoveAt(0);
 		Assert.Equal(300, CMovement.WalkedShare(state, unit));
+	}
+
+	[Theory]
+	[InlineData("4", "1")]                                                 // 0.2 an hour: five hours a leg
+	[InlineData("7", "1")]                                                 // 0.35: over the province's edge within an hour
+	[InlineData("7", "4")]                                                 // and the leg after it a longer one
+	[InlineData("50", "1")]                                                // two and a half legs an hour
+	public void WhatTheNextHourWillAddIsToldAsTheHourAddsIt(string speed, string second)
+	{
+		CCountry country = Germany();
+		CGameState state = State(country, potsdamToDessau: second);
+		CUnit unit = Division(state, country, Berlin, Type("infantry_brigade", speed));
+		unit.Path.AddRange(new[] { Potsdam, Dessau, Leipzig });
+		for (int hour = 0; hour < 6; hour++)
+		{
+			int here = unit.Location;
+			float told = CMapArrows.WalkedOfLeg(state, unit) + CMapArrows.NextHourOfLeg(state, unit);
+			CMovement.RunHourly(state);
+			if (!unit.IsMoving)
+			{
+				break;
+			}
+			int[] way = { Berlin, Potsdam, Dessau, Leipzig };
+			int entered = System.Array.IndexOf(way, unit.Location) - System.Array.IndexOf(way, here);
+			Assert.Equal(CMapArrows.WalkedOfLeg(state, unit) + entered, told, 3);
+		}
+	}
+
+	[Fact]
+	public void NothingIsToldOfAnHourThatTakesAUnitNoFartherAndNoMoreThanTheWayToAnEnemy()
+	{
+		CCountry country = Germany();
+		CGameState state = State(country, new[] { GermanyAgainstPoland() });
+		CUnit unit = Division(state, country, Potsdam, Type("infantry_brigade", "50"));   // 2.5 an hour
+		Assert.Equal(0f, CMapArrows.NextHourOfLeg(state, unit));             // going nowhere
+		unit.Path.AddRange(new[] { Posen, Potsdam });
+		unit.SuppliesReceived = CFixedPoint.One;
+		Assert.Equal(1f, CMapArrows.NextHourOfLeg(state, unit));             // to the enemy's province and not beyond
+		unit.AttackDelay = CFixedPoint.One;
+		Assert.Equal(0f, CMapArrows.NextHourOfLeg(state, unit));             // its attack is delayed
+		unit.AttackDelay = CFixedPoint.Zero;
+		unit.Order = EUnitOrder.SupportAttack;
+		Assert.Equal(0f, CMapArrows.NextHourOfLeg(state, unit));
+		unit.Order = default;
+		unit.SuppliesReceived = CFixedPoint.Zero;
+		Assert.Equal(0f, CMapArrows.NextHourOfLeg(state, unit));             // nothing to eat
 	}
 
 	[Fact]

@@ -164,6 +164,42 @@ public static class CTopBarText
 	}
 
 	/// <summary>
+	/// Ours, where a mod's <c>hud.txt</c> asks for it (topbar.md, section 15): the manpower - held in thousands, its raw
+	/// figure so the men themselves - short: millions to three figures (2.58M, 25.8M, 258M), thousands (850K, 9.5K under
+	/// ten), and men under a thousand; each cut down, as the original's figures are, never rounded up.
+	/// </summary>
+	public static string ShortManpower(CFixedPoint manpower)
+	{
+		long men = manpower.Raw;
+		string sign = men < 0 ? "-" : "";
+		men = Math.Abs(men);
+		if (men >= 1_000_000)
+		{
+			return sign + Short(men, 1_000_000) + "M";
+		}
+		if (men >= 1_000)
+		{
+			return sign + Short(men, 1_000) + "K";
+		}
+		return sign + men.ToString(CultureInfo.InvariantCulture);
+	}
+
+	/// <summary>A figure in a unit, to three figures where it has them - two places under ten, one under a hundred.</summary>
+	private static string Short(long value, long unit)
+	{
+		long whole = value / unit;
+		int places = whole < 10 ? 2 : whole < 100 ? 1 : 0;
+		long scale = places == 2 ? 100 : places == 1 ? 10 : 1;
+		long cut = value * scale / unit;
+		string text = (cut / scale).ToString(CultureInfo.InvariantCulture);
+		if (places > 0)
+		{
+			text += "." + (cut % scale).ToString(CultureInfo.InvariantCulture).PadLeft(places, '0');
+		}
+		return text;
+	}
+
+	/// <summary>
 	/// What the box named for leadership shows, which is how many of the officers its
 	/// units want the country has. A country with no units has all it wants.
 	/// </summary>
@@ -194,6 +230,19 @@ public static class CTopBarText
 	{
 		return paused ? 1 : speed + 2;
 	}
+
+	/// <summary>
+	/// Ours, in an enhanced game: a speed indicator with <see cref="SpeedFramesWithPause"/> frames or more shows the speed
+	/// set while paused too, in the frames after the speeds' - the original's one paused frame tells none
+	/// (<c>docs/mechanics/topbar.md</c>, *Ours*).
+	/// </summary>
+	public static int SpeedFrame(bool paused, int speed, int frames, bool enhanced)
+	{
+		return paused && enhanced && frames >= SpeedFramesWithPause ? speed + 2 + CClock.SpeedCount : SpeedFrame(paused, speed);
+	}
+
+	/// <summary>The paused frame, five speeds running and five paused.</summary>
+	public const int SpeedFramesWithPause = 1 + 2 * CClock.SpeedCount;
 
 	/// <summary>The frame of the bar behind the date: the first while paused, the second while time runs.</summary>
 	public static int PauseFrame(bool paused)

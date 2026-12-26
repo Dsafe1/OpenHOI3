@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OpenHOI3.Content.Script;
+using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
@@ -217,6 +218,82 @@ public class TechnologyTextTests
 			+ "Inf:\n   Build Time §G-5§W days, Soft Attack §G+0.50§W , Hard Attack §R-0.20§W , Fort: Attack §G+10.0%§W\n"
 			+ "   RIVER_ADJUSTER: Attack §G+5.0%§W\n",
 			CTechnologyEffectsText.For(Localise, state, germany, technology, 1));
+	}
+
+	[Fact]
+	public void As_rows_units_with_the_same_figures_share_one_by_their_whole_names_and_the_country_has_its_own()
+	{
+		var infantry = new CSubUnitType("infantry_brigade", EUnitBranch.Land);
+		var militia = new CSubUnitType("militia_brigade", EUnitBranch.Land);
+		CTechnology technology = new("infantry_activation", 1, new CModifier("infantry_activation"))
+		{
+			ActivatesUnits = new[] { "infantry_brigade" },
+		};
+		technology.EffectPerLevel.Set("supply_throughput", CFixedPoint.Parse("0.05"));
+		foreach (string unit in new[] { "infantry_brigade", "militia_brigade" })
+		{
+			var effect = new CSubUnitStats();
+			effect.Values.Set("soft_attack", CFixedPoint.Parse("0.5"));
+			effect.Values.Set("hard_attack", CFixedPoint.Parse("-0.2"));
+			technology.UnitEffects[unit] = effect;
+		}
+		(CGameState state, CCountry germany) = State(new[] { technology }, null, new[] { infantry, militia });
+
+		Assert.Equal(new[]
+			{
+				("", "Allow construction of §YInfantry§W"),
+				("Infantry, militia_brigade", "Soft Attack §G+0.50§W, Hard Attack §R-0.20§W"),
+				("", "Supply Throughput: §G+5.00%§W"),
+			},
+			CTechnologyEffectsText.Rows(Localise, state, germany, technology, 1));
+	}
+
+	[Fact]
+	public void The_technologies_asked_for_are_listed_once_at_the_highest_level_without_those_of_a_none_of()
+	{
+		(CGameState state, CCountry germany) = State(new[]
+			{ Technology("target"), Technology("infantry_activation"), Technology("smallarms_technology"), Technology("logistics") });
+		germany.TechnologyLevels["infantry_activation"] = 1;
+		WhyNot(state, germany, "infantry_activation = 1 AND = { infantry_activation = 2 } year = 1936 "
+			+ "OR = { smallarms_technology = 3 year = 1940 } NOT = { logistics = 1 }");
+
+		List<CTechnologyNeed> needs = CTechnologyNeed.Of(state, germany, state.Technologies["target"]);
+
+		Assert.Equal(new[] { ("infantry_activation", "1/2", false, false), ("smallarms_technology", "0/3", false, true) },
+			needs.ConvertAll(need => (need.Technology.Name, need.Figure, need.IsMet, need.OneOf)));
+	}
+
+	[Fact]
+	public void A_skill_says_what_raises_it_and_what_it_helps_and_nothing_where_the_mod_has_no_words()
+	{
+		CTechnology raises = new("infantry_activation", 1, new CModifier("a")) { Folder = "infantry_folder", OnCompletion = "naval_engineering" };
+		CTechnology helped = new("smallarms_technology", 1, new CModifier("b"))
+			{ Folder = "infantry_folder", ResearchBonusFrom = new[] { ("naval_engineering", CFixedPoint.One) } };
+		(CGameState state, CCountry _) = State(new[] { raises, helped }, null,
+			new[] { new CSubUnitType("infantry_brigade", EUnitBranch.Land) { OnCompletion = "naval_engineering" } });
+		var words = new Dictionary<string, string>(Texts)
+		{
+			[CSkillGrowthText.HeadKey] = "Grows", [CSkillGrowthText.ResearchKey] = "by $LIST$", [CSkillGrowthText.BuildKey] = "building $LIST$",
+			[CSkillGrowthText.HelpsKey] = "helps $COUNT$", [CSkillGrowthText.FadesKey] = "fades",
+		};
+		var category = new CTechnologyCategory("naval_engineering", true);
+
+		Assert.Equal("Grows\nby Infantry Activation\nbuilding Infantry\nhelps 1\nfades",
+			CSkillGrowthText.For(key => words.GetValueOrDefault(key), state, category));
+		Assert.Equal("", CSkillGrowthText.For(key => Texts.GetValueOrDefault(key), state, category));
+	}
+
+	[Theory]
+	[InlineData("tank", "Tank Optics|Light Tank|Heavy Antitank Gun")]
+	[InlineData("light TANK", "Light Tank")]
+	[InlineData("armour", "Light Tank")]
+	[InlineData("  ", "")]
+	[InlineData("ship", "")]
+	public void A_search_finds_every_word_in_the_name_or_the_folder_the_names_that_begin_with_it_first(string typed, string found)
+	{
+		var names = new[] { ("Light Tank", "Armour"), ("Heavy Antitank Gun", "Guns"), ("Tank Optics", "Guns") };
+
+		Assert.Equal(found, string.Join("|", CTechnologySearch.Find(names, typed, 9).ConvertAll(place => names[place].Item1)));
 	}
 
 	[Fact]

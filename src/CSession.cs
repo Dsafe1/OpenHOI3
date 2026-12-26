@@ -72,6 +72,21 @@ public partial class CSession : Node
 	private CTheatreView? _theatres;
 	private CLedgerView? _statistics;
 	private CMenuBackground? _menuBackground;
+
+	/// <summary>Ours, where the mod's map look asks: what is under a country screen blurred, in place of the picture.</summary>
+	private CScreensBackdrop? _backdrop;
+
+	/// <summary>It, where the map look now in force asks for one: a theme of the mod's may, and another not.</summary>
+	private CScreensBackdrop? Backdrop => _backdrop is { } made && made.Wanted ? made : null;
+
+	/// <summary>Whether the outliner stands under the backdrop now, a country screen up over it.</summary>
+	private bool _outlinerUnder;
+
+	/// <summary>The plane the in-game interface stands on, leaning with the map's camera where the mod turns it on.</summary>
+	private readonly Gui.CHudPlane _plane = new();
+
+	private CBrigadeCards? _cards;
+
 	private CWarfareView? _warfare;
 	private CStrategicEffectsView? _strategicEffects;
 	private CVictoryConditionsView? _victoryConditions;
@@ -82,6 +97,9 @@ public partial class CSession : Node
 	private Audio.CSoundEffects? Sounds => _gui?.Sounds;
 	private FrontEnd.CEndGameScreen? _endGame;
 	private bool _gameWasFinished;
+
+	/// <summary>Whether the game was over as its hours were last collected: what may be asked while others run.</summary>
+	private bool _overAsCollected;
 	private bool _victoryDialogShown;
 	private CProvinceView? _provinceView;
 	private CEventWindows? _events;
@@ -186,6 +204,12 @@ public partial class CSession : Node
 	public bool PlaysClicks { get; init; }
 
 	/// <summary>
+	/// In a playback: the switches' script, which one session begins and which goes on in those that take its place
+	/// (docs/replay.md, section 18); null in any other game.
+	/// </summary>
+	public Content.Replays.CPlaybackScript<CSession>? Script { get; init; }
+
+	/// <summary>
 	/// The program's keeper of the map's surface: the main menu's is taken over where it was made from the same map and
 	/// files, rather than made again (CMapSurfaceKeeper).
 	/// </summary>
@@ -248,6 +272,8 @@ public partial class CSession : Node
 		_enteredAs = _carried is { } carried ? carried.EnteredAs : Player?.Tag;
 		_mapCache = prepared.Cache;
 		_quadTiles = prepared.Tiles;
+		// A theme may have a look of its own for who plays; before anything is drawn (uilanguage.md, section 8.2).
+		prepared.Gui.UiLanguage?.TakeNation(Player?.Tag.ToString() ?? "");
 		ShowGame(prepared.Gui);
 		// The host's or the client's session made around the simulation, after the pace a session before left was taken
 		// up: a client's clock shows the host's from here on.
@@ -294,6 +320,7 @@ public partial class CSession : Node
 			drawn.ShowUnitNames = UnitNamesShown(Settings);
 			// The selected units' ways are laid again only where a command has run since, or the selection changed.
 			drawn.Executed = () => _simulation.Executed;
+			drawn.Hours = HoursNow;
 		}
 		CMapCache cache = _mapCache ??= CMapView.OpenCache(_directories, Map);
 		_quadTiles ??= CQuadCache.Load(cache, problem => GD.PushWarning($"map: {problem}"));
@@ -325,6 +352,11 @@ public partial class CSession : Node
 			// the loading screen makes ready is the one the game opens on.
 			_mapView.CentreOnFrom(played.ActingCapital, CMapCamera.StartHeight);
 		}
+		// Ours, in an enhanced mod's map look: the game opens on the political map (docs/mechanics/mapdraw.md, section 9).
+		if (_carried is null && _mapView.NewLook)
+		{
+			_mapView.Mode = CMapView.MapMode.Political;
+		}
 	}
 
 	/// <summary>
@@ -340,9 +372,71 @@ public partial class CSession : Node
 		while (_mapView.Surface3D?.PrepareNow() == true)
 		{
 			await screen.Drawn();
+			await screen.Breathe();
 		}
 		await screen.Settled();
+		await screen.Breathe();
 		GD.Print($"Map modes prepared in {clock.ElapsedMilliseconds} ms.");
+		// The country screens a mod declares to be prepared, made and drawn once behind the loading screen (CCountryView.DrawUnseen).
+		var screens = Stopwatch.StartNew();
+		var unseen = AllScreens
+			.Where(view => view is { Prepared: true }).Select(view => view!).ToList();
+		if (unseen.Count > 0)
+		{
+			foreach (CCountryView view in unseen)
+			{
+				view.DrawUnseen(true);
+				await screen.Drawn();
+				// Once the screen is laid out: what is docked in it is drawn in its place, not nought by nought.
+				_nativePages?.PrepareDocked(host => ReferenceEquals(ScreenNamed(host), view));
+				await screen.Drawn();
+				view.DrawUnseen(false);
+				await screen.Breathe();
+			}
+			GD.Print($"Screens made and drawn once: {unseen.Count} in {screens.ElapsedMilliseconds} ms.");
+		}
+		if (_provinceView is { Prepared: true } province && (Player?.Capital ?? 0) is > 0 and int capital)
+		{
+			province.DrawUnseen(true, State.Province(capital));
+			await screen.Drawn();
+			await screen.Drawn();
+			province.DrawUnseen(false, null);
+			await screen.Breathe();
+		}
+		// And one of each window declared in the interface language (CUiClient.ShowUnseen).
+		if (_gui?.UiLanguage is { } language)
+		{
+			var declared = Stopwatch.StartNew();
+			var place = new Control { Name = "DeclaredUnseen", MouseFilter = Control.MouseFilterEnum.Ignore };
+			place.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+			_hud.AddChild(place);
+			int shown = language.ShowUnseen(place);
+			await screen.Drawn();
+			await screen.Drawn();
+			place.QueueFree();
+			GD.Print($"Declared windows drawn once: {shown} in {declared.ElapsedMilliseconds} ms.");
+		}
+		// So too the statistics' pages - a table and the pies - and every kind of strategic warfare.
+		if (_statistics is { OverAll: true } ledger)
+		{
+			foreach (int page in new[] { 0, 22 })
+			{
+				ledger.DrawUnseen(true, page);
+				await screen.Drawn();
+				await screen.Drawn();
+			}
+			ledger.DrawUnseen(false);
+		}
+		if (_warfare is { OverAll: true } warfare)
+		{
+			for (int tab = 0; tab < 3; tab++)
+			{
+				warfare.DrawUnseen(true, tab);
+				await screen.Drawn();
+				await screen.Drawn();
+			}
+			warfare.DrawUnseen(false);
+		}
 	}
 
 	/// <summary>
@@ -351,11 +445,108 @@ public partial class CSession : Node
 	/// </summary>
 	public void Begin()
 	{
+		// Ours, in an enhanced mod's map look: the camera comes down onto the player's country, and a change of mode fades
+		// from here on (CMapViewTransitions) - not in a scripted run unless it asks with --animate.
+		_mapView.FadesModes = true;
+		// The camera glides where it is sent - not in a run a script drives, whose clicks need it where it was put.
+		_mapView.Glides = !IsScriptedRun() || UserArguments().Contains("--animate");
+		if (OpensFromBlack)
+		{
+			_mapView.PlayOpening(OpeningHigher, OpeningSeconds);
+			// The map up from black and out of a blur as the camera comes down, and the interface after it.
+			_mapView.PlayFocus(OpeningBlur, 1f, 0f, OpeningSeconds * 0.8f, grey: 1f);
+			FadeHudIn(OpeningSeconds * 0.45f, OpeningSeconds * 0.35f);
+		}
+		FireOpeningEvent(OpensFromBlack ? OpeningSeconds : 0.5f);
 		if (_carried is null || SwitchesAgain)
 		{
 			RunDeveloperArguments();
 		}
 	}
+
+	/// <summary>
+	/// Whether the game opens under the new map look with its opening (<see cref="Begin"/>): a game started, not one made
+	/// again around the same game, and not in a run a script drives unless it asks with --animate. The loading screen
+	/// fades to black before it (Main.StartSession).
+	/// </summary>
+	public bool OpensFromBlack => _carried is null && _mapView.NewLook
+		&& (!IsScriptedRun() || UserArguments().Contains("--animate"));
+
+	/// <summary>
+	/// Ours: the event a mod's <c>game_start</c> names as its <c>opening_event</c> (frontendlook.md, section 3), fired for
+	/// the player once, on a new game (<see cref="NewGame"/>) - not a save loaded, a session made again around the same game
+	/// or a playback, which plays back the one its recording posted - after <paramref name="delay"/> seconds, the camera
+	/// come down. Posted as the player's command, so that a recording and the other machines of a game between machines
+	/// have it as it went: a client's goes to the host as its player's order, for its own country (COrderCheck), and comes
+	/// back in the host's order; of players sharing a country, the primary alone posts it.
+	/// </summary>
+	private void FireOpeningEvent(float delay)
+	{
+		if (OpeningEvent <= 0 || !NewGame || !_simulation.TakesCommands || Player is null || Net is { Primary: false })
+		{
+			return;
+		}
+		CCountryTag whose = Player.Tag;
+		GetTree().CreateTimer(delay).Timeout += () =>
+		{
+			if (IsInstanceValid(this) && IsInsideTree() && !_openingDone)
+			{
+				_openingDone = true;
+				_simulation.Post(new CFireEventCommand(OpeningEvent, whose));
+				// Paused, as a game opens, it is shown at once; with the clock running the next hour's turn takes it. A
+				// client's comes back from the host.
+				if (!GameBusy && Net is not { IsHost: false })
+				{
+					_simulation.Pump();
+				}
+			}
+		};
+	}
+
+	/// <summary>
+	/// Whether the session's game is a new one, set by what starts it: Play on a start rather than a save - recorded or
+	/// not, though a recorded game is loaded again from its first frame - and, between machines, the game a host sent at
+	/// its first frame before its opening was posted (<see cref="Multiplayer.CNetGame.TakeOpening"/>).
+	/// </summary>
+	public bool NewGame { get; init; }
+
+	/// <summary>
+	/// Whether this session's opening event is posted, or handed on with the game a host sent before it was - which may be
+	/// under the loading screen, before <see cref="Begin"/> (<see cref="FireOpeningEvent"/>).
+	/// </summary>
+	private bool _openingDone;
+
+	/// <summary>Whether this session's game is new and its opening event not yet posted nor handed on.</summary>
+	private bool OpeningOwed => NewGame && OpeningEvent > 0 && !_openingDone;
+
+	/// <summary>The event fired for the player as a new game opens, nought for none (<see cref="FireOpeningEvent"/>).</summary>
+	public int OpeningEvent { get; init; }
+
+	/// <summary>Each of the interface's layers brought from clear to solid, after a delay, over so many seconds.</summary>
+	private void FadeHudIn(float delay, float seconds)
+	{
+		if (_hud is null)
+		{
+			return;
+		}
+		foreach (Node child in _hud.GetChildren())
+		{
+			if (child is CanvasItem item && item.Visible)
+			{
+				item.Modulate = new Color(item.Modulate, 0f);
+				Tween tween = CreateTween();
+				tween.TweenInterval(delay);
+				tween.TweenProperty(item, "modulate:a", 1f, seconds).SetTrans(Tween.TransitionType.Sine).SetEase(Tween.EaseType.InOut);
+			}
+		}
+	}
+
+	/// <summary>How blurred the map is as the game opens, in halvings of the screen's detail.</summary>
+	private const float OpeningBlur = 5f;
+
+	/// <summary>How many times higher the opening starts than the height the game opens at, and how long it takes.</summary>
+	private const float OpeningHigher = 1.4f;
+	private const float OpeningSeconds = 3.1f;
 
 	/// <summary>
 	/// Whether the developer switches are run in a session that takes another's place: a playback gone on into its next
@@ -466,6 +657,9 @@ public partial class CSession : Node
 		{
 			// Every order given runs first, so that the save holds it.
 			_simulation.Pump();
+			// A new game sent before its opening events were posted: every machine posts its player's as the game it loads
+			// opens, this one's too, and this session posts none.
+			host.OpeningOwed = OpeningOwed;
 			if (host.SendGame(State, () =>
 			{
 				// A recorded game marks the place, which the recording of the game loaded from these bytes names as its
@@ -475,6 +669,7 @@ public partial class CSession : Node
 				return NetGameBytes();
 			}))
 			{
+				_openingDone = true;
 				return -1;
 			}
 		}
@@ -821,6 +1016,8 @@ public partial class CSession : Node
 		}
 		_wikiView = new CWikiWindow();
 		_wikiView.Setup(_localisation.Localise, () => GameBusy, _simulation, Player?.Tag.Value ?? "", pictureOf);
+		// Its way in and out, where the mod gives one (frontendlook.md, section 8).
+		_wikiView.Motion = gui.WindowMotions.Find("openhoi_wiki");
 		// The look of its window and pages, its text's size, its explanations and where its window was left, kept with this
 		// engine's other settings and written as each is chosen (wiki.md, section 5). A game whose folders are not an
 		// enhanced one's read none of the file: what it holds is kept, the Wiki's keys changed.
@@ -904,11 +1101,18 @@ public partial class CSession : Node
 		AddChild(layer);
 		_hud = layer;
 		_gui = gui;
+		// Before anything is put on it; the layer may be made again, the plane is the session's.
+		_plane.Setup(gui.HudLook.Plane);
+		if (!_plane.IsInsideTree())
+		{
+			AddChild(_plane);
+		}
 		_mapView.Sounds = gui.Sounds;
 		_gameWasFinished = State.GameFinished;
 		bool looksOn = !_simulation.TakesCommands;
 		_mapView.LooksOn = looksOn;
 
+		Node? deployCarrier = null;
 		if (Player is not null)
 		{
 			// The screens go under the top bar, which is drawn over whatever is open.
@@ -938,13 +1142,50 @@ public partial class CSession : Node
 			_theatres.HeadquartersChosen += ChooseUnit;
 			_theatres.ProvinceChosen += province => mapView.CentreOn(province);
 			layer.AddChild(_theatres);
+			// An enhanced game's own screens of the mod's, after the six, each a native page that names a screen
+			// (nativepages.md, section 8).
+			if (_enhancedGame && Player is not null && ModWindows() is { } modPages)
+			{
+				foreach (Content.Windows.CModPage page in modPages.Pages)
+				{
+					if (page.IsNative && page.Screen.Length > 0 && ScreenNamed(page.Screen) is null)
+					{
+						var view = new CModScreenView(page.Screen, page.Window);
+						view.Setup(gui, _simulation, Player);
+						// Its key, as F1 to F6 are the six's: the engine's name for a key, never one the six or the
+						// game's own keys hold (nativepages.md, section 8).
+						if (page.Shortcut.Length > 0)
+						{
+							Key key = OS.FindKeycodeFromString(page.Shortcut);
+							if (key is >= Key.F9 and <= Key.F10 || key is >= Key.F13 and <= Key.F24)
+							{
+								view.OpenKey = key;
+								view.KeyAllowed = () => _topBar?.IsVisibleInTree() == true;
+								view.KeyPressed += () =>
+								{
+									if (!GameBusy)
+									{
+										Toggle(view);
+									}
+								};
+							}
+							else
+							{
+								GD.PushWarning($"interface: the page {page.Name} names the key '{page.Shortcut}', which is none a screen may take (F9, F10, F13 to F24)");
+							}
+						}
+						layer.AddChild(view);
+						_modScreens.Add(view);
+					}
+				}
+			}
 			_statistics = new CLedgerView();
 			_statistics.Setup(gui, _simulation, Player);
 			_statistics.UnitChosen += ChooseUnit;
 			_statistics.Opening += CloseCountryViews;
 			layer.AddChild(_statistics);
 			// The six screens' pictures are the country's the game was entered with, a tag giving none (console.md, section 3).
-			foreach (CCountryView view in new CCountryView[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
+			foreach (CCountryView view in AllScreens.OfType<CCountryView>())
 			{
 				view.SkinCountry = _enteredAs;
 			}
@@ -956,7 +1197,8 @@ public partial class CSession : Node
 			// by a click on the map, which is shown where it may go.
 			_deployMenu = new CDeployMenu();
 			_deployMenu.Setup(gui, _simulation, Player);
-			layer.AddChild(_deployMenu);
+			deployCarrier = _plane.Carry(_deployMenu);
+			layer.AddChild(deployCarrier);
 			// A unit's places painted as a building's are, in the deploy menu's own mode 14 (buildinglines.md, section 6).
 			_deployMenu.PlacingChanged += unit =>
 			{
@@ -989,7 +1231,7 @@ public partial class CSession : Node
 		// something selects nothing for it (provinceview.md, section 1).
 		_provinceView = new CProvinceView();
 		_provinceView.Setup(gui, _simulation, Player);
-		layer.AddChild(_provinceView);
+		layer.AddChild(_plane.Carry(_provinceView));
 		_mapView.ProvinceSelected += ShowProvinceView;
 		_provinceView.CloseRequested += () => _mapView.ClearSelection();
 		_provinceView.FlagPressed += FlagPressed;
@@ -998,7 +1240,7 @@ public partial class CSession : Node
 		{
 			_alerts = new CAlerts { Multiplayer = Net is not null };
 			_alerts.Setup(gui, Player, _simulation);
-			layer.AddChild(_alerts);
+			layer.AddChild(_plane.Carry(_alerts));
 			_alerts.Pressed += AlertPressed;
 		}
 
@@ -1007,7 +1249,12 @@ public partial class CSession : Node
 		// the original's does.
 		_unitPanel = new CUnitPanel();
 		_unitPanel.Setup(gui, _simulation, actor);
-		layer.AddChild(_unitPanel);
+		layer.AddChild(_plane.Carry(_unitPanel));
+		if (deployCarrier is not null)
+		{
+			// Over the unit panel beside it, whose order of battle key runs on past the panel's left.
+			layer.MoveChild(deployCarrier, -1);
+		}
 		_unitPanel.UnitChosen += ChooseUnit;
 		_unitPanel.ProvinceWanted += province => _mapView.CentreOn(province);
 		_unitPanel.Ordered += () => _ordered = true;
@@ -1057,7 +1304,7 @@ public partial class CSession : Node
 		// battle is selected in a unit's place: so the unit is let go.
 		_combat = new CCombatWindow();
 		_combat.Setup(gui, _simulation, actor);
-		layer.AddChild(_combat);
+		layer.AddChild(_plane.Carry(_combat));
 		_combat.Toggled += () => ShowProvince(_shownProvince);
 		// A battle is selected as a unit is, and its window is up only while it is: a province selected in its place,
 		// or everything let go - which a country screen's opening and closing, the in-game menu, Escape, a click on the
@@ -1079,11 +1326,12 @@ public partial class CSession : Node
 			cards.Setup(gui, _simulation, Player);
 			_unitPanel.BrigadeChosen += cards.Open;
 			_unitPanel.UnitCardWanted += cards.OpenUnit;
+			_unitPanel.Cards = cards;
 
 			// The order of battle browser, with the unit panel moved aside for it (docs/mechanics/oobbrowser.md).
 			var browser = new COobBrowser { Selection = () => _mapView.Units.Units };
 			browser.Setup(gui, _simulation, Player);
-			layer.AddChild(browser);
+			layer.AddChild(_plane.Carry(browser));
 			browser.UnitChosen += unit => ChooseUnit(unit);
 			browser.CountryViewsClosing += CloseCountryViews;
 			browser.WidthChanged += _ => LayOutLeftColumn();
@@ -1096,7 +1344,8 @@ public partial class CSession : Node
 			// The leader window over the browser: with its two lists side by side the second stands where the window
 			// does, and the original's window, made anew at each press, is in front of it (leaders.md, section 12).
 			layer.AddChild(_unitPanel.Over);
-			layer.AddChild(cards);
+			_cards = cards;
+			layer.AddChild(_plane.Carry(cards));
 		}
 		else
 		{
@@ -1108,13 +1357,13 @@ public partial class CSession : Node
 		_topBar = new CTopBar();
 		_topBar.Setup(gui, _simulation, Player);
 		_topBar.SkinCountry = _enteredAs;
-		layer.AddChild(_topBar);
+		layer.AddChild(_plane.Carry(_topBar));
 		// The alert icons stand from 63 down, inside the top bar's window, which is 100 high: over the bar, or their upper
 		// halves would not take a click. Only the icons take one; the rest of the row lets the mouse through.
 		if (_alerts is not null)
 		{
 			// The alerts stand before the bar, so the bar's own place is the one just after it once the alerts are taken out.
-			layer.MoveChild(_alerts, _topBar.GetIndex());
+			layer.MoveChild(Gui.CHudPlane.Standing(_alerts), Gui.CHudPlane.Standing(_topBar).GetIndex());
 		}
 		_topBar.ProductionPressed += () => Toggle(_production);
 		_topBar.TechnologyPressed += () => Toggle(_technology);
@@ -1123,13 +1372,20 @@ public partial class CSession : Node
 		_topBar.IntelligencePressed += () => Toggle(_espionage);
 		_topBar.TheatresPressed += () => Toggle(_theatres);
 		// A screen's own close button is the same toggle in the original, the selection cleared with it (countryviews.md, section 1).
-		foreach (CCountryView? view in new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
+		foreach (CCountryView? view in AllScreens)
 		{
 			if (view is not null)
 			{
 				view.CloseRequested += () => Toggle(view);
 			}
 		}
+		_topBar.OpenScreen = () => _production?.IsOpen == true ? "topbarbutton_prod"
+			: _technology?.IsOpen == true ? "topbarbutton_tech"
+			: _diplomacy?.IsOpen == true ? "topbarbutton_diplo"
+			: _politics?.IsOpen == true ? "topbarbutton_politics"
+			: _espionage?.IsOpen == true ? "topbarbutton_intelligence"
+			: _theatres?.IsOpen == true ? "topbarbutton_theatre"
+			: null;
 		_topBar.StatisticsPressed += () => _statistics?.Toggle();
 		_topBar.StrategicWarfarePressed += () => _warfare?.Toggle();
 
@@ -1140,7 +1396,7 @@ public partial class CSession : Node
 			_outliner.Setup(gui, _simulation, Player, Settings.Outliner);
 			layer.AddChild(_outliner);
 			// Under the top bar, whose button for it stands over the outliner's top strip and has to keep its clicks.
-			layer.MoveChild(_outliner, _topBar.GetIndex());
+			layer.MoveChild(Gui.CHudPlane.Standing(_outliner), Gui.CHudPlane.Standing(_topBar).GetIndex());
 			COutliner outliner = _outliner;
 			CTopBar topBar = _topBar;
 			_topBar.OutlinerPressed += outliner.Toggle;
@@ -1176,7 +1432,7 @@ public partial class CSession : Node
 			// since the icons reach up into its window.
 			offers = new CDiploOffers();
 			offers.Setup(gui, _simulation, Player.Tag);
-			layer.AddChild(offers);
+			layer.AddChild(_plane.Carry(offers));
 
 			// An event's window comes up over everything, an open country screen with it, and a screen opened afterwards
 			// goes over it: the original draws its windows in the order each was last raised (docs/mechanics/countryviews.md,
@@ -1188,9 +1444,9 @@ public partial class CSession : Node
 			layer.AddChild(_events);
 			layer.MoveChild(_events, _production!.GetIndex());
 			layer.AddChild(_events.OverScreens);
-			layer.MoveChild(_events.OverScreens, (_alerts ?? (Node?)_outliner ?? _topBar).GetIndex());
+			layer.MoveChild(_events.OverScreens, Gui.CHudPlane.Standing(_alerts ?? (Node?)_outliner ?? _topBar).GetIndex());
 			layer.AddChild(_events.OverBar);
-			layer.MoveChild(_events.OverBar, offers.GetIndex());
+			layer.MoveChild(_events.OverBar, Gui.CHudPlane.Standing(offers).GetIndex());
 			CEventWindows events = _events;
 			if (_statistics is not null)
 			{
@@ -1258,32 +1514,108 @@ public partial class CSession : Node
 			{
 				messageLog.WikiPage = message => Interface.Wiki.CWikiTargets.Message(State, message);
 			}
-			layer.AddChild(messageLog);
-			layer.MoveChild(messageLog, 0);
 			// The minimap over the bar, and the map modes' buttons on it (docs/mechanics/minimap.md).
 			_minimap = new CMinimapView();
 			_minimap.Setup(gui, _mapView);
-			layer.AddChild(_minimap);
-			layer.MoveChild(_minimap, 1);
+			int under = _plane.Stand(layer, 0, messageLog, _minimap);
+			if (gui.UiLanguage is { } uiLanguage)
+			{
+				uiLanguage.Minimap = () => IsInstanceValid(_minimap) ? _minimap?.RestingRect : null;
+			}
 			// The picture behind a country screen, over the map, the bar and the minimap (countryviews.md, section 6).
 			_menuBackground = new CMenuBackground();
 			_menuBackground.Setup(gui);
 			layer.AddChild(_menuBackground);
-			layer.MoveChild(_menuBackground, 2);
+			layer.MoveChild(_menuBackground, under);
+			// Or, where the mod's map look asks, what lies under the screens blurred: over the log, the minimap and the
+			// picture, under the screens (countryviews.md, section 6).
+			if (gui.MapLooks.Any(look => look.ScreensBlur > 0f))
+			{
+				CScreensBackdrop backdrop = new CScreensBackdrop();
+				_backdrop = backdrop;
+				backdrop.Setup(gui.MapLook.ScreensBlur, gui.MapLook.ScreensDark);
+				void TakeBackdropLook()
+				{
+					backdrop.TakeLook(gui.MapLook.ScreensBlur, gui.MapLook.ScreensDark);
+					UpdateMenuBackground();
+				}
+				gui.MapLookChanged += TakeBackdropLook;
+				backdrop.TreeExiting += () => gui.MapLookChanged -= TakeBackdropLook;
+				if (gui.UiLanguage is { } look)
+				{
+					backdrop.TakeInto(look.VeilColour);
+					void TakeBackdropVeil() => backdrop.TakeInto(look.VeilColour);
+					look.LookChanged += TakeBackdropVeil;
+					backdrop.TreeExiting += () => look.LookChanged -= TakeBackdropVeil;
+				}
+				layer.AddChild(backdrop);
+				layer.MoveChild(backdrop, under + 1);
+			}
 			_modeButtons = messageLog;
 			messageLog.ModeButtonPressed += ChooseMapMode;
 			// An enhanced game's native pages of the mod's: windows of the interface files its Lua fills (nativepages.md).
 			if (_enhancedGame && Player is not null)
 			{
 				_nativePages = new CNativePages();
-				_nativePages.Setup(gui, _simulation, ModWindows, () => GameBusy, HostScreenOpen, HostScreenCovered, Player.Tag);
+				_nativePages.Setup(gui, _simulation, ModWindows, () => GameBusy, HostScreenOpen, HostScreenCovered, Player.Tag, DockIn,
+					screen => _modScreens.FirstOrDefault(view => view.ScreenName == screen)?.PageWindow);
+				gui.ToggleScreen = name =>
+				{
+					if (ScreenNamed(name) is not { } view)
+					{
+						return false;
+					}
+					Toggle(view);
+					return true;
+				};
+				gui.ScreenOpen = name => name.Equals("any", System.StringComparison.OrdinalIgnoreCase) ? AnyScreenOpen()
+					: ScreenNamed(name) is { IsOpen: true };
+				// A declared key opens a country screen or a page's window by its name (nativepages.md, section 7).
+				gui.OpenScreen = OpenScreenNamed;
+				gui.TogglePage = name => _nativePages?.Toggle(name) == true;
+				gui.PageOpen = name => _nativePages?.IsOpen(name) == true;
+				// A page's own window stands as a screen: it shuts the country screens and the Statistics, an event's
+				// window goes under it (countryviews.md, section 4), and what lies behind is blurred as behind a screen.
+				_nativePages.WindowRaised += () =>
+				{
+					CloseCountryViews();
+					_statistics?.Shut();
+					_events?.ScreenOpened();
+				};
 				layer.AddChild(_nativePages);
 				// Over the country screens they belong to, and under the offers' icons and the dialog an offer opens,
 				// which a page's opener on the production screen had covered - and under an event's window that came up
 				// over the screen, whose place is just under the offers'.
 				if (offers is not null)
 				{
-					layer.MoveChild(_nativePages, (_events?.OverBar ?? (Node)offers).GetIndex());
+					layer.MoveChild(_nativePages, (_events?.OverBar ?? Gui.CHudPlane.Standing(offers)).GetIndex());
+				}
+			}
+			// Ours (uilanguage.md, section 16): the Statistics and the strategic warfare declared by a mod as a card over the
+			// whole screen, its veil holding the pointer, stand over the top bar as a page's own window does. Drawn by the original's files they stay under it.
+			if (offers is not null)
+			{
+				foreach (Control? card in new Control?[] { _statistics is { OverAll: true } ? _statistics : null,
+					_warfare is { OverAll: true } ? _warfare : null })
+				{
+					if (card is not null)
+					{
+						PutOver(layer, card, Gui.CHudPlane.Standing(offers));
+					}
+				}
+				// A page's window whose veil covers the screen lies over the offers' icons too, which could be pressed through it,
+				// and an event's window that comes up meanwhile over that.
+				if (_nativePages is not null)
+				{
+					var veiled = new Control { Name = "VeiledPages", MouseFilter = Control.MouseFilterEnum.Ignore };
+					veiled.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+					layer.AddChild(veiled);
+					PutOver(layer, veiled, Gui.CHudPlane.Standing(offers));
+					_nativePages.Veiled = veiled;
+					if (_events is not null)
+					{
+						PutOver(layer, _events.OverBar, veiled);
+					}
 				}
 			}
 			// A playback's bar: that it is one, the country looked through, and the choice of another (docs/replay.md,
@@ -1307,7 +1639,7 @@ public partial class CSession : Node
 				layer.AddChild(customModes);
 				_customMapModes = customModes;
 				customModes.ScreenOpen = () => _production?.IsOpen == true || _technology?.IsOpen == true || _diplomacy?.IsOpen == true
-					|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true || _statistics?.IsOpen == true;
+					|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true || ModScreenOpen || _statistics?.IsOpen == true;
 				customModes.PaletteChanged += palette =>
 				{
 					EnhancedSettings = EnhancedSettings with { MapPalette = palette };
@@ -1333,6 +1665,7 @@ public partial class CSession : Node
 			gotoBox.ProvinceChosen += province => _mapView.CentreOn(province);
 			layer.AddChild(gotoBox);
 			messageLog.GotoPressed += gotoBox.Show;
+			_gotoBox = gotoBox;
 
 			// Battle plans: the window, what is drawn on the map and the bar's two buttons (docs/mechanics/battleplans.md).
 			var planTypes = Content.BattlePlans.CPlanObjectTypes.Load(_directories);
@@ -1399,6 +1732,7 @@ public partial class CSession : Node
 				_simulation.OnMain(() => Show(message), mayStopTheClock: message.Type.PausePopup && _simulation.TakesCommands);
 			}
 			_mapView.MapTextSpeed = () => _simulation.Pace.Speed;
+			_mapView.GamePaused = () => _simulation.Pace.Paused;
 			void Show(CMessage message)
 			{
 				if (message.Type.Log)
@@ -1518,6 +1852,7 @@ public partial class CSession : Node
 			ShowProvince(_shownProvince);
 		};
 		_mapView.UnitsOrdered += OrderUnits;
+		_mapView.ProvinceAsked += AskDiplomacy;
 		_mapView.GroupStored += StoreGroup;
 		_mapView.BoxReleased += () =>
 		{
@@ -1588,11 +1923,17 @@ public partial class CSession : Node
 		_menu = new CInGameMenu();
 		_menu.Setup(gui, _directories, _simulation, Player, options, WantSave);
 		layer.AddChild(_menu);
+		// Over the menu too, and under the tooltips: where a mod's declared window whose veil covers the screen is put up
+		// (uilanguage.md, section 16).
+		var overAll = new Control { Name = "OverAll", MouseFilter = Control.MouseFilterEnum.Ignore };
+		overAll.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+		layer.AddChild(overAll);
+		gui.OverAll = overAll;
 		// The arrow keys scroll the map only where nothing before it takes them (interface.md, section 8; ingamemenu.md,
 		// section 1). The console goes through its history on Up and Down. The Statistics is a main window too: its
 		// Left and Right turn its pages, and the map under it stays where it is (statistics.md, section 1).
 		bool mainWindow() => _menu.IsOpen || _production?.IsOpen == true || _technology?.IsOpen == true
-			|| _diplomacy?.IsOpen == true || _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true
+			|| _diplomacy?.IsOpen == true || _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true || ModScreenOpen
 			|| _statistics?.IsOpen == true;
 		_mapView.ScrollKeysHeld = () => mainWindow() || _modWindowsView?.IsTyping == true || _modWindowsView?.HasKeyboard == true || _wikiView?.IsTyping == true
 			|| _wikiView?.HoldsArrows == true
@@ -1609,7 +1950,7 @@ public partial class CSession : Node
 		{
 			_deployMenu?.Close();
 			_mapView.ClearSelection();
-			foreach (CCountryView? view in new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
+			foreach (CCountryView? view in AllScreens)
 			{
 				view?.Close();
 			}
@@ -1622,12 +1963,13 @@ public partial class CSession : Node
 		tooltips.KeepOnScreen = () => State.Rules.Has(Sim.Rules.EFix.TooltipsOnScreen);
 		tooltips.Scrolls = () => State.Rules.Has(Sim.Rules.EFix.TooltipScroll);
 		// Over a counter the map's tooltip is the unit's own, else the province's (tooltips.md, section 7.1).
-		tooltips.MapTooltip = _ => _mapView.HoveredBase is { } hoveredBase
-			? new CTooltip { Text = CBaseTooltip.Build(_localisation.Localise, State, hoveredBase.Province, hoveredBase.Kind, Player?.Tag) }
-			: _mapView.HoveredUnit is { } unit
-				? new CTooltip { Text = CUnitCounterTooltip.Build(_localisation.Localise, State, unit, Player?.Tag) }
-				: ProvinceTooltip(_mapView.HoveredProvince);
-		tooltips.MapTooltipAnchor = () => _minimap?.Corner;
+		// None while the game menu is up: the map behind it is out of reach, the pointer off the window or not
+		// (ingamemenu.md, section 1) - the province last under it was still named over the menu.
+		tooltips.MapTooltip = _ => _menu is { IsOpen: true } ? null : MapTooltip();
+		tooltips.Ran = () => _simulation.Executed;
+		// A mod's look may move it, the minimap having more about it (tooltips.md, section 7).
+		Vector2 offset = new(gui.HudLook.MapTooltipOffset.X, gui.HudLook.MapTooltipOffset.Y);
+		tooltips.MapTooltipAnchor = () => _minimap?.Corner + offset;
 		AddChild(tooltips);
 
 		// The gamma setting over all of it, and what else of the settings shows at once; the multisampling the original
@@ -1676,6 +2018,33 @@ public partial class CSession : Node
 
 	/// <summary>The game options' resolutions: <see cref="CGameOptionsWindow.DisplayModes"/>.</summary>
 	private List<CDisplayMode> DisplayModes() => CGameOptionsWindow.DisplayModes(Settings);
+
+	private (CAlliedBattle? Allied, (int, EMapBuilding)? Base, CUnit? Unit, int Province, CMapView.MapMode Mode, CUnit? First, int Selected, long Executed) _mapSaidFor;
+	private CTooltip? _mapSaid;
+	private ulong _mapSaidUntil;
+
+	/// <summary>
+	/// The tooltip of what is under the mouse on the map: a friend's battle's by its marker, a base's, a unit's, else the province's. Kept while the mouse is over
+	/// the same and no command has run, as an element's is (<see cref="CTooltips"/>): the map moving under it makes none again.
+	/// </summary>
+	private CTooltip? MapTooltip()
+	{
+		var asked = (_mapView.HoveredAlliedBattle, _mapView.HoveredBase, _mapView.HoveredUnit, _mapView.HoveredProvince, _mapView.Mode, _mapView.Units.First,
+			_mapView.SelectedProvince, _simulation.Executed);
+		ulong now = Time.GetTicksMsec();
+		if (asked != _mapSaidFor || now >= _mapSaidUntil)
+		{
+			(_mapSaidFor, _mapSaidUntil) = (asked, now + CTooltips.Kept);
+			_mapSaid = asked.HoveredAlliedBattle is { } allied && Player is { } player
+				&& CAlliedBattleTooltip.For(_localisation.Localise, State, allied, player.Tag) is { } battle ? battle
+				: asked.HoveredBase is { } hoveredBase
+				? new CTooltip { Text = CBaseTooltip.Build(_localisation.Localise, State, hoveredBase.Province, hoveredBase.Kind, Player?.Tag) }
+				: asked.HoveredUnit is { } unit
+					? new CTooltip { Text = CUnitCounterTooltip.Build(_localisation.Localise, State, unit, Player?.Tag) }
+					: ProvinceTooltip(asked.HoveredProvince);
+		}
+		return _mapSaid;
+	}
 
 	/// <summary>The tooltip of a province under the mouse, in the map mode shown: <c>docs/mechanics/tooltips.md</c>, section 7.</summary>
 	private CTooltip? ProvinceTooltip(int provinceId)
@@ -1843,6 +2212,33 @@ public partial class CSession : Node
 	/// screens' close buttons, the alerts and the rest. Either way the side menus close and **the selection is cleared**, units
 	/// and provinces alike, as the original's toggle ends (countryviews.md, section 1).
 	/// </summary>
+	/// <summary>
+	/// Ours, in an enhanced game: a province right-clicked with nothing selected opens Diplomacy on its owner - or turns
+	/// it to that country where it is open. A province nobody owns, the sea's, does nothing.
+	/// </summary>
+	private void AskDiplomacy(int province)
+	{
+		if (!State.Rules.Enhanced || _diplomacy is null || GameBusy || State.Country(State.Province(province).Owner) is not { } owner)
+		{
+			return;
+		}
+		_diplomacy.ShowCountry(owner);
+		if (!_diplomacy.IsOpen)
+		{
+			Toggle(_diplomacy);
+		}
+	}
+
+	/// <summary>The top bar's button that opens a country screen, or an empty string for none.</summary>
+	private string TabOf(CCountryView view) =>
+		ReferenceEquals(view, _diplomacy) ? "topbarbutton_diplo"
+		: ReferenceEquals(view, _production) ? "topbarbutton_prod"
+		: ReferenceEquals(view, _technology) ? "topbarbutton_tech"
+		: ReferenceEquals(view, _politics) ? "topbarbutton_politics"
+		: ReferenceEquals(view, _espionage) ? "topbarbutton_intelligence"
+		: ReferenceEquals(view, _theatres) ? "topbarbutton_theatre"
+		: "";
+
 	private void Toggle(CCountryView? view)
 	{
 		if (view is null)
@@ -1859,14 +2255,22 @@ public partial class CSession : Node
 			return;
 		}
 		_statistics?.Shut();
-		foreach (CCountryView? other in new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
+		foreach (CCountryView? other in AllScreens)
 		{
 			if (!ReferenceEquals(other, view))
 			{
 				other?.Close();
 			}
 		}
+		_nativePages?.ShutOwn();
 		view.Open();
+		// Ours, in an enhanced game: the screen opens with its tab's sound however it is opened - an alert, a province
+		// right-clicked, the outliner - as it does from the tab, whose own click has it sounding already
+		// (countryviews.md, section 1).
+		if (State.Rules.Enhanced && TabOf(view) is { Length: > 0 } tab && _topBar?.ButtonSound(tab) is { Length: > 0 } sound)
+		{
+			Sounds?.PlayUnlessPlaying(sound);
+		}
 		// A screen is raised over every window as it opens, an event's that stood among them (countryviews.md, section 4).
 		_events?.ScreenOpened();
 		_mapView.ClearSelection();
@@ -1878,7 +2282,7 @@ public partial class CSession : Node
 	/// </summary>
 	private void CloseCountryViews()
 	{
-		foreach (CCountryView? view in new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
+		foreach (CCountryView? view in AllScreens)
 		{
 			if (view is { IsOpen: true })
 			{
@@ -1906,6 +2310,7 @@ public partial class CSession : Node
 		float left = _deployMenu is { IsOpen: true } deploy ? deploy.Width : 0f;
 		_browser?.SetLeft(left);
 		_unitPanel?.SetLeft(left + (_browser?.TotalWidth ?? 0f));
+		_unitPanel?.TellBrowser(_browser is { IsOpen: true });
 	}
 
 	/// <summary>Ctrl and a digit: the selected units become the group, by a command (selection.md, section 7).</summary>
@@ -2013,16 +2418,64 @@ public partial class CSession : Node
 	private void UpdateMenuBackground()
 	{
 		bool countryView = _production?.IsOpen == true || _technology?.IsOpen == true || _diplomacy?.IsOpen == true
-			|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true;
-		bool shown = countryView || _statistics?.IsOpen == true;
+			|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true || ModScreenOpen
+			|| _nativePages?.OwnWindowOpen == true;
+		bool shown = (countryView && Backdrop is null) || _statistics?.IsOpen == true;
 		if (_menuBackground is not null && _menuBackground.Visible != shown)
 		{
 			_menuBackground.SetShown(shown);
 		}
-		if (_minimap is not null && _minimap.Visible == countryView)
+		Backdrop?.SetShown(countryView);
+		if (_minimap is not null && _minimap.Visible == countryView && Backdrop is null)
 		{
 			_minimap.Visible = !countryView;
 		}
+		StandOutliner(countryView);
+		TellWhatIsOpen();
+	}
+
+	private (long Screens, long Pages) _whatIsOpen;
+
+	/// <summary>A declared window that asks which screens or pages are open told as that changes (uilanguage.md, section 13.2).</summary>
+	private void TellWhatIsOpen()
+	{
+		if (_gui?.UiLanguage is not { } language)
+		{
+			return;
+		}
+		long screens = 0;
+		IReadOnlyList<CCountryView?> all = AllScreens;
+		for (int i = 0; i < all.Count; i++)
+		{
+			screens |= all[i]?.IsOpen == true ? 1L << (i & 63) : 0;
+		}
+		(long, long) open = (screens, _nativePages?.OpenBits ?? 0);
+		if (open != _whatIsOpen)
+		{
+			_whatIsOpen = open;
+			language.TellWhatIsOpen();
+		}
+	}
+
+	/// <summary>
+	/// With the backdrop, the outliner stays up under a country screen: taken under the backdrop, to be blurred with the
+	/// rest, as a screen opens, and back under the top bar once the backdrop has gone (countryviews.md, section 6).
+	/// </summary>
+	private void StandOutliner(bool countryView)
+	{
+		if (_backdrop is null || _outliner is null || _hud is null || _topBar is null)
+		{
+			return;
+		}
+		bool under = Backdrop is { } shown && (countryView || shown.Amount > 0f);
+		if (under == _outlinerUnder)
+		{
+			return;
+		}
+		_outlinerUnder = under;
+		// Just under the one or the other: moved down, it goes in at the backdrop's place and the backdrop one up; moved up,
+		// taken out first, the top bar comes one down, and it goes in just under it.
+		_hud.MoveChild(Gui.CHudPlane.Standing(_outliner), under ? _backdrop.GetIndex() : Gui.CHudPlane.Standing(_topBar).GetIndex() - 1);
 	}
 
 	/// <summary>
@@ -2044,7 +2497,7 @@ public partial class CSession : Node
 		switch (alert)
 		{
 			case Interface.Alerts.EAlert.DeployableUnits:
-				foreach (CCountryView? view in new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
+				foreach (CCountryView? view in AllScreens)
 				{
 					view?.Close();
 				}
@@ -2109,6 +2562,10 @@ public partial class CSession : Node
 	public override void _ExitTree()
 	{
 		RenderingServer.FramePostDraw -= StartHours;
+		// What the windows' keys asked during the hold goes with the game, not done; the front end's, or the next game's, start
+		// let go.
+		Gui.CGuiWindow.ForgetHeldCalls();
+		Gui.CGuiWindow.HoldCalls(false);
 		// Hours still running beside the frame finish before the game is let go or handed on - a save being made among them
 		// - then every save asked for and not yet begun is made, an autosave decided on with them, whether its notice was
 		// shown or not; and a save's file being written is written whole before the program may end. So leaving the game,
@@ -2147,6 +2604,14 @@ public partial class CSession : Node
 	/// </summary>
 	/// <summary>The battle plan window, whose book the plans between machines go into.</summary>
 	private CBattlePlanWindow? _battlePlans;
+	private CGotoBoxView? _gotoBox;
+
+	/// <summary>One of the HUD's put just over another of it.</summary>
+	private static void PutOver(Node layer, Node what, Node under)
+	{
+		int at = under.GetIndex();
+		layer.MoveChild(what, what.GetIndex() < at ? at : at + 1);
+	}
 
 	/// <summary>Seconds since this machine's changed plans were last sent.</summary>
 	private double _sincePlansSent;
@@ -2194,6 +2659,9 @@ public partial class CSession : Node
 		Debug.CFrameSections.Stop(FrameSection, started);
 	}
 
+	/// <summary>The interface held as hours begin beside the frame, and let go as they are collected.</summary>
+	private static readonly int HoldSection = Debug.CFrameSections.Register("interface held");
+
 	private void ProcessFrame(double delta)
 	{
 		long frameStart = Stopwatch.GetTimestamp();
@@ -2225,6 +2693,10 @@ public partial class CSession : Node
 		}
 		double simulation = hours > 0 ? _simulation.LastRunMilliseconds : 0;
 		bool busy = _simulation.IsBusy;
+		if (!busy)
+		{
+			_overAsCollected = State.GameFinished;
+		}
 		if (draining && !busy)
 		{
 			_frameLog?.DrainCollected(_simulation.LastRunMilliseconds);
@@ -2238,7 +2710,9 @@ public partial class CSession : Node
 		}
 		// Whether a save is still being made beside the frames, for its owed time above and the notice (SayWrittenSaves).
 		_savingBeside &= busy;
+		var holdStart = Debug.CFrameSections.Start();
 		HoldInterface(busy);
+		Debug.CFrameSections.Stop(HoldSection, holdStart);
 		// A mod's page asked, as it drew, for the map over a province - BlackICE's OOB Browser's "Move to". The camera alone
 		// moves, which it may while hours run (docs/mechanics/modwindows.md, section 6.10).
 		if (_modWindows?.TakeMapCentre() is > 0 and int province)
@@ -2402,6 +2876,11 @@ public partial class CSession : Node
 		if (_events is not null)
 		{
 			_events.Place = settings.EventWindow;
+		}
+		// Whether the allies' battles show, which a game standing still would otherwise be told of only by its next hour.
+		if (!GameBusy)
+		{
+			_mapView.Counters?.RefreshBattles();
 		}
 	}
 
@@ -2664,6 +3143,8 @@ public partial class CSession : Node
 	private CMessageLogView? _modeButtons;
 	private int _shownModeButton = -1;
 	private long _diplomacyColoured;
+	private long _diplomacyFigure;
+	private long _diplomacyAskedAt = -1;
 	private long _navalMissions;
 	private bool _fogOfWarShown = true;
 
@@ -2707,18 +3188,118 @@ public partial class CSession : Node
 	private CNativePages? _nativePages;
 
 	/// <summary>Whether the country screen a native page names as its host is open, by the name the page gives it.</summary>
+	/// <summary>A country screen by its name, as a page's host names it - a mod's own screen by its own name; null for any other.</summary>
+	private CCountryView? ScreenNamed(string host) => host.ToLowerInvariant() switch
+	{
+		"production" => _production,
+		"technology" => _technology,
+		"diplomacy" => _diplomacy,
+		"politics" => _politics,
+		"intelligence" => _espionage,
+		"theatres" => _theatres,
+		_ => _modScreens.FirstOrDefault(view => view.ScreenName.Equals(host, System.StringComparison.OrdinalIgnoreCase)),
+	};
+
+	/// <summary>Whether one of them is open, whichever: a declaration's <c>screen_open = any</c>, asked each frame.</summary>
+	private bool AnyScreenOpen()
+	{
+		IReadOnlyList<CCountryView?> screens = AllScreens;
+		for (int i = 0; i < screens.Count; i++)
+		{
+			if (screens[i] is { IsOpen: true })
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>The six country screens and a mod's own (nativepages.md, section 8), each a screen in all the ways a screen is.</summary>
+	private IReadOnlyList<CCountryView?> AllScreens
+	{
+		get
+		{
+			// One list kept, made again only where a screen has changed: asked every frame.
+			int count = 6 + _modScreens.Count;
+			if (_allScreens.Length != count || !ReferenceEquals(_allScreens[0], _production) || !ReferenceEquals(_allScreens[1], _technology)
+				|| !ReferenceEquals(_allScreens[2], _diplomacy) || !ReferenceEquals(_allScreens[3], _politics)
+				|| !ReferenceEquals(_allScreens[4], _espionage) || !ReferenceEquals(_allScreens[5], _theatres)
+				|| !ModScreensKept())
+			{
+				_allScreens = new CCountryView?[count];
+				_allScreens[0] = _production;
+				_allScreens[1] = _technology;
+				_allScreens[2] = _diplomacy;
+				_allScreens[3] = _politics;
+				_allScreens[4] = _espionage;
+				_allScreens[5] = _theatres;
+				for (int i = 0; i < _modScreens.Count; i++)
+				{
+					_allScreens[6 + i] = _modScreens[i];
+				}
+			}
+			return _allScreens;
+		}
+	}
+
+	private CCountryView?[] _allScreens = System.Array.Empty<CCountryView?>();
+
+	/// <summary>Whether the list kept holds the mod's screens as they are, in their order.</summary>
+	private bool ModScreensKept()
+	{
+		for (int i = 0; i < _modScreens.Count; i++)
+		{
+			if (!ReferenceEquals(_allScreens[6 + i], _modScreens[i]))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/// <summary>A mod's own screens: one for each native page that names a <c>screen</c>.</summary>
+	private readonly System.Collections.Generic.List<CModScreenView> _modScreens = new();
+
+	private bool ModScreenOpen
+	{
+		get
+		{
+			foreach (CModScreenView view in _modScreens)
+			{
+				if (view.IsOpen)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+	}
+
+	/// <summary>Where a docked page's window goes: its host's window - the top bar for <c>hud</c> - where its declaration places it.</summary>
+	private Gui.CGuiWindow? DockIn(string host, string window)
+	{
+		return host.Equals(CNativePages.HudHost, System.StringComparison.OrdinalIgnoreCase)
+			? _topBar?.DockFor(window)
+			: ScreenNamed(host)?.DockFor(window);
+	}
+
+	/// <summary>A country screen opened by its name, as its tab opens it; nothing where it is open. False for no such screen.</summary>
+	private bool OpenScreenNamed(string name)
+	{
+		if (ScreenNamed(name) is not { } view)
+		{
+			return false;
+		}
+		if (!view.IsOpen)
+		{
+			Toggle(view);
+		}
+		return true;
+	}
+
 	private bool HostScreenOpen(string host)
 	{
-		CCountryView? view = host.ToLowerInvariant() switch
-		{
-			"production" => _production,
-			"technology" => _technology,
-			"diplomacy" => _diplomacy,
-			"politics" => _politics,
-			"intelligence" => _espionage,
-			"theatres" => _theatres,
-			_ => null,
-		};
+		CCountryView? view = ScreenNamed(host);
 		// A window a unit is ordered from stands over the production screen: what a page put on that screen goes
 		// with it, as if the screen were shut.
 		return view is { IsOpen: true } && !(view == _production && _production?.BuilderOpen == true);
@@ -2726,12 +3307,13 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// Whether a window of the host screen's own stands over part of it - the production screen's convoy windows and
-	/// its confirm dialog: a page's opener, which is drawn over the screen, is put away while one is up, and comes back
+	/// its confirm dialog, the technology screen's panel for one technology where a mod lays it over the screen: a page's opener, which is drawn over the screen, is put away while one is up, and comes back
 	/// with the page's window as it was.
 	/// </summary>
 	private bool HostScreenCovered(string host)
 	{
-		return host.Equals("production", System.StringComparison.OrdinalIgnoreCase) && _production is { IsOpen: true, DialogOpen: true };
+		return host.Equals("production", System.StringComparison.OrdinalIgnoreCase) && _production is { IsOpen: true, DialogOpen: true }
+			|| host.Equals("technology", System.StringComparison.OrdinalIgnoreCase) && _technology is { IsOpen: true, PanelOver: true };
 	}
 
 	/// <summary>A map mode button pressed: its mode set, as the game has it - a custom source goes.</summary>
@@ -2760,12 +3342,12 @@ public partial class CSession : Node
 		}
 		// The outliner steps aside while a country screen is up (outliner.md, section 1), and the minimap is hidden
 		// (minimap.md, section 1).
-		bool covered = new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres }
+		bool covered = AllScreens
 			.Any(view => view is { IsOpen: true });
-		_outliner?.SetCovered(covered);
+		_outliner?.SetCovered(covered && Backdrop is null);
 		if (_minimap is not null)
 		{
-			_minimap.Visible = !covered;
+			_minimap.Visible = !covered || Backdrop is not null;
 			_minimap.SetHour(State.Hour);
 		}
 		// The button of the map's mode down, whoever set it (minimap.md, section 4) - but in one of the game's own modes,
@@ -2839,10 +3421,15 @@ public partial class CSession : Node
 			or CMapView.MapMode.Theatre or CMapView.MapMode.Infrastructure or CMapView.MapMode.VictoryPoints
 			or CMapView.MapMode.Strength or CMapView.MapMode.Supply)
 		{
-			long diplomacy = CMapModeTriggers.DiplomacyFigure(State);
-			if (diplomacy != _diplomacyColoured)
+			// The figure walks every country beside every other: asked where a command has run since, and not each frame.
+			if (_diplomacyAskedAt != _simulation.Executed)
 			{
-				_diplomacyColoured = diplomacy;
+				_diplomacyAskedAt = _simulation.Executed;
+				_diplomacyFigure = CMapModeTriggers.DiplomacyFigure(State);
+			}
+			if (_diplomacyFigure != _diplomacyColoured)
+			{
+				_diplomacyColoured = _diplomacyFigure;
 				_mapView.RefreshColours();
 			}
 		}
@@ -3461,6 +4048,19 @@ public partial class CSession : Node
 		Debug.CFrameSections.Stop(StartSection, startStart);
 	}
 
+	/// <summary>
+	/// How the hours come, for what flows between them on the map (<see cref="Map.CUnitCounters.Hours"/>): of the clock alone,
+	/// the time of the frames since hours last started counted in.
+	/// </summary>
+	private (Interface.Map.EHourPace, bool, float) HoursNow()
+	{
+		CClock clock = _simulation.Clock;
+		bool stands = clock.Paused || _replayEnded || _overAsCollected;
+		return Net is { IsHost: false }
+			? (Interface.Map.EHourPace.Follows, false, 0f)
+			: (clock.IsTopSpeed ? Interface.Map.EHourPace.Bursts : Interface.Map.EHourPace.Timed, stands, (float)System.Math.Max(clock.SecondsUntilDue - _owedSeconds, 0));
+	}
+
 	/// <summary>The hours started after the frame is drawn - and, with none due, the queue drained (docs/performance.md, section 15).</summary>
 	private static readonly int StartSection = Debug.CFrameSections.Register("start hours");
 
@@ -3531,31 +4131,47 @@ public partial class CSession : Node
 			_tooltips.ProcessMode = mode;
 		}
 		_mapView.GameBusy = held;
+		Gui.CGuiWindow.HoldCalls(held);
 	}
 
 	private bool _interfaceHeld;
 
 	/// <summary>What was pressed or typed while hours ran beside the frame, in its order: given to the interface once they are collected.</summary>
-	private readonly List<InputEvent> _heldInput = new();
+	private readonly List<(InputEvent Event, CUnit? Under)> _heldInput = new();
 
 	/// <summary>
 	/// While hours run beside the frame, every event but those that only move the camera - the pointer moving, the wheel
-	/// over the map, the middle button - is held, and given out again in its order once they are collected: what it
+	/// over the map, the middle button, a press on the minimap - is held, and given out again in its order once they are collected: what it
 	/// would do asks the game.
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
 		if (!GameBusy || MovesOnlyTheCamera(@event))
 		{
+			// A press given to the interface has its release there too, whatever became of the one before it.
+			_minimapPress &= GameBusy;
 			if (!GameBusy && WikiClick(@event))
 			{
 				GetViewport().SetInputAsHandled();
 			}
 			return;
 		}
-		_heldInput.Add(@event);
 		GetViewport().SetInputAsHandled();
+		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, AltPressed: false } button)
+		{
+			// A press on the minimap moves the camera alone, as the player's own hand on the map: at once, its release with it.
+			bool taken = button.Pressed ? _minimap?.PressWhileHeld(button) == true : _minimapPress;
+			_minimapPress = button.Pressed && taken;
+			if (taken)
+			{
+				return;
+			}
+		}
+		_heldInput.Add((@event, _mapView.UnderClick(@event)));
 	}
+
+	/// <summary>Whether the left button went down on the minimap while hours ran: its coming up is nobody else's.</summary>
+	private bool _minimapPress;
 
 	/// <summary>Whether the left button went down with Alt on something the Wiki took: its coming up is the Wiki's too.</summary>
 	private bool _wikiPress;
@@ -3626,12 +4242,15 @@ public partial class CSession : Node
 		{
 			return;
 		}
-		List<InputEvent> held = new(_heldInput);
+		List<(InputEvent Event, CUnit? Under)> held = new(_heldInput);
 		_heldInput.Clear();
-		foreach (InputEvent @event in held)
+		foreach ((InputEvent @event, CUnit? under) in held)
 		{
+			// A click for a counter is for the one that was under it, wherever it is by now (mapunits.md, section 13).
+			_mapView.UnderHeldClick = under;
 			GetViewport().PushInput(@event, true);
 		}
+		_mapView.UnderHeldClick = null;
 	}
 
 	/// <summary>
@@ -4020,7 +4639,8 @@ public partial class CSession : Node
 	/// <c>--trees</c> plants the map's trees whatever settings.txt's <c>renderTrees</c> says (read as the map is made, not here),
 	/// <c>--unitnames=no</c> or <c>--unitnames=yes</c> gives the counters that <c>show_unit_names</c> for the run, the file
 	/// left as it is (read as the map is made, not here),
-	/// <c>--zoom=4</c> sets the zoom, <c>--mode=terrain</c> starts on the terrain map (<c>--mode=weather</c> on the weather map)
+	/// <c>--zoom=4</c> sets the zoom, <c>--mode=terrain</c> starts on the terrain map (<c>--mode=weather</c> on the weather map,
+	/// <c>--mode=political</c> on the political)
 	/// (<c>supply</c>, <c>air</c> and <c>revolt</c> on those),
 	/// <c>--screen=production</c> or <c>--screen=technology</c> opens that screen and
 	/// <c>--screen=deploy</c> the menu a finished unit is placed from,
@@ -4051,19 +4671,29 @@ public partial class CSession : Node
 	/// <c>--builder=division:type,type</c> (or <c>ship:</c>, <c>air:</c>, <c>brigade:</c> and one
 	/// type) opens the window that orders one, with that in it,
 	/// <c>--technology=key</c> chooses one on the technology screen,
-	/// <c>--screen=politics</c> the politics screen, <c>--screen=wiki:wiki://country/GER@900</c> the Wiki at a page, scrolled 900 down - and <c>--wikitry=</c> steps played in it, read by the Wiki window itself (docs/mechanics/wiki.md, section 5) - <c>--screen=intelligence</c> the intelligence screen, <c>--screen=diplomacy</c> opens the diplomacy screen with its decisions, <c>--screen=strategiceffects</c> the Strategic Effects window, <c>--event=2602</c>
+	/// <c>--screen=politics</c> the politics screen, <c>--screen=wiki:wiki://country/GER@900</c> the Wiki at a page, scrolled 900 down - and <c>--wikitry=</c> steps played in it, read by the Wiki window itself (docs/mechanics/wiki.md, section 5) - <c>--screen=intelligence</c> the intelligence screen, <c>--screen=diplomacy</c> opens the diplomacy screen with its decisions, <c>--screen=strategiceffects</c> the Strategic Effects window, <c>--screen=battleplans</c> the battle plans window, <c>--screen=goto</c> the go-to box, <c>--event=2602</c>
 	/// fires that event for the player, its trigger not asked, <c>--event=2602:1861</c> for a province of his and
 	/// <c>--event=2001:SPR</c> for another country, which answers it as the AI does,
 	/// <c>--lock=Supplies</c> locks that slider of the production screen,
+	/// <c>--combat=land</c> (or <c>naval</c>, <c>air</c>) brings up the window of the game's first battle of that kind,
 	/// <c>--select=Luftflotte II</c> selects the player's unit of that name, and with several apart by | each in turn,
 	/// <c>--click=700,310;r1240,886;h48</c> clicks at those points of the canvas, in turn -
 	/// with r the right button, with s shift held, with c Ctrl held, with a Alt held, with t1.5: before the point
 	/// the button held down 1.5 seconds of real time, and h48 lets 48 hours go by, m460,40 moves
 	/// the pointer there without clicking, alt+ holds Alt down until alt- lets it go, d700,310>900,500 drags from the one point to the
 	/// other - sd with shift held as it lets go, D holding on at the end - ck1 presses Ctrl and 1, esc presses Escape,
-	/// type:Text types the text into the edit box that has the keyboard, bs, del, left, right, home, end and enter press
-	/// those keys - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
+	/// key:Tab presses any other key by the engine's name of it, type:Text types the text into the edit box that has the keyboard, bs, del, left, right, home, end and enter press
+	/// those keys, battle:land brings up the first battle of that kind as <c>--combat=</c> does, select:Luftflotte II selects as <c>--select=</c> does (select: alone nothing), who says in the log what the pointer stands on, tip what the tooltip shows, tips every key and icon seen that says nothing in one, cuts every text drawn cut, small every text drawn smaller than its style asks, cut:2 moves the pointer to the second of those, look:compact puts a density of the declared interface's in force, look:theme=name a theme and look:theme=name,compact both at once - with c, s or cs before the name with Ctrl, Shift or both held (csleft, cbs) - and cka Ctrl and A,
 	/// <c>memory</c> writes a memory report at that place in the script (docs/mechanics/logs.md, section 7),
+	/// size:1024x768 makes the window that large, shot:/folder/name.png saves what is on screen there,
+	/// film:/folder/name,1.2,0.03 a picture every 0.03 seconds for 1.2 of them, while the steps after it are played,
+	/// wheel:900,500:+8@60,-8@60 turns the wheel there by the clock, eight notches in 60 ms apart and eight out, and
+	/// cam:/folder/name.csv writes each frame's time and how the map's camera stands in it until cam:end,
+	/// units:/folder/name.csv likewise where the unit counters that move are drawn until units:end, counter:Luftflotte II clicks
+	/// that unit's counter where it is drawn in that frame and scounter: with Shift,
+	/// press:window/button presses the button of that name by the interface files, wherever it stands, and click:, dclick:, rclick: and over:
+	/// click, double-click, right-click and point at the middle of whatever has the name - #2 after it the second such seen, #-1 the last, @France the one whose window says France -
+	/// a key a declared window draws itself by the name its declaration gives it,
 	/// and w2 waits two seconds of real time, which is
 	/// what a tooltip's second half waits on - once everything else is done,
 	/// <c>--run</c> starts the clock at the top speed instead of paused,
@@ -4084,6 +4714,11 @@ public partial class CSession : Node
 	/// <c>--uiscale=0.75</c> draws the interface at that scale, which a run with <c>--click=</c> or
 	/// <c>--screenshot=</c> otherwise leaves at 1 whatever the player's file says (<c>Main._Ready</c>;
 	/// docs/mechanics/gameoptions.md, section 3),
+	/// <c>--uicheck</c>, in place of any game and of the main menu, makes every window the mod declares in the interface
+	/// language under every theme and density, says what it built, laid out, drew and found, and quits - 1 where a fault
+	/// was found - headless too (<c>Ui/CUiCheckRun</c>); <c>--uiwatch</c> reads the interface language's files again as
+	/// one is saved, restyling what is on screen in place, and Ctrl+Shift+U shows its inspector
+	/// (docs/mechanics/uilanguage.md, sections 20.2 and 20.4),
 	/// <c>--export-video=war.mp4</c> writes a video of the war from an enhanced game's record and quits - a frame every so
 	/// many hours of the war, each side's land in its faction's colour, the front, the armies' men, the date and a caption of what happened; the clock
 	/// stopped, nothing of the game run - <c>.webm</c> written by the engine itself, <c>.mp4</c> by ffmpeg or else Windows'
@@ -4108,7 +4743,7 @@ public partial class CSession : Node
 	/// <summary>The developer switches a game between several machines takes: those that only look at it.</summary>
 	private static readonly string[] NetSwitches =
 	{
-		"--screenshot=", "--click=", "--centre=", "--hash", "--perf=", "--mode=", "--zoom=", "--select=", "--aidebug",
+		"--screenshot=", "--click=", "--centre=", "--hash", "--perf=", "--mode=", "--zoom=", "--select=", "--aidebug", "--combat=",
 	};
 
 	private async void RunDeveloperArguments()
@@ -4116,6 +4751,7 @@ public partial class CSession : Node
 		string? screenshot = null;
 		string? clicks = null;
 		string? select = null;
+		string? combatKind = null;
 		string? aiDebug = null;
 		string? exportVideo = null;
 		int centre = 0;
@@ -4125,6 +4761,11 @@ public partial class CSession : Node
 			// Between several machines only the switches that look are taken, and the host's --run: the others change the
 			// game from outside its commands, on this machine alone.
 			if (Net is { } net && !NetSwitches.Any(argument.StartsWith) && !(net.IsHost && argument == "--run"))
+			{
+				continue;
+			}
+			// The script goes on from the session before: its clicks and its picture are not this one's to begin.
+			if (Script?.Takes(argument) == false)
 			{
 				continue;
 			}
@@ -4178,6 +4819,10 @@ public partial class CSession : Node
 			else if (argument == "--mode=terrain")
 			{
 				_mapView.Mode = CMapView.MapMode.Terrain;
+			}
+			else if (argument == "--mode=political")
+			{
+				_mapView.Mode = CMapView.MapMode.Political;
 			}
 			else if (argument == "--mode=supply")
 			{
@@ -4339,26 +4984,21 @@ public partial class CSession : Node
 			{
 				_strategicEffects?.SetOpen(true);
 			}
+			else if (argument == "--screen=battleplans")
+			{
+				_battlePlans?.Toggle();
+			}
+			else if (argument == "--screen=goto")
+			{
+				_gotoBox?.Show();
+			}
 			else if (argument == "--screen=diplomacy")
 			{
 				Toggle(_diplomacy);
 			}
 			else if (argument.StartsWith("--event=") && Player is not null)
 			{
-				// Fires an event for the player, its trigger not asked: --event=2602, or with a
-				// province of his for a province's window, --event=2602:1861, or for another
-				// country, which answers it as the AI does, --event=2001:SPR.
-				string[] parts = argument["--event=".Length..].Split(':');
-				int province = 0;
-				CCountryTag whose = Player.Tag;
-				if (int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
-					&& (parts.Length < 2
-						|| int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out province)
-						|| CCountryTag.TryParse(parts[1].ToUpperInvariant(), out whose)))
-				{
-					_simulation.Post(new CFireEventCommand(id, whose, province));
-					_simulation.Pump();
-				}
+				FireBySwitch(argument["--event=".Length..]);
 			}
 			else if (argument.StartsWith("--days=")
 				&& int.TryParse(argument["--days=".Length..], NumberStyles.Integer, CultureInfo.InvariantCulture, out int days))
@@ -4667,6 +5307,10 @@ public partial class CSession : Node
 			{
 				zoom = parsed;
 			}
+			else if (argument.StartsWith("--combat="))
+			{
+				combatKind = argument["--combat=".Length..];
+			}
 			else if (argument.StartsWith("--select="))
 			{
 				select = argument["--select=".Length..];
@@ -4705,27 +5349,16 @@ public partial class CSession : Node
 			}
 		}
 
+		if (combatKind is not null)
+		{
+			ShowBattleBySwitch(combatKind);
+		}
+
 		// A unit of the player's by its name, for one that no click can reach - an air
 		// unit at its base, whose stack lies under the land units' there.
-		if (select is not null && Player is not null)
+		if (select is not null)
 		{
-			// Several names apart by '|' select each in turn, the first first.
-			string[] names = select.Split('|');
-			for (int index = 0; index < names.Length; index++)
-			{
-				if (Player.AllUnits().FirstOrDefault(unit => unit.Name == names[index]) is not { } unit)
-				{
-					continue;
-				}
-				if (index == 0)
-				{
-					_mapView.SelectUnit(unit);
-				}
-				else
-				{
-					_mapView.ChangeUnits(selection => selection.Add(unit, Player.Tag));
-				}
-			}
+			SelectBySwitch(select);
 		}
 
 		// The clicks of a game the front end handed over were the front end's.
@@ -4746,11 +5379,13 @@ public partial class CSession : Node
 		}
 		if (clicks is not null && PlaysClicks)
 		{
+			// In a playback the steps go on in whatever session takes this one's place - back at a save, or in the next
+			// recording - and so does what follows them here: the picture, and the end of the run.
+			Script?.Begin();
 			await Click(clicks);
-			if (_crossing)
+			while (Script?.Waits == true)
 			{
-				// The playback goes on in the session being loaded, which runs the switches for itself.
-				return;
+				await host.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
 			}
 		}
 
@@ -4766,7 +5401,8 @@ public partial class CSession : Node
 		var waited = Stopwatch.StartNew();
 		for (int frame = 0, settled = 0; settled < 8 && frame < 600; frame++)
 		{
-			bool holds = _wikiView?.HoldsClock == true, steps = _wikiView?.StepsLeft == true;
+			Screens.CWikiWindow? wiki = (Script?.Session ?? this)._wikiView;
+			bool holds = wiki?.HoldsClock == true, steps = wiki?.StepsLeft == true;
 			if (holds || steps)
 			{
 				frame = 0;
@@ -4782,7 +5418,7 @@ public partial class CSession : Node
 				{
 					still.Add("a video of the Wiki's holding the clock");
 				}
-				if (_wikiView?.PageWaits == true)
+				if (wiki?.PageWaits == true)
 				{
 					still.Add("a page of the Wiki's still being made");
 				}
@@ -4792,7 +5428,7 @@ public partial class CSession : Node
 				return;
 			}
 			await host.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-			settled = _wikiView?.PageWaits == true ? 0 : settled + 1;
+			settled = wiki?.PageWaits == true ? 0 : settled + 1;
 		}
 		await host.ToSignal(RenderingServer.Singleton, RenderingServer.SignalName.FramePostDraw);
 		Error error = viewport.GetTexture().GetImage().SavePng(screenshot);
@@ -5025,12 +5661,122 @@ public partial class CSession : Node
 	/// <summary>The clicks of <c>--click=</c>, played into the session's viewport (<see cref="Debug.CClickScript"/>).</summary>
 	private System.Threading.Tasks.Task Click(string points)
 	{
-		// A script's hours run with no frame between them: an autosave an earlier one decided on is written before the next.
-		return new Debug.CClickScript(GetParent(), () =>
+		// This session, or in a playback the one there is by then: none where it could not be loaded.
+		CSession? Now() => Script is null ? this : Script.Session;
+		return new Debug.CClickScript(GetParent(), () => Now()?.RunScriptHour() == true, name => Now()?.SaveBySwitch(name),
+			name => Now()?.PerfPhase(name), look => Now()?.ChooseLook(look), written => Now()?.FireBySwitch(written))
 		{
-			MakeWantedSavesNow();
-			return UnlessTheReplayEnds(() => _simulation.RunHours(1));
-		}, SaveBySwitch, PerfPhase).Run(points);
+			Aimed = () => Now()?._frameLog?.StartAfterWriting(),
+			Waits = () => Script?.Waits == true,
+		}.Run(points);
+	}
+
+	/// <summary>An hour of a script's <c>h48</c>, answering whether the game may go on.</summary>
+	private bool RunScriptHour()
+	{
+		// A script's hours run with no frame between them: an autosave an earlier one decided on is written before the next.
+		MakeWantedSavesNow();
+		return UnlessTheReplayEnds(() => _simulation.RunHours(1));
+	}
+
+	/// <summary>A script's <c>look:</c>: a theme of the declared interface's, or a density.</summary>
+	private void ChooseLook(string look) => _gui?.UiLanguage?.ChooseByStep(look);
+
+	/// <summary>The player's units of those names, several apart by '|', selected in turn, the first first; none for no name.</summary>
+	private void SelectBySwitch(string names)
+	{
+		if (Player is not { } player)
+		{
+			return;
+		}
+		if (names.Length == 0)
+		{
+			_mapView.ChangeUnits(selection => selection.Clear());
+			return;
+		}
+		bool any = false;
+		foreach (string name in names.Split('|'))
+		{
+			if (player.AllUnits().FirstOrDefault(unit => unit.Name == name) is not { } unit)
+			{
+				GD.Print($"--select: no unit of the player's is called '{name}'.");
+				continue;
+			}
+			if (!any)
+			{
+				_mapView.SelectUnit(unit);
+			}
+			else
+			{
+				_mapView.ChangeUnits(selection => selection.Add(unit, player.Tag));
+			}
+			any = true;
+		}
+	}
+
+	/// <summary>The first battle of a kind, its window up: <c>land</c>, <c>naval</c> or <c>air</c> (a battle with a side in the air).</summary>
+	private void ShowBattleBySwitch(string kind)
+	{
+		CCombat? battle = State.Combats.FirstOrDefault(each => kind switch
+		{
+			"naval" => each.Kind == ECombatKind.Naval,
+			"air" => CAirCombatText.HasAirSide(each),
+			_ => each.Kind == ECombatKind.Land && !CAirCombatText.HasAirSide(each),
+		});
+		if (battle is null)
+		{
+			GD.Print($"--combat: no {kind} battle in the game.");
+			return;
+		}
+		GD.Print($"--combat: the {kind} battle in province {battle.Province}; every battle: "
+			+ string.Join(", ", State.Combats.Select(each => $"{each.Kind} {each.Province}")));
+		ShowCombat(battle);
+	}
+
+	/// <summary>
+	/// Fires an event for the player, its trigger not asked: <c>--event=2602</c>, or with a province of his for a province's
+	/// window, <c>--event=2602:1861</c>, or for another country, which answers it as the AI does, <c>--event=2001:SPR</c>.
+	/// </summary>
+	private void FireBySwitch(string written)
+	{
+		if (Player is null)
+		{
+			return;
+		}
+		string[] parts = written.Split(':');
+		int province = 0;
+		CCountryTag whose = Player.Tag;
+		if (parts is ["select", var names])
+		{
+			SelectBySwitch(names);
+			return;
+		}
+		if (parts is ["battle", var kind])
+		{
+			ShowBattleBySwitch(kind);
+			return;
+		}
+		if (parts is ["offer", var from] && CCountryTag.TryParse(from.ToUpperInvariant(), out CCountryTag proposer))
+		{
+			_simulation.Post(new Sim.Commands.COfferCommand(new Sim.Agreements.COffer(Sim.Agreements.EOfferKind.NonAggressionPact, proposer,
+				Player.Tag, Sim.Agreements.EOfferStage.Proposed, true, State.TotalHours)));
+			if (!GameBusy)
+			{
+				_simulation.Pump();
+			}
+			return;
+		}
+		if (int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
+			&& (parts.Length < 2
+				|| int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out province)
+				|| CCountryTag.TryParse(parts[1].ToUpperInvariant(), out whose)))
+		{
+			_simulation.Post(new CFireEventCommand(id, whose, province));
+			if (!GameBusy)
+			{
+				_simulation.Pump();
+			}
+		}
 	}
 
 	/// <summary>A <c>--click=</c> script's <c>perf:name</c>: a phase of <c>--perf=</c>'s measuring, and at <c>end</c> the sums and quit.</summary>

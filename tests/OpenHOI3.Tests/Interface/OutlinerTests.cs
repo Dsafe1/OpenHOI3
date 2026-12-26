@@ -234,6 +234,8 @@ public class OutlinerTests
 		CUnit corps = Unit(italy, EUnitKind.Corps, "I Corpo d'Armata d'Eritrea", 7);
 
 		Assert.Equal("I Corpo d'Armata d...", COutlinerText.UnitName(italy, corps, landRow: true));
+		// A row a mod declares fits the name itself.
+		Assert.Equal("I Corpo d'Armata d'Eritrea", COutlinerText.UnitName(italy, corps, landRow: true, whole: true));
 		italy.SelectionGroups[3].Add(7);
 		Assert.Equal("I Corpo d'Armata d...(§Y3§W) ", COutlinerText.UnitName(italy, corps, landRow: true));
 		Assert.Equal("Roma", COutlinerText.ShortName("Roma"));

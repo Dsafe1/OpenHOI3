@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+using OpenHOI3.Content;
 using OpenHOI3.Content.Cursors;
+using OpenHOI3.Content.Mods;
 using OpenHOI3.Content.Settings;
 
 namespace OpenHOI3.Tests.Content;
@@ -158,5 +160,49 @@ public class CursorFileTests
 		Assert.False(off.GameCursors);
 		Assert.Contains("game_cursors = no\n", CEnhancedSettingsFile.Write(off));
 		Assert.Contains("game_cursors = yes\n", CEnhancedSettingsFile.Write(CEnhancedSettings.Default));
+	}
+
+	/// <summary>
+	/// An install whose normal cursor has its hotspot at (1, 0), with a mod over it whose own, in gfx/openhoi/cursors, has
+	/// it at (0, 1) - the mod an enhanced one or not.
+	/// </summary>
+	private static (CCursorImage? Normal, string Root) LoadWithMod(bool enhanced)
+	{
+		string root = Path.Combine(Path.GetTempPath(), "openhoi3-cursors-" + Guid.NewGuid().ToString("N"));
+		void Write(string relative, byte[] bytes)
+		{
+			string path = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			File.WriteAllBytes(path, bytes);
+		}
+		Directory.CreateDirectory(Path.Combine(root, "tfh", "common"));
+		Directory.CreateDirectory(Path.Combine(root, "Documents"));
+		Write("gfx/cursors/normal.cur", TwoByTwo(255));
+		Write("tfh/mod/Look.mod", Encoding.ASCII.GetBytes("name = \"Look\"\npath = \"tfh/mod/Look\"\n"));
+		Write("tfh/mod/Look/gfx/openhoi/cursors/normal.cur", Cur(2, 2, 32, 0, 1, new byte[16], new byte[8]));
+		if (enhanced)
+		{
+			Write("tfh/mod/Look/common/openhoi_enhanced.txt", Array.Empty<byte>());
+		}
+		IReadOnlyList<CMod> mods = CModReader.Select(root, Path.Combine(root, "Documents"), new[] { "mod/Look.mod" }, _ => { });
+		CCursorImage?[] cursors = CCursorFiles.Load(CDirectorySettings.At(root, mods, Path.Combine(root, "Documents")), _ => { });
+		return (cursors[0], root);
+	}
+
+	[Fact]
+	public void An_enhanced_mods_own_cursor_stands_for_the_installs_and_a_faithful_mods_is_not_read()
+	{
+		(CCursorImage? own, string first) = LoadWithMod(enhanced: true);
+		(CCursorImage? install, string second) = LoadWithMod(enhanced: false);
+		try
+		{
+			Assert.Equal((0, 1), (own!.Frames[0].HotX, own.Frames[0].HotY));
+			Assert.Equal((1, 0), (install!.Frames[0].HotX, install.Frames[0].HotY));
+		}
+		finally
+		{
+			Directory.Delete(first, recursive: true);
+			Directory.Delete(second, recursive: true);
+		}
 	}
 }

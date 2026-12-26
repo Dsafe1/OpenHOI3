@@ -95,6 +95,10 @@ public sealed class CEconomySlider
 	/// </summary>
 	private void ShowLimit(CFixedPoint? limit)
 	{
+		if (Scrollbar is not null)
+		{
+			Scrollbar.Mark = limit is { Raw: > 0 } ? limit : null;             // for a declared window's bar to draw
+		}
 		if (_limit is null)
 		{
 			return;

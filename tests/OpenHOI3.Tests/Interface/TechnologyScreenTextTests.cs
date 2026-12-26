@@ -95,6 +95,14 @@ public class TechnologyScreenTextTests
 	}
 
 	[Fact]
+	public void ADeclaredEntrySetsTheLevelApartFromTheName()
+	{
+		Assert.Equal("3/12", CTechnologyScreenText.EntryLevel(Localise, Many(), 2));
+		Assert.Equal("(Max)", CTechnologyScreenText.EntryLevel(Localise, Many(), 12));
+		Assert.Equal("", CTechnologyScreenText.EntryLevel(Localise, One(), 0));
+	}
+
+	[Fact]
 	public void TheBarIsTheLevelsHadOfThoseThereAre()
 	{
 		Assert.Equal(25, CTechnologyScreenText.Progress(Many(), 3));
@@ -248,5 +256,17 @@ public class TechnologyScreenTextTests
 		// A new game's are all open, whatever is locked on the production screen later: the list asked is the one kept.
 		Assert.False(CTechnologyScreenText.StartsLocked(new int[6], 0));
 		Assert.False(CTechnologyScreenText.StartsLocked(System.Array.Empty<int>(), 3));
+	}
+
+	[Theory]
+	[InlineData(0, false, true, "open")]
+	[InlineData(0, false, false, "locked")]
+	[InlineData(1, true, true, "queued")]
+	[InlineData(3, false, false, "done")]
+	public void How_a_technology_stands_is_one_word(int level, bool queued, bool mayResearch, string standing)
+	{
+		var technology = new CTechnology("smallarms_technology", 3, new CModifier("smallarms_technology")) { AdditionalOffset = 2 };
+
+		Assert.Equal(standing, CTechnologyScreenText.Standing(technology, level, queued, mayResearch));
 	}
 }

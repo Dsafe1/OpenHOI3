@@ -235,7 +235,11 @@ afterwards; what changes is what is raised over it: a country screen as it opens
 and with either the offers' icons and the top bar; and the offers' icons and the top bar alone as a
 screen is shut. Built so, in three places of the HUD (`CEventWindows`): a window comes up over the
 top bar, goes under it once a screen has been shut, and under the screens once one has been opened.
-A message's popup goes the other way, under everything (`messages.md`, section 4). *Ours*: the
+A message's popup goes the other way, under everything (`messages.md`, section 4). *Ours*, an enhanced game's
+interface: where a mod declares the window in the interface language
+(`uilanguage.md`, section 11.8), its options are put in its place of the options' name, the option taken is marked `chosen`, the window told `answered`, and it goes by its own
+`leave` as it is answered - and while it goes, some 0.4 seconds, no card of another event is made, and after it one a
+frame, since making one held the frames the answered one was shut in. *Ours*: the
 offers' icons, the menu and what else the session keeps on top stay over a new window, where the
 original has it over the icons too until the next screen is opened or shut; and a window a screen
 has been opened over is under the panels here from then on, where the original leaves it over

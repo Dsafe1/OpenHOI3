@@ -93,6 +93,38 @@ public static class CProvinceBuildingRows
 		return province.Controller == player.Tag && CBuildingLines.IsAllowed(state, player, building, province);
 	}
 
+	/// <summary>Whether a building stands in the province or is on its way there, as far as its pips say it to the player.</summary>
+	public static bool Stands(int[] pips)
+	{
+		foreach (int pip in pips)
+		{
+			if (pip != Hidden)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/// <summary>
+	/// Ours, where a mod's view lists apart what may be added (<c>docs/mechanics/provinceview.md</c>, section 4): the rows that
+	/// stand in the province in two columns of the same length, the first down the left, and the others in one list - those that
+	/// may be ordered now, then those that may not -, each in the file's order.
+	/// </summary>
+	public static (List<int> Left, List<int> Right, List<int> Others) Apart(IReadOnlyList<(bool Stands, bool Enabled)> rows)
+	{
+		var standing = new List<int>();
+		var may = new List<int>();
+		var mayNot = new List<int>();
+		for (int row = 0; row < rows.Count; row++)
+		{
+			(rows[row].Stands ? standing : rows[row].Enabled ? may : mayNot).Add(row);
+		}
+		int half = (standing.Count + 1) / 2;
+		may.AddRange(mayNot);
+		return (standing.GetRange(0, half), standing.GetRange(half, standing.Count - half), may);
+	}
+
 	/// <summary>
 	/// The pips, one a level of <c>max_level</c>: <see cref="Hidden"/>, a frame - 1 green working, 2 orange built and not
 	/// working, 3 grey queued by the player - or <see cref="FrameOnly"/>. The levels are shown from intelligence 6, or 1

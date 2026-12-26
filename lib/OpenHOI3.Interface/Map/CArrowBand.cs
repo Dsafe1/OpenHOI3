@@ -46,7 +46,9 @@ public static class CArrowBand
 	/// short of its end, each with its place along the arrow - its number over the number of cuts, so never one. Empty
 	/// for a path of fewer than two points left once the close ones are taken out.
 	/// </summary>
-	public static List<CArrowSample> Build(IReadOnlyList<Vector2> path)
+	/// <param name="shortFirst">Ours, for an arrow that begins at a counter on its way (<c>docs/mechanics/mapunits.md</c>,
+	/// section 14): the first leg, which shrinks to nothing, bends no wider than it is long, where the spline would throw it out in a loop.</param>
+	public static List<CArrowSample> Build(IReadOnlyList<Vector2> path, bool shortFirst = false)
 	{
 		if (path.Count < 2)
 		{
@@ -57,7 +59,7 @@ public static class CArrowBand
 		var given = new List<Vector2>(path.Count + 2) { path[0] - Unit(path[1] - path[0], Vector2.UnitX) * Lead };
 		given.AddRange(path);
 		given.Add(path[^1] + Unit(path[^1] - path[^2], Vector2.UnitX) * Lead);
-		return Through(given);
+		return Through(given, shortFirst);
 	}
 
 	/// <summary>
@@ -66,7 +68,7 @@ public static class CArrowBand
 	/// made (<c>docs/mechanics/convoyarrows.md</c>, section 2). Empty where fewer than four are left once the close ones
 	/// are taken out.
 	/// </summary>
-	public static List<CArrowSample> Through(IReadOnlyList<Vector2> given)
+	public static List<CArrowSample> Through(IReadOnlyList<Vector2> given, bool shortFirst = false)
 	{
 		var samples = new List<CArrowSample>();
 		if (given.Count < 2)
@@ -96,8 +98,13 @@ public static class CArrowBand
 		Vector2 end = control[^2];
 		int total = (control.Count - 3) * Cuts;
 		Vector2 last = default;
+		Vector2 beyond = control[3];
 		for (int leg = 1; leg + 2 < control.Count; leg++)
 		{
+			// The same direction at the first leg's end, as strong as the leg is long beside the next: put back for the next.
+			control[3] = shortFirst && leg == 1 && control.Count > 4
+				? control[1] + (beyond - control[1]) * MathF.Min(1f, Vector2.Distance(control[1], control[2]) / MathF.Max(Same, Vector2.Distance(control[2], beyond)))
+				: beyond;
 			for (int cut = 0; cut < Cuts; cut++)
 			{
 				float t = cut / (float)Cuts;

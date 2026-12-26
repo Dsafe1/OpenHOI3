@@ -48,7 +48,14 @@ public sealed class COobEntry
 		Window = window;
 		Unit = unit;
 		CGuiWindow actual = window.FindWindow("oob_actual_entry") ?? window;
-		actual.Position = new Vector2(level * COobBrowserText.Indent, actual.Position.Y);
+		actual.PutAt(new Vector2(level * COobBrowserText.Indent, actual.Position.Y));
+		window.Publish("level", level.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		// Ours: a mod's branch drawn from the row towards its commander's, shown on every row but the roots
+		// (oobbrowser.md, *Ours*).
+		if (actual.TryFindElement(COobBrowserText.BranchName) is Control branch)
+		{
+			branch.Visible = level > 0;
+		}
 		_name = actual.FindTextBox("unit_name");
 		_info = actual.FindTextBox("unit_info");
 		_photo = actual.FindIcon("leader_photo");
@@ -119,6 +126,8 @@ public sealed class COobEntry
 		return Window.IsVisibleInTree() && Window.GetGlobalRect().HasPoint(point);
 	}
 
+	private int _more = int.MinValue;
+
 	private void Fill()
 	{
 		if (_name is not null)
@@ -128,6 +137,13 @@ public sealed class COobEntry
 		if (_info is not null)
 		{
 			_info.Text = COobBrowserText.UnitInfo(Unit);
+		}
+		// How many the three dots stand for, for a mod's declaration.
+		int more = Unit.SubUnits.Count - COobBrowserText.ShownBrigades;
+		if (more != _more)
+		{
+			_more = more;
+			Window.Publish("more", more > 0 ? "+" + more.ToString(System.Globalization.CultureInfo.InvariantCulture) : "");
 		}
 		_size?.SetFrame(COobBrowserText.SizeFrame(Unit));
 		if (Unit.SubUnits.Count > 0)
@@ -156,7 +172,8 @@ public sealed class COobEntry
 		}
 		if (_drag is not null)
 		{
-			_drag.SetFrame(selected || (dragging && allowed && over) ? 2 : 1);
+			// Its unit's kind's run where a mod's picture has one (CUnitTint).
+			_drag.SetFrame(Interface.Screens.CUnitTint.Frame(selected || (dragging && allowed && over) ? 2 : 1, 2, _drag.FrameCount, Unit));
 			_drag.Disabled = dragging && !allowed;
 		}
 		if (_expand is not null)

@@ -35,6 +35,14 @@ public class BattlePlanTests
 	}
 
 	[Fact]
+	public void AFilesNameIsToldOnlyWhereItSaysAnother()
+	{
+		Assert.Equal("", CBattlePlanText.OtherName("Emergenza G (Oct 1940)", "plans/ITA/EMERGENZA G (OCT1940).pln"));
+		Assert.Equal("second try", CBattlePlanText.OtherName("New Plan", "plans/ITA/second try.pln"));
+		Assert.Equal("", CBattlePlanText.OtherName("New Plan", ""));
+	}
+
+	[Fact]
 	public void TheFileIsReadByPosition()
 	{
 		CBattlePlan plan = Read(Sample);
@@ -152,6 +160,66 @@ public class BattlePlanTests
 		Assert.Equal("ba_0", arrow.Type);
 		Assert.True(arrow.IsSelected);
 		Assert.Null(editor.Drawing);
+	}
+
+	[Fact]
+	public void APensLineIsKeptAsDrawnAmongTheBorders()
+	{
+		var plan = new CBattlePlan { IsLive = true };
+		CPlanEditor editor = Editor(plan);
+		editor.PressTool(EPlanTool.Pen);
+		editor.Press(100, 100, false);
+		// A zigzag the hand drew, two pixels a step: every step kept, none moved by the arrows' smoothing.
+		for (int step = 1; step <= 10; step++)
+		{
+			editor.Move(100 + step * 2, step % 2 == 0 ? 100 : 102);
+		}
+		editor.Release(120, 100);
+		CPlanStroke line = Assert.Single(plan.Borders);
+		Assert.Empty(plan.Arrows);
+		Assert.Equal("bb_0", line.Type);
+		Assert.True(line.Points.Count >= 10);
+		Assert.Contains((2f, 2f), line.Points);
+		Assert.Contains((4f, 0f), line.Points);
+		Assert.True(line.IsSelected);
+	}
+
+	[Fact]
+	public void APensFlickBetweenTwoFramesGoesToWhereTheButtonWasLetGo()
+	{
+		var plan = new CBattlePlan { IsLive = true };
+		CPlanEditor editor = Editor(plan);
+		editor.PressTool(EPlanTool.Pen);
+		// No frame's move between the press and the release: the line still runs to the release.
+		editor.Press(100, 100, false);
+		editor.Release(106, 103);
+		CPlanStroke line = Assert.Single(plan.Borders);
+		Assert.Equal((6f, 3f), line.Points[^1]);
+		Assert.NotEmpty(CArrowMesh.Samples(line.Points));
+	}
+
+	[Fact]
+	public void APenTapLeavesADot()
+	{
+		var plan = new CBattlePlan { IsLive = true };
+		CPlanEditor editor = Editor(plan);
+		editor.PressTool(EPlanTool.Pen);
+		editor.Press(100, 100, false);
+		editor.Release(100, 100);
+		CPlanStroke dot = Assert.Single(plan.Borders);
+		Assert.Equal(new[] { (0f, 0f), (CArrowMesh.DotLength, 0f) }, dot.Points);
+		Assert.NotEmpty(CArrowMesh.Samples(dot.Points));
+	}
+
+	[Fact]
+	public void ThePenStartsOnTheBorderStyleNamedForIt()
+	{
+		var settings = new CBattlePlanSettings();
+		settings.Read(ClausewitzParser.Parse("tool_color = { icon = c option = { name = RED red = 1 green = 0 blue = 0 } }\n"
+			+ "tool_borders = { icon = b option = { name = ONE type = bb_0 } option = { name = PEN type = bb_pen } }"));
+		var editor = new CPlanEditor(settings, new CPlanObjectTypes());
+		Assert.Equal(1, editor.OptionOf(EPlanTool.Pen));
+		Assert.Equal(0, editor.OptionOf(EPlanTool.Borders));
 	}
 
 	[Fact]

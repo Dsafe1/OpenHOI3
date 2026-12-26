@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
@@ -42,6 +43,8 @@ public sealed class CBrigadeCard
 		_owner = owner;
 		_id = subUnit.Id;
 		SubUnit = subUnit;
+		// Put up hidden, and shown once it is filled, so that a mod's motion plays its way in (frontendlook.md, section 8).
+		window.ShowQuietly(false);
 		parent.AddChild(window);
 
 		Func<string, string> localise = context.Localisation.Localise;
@@ -81,25 +84,13 @@ public sealed class CBrigadeCard
 				editor.AlsoRefused = "\"";
 			}
 		}
-		if (window.FindListBox("list") is { } list)
-		{
-			foreach ((string rowLabel, string value) in CBrigadeCardText.Rows(localise, context.Localisation.Find, state, owner, subUnit))
-			{
-				if (CGuiWindow.CreateEntry(context, CBrigadeCardText.RowName) is not { } row)
-				{
-					continue;
-				}
-				if (row.FindTextBox("label") is { } rowText)
-				{
-					rowText.Text = rowLabel;
-				}
-				if (row.FindTextBox("value") is { } rowValue)
-				{
-					rowValue.Text = value;
-				}
-				list.Add(row);
-			}
-		}
+		_ = new CCardFigures(context, window, CBrigadeCardText.Rows(localise, context.Localisation.Find, state, owner, subUnit));
+		// What the card says at a glance beside the picture, for a mod's declaration.
+		window.Publish("ship", subUnit.Type.Branch == EUnitBranch.Naval ? "yes" : "no");
+		window.Publish("strength", CUnitPanelText.BrigadeMen(subUnit));
+		window.Publish("organisation", CNumberText.Format(subUnit.Organisation, 0) + " / "
+			+ CNumberText.Format(COrganisation.Ceiling(state, owner, subUnit), 0));
+		window.Publish("experience", CNumberText.Format(CBrigadeCardText.Experience(state, subUnit), 1));
 		if (window.FindButton("close") is { } close)
 		{
 			close.Pressed += () => _closed = true;
@@ -122,13 +113,19 @@ public sealed class CBrigadeCard
 	public static CBrigadeCard? Open(Node parent, CGuiContext context, CSimulation simulation, CCountry owner, CSubUnit subUnit)
 	{
 		CGuiWindow? window = CGuiWindow.Create(context, CBrigadeCardText.WindowName);
-		return window is null ? null : new CBrigadeCard(parent, window, context, simulation, owner, subUnit);
+		if (window is null)
+		{
+			return null;
+		}
+		var made = new CBrigadeCard(parent, window, context, simulation, owner, subUnit);
+		window.Visible = true;
+		return made;
 	}
 
 	private void AskPride()
 	{
 		(string title, string text) = CBrigadeCardText.PrideDialog(_context.Localisation.Localise, _simulation.State, _owner, SubUnit);
-		if (CConfirmDialog.Open(_parent, _context, "DefaultConfirm", title, text) is { } dialog)
+		if (CConfirmDialog.Open(_parent, _context, "DefaultConfirm", title, text, new CDialogSubject("PRIDE", SubUnit.Name)) is { } dialog)
 		{
 			dialog.Agreed += () => _simulation.Post(new CMakePrideCommand(_owner.Tag, _id));
 		}
@@ -164,7 +161,7 @@ public sealed class CBrigadeCard
 		{
 			_simulation.Post(rename);
 		}
-		_window.QueueFree();
+		_window.Leave();
 		Closed?.Invoke();
 	}
 }

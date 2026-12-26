@@ -318,6 +318,55 @@ public class GuiTypesTests
 	}
 
 	[Fact]
+	public void TheTextBoxesAModListsAsOneLineAreMarkedAndAStrayNameIsSaid()
+	{
+		var warnings = new List<string>();
+		CGuiTypes types = Read("""
+			guiTypes = {
+				windowType = {
+					name = "nation"
+					instantTextBoxType = { name = "nation_label" font = "f" maxWidth = 270 maxHeight = 40 }
+					instantTextBoxType = { name = "other_label" font = "f" maxWidth = 270 maxHeight = 40 }
+				}
+			}
+			openhoi_one_line = { NATION_LABEL ghost }
+			""", warnings);
+
+		CGuiWindowType nation = types.FindWindow("nation")!;
+		Assert.True(nation.Find<CGuiTextBoxType>("nation_label")!.OneLine);
+		Assert.False(nation.Find<CGuiTextBoxType>("other_label")!.OneLine);
+		Assert.False(nation.Find<CGuiTextBoxType>("nation_label")!.KeepsSize);
+		string stray = Assert.Single(warnings);
+		Assert.Contains("openhoi_one_line names 'ghost'", stray);
+	}
+
+	[Fact]
+	public void AOneLineNameWithItsWindowMarksThatWindowsElementAlone()
+	{
+		var warnings = new List<string>();
+		CGuiTypes types = Read("""
+			guiTypes = {
+				windowType = {
+					name = "page"
+					windowType = {
+						name = "details"
+						instantTextBoxType = { name = "name" font = "f" maxWidth = 270 maxHeight = 40 }
+					}
+					instantTextBoxType = { name = "name" font = "f" maxWidth = 270 maxHeight = 40 }
+				}
+				windowType = { name = "row" instantTextBoxType = { name = "name" font = "f" maxWidth = 70 maxHeight = 20 } }
+			}
+			openhoi_one_line = { "details/name" "row/ghost" }
+			""", warnings);
+
+		CGuiWindowType page = types.FindWindow("page")!;
+		Assert.True(page.Find<CGuiWindowType>("details")!.Find<CGuiTextBoxType>("name")!.OneLine);
+		Assert.False(page.Children.OfType<CGuiTextBoxType>().Single().OneLine);
+		Assert.False(types.FindWindow("row")!.Find<CGuiTextBoxType>("name")!.OneLine);
+		Assert.Contains("openhoi_one_line names 'row/ghost'", Assert.Single(warnings));
+	}
+
+	[Fact]
 	public void AnElementKeywordNothingKnowsIsReported()
 	{
 		var warnings = new List<string>();

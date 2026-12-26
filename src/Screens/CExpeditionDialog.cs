@@ -32,6 +32,7 @@ public sealed partial class CExpeditionDialog : Control
 	private CGuiListBox? _list;
 	private CGuiButton? _agree;
 	private CGuiTextBox? _description;
+	private readonly List<(EExpeditionKind Kind, CGuiButton Button)> _kinds = new();
 	private EExpeditionKind _kind = EExpeditionKind.Army;
 	private CUnit? _ticked;
 
@@ -107,6 +108,7 @@ public sealed partial class CExpeditionDialog : Control
 		if (Window?.TryFindButton(name) is { } button)
 		{
 			button.SetText(_context.Localisation.Localise(key));
+			_kinds.Add((kind, button));
 			button.Pressed += () =>
 			{
 				_kind = kind;
@@ -120,6 +122,11 @@ public sealed partial class CExpeditionDialog : Control
 	private void Rebuild()
 	{
 		_rows.Clear();
+		// Ours, for a mod's look: the kind listed marked the chosen of the three.
+		foreach ((EExpeditionKind kind, CGuiButton button) in _kinds)
+		{
+			button.Chosen = kind == _kind;
+		}
 		// The original puts the unit list's scrollbar back where it was (docs/mechanics/interface.md, section 2).
 		_list?.ClearKeepingPlace();
 		foreach ((CUnit unit, int depth) in Wanted())
@@ -137,13 +144,19 @@ public sealed partial class CExpeditionDialog : Control
 			}
 			row.TryFindIcon("counter_size")?.SetFrame(COobBrowserText.SizeFrame(unit));
 			// The list places the row itself, so a deeper one has its contents moved in.
-			foreach (Control part in row.GetChildren().OfType<Control>())
+			// A mod's declaration says itself how far, by the fact `level`.
+			row.Publish("level", depth.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			if (!row.IsDeclared)
 			{
-				part.Position += new Vector2(depth * CExpeditionText.Indent, 0f);
+				foreach (Control part in row.GetChildren().OfType<Control>())
+				{
+					part.Position += new Vector2(depth * CExpeditionText.Indent, 0f);
+				}
 			}
 			if (row.TryFindButton("expand") is { } expand)
 			{
 				expand.Disabled = CMovementRules.IsLandUnit(unit) && unit.Children.Count == 0;
+				expand.Chosen = _opened.Contains(unit.Id);
 				expand.Pressed += () =>
 				{
 					if (!_opened.Add(unit.Id))
@@ -242,11 +255,12 @@ public sealed partial class CExpeditionDialog : Control
 
 	public void Close()
 	{
-		if (IsQueuedForDeletion())
+		if (IsQueuedForDeletion() || Window is { IsLeaving: true })
 		{
 			return;
 		}
 		Closed?.Invoke();
-		QueueFree();
+		// By its own way out, where a mod declares one (uilanguage.md, section 14).
+		CGuiWindow.FreeGoing(this, Window);
 	}
 }

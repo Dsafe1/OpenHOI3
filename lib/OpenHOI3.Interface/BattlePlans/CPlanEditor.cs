@@ -29,7 +29,7 @@ public sealed class CPlanEditor
 
 	private readonly CBattlePlanSettings _settings;
 	private readonly CPlanObjectTypes _types;
-	private readonly int[] _options = new int[7];
+	private readonly int[] _options = new int[8];
 	private CPlanStroke? _stroke;
 	private CPlanIcon? _icon;
 	private (float X, float Y)? _press;
@@ -38,7 +38,13 @@ public sealed class CPlanEditor
 	{
 		_settings = settings;
 		_types = types;
+		// The pen starts on a border style named for it where the settings have one (BlackICE's bb_pen), else the first.
+		int pen = settings.Borders.Options.FindIndex(option => option.Type.Equals(PenType, StringComparison.OrdinalIgnoreCase));
+		_options[(int)EPlanTool.Pen] = Math.Max(0, pen);
 	}
+
+	/// <summary>The border type the pen starts on where the settings offer it.</summary>
+	public const string PenType = "bb_pen";
 
 	public EPlanTool Tool { get; private set; }
 
@@ -69,6 +75,7 @@ public sealed class CPlanEditor
 		EPlanTool.Colours => _settings.Colours,
 		EPlanTool.Arrows => _settings.Arrows,
 		EPlanTool.Borders => _settings.Borders,
+		EPlanTool.Pen => _settings.Borders,
 		EPlanTool.Icons => _settings.Icons,
 		_ => null,
 	};
@@ -252,6 +259,11 @@ public sealed class CPlanEditor
 				_stroke = NewStroke(CurrentType(EPlanTool.Borders), x, y);
 				CArrowMesh.AddPoint(_stroke.Points, x - _stroke.OriginX, y - _stroke.OriginY);
 				break;
+			case EPlanTool.Pen:
+				ClearSelection();
+				_stroke = NewStroke(CurrentType(EPlanTool.Pen), x, y);
+				CArrowMesh.AddPoint(_stroke.Points, x - _stroke.OriginX, y - _stroke.OriginY, CArrowMesh.PenSpacing);
+				break;
 			case EPlanTool.Icons:
 				ClearSelection();
 				_icon = new CPlanIcon { Type = CurrentType(EPlanTool.Icons), Colour = CurrentColour, OriginX = x, OriginY = y, Rotation = Rotation };
@@ -279,7 +291,8 @@ public sealed class CPlanEditor
 	{
 		if (_stroke is { } stroke)
 		{
-			CArrowMesh.AddPoint(stroke.Points, x - stroke.OriginX, y - stroke.OriginY);
+			CArrowMesh.AddPoint(stroke.Points, x - stroke.OriginX, y - stroke.OriginY,
+				Tool == EPlanTool.Pen ? CArrowMesh.PenSpacing : CArrowMesh.Spacing);
 		}
 		if (_icon is { } icon)
 		{
@@ -304,9 +317,19 @@ public sealed class CPlanEditor
 		if (_stroke is { } stroke && Plan is { } plan)
 		{
 			_stroke = null;
-			CArrowMesh.Smooth(stroke.Points, stroke.SnapPrefix);
+			// A pen's line stays as the hand drew it, to where the button was let go; a press let go where it was made
+			// leaves a dot.
+			if (Tool == EPlanTool.Pen)
+			{
+				CArrowMesh.AddPoint(stroke.Points, x - stroke.OriginX, y - stroke.OriginY, CArrowMesh.PenSpacing);
+				CArrowMesh.MakeDot(stroke.Points);
+			}
+			else
+			{
+				CArrowMesh.Smooth(stroke.Points, stroke.SnapPrefix);
+			}
 			stroke.IsSelected = true;
-			(Tool == EPlanTool.Borders ? plan.Borders : plan.Arrows).Add(stroke);
+			(Tool is EPlanTool.Borders or EPlanTool.Pen ? plan.Borders : plan.Arrows).Add(stroke);
 			plan.IsDirty = true;
 		}
 		if (_icon is { } icon && Plan is { } owner)

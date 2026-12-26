@@ -89,7 +89,7 @@ public sealed class CChecksumSearchPath
 			{
 				continue;
 			}
-			foreach (string entry in Directory.EnumerateFileSystemEntries(full))
+			foreach (string entry in CFolderListing.Entries(full))
 			{
 				string name = Path.GetFileName(entry);
 				if (seen.Add(name))

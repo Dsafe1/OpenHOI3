@@ -12,7 +12,101 @@ namespace OpenHOI3.Gui;
 /// </summary>
 public partial class CGuiObject : Control
 {
+	/// <summary>
+	/// The meta a declared window's bare element carries, and everything built in it (uilanguage.md, section 11.1): it is
+	/// never seen - the window's surface draws its face - so it draws nothing. Drawing every text of a list's rows
+	/// unseen held the frame a builder's table came up in by a tenth of a second.
+	/// </summary>
+	public static readonly StringName BareMeta = "openhoi_bare";
+
+	/// <summary>Marks an element bare, and what it holds.</summary>
+	public static void MarkBare(Node node)
+	{
+		node.SetMeta(BareMeta, true);
+		// An icon's picture is a child it draws through: hidden, so that a screen tinting the icon - a party's colour swatch -
+		// does not bring the picture back into sight over the window's own drawing.
+		if (node is TextureRect picture)
+		{
+			picture.Visible = false;
+		}
+		foreach (Node child in node.GetChildren())
+		{
+			MarkBare(child);
+		}
+	}
+
 	public CGuiType GuiType { get; private set; } = null!;
+
+	/// <summary>
+	/// The surface of a declared window that lays this element out and draws its face (<c>docs/mechanics/uilanguage.md</c>,
+	/// sections 13.1 and 19.1), told whenever what the element shows or how it stands changes - pushed, never asked; null
+	/// for an element of a window built from its <c>.gui</c> declaration, which tells nothing.
+	/// </summary>
+	public Ui.CUiSurface? Surface { get; set; }
+
+	/// <summary>
+	/// Puts the element where its screen wants it in its window - a marker beside the column it speaks of. In a declared window
+	/// its declaration says where it stands, and this does nothing (<c>docs/mechanics/uilanguage.md</c>, section 11.1).
+	/// </summary>
+	public void PutAt(Vector2 position)
+	{
+		if (Surface is null)
+		{
+			Position = position;
+		}
+	}
+
+	/// <summary>As <see cref="PutAt"/>, a place on the screen: a list brought up beside the row it is of.</summary>
+	public void PutAtGlobal(Vector2 position)
+	{
+		if (Surface is null && this is not CGuiWindow { OwnSurface: not null })
+		{
+			GlobalPosition = position;
+		}
+	}
+
+	/// <summary>
+	/// Brightened by its screen under the pointer, as a button is, to say it may be pressed. In a declared window its style's
+	/// <c>hover</c> says so, and this does nothing.
+	/// </summary>
+	public void Brighten(Color light)
+	{
+		if (Surface is null)
+		{
+			Modulate = light;
+		}
+	}
+
+	/// <summary>
+	/// Where a button or an icon of a declared window takes the pointer, in its own coordinates: the shape its surface draws and hits
+	/// it by (<c>docs/mechanics/uilanguage.md</c>, section 16), a cut corner too. Null for every other element.
+	/// </summary>
+	public Func<Vector2, bool>? HitShape { get; set; }
+
+	/// <summary>Tells the element's surface that it changed, where it has one: a comparison or two at most there.</summary>
+	protected internal void TellSurface()
+	{
+		Surface?.ElementChanged(this);
+	}
+
+	private bool _urgent;
+
+	/// <summary>
+	/// Whether the element needs the player - a diplomatic offer about to lapse: the state <c>urgent</c> of a declared window's
+	/// style (<c>docs/mechanics/uilanguage.md</c>, section 9.3). Its screen says so; nothing of the original's look changes with it.
+	/// </summary>
+	public bool Urgent
+	{
+		get => _urgent;
+		set
+		{
+			if (_urgent != value)
+			{
+				_urgent = value;
+				TellSurface();
+			}
+		}
+	}
 
 	private Func<CTooltip>? _tooltip;
 
@@ -42,6 +136,29 @@ public partial class CGuiObject : Control
 	/// element under the mouse answers whatever it is; a text box over a button is the case.
 	/// </summary>
 	public Func<CTooltip>? PassiveTooltip { get; set; }
+
+	private Func<(string Words, string WhyOff)>? _declared;
+
+	/// <summary>
+	/// What a mod's declared window says on the element (<c>docs/mechanics/uilanguage.md</c>, section 10.3): the words for where
+	/// its screen says nothing, and those under whatever is said of it while it is off. Setting it makes an element that let the
+	/// mouse through take it, as setting its tooltip does.
+	/// </summary>
+	public Func<(string Words, string WhyOff)>? Declared
+	{
+		get => _declared;
+		set
+		{
+			_declared = value;
+			if (value is not null && MouseFilter == MouseFilterEnum.Ignore)
+			{
+				MouseFilter = MouseFilterEnum.Pass;
+			}
+		}
+	}
+
+	/// <summary>Whether it is off: greyed, or a button that cannot be pressed.</summary>
+	public bool IsOff => IsGreyed || this is CGuiButton { Disabled: true } or CGuiScrollbar { Locked: true };
 
 	private EGreying _greying;
 
@@ -94,12 +211,16 @@ public partial class CGuiObject : Control
 		if (node is CGuiObject element)
 		{
 			element.ShowGreying();
+			element.TellSurface();
 		}
 		foreach (Node child in node.GetChildren())
 		{
 			RefreshGreying(child);
 		}
 	}
+
+	/// <summary>The size its file, or the picture a screen gave it, makes it: what a declared window fits to the box it gives it.</summary>
+	public Vector2 NaturalSize { get; private set; }
 
 	/// <summary>
 	/// Puts the control where its type says: its upper left corner at the type's
@@ -110,6 +231,18 @@ public partial class CGuiObject : Control
 	protected void Place(CGuiType type, Vector2 size)
 	{
 		GuiType = type;
+		if (Surface is not null)
+		{
+			// Laid out by a declared window (uilanguage.md, section 11.1): a picture given it later changes the size it has of
+			// its own, never where it stands.
+			if (NaturalSize != size)
+			{
+				NaturalSize = size;
+				TellSurface();
+			}
+			return;
+		}
+		NaturalSize = size;
 		Name = type.Name.Length == 0 ? type.Keyword : type.Name;
 
 		(float x, float y) = CGuiLayout.Anchor(type.Orientation);

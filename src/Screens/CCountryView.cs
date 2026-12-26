@@ -81,7 +81,8 @@ public abstract partial class CCountryView : Control
 			return;
 		}
 		_made = true;
-		_topColour = CGuiWindow.Create(Context, TopColourName);
+		// A mod's own screen has none (CModScreenView).
+		_topColour = TopColourName.Length > 0 ? CGuiWindow.Create(Context, TopColourName) : null;
 		if (_topColour is not null)
 		{
 			// The window at its declared size and place: its one picture, a tileSpriteType, is a quad of the size its sprite
@@ -139,6 +140,12 @@ public abstract partial class CCountryView : Control
 	/// </summary>
 	protected virtual EAutomation? AutomationArea => null;
 
+	/// <summary>
+	/// The country the screen is about, where it is about one - the diplomacy's and the intelligence's chosen country - for
+	/// a page docked in it (<c>docs/mechanics/nativepages.md</c>, section 7); null for a screen about none.
+	/// </summary>
+	public virtual CCountry? ChosenCountry => null;
+
 	/// <summary>An arrow pressed: the area's next value, the left one up and the right one down, wrapping (frontend.md, 4.4).</summary>
 	private void StepAutomation(EAutomation area, bool left)
 	{
@@ -191,7 +198,16 @@ public abstract partial class CCountryView : Control
 		}
 	}
 
-	public bool IsOpen => Visible;
+	/// <summary>
+	/// Whether the screen is open. Its node may stay up a moment longer than that: where a mod gives the screen's window
+	/// a way out, the node is hidden only once it has played (<see cref="Close"/>).
+	/// </summary>
+	public bool IsOpen => _open;
+
+	private bool _open;
+
+	/// <summary>Counts the closings, so that a hide waiting on a way out that the screen was opened again during is dropped.</summary>
+	private int _closings;
 
 	/// <summary>
 	/// Puts the screen away behind a window of its own - the production screen's builders - or brings it back: its main
@@ -201,20 +217,85 @@ public abstract partial class CCountryView : Control
 	/// </summary>
 	protected void PutAway(bool away)
 	{
-		if (Window is not null)
+		// Never with the window's motion: the screen is not opened or closed, only covered.
+		Window?.ShowQuietly(!away);
+	}
+
+	/// <summary>
+	/// Whether the screen is made, filled and drawn once behind the loading screen (<see cref="DrawUnseen"/>): one a mod
+	/// declares with <c>prepare = at_load</c> (uilanguage.md, section 11.3).
+	/// </summary>
+	public bool Prepared =>
+		Context?.UiLanguage?.FindWindow(WindowName, null) is { } declared && declared.Props.Text("prepare") == "at_load";
+
+	/// <summary>
+	/// What a docked page's window is put in: the screen's window, where a mod's declaration of it places that window - it
+	/// then takes it as any window a screen puts in (uilanguage.md, 11.2); null where none does.
+	/// </summary>
+	public CGuiWindow? DockFor(string window) => Window?.PutsIn(window) == true ? Window : null;
+
+	/// <summary>
+	/// Ours, for a screen a mod's declaration has prepared (<see cref="Prepared"/>): the screen made, filled and shown behind the loading screen, or put away
+	/// again - so that its first opening makes no window, fills no list and compiles no shader, which held that frame some
+	/// 400 ms for BlackICE's diplomacy. Nothing is pressed and nothing is told it opened.
+	/// </summary>
+	public void DrawUnseen(bool shown)
+	{
+		if (shown)
 		{
-			Window.Visible = !away;
+			Make();
+			if (Window is null || _open)
+			{
+				return;
+			}
+			Visible = true;
+			// The window itself shown too, quietly, so that it lays itself out and draws: hidden, it did neither, and the
+			// screen's first opening did it all in one frame.
+			Window.ShowQuietly(true);
+			Opened();
+			Refresh();
+			FilledUnseen();
+		}
+		else if (!_open)
+		{
+			if (Window is not null)
+			{
+				DrawnUnseen();
+			}
+			Window?.ShowQuietly(false);
+			Visible = false;
 		}
 	}
 
 	public void Open()
 	{
 		Make();
-		if (Window is null || Visible)
+		if (Window is null || _open)
 		{
 			return;
 		}
-		Visible = true;
+		_open = true;
+		_closings++;
+		if (Window.HasMotion)
+		{
+			// A mod's way in for the screen's window (frontendlook.md, section 8): it plays where the window itself is shown
+			// and what holds it is already up - so the window hidden quietly, the screen put up, and the window shown.
+			Window.ShowQuietly(false);
+			if (_topColour is not null)
+			{
+				_topColour.Visible = true;
+			}
+			Visible = true;
+			Window.Visible = true;
+		}
+		else
+		{
+			Visible = true;
+			// A window with a leave was left hidden by its going: shown again, it comes in. One
+			// opened again while it goes is hidden first, so that it comes in afresh.
+			Window.EndGoingInPlace();
+			Window.Visible = true;
+		}
 		ShowSkin();
 		Opened();
 		Refresh();
@@ -224,23 +305,70 @@ public abstract partial class CCountryView : Control
 
 	public void Close()
 	{
-		if (!Visible)
+		if (!_open)
 		{
 			return;
 		}
 		Closing();
-		Visible = false;
+		_open = false;
+		if (Window is { HasMotion: true, MotionOut: > 0f } window && Visible && IsInsideTree())
+		{
+			// The window's way out plays inside the screen's node, so the node stays up until it has: the window hidden
+			// now, what stands behind it with it, and the node once the way out is over - unless the screen was opened again.
+			window.Visible = false;
+			if (_topColour is not null)
+			{
+				_topColour.Visible = false;
+			}
+			int closing = ++_closings;
+			GetTree().CreateTimer(window.MotionOut + 0.05).Timeout += () =>
+			{
+				if (IsInstanceValid(this) && !_open && closing == _closings)
+				{
+					Visible = false;
+				}
+			};
+		}
+		else if (Window is { HasLeave: true } drawn && Visible && IsInsideTree())
+		{
+			// A declared window with a leave (uilanguage.md, section 14) goes where it
+			// stands, the window still shown, and window and screen hidden once it has gone.
+			float seconds = drawn.GoInPlace();
+			if (_topColour is not null)
+			{
+				_topColour.Visible = false;
+			}
+			int closing = ++_closings;
+			GetTree().CreateTimer(seconds + 0.05).Timeout += () =>
+			{
+				if (IsInstanceValid(this) && !_open && closing == _closings)
+				{
+					drawn.EndGoingInPlace();
+					drawn.Visible = false;
+					Visible = false;
+				}
+			};
+		}
+		else
+		{
+			Visible = false;
+		}
 		Toggled?.Invoke();
 	}
 
 	/// <summary>Every frame while it is up, as the original does.</summary>
 	public override void _Process(double delta)
 	{
-		if (Visible && Window is not null)
+		if (_open && Window is not null)
 		{
 			var started = Debug.CFrameSections.Start();
 			ShowSkin();
 			Refresh();
+			// Which country it is about, for what a mod's page docked in it shows of it (uilanguage.md, section 13.4).
+			if (Window.IsDeclared && ChosenCountry is { } about)
+			{
+				Window.Publish("chosen_country", about.Tag.Value);
+			}
 			UpdateAutomationLine();
 			Tick(delta);
 			Debug.CFrameSections.Stop(FrameSection, started);
@@ -282,6 +410,16 @@ public abstract partial class CCountryView : Control
 
 	/// <summary>Fills them.</summary>
 	protected abstract void Refresh();
+
+	/// <summary>The screen has been made and filled behind the loading screen (<see cref="DrawUnseen"/>): what it opens later may be filled too.</summary>
+	protected virtual void FilledUnseen()
+	{
+	}
+
+	/// <summary>What was filled there has been drawn, and is put away: back to what the screen opens on.</summary>
+	protected virtual void DrawnUnseen()
+	{
+	}
 
 	/// <summary>The screen has just gone up.</summary>
 	protected virtual void Opened()

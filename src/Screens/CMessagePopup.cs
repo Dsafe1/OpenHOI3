@@ -74,6 +74,12 @@ public sealed partial class CMessagePopup : Control
 		{
 			return;
 		}
+		// Where a mod gives the popup a motion it is readied hidden and shown once it stands in its place, so its way in
+		// plays (CMessagePopups.Open; frontendlook.md, section 8).
+		if (Window.HasMotion)
+		{
+			Window.ShowQuietly(false);
+		}
 		AddChild(Window);
 		foreach (string name in new[] { "CenterOK", "AgreeButton", "DeclineButton" })
 		{
@@ -113,9 +119,19 @@ public sealed partial class CMessagePopup : Control
 				continue;
 			}
 			string text = CMessageText.Line(localise, _message, i);
+			if (Window.IsDeclared && i > 1)
+			{
+				// Ours: what the files break over up to five lines for the original's box, as the sentences it is.
+				text = i > 2 ? "" : CMessageText.Told(Enumerable.Range(2, 5).Select(at => CMessageText.Line(localise, _message, at)));
+				if (combat)
+				{
+					text = CMessageText.LeadingOn(text);         // the sentence goes on with the two sides under it
+				}
+			}
 			line.Text = text;
 			float top = y + (i == 2 ? SecondLineGap : LineGap);
-			if (_keepOnScreen && text.Length > 0)
+			// One a mod declares is kept on the screen by its own place, what is too long in it scrolled: nothing is cut.
+			if (_keepOnScreen && !Window.IsDeclared && text.Length > 0)
 			{
 				// A text with more lines than the screen has room for - a technology's list of what it does, in a mod
 				// whose technologies do hundreds of things - is cut to those that fit, the last saying how many are not shown.
@@ -194,6 +210,11 @@ public sealed partial class CMessagePopup : Control
 		if (_message.Scores is { } scores && window.TryFindIcon("result_chart") is { } chart)
 		{
 			List<(int Percent, CColor Colour)> slices = CMessageText.ElectionSlices(state, scores);
+			if (window.IsDeclared)
+			{
+				// Ours: a party nobody voted for has no slice, as it has no line under the ring; the original gives it one of a hundredth.
+				slices = slices.Select((slice, at) => scores[at + 1] > 0 ? slice : (0, slice.Colour)).ToList();
+			}
 			chart.SetSlices(slices.Select(slice => (slice.Percent, slice.Colour.ToGodot())).ToList());
 			chart.Tooltip = () =>
 			{
@@ -201,6 +222,7 @@ public sealed partial class CMessagePopup : Control
 				return slice < 0 || slice >= slices.Count ? new Interface.Tooltips.CTooltip()
 					: new Interface.Tooltips.CTooltip { Text = Interface.Screens.CPartyText.Qualified(localise, state.Ideologies[slice + 1].Name, country.Tag.Value) + " - §Y" + slices[slice].Percent + "%§W" };
 			};
+			ShowParties(window, state, country, scores, slices);
 		}
 		var posts = state.GovernmentPositions;
 		int left = posts.Count / 2;
@@ -230,6 +252,41 @@ public sealed partial class CMessagePopup : Control
 		}
 	}
 
+	/// <summary>Ours: a mod's window with the parties of an election in a list, and a row of it.</summary>
+	public const string PartiesWindowName = "openhoi_election_parties";
+	public const string PartyRowName = "openhoi_election_party";
+
+	/// <summary>
+	/// Ours, where a mod declares it: what the pie's colours are, a row for each party that has votes, the strongest first - its
+	/// colour, its name and by the fact <c>party_share</c> its share of a hundred.
+	/// </summary>
+	private void ShowParties(CGuiWindow window, CGameState state, CCountry country, long[] scores, List<(int Percent, CColor Colour)> slices)
+	{
+		if (!window.PutsIn(PartiesWindowName) || CGuiWindow.CreateDeclared(_context, PartiesWindowName) is not { } parties)
+		{
+			return;
+		}
+		window.AddChild(parties);
+		if (parties.FindListBox("list") is not { } list)
+		{
+			return;
+		}
+		foreach (int party in Enumerable.Range(0, slices.Count).Where(at => scores[at + 1] > 0).OrderByDescending(at => scores[at + 1]))
+		{
+			if (CGuiWindow.CreateEntry(_context, PartyRowName) is not { } row)
+			{
+				return;
+			}
+			if (row.FindTextBox("title") is { } name)
+			{
+				name.Text = Interface.Screens.CPartyText.Name(_context.Localisation.Localise, state.Ideologies[party + 1].Name, country.Tag.Value);
+			}
+			row.TryFindIcon("legend_color")?.Tint(slices[party].Colour.ToGodot());
+			row.Publish("party_share", slices[party].Percent.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			list.Add(row);
+		}
+	}
+
 	/// <summary>
 	/// A battle's divider and its two columns under the lines: the divider and the names at the same height, the totals under
 	/// the names by the right-hand name box's height, and the next thing under the totals by the right-hand total's.
@@ -255,7 +312,13 @@ public sealed partial class CMessagePopup : Control
 		{
 			return 0f;
 		}
-		text.Text = CMessageText.Column(_message, variable);
+		string column = CMessageText.Column(_message, variable);
+		// A mod's column wraps: its units by their whole names, which the original cuts to twenty letters.
+		if (Window.IsDeclared && CMessageText.Column(_message, variable + CMessages.Whole) is { Length: > 0 } whole)
+		{
+			column = whole;
+		}
+		text.Text = Window.IsDeclared ? column.Trim('\n') : column;      // the original's empty line stands the next box off
 		var type = (CGuiTextBoxType)text.GuiType;
 		float height = type.FixedSize ? type.MaxHeight : text.DrawnHeight;
 		text.OffsetTop = y;
@@ -299,9 +362,29 @@ public sealed partial class CMessagePopup : Control
 		button.Pressed += Close;
 	}
 
+	private bool _closed;
+
 	public void Close()
 	{
+		if (_closed)
+		{
+			return;
+		}
+		_closed = true;
 		Closed?.Invoke();
+		if (Window is { IsDeclared: true })
+		{
+			CGuiWindow.FreeGoing(this, Window);
+			return;
+		}
+		// Hidden first where a mod gives it a way out, and gone once that has played: the picture of the window that
+		// plays it stands beside the window, under this node.
+		if (Window is { Visible: true, HasMotion: true } window && IsInsideTree())
+		{
+			window.Visible = false;
+			CGuiWindow.FreeAfter(this, window.MotionOut + 0.05f);
+			return;
+		}
 		QueueFree();
 	}
 }

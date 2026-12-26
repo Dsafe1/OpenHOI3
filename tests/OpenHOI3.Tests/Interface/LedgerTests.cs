@@ -33,6 +33,15 @@ public class LedgerTests
 		Assert.Equal(pies, CLedgerPages.IsPies(page));
 	}
 
+	[Theory]
+	[InlineData("soft_attack", "SOFT_ATTACK")]
+	[InlineData("max_strength", "MAX_STRENGTH")]
+	[InlineData("default_organisation", "DEFAULT_ORG")]
+	public void AFiguresColumnIsNamedAsTheBrigadesCardNamesIt(string stat, string key)
+	{
+		Assert.Equal(key, CLedgerPages.StatKey(stat));
+	}
+
 	[Fact]
 	public void ATableStartsInTheOrderOfItsRowNames()
 	{
@@ -125,6 +134,17 @@ public class LedgerTests
 		Assert.Equal(9, CLedgerColumns.Of(1, 9).Count);
 	}
 
+	[Fact]
+	public void EveryPagesTitleIsTheTitleItIsBuiltWith()
+	{
+		CGameState state = World();
+		var pages = new CLedgerPages(state, state.Country(new CCountryTag("GER"))!, key => key);
+		for (int page = 0; page < CLedgerPages.Count; page++)
+		{
+			Assert.Equal(pages.Build(page).Title, pages.Title(page));
+		}
+	}
+
 	private static CGameState World()
 	{
 		var germany = new CCountry { Tag = new CCountryTag("GER"), Name = "Germany", DefinitionFile = "", Capital = 1 };
@@ -199,6 +219,52 @@ public class LedgerTests
 		Assert.All(page.Pies.Take(3), pie => Assert.All(pie.Slices, slice => Assert.True(slice.Percent < 1)));
 		// What reinforcement needs has slices only above a tenth.
 		Assert.Empty(page.Pies[3].Slices);
+	}
+
+	[Fact]
+	public void TheShipsSunkPageNamesTheShipOrWingThatSankEachAndNotItsFleet()
+	{
+		(CGameState state, CCountry germany) = WorldWithForces();
+		CSubUnit wing = germany.Units.Single(unit => unit.Kind == EUnitKind.Air).SubUnits[0];
+		(wing.Id, wing.Name) = (501, "I./JG 1");
+		var enemy = new CCountryTag("XXX");
+		CSubUnit Ship(int id, string name, int by) => new(wing.Type) { Id = id, Name = name, SunkById = by };
+		CSunkShips.Add(state, enemy, Ship(601, "Alpha", by: 501));
+		// Sunk itself since, and found among the sunk; and one whose sinker is gone from the game.
+		CSunkShips.Add(state, germany.Tag, Ship(602, "Beta", by: 601));
+		CSunkShips.Add(state, enemy, Ship(603, "Gamma", by: 999));
+
+		CLedgerPage page = new CLedgerPages(state, germany, key => key).Build(5);
+
+		string[] By(string ship) => page.Rows.Single(row => row.Key == ship).Cells.Skip(3).Select(cell => cell.Text).ToArray();
+		Assert.Equal(new[] { "I./JG 1", "interceptor", "Germany" }, By("Alpha"));
+		Assert.Equal(new[] { "Alpha", "interceptor", "Nobody" }, By("Beta"));
+		Assert.Equal(new[] { "", "", "" }, By("Gamma"));
+	}
+
+	[Fact]
+	public void RowsWithNoNameStandLastWhereADeclaredWindowAsks()
+	{
+		CLedgerPage page = Table(Row("", CLedgerCell.Int(1)), Row("b", CLedgerCell.Int(2)), Row("a", CLedgerCell.Int(3)));
+		page.BlankLast();
+		Assert.Equal(new[] { "a", "b", "" }, page.Rows.Select(row => row.Key));
+		page = Table(Row("a", CLedgerCell.Of("")), Row("b", CLedgerCell.Of("x")), Row("c", CLedgerCell.Of("y")));
+		page.Sort(0, ascending: true);
+		page.BlankLast(0);
+		Assert.Equal(new[] { "b", "c", "a" }, page.Rows.Select(row => row.Key));
+	}
+
+	[Theory]
+	[InlineData(627f, 0.703, "627", "70%")]
+	[InlineData(1.3f, 0.09, "1.3", "9.0%")]
+	[InlineData(0.02f, 0.0002, "<0.1", "<0.1%")]
+	[InlineData(0f, 0, "0", "0%")]
+	[InlineData(23.6f, 0.108, "23.6", "11%")]
+	public void ADeclaredWindowsLegendWritesNoFigureAsNoughtThatIsNone(float figure, double share, string figureText, string shareText)
+	{
+		var slice = new CLedgerSlice("", 0, new CColor(1f, 1f, 1f)) { Figure = figure, Share = share };
+		Assert.Equal(figureText, slice.FigureText);
+		Assert.Equal(shareText, slice.ShareText);
 	}
 
 	[Fact]

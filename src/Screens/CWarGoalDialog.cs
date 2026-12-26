@@ -32,6 +32,7 @@ public sealed partial class CWarGoalDialog : Control
 	private CGuiWindow? _setup;
 	private CGuiWindow? _states;
 	private CGuiWindow? _countries;
+	private readonly List<(CCasusBelliType Type, CGuiButton Button)> _goalButtons = new();
 
 	public CGuiWindow? Window { get; private set; }
 
@@ -58,6 +59,8 @@ public sealed partial class CWarGoalDialog : Control
 			return;
 		}
 		AddChild(Window);
+		// What it asks, for a mod's look to word its keys by: a war, or a goal added to one.
+		Window.Publish("asks", _offer.Kind == EOfferKind.AddWarGoal ? "goal" : "war");
 		Func<string, string> localise = _context.Localisation.Localise;
 		CGameState state = _simulation.State;
 		if (state.Country(_offer.Actor) is not { } actor || state.Country(_offer.Recipient) is not { } recipient)
@@ -94,6 +97,7 @@ public sealed partial class CWarGoalDialog : Control
 				{
 					button.SetText(localise(type.Name));
 					button.Pressed += () => ChooseGoal(type);
+					_goalButtons.Add((type, button));
 				}
 				goals.Add(row);
 			}
@@ -199,6 +203,13 @@ public sealed partial class CWarGoalDialog : Control
 
 	private void ShowPane(CGuiWindow? shown)
 	{
+		// The goal set up, by its name, for the panes that ask for its country or region.
+		Window?.Publish("goal", _goal.Type.IsReal ? _context.Localisation.Localise(_goal.Type.Name) : "");
+		// Ours, for a mod's look: the goal being set up marked the chosen of the list.
+		foreach ((CCasusBelliType type, CGuiButton button) in _goalButtons)
+		{
+			button.Chosen = type == _goal.Type;
+		}
 		foreach (CGuiWindow? pane in new[] { _setup, _states, _countries })
 		{
 			if (pane is not null)
@@ -224,11 +235,12 @@ public sealed partial class CWarGoalDialog : Control
 
 	public void Close()
 	{
-		if (IsQueuedForDeletion())
+		if (IsQueuedForDeletion() || Window is { IsLeaving: true })
 		{
 			return;
 		}
 		Closed?.Invoke();
-		QueueFree();
+		// By its own way out, where a mod declares one (uilanguage.md, section 14).
+		CGuiWindow.FreeGoing(this, Window);
 	}
 }
