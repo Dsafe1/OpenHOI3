@@ -110,7 +110,7 @@ public static class CReinforcement
 	public static long Speed(CCountry owner, CUnit unit, long crowding = CFixedPoint.Scale)
 	{
 		long speed = (CFixedPoint.Scale + owner.Modifier[Bonus].Raw)
-			* (CFixedPoint.Scale + owner.Modifier[UnitRepair].Raw) / CFixedPoint.Scale;
+			* (CFixedPoint.Scale + CBranchRepair.Of(owner, CBranchRepair.BranchOf(unit))) / CFixedPoint.Scale;
 		speed = speed * crowding / CFixedPoint.Scale;
 		return speed * unit.SuppliesReceived.Raw / CFixedPoint.Scale;
 	}

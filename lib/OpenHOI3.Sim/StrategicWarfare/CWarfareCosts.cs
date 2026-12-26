@@ -17,7 +17,6 @@ public static class CWarfareCosts
 	private const long HalfRate = 1L << (CFixed15.Places - 1);
 	private const string RepairCost = "repair_cost_multiplier";
 	private const string BuildCostIc = CSubUnitStats.BuildCostIc;
-	private const string UnitRepair = "unit_repair";
 	private const string ReinforcementBonus = "reinforcement_bonus";
 	private const string BomberFlag = "is_bomber";
 	private const long ShipLost = 1000;
@@ -45,7 +44,7 @@ public static class CWarfareCosts
 	{
 		long full = type.Stats[CSubUnitType.MaxStrength].Raw;
 		long rate = Times(Fix(full * CFixedPoint.Scale / RateDivisor), HalfRate);
-		rate = Times(rate, CFixed15.Scale + Fix(country.Modifier[UnitRepair].Raw));
+		rate = Times(rate, CFixed15.Scale + Fix(CBranchRepair.Of(country, type.Branch)));
 		rate = Times(rate, CFixed15.Scale + Fix(country.Modifier[ReinforcementBonus].Raw));
 		long ic = 0;
 		if (rate > 0)

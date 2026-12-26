@@ -548,6 +548,19 @@ public class UpkeepTests
 	}
 
 	[Fact]
+	public void EachServicesOwnRepairAddsToTheCountrysForItsUnitsAlone()
+	{
+		CCountry country = Country();
+		country.Modifier.Set(CReinforcement.UnitRepair, CFixedPoint.Parse("0.1"));
+		country.Modifier.Set(CBranchRepair.LandKind, CFixedPoint.Parse("0.2"));
+		country.Modifier.Set(CBranchRepair.NavalKind, CFixedPoint.Parse("-0.3"));
+
+		Assert.Equal(1300, CReinforcement.Speed(country, Unit(country, EUnitKind.Division, id: 1)));
+		Assert.Equal(800, CReinforcement.Speed(country, Unit(country, EUnitKind.Navy, id: 2)));
+		Assert.Equal(1100, CReinforcement.Speed(country, Unit(country, EUnitKind.Air, id: 3)));
+	}
+
+	[Fact]
 	public void WithNoIcNothingIsBroughtBackButTheNeedIsStillCounted()
 	{
 		CCountry country = Country();
