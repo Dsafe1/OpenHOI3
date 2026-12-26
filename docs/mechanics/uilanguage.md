@@ -952,7 +952,7 @@ Keys every element takes, beside a child's own of 10.1:
   box is typed into is the mod's, by the state `focus`**: a node over the box's ground with `states_of = "<the edit>"`, whose style lights an edge `focus = { ... }`, and the words that stand in an empty
   box taken away by `when = { of = "<the edit>" state = focus shown = no }`. BlackICE has the one for all its boxes: the template and the style `typing`, in `find_box` and beside every other `edit`.
 - **A search box of a screen's own** (`CGuiTextBox.Searches`: every `search_text`) **gives the keyboard up to a press anywhere else, and Escape empties it and leaves it** and goes no further, so that the
-  page is not shut with it; the next one does. A box a name is typed in keeps the original's ways (`interface.md`, section 8).
+  page is not shut with it; the next one does. A list that comes up under the box counts as the box: a press on its ground or its rail leaves the keyboard where it is (`KeepsKeyboardOver`, the Technology search's). A box a name is typed in keeps the original's ways (`interface.md`, section 8).
 - **`hit`** (section 16), and **`states_of = "<element>"`** on any node: its style follows that element's states -
   a row lit as its button is. **It may name a container of the window** that has a `name`: the words of a row, lit wherever on the
   row the pointer is.

@@ -75,12 +75,13 @@ public sealed class CTechFinder
 			_list.Add(line);
 		}
 		box.Searches = true;
+		box.KeepsKeyboardOver = point => _found.Visible && _found.OwnSurface is { } card
+			&& card.DrawnRect.HasPoint(card.GetGlobalTransformWithCanvas().AffineInverse() * point);
 		box.Typed += Fill;
 		box.Entered += () =>
 		{
 			if (_count > 0 && _shown[0] is { } first)
 			{
-				box.LeaveKeyboard();                        // on to the technology: the next Escape shuts that
 				Clear();
 				Chosen?.Invoke(first);
 			}
@@ -117,9 +118,10 @@ public sealed class CTechFinder
 		Fill();
 	}
 
-	/// <summary>Nothing typed, the lines away.</summary>
+	/// <summary>Nothing typed, the lines away, the keyboard no longer the box's: the next Escape shuts what was chosen.</summary>
 	public void Clear()
 	{
+		_box.LeaveKeyboard();
 		if (_box.Text.Length > 0)
 		{
 			_box.Text = "";

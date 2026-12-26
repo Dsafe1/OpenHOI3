@@ -325,7 +325,7 @@ public partial class CGuiTextBox : CGuiObject
 	{
 		// A press elsewhere, seen before whatever it lands on: the keyboard is given up and the press goes on.
 		if (GivesUpKeyboard && HasKeyboard && @event is InputEventMouseButton { Pressed: true } press
-			&& !GetGlobalRect().HasPoint(press.Position) && _context is not null)
+			&& !GetGlobalRect().HasPoint(press.Position) && KeepsKeyboardOver?.Invoke(press.Position) != true && _context is not null)
 		{
 			_context.KeyboardFocus = null;
 			QueueRedraw();
@@ -440,6 +440,9 @@ public partial class CGuiTextBox : CGuiObject
 	}
 
 	private bool _searches;
+
+	/// <summary>Where on the screen a press leaves the keyboard with the box though it is not on it: the list that comes up under a search.</summary>
+	public System.Func<Vector2, bool>? KeepsKeyboardOver { get; set; }
 
 	/// <summary>The keyboard given up by the box, where it has it.</summary>
 	public void LeaveKeyboard()
@@ -870,18 +873,18 @@ public partial class CGuiTextBox : CGuiObject
 					DrawRect(new Rect2(start, top, ShownWidth(shown, to) + left - start, _font.LineHeight), SelectionColour);
 				}
 				DrawLine(this, CColouredText.Parse(_font.Shown(shown)), left, top);
-				if (HasKeyboard && Editor.CaretShown && type.BuiltInCaret)
+				if (HasKeyboard && Editor.CaretShown && !DrawsPicture)
+				{
+					// On a ground of a style's own, light or dark: in the colour the letters are read in there, where the other
+					// two are brown ones for paper.
+					float at = left + LineWidth(CColouredText.Parse(_font.Shown(shown[..Editor.CaretColumn]))) + 1f;
+					DrawRect(new Rect2(at, top, CaretWidth, _font.LineHeight), Colour ?? _font.Color);
+				}
+				else if (HasKeyboard && Editor.CaretShown && type.BuiltInCaret)
 				{
 					// An enhanced game's own: a line at the end of what stands before the caret, the text's line tall.
 					float at = left + LineWidth(CColouredText.Parse(_font.Shown(shown[..Editor.CaretColumn]))) + 1f;
 					DrawRect(new Rect2(at, top + 1f, 1f, _font.LineHeight - 2f), BuiltInCaretColour);
-				}
-				else if (HasKeyboard && Editor.CaretShown && !DrawsPicture)
-				{
-					// On a ground of a style's own, light or dark: in the colour the letters are read in there, where the original's
-					// caret is a brown one for its paper.
-					float at = left + LineWidth(CColouredText.Parse(_font.Shown(shown[..Editor.CaretColumn]))) + 1f;
-					DrawRect(new Rect2(at, top, CaretWidth, _font.LineHeight), Colour ?? _font.Color);
 				}
 				else if (HasKeyboard && Editor.CaretShown && _context?.Sprites.Find("cursor") is { } sprite
 					&& _context.Textures.Load(sprite) is { } caret)
