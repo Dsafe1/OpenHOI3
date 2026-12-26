@@ -297,6 +297,13 @@ place and no constant**, and 79, `partisan_efficiency`, whose constant is spelle
 (`CModifierTypes`). The original reads by any number unchecked; a number past 82 names no kind here and answers nought,
 reported.
 
+*Ours*: six constants more, for the kinds an enhanced game's files may name for each service
+(`units.md`, section 6.1; `upkeep.md`, section 4.1) - `_MODIFIER_LAND_STARTING_EXPERIENCE_`,
+`_MODIFIER_NAVAL_STARTING_EXPERIENCE_`, `_MODIFIER_AIR_STARTING_EXPERIENCE_`, `_MODIFIER_LAND_UNIT_REPAIR_`,
+`_MODIFIER_NAVAL_UNIT_REPAIR_` and `_MODIFIER_AIR_UNIT_REPAIR_`, numbered 1000 to 1005, far past any kind of the
+original's. The original has none of them, so a script made for both asks whether the constant is there first. In a
+faithful game each reads nought, as its files can hold no such kind.
+
 ### 4.8 A country's cores
 
 `country:GetCoreProvinces()` walks the original's list of the country's core provinces, which **holds them in the order the

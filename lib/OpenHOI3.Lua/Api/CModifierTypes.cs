@@ -100,6 +100,36 @@ public static class CModifierTypes
 		new("_MODIFIER_OFFICER_RECRUITMENT_", "officer_recruitment"),
 	};
 
-	/// <summary>The key of the kind a number names, or null for a number past the list.</summary>
-	public static string? KeyOf(int number) => number >= 0 && number < All.Length ? All[number].Key : null;
+	/// <summary>
+	/// The first number of the kinds of an enhanced game's own a script may name: far past every kind of the original's,
+	/// so that no number of the original's ever names one.
+	/// </summary>
+	public const int FirstEnhanced = 1000;
+
+	/// <summary>
+	/// Ours: the kinds of an enhanced game's own a script may read, numbered from <see cref="FirstEnhanced"/> - each
+	/// service's starting experience and repair, for a mod's Lua to read beside <c>_MODIFIER_UNIT_START_EXPERIENCE_</c>
+	/// and <c>_MODIFIER_UNIT_REPAIR_</c>. The original has no such constant, so a script made for both asks whether the
+	/// constant is there before it reads by it; in a faithful game each reads nought, its files having no such kind.
+	/// </summary>
+	public static readonly Entry[] Enhanced =
+	{
+		new("_MODIFIER_LAND_STARTING_EXPERIENCE_", Sim.Units.CBranchExperience.LandKind),
+		new("_MODIFIER_NAVAL_STARTING_EXPERIENCE_", Sim.Units.CBranchExperience.NavalKind),
+		new("_MODIFIER_AIR_STARTING_EXPERIENCE_", Sim.Units.CBranchExperience.AirKind),
+		new("_MODIFIER_LAND_UNIT_REPAIR_", Sim.Units.CBranchRepair.LandKind),
+		new("_MODIFIER_NAVAL_UNIT_REPAIR_", Sim.Units.CBranchRepair.NavalKind),
+		new("_MODIFIER_AIR_UNIT_REPAIR_", Sim.Units.CBranchRepair.AirKind),
+	};
+
+	/// <summary>The key of the kind a number names, or null for a number that names none.</summary>
+	public static string? KeyOf(int number)
+	{
+		if (number >= 0 && number < All.Length)
+		{
+			return All[number].Key;
+		}
+		int enhanced = number - FirstEnhanced;
+		return enhanced >= 0 && enhanced < Enhanced.Length ? Enhanced[enhanced].Key : null;
+	}
 }
