@@ -1085,6 +1085,24 @@ The one difference is Al Jufra, which changed hands within the hour: its new hol
 meant to. Moscow, sieged on 10 November 1942, began again at day 1 on the 13th, because the Soviets held Noginsk beside it
 from the 10th to the 12th; by 16 December its land fort was down from 10 to 3 by the events, and it had not fallen.
 
+**`load_oob_openhoi`** (`mechanics/units.md`, *load_oob_openhoi*): three BlackICE games of nobody's from the 1936 start, played on
+from 1 November 1942 to 15 January 1943 (a scratch program, not kept in the tree, that lists each day's new divisions). Two
+had BlackICE's `events/Soviet_Events.txt` with the effect in the events that form Soviet units in Moscow in those months, the
+third had it with `load_oob`. "Forts gone" sets Moscow's two kinds of fort to nought on 14 November; "forts lowered" lowers them by
+weekly events of `openhoi_on_province_sieged`.
+
+| | the effect, forts gone | the effect, forts lowered | `load_oob`, forts gone |
+| --- | --- | --- | --- |
+| divisions made in Moscow while it was sieged | 1, on the siege's first day | 0 | 39 |
+| 27 November, three mechanised brigades | Kuybyshev | Kuybyshev | Moscow |
+| 2 or 3 December, eleven artillery divisions | Kuybyshev | Kuybyshev | Moscow |
+| Moscow falls | 28 November | 26 December | not by 15 January, 23 divisions in it |
+| errors of the Lua | 0 | 0 | 0 |
+
+The one on the first day is the count's: a province's siege is counted once a day, so an event of that day may still find it
+at nought. In the two games in which Moscow fell, the 11th Guards Tank Brigade (the first alone), January's seven rocket artillery
+and two cavalry divisions are not formed at all: BlackICE's decisions for them ask that the country holds Moscow.
+
 **The fix `hostile_threat`** (2026-12-06, `mechanics/agents.md`, section 8.2): `headless <install> 1940.1.1 "mod=BlackICE
 GitHub"`, and again with `without=hostile_threat`, each about 31 minutes, with a scratch log of every area made (not
 kept in the tree): the second chance gave a front to 44 theatres without the fix and 18 with it, each of the 18

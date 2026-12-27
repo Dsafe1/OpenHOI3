@@ -71,7 +71,7 @@ public static class CSaveLoader
 		// A key of ours the save leaves out says what a save made before it played by (the Wiki's fog of war off).
 		CSaveTop.BeforeRead(state);
 		// What `load_oob` reads a file with, as a new game is given it: without it the effect did nothing in a loaded game.
-		state.LoadOrderOfBattle = (country, file) => History.COrderOfBattleReader.ReadInto(directories, state, country, file);
+		state.LoadOrderOfBattle = (country, file, places) => History.COrderOfBattleReader.ReadInto(directories, state, country, file, places: places);
 
 		foreach (ClausewitzNode node in root.All("battle_plan"))
 		{

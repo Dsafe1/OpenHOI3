@@ -10,7 +10,18 @@ namespace OpenHOI3.Sim.Script;
 /// </summary>
 public static class CWarEffects
 {
-	public static bool TryRun(CGameState state, CEffect effect, CEventScope scope)
+	/// <summary>Reads a file of units into the scope's country, if it owns land or is the rebels, each unit where the places say.</summary>
+	private static void LoadUnits(CGameState state, CEventScope scope, string file, System.Func<CCountry, Units.COobPlaces>? places)
+	{
+		if (state.Country(scope.Country) is { } country && file.Length > 0
+			&& (CCountryLists.OwnedCount(state, country.Tag) > 0 || country.Tag.Value == "REB"))
+		{
+			country.OrderOfBattleFile = file;
+			state.LoadOrderOfBattle?.Invoke(country, file, places?.Invoke(country));
+		}
+	}
+
+	public static bool TryRun(CGameState state, CEffect effect, CEventScope scope, CScriptReport? report)
 	{
 		switch (effect.Keyword)
 		{
@@ -44,11 +55,13 @@ public static class CWarEffects
 				return true;
 			case "load_oob":
 				// A file of units read into the scope's country, placed at once (units.md, section 3).
-				if (state.Country(scope.Country) is { } loaded && effect.Argument.Text.Length > 0
-					&& (CCountryLists.OwnedCount(state, loaded.Tag) > 0 || loaded.Tag.Value == "REB"))
+				LoadUnits(state, scope, effect.Argument.Text, null);
+				return true;
+			case Units.COobPlaces.Keyword:
+				// An enhanced game's own: the same, with the units placed where its relocate blocks say (units.md).
+				if (state.Rules.Enhanced && CEffects.Field(effect, Units.COobPlaces.File) is { } file)
 				{
-					loaded.OrderOfBattleFile = effect.Argument.Text;
-					state.LoadOrderOfBattle?.Invoke(loaded, effect.Argument.Text);
+					LoadUnits(state, scope, file.Text, country => new Units.COobPlaces(state, country, effect, scope, report));
 				}
 				return true;
 			case "inherit":

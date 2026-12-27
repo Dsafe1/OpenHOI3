@@ -705,6 +705,12 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   capitals with it; both fire on the first day and weekly, with the days as conditions (`mechanics/events.md`, section
   8.2; `CCutOffProvinces`). What a siege does is the mod's to script.
 
+- ✅ **The effect `load_oob_openhoi`**, by the user's word: `load_oob` that can put the units in another province than the
+  file names. BlackICE's events formed some forty Soviet divisions inside a surrounded Moscow in the winter of 1942, which
+  kept it from ever falling. Everything is said in the effect itself, and nothing in a file beside it; units meant for a
+  province the enemy holds stay possible (`mechanics/units.md`, *load_oob_openhoi*; `COobPlaces`). It is a block, which the
+  original cannot step over: the user gave up BlackICE's place on the original for it.
+
 - ✅ **Prepared fronts**, by the user's word: BlackICE's Germany stood with almost nothing on the Danish and the Low
   Countries' borders when the decisions for them came, and France with its army on the Italian one. A mod says in
   `common/openhoi_prepared_fronts.txt` how many divisions a border has at least or at most, and for how long

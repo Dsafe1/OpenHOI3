@@ -425,7 +425,7 @@ public class EffectTests
 	{
 		CGameState state = State();
 		var asked = new System.Collections.Generic.List<string>();
-		state.LoadOrderOfBattle = (country, file) => asked.Add(country.Tag.Value + " " + file);
+		state.LoadOrderOfBattle = (country, file, _) => asked.Add(country.Tag.Value + " " + file);
 
 		Run(state, "load_oob = \"x.txt\"");
 		Run(state, "SLO = { load_oob = \"y.txt\" }");

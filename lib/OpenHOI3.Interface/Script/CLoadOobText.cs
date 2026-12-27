@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
@@ -71,7 +72,8 @@ public static class CLoadOobText
 	public const string KindKeyStem = "OPENHOI_LOAD_OOB_KIND_";
 
 	/// <param name="country">The country the effect's scope is, whose leaders the file's numbers are looked for among.</param>
-	public static string For(CScriptWords words, string path, CCountry? country)
+	/// <param name="moves">Where <c>load_oob_openhoi</c> puts the units, or none where they stand as the file has them.</param>
+	public static string For(CScriptWords words, string path, CCountry? country, COobPlaces? moves = null)
 	{
 		CGameState state = words.State;
 		if (!state.Rules.Enhanced || state.SummariseOrderOfBattle is not { } summarise || words.Localise(UnitsKey) == UnitsKey)
@@ -90,7 +92,8 @@ public static class CLoadOobText
 		if (summary.Units > 0)
 		{
 			var places = new List<string>();
-			foreach (COrderOfBattlePlace place in summary.Places)
+			List<COrderOfBattlePlace> stands = moves is null ? summary.Places : Moved(summary, moves);
+			foreach (COrderOfBattlePlace place in stands)
 			{
 				if (!all && places.Count == MostPlaces)
 				{
@@ -101,9 +104,9 @@ public static class CLoadOobText
 				places.Add(place.Units > 1 ? words.T(PlaceManyKey, ("NAME", name), ("COUNT", Whole(place.Units))) : words.T(PlaceKey, ("NAME", name)));
 			}
 			string named = string.Join(", ", places);
-			if (places.Count < summary.Places.Count)
+			if (places.Count < stands.Count)
 			{
-				named += words.T(PlacesMoreKey, ("COUNT", Whole(summary.Places.Count - places.Count)));
+				named += words.T(PlacesMoreKey, ("COUNT", Whole(stands.Count - places.Count)));
 			}
 			text.Append('\n').Append(words.T(UnitsKey, ("COUNT", Whole(summary.Units)), ("PLACES", named)));
 		}
@@ -145,6 +148,19 @@ public static class CLoadOobText
 		}
 		// The texts of an option's effects run together, so the next one would start on this one's last line.
 		return text.Append('\n').ToString();
+	}
+
+	/// <summary>The provinces the units come to stand in once moved, in the order of the summary's own.</summary>
+	private static List<COrderOfBattlePlace> Moved(COrderOfBattleSummary summary, COobPlaces moves)
+	{
+		var units = new Dictionary<int, int>();
+		foreach (COrderOfBattleStand stand in summary.Stands)
+		{
+			int place = stand.MayMove ? moves.Of(stand.Kind, stand.Province) : stand.Province;
+			units[place] = units.GetValueOrDefault(place) + stand.Units;
+		}
+		return units.OrderByDescending(place => place.Value).ThenBy(place => place.Key)
+			.Select(place => new COrderOfBattlePlace(place.Key, place.Value)).ToList();
 	}
 
 	private static void Leader(CScriptWords words, StringBuilder text, CCountry? country, COrderOfBattleLeader assignment)

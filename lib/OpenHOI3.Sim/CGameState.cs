@@ -873,9 +873,10 @@ public sealed class CGameState
 
 	/// <summary>
 	/// Reads a file of units into a country as a game runs, for <c>load_oob</c>; set by whoever loaded the game, the
-	/// simulation reading no files of its own.
+	/// simulation reading no files of its own. With places given, each unit stands where they say
+	/// (<c>load_oob_openhoi</c>); with none, where the file does.
 	/// </summary>
-	public Action<Countries.CCountry, string>? LoadOrderOfBattle { get; set; }
+	public Action<Countries.CCountry, string, Units.COobPlaces?>? LoadOrderOfBattle { get; set; }
 
 	/// <summary>
 	/// What a file of units holds, counted without loading it, for the text <c>load_oob</c> writes of itself in an

@@ -195,6 +195,7 @@ the bytes and inferred until then (`reversing/findings/FINDINGS-effectgrammar.md
 | `country_event`, `province_event` | an event's id | one that no event has is a problem |
 | `change_province_name`, `set_country_flag`, `clr_country_flag`, `set_province_flag`, `clr_province_flag`, `set_global_flag`, `clr_global_flag`, `remove_brigade` | text | |
 | `load_oob` | a file in `history/units` | one that is not there is a problem |
+| `load_oob_openhoi` | a block: `file`, and any number of `relocate` with `from`, `trigger` and `to` | ours, the enhanced mode's (`units.md`, *load_oob_openhoi*); the original knows neither the key nor its block |
 | `coup_by` | an ideology, `this` or `from` | |
 | `fixed_ai_strategy`, `form_government_in_exile` | yes | |
 | `government` | a government, `REB`, `this` or `from` | |

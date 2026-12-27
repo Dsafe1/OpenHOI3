@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Script;
+using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Content.Script;
 
@@ -66,6 +67,10 @@ public static class CEffectReader
 			if (COwnEffectKeywords.SetsVariable(block.Keyword) && CEffects.Field(block, "which") is { } which)
 			{
 				context.VariablesSet.Add(which.Text);
+			}
+			if (block.Keyword == COobPlaces.Keyword)
+			{
+				CheckLoadOob(block, node, context);
 			}
 			return block;
 		}
@@ -176,10 +181,40 @@ public static class CEffectReader
 		}
 	}
 
+	/// <summary>What <c>load_oob_openhoi</c> cannot do without: its file, and in each <c>relocate</c> a <c>from</c> and a <c>to</c>.</summary>
+	private static void CheckLoadOob(CEffect effect, CScriptNode node, CScriptContext context)
+	{
+		void Missing(string block, string key) => context.Problems.Add(EScriptProblem.WrongShape, node.Line,
+			$"'{block}' has no '{key}', so it does nothing");
+
+		if (CEffects.Field(effect, COobPlaces.File) is null)
+		{
+			Missing(COobPlaces.Keyword, COobPlaces.File);
+		}
+		foreach (CScriptField relocate in effect.Fields.FindAll(field => field.Key == COobPlaces.Relocate))
+		{
+			foreach (string key in new[] { COobPlaces.From, COobPlaces.To })
+			{
+				if (!relocate.Fields.Exists(field => field.Key == key))
+				{
+					Missing(COobPlaces.Relocate, key);
+				}
+			}
+			foreach (CScriptField to in relocate.Fields.FindAll(field => field.Key == COobPlaces.To && field.Argument.Province == 0))
+			{
+				if (!to.Fields.Exists(field => field.Key == COobPlaces.Province))
+				{
+					Missing(COobPlaces.To, COobPlaces.Province);
+				}
+			}
+		}
+	}
+
 	/// <summary>One of a block's own keys, which may have a block of keys of its own: a war goal.</summary>
 	private static CScriptField? ReadField(CScriptNode entry, CArgumentRule rule, CScriptContext context)
 	{
-		if (rule.Form != EArgumentForm.Block)
+		// A key may take one value or a block, as load_oob_openhoi's to does.
+		if (rule.Form != EArgumentForm.Block && !(rule.Block is not null && entry.IsBlock))
 		{
 			CScriptArgument? argument = CArgumentReader.Read(entry, rule, context);
 			return argument is null ? null : new CScriptField(entry.Key.ToLowerInvariant(), argument);
@@ -199,6 +234,13 @@ public static class CEffectReader
 				{
 					field.Fields.Add(innerField);
 				}
+				continue;
+			}
+			if (rule.Block!.TakesTrigger && inner.IsBlock && inner.KeyIs(COobPlaces.Trigger))
+			{
+				var trigger = CTrigger.All();
+				CTriggerReader.ReadInto(trigger, inner, context);
+				field.Fields.Add(new CScriptField(COobPlaces.Trigger, CScriptArgument.None) { Trigger = trigger });
 				continue;
 			}
 			context.Problems.Add(EScriptProblem.UnknownKey, inner.Line,

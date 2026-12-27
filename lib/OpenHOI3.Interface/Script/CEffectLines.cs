@@ -10,6 +10,7 @@ using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Modifiers;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Script;
+using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Interface.Script;
 
@@ -313,6 +314,12 @@ public static class CEffectLines
 			case "load_oob":
 				// The path asked for as a key, which shows it bare; an enhanced game's says what the file would do.
 				return told ? words.Localise(value.Text) + "\n" : CLoadOobText.For(words, value.Text, country);
+			case COobPlaces.Keyword:
+			{
+				string file = CEffects.Field(effect, COobPlaces.File)?.Text ?? "";
+				return told || country is null || !state.Rules.Enhanced ? words.Localise(file) + "\n"
+					: CLoadOobText.For(words, file, country, new COobPlaces(state, country, effect, scope));
+			}
 			case "organisation":
 			case "popularity":
 			{

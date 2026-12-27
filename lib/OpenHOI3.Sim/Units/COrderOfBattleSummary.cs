@@ -18,6 +18,9 @@ public sealed class COrderOfBattleSummary
 	/// <summary>Where they stand, the province with the most first and of equals the lower number.</summary>
 	public List<COrderOfBattlePlace> Places { get; } = new();
 
+	/// <summary>The same units by kind too, for the text of <c>load_oob_openhoi</c>, which may put them elsewhere.</summary>
+	public List<COrderOfBattleStand> Stands { get; } = new();
+
 	public int Brigades { get; set; }
 
 	public int Ships { get; set; }

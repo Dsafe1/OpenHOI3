@@ -340,6 +340,14 @@ public class ScriptTextTests
 		alt = true;
 		Assert.Equal(head + ", §YSea§W" + rest + "\n", Line("GER/new.txt"));
 
+		// Moved by load_oob_openhoi, they are named where they come to stand.
+		summary.Stands.Add(new OpenHOI3.Sim.Units.COrderOfBattleStand(1, OpenHOI3.Sim.Units.EUnitKind.Division, true, 3));
+		summary.Stands.Add(new OpenHOI3.Sim.Units.COrderOfBattleStand(1, OpenHOI3.Sim.Units.EUnitKind.Navy, false, 1));
+		summary.Stands.Add(new OpenHOI3.Sim.Units.COrderOfBattleStand(2, OpenHOI3.Sim.Units.EUnitKind.Division, true, 3));
+		OpenHOI3.Sim.Script.CEffect moving = Assert.Single(ScriptWorld.Effects("load_oob_openhoi = { file = \"GER/new.txt\" relocate = { from = 1 to = 2 } }"));
+		Assert.StartsWith("GER/new.txt\n§Y7§W units in §Yp2§W (6), §Yp1§W\n",
+			CEffectLines.Line(words, moving, OpenHOI3.Sim.Script.CEventScope.Start(ScriptWorld.Ger), ""));
+
 		// A game without the rank fix says he keeps a rank the unit does not take.
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.OobLeaderRanks }));
 		Assert.Contains("\n    §Rrank 1, and an army wants 3§W", Line("GER/new.txt"));

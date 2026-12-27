@@ -116,7 +116,8 @@ public static class COrderOfBattleReader
 	/// <c>historical_model</c> is turned into its model as it is read (<c>docs/mechanics/units.md</c>, "A file of units as
 	/// a game runs").
 	/// </summary>
-	public static void ReadInto(CDirectorySettings directories, CGameState state, CCountry country, string file, Action<string>? warn = null)
+	public static void ReadInto(CDirectorySettings directories, CGameState state, CCountry country, string file, Action<string>? warn = null,
+		COobPlaces? places = null)
 	{
 		warn ??= CDiagnostics.Problem;
 		string path = directories.Resolve($"{Directory}/{file}");
@@ -156,6 +157,10 @@ public static class COrderOfBattleReader
 				CUnit unit = reading.ReadUnit(entry, kind, country, parent: null, carriedBy: null);
 				if (unit.Location != 0)
 				{
+					if (places is not null)
+					{
+						Relocate(state, unit, places, reading);
+					}
 					country.Units.Add(unit);
 					made.Add(unit);
 				}
@@ -229,6 +234,31 @@ public static class COrderOfBattleReader
 	}
 
 	/// <summary>
+	/// A unit just read and every unit under it, each put where <c>load_oob_openhoi</c>'s relocate blocks say: not a fleet,
+	/// what is aboard anything - which is not under it here - an aeroplane that carries, or a unit the file gives a way, which
+	/// is on its way ashore. An air unit is based where it stands.
+	/// </summary>
+	private static void Relocate(CGameState state, CUnit unit, COobPlaces places, CReading reading)
+	{
+		if (unit.Path.Count == 0 && !reading.Passengers.Exists(aboard => ReferenceEquals(aboard.Carrier, unit)))
+		{
+			int place = places.Of(unit.Kind, unit.Location);
+			if (place != unit.Location)
+			{
+				unit.Location = place;
+				if (unit.Kind == EUnitKind.Air)
+				{
+					unit.Base = place;
+				}
+			}
+		}
+		foreach (CUnit under in unit.Children)
+		{
+			Relocate(state, under, places, reading);
+		}
+	}
+
+	/// <summary>
 	/// What a file of units holds, counted off the file as it is parsed and without loading it: the units by where
 	/// they stand, the brigades, ships and wings, the lines for the build queue and the leaders put on units. A unit
 	/// at the file's top with no place is left out with all under it, as <see cref="ReadInto"/> leaves it out; a unit
@@ -246,6 +276,7 @@ public static class COrderOfBattleReader
 		ClausewitzNode root = ClausewitzParser.ParseFile(path, wordAfterKey);
 		summary.Found = root.Children.Count != 0;
 		var places = new Dictionary<int, int>();
+		var stands = new Dictionary<(int, EUnitKind, bool), int>();
 		foreach (ClausewitzNode entry in Entries(root))
 		{
 			if (entry.Key is null || !entry.IsBlock)
@@ -254,7 +285,7 @@ public static class COrderOfBattleReader
 			}
 			if (UnitKinds.TryGetValue(entry.Key, out EUnitKind kind))
 			{
-				SummariseUnit(entry, kind, 0, summary, places);
+				SummariseUnit(entry, kind, 0, aboard: false, summary, places, stands);
 			}
 			else if (entry.Key.Equals(Construction, StringComparison.OrdinalIgnoreCase))
 			{
@@ -265,11 +296,15 @@ public static class COrderOfBattleReader
 		{
 			summary.Places.Add(new COrderOfBattlePlace(place.Key, place.Value));
 		}
+		foreach (((int province, EUnitKind kind, bool mayMove), int units) in stands)
+		{
+			summary.Stands.Add(new COrderOfBattleStand(province, kind, mayMove, units));
+		}
 		return summary;
 	}
 
-	private static void SummariseUnit(ClausewitzNode block, EUnitKind kind, int superiorsPlace, COrderOfBattleSummary summary,
-		Dictionary<int, int> places)
+	private static void SummariseUnit(ClausewitzNode block, EUnitKind kind, int superiorsPlace, bool aboard, COrderOfBattleSummary summary,
+		Dictionary<int, int> places, Dictionary<(int, EUnitKind, bool), int> stands)
 	{
 		static int Number(string? text) =>
 			int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value) ? value : 0;
@@ -285,6 +320,11 @@ public static class COrderOfBattleReader
 		}
 		summary.Units++;
 		places[place] = places.GetValueOrDefault(place) + 1;
+		// As Relocate has it: what is aboard, an aeroplane that carries and a unit on its way stay where they are written.
+		bool carries = kind is EUnitKind.Navy or EUnitKind.Air && Entries(block).Any(entry => entry is { IsBlock: true, Key: { } name }
+			&& UnitKinds.TryGetValue(name, out EUnitKind held) && held is not (EUnitKind.Navy or EUnitKind.Air));
+		bool mayMove = kind != EUnitKind.Navy && !aboard && !carries && block.Get("path") is not { IsBlock: true, Children.Count: > 0 };
+		stands[(place, kind, mayMove)] = stands.GetValueOrDefault((place, kind, mayMove)) + 1;
 		foreach (ClausewitzNode entry in Entries(block))
 		{
 			if (entry.Key is not { } key)
@@ -305,7 +345,7 @@ public static class COrderOfBattleReader
 			}
 			else if (UnitKinds.TryGetValue(key, out EUnitKind under))
 			{
-				SummariseUnit(entry, under, place, summary, places);
+				SummariseUnit(entry, under, place, aboard || kind == EUnitKind.Navy || carries, summary, places, stands);
 			}
 			else if (key.Equals(Regiment, StringComparison.OrdinalIgnoreCase))
 			{

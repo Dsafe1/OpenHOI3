@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Content.Script;
 
@@ -76,6 +77,15 @@ public static class CEffectKeywords
 			"change_province_name", "set_country_flag", "clr_country_flag", "set_province_flag", "clr_province_flag",
 			"set_global_flag", "clr_global_flag", "remove_brigade");
 		Add(new CArgumentRule(EArgumentForm.Name, EScriptName.OrderOfBattle), "load_oob");
+		// An enhanced game's own (units.md, "load_oob_openhoi"): a fallback is a province's number, or a block with a trigger.
+		var fallback = new CBlockRule { TakesTrigger = true }
+			.With(COobPlaces.Province, new CArgumentRule(EArgumentForm.Province));
+		var relocate = new CBlockRule { TakesTrigger = true }
+			.With(COobPlaces.From, new CArgumentRule(EArgumentForm.Province, words: new[] { COobPlaces.Any }))
+			.With(COobPlaces.To, new CArgumentRule(EArgumentForm.Province, block: fallback));
+		Add(Own(new CBlockRule()
+			.With(COobPlaces.File, new CArgumentRule(EArgumentForm.Name, EScriptName.OrderOfBattle))
+			.With(COobPlaces.Relocate, new CArgumentRule(EArgumentForm.Block, block: relocate))), COobPlaces.Keyword);
 		Add(new CArgumentRule(EArgumentForm.Name, EScriptName.Ideology, ThisFrom), "coup_by");
 		Add(new CArgumentRule(EArgumentForm.Yes), "fixed_ai_strategy", "form_government_in_exile");
 		Add(new CArgumentRule(EArgumentForm.Name, EScriptName.Government, new[] { "REB", "this", "from" }), "government");

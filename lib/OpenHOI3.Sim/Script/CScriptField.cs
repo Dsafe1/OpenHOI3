@@ -22,4 +22,7 @@ public sealed class CScriptField
 
 	/// <summary>The keys of its block, where it is written with one.</summary>
 	public List<CScriptField> Fields { get; } = new();
+
+	/// <summary>The conditions, where the key is a block of them: a <c>relocate</c>'s <c>trigger</c> in <c>load_oob_openhoi</c>.</summary>
+	public CTrigger? Trigger { get; init; }
 }
