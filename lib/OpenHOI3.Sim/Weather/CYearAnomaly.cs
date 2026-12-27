@@ -46,8 +46,9 @@ public static class CYearAnomaly
 		long At(int t)
 		{
 			long Corner(int cx, int cy) => Draw(state.Seed, stream, ((cx % columns) + columns) % columns, cy, t);
-			long top = Corner(x0, y0) + (Corner(x0 + 1, y0) - Corner(x0, y0)) * fx / One;
-			long bottom = Corner(x0, y0 + 1) + (Corner(x0 + 1, y0 + 1) - Corner(x0, y0 + 1)) * fx / One;
+			long topLeft = Corner(x0, y0), bottomLeft = Corner(x0, y0 + 1);
+			long top = topLeft + (Corner(x0 + 1, y0) - topLeft) * fx / One;
+			long bottom = bottomLeft + (Corner(x0 + 1, y0 + 1) - bottomLeft) * fx / One;
 			return top + (bottom - top) * fy / One;
 		}
 

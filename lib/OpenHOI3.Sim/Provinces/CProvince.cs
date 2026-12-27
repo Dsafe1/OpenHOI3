@@ -327,6 +327,9 @@ public sealed class CProvince
 	/// </summary>
 	public Weather.CClimateTemperatures? ClimateTemperatures { get; set; }
 
+	/// <summary>Its climate's figures of the day, kept by <see cref="Weather.CClimateDays"/>; never saved.</summary>
+	internal Weather.CClimateDayKept? ClimateDay { get; set; }
+
 	/// <summary>Whether its unit point is in the northern half of the map, which decides its seasons and which way its fronts curve.</summary>
 	public bool IsNorthern { get; init; }
 

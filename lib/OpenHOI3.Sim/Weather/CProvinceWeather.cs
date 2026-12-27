@@ -143,54 +143,18 @@ public static class CProvinceWeather
 	/// temperature steps toward its target; pressure fills back toward its default; and only then is all of it held to
 	/// its range - so what each step reads of the steps before is unclamped.
 	/// </summary>
-	public static void Update(CGameState state, CProvince province) => Update(state, province, CWeatherDefines.Of(state));
+	public static void Update(CGameState state, CProvince province)
+	{
+		CWeatherDefines defines = CWeatherDefines.Of(state);
+		Update(state, province, defines, CClimateDay.Of(state, province, defines));
+	}
 
-	/// <summary>The hour, with the defines taken once for a pass over every province.</summary>
-	public static void Update(CGameState state, CProvince province, CWeatherDefines defines)
+	/// <summary>The hour, with the defines taken once for a pass over every province and the climate's figures once a day.</summary>
+	public static void Update(CGameState state, CProvince province, in CWeatherDefines defines, in CClimateDay day)
 	{
 		CWeather weather = province.Weather;
 		bool land = !province.IsSea;
 		bool front = province.WeatherFront is not null;
-		long terrainHumidity = province.Terrain?.Humidity.Raw ?? 0;
-		long terrainPrecipitation = province.Terrain?.Precipitation.Raw ?? 0;
-		long? calm = null;
-		long? seaRainBar = null;
-		long? landRainBar = null;
-		// An enhanced game's climate may give its land its own humidity and cloud in place of the terrain's, and any
-		// province its own wind in place of the calm (weather.md, section 1a).
-		if (ClimateOf(state, province) is { } climate
-			&& (climate.Humidity is not null || climate.Precipitation is not null || climate.WindOver(!land) is not null
-				|| climate.SeaPrecipitation is not null || climate.SeaRainBar is not null || climate.RainBar is not null))
-		{
-			long cold = CSeasonCurve.Cold(state, province);
-			bool? warming = CSeasonCurve.Warming(state, province);
-			int? day = CSeasonCurve.DayOfItsYear(state, province);
-			if (land)
-			{
-				terrainHumidity = climate.Humidity?.At(cold, warming, day) ?? terrainHumidity;
-				// An enhanced game's year may be wetter or drier than the climate's mean, by a share of the figure, so that a
-				// dry climate's year never turns to a desert's nor a desert's to a wet one.
-				long wet = Wetness(state, province, defines);
-				if (climate.Humidity is not null)
-				{
-					terrainHumidity += Math.Abs(terrainHumidity) * wet / One;
-				}
-				terrainPrecipitation = climate.Precipitation?.At(cold, warming, day) ?? terrainPrecipitation;
-				landRainBar = climate.RainBar?.At(cold, warming, day);
-				// A wet year or spell clouds its land over more readily, a dry one less.
-				if (climate.Precipitation is not null)
-				{
-					terrainPrecipitation += defines.WetnessCloud * wet / One;
-				}
-			}
-			else
-			{
-				terrainPrecipitation = climate.SeaPrecipitation?.At(cold, warming, day) ?? terrainPrecipitation;
-				seaRainBar = climate.SeaRainBar?.At(cold, warming, day);
-			}
-			calm = climate.WindOver(!land)?.At(cold, warming, day);
-		}
-
 		long wind = weather.WindSpeed.Raw;
 		long humidity = weather.Humidity.Raw;
 		long pressure = weather.Pressure.Raw;
@@ -202,7 +166,7 @@ public static class CProvinceWeather
 		if (!front)
 		{
 			// The original's wind dies away by a quarter an hour; a climate's settles a quarter of the way back to its own.
-			wind = calm is { } settled ? wind + (settled - wind) * 250 / One : wind * 750 / One;
+			wind = day.Calm is { } settled ? wind + (settled - wind) * 250 / One : wind * 750 / One;
 		}
 
 		// Humidity.
@@ -210,7 +174,7 @@ public static class CProvinceWeather
 		long cap;
 		if (land)
 		{
-			cap = terrainHumidity * 5000 / One;
+			cap = day.Humidity * 5000 / One;
 		}
 		else
 		{
@@ -228,7 +192,7 @@ public static class CProvinceWeather
 
 		// Cloud: this hour's humidity against last hour's temperature.
 		long ratio = temperature > 0 ? humidity * One / temperature * 10 : humidity;
-		long bar = 50000 - terrainPrecipitation - (land ? 30000 : 0);
+		long bar = 50000 - day.Precipitation - (land ? 30000 : 0);
 		if (ratio >= bar && humidity > 0)
 		{
 			cloud += front ? 100 : 200;
@@ -240,7 +204,7 @@ public static class CProvinceWeather
 
 		// Precipitation.
 		long precipitation = 0;
-		long rainBar = land ? (front ? 250 : landRainBar ?? defines.LandRainBar) : seaRainBar ?? (defines.SeaRainBar > 0 ? defines.SeaRainBar : 500);
+		long rainBar = land && front ? 250 : day.RainBar;
 		if (cloud > rainBar)
 		{
 			precipitation = 2000 * (cloud - rainBar) / One;
@@ -336,8 +300,8 @@ public static class CProvinceWeather
 		weather.Frozen = new CFixedPoint(frozen);
 
 		// Temperature, toward a target worked out from all of the above, unclamped.
-		long target = BaseTemperature(state, province, defines);
-		if (defines.ClimateCatchUp > 0 && HasClimate(state, province))
+		long target = BaseTemperature(state, province, defines, day);
+		if (defines.ClimateCatchUp > 0 && day.HasClimate)
 		{
 			// An enhanced game's climate goes a share of the way each hour (weather.md, section 1a).
 			temperature += (target - temperature) * Math.Min(defines.ClimateCatchUp, One) / One;
@@ -363,7 +327,7 @@ public static class CProvinceWeather
 	/// way, x5 only where cooling by over 5, x10 again in season 3 while the speed is positive, x2 in season 5 while it is
 	/// negative, all times <c>TEMPERATURECHANGESPEED</c>; down where it is above the target and up otherwise.
 	/// </summary>
-	private static long OriginalStep(CGameState state, CProvince province, CWeatherDefines defines, bool land, long temperature, long target)
+	private static long OriginalStep(CGameState state, CProvince province, in CWeatherDefines defines, bool land, long temperature, long target)
 	{
 		long step = land ? 2 : 1;
 		if (target > temperature + 10000)
@@ -407,10 +371,13 @@ public static class CProvinceWeather
 	/// winter, with a wind chill on frozen ground below -3 - and night's; then cloud's chill where it is over 10 degrees or
 	/// at sea, and four degrees more where it is under 3 and anything falls.
 	/// </summary>
-	public static long BaseTemperature(CGameState state, CProvince province) =>
-		BaseTemperature(state, province, CWeatherDefines.Of(state));
+	public static long BaseTemperature(CGameState state, CProvince province)
+	{
+		CWeatherDefines defines = CWeatherDefines.Of(state);
+		return BaseTemperature(state, province, defines, CClimateDay.Of(state, province, defines));
+	}
 
-	public static long BaseTemperature(CGameState state, CProvince province, CWeatherDefines defines)
+	public static long BaseTemperature(CGameState state, CProvince province, in CWeatherDefines defines, in CClimateDay climateDay)
 	{
 		CWeather weather = province.Weather;
 		long target = province.BaseTemperature.Raw;
@@ -418,32 +385,26 @@ public static class CProvinceWeather
 		{
 			province.Climate = CClimate.Of(state, province);
 		}
-		long latitude = CDaylight.Latitude(state, province);
-		if (AlongTheCurve(state, province, latitude, out long day, out long night))
+		long latitude = climateDay.Latitude;
+		if (climateDay.AlongTheCurve)
 		{
 			// An enhanced game's year as a curve (weather.md, section 1a): the day's figure, the original's wind chill in
 			// its winter, then the night's fall.
-			target = day;
-			// An enhanced game's year may be warmer or colder than the climate's mean.
-			if (HasClimate(state, province))
-			{
-				target += Warmth(state, province, defines);
-			}
+			target = climateDay.Day;
 			if (province.Climate == 5 && target < -3000 && weather.Frozen.Raw >= One)
 			{
 				// A climate's own wind is in its figures already: only what blows above it chills. And a climate's figures
 				// are the real means, frozen days and snowy ones among them, so neither the chill's fixed 5 nor the cold
 				// of what falls is taken off again.
-				CClimateSeason? climate = ClimateOf(state, province);
 				long chilling = weather.WindSpeed.Raw;
-				if (climate?.WindOver(province.IsSea) is { } calm)
+				if (climateDay.Calm is { } calm)
 				{
-					chilling = Math.Max(chilling - calm.At(state, province), 0);
+					chilling = Math.Max(chilling - calm, 0);
 				}
-				target -= 125 * chilling / One + (climate is null ? 5000 : 0);
+				target -= 125 * chilling / One + (climateDay.HasClimate ? 0 : 5000);
 			}
-			target -= province.IsNight ? night : 0;
-			return AfterTheSeason(target, province, weather, defines, fallingChills: ClimateOf(state, province) is null);
+			target -= province.IsNight ? climateDay.Night : 0;
+			return AfterTheSeason(target, province, weather, defines, fallingChills: !climateDay.HasClimate);
 		}
 		switch (province.Climate)
 		{
@@ -477,7 +438,7 @@ public static class CProvinceWeather
 	}
 
 	/// <summary>Cloud's chill where it is over 10 degrees or at sea, and four degrees more where it is under 3 and anything falls.</summary>
-	private static long AfterTheSeason(long target, CProvince province, CWeather weather, CWeatherDefines defines,
+	private static long AfterTheSeason(long target, CProvince province, CWeather weather, in CWeatherDefines defines,
 		bool fallingChills = true)
 	{
 		if (target > 10000 || province.IsSea)
@@ -509,19 +470,7 @@ public static class CProvinceWeather
 		CClimateSeason? climate = ClimateOf(state, province);
 		if (climate is not null)
 		{
-			long cold = CSeasonCurve.Cold(state, province);
-			CClimateTemperatures figures = CClimateBlend.Of(province, climate);
-			if (figures.Day is not null || figures.Night is not null)
-			{
-				// Given for spring, autumn or months as well: the year through them.
-				bool? warming = CSeasonCurve.Warming(state, province);
-				int? dayOfYear = CSeasonCurve.DayOfItsYear(state, province);
-				day = (figures.Day ?? new CClimateFigure(figures.SummerDay, figures.WinterDay)).At(cold, warming, dayOfYear);
-				night = day - (figures.Night ?? new CClimateFigure(figures.SummerNight, figures.WinterNight)).At(cold, warming, dayOfYear);
-				return true;
-			}
-			day = CSeasonCurve.Between(figures.SummerDay, figures.WinterDay, cold);
-			night = day - CSeasonCurve.Between(figures.SummerNight, figures.WinterNight, cold);
+			ClimateTemperature(province, climate, CSeasonDay.Of(state, province), out day, out night);
 			return true;
 		}
 		if (!state.Rules.Chooses(Rules.EChoice.SmoothSeasons))
@@ -542,16 +491,30 @@ public static class CProvinceWeather
 		return true;
 	}
 
-	/// <summary>
-	/// The climate of the mod's <c>map/openhoi_climates.txt</c> the province is painted with, in an enhanced game, with
-	/// its weather region's figures in the place of the climate's where <c>map/openhoi_weather_regions.txt</c> gives it
-	/// one; or none.
-	/// </summary>
+	/// <summary>A climate's target by day on a day of its year, blended where the mod blends them, and what the night takes off.</summary>
+	internal static void ClimateTemperature(CProvince province, CClimateSeason climate, CSeasonDay season, out long day, out long night)
+	{
+		CClimateTemperatures figures = CClimateBlend.Of(province, climate);
+		if (figures.Day is not null || figures.Night is not null)
+		{
+			// Given for spring, autumn or months as well: the year through them.
+			day = (figures.Day ?? new CClimateFigure(figures.SummerDay, figures.WinterDay)).At(season);
+			night = day - (figures.Night ?? new CClimateFigure(figures.SummerNight, figures.WinterNight)).At(season);
+			return;
+		}
+		day = CSeasonCurve.Between(figures.SummerDay, figures.WinterDay, season.Cold);
+		night = day - CSeasonCurve.Between(figures.SummerNight, figures.WinterNight, season.Cold);
+	}
+
 	/// <summary>
 	/// An enhanced game's warmth of the province's year and spell, in thousandths of a degree: each stream's figure
 	/// times its define and the climate's <c>swing</c>; nought without them.
 	/// </summary>
-	public static long Warmth(CGameState state, CProvince province, CWeatherDefines defines)
+	public static long Warmth(CGameState state, CProvince province, in CWeatherDefines defines) =>
+		ClimateOf(state, province) is { } climate ? Warmth(state, province, climate, CSeasonDay.Of(state, province), defines) : 0;
+
+	/// <inheritdoc cref="Warmth(CGameState, CProvince, in CWeatherDefines)"/>
+	internal static long Warmth(CGameState state, CProvince province, CClimateSeason climate, CSeasonDay season, in CWeatherDefines defines)
 	{
 		long cell = defines.YearCell / One;
 		long warmth = 0;
@@ -563,7 +526,7 @@ public static class CProvinceWeather
 		{
 			warmth += defines.SpellWarmth * CYearAnomaly.Of(state, province, CYearAnomaly.SpellWarmth, cell, (int)(defines.SpellDays / One)) / One;
 		}
-		return warmth * SwingOf(state, province) / One;
+		return warmth * SwingOf(climate, season) / One;
 	}
 
 	/// <summary>
@@ -571,7 +534,11 @@ public static class CProvinceWeather
 	/// figure and a front's moisture over it move: each stream's figure times its define and the climate's
 	/// <c>swing</c>, within a whole share either way; nought without them.
 	/// </summary>
-	public static long Wetness(CGameState state, CProvince province, CWeatherDefines defines)
+	public static long Wetness(CGameState state, CProvince province, in CWeatherDefines defines) =>
+		ClimateOf(state, province) is { } climate ? Wetness(state, province, climate, CSeasonDay.Of(state, province), defines) : 0;
+
+	/// <inheritdoc cref="Wetness(CGameState, CProvince, in CWeatherDefines)"/>
+	internal static long Wetness(CGameState state, CProvince province, CClimateSeason climate, CSeasonDay season, in CWeatherDefines defines)
 	{
 		long cell = defines.YearCell / One;
 		long wet = 0;
@@ -584,16 +551,16 @@ public static class CProvinceWeather
 			wet += defines.SpellWetness * CYearAnomaly.Of(state, province, CYearAnomaly.SpellWetness, cell, (int)(defines.SpellDays / One)) / One;
 		}
 		// Never more than the whole of the figure either way, so that a climate's humidity never turns across nought.
-		return Math.Clamp(wet * SwingOf(state, province) / One, -One, One);
+		return Math.Clamp(wet * SwingOf(climate, season) / One, -One, One);
 	}
 
 	/// <summary>
 	/// How strongly the province's climate or region lets the years and spells move it: its <c>swing</c> that day, never
 	/// below nought; the whole without one.
 	/// </summary>
-	private static long SwingOf(CGameState state, CProvince province)
+	private static long SwingOf(CClimateSeason climate, CSeasonDay season)
 	{
-		return ClimateOf(state, province)?.Swing is { } swing ? Math.Max(swing.At(state, province), 0) : One;
+		return climate.Swing is { } swing ? Math.Max(swing.At(season), 0) : One;
 	}
 
 	/// <summary>
@@ -612,6 +579,11 @@ public static class CProvinceWeather
 		return whole - (whole / 2) * part / half;
 	}
 
+	/// <summary>
+	/// The climate of the mod's <c>map/openhoi_climates.txt</c> the province is painted with, in an enhanced game, with
+	/// its weather region's figures in the place of the climate's where <c>map/openhoi_weather_regions.txt</c> gives it
+	/// one; or none.
+	/// </summary>
 	public static CClimateSeason? ClimateOf(CGameState state, CProvince province)
 	{
 		if (province.Id < state.RegionalClimates.Count && state.RegionalClimates[province.Id] is { } regional && state.Rules.Enhanced)
@@ -624,12 +596,10 @@ public static class CProvinceWeather
 			: null;
 	}
 
-	private static bool HasClimate(CGameState state, CProvince province) => ClimateOf(state, province) is not null;
-
 	/// <summary>Each figure held to its range, in the original's order.</summary>
 	public static void Clamp(CGameState state, CWeather weather) => Clamp(weather, CWeatherDefines.Of(state));
 
-	public static void Clamp(CWeather weather, CWeatherDefines defines)
+	public static void Clamp(CWeather weather, in CWeatherDefines defines)
 	{
 		weather.WindSpeed = Within(weather.WindSpeed, 0, 200000);
 		weather.Temperature = Within(weather.Temperature, -50000, 50000);
@@ -647,7 +617,7 @@ public static class CProvinceWeather
 	/// </summary>
 	public static EWeatherPicture Picture(CGameState state, CWeather weather) => Picture(weather, CWeatherDefines.Of(state));
 
-	public static EWeatherPicture Picture(CWeather weather, CWeatherDefines defines)
+	public static EWeatherPicture Picture(CWeather weather, in CWeatherDefines defines)
 	{
 		long rain = weather.Precipitation.Raw;
 		long wind = weather.WindSpeed.Raw;

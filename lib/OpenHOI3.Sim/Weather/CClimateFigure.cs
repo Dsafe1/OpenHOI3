@@ -98,6 +98,8 @@ public sealed record CClimateFigure(long Summer, long Winter, long? Spring = nul
 	}
 
 	/// <summary>The figure for the province's day.</summary>
-	public long At(CGameState state, Provinces.CProvince province) =>
-		At(CSeasonCurve.Cold(state, province), CSeasonCurve.Warming(state, province), CSeasonCurve.DayOfItsYear(state, province));
+	public long At(CGameState state, Provinces.CProvince province) => At(CSeasonDay.Of(state, province));
+
+	/// <summary>The figure for a day taken once for several figures.</summary>
+	public long At(CSeasonDay season) => At(season.Cold, season.Warming, season.Day);
 }

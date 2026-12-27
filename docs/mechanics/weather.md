@@ -315,6 +315,9 @@ of France's 2.9, of East Asia's frozen ground 3.7 against 4.1, and of Europe's 2
 is why the spreads fell; the spells below bring them up. Nought, or no
 define, for the first two keeps every year alike.
 
+**All of a climate's figures hold for a day**, so they are worked out once a day and kept (`CClimateDays`;
+`docs/performance.md`, section 34). A figure that is to change within the day may not be put among them.
+
 **Spells, and what wetness moves** [defines: `OPENHOI_SPELL_WARMTH`, `OPENHOI_SPELL_WETNESS`, `OPENHOI_SPELL_DAYS` and
 `OPENHOI_WETNESS_CLOUD`, `weather`; an enhanced game alone]: two more streams are drawn over the same cells as the
 year's, but for each period of the third define's days counted from the start of the calendar in place of each year,

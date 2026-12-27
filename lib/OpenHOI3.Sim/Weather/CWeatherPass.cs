@@ -18,12 +18,14 @@ public static class CWeatherPass
 	/// <summary>Each province: whether it is night there, its weather, and the picture it shows.</summary>
 	public static void RunHourly(CGameState state)
 	{
-		CWeatherDefines defines = CWeatherDefines.Of(state);
+		CClimateDays days = state.Weather.Climates;
+		days.Begin(state);
+		int hour = state.Hour, month = state.Date.Month - 1;
 		ForEachProvince(state, province =>
 		{
-			province.IsNight = CDaylight.IsNight(state, province);
-			CProvinceWeather.Update(state, province, defines);
-			province.WeatherPicture = CProvinceWeather.Picture(province.Weather, defines);
+			province.IsNight = CDaylight.IsNight(state, province, hour, month);
+			CProvinceWeather.Update(state, province, days.Defines, days.Of(state, province));
+			province.WeatherPicture = CProvinceWeather.Picture(province.Weather, days.Defines);
 		});
 	}
 
@@ -33,7 +35,7 @@ public static class CWeatherPass
 	/// <summary>
 	/// Every province but nought, side by side on the thread pool. A province's hour reads nothing but its own figures,
 	/// the clock, the map's size, its terrain and the defines, and writes nothing but its own figures - its night, its
-	/// weather, its picture and, the first time, its season - so the provinces may go in any order and on any thread, and
+	/// weather, its picture, what is kept of its climate's day and, the first time, its season - so the provinces may go in any order and on any thread, and
 	/// the hour comes out the same as walking them in turn, which it was at first (<c>docs/performance.md</c>,
 	/// section 2). Whatever is added to it has to keep to that.
 	/// </summary>
@@ -105,11 +107,12 @@ public static class CWeatherPass
 		}
 
 		long hours = state.Defines[CProvinceWeather.Section, HoursAhead].Raw / CFixedPoint.Scale;
-		CWeatherDefines defines = CWeatherDefines.Of(state);
+		CClimateDays days = state.Weather.Climates;
+		days.Begin(state);
 		for (long hour = 0; hour < hours; hour++)
 		{
 			CWeatherFronts.RunHourly(state);
-			ForEachProvince(state, province => CProvinceWeather.Update(state, province, defines));
+			ForEachProvince(state, province => CProvinceWeather.Update(state, province, days.Defines, days.Of(state, province)));
 		}
 	}
 }

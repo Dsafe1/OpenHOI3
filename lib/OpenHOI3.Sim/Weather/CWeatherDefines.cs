@@ -11,7 +11,8 @@ namespace OpenHOI3.Sim.Weather;
 /// above, the frost lost for each degree over it, the frost dry cold gains for each degree under nought; and how far its years
 /// stray from the climates' means, in warmth and wetness, and over cells how large; and the cloud its sea holds before it
 /// rains, which the original has at a half; and the degrees under nought over which what falls halves, which the
-/// original does not; and its spells' warmth, wetness and length, and how far wetness lowers the land's bar for cloud.
+/// original does not; and its spells' warmth, wetness and length, and how far wetness lowers the land's bar for cloud;
+/// and the shares of a front's moisture its land takes, the original's all of it, and arid land's where it has one of its own.
 /// </summary>
 public readonly record struct CWeatherDefines(
 	long PressureMin, long PressureMax, long PressureDefault, long PressureStep, long MinHumidity, long MaxHumidity,
@@ -20,7 +21,8 @@ public readonly record struct CWeatherDefines(
 	long ClimateCatchUp = 0, long LandRainBar = 0, long LandLeastWarmth = 0, long MudDryingPerDegree = 0, long? ThawMudAbove = null, long MudRainGainCap = 0, long MudDryingCool = 0,
 	long? ThawAbove = null, long ThawPerDegree = 0, long DryFrostPerDegree = 0,
 	long YearWarmth = 0, long YearWetness = 0, long YearCell = 0, long SeaRainBar = 0, long ColdPrecipitationHalf = 0,
-	long SpellWarmth = 0, long SpellWetness = 0, long SpellDays = 0, long WetnessCloud = 0)
+	long SpellWarmth = 0, long SpellWetness = 0, long SpellDays = 0, long WetnessCloud = 0,
+	long FrontLandHumidity = CFixedPoint.Scale, long? FrontAridHumidity = null)
 {
 	public static CWeatherDefines Of(CGameState state)
 	{
@@ -51,6 +53,10 @@ public readonly record struct CWeatherDefines(
 			state.Rules.Enhanced ? Get(CProvinceWeather.SpellWarmth) : 0,
 			state.Rules.Enhanced ? Get(CProvinceWeather.SpellWetness) : 0,
 			state.Rules.Enhanced ? Get(CProvinceWeather.SpellDays) : 0,
-			state.Rules.Enhanced ? Get(CProvinceWeather.WetnessCloud) : 0);
+			state.Rules.Enhanced ? Get(CProvinceWeather.WetnessCloud) : 0,
+			state.Rules.Enhanced && defines.Has(CProvinceWeather.Section, CWeatherFronts.FrontLandHumidity)
+				? System.Math.Clamp(Get(CWeatherFronts.FrontLandHumidity), 0, CFixedPoint.Scale) : CFixedPoint.Scale,
+			state.Rules.Enhanced && defines.Has(CProvinceWeather.Section, CWeatherFronts.FrontAridHumidity)
+				? System.Math.Clamp(Get(CWeatherFronts.FrontAridHumidity), 0, CFixedPoint.Scale) : null);
 	}
 }

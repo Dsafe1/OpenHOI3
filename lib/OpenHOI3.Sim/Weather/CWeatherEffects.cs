@@ -38,8 +38,8 @@ public static class CWeatherEffects
 	/// game with <see cref="FrozenGroundAt"/> frost of at least that.
 	/// </summary>
 	public static bool MudFrozen(CGameState state, CWeather weather) =>
-		state.Rules.Enhanced && state.Defines.Has(WeatherSection, FrozenGroundAt)
-			? weather.Frozen.Raw > 0 && weather.Frozen >= state.Defines[WeatherSection, FrozenGroundAt]
+		state.Rules.Enhanced && state.Weather.FrozenGroundAt(state.Defines) is { } least
+			? weather.Frozen.Raw > 0 && weather.Frozen >= least
 			: weather.Frozen != CFixedPoint.Zero;
 
 	/// <summary>The most the weather may take off a unit's speed, in thousandths.</summary>

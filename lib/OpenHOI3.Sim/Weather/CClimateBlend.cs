@@ -25,13 +25,26 @@ public static class CClimateBlend
 			return;
 		}
 		long reach = state.Defines[CProvinceWeather.Section, Define].Raw / CFixedPoint.Scale;
-		var painted = new List<(CProvince Province, CClimateSeason Climate)>();
+		var painted = new List<(CProvince Province, CClimateSeason Climate, long[] Months)>();
+		// Each climate's day and night in the middle of every month, the days first: one climate paints many provinces.
+		var monthsOf = new Dictionary<CClimateSeason, long[]>(ReferenceEqualityComparer.Instance);
+		state.Weather.Climates.Forget();
 		foreach (CProvince province in state.Provinces)
 		{
 			province.ClimateTemperatures = null;
 			if (province.Id > 0 && CProvinceWeather.ClimateOf(state, province) is { } climate)
 			{
-				painted.Add((province, climate));
+				if (!monthsOf.TryGetValue(climate, out long[]? months))
+				{
+					monthsOf[climate] = months = new long[24];
+					CClimateFigure dayFigure = climate.DayFigure, nightFigure = climate.NightFigure;
+					for (int k = 0; k < 12; k++)
+					{
+						months[k] = MiddleOf(dayFigure, k);
+						months[12 + k] = MiddleOf(nightFigure, k);
+					}
+				}
+				painted.Add((province, climate, months));
 			}
 		}
 		if (reach <= 0 || painted.Count == 0)
@@ -56,7 +69,7 @@ public static class CClimateBlend
 		}
 		int reachCells = (span + Cell - 1) / Cell;
 		long reachSquared = (long)span * span;
-		foreach ((CProvince province, _) in painted)
+		foreach ((CProvince province, _, _) in painted)
 		{
 			long weights = 0, summerDay = 0, summerNight = 0, winterDay = 0, winterNight = 0;
 			var dayMonths = new long[12];
@@ -76,7 +89,7 @@ public static class CClimateBlend
 					}
 					foreach (int j in list)
 					{
-						(CProvince other, CClimateSeason climate) = painted[j];
+						(CProvince other, CClimateSeason climate, long[] months) = painted[j];
 						long x = Math.Abs(Mod(other.CentreX, width) - Mod(province.CentreX, width));
 						x = Math.Min(x, width - x);
 						long y = other.CentreY - province.CentreY;
@@ -93,8 +106,8 @@ public static class CClimateBlend
 						byMonth |= climate.Day is not null || climate.Night is not null;
 						for (int k = 0; k < 12; k++)
 						{
-							dayMonths[k] += weight * MiddleOf(climate.DayFigure, k);
-							nightMonths[k] += weight * MiddleOf(climate.NightFigure, k);
+							dayMonths[k] += weight * months[k];
+							nightMonths[k] += weight * months[12 + k];
 						}
 					}
 				}

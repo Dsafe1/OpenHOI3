@@ -222,23 +222,13 @@ public static class CWeatherFronts
 		front.Provinces.Clear();
 		long pressureDefault = state.Defines[Section, CProvinceWeather.PressureDefault].Raw;
 		long threshold = state.Defines[Section, PressureThreshold].Raw;
-		long landShare = state.Rules.Enhanced && state.Defines.Has(Section, FrontLandHumidity)
-			? Math.Clamp(state.Defines[Section, FrontLandHumidity].Raw, 0, One) : One;
-		long? aridShare = state.Rules.Enhanced && state.Defines.Has(Section, FrontAridHumidity)
-			? Math.Clamp(state.Defines[Section, FrontAridHumidity].Raw, 0, One) : null;
-		CWeatherDefines weatherDefines = CWeatherDefines.Of(state);
-		long ShareOf(CProvince province)
-		{
-			CClimateSeason? climate = CProvinceWeather.ClimateOf(state, province);
-			long share = climate?.FrontHumidity is { } own
-				? Math.Clamp(own.At(state, province), 0, One)
-				: aridShare is { } arid && climate?.Humidity is { } humidity && humidity.At(state, province) < 0 ? arid : landShare;
-			// An enhanced game's wet year or spell hands its land more of a front's moisture, a dry one less.
-			return climate is null ? share : Math.Max(share + share * CProvinceWeather.Wetness(state, province, weatherDefines) / One, 0);
-		}
-		long WindShareOf(CProvince province) =>
-			CProvinceWeather.ClimateOf(state, province)?.FrontWind is { } share
-				? Math.Max(share.At(state, province), 0) : One;
+		CClimateDays days = state.Weather.Climates;
+		days.Begin(state);
+		// An enhanced game's climate and its year say how much of a front's moisture and wind the province takes.
+		long ShareOf(CProvince province) => days.Of(state, province).FrontHumidity;
+		long WindShareOf(CProvince province) => days.Of(state, province).FrontWind;
+		Func<CProvince, long>? shareOf = state.Rules.Enhanced ? ShareOf : null;
+		Func<CProvince, long>? windShareOf = state.Rules.Enhanced ? WindShareOf : null;
 		foreach (int id in left)
 		{
 			CProvince from = state.Province(id);
@@ -263,7 +253,7 @@ public static class CWeatherFronts
 				to.WeatherFront = front;
 				front.Provinces.Add(to.Id);
 			}
-			Spread(from.Weather, taken, landShare, ShareOf, state.Rules.Enhanced ? WindShareOf : null);
+			Spread(from.Weather, taken, shareOf: shareOf, windShareOf: windShareOf);
 		}
 		foreach (int id in left)
 		{
