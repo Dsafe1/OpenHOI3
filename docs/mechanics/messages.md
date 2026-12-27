@@ -195,7 +195,7 @@ box, `messagelog`, a close button and the button that opens it again, and six ca
 - *Ours*: the list's rows are made once a frame, however many messages the frame brought. Each
   message made every row again before, and fifty units detached together stalled the game on fifty lists of a
   hundred rows - **measured**: 46 detached in BlackICE, 0.9 s in the making of rows with the log nearly empty. What
-  the list ends as is the same.
+  the list ends as is the same. A row that is still there is kept and only moved (`docs/performance.md`, section 41).
 
 ### 5.1 The filters and the player's settings
 

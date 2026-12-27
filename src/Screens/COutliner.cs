@@ -229,17 +229,46 @@ public partial class COutliner : Control
 		return true;
 	}
 
+	/// <summary>A row as it was made: its window, what each frame does to it, and what a remaking of the list does to it.</summary>
+	private sealed record Made(CGuiWindow Window, Action? Update = null, Action? MadeAgain = null);
+
+	/// <summary>The rows in the list, by what each stands for and whether it was made expanded.</summary>
+	private Dictionary<(COutlinerRow Row, bool Expanded), Made> _made = new();
+
+	/// <summary>
+	/// The list made as these rows. Ours: a row that is still there is kept, where the original makes every one again - a
+	/// row costs far more to make here, and in a war one bombing or another starts or ends nearly every hour
+	/// (<c>docs/performance.md</c>, section 41).
+	/// </summary>
 	private void Rebuild(List<COutlinerRow> rows)
 	{
+		// Opened again, every row is made anew.
+		Dictionary<(COutlinerRow Row, bool Expanded), Made> before = _shown is null ? new() : _made;
+		_made = new();
 		_shown = rows;
 		_updates.Clear();
-		// The original puts the outliner's scrollbar back where it was (docs/mechanics/interface.md, section 2).
-		_list!.ClearKeepingPlace();
+		var windows = new List<Control>(rows.Count);
 		CGameState state = _simulation.State;
 		float height = 0f;
 		foreach (COutlinerRow row in rows)
 		{
+			(COutlinerRow, bool) key = (row, row.Unit is { } held && _expanded.Contains(held));
+			// An objective's row says nothing of what is behind it once made, and is made each time.
+			if (row.Section != EOutlinerSection.AlliedObjectives && before.Remove(key, out Made? kept))
+			{
+				kept.MadeAgain?.Invoke();
+				if (kept.Update is not null)
+				{
+					_updates.Add(kept.Update);
+				}
+				_made[key] = kept;
+				windows.Add(kept.Window);
+				height += kept.Window.Size.Y;
+				continue;
+			}
 			CGuiWindow? window = null;
+			Action? update = null;
+			Action? madeAgain = null;
 			if (row.IsTitle)
 			{
 				window = COutlinerTitleEntry.Create(_context, row.Section)?.Window;
@@ -251,7 +280,8 @@ public partial class COutliner : Control
 					entry.Chosen += () => UnitChosen?.Invoke(unit);
 					entry.DragStarted += () => UnitDragStarted?.Invoke(unit);
 					entry.ExpandPressed += () => Expand(unit);
-					_updates.Add(entry.Update);
+					update = entry.Update;
+					madeAgain = entry.MadeAgain;
 					window = entry.Window;
 				}
 			}
@@ -260,7 +290,7 @@ public partial class COutliner : Control
 				if (COutlinerCombatEntry.Create(_context, state, combat, _player.Tag) is { } entry)
 				{
 					entry.Chosen += () => CombatChosen?.Invoke(combat);
-					_updates.Add(entry.Update);
+					update = entry.Update;
 					window = entry.Window;
 				}
 			}
@@ -272,10 +302,17 @@ public partial class COutliner : Control
 			}
 			if (window is not null)
 			{
-				_list.Add(window);
+				if (update is not null)
+				{
+					_updates.Add(update);
+				}
+				_made[key] = new Made(window, update, madeAgain);
+				windows.Add(window);
 				height += window.Size.Y;
 			}
 		}
+		// It stays scrolled where it was, as the original puts its scrollbar back (docs/mechanics/interface.md, section 2).
+		_list!.Arrange(windows);
 		// As high as its rows, up to a part of the screen; and its foot under it (outliner.md, section 1).
 		float most = Mathf.Max(0f, Mathf.Floor((GetViewportRect().Size.Y - 358f) / 16f) * 16f - 48f);
 		float shown = Mathf.Min(height, most);

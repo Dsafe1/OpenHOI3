@@ -81,6 +81,8 @@ Each frame while it is open the outliner gathers what each switched-on section w
 where that differs** from what is shown - a section's count, or the thing behind a row, in order (allied objectives by
 count alone) - **or a country's control has changed hands**; otherwise every row brings its figures up to date. A unit
 expanded or collapsed changes what the land section holds, so it is made again. The list keeps its scroll.
+*Ours*: a row that is still there is kept and not made anew, its figure written as a new row's is; an allied
+objective's is made each time (`docs/performance.md`, section 41).
 
 ## 5. A unit's row
 

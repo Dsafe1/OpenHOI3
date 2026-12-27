@@ -2088,3 +2088,37 @@ to 98 ms before and 90 to 97 with it, the hour that turns a day 542 to 675 and 5
 `multiplayer.md`, section 16, the build before it beside the build with it, three runs of each in turn, the base game,
 23 June 1941: 1,239, 1,287 and 1,323 ms a day before, 1,263, 1,240 and 1,255 with it, the hash the same. Within the spread
 of the runs.
+
+## 41. The message log and the outliner in a war
+
+A player on an i7-6700K found the game slower than the original once at war, and worse with many bombings. A bombing that
+ends is a line in the log and one that starts or ends is a row of the outliner, and **both lists made every row again
+for any one that changed**: the log a hundred rows a message once it is full, where the original adds the message's rows
+at the end and takes one off the front (`mechanics/messages.md`, section 5). The original does make all the outliner's
+again (`mechanics/outliner.md`, section 4), but a row costs far more to make here. Whoever hides the log's combat
+lines never sees it.
+
+**Now a row that is still there is kept** (`CMessageLogView.Refill`, `COutliner.Rebuild`, by `CGuiListBox.Arrange`), and an
+entry a list moves is drawn again, so that its text stands on whole pixels where it is shown.
+
+Measured in an export with its window, 25 s at the top speed, held to four cores and eight threads of an i9-13900KF and
+the young collections' budget to 5 MB (`DOTNET_GCgen0size`), as that processor's cache is expected to give: BlackICE, 21 June
+1941, Germany, every category of the log shown, every section of the outliner but the allied objectives. Two runs each:
+
+| | before | after |
+| --- | --- | --- |
+| frames over 50 ms | 19, 20 | 1, 1 |
+| frames over 33 ms | 30, 33 | 4, 4 |
+| the outliner in all | 306, 288 ms | 83, 83 ms |
+| the log in all | not timed | 86, 82 ms |
+| game days a minute | 28.4, 28.6 | 31.0, 32.1 |
+
+With the log's combat lines hidden and shown, 40 s each before the change: 1 and 42 frames over 50 ms, 32.9 and 28.2 days a
+minute. The midnight hashes are the same, and so is the picture after four days, pixel for pixel.
+
+**What was not the cause**: the collector - a budget of 64 MB in place of 5 took the young collections from 82 a day to 7
+and the day from 1,459 ms to 1,439, the mean of three runs each, headless, BlackICE in September 1940 - and the texts
+messages write on the map, with and without which the run is the same.
+
+**Not done**: popups nobody closes stand on top of one another and are all drawn; 40 s of that war left unattended took the
+frame rate from 356 to 160 a second.

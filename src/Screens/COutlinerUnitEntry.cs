@@ -126,5 +126,16 @@ public sealed class COutlinerUnitEntry
 		}
 	}
 
+	/// <summary>The outliner's rows made again and this one kept: its figure as a row just made writes it.</summary>
+	public void MadeAgain()
+	{
+		if (_figure is not null)
+		{
+			_figure.Text = COutlinerText.UnitFigure(_state, _unit, _land, made: true);
+		}
+		_figureFor = Figure();
+		Update();
+	}
+
 	private string Figure() => COutlinerText.UnitFigure(_state, _unit, _land, made: false);
 }
