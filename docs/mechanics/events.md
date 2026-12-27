@@ -140,6 +140,10 @@ list of open events is the answer's too.
 *Ours*: the original's window counts the four months each frame, and only while it is shown; here the
 game counts them each hour, so an event a person never looks at answers itself all the same.
 
+*Ours*: **an option with `openhoi_unanswered = yes` is the one taken instead**, wherever it stands - the first so marked,
+read in an enhanced game alone. So a mod may list its options in any order and still say which is the usual one. The
+AI's choice does not look at it. A faithful game reports the key as any it does not know in an option.
+
 **An answer raises a message before its option runs** - `EVENTHAPPENUS` for the player's own,
 `EVENTHAPPENOTHER` and the rest for another's - `messages.md`, section 2.
 

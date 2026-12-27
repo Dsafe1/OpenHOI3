@@ -534,7 +534,7 @@ nobody the two games are the same at the midnights looked at.
 `TakenAsPlayed` is `Played.Contains` everywhere it was put. `events <install> GER 1 take=Black_ICE "mod=BlackICE
 GitHub"` - the played country taking a decision before the first hour as its person would from the screen - finds
 `Black_ICE` offered to the person and may be taken, and 48957 open for him with its eight options, "Defnitely Not
-Grofaz" to "Multiplayer". *An event a person leaves for four months takes its first option* (`events.md`): there,
+Grofaz" to "Multiplayer". *An event a person leaves for four months takes its first option* where none is marked (`events.md`, section 7): there,
 "Defnitely Not Grofaz".
 
 ## 7. Not established

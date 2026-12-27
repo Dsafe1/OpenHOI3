@@ -1351,6 +1351,17 @@ history: `git show 257ed568:CLAUDE.md`.
   headquarters moved, closed and sorted, with an order of its own beside the groups' (`COutlinerLayout.Headquarters`). Tested;
   tried in BlackICE on the United Kingdom's fleets under Home Fleet, Admiralty and Home Command, and read back from a save -
   `outliner.md`, section 10
+- a stockpile of units in an enhanced game: divisions and headquarters as their brigades, ships and wings sent to a depot for
+  their service, wearing by the month at a rate the mod's script may set, deployed again in the depot's province at the strength
+  stored with men from the pool, destroyed with a depot an enemy takes, found by the events that upgrade a brigade, and kept in
+  the save (`CUnitStockpile`, `CUnitDepots`, `CStoreUnitsCommand`, `CTakeStoredUnitsCommand`, `CStockpileWindow`,
+  `CSaveUnitStockpile`, `CSaveUnitDepots`); the windows and the depots a mod's. Tested; tried in BlackICE as the United Kingdom,
+  and read back from a save - `unitstockpile.md`
+- port strikes on the ships in a naval depot: hit, damaged and sunk by the rules of a fleet in port, counted as the mission
+  picks its port, given to the AI's agents as targets of port strikes alone, and told of once the bombing is over by the event
+  the depot names, with each ship's strength before and after (`CDepotRaids`, `CDepotRaid`, `CAgent.EnemyDepots`,
+  `CSaveDepotRaids`, `CStockpileText.Raids`). Tested; tried in BlackICE, two German ships in Hamburg under British bombers -
+  `unitstockpile.md`, section 7.1
 
 ## The diary
 

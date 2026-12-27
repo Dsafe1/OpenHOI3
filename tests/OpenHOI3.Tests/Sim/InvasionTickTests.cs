@@ -170,6 +170,32 @@ public class InvasionTickTests
 			|| order == $"order StrategicRedeployment to unit {unit.Id} at {province}");
 	}
 
+	[Fact]
+	public void AnEnemysDepotWithShipsIsHandedToAnAgentWithAPortInReachAndIsNoFleet()
+	{
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		var theatre = new OpenHOI3.Sim.Theatres.CTheatre(1, Ger);
+		theatre.Ports.Add(Kiel);
+		state.Theatres[1] = theatre;
+		var agent = new CAgent(Ger, 1);
+		germany.UnitAi.Agents.Add(agent);
+		state.UnitDepots[Hel] = Pol;
+		CSeaTargets.Assign(state, germany);
+		Assert.Empty(agent.EnemyDepots);
+
+		CUnit ship = Unit(state, poland, EUnitKind.Navy, Hel, Transport);
+		poland.Units.Remove(ship);
+		poland.StoredUnits.Add(ship);
+		state.ForgetPositions();
+		CSeaTargets.Assign(state, germany);
+		Assert.Equal(new[] { Hel }, agent.EnemyDepots);
+		Assert.Empty(agent.EnemyFleets);
+
+		state.Wars.Clear();
+		CSeaTargets.Assign(state, germany);
+		Assert.Empty(agent.EnemyDepots);
+	}
+
 	// --- stage 1: the troops ---
 
 	[Fact]

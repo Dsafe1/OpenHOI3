@@ -47,4 +47,10 @@ public sealed class CEvent
 	public CEventOption Immediate { get; } = new();
 
 	public List<CEventOption> Options { get; } = new();
+
+	/// <summary>
+	/// The option the event answers itself with where a person leaves it too long: the one marked so, else the first. See
+	/// <c>docs/mechanics/events.md</c>, section 7.
+	/// </summary>
+	public int UnansweredOption => System.Math.Max(0, Options.FindIndex(option => option.IsTakenUnanswered));
 }

@@ -23,6 +23,9 @@ ones for testing and have no section of their own.
 - Outliner groups can be sorted, and closed ones show when units fight or move.
 - A click on the outliner's naval or air title closes that section.
 - A button lists the outliner's fleets or air units by headquarters.
+- The enhanced mode can store units in depots and deploy them there again.
+- Port strikes, the AI's too, can sink ships stored in a naval depot.
+- A mod can say which option an event takes when left unanswered.
 
 ### Fixed
 

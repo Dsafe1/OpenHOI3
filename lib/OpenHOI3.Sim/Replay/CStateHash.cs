@@ -58,6 +58,39 @@ public static class CStateHash
 	{
 		yield return Field("game", "next theatre number", h => h.Add(state.NextTheatreId));
 		yield return Field("game", "last unit number", h => h.Add(state.LastUnitId));
+		// An enhanced game's own, and no field where there are none.
+		if (state.UnitDepots.Count > 0)
+		{
+			yield return Field("game", "unit depots", h =>
+			{
+				foreach ((int province, CCountryTag country) in state.UnitDepots)
+				{
+					h.Add(province);
+					h.Add(country.Value);
+				}
+			});
+		}
+		// Only what is still going on: one told of changes nothing any more, and a save leaves it out.
+		if (state.DepotRaids.Exists(raid => !raid.IsOver))
+		{
+			yield return Field("game", "depot raids", h =>
+			{
+				foreach (CDepotRaid raid in state.DepotRaids.FindAll(raid => !raid.IsOver))
+				{
+					h.Add(raid.Province);
+					foreach (CCountryTag attacker in raid.Attackers)
+					{
+						h.Add(attacker.Value);
+					}
+					foreach (CDepotRaidHit hit in raid.Hits)
+					{
+						h.Add(hit.Ship.Id);
+						h.Add(hit.Before.Raw);
+						h.Add(hit.After.Raw);
+					}
+				}
+			});
+		}
 		foreach (CCountry country in state.Countries)
 		{
 			string tag = country.Tag.Value;
@@ -216,6 +249,25 @@ public static class CStateHash
 					}
 				}
 			});
+			// An enhanced game's own, and no field for a country that stores nothing, so that its game hashes as it did.
+			if (country.StoredUnits.Count > 0)
+			{
+				yield return Field(tag, "stored units", h =>
+				{
+					foreach (CUnit unit in country.StoredUnits)
+					{
+						h.Add(unit.Id);
+						h.Add(unit.Location);
+						h.Add((int)unit.Kind);
+						foreach (CSubUnit brigade in unit.SubUnits)
+						{
+							h.Add(brigade.Id);
+							h.Add(brigade.Strength.Raw);
+							h.Add(brigade.Experience.Raw);
+						}
+					}
+				});
+			}
 			// An enhanced game's own: what the country set of its two conversions (ic.md, section 4.1).
 			yield return Field(tag, "conversion settings", h =>
 			{

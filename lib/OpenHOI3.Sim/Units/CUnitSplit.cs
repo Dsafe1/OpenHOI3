@@ -106,6 +106,7 @@ public static class CUnitSplit
 			}
 			CCombats.CheckForCombat(state, created, created.Location);
 			units.Add(created);
+			COutlinerLayout.Join(country, unit, created);
 		}
 		if (!headquarters)
 		{

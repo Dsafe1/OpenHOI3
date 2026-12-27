@@ -355,6 +355,7 @@ public static class CBombingProvinces
 				ships += fleet.SubUnits.Count;
 			}
 		}
+		ships += CDepotRaids.Count(state, province.Id, unit.Owner);
 		return ships * CFixedPoint.Scale + province.Modifier[CBombingOrders.NavalBaseLevel].Raw;
 	}
 

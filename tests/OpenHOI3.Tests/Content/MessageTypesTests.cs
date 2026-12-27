@@ -44,6 +44,23 @@ public class MessageTypesTests : IDisposable
 	}
 
 	[Fact]
+	public void An_enhanced_games_further_types_go_after_the_files_and_come_back_with_Reset()
+	{
+		Directory.CreateDirectory(Path.Combine(_root, "interface", "openhoi"));
+		File.WriteAllText(Path.Combine(_root, "interface", "openhoi", "messagetypes.txt"), "OURS = { popup = yes categories = \"cat_units\" }\n");
+		Assert.Equal(2, Load().Count);
+
+		Directory.CreateDirectory(Path.Combine(_root, "common"));
+		File.WriteAllText(Path.Combine(_root, "common", "openhoi_enhanced.txt"), "");
+		File.WriteAllText(Custom, "OURS = { popup = no }\n");
+		CMessageTypes types = Load();
+		Assert.Equal("OURS", types.All[2].Name);
+		Assert.False(types.Find("OURS").Popup);
+		types.Reset(CDirectorySettings.At(_root), Custom);
+		Assert.True(types.Find("OURS").Popup);
+	}
+
+	[Fact]
 	public void The_players_file_overwrites_a_type_whole_in_its_place_and_adds_a_new_one_last()
 	{
 		File.WriteAllText(Custom, "MYOWN = { log = no popup = yes }\nATTACKUS = { onmap = yes }\n");

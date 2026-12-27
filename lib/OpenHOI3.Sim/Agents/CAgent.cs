@@ -202,6 +202,12 @@ public sealed class CAgent
 	public List<CUnit> EnemyFleets { get; } = new();
 
 	/// <summary>
+	/// An enhanced game's own: the depots handed to it that the enemy has ships stored in, for its port strikes and nothing
+	/// else, since those ships cannot sail (<c>docs/mechanics/unitstockpile.md</c>, section 7.1).
+	/// </summary>
+	public List<int> EnemyDepots { get; } = new();
+
+	/// <summary>
 	/// The power of the enemy's fleets within reach of its theatre's ports, in thousandths, as the naval body's survey last
 	/// summed it: what a transport bound for an enemy's coast weighs its escort against (<c>moving.md</c>, section 15).
 	/// </summary>

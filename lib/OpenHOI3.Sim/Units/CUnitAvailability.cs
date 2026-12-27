@@ -150,13 +150,17 @@ public static class CUnitAvailability
 				}
 			}
 		}
-		foreach (CUnit unit in country.Deployments)
+		// What is stored is still the country's: storing a brigade makes no room for another of its type.
+		foreach (List<CUnit> waiting in new[] { country.Deployments, country.StoredUnits })
 		{
-			foreach (CSubUnit subUnit in unit.SubUnits)
+			foreach (CUnit unit in waiting)
 			{
-				if (subUnit.Type == type)
+				foreach (CSubUnit subUnit in unit.SubUnits)
 				{
-					have++;
+					if (subUnit.Type == type)
+					{
+						have++;
+					}
 				}
 			}
 		}

@@ -309,7 +309,7 @@ public static class CWikiEventPage
 				{
 					EEventAnswerer.Ai => w.Runs("WIKI_EVENT_CHOSE_AI", "$C$, run by the AI, chose $OPTION$.", ("C", who), ("OPTION", option)),
 					EEventAnswerer.Person => w.Runs("WIKI_EVENT_CHOSE_PERSON", "The player of $C$ chose $OPTION$.", ("C", who), ("OPTION", option)),
-					EEventAnswerer.TimeRanOut => w.Runs("WIKI_EVENT_CHOSE_TIME", "Left unanswered, it took its first option, $OPTION$, when its time ran out.", ("OPTION", option)),
+					EEventAnswerer.TimeRanOut => w.Runs("WIKI_EVENT_CHOSE_TIME", "Left unanswered, it took $OPTION$ when its time ran out.", ("OPTION", option)),
 					_ => w.Runs("WIKI_EVENT_CHOSE", "$C$ chose $OPTION$.", ("C", who), ("OPTION", option)),
 				});
 			}

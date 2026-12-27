@@ -867,6 +867,31 @@ public class MovingTests
 	}
 
 	[Fact]
+	public void The_AI_strikes_a_port_with_ships_in_the_enemys_stockpile_and_not_an_empty_one()
+	{
+		CGameState state = World();
+		CWarDeclarations(state);
+		var harbour = new OpenHOI3.Sim.Provinces.CBuilding(1, "naval_base", 10, "", CFixedPoint.Zero);
+		state.Province(25).SetBuildingLevel(harbour, CFixedPoint.FromInt(4));
+		state.UnitDepots[25] = Pol;
+		CCountry germany = state.Country(Ger)!;
+		var headquarters = new CUnit(EUnitKind.Theatre, Ger) { Id = 1, Location = 6 };
+		headquarters.Plan.AirStance = CUnitPlan.Offensive;
+		var agent = new CAgent(Ger, 1) { Unit = headquarters, RegroupAirPending = false };
+		agent.Air.Add(AirGroup(state, Ger, 6, "naval_bomber"));
+		agent.EnemyDepots.Add(25);
+
+		CAirBody.Run(state, germany, agent, full: false);
+		Assert.Empty(state.Outbox.OfType<CSetUnitOrderCommand>());
+
+		var ship = new CUnit(EUnitKind.Navy, Pol) { Id = ++_nextId, Location = 25 };
+		ship.SubUnits.Add(new CSubUnit(new CSubUnitType("battleship", EUnitBranch.Naval)) { Id = ++_nextId, Unit = ship, Strength = CFixedPoint.One });
+		state.Country(Pol)!.StoredUnits.Add(ship);
+		CAirBody.Run(state, germany, agent, full: false);
+		Assert.StartsWith($"order {EUnitOrder.PortStrike} ", Assert.Single(state.Outbox.OfType<CSetUnitOrderCommand>()).ToString());
+	}
+
+	[Fact]
 	public void A_group_of_multi_role_wings_alone_flies_nothing_and_under_the_fix_intercepts_as_interceptors_do()
 	{
 		List<CSetUnitOrderCommand> Orders(bool enhanced, string typeKey)

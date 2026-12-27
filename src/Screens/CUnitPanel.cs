@@ -545,9 +545,10 @@ public partial class CUnitPanel : Control
 			header.LeaderDragStarted += leader => LeaderDragStarted?.Invoke(leader);
 			Add(header);
 		}
-		if (CUnitStatusEntry.Create(_context, state, owner, unit) is { } status)
+		if (CUnitStatusEntry.Create(_context, state, owner, unit, mayOrder) is { } status)
 		{
 			status.LocationPressed += () => ProvinceWanted?.Invoke(unit.Location);
+			status.SendPressed += () => Post(new CStoreUnitsCommand(owner.Tag, new[] { unit.Id }), unit);
 			Add(status);
 		}
 		if (CUnitOrdersEntry.Create(_context, state, unit, mayCancel: _player is not null) is { } orders)

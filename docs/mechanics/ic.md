@@ -19,6 +19,8 @@ All arithmetic is in thousandths and every division truncates; see `numbers.md`.
 base, coastal fort, land fort, anti-air, radar station, underground, nuclear reactor, rocket
 test, industry, infrastructure. (measured)
 
+(Ours, in an enhanced game: `common/openhoi_buildings.txt` adds more after them - `unitstockpile.md`, section 2.)
+
 - **A building's own keys are a fixed list**: `cost`, `time`, `capital`, `port`,
   `max_level`, `on_completion`, `completion_size`, `damage_factor`, `onmap`, `visibility`,
   `show_for_province`, `prerequisites`, `not_if_x_exists`, `confirm`, `orientation`,

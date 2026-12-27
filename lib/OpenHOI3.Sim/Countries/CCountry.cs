@@ -720,6 +720,12 @@ public sealed class CCountry
 	public List<CUnit> Deployments { get; } = new();
 
 	/// <summary>
+	/// Its stockpile of units, each of one brigade, ship or wing, in the order they were stored: in no province and none
+	/// of its units until they are deployed again. An enhanced game's; see <see cref="CUnitStockpile"/>.
+	/// </summary>
+	public List<CUnit> StoredUnits { get; } = new();
+
+	/// <summary>
 	/// The buildings it has finished and not yet put anywhere, in the order they were finished
 	/// (<c>docs/mechanics/buildinglines.md</c>, section 6).
 	/// </summary>

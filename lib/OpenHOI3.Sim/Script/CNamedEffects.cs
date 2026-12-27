@@ -98,5 +98,9 @@ public static class CNamedEffects
 		}
 		province.SetBuildingLevel(building, level);
 		CProvinceModifiers.RebuildOne(state, province);
+		if (building.Stores is not null)
+		{
+			Units.CUnitDepots.Changed(state, province);
+		}
 	}
 }

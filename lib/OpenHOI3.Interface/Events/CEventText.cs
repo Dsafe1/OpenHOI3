@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenHOI3.Interface.Screens;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
@@ -14,12 +15,22 @@ namespace OpenHOI3.Interface.Events;
 /// </summary>
 public static class CEventText
 {
+	/// <summary>What the variables of the stockpile of units begin with.</summary>
+	private const string OwnVariables = "$OPENHOI_STOCKPILE_";
+
 	public static string Localise(Func<string, string> localise, CGameState state, string key, CEventScope scope)
 	{
 		string text = localise(key);
 		foreach ((string name, string value) in Variables(localise, state, scope))
 		{
 			text = text.Replace("$" + name + "$", value);
+		}
+		// An enhanced game's own, worked out only for a text that asks for them (unitstockpile.md, section 10).
+		if (text.Contains(OwnVariables, StringComparison.Ordinal) && state.Country(scope.Country) is { } country)
+		{
+			text = text.Replace("$" + CStockpileText.DepotsVariable + "$", CStockpileText.Depots(localise, state, country))
+				.Replace("$" + CStockpileText.LossVariable + "$", CStockpileText.Loss(localise, country))
+				.Replace("$" + CStockpileText.RaidVariable + "$", CStockpileText.Raids(localise, state, country));
 		}
 		return text;
 	}

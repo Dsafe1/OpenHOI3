@@ -1601,7 +1601,8 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
     into next - in weather to 0.330, **every one in reach, in that order and repeats and all, is the mission's**, the first
     its province; with none, a **port strike** over the harbours of those in port the same way (`reversing/findings/
     FINDINGS-liveread.md`, section 129: the Italian 1st Air wing of 18 July 1941 strikes 10571 and moves on to 11456,
-    where until then its mission held 10571 alone and it turned for home).
+    where until then its mission held 10571 alone and it turned for home). An enhanced game adds the enemy's depots with
+    ships stored to those harbours, after them (`unitstockpile.md`, section 7.1).
 
 ## 18. Kept as the original does them
 

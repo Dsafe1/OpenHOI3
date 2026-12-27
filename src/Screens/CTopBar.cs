@@ -129,6 +129,24 @@ public partial class CTopBar : Control
 		AddChild(button);
 	}
 
+	/// <summary>The stockpile's button pressed (<c>docs/mechanics/unitstockpile.md</c>, section 10).</summary>
+	public event System.Action? StockpilePressed;
+
+	/// <summary>The button of the stockpile of units, a window of a mod's at the place its file gives it on the screen.</summary>
+	public void AddStockpileButton()
+	{
+		if (CGuiWindow.Create(_context, CStockpileText.ButtonWindowName) is not { } window)
+		{
+			return;
+		}
+		AddChild(window);
+		if (window.FindButton(CStockpileText.OpenButton) is { } button)
+		{
+			button.Tooltip = () => new CTooltip { Text = _context.Localisation.Localise(CStockpileText.OpenTipKey) };
+			button.Pressed += () => StockpilePressed?.Invoke();
+		}
+	}
+
 	/// <summary>The sprite of the alert icons, the game's small square buttons under its top bar (<c>alerts.md</c>).</summary>
 	private const string AlertSprite = "GFX_alerticons";
 

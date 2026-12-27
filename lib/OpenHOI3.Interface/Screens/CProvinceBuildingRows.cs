@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Construction;
 using OpenHOI3.Sim.Countries;
@@ -29,10 +30,12 @@ public static class CProvinceBuildingRows
 
 	/// <summary>
 	/// The two columns: the file's buildings behind an empty first place, split at <c>(n - 1) / 2</c> of that place and
-	/// them together, each keeping only those with <c>show_for_province</c>.
+	/// them together, each keeping only those with <c>show_for_province</c>. An enhanced game's depots of the stockpile have
+	/// no row and move no other one: they are told by signs of their own (<see cref="CStockpileText.DepotSigns"/>).
 	/// </summary>
-	public static (List<CBuilding> Left, List<CBuilding> Right) Columns(IReadOnlyList<CBuilding> buildings)
+	public static (List<CBuilding> Left, List<CBuilding> Right) Columns(IReadOnlyList<CBuilding> all)
 	{
+		List<CBuilding> buildings = all.Where(building => building.Stores is null).ToList();
 		int half = buildings.Count / 2;                  // (n - 1) / 2, n counting the empty first place
 		var left = new List<CBuilding>();
 		var right = new List<CBuilding>();

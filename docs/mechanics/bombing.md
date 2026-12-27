@@ -165,7 +165,7 @@ mission looks only at the provinces its own test of section 1 lets on. `confirme
   **Runway: the most air units based there**, over the guns. **Installation: the most
   radar**, over the guns. **Port strike: the most ships in port and naval base**, where its
   holder is at war with the unit's country. For these four the first province stands until a
-  better is found.
+  better is found. In an enhanced game ships in a naval depot count as ships in port (`unitstockpile.md`, section 7.1).
 
 "Sees into" is `aircombat.md`'s section 6, at 2 or better.
 

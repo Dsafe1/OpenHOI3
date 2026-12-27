@@ -39,10 +39,16 @@ public sealed class CUnitStatusEntry : CUnitPanelEntry
 	private readonly CGuiIcon? _dugIn;
 	private readonly CGuiIcon? _delay;
 
+	private readonly CGuiButton? _send;
+	private CStockpileSendButton? _sending;
+
 	/// <summary>Raised when the button that shows where the unit is, is pressed.</summary>
 	public event Action? LocationPressed;
 
-	private CUnitStatusEntry(CGuiWindow window, CGuiContext context, CGameState state, CCountry owner, CUnit unit)
+	/// <summary>Raised when the button that sends the unit to the stockpile is pressed.</summary>
+	public event Action? SendPressed;
+
+	private CUnitStatusEntry(CGuiWindow window, CGuiContext context, CGameState state, CCountry owner, CUnit unit, bool mayOrder)
 		: base(window)
 	{
 		_context = context;
@@ -74,13 +80,38 @@ public sealed class CUnitStatusEntry : CUnitPanelEntry
 		}
 		AnswerFor(name => CUnitStatusTooltips.For(context.Localisation.Localise, state, owner, unit, name, shortcut, _base?.Text ?? ""),
 			"unitlocation", "unitattrition", "unitbase", "speed", "unit_weight", "supply_status", "fuel_status");
+		_send = mayOrder && state.Rules.Enhanced ? MakeSend(window) : null;
 		Update();
 	}
 
-	public static CUnitStatusEntry? Create(CGuiContext context, CGameState state, CCountry owner, CUnit unit)
+	/// <summary>
+	/// An enhanced game's button that sends the unit to its country's stockpile, the mod's window put into this one
+	/// (<c>docs/mechanics/unitstockpile.md</c>, section 10).
+	/// </summary>
+	private CGuiButton? MakeSend(CGuiWindow window)
+	{
+		if (_context.Types.FindWindow(CStockpileSendButton.SingleWindowName) is null
+			|| CGuiWindow.Create(_context, CStockpileSendButton.SingleWindowName) is not { } part)
+		{
+			return null;
+		}
+		window.AddChild(part);
+		if (part.FindButton(CStockpileSendButton.ButtonName) is not { } button)
+		{
+			return null;
+		}
+		var sending = new CStockpileSendButton(_context.Localisation.Localise, _state, _owner);
+		_sending = sending;
+		button.Tooltip = () => sending.Tooltip(_unit);
+		button.Pressed += () => SendPressed?.Invoke();
+		return button;
+	}
+
+	/// <param name="mayOrder">Whether the unit is the player's own.</param>
+	public static CUnitStatusEntry? Create(CGuiContext context, CGameState state, CCountry owner, CUnit unit, bool mayOrder)
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, "sup_unit_status");
-		return window is null ? null : new CUnitStatusEntry(window, context, state, owner, unit);
+		return window is null ? null : new CUnitStatusEntry(window, context, state, owner, unit, mayOrder);
 	}
 
 	public override void Update()
@@ -101,6 +132,11 @@ public sealed class CUnitStatusEntry : CUnitPanelEntry
 		}
 		_supply?.SetProgress(CUnitPanelText.SupplyBar(_state, _owner, _unit, EGoods.Supplies));
 		_fuel?.SetProgress(CUnitPanelText.SupplyBar(_state, _owner, _unit, EGoods.Fuel));
+
+		if (_send is not null && _sending is not null)
+		{
+			_send.Disabled = _sending.WhyNot(_unit) != EStockpileRefusal.None;
+		}
 
 		Show(_moving, _unit.IsMoving);
 		Show(_combinedArms, CUnitPanelText.HasCombinedArms(_state, _unit));

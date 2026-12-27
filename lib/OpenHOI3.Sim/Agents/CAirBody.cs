@@ -528,7 +528,7 @@ public static class CAirBody
 	/// <summary>
 	/// At the offensive air stance, till sunset: a naval strike over every sea in reach of the enemy fleets handed to the
 	/// agent at sea and the seas they sail into next, in weather to 330, the first its province; with none, a port strike
-	/// over the harbours in reach the same way.
+	/// over the harbours in reach the same way, and over the depots with ships stored.
 	/// </summary>
 	private static void NavalStrike(CGameState state, CCountry country, CAgent agent, List<CUnit> groups)
 	{
@@ -554,6 +554,15 @@ public static class CAirBody
 			if (fleet.Path.Count > 0)
 			{
 				atSea.Add(fleet.Path[0]);
+			}
+		}
+		// An enhanced game's own: the ports with ships in the enemy's stockpile, after those with a fleet (unitstockpile.md, section 7.1).
+		foreach (int depot in agent.EnemyDepots)
+		{
+			if (!inPort.Contains(depot) && CDepotRaids.Count(state, depot, country.Tag) > 0
+				&& CAirModifiers.Weather(state, state.Province(depot)) <= WeatherCap)
+			{
+				inPort.Add(depot);
 			}
 		}
 		foreach (CUnit group in groups)

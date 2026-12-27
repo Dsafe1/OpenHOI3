@@ -230,6 +230,11 @@ public static class CSaveUnitWriter
 		writer.Quoted("type", subUnit.Type.Key);
 		writer.Fixed("organisation", subUnit.Organisation);
 		writer.Fixed("strength", subUnit.Strength);
+		// An enhanced game's own, of a brigade out of the stockpile of units (unitstockpile.md, section 9).
+		if (subUnit.Equipment > CFixedPoint.Zero)
+		{
+			writer.Fixed(CSaveUnitStockpile.EquipmentKey, subUnit.Equipment);
+		}
 		writer.Fixed("highest", subUnit.Highest);
 		writer.Fixed("experience", subUnit.Experience);
 		if (subUnit.IsReserve)

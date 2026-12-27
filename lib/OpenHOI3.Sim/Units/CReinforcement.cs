@@ -97,8 +97,18 @@ public static class CReinforcement
 		{
 			long exact = speed == 0 ? -1 : missing * CFixedPoint.Scale / speed;
 			ic = ic * (gain == 0 ? -1 : exact * CFixedPoint.Scale / gain) / CFixedPoint.Scale;
+			gain = exact;
 		}
-		return new CFixedPoint(ic);
+		return new CFixedPoint(ic - EquipmentShare(subUnit, gain, ic));
+	}
+
+	/// <summary>
+	/// What of a gain's IC a brigade's own equipment saves, one deployed out of the stockpile of units: the share of the
+	/// gain it is there for (<c>docs/mechanics/unitstockpile.md</c>, section 6). Nought for every other brigade.
+	/// </summary>
+	private static long EquipmentShare(CSubUnit subUnit, long gain, long ic)
+	{
+		return gain <= 0 ? 0 : ic * Math.Clamp(subUnit.Equipment.Raw, 0, gain) / gain;
 	}
 
 	/// <summary>
@@ -182,14 +192,17 @@ public static class CReinforcement
 				long aDay = full * CFixedPoint.Scale / (DaysInAMonth * CFixedPoint.Scale) * ShareOfADay / CFixedPoint.Scale;
 				long gain = speed * aDay / CFixedPoint.Scale;
 				long manpower = gain * manpowerWhole / CFixedPoint.Scale * CFixedPoint.Scale / most;
-				if (manpower <= 0)
+				// A day whose men come to nothing is left undone - a wing at a crowded base - but not where the brigade has
+				// equipment of its own waiting for them (unitstockpile.md, section 6).
+				bool few = manpower <= 0;
+				if (few && (subUnit.Equipment.Raw <= 0 || gain <= 0))
 				{
 					continue;
 				}
 
 				// How much of the day's work there are men for.
 				long pool = country.Manpower.Raw;
-				long afford = pool <= 0 ? 0 : Math.Min(pool * CFixedPoint.Scale / manpower, CFixedPoint.Scale);
+				long afford = pool <= 0 ? 0 : few ? CFixedPoint.Scale : Math.Min(pool * CFixedPoint.Scale / manpower, CFixedPoint.Scale);
 				gain = gain * afford / CFixedPoint.Scale;
 				long used = manpower * afford / CFixedPoint.Scale;
 
@@ -212,7 +225,26 @@ public static class CReinforcement
 					gain = exact;
 				}
 
-				if (apply && budget > 0)
+				// A brigade out of the stockpile of units has equipment of its own: what that covers of the day costs men and
+				// no IC, and is done with none left (unitstockpile.md, section 6).
+				ic -= EquipmentShare(subUnit, gain, ic);
+				long needIc = ic;
+				long equipped = gain <= 0 ? 0 : Math.Clamp(subUnit.Equipment.Raw, 0, gain);
+				if (apply && budget <= 0 && equipped > 0 && equipped < gain)
+				{
+					used = used * equipped / gain;
+					gain = equipped;
+					ic = 0;
+				}
+				if (few)
+				{
+					// Its equipment and no more, and the men that brings the brigade to, so that the days add up to all of them.
+					gain = equipped;
+					ic = needIc = 0;
+					used = (subUnit.Strength.Raw + gain) * manpowerWhole / most - subUnit.Strength.Raw * manpowerWhole / most;
+				}
+
+				if (apply && (budget > 0 || equipped > 0))
 				{
 					long paid = ic * afford / CFixedPoint.Scale;
 					if (paid > 0)
@@ -230,7 +262,9 @@ public static class CReinforcement
 					}
 
 					// The new men come with the experience of a new unit, and water down the rest.
-					long added = gain * CFixedPoint.Scale / most;
+					// Those who take up a stored brigade's own equipment do not: its experience was the stockpile's to wear.
+					subUnit.Equipment = new CFixedPoint(subUnit.Equipment.Raw - equipped);
+					long added = (gain - equipped) * CFixedPoint.Scale / most;
 					long experience = Math.Max(0, subUnit.Experience.Raw);
 					if (subUnit.IsPride)
 					{
@@ -246,7 +280,7 @@ public static class CReinforcement
 					unitUsed += used;
 				}
 
-				cost += ic;
+				cost += needIc;
 				manpowerNeeded += needed;
 				record?.AddNeed(subUnit.Type.Branch, needed);
 			}

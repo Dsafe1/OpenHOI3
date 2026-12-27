@@ -40,7 +40,10 @@ public partial class CMultiUnitPanel : Control
 	private CGuiButton? _unmount;
 	private CGuiButton? _reorganise;
 	private bool _restructures;
+	private CGuiButton? _send;
+	private CStockpileSendButton? _sending;
 	private CGuiButton? _merge;
+	private long _sentHour;
 	private CGuiButton? _detachAll;
 	private CConfirmDialog? _disbandAsked;
 	private int _disbandCount;
@@ -198,6 +201,7 @@ public partial class CMultiUnitPanel : Control
 		{
 			_upgradeAll.Pressed += ToggleUpgrades;
 		}
+		MakeSend(_window);
 		_upgradesWindow = _window.FindWindow(UpgradesWindowName);
 		_upgradesWindow?.Hide();
 		// The file's slider is the size its declaration gives; the one shown is made as long as the rows that fit.
@@ -207,9 +211,57 @@ public partial class CMultiUnitPanel : Control
 			fileSlider.Visible = false;
 		}
 		_restructures = CRestructureWindow.IsDeclared(_context);
-		_window.SetTooltips(element => element == "reorganizebutton" && OffersRestructure(_simulation.State)
+		_window.SetTooltips(element => element == CStockpileSendButton.ButtonName && _sending is not null ? _sending.Tooltip(_units)
+			: element == "reorganizebutton" && OffersRestructure(_simulation.State)
 			? CRestructureText.ButtonTooltip(_context.Localisation.Localise, MayRestructure(_simulation.State))
 			: CMultiUnitTooltips.For(_context.Localisation.Localise, _simulation.State, _units, element));
+	}
+
+	/// <summary>
+	/// An enhanced game's button that sends those of the units that may go to the stockpile, the mod's window put into this
+	/// one (<c>docs/mechanics/unitstockpile.md</c>, section 10).
+	/// </summary>
+	private void MakeSend(CGuiWindow window)
+	{
+		if (_player is null || !_simulation.State.Rules.Enhanced || _context.Types.FindWindow(CStockpileSendButton.SeveralWindowName) is null
+			|| CGuiWindow.Create(_context, CStockpileSendButton.SeveralWindowName) is not { } part)
+		{
+			return;
+		}
+		window.AddChild(part);
+		_send = part.FindButton(CStockpileSendButton.ButtonName);
+		if (_send is null)
+		{
+			return;
+		}
+		var sending = new CStockpileSendButton(_context.Localisation.Localise, _simulation.State, _player);
+		_sending = sending;
+		_send.Tooltip = () => sending.Tooltip(_units);
+		_send.Pressed += Send;
+	}
+
+	/// <summary>One order for all that may go; the others stay selected.</summary>
+	private void Send()
+	{
+		if (_player is null || _sending is null)
+		{
+			return;
+		}
+		List<CUnit> units = _sending.Sendable(_units);
+		if (units.Count == 0)
+		{
+			return;
+		}
+		List<CUnit> rest = _units.Where(unit => !units.Contains(unit)).ToList();
+		SelectionChanging?.Invoke(selection =>
+		{
+			selection.Clear();
+			foreach (CUnit unit in rest)
+			{
+				selection.Add(unit, unit.Owner);
+			}
+		});
+		Post(new CStoreUnitsCommand(_player.Tag, units.Select(unit => unit.Id)), units[0]);
 	}
 
 	/// <summary>
@@ -498,6 +550,12 @@ public partial class CMultiUnitPanel : Control
 		Tick(_priority, EUnitSupport.Priority);
 		Tick(_reinforce, EUnitSupport.Reinforcement);
 		Tick(_upgrade, EUnitSupport.Upgrade);
+		// Whether they may go hangs on the hour as well, a unit arriving where it may be stored from.
+		if (_send is not null && _sending is not null && (!_written || _simulation.Executed != _writtenExecuted || _sentHour != state.TotalHours))
+		{
+			_sentHour = state.TotalHours;
+			_send.Disabled = _sending.Sendable(_units).Count == 0;
+		}
 		bool write = !_written || _simulation.Executed != _writtenExecuted || !ReferenceEquals(state, _writtenState);
 		if (write)
 		{

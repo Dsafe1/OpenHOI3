@@ -194,6 +194,57 @@ public class ModifierKeysTests : IDisposable
 	}
 
 	[Fact]
+	public void An_enhanced_games_further_buildings_go_after_the_others_and_may_be_depots()
+	{
+		Write("common/buildings.txt", "industry = { cost = 2 ic = 1 }");
+		Write("common/openhoi_buildings.txt", """
+			ground_depot = { openhoi_stores = land max_level = 1 openhoi_stands = { ENG = { 1964 1128 } GER = { 1861 Berlin } England = 3 } }
+			hangar = { openhoi_stores = tanks }
+			""");
+		Assert.Single(CBuildingReader.Read(Directories, _warnings.Add));
+
+		Write("common/openhoi_enhanced.txt", "");
+		CBuilding[] buildings = CBuildingReader.Read(Directories, _warnings.Add);
+		Assert.Equal(new[] { "industry", "ground_depot", "hangar" }, buildings.Select(building => building.Key));
+		Assert.Equal(new OpenHOI3.Sim.Units.EUnitBranch?[] { null, OpenHOI3.Sim.Units.EUnitBranch.Land, null }, buildings.Select(building => building.Stores));
+		Assert.Contains(_warnings, warning => warning.Contains("openhoi_stores = tanks"));
+		Assert.Equal(new[] { ("ENG", 1964), ("ENG", 1128), ("GER", 1861) }, buildings[1].Stands.Select(entry => (entry.Country.Value, entry.Province)));
+		Assert.Contains(_warnings, warning => warning.Contains("'Berlin' in openhoi_stands"));
+		Assert.Contains(_warnings, warning => warning.Contains("'England' in openhoi_stands"));
+	}
+
+	[Fact]
+	public void A_depot_refuses_the_unit_types_its_block_names()
+	{
+		Write("common/buildings.txt", "industry = { cost = 2 ic = 1 }");
+		Write("common/openhoi_enhanced.txt", "");
+		Write("common/openhoi_buildings.txt", """
+			ground_depot = { openhoi_stores = land openhoi_refuses = { leader_brigade *battle_commander* *_brooke ger_* typo } }
+			""");
+		string[] types = { "leader_brigade", "player_leader_brigade", "battle_commander_brigade", "eng_battle_commander_brooke", "GER_CHAR", "infantry_brigade" };
+		CBuilding depot = CBuildingReader.Read(Directories, _warnings.Add, types)[1];
+		Assert.Equal(new[] { "GER_CHAR", "battle_commander_brigade", "eng_battle_commander_brooke", "leader_brigade" }, depot.Refuses.OrderBy(type => type, System.StringComparer.Ordinal));
+		Assert.Contains("'typo' in openhoi_refuses", Assert.Single(_warnings));
+	}
+
+	[Fact]
+	public void A_naval_depot_names_the_event_of_its_raids_and_no_other_depot_does()
+	{
+		Write("common/buildings.txt", "industry = { cost = 2 ic = 1 }");
+		Write("common/openhoi_enhanced.txt", "");
+		Write("common/openhoi_buildings.txt", """
+			naval_depot = { openhoi_stores = naval openhoi_raid_event = 7991010 }
+			air_depot = { openhoi_stores = air openhoi_raid_event = 7991010 }
+			dock = { openhoi_stores = naval openhoi_raid_event = never }
+			""");
+		CBuilding[] buildings = CBuildingReader.Read(Directories, _warnings.Add);
+		Assert.Equal(new[] { 0, 7991010, 0, 0 }, buildings.Select(building => building.RaidEvent));
+		Assert.Equal(2, _warnings.Count);
+		Assert.Contains("only for a building with openhoi_stores = naval", _warnings[0]);
+		Assert.Contains("openhoi_raid_event = never is no event's number", _warnings[1]);
+	}
+
+	[Fact]
 	public void Static_and_event_modifiers_report_a_misspelt_kind_and_keep_the_rest()
 	{
 		Write("common/static_modifiers.txt", """

@@ -18,7 +18,7 @@ public static class CScriptLoader
 		bool enhanced = Rules.CRulesReader.IsEnhanced(directories);
 		state.CasusBelliTypes = CCasusBelliTypeReader.Read(directories, context);
 		History.CWarReader.ReadGoals(directories, state);
-		state.Events = CEventReader.ReadAll(directories, context);
+		state.Events = CEventReader.ReadAll(directories, context, enhanced);
 		state.Decisions = CDecisionReader.ReadAll(directories, context, enhanced);
 		state.OnActions = COnActionReader.Read(directories, context, state.Events);
 		state.VictoryConditions = CFactionAimsReader.Read(directories, state, context);

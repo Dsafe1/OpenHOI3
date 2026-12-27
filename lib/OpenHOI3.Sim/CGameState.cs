@@ -575,6 +575,15 @@ public sealed class CGameState
 	/// <summary>Whether a faction has met its victory conditions or the end date has passed: the game is finished.</summary>
 	public bool GameFinished { get; set; }
 
+	/// <summary>
+	/// Whose each depot of the stockpile of units is, by its province: the country that owned the land when it came to stand
+	/// there, whoever holds it now (<see cref="Units.CUnitDepots"/>).
+	/// </summary>
+	public SortedDictionary<int, CCountryTag> UnitDepots { get; } = new();
+
+	/// <summary>The port strikes that have hit ships in the stockpile of units, going on or last told of (<see cref="Units.CDepotRaids"/>).</summary>
+	public List<Units.CDepotRaid> DepotRaids { get; } = new();
+
 	/// <summary>The non-aggression pacts standing now: <c>docs/mechanics/agreements.md</c>.</summary>
 	public List<Agreements.CNap> Naps { get; } = new();
 

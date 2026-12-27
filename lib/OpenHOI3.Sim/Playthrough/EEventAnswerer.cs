@@ -15,6 +15,6 @@ public enum EEventAnswerer
 	/// <summary>A person, by the event's window.</summary>
 	Person,
 
-	/// <summary>Nobody: a person's event left unanswered past its time, which answers itself with its first option.</summary>
+	/// <summary>Nobody: a person's event left unanswered past its time, which answers itself.</summary>
 	TimeRanOut,
 }

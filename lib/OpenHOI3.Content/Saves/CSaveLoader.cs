@@ -98,6 +98,8 @@ public static class CSaveLoader
 		ClausewitzNode? reserveRebase = null;
 		var selectionGroups = new List<ClausewitzNode>();
 		var outlinerLayouts = new List<ClausewitzNode>();
+		var unitStockpiles = new List<ClausewitzNode>();
+		var depotRaids = new List<ClausewitzNode>();
 		bool automateTrade = false;
 		// The form of the rules line, found before the loop lets the entries go (CSaveTop.RulesFormKey).
 		int rulesForm = CSaveTop.RulesFormOf(root);
@@ -212,6 +214,18 @@ public static class CSaveLoader
 				case CSaveSelectionGroups.Key when node.IsBlock:
 					selectionGroups.Add(node);
 					break;
+				// An enhanced save's stockpiles of units, read once every unit on the map is (CSaveUnitStockpile).
+				case CSaveUnitStockpile.Key when node.IsBlock:
+					unitStockpiles.Add(node);
+					break;
+				// The port strikes going on over ships in them, read once those and the sunk ships are (CSaveDepotRaids).
+				case CSaveDepotRaids.Key when node.IsBlock:
+					depotRaids.Add(node);
+					break;
+				// Whose its depots are.
+				case CSaveUnitDepots.Key when node.IsBlock:
+					CSaveUnitDepots.Read(state, node, report);
+					break;
 				// An enhanced save's order and groups in the outliner, read once every unit has its number (CSaveOutliner).
 				case CSaveOutliner.Key when node.IsBlock:
 					outlinerLayouts.Add(node);
@@ -230,7 +244,16 @@ public static class CSaveLoader
 			}
 		}
 
+		foreach (ClausewitzNode stockpile in unitStockpiles)
+		{
+			CSaveUnitStockpile.Read(state, stockpile, units, report);
+		}
+		Sim.Units.CUnitDepots.Enter(state);
 		units.Finish();
+		foreach (ClausewitzNode raid in depotRaids)
+		{
+			CSaveDepotRaids.Read(state, raid, ids, report);
+		}
 		foreach (ClausewitzNode groups in selectionGroups)
 		{
 			CSaveSelectionGroups.Read(state, groups, ids, report);
@@ -350,6 +373,7 @@ public static class CSaveLoader
 			country.Units.Clear();
 			country.Constructions.Clear();
 			country.Deployments.Clear();
+			country.StoredUnits.Clear();
 			country.BuildingDeployments.Clear();
 			country.ActiveLeaders.Clear();
 			country.Convoys.Clear();
@@ -388,6 +412,8 @@ public static class CSaveLoader
 		}
 		state.AutomateTrade.Clear();
 		state.OtherAutomation.Clear();
+		state.UnitDepots.Clear();
+		state.DepotRaids.Clear();
 		state.ClearFiredOnce();
 		state.Weather.Fronts.Clear();
 		state.GameFinished = false;

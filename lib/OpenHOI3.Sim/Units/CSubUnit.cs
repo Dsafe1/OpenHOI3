@@ -48,6 +48,13 @@ public sealed class CSubUnit
 	/// <summary>What it has left, in the scale of its type's most.</summary>
 	public CFixedPoint Strength { get; set; } = Everything;
 
+	/// <summary>
+	/// The strength its equipment is still there for though its men are not, since it was in the stockpile of units:
+	/// reinforcing gives that much back for men alone, and takes it off here. See
+	/// <c>docs/mechanics/unitstockpile.md</c>, section 6.
+	/// </summary>
+	public CFixedPoint Equipment { get; set; }
+
 	public CFixedPoint Organisation { get; set; } = Everything;
 
 	/// <summary>

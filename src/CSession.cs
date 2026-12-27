@@ -86,6 +86,7 @@ public partial class CSession : Node
 	private CProvinceView? _provinceView;
 	private CEventWindows? _events;
 	private CDeployMenu? _deployMenu;
+	private CStockpileWindow? _stockpile;
 	private CAlerts? _alerts;
 	private CUnitPanel? _unitPanel;
 
@@ -1042,6 +1043,22 @@ public partial class CSession : Node
 			layer.AddChild(restructure);
 			_unitPanel.RestructureWanted += restructure.Open;
 			overBrowser.AddRange(new Node[] { _orders, reorganise, restructure });
+			// Its stockpile of units, where the mod declares the window (unitstockpile.md, section 10).
+			if (State.Rules.Enhanced && CStockpileWindow.IsDeclared(gui))
+			{
+				_stockpile = new CStockpileWindow();
+				_stockpile.Setup(gui, _simulation, Player);
+				layer.AddChild(_stockpile);
+				_stockpile.Opening += () =>
+				{
+					CloseCountryViews();
+					_statistics?.Shut();
+				};
+				if (_statistics is not null)
+				{
+					_statistics.Opening += _stockpile.Close;
+				}
+			}
 		}
 
 		// The window of a battle, which a click on the battle's marker or on its row
@@ -1618,9 +1635,15 @@ public partial class CSession : Node
 		_mapView.CameraSettings = () => (Settings.ZoomSpeed, Settings.ScrollSpeed, Settings.UseLegacyCamera);
 		_topBar.MenuPressed += _menu.Toggle;
 		_menu.Resigned += ShowEndGame;
+		if (_stockpile is not null)
+		{
+			_topBar.AddStockpileButton();
+			_topBar.StockpilePressed += _stockpile.Toggle;
+		}
 		_menu.Opening += () =>
 		{
 			_deployMenu?.Close();
+			_stockpile?.Close();
 			_mapView.ClearSelection();
 			foreach (CCountryView? view in new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres })
 			{
@@ -1863,6 +1886,7 @@ public partial class CSession : Node
 			return;
 		}
 		_deployMenu?.Close();
+		_stockpile?.Close();
 		if (view.IsOpen)
 		{
 			view.Close();

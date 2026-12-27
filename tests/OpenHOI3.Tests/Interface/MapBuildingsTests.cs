@@ -54,6 +54,26 @@ public class MapBuildingsTests
 			new[] { germany, england }, buildings: new[] { AirBase, NavalBase, Industry });
 	}
 
+	/// <summary>The depots of an enhanced game's stockpile, in no positions file, stand beside each other below the label.</summary>
+	[Fact]
+	public void Depots_with_no_place_of_their_own_stand_side_by_side()
+	{
+		CBuilding[] depots =
+		{
+			new(0, "ground_depot", 1, "", CFixedPoint.Zero) { IsOnMap = true, Stores = EUnitBranch.Land },
+			new(1, "air_depot", 1, "", CFixedPoint.Zero) { IsOnMap = true, Stores = EUnitBranch.Air },
+			new(2, "naval_depot", 1, "", CFixedPoint.Zero) { IsOnMap = true, Stores = EUnitBranch.Naval },
+		};
+		var kiel = new CProvince(Kiel, "Kiel", isSea: false) { Owner = Ger, Controller = Ger };
+		foreach (CBuilding depot in depots)
+		{
+			kiel.SetBuildingLevel(depot, CFixedPoint.One);
+		}
+		var state = new CGameState(new CDate(1936, 1, 1), new[] { new CProvince(0, "", isSea: false), kiel },
+			new[] { new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "" } }, buildings: depots);
+		Assert.Equal(new[] { (5f, 5f), (10f, 5f), (15f, 5f) }, CMapBuildings.Build(state, Placed, Own).Select(found => (found.X, found.Y)));
+	}
+
 	private static CUnit Unit(CGameState state, CCountry country, EUnitKind kind, int location, int home)
 	{
 		var unit = new CUnit(kind, country.Tag) { Id = ++state.LastUnitId, Location = location, Base = home, Name = "Unit" };

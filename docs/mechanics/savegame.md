@@ -1500,3 +1500,52 @@ id pair of its unit as `hq` in place of a `name`.
 A list never arranged is not written, nor is a country with neither, and a faithful game writes no block. It is read once every
 unit has its number, and a unit that is gone is passed over. Checked by tests and in BlackICE: three groups, one of them closed, came
 back from a save as they were.
+
+## 35. An enhanced save's stockpile of units
+
+**Ours** (`CSaveUnitStockpile`; `unitstockpile.md`). One block for each country that stores any, with its `tag` and then each
+stored unit in its order, written as a unit waiting to be placed is: a `division`, `navy` or `air` of one brigade, ship or wing, or a headquarters of one brigade by its level's name,
+its `location` the province of its depot.
+
+    openhoi_unit_stockpile=
+    {
+    	tag="GER"
+    	division=
+    	{
+    		...
+    	}
+    }
+
+One block at the top says whose the depots are, a province's number and a tag each (`CSaveUnitDepots`). The buildings themselves
+are among their provinces'. A save without the block has each depot its province's owner's, and a country with no
+depot in it is given those of the mod's file (`unitstockpile.md`, section 2).
+
+    openhoi_unit_depots=
+    {
+    	1964="ENG"
+    }
+
+A port strike going on that has hit stored ships has a block of its own (`CSaveDepotRaids`; `unitstockpile.md`, section 7.1), with
+the bombers' countries and each ship's strength before the first hit and after the last.
+
+    openhoi_depot_raid=
+    {
+    	tag="GER"
+    	location=1737
+    	attacker="ENG"
+    	ship=
+    	{
+    		id=
+    		{
+    			id=387
+    			type=41
+    		}
+    		before=271.250
+    		after=262.500
+    	}
+    }
+
+A brigade deployed out of a stockpile has a line `openhoi_equipment=` with the strength it still gets back for men alone, wherever
+it stands, until that is used up. None of the three is written by a faithful game. A country no longer known is reported and its block left
+out, and so is a unit whose type is gone. Checked by tests and in BlackICE: 82 stored units and a wing waiting to be placed came
+back from a save as they were.

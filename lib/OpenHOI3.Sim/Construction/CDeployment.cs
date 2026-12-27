@@ -82,6 +82,7 @@ public static class CDeployment
 		{
 			brigade.Organisation = CFixedPoint.Zero;
 		}
+		CUnitStockpile.Man(state, country, unit);   // one out of the stockpile of units (unitstockpile.md, section 6)
 		if (unit.Kind == EUnitKind.Navy || unit.Kind == EUnitKind.Air)
 		{
 			unit.Base = provinceId;
@@ -276,22 +277,26 @@ public static class CDeployment
 		return province;
 	}
 
-	private static bool MayPlace(CGameState state, CUnit unit, int provinceId, HashSet<int> home)
+	/// <summary>The same for a caller that has the country's home area already.</summary>
+	public static bool MayPlace(CGameState state, CUnit unit, int provinceId, HashSet<int> home)
 	{
 		CProvince province = state.Province(provinceId);
 		if (province.Id == 0)
 		{
 			return false;
 		}
-		if (unit.Kind == EUnitKind.Navy && !HasBase(state, province, CBaseCrowding.NavalBase))
+		return HasBaseFor(state, unit.Kind, province) && home.Contains(provinceId);
+	}
+
+	/// <summary>Whether a province has the base in working order a unit of a kind needs: a fleet's or an air unit's; land units need none.</summary>
+	public static bool HasBaseFor(CGameState state, EUnitKind kind, CProvince province)
+	{
+		return kind switch
 		{
-			return false;
-		}
-		if (unit.Kind == EUnitKind.Air && !HasBase(state, province, CBaseCrowding.AirBase))
-		{
-			return false;
-		}
-		return home.Contains(provinceId);
+			EUnitKind.Navy => HasBase(state, province, CBaseCrowding.NavalBase),
+			EUnitKind.Air => HasBase(state, province, CBaseCrowding.AirBase),
+			_ => true,
+		};
 	}
 
 	private static bool IsLand(CUnit unit)
