@@ -287,6 +287,8 @@ holds.
 | --- | --- |
 | `is_night = yes` / `no` | it is night in the battle's sea zone, by the hour and the light, as a ship's night penalty asks (section 3) |
 | `has_torpedoes = yes` / `no` | a surface ship of the side carries torpedoes - an `openhoi_torpedo_attack` above nought - whether or not it may fire them |
+| `openhoi_has_capital = yes` / `no` | a fleet of the side has a capital ship that is not a carrier; the same for a gainable trait |
+| `openhoi_has_carrier = yes` / `no` | a fleet of the side has a carrier; also a condition of a gainable trait, where it asks the leader's own fleet (`leaders.md`, section 11) |
 | `technology = { <name> = <level> ... }` | a country whose ships fight on the side - a lender's for a fleet lent - holds any one of the technologies at its level or higher |
 | `enemy_technology = { ... }` | the same of the other side |
 

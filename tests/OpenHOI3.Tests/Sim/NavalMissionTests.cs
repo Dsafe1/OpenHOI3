@@ -7,6 +7,7 @@ using OpenHOI3.Sim.Convoys;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Intelligence;
+using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Missions;
 using OpenHOI3.Sim.Movement;
 using OpenHOI3.Sim.Provinces;
@@ -575,6 +576,32 @@ public class NavalMissionTests
 	}
 
 	[Fact]
+	public void AnEnhancedEscortCommandersEfficiencyAddsToTheConvoysDefenceOnHisBeat()
+	{
+		CGameState state = State(out _, out CCountry poland);
+		CConvoy convoy = Convoy(state, poland, 4, 2, Gdynia, Deep, Bight);
+		CUnit escort = Fleet(state, poland, Deep, Destroyer);
+		escort.Order = EUnitOrder.ConvoyEscort;
+		escort.Mission.Convoy = convoy.Id;
+		escort.Mission.BeatFirst = Deep;
+		escort.Mission.BeatLast = Bight;
+		var leader = new CLeader(8) { Name = "admiral" };
+		var trait = new CTrait("convoy_escort_commander");
+		trait.Effects.Add(new CTraitEffect(ETraitEffect.OpenhoiEscortEfficiency, CFixedPoint.Parse("0.5"), ""));
+		leader.Traits.Add(trait);
+		escort.Leader = leader;
+
+		// A faithful game: the plain 3.333 of two escorts over three provinces.
+		Assert.Equal(3333, CConvoyRules.Defence(state, convoy, Bight));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		// An enhanced one, raided on his beat: 3.333 x 1.5, cut. Off it, or on no mission, nothing more.
+		Assert.Equal(4999, CConvoyRules.Defence(state, convoy, Bight));
+		Assert.Equal(3333, CConvoyRules.Defence(state, convoy, Gdynia));
+		escort.Order = EUnitOrder.Patrol;
+		Assert.Equal(3333, CConvoyRules.Defence(state, convoy, Bight));
+	}
+
+	[Fact]
 	public void AnAirRaiderFiresItsSeaAttackAndIsSetAgainstTheEscortsAtFiveTimesIt()
 	{
 		CGameState state = State(out CCountry germany, out CCountry poland);
@@ -776,6 +803,26 @@ public class NavalMissionTests
 		sea.Defender.AddCountry(Ger);
 		OpenHOI3.Sim.Politics.CStrategicWarfareImpacts.SeaBattleBegun(state, sea);
 		Assert.Single(poland.StrategicWarfare.Convoys);
+	}
+
+	[Fact]
+	public void AnEnhancedAdmiralsConvoyAttackIsAddedToEachShipThatHasAny()
+	{
+		CGameState state = State(out CCountry germany, out _);
+		CUnit raider = Fleet(state, germany, Bight, Submarine, Destroyer);
+		var leader = new CLeader(7) { Name = "admiral" };
+		var trait = new CTrait("submarine_expert");
+		trait.Effects.Add(new CTraitEffect(ETraitEffect.OpenhoiConvoyAttack, CFixedPoint.Parse("2"), ""));
+		leader.Traits.Add(trait);
+		raider.Leader = leader;
+
+		// A faithful game reads nothing of it: the submarine's 10 at 30 organisation, 3.
+		Assert.Equal(3000, CConvoyRaid.Attack(state, raider));
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		// An enhanced one: 12 at 30 organisation, 3.6 - and the destroyer, built with none, is given none.
+		Assert.Equal(3600, CConvoyRaid.Attack(state, raider));
+		Assert.Equal(12000, CConvoyRaid.ShipConvoyAttack(state, raider, raider.SubUnits[0]));
+		Assert.Equal(0, CConvoyRaid.ShipConvoyAttack(state, raider, raider.SubUnits[1]));
 	}
 
 	[Fact]

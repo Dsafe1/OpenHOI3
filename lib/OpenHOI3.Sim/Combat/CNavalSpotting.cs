@@ -152,7 +152,9 @@ public static class CNavalSpotting
 			&& theirs.Order == EUnitOrder.ConvoyRaid)
 		{
 			efficiency += CMissionEfficiency.Of(state, state.Country(ours.Owner), ours.Order)
-				- CMissionEfficiency.Of(state, state.Country(theirs.Owner), theirs.Order);
+				- CMissionEfficiency.Of(state, state.Country(theirs.Owner), theirs.Order)
+				// An enhanced game's openhoi_escort_efficiency of the escort's leaders.
+				+ CCommandReach.EnhancedEffect(state, ours, ETraitEffect.OpenhoiEscortEfficiency);
 		}
 		// Water a convoy was attacked in today or yesterday is watched the harder.
 		long afterAttack = CFixedPoint.Scale;
@@ -165,6 +167,8 @@ public static class CNavalSpotting
 		}
 
 		long spotting = CFixedPoint.Scale + CCommandReach.Effect(state, ours, ETraitEffect.SpottingChance);
+		// An enhanced game's openhoi_sub_spotting_chance adds to it for a submarine alone.
+		long subSpotting = spotting + CCommandReach.EnhancedEffect(state, ours, ETraitEffect.OpenhoiSubSpottingChance);
 		long underWay = theirs.IsMoving ? 3000 : 2000;
 		long weather = CFixedPoint.Scale
 			- province.Weather.Precipitation.Raw * state.Defines[CWeatherEffects.WeatherSection, SpottingRainModifier].Raw / CFixedPoint.Scale
@@ -180,7 +184,7 @@ public static class CNavalSpotting
 			{
 				long seen = !fromTheAir && isSubmarine ? our.Stats[SubDetection].Raw / 2 : our.Stats[SurfaceDetection].Raw;
 				long figure = seen * visibility / CFixedPoint.Scale;
-				figure = figure * spotting / CFixedPoint.Scale;
+				figure = figure * (isSubmarine ? subSpotting : spotting) / CFixedPoint.Scale;
 				figure = figure * efficiency / CFixedPoint.Scale;
 				figure = figure * afterAttack / CFixedPoint.Scale;
 				figure = figure * CFixedPoint.Scale / underWay;

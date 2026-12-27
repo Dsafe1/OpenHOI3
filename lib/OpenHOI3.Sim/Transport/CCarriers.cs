@@ -186,6 +186,17 @@ public static class CCarriers
 	}
 
 	/// <summary>A unit's wings' organisation summed over their count, as the original's carrier protection weighs it.</summary>
+	/// <summary>
+	/// An enhanced game's <c>openhoi_cag_duty_efficiency</c>: for an air group on carrier protection aboard a carrier, what
+	/// the carrier's fleet's leaders bring of it, added to the order's mission efficiency. Nothing otherwise.
+	/// </summary>
+	public static long DutyEfficiency(CGameState state, CUnit unit)
+	{
+		return unit.Order == EUnitOrder.CarrierProtection && unit.CarriedBy?.Unit is { } fleet
+			? Leaders.CCommandReach.EnhancedEffect(state, fleet, Leaders.ETraitEffect.OpenhoiCagDutyEfficiency)
+			: 0;
+	}
+
 	public static long PlainAverageOrganisation(CUnit unit)
 	{
 		return CUnitTotals.AverageOrganisation(unit).Raw;

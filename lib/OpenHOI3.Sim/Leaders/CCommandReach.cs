@@ -158,6 +158,14 @@ public static class CCommandReach
 	}
 
 	/// <summary>
+	/// The same for one of an enhanced game's own effects (<see cref="CTrait.IsEnhanced"/>): nothing in a faithful game.
+	/// </summary>
+	public static long EnhancedEffect(CGameState state, CUnit unit, ETraitEffect kind)
+	{
+		return state.Rules.Enhanced ? Effect(state, unit, kind, null) : 0;
+	}
+
+	/// <summary>
 	/// The same for an effect of a terrain - <c>terrain_attack</c>, <c>terrain_defence</c>,
 	/// <c>terrain_speed</c> - counting only the effects written for that terrain, by its
 	/// name exactly.

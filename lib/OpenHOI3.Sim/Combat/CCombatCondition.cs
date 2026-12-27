@@ -80,6 +80,11 @@ public sealed class CCombatCondition
 				return Weather.CDaylight.IsNight(state, state.Province(combat.Province)) == Wanted;
 			case ECombatCondition.HasTorpedoes:
 				return HasTorpedoShip(state, side) == Wanted;
+			case ECombatCondition.HasCarrier:
+				return state.Rules.Enhanced && HasShip(side, leader, CShipCensus.IsCarrier) == Wanted;
+			case ECombatCondition.HasCapital:
+				return state.Rules.Enhanced
+					&& HasShip(side, leader, ship => CShipCensus.IsCapital(ship) && !CShipCensus.IsCarrier(ship)) == Wanted;
 			case ECombatCondition.Technology:
 				return HasTechnology(state, side, Name, Amount);
 			case ECombatCondition.EnemyTechnology:
@@ -124,6 +129,26 @@ public sealed class CCombatCondition
 			foreach (CSubUnit ship in unit.SubUnits)
 			{
 				if (!CShipCensus.IsSubmarine(ship) && CNavalWeapons.IsTorpedoShip(state, ship))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/// <summary>Whether a fleet of the side - of the leader asked about, where there is one - has a ship of the kind.</summary>
+	private static bool HasShip(CCombatSide side, CLeader? leader, Func<CSubUnit, bool> kind)
+	{
+		foreach (CUnit unit in side.Units)
+		{
+			if (leader is not null && unit.Leader != leader)
+			{
+				continue;
+			}
+			foreach (CSubUnit ship in unit.SubUnits)
+			{
+				if (kind(ship))
 				{
 					return true;
 				}

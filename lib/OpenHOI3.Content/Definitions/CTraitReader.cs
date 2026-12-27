@@ -15,7 +15,9 @@ namespace OpenHOI3.Content.Definitions;
 /// <c>docs/mechanics/leaders.md</c>, section 3.
 ///
 /// The original logs a key it does not know and goes on, and drops a seventeenth effect
-/// without a word. This reports both.
+/// without a word. This reports both. An enhanced game's own effects, the <c>openhoi_</c>
+/// keys, are read in any game, count nothing towards the sixteen and do something only in
+/// an enhanced one.
 /// </summary>
 public static class CTraitReader
 {
@@ -116,7 +118,7 @@ public static class CTraitReader
 						$"{block.Key}: '{entry.Key}' is not a number, and nothing reads it"));
 					continue;
 				}
-				if (trait.Effects.Count == CTrait.MostEffects)
+				if (!CTrait.IsEnhanced(effect) && trait.OriginalEffects() == CTrait.MostEffects)
 				{
 					warn(CDiagnostics.Located(file, entry.Line, $"the trait '{trait.Key}' has more than " +
 						$"{CTrait.MostEffects} effects, and this one is dropped as the original drops it"));

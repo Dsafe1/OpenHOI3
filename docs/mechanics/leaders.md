@@ -93,6 +93,35 @@ in the order the comment at the head of the file lists them, `xp_gain` 0 to `ter
 `allowed_leader` is asked only of the traits a leader earns in battle; a trait his file or a
 script gives him is his whatever it says. `confirmed`
 
+### 3.1 An enhanced game's own effects
+
+Ten kinds of effect the original never had, for an admiral, each one scalar line in the trait's
+block (`docs/enhanced.md`, *The shape*). They are read in any game - the original logs each as
+a key it does not know and goes on - count nothing towards the sixteen, and do something only
+in an enhanced game. Each reaches down the chain of command as the original's do (section 8).
+*Ours*, on the user's word; every figure `[mod]`, `common/traits.txt`.
+
+| key | what it does | the figure |
+| --- | --- | --- |
+| `openhoi_convoy_attack` | added to each of the fleet's ships' `convoy_attack` that has any - a ship built with none is given none - as the fleet raids (`navalmissions.md`) and as it fires in a battle with a convoy | an amount: `1` is one of `convoy_attack` |
+| `openhoi_sub_surprise_chance` | added to `NAVAL_COMBAT_SUB_SURPRISE_CHANCE` for the fleet's roll, or each of its submarines' under `sub_surprise_per_ship` (`navalcombat.md`, section 3) | points in a hundred, cut to a whole one |
+| `openhoi_torpedo_hit_chance` | taken off both of the target's chances to avoid a torpedo, beside the country's `torpedo_hit_chance`, never below nought | points in a hundred |
+| `openhoi_gun_hit_chance` | taken off the target's chance to avoid a gun's shot, whichever chance it is, never below nought | points in a hundred |
+| `openhoi_sub_spotting_chance` | added to `spotting_chance`'s 1 + it when the fleet looks at a submarine, and only then | a share: `0.1` is a tenth more |
+| `openhoi_cag_duty_efficiency` | added to the mission efficiency of each air group on carrier protection (`CAG_DUTY`) aboard one of the fleet's carriers, in an air battle and as it bombs ships (`transport.md`, section 13.2) - the carrier's own `sea_attack` is not touched | a share |
+| `openhoi_capital_attack` | x (1 + it) on the `sea_attack` of a capital ship that is not a carrier | a share |
+| `openhoi_torpedo_avoid_chance` | added to both of a ship's chances to avoid an enemy's torpedo, after the enemy's `torpedo_hit_chance` is taken off, to 99 at most | points in a hundred |
+| `openhoi_damage_reduction` | x (1 - it) on the strength a ship of the fleet loses to each hit of a gun or a torpedo, after all else; not its organisation | a share, to the whole at most |
+| `openhoi_escort_efficiency` | for a fleet on an escort of a convoy: added to the owner's `escort_efficiency` when a raider tries that convoy in a province on the fleet's beat, the most of any such fleet, not added up (`navalmissions.md`, sections 4 and 7); and for an escorting or patrolling fleet, to the mission efficiency it looks for a raider with | a share |
+
+`surprise_chance` - the chance of taking the counter tactic outright, under the choice
+`trait_surprise_chance` - works at sea as on land, since a battle at sea picks its tactics by the
+same rule (`navalcombat.md`, section 3.1); it is not the submarines' surprise above.
+
+The leader window's tooltip names each by the mod's `OPENHOI_TRAIT_` and the key past
+`openhoi_` in capitals - `OPENHOI_TRAIT_CONVOY_ATTACK` - the engine wording nothing; an amount
+or points are written as they are, a share as a percentage.
+
 A leader has his traits from his history (`add_trait`, section 1) and earns more in battle, by
 hours fought in battles of a kind where a condition holds (section 11). The Wiki gives each
 trait a page that says both (`wiki.md`, section 4).
@@ -441,6 +470,8 @@ whether his rank's `NAVAL_RANK_*` or `AIR_RANK_*` commands as many ships or wing
 | `naval_attack` | x (1 + it) on a bomber's `sea_attack` at ships |
 | `strategic_attack` | x (1 + it) on a wing's `strategic_attack` when it bombs a province |
 
+An enhanced game adds ten of its own for an admiral (section 3.1).
+
 **`dissent_impact` does nothing at sea or in the air**: dissent there has no trait, where on land
 it has.
 
@@ -521,6 +552,12 @@ battle and the side being counted:
 | `has_combat_modifier` | the side had that modifier in its last hour - written exactly, `BM_FORT_MODIFIER` |
 | `is_convoy` | the battle is a raid on a convoy, or is not |
 | `is_winner` | the battle is over and the side has not lost it - a battle broken off is won by both |
+
+An enhanced game adds `openhoi_has_carrier = yes` / `no`: a fleet of the side led by this
+leader has a carrier - a ship with a `carrier_size` - when the hours are counted; and
+`openhoi_has_capital`, the same for a capital ship that is not a carrier. Read in a faithful
+game too, where they never hold; the original logs them as keys it does not know. *Ours*, on
+the user's word, for BlackICE's `carrier_expert` and `big_gun_admiral`.
 
 *Ours:* `is_winner` asks the side what the battle was decided as; the original asks it again
 whether it has lost. A side that has lost has always been decided so here.

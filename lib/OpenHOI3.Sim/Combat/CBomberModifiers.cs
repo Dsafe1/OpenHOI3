@@ -88,7 +88,9 @@ public static class CBomberModifiers
 			// A played country's, by the difficulty, first on each of its wings (frontend.md, section 4).
 			long difficulty = Settings.CDifficulty.Combat(state, owner);
 			long airCombat = AirCombat(state, unit);
-			long missionEfficiency = unit.Order == EUnitOrder.Move ? 0 : CMissionEfficiency.Of(state, owner, unit.Order);
+			long missionEfficiency = unit.Order == EUnitOrder.Move
+				? 0
+				: CMissionEfficiency.Of(state, owner, unit.Order) + Transport.CCarriers.DutyEfficiency(state, unit);
 			long experienceTrait = CCommandReach.Effect(state, unit, ETraitEffect.ExperienceBonus);
 			long supplyTrait = CCommandReach.Effect(state, unit, ETraitEffect.OutOfSupplyModifier);
 			long nightTrait = CCommandReach.Effect(state, unit, ETraitEffect.NightAttack);

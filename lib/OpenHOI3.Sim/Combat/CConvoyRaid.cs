@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using OpenHOI3.Sim.Convoys;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Movement;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Units;
@@ -58,6 +59,15 @@ public static class CConvoyRaid
 	/// </summary>
 	public static long Attack(CUnit raider)
 	{
+		return Attack(null, raider);
+	}
+
+	/// <summary>
+	/// The same with the raider's leaders' traits: in an enhanced game a fleet's <c>openhoi_convoy_attack</c> on each
+	/// ship's <c>convoy_attack</c> that has any.
+	/// </summary>
+	public static long Attack(CGameState? state, CUnit raider)
+	{
 		long attack = 0;
 		if (!MayRaid(raider))
 		{
@@ -66,12 +76,23 @@ public static class CConvoyRaid
 		string fired = raider.Kind == EUnitKind.Air ? CNavalFire.SeaAttack : ConvoyAttack;
 		foreach (CSubUnit ship in raider.SubUnits)
 		{
-			long figure = ship.Stats[fired].Raw * ship.Strength.Raw / CFixedPoint.Scale;
+			long stat = state is not null && raider.Kind != EUnitKind.Air ? ShipConvoyAttack(state, raider, ship) : ship.Stats[fired].Raw;
+			long figure = stat * ship.Strength.Raw / CFixedPoint.Scale;
 			figure = figure * CFixedPoint.Scale / 100000;
 			figure = figure * ship.Organisation.Raw / CFixedPoint.Scale;
 			attack += figure * CFixedPoint.Scale / 100000;
 		}
 		return attack;
+	}
+
+	/// <summary>
+	/// A ship's <c>convoy_attack</c>, and in an enhanced game its fleet's <c>openhoi_convoy_attack</c> on it where it has
+	/// any - a ship built with none is given none.
+	/// </summary>
+	public static long ShipConvoyAttack(CGameState state, CUnit fleet, CSubUnit ship)
+	{
+		long attack = ship.Stats[ConvoyAttack].Raw;
+		return attack > 0 ? attack + CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiConvoyAttack) : attack;
 	}
 
 	/// <summary>The convoys whose way goes through a province, country by country in the order they were made.</summary>
@@ -115,7 +136,7 @@ public static class CConvoyRaid
 			{
 				continue;
 			}
-			if (CConvoyRules.Defence(state, convoy) <= attack || target is null)
+			if (CConvoyRules.Defence(state, convoy, raider.Location) <= attack || target is null)
 			{
 				target = convoy;
 			}
@@ -133,14 +154,14 @@ public static class CConvoyRaid
 		{
 			return false;
 		}
-		long attack = Attack(raider);
+		long attack = Attack(state, raider);
 		if (Find(state, raider, attack) is not { } convoy || raider.SubUnits.Count == 0)
 		{
 			return false;
 		}
 		// An air raider is set against the escorts at five times its attack; it found its convoy at its plain attack.
 		long tested = raider.Kind == EUnitKind.Air ? attack * AirAttackScale / CFixedPoint.Scale : attack;
-		if (CConvoyRules.Defence(state, convoy) > tested)
+		if (CConvoyRules.Defence(state, convoy, raider.Location) > tested)
 		{
 			state.Playthrough.ConvoyRaided(state, raider, convoy, convoy.Escorts, convoy.Transports, Playthrough.CPlaythrough.Strength(raider), beatenOff: true);
 			// The raider's country is told it found a convoy too strong for it (section 8.2).

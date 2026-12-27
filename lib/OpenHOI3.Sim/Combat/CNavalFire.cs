@@ -184,10 +184,16 @@ public static class CNavalFire
 			: Math.Min(defines[military, defines.Has(military, DefendedAvoidChance) ? DefendedAvoidChance : CLandFire.ChanceToAvoid].Raw,
 				MostAvoidChance);
 		long attack = ship.Stats[SeaAttack].Raw;
+		// An enhanced game's openhoi_capital_attack: a share more for a capital ship that is no carrier.
+		if (CShipCensus.IsCapital(ship) && !CShipCensus.IsCarrier(ship))
+		{
+			attack = attack * (CFixedPoint.Scale + CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiCapitalAttack))
+				/ CFixedPoint.Scale;
+		}
 		// A raider shoots at a convoy with what it has for convoys.
 		if (combat.IsConvoyBattle && side.IsAttacker)
 		{
-			attack = ship.Stats[CConvoyRaid.ConvoyAttack].Raw;
+			attack = CConvoyRaid.ShipConvoyAttack(state, fleet, ship);
 		}
 		if (CShipCensus.IsSubmarine(target))
 		{
@@ -200,6 +206,7 @@ public static class CNavalFire
 		{
 			shots++;
 		}
+		long gunnery = CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiGunHitChance);
 
 		for (; shots > 0; shots--)
 		{
@@ -216,6 +223,8 @@ public static class CNavalFire
 			long avoid = met is not null && Meets(target, met, spare)
 				? better
 				: Math.Min(defines[CManpower.MilitarySection, AvoidChance].Raw, MostAvoidChance);
+			// An enhanced game's openhoi_gun_hit_chance takes points off, never below nought.
+			avoid = Math.Max(0, avoid - gunnery);
 			if (state.Random.Next(100) < avoid / CFixedPoint.Scale)
 			{
 				continue;
@@ -249,6 +258,7 @@ public static class CNavalFire
 				organisation *= 2;
 			}
 
+			strength = Controlled(state, target, strength);
 			target.PendingOrganisationDamage += organisation;
 			target.PendingStrengthDamage += strength;
 			CDamageTrace.Shot(state, combat, fleet, target, strength, organisation);
@@ -269,6 +279,20 @@ public static class CNavalFire
 	/// where not; the target's torpedo defence met as its sea defence is, counted apart; the hull counting less by
 	/// <see cref="CNavalWeapons.HullIgnored"/>; no armour. See <c>docs/mechanics/navalcombat.md</c>, section 5.1.
 	/// </summary>
+	/// <summary>
+	/// A hit's strength after an enhanced game's <c>openhoi_damage_reduction</c> of the target's fleet: that share off,
+	/// never more than all of it.
+	/// </summary>
+	private static long Controlled(CGameState state, CSubUnit target, long strength)
+	{
+		if (target.Unit is not { } fleet)
+		{
+			return strength;
+		}
+		long reduction = Math.Clamp(CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiDamageReduction), 0, CFixedPoint.Scale);
+		return strength * (CFixedPoint.Scale - reduction) / CFixedPoint.Scale;
+	}
+
 	private static void FireTorpedoes(CGameState state, CCombat combat, CCombatSide side, CUnit fleet, CSubUnit ship,
 		CSubUnit target, long theirPenalty, System.Collections.Generic.Dictionary<CSubUnit, long> met)
 	{
@@ -287,10 +311,15 @@ public static class CNavalFire
 			CNavalWeapons.Define(state, torpedo) is > 0 and var own ? own : defines[military, gun].Raw;
 		long organisationDefine = Either(CNavalWeapons.OrganisationDice, OrganisationDice);
 		long strengthDefine = Either(CNavalWeapons.StrengthDice, StrengthDice);
-		// The firing country's torpedo_hit_chance takes points off both, never below nought.
-		long sharper = CNavalWeapons.CountryFigure(state, fleet.FiguresOwner, CNavalWeapons.HitChanceKind);
-		long better = Math.Max(0, Math.Min(CNavalWeapons.DefineOr(state, CNavalWeapons.AvoidChance, CLandFire.ChanceToAvoid), MostAvoidChance) - sharper);
-		long flat = Math.Max(0, Math.Min(CNavalWeapons.DefineOr(state, CNavalWeapons.AvoidChanceAtNoDefence, AvoidChance), MostAvoidChance) - sharper);
+		// The firing country's torpedo_hit_chance, and its fleet's openhoi_torpedo_hit_chance, take points off both, never below nought.
+		long sharper = CNavalWeapons.CountryFigure(state, fleet.FiguresOwner, CNavalWeapons.HitChanceKind)
+			+ CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiTorpedoHitChance);
+		// The target's fleet's openhoi_torpedo_avoid_chance gives points back, to the most a chance may be.
+		long screened = target.Unit is { } screen ? CCommandReach.EnhancedEffect(state, screen, ETraitEffect.OpenhoiTorpedoAvoidChance) : 0;
+		long better = Math.Clamp(Math.Min(CNavalWeapons.DefineOr(state, CNavalWeapons.AvoidChance, CLandFire.ChanceToAvoid), MostAvoidChance) - sharper + screened,
+			0, MostAvoidChance);
+		long flat = Math.Clamp(Math.Min(CNavalWeapons.DefineOr(state, CNavalWeapons.AvoidChanceAtNoDefence, AvoidChance), MostAvoidChance) - sharper + screened,
+			0, MostAvoidChance);
 		long defence = target.Stats[CNavalWeapons.TorpedoDefence].Raw * target.CombatDefence.Raw / CFixedPoint.Scale;
 		long ignored = Math.Clamp(CNavalWeapons.Define(state, CNavalWeapons.HullIgnored), 0, CFixedPoint.Scale);
 		long hull = target.Stats[CNavalBattle.Hull].Raw * (CFixedPoint.Scale - ignored) / CFixedPoint.Scale;
@@ -330,6 +359,7 @@ public static class CNavalFire
 			strength = defines[military, StrengthDamage].Raw * strength / CFixedPoint.Scale;
 			organisation = defines[military, OrganisationDamage].Raw * organisation / CFixedPoint.Scale;
 
+			strength = Controlled(state, target, strength);
 			target.PendingOrganisationDamage += organisation;
 			target.PendingStrengthDamage += strength;
 			CDamageTrace.Shot(state, combat, fleet, target, strength, organisation);

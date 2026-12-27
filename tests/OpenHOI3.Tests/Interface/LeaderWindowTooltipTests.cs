@@ -103,6 +103,18 @@ public class LeaderWindowTooltipTests
 		Assert.Equal(line, CLeaderWindowTooltips.Effects(Localise, trait));
 	}
 
+	[Theory]
+	[InlineData(ETraitEffect.OpenhoiConvoyAttack, "1.5", "OPENHOI_TRAIT_CONVOY_ATTACK §G+1.5")]
+	[InlineData(ETraitEffect.OpenhoiTorpedoHitChance, "2", "OPENHOI_TRAIT_TORPEDO_HIT_CHANCE §G+2%§W")]
+	[InlineData(ETraitEffect.OpenhoiGunHitChance, "-1", "OPENHOI_TRAIT_GUN_HIT_CHANCE §R-1%§W")]
+	[InlineData(ETraitEffect.OpenhoiSubSpottingChance, "0.1", "OPENHOI_TRAIT_SUB_SPOTTING_CHANCE §G+10%§W")]
+	public void AnEnhancedEffectIsWordedByTheModAndWritesPointsAsTheyAre(ETraitEffect kind, string value, string line)
+	{
+		CTrait trait = Trait("t", new CTraitEffect(kind, CFixedPoint.Parse(value), ""));
+
+		Assert.Equal(line, CLeaderWindowTooltips.Effects(Localise, trait));
+	}
+
 	[Fact]
 	public void ATerrainEffectNamesItsTerrain()
 	{

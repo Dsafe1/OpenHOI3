@@ -127,17 +127,52 @@ public static class CConvoyRules
 	/// What a raider's attack is set against, in thousandths: five for each escort, over
 	/// the provinces of the convoy's way - the longer the route, the thinner its escorts
 	/// are spread - and then times one and the convoy's owner's <c>escort_efficiency</c>,
-	/// each step cut towards nought (<c>navalmissions.md</c>, section 4).
+	/// each step cut towards nought (<c>navalmissions.md</c>, section 4). Raided in a province, an enhanced game adds the
+	/// escorting fleets' <see cref="EscortCommand"/> to that efficiency.
 	/// </summary>
-	public static long Defence(CGameState state, CConvoy convoy)
+	public static long Defence(CGameState state, CConvoy convoy, int province = 0)
 	{
 		long defence = convoy.Escorts * DefenceOfAnEscort;
 		if (convoy.Path.Count != 0)
 		{
 			defence /= convoy.Path.Count;
 		}
-		long efficiency = state.Country(convoy.Owner)?.Technology[EscortEfficiency].Raw ?? 0;
+		long efficiency = (state.Country(convoy.Owner)?.Technology[EscortEfficiency].Raw ?? 0)
+			+ EscortCommand(state, convoy, province);
 		return defence * (CFixedPoint.Scale + efficiency) / CFixedPoint.Scale;
+	}
+
+	/// <summary>
+	/// An enhanced game's <c>openhoi_escort_efficiency</c> for a convoy raided in a province: the most any fleet of the
+	/// convoy's owner brings that is on an escort of this convoy and has the province on its beat - not added up, one
+	/// commander's at a time. Nothing in a faithful game, or where no province is given.
+	/// </summary>
+	public static long EscortCommand(CGameState state, CConvoy convoy, int province)
+	{
+		if (!state.Rules.Enhanced || province <= 0 || state.Country(convoy.Owner) is not { } owner)
+		{
+			return 0;
+		}
+		long best = 0;
+		foreach (CUnit fleet in owner.Units)
+		{
+			if (fleet.Kind != EUnitKind.Navy || fleet.Order != EUnitOrder.ConvoyEscort || fleet.Mission.Convoy != convoy.Id
+				|| !OnBeat(convoy, fleet.Mission.BeatFirst, fleet.Mission.BeatLast, province))
+			{
+				continue;
+			}
+			best = Math.Max(best, Leaders.CCommandReach.EnhancedEffect(state, fleet, Leaders.ETraitEffect.OpenhoiEscortEfficiency));
+		}
+		return best;
+	}
+
+	/// <summary>Whether a province lies on the stretch of the convoy's route from one end of a beat to the other.</summary>
+	private static bool OnBeat(CConvoy convoy, int first, int last, int province)
+	{
+		int from = convoy.Path.IndexOf(first);
+		int to = convoy.Path.LastIndexOf(last);
+		int at = convoy.Path.IndexOf(province);
+		return from >= 0 && to >= from && at >= from && at <= to;
 	}
 
 	/// <summary>

@@ -257,6 +257,28 @@ public class AirTransportTests
 	}
 
 	[Fact]
+	public void AnEnhancedCarrierAdmiralsDutyEfficiencyGoesToTheGroupsOnDutyAboardHisCarriers()
+	{
+		CGameState state = State(out CCountry germany, out _);
+		CUnit fleet = Unit(state, germany, EUnitKind.Navy, Kiel, 1, Carrier);
+		CUnit group = Unit(state, germany, EUnitKind.Air, Kiel, 1, Cag, based: Kiel);
+		CCarriers.BaseOn(state, group, fleet.SubUnits[0]);
+		group.Order = EUnitOrder.CarrierProtection;
+		var leader = new OpenHOI3.Sim.Leaders.CLeader(9) { Name = "admiral" };
+		var trait = new OpenHOI3.Sim.Leaders.CTrait("carrier_expert");
+		trait.Effects.Add(new OpenHOI3.Sim.Leaders.CTraitEffect(OpenHOI3.Sim.Leaders.ETraitEffect.OpenhoiCagDutyEfficiency,
+			CFixedPoint.Parse("0.1"), ""));
+		leader.Traits.Add(trait);
+		fleet.Leader = leader;
+
+		Assert.Equal(0, CCarriers.DutyEfficiency(state, group));   // a faithful game
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		Assert.Equal(100, CCarriers.DutyEfficiency(state, group));
+		group.Order = EUnitOrder.NavalStrike;                       // on another order, nothing
+		Assert.Equal(0, CCarriers.DutyEfficiency(state, group));
+	}
+
+	[Fact]
 	public void AGroupAboardIsAtItsBaseOnlyWhileTheFleetIsNotFightingAndFollowsItIdle()
 	{
 		CGameState state = State(out CCountry germany, out _);

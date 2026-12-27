@@ -298,6 +298,13 @@ harbour, where too worn; and a fleet that is in the end it was making for turns 
 The first time it comes to the first end the turn "sends" it to where it already is, and it sets
 off for the last end an hour later; that is the original's.
 
+**An enhanced game's escort commander.** The original's escort does nothing to its convoy. In an
+enhanced game, a raider that tries a convoy in a province on the beat of a fleet escorting that
+convoy meets escorts worth more: the fleet's leaders' `openhoi_escort_efficiency` is added to
+the owner's `escort_efficiency` in the convoy's defence (section 4), both where the raider
+picks its convoy and where it is beaten off. Of several such fleets the most counts, not their
+sum. *Ours*, on the user's word (`leaders.md`, section 3.1).
+
 **It does nothing to the convoy.** What an escorting fleet is worth is the battle it brings a
 raider to: its mission efficiency against the raider's when it looks for it (section 9), and
 then a battle like any other. The escorts that defend a convoy in a raid are the convoy's own

@@ -42,6 +42,26 @@ public sealed class CTrait
 		};
 	}
 
+	/// <summary>Whether an effect is an enhanced game's own, which the original never had and the sixteen do not count.</summary>
+	public static bool IsEnhanced(ETraitEffect kind)
+	{
+		return (int)kind >= (int)ETraitEffect.OpenhoiConvoyAttack;
+	}
+
+	/// <summary>How many of its effects are the original's kinds, which the sixteen count.</summary>
+	public int OriginalEffects()
+	{
+		int count = 0;
+		foreach (CTraitEffect effect in Effects)
+		{
+			if (!IsEnhanced(effect.Kind))
+			{
+				count++;
+			}
+		}
+		return count;
+	}
+
 	public bool Has(ETraitEffect kind)
 	{
 		foreach (CTraitEffect effect in Effects)

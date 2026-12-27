@@ -1157,6 +1157,59 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void AnEnhancedAdmiralsDamageControlTakesItsShareOffEachHitsStrength()
+	{
+		long Damage(string reduction, bool enhanced)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out _, out CUnit theirs, enhanced);
+			theirs.Leader = Admiral(1, 1, (ETraitEffect.OpenhoiDamageReduction, reduction));
+			state.Random.Seed(11);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		long plain = Damage("0", enhanced: true);
+		Assert.True(plain > 0);
+		Assert.InRange(Damage("0.5", enhanced: true), plain / 2 - 2, plain / 2);
+		Assert.Equal(0, Damage("1.5", enhanced: true));        // never more than all of it
+		Assert.Equal(Damage("0", enhanced: false), Damage("0.5", enhanced: false));
+	}
+
+	[Fact]
+	public void AnEnhancedGamesCarrierConditionAsksTheLeadersOwnFleetWhereOneIsAsked()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out _, enhanced: true);
+		var carrier = new CCombatCondition(ECombatCondition.HasCarrier);
+		var noCarrier = new CCombatCondition(ECombatCondition.HasCarrier, wanted: false);
+		Assert.False(carrier.Holds(state, combat, combat.Attacker));
+		Assert.True(noCarrier.Holds(state, combat, combat.Attacker));
+
+		CUnit flattops = Fleet(state, state.Country(Ger)!, Bight, Carrier);
+		combat.Attacker.Units.Add(flattops);
+		CLeader admiral = Admiral(3);
+		ours.Leader = admiral;
+		Assert.True(carrier.Holds(state, combat, combat.Attacker));
+		// A gainable trait asks the leader's own fleet: the destroyers' admiral has none.
+		Assert.False(carrier.Holds(state, combat, combat.Attacker, admiral));
+		flattops.Leader = admiral;
+		Assert.True(carrier.Holds(state, combat, combat.Attacker, admiral));
+		Assert.False(carrier.Holds(state, combat, combat.Defender));
+
+		// Its capital ships are carriers, which the capital condition does not count; a battleship it does.
+		var capital = new CCombatCondition(ECombatCondition.HasCapital);
+		Assert.False(capital.Holds(state, combat, combat.Attacker, admiral));
+		flattops.SubUnits.Add(Fleet(state, state.Country(Ger)!, Bight, Battleship).SubUnits[0]);
+		flattops.SubUnits[^1].Unit = flattops;
+		Assert.True(capital.Holds(state, combat, combat.Attacker, admiral));
+
+		// A faithful game never answers it.
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules());
+		Assert.False(capital.Holds(state, combat, combat.Attacker, admiral));
+		Assert.False(carrier.Holds(state, combat, combat.Attacker));
+		Assert.False(noCarrier.Holds(state, combat, combat.Attacker));
+	}
+
+	[Fact]
 	public void AnEnhancedGamesTorpedoDefenceAvoidsTorpedoesAtItsOwnChance()
 	{
 		long Torpedoes(string defence)

@@ -14,6 +14,8 @@ namespace OpenHOI3.Content.Definitions;
 ///
 /// A trigger of an enhanced game's tactic at sea (<paramref name="atSea"/>) takes the same conditions but for those that
 /// ask of a land battle's front, reserves and brigades - <see cref="LandOnly"/> - which are told and never hold there.
+/// An enhanced game's <c>openhoi_has_carrier</c> and <c>openhoi_has_capital</c> are read in either, and hold only in an
+/// enhanced game.
 /// </summary>
 public static class CCombatConditionReader
 {
@@ -93,6 +95,12 @@ public static class CCombatConditionReader
 					break;
 				case "has_torpedoes" when atSea && isYesNo:
 					group.Children.Add(new CCombatCondition(ECombatCondition.HasTorpedoes, wanted));
+					break;
+				case "openhoi_has_carrier" when isYesNo:
+					group.Children.Add(new CCombatCondition(ECombatCondition.HasCarrier, wanted));
+					break;
+				case "openhoi_has_capital" when isYesNo:
+					group.Children.Add(new CCombatCondition(ECombatCondition.HasCapital, wanted));
 					break;
 				case "is_winner" when isYesNo:
 					group.Children.Add(new CCombatCondition(ECombatCondition.IsWinner, wanted));

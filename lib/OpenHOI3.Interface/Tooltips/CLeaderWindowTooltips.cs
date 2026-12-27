@@ -132,6 +132,10 @@ public static class CLeaderWindowTooltips
 	{
 		var line = new StringBuilder();
 		int kind = (int)effect.Kind;
+		if (CTrait.IsEnhanced(effect.Kind))
+		{
+			return EnhancedLine(localise, effect);
+		}
 		if (kind >= 0 && kind < EffectKeys.Length && EffectKeys[kind] is { } key)
 		{
 			line.Append(effect.Kind is ETraitEffect.TerrainSpeed or ETraitEffect.TerrainAttack
@@ -159,6 +163,40 @@ public static class CLeaderWindowTooltips
 	}
 
 	/// <summary>
+	/// One of an enhanced game's own effects: its words are the mod's, under <c>OPENHOI_TRAIT_</c> and the key's name in
+	/// capitals past <c>openhoi_</c>; a figure added to a stat or points on a chance in a hundred is written as it is, with the places it needs, a
+	/// share as a percentage.
+	/// </summary>
+	private static string EnhancedLine(Func<string, string> localise, CTraitEffect effect)
+	{
+		var line = new StringBuilder();
+		string name = OpenHOI3.Content.Definitions.CTraitReader.KeyOf(effect.Kind);
+		line.Append(localise("OPENHOI_TRAIT_" + name["openhoi_".Length..].ToUpperInvariant()));
+		long value = effect.Value.Raw;
+		line.Append(value > 0 ? Good : Bad);
+		if (value > 0)
+		{
+			line.Append('+');
+		}
+		switch (effect.Kind)
+		{
+			case ETraitEffect.OpenhoiConvoyAttack:
+				line.Append(CNumberText.Trimmed(effect.Value));
+				break;
+			case ETraitEffect.OpenhoiSubSurpriseChance:
+			case ETraitEffect.OpenhoiTorpedoHitChance:
+			case ETraitEffect.OpenhoiGunHitChance:
+			case ETraitEffect.OpenhoiTorpedoAvoidChance:
+				line.Append(CNumberText.Trimmed(effect.Value)).Append(PercentEnd);
+				break;
+			default:
+				line.Append(CNumberText.Format(new CFixedPoint(value * 100), 0)).Append(PercentEnd);
+				break;
+		}
+		return line.ToString();
+	}
+
+	/// <summary>
 	/// One effect's line as <see cref="Effects"/> writes it, colours and all - the Wiki's page of a trait lists them a
 	/// bullet each; false in <paramref name="labelled"/> where the original writes the figure alone (paradrop mission,
 	/// terrain defence).
@@ -166,7 +204,7 @@ public static class CLeaderWindowTooltips
 	public static string Effect(Func<string, string> localise, CTraitEffect effect, out bool labelled)
 	{
 		int kind = (int)effect.Kind;
-		labelled = kind >= 0 && kind < EffectKeys.Length && EffectKeys[kind] is not null;
+		labelled = CTrait.IsEnhanced(effect.Kind) || kind >= 0 && kind < EffectKeys.Length && EffectKeys[kind] is not null;
 		return EffectLine(localise, effect);
 	}
 }

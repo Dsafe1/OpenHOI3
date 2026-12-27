@@ -52,6 +52,18 @@ public enum ECombatCondition
 	HasTorpedoes,
 
 	/// <summary>
+	/// An enhanced game's <c>openhoi_has_carrier</c>: a fleet of the side - the leader's own, where a gainable trait asks for
+	/// one - has a carrier. Never in a faithful game.
+	/// </summary>
+	HasCarrier,
+
+	/// <summary>
+	/// An enhanced game's <c>openhoi_has_capital</c>: a fleet of the side - the leader's own, where one is asked for - has a
+	/// capital ship that is not a carrier. Never in a faithful game.
+	/// </summary>
+	HasCapital,
+
+	/// <summary>
 	/// An enhanced game's tactic at sea: a country whose ships fight on the side has the technology by its name at that
 	/// level or higher.
 	/// </summary>

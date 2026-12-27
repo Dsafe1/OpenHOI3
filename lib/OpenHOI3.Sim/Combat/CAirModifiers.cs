@@ -61,7 +61,7 @@ public static class CAirModifiers
 			long difficulty = Settings.CDifficulty.Combat(state, owner);
 			bool nearBase = unit.Base != 0
 				&& (unit.Base == province.Id || state.Province(unit.Base).EdgeTo(province.Id) is not null);
-			long missionEfficiency = CMissionEfficiency.Of(state, owner, unit.Order);
+			long missionEfficiency = CMissionEfficiency.Of(state, owner, unit.Order) + Transport.CCarriers.DutyEfficiency(state, unit);
 			long experienceTrait = CCommandReach.Effect(state, unit, ETraitEffect.ExperienceBonus);
 			long supplyTrait = CCommandReach.Effect(state, unit, ETraitEffect.OutOfSupplyModifier);
 			long nightTrait = CCommandReach.Effect(state, unit, ETraitEffect.NightAttack);

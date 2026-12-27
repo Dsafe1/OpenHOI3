@@ -81,10 +81,14 @@ public static class CNavalModifiers
 				poorScreens = (CFixedPoint.Scale - share) * CFixedPoint.Scale / 3000;
 			}
 
+			// An enhanced game's openhoi_sub_surprise_chance: the fleet's points on the side's chance.
+			int fleetSurprise = surpriseChance
+				+ (int)(CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiSubSurpriseChance) / CFixedPoint.Scale);
+
 			long surprise = 0;
 			// Under the per-ship define each submarine has its own roll and its own surprise, in the ship loop below.
 			if (!perShip && side.IsAttacker && combat.Hour < 1 && submarines > 0
-				&& state.Random.Next(100) < surpriseChance)
+				&& state.Random.Next(100) < fleetSurprise)
 			{
 				surprised = true;
 			}
@@ -121,7 +125,7 @@ public static class CNavalModifiers
 				}
 				if (perShip)
 				{
-					ApplyShipSurprise(state, combat, side, ship, surpriseChance, withinRounds);
+					ApplyShipSurprise(state, combat, side, ship, fleetSurprise, withinRounds);
 				}
 				else if (surprise > 0 && CShipCensus.IsSubmarine(ship))
 				{

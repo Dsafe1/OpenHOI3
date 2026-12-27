@@ -70,6 +70,20 @@ public class LeaderReaderTests
 		Assert.Contains(warnings, warning => warning.Contains("busy"));
 	}
 
+	[Fact]
+	public void AnEnhancedEffectIsReadAndCountsNothingTowardsTheSixteen()
+	{
+		string effects = string.Join(" ", Enumerable.Repeat("xp_gain = 0.1", 16));
+		var warnings = new List<string>();
+
+		CTrait trait = Traits($"expert = {{ {effects} openhoi_convoy_attack = 1 openhoi_gun_hit_chance = 2 }}", warnings).Single();
+
+		Assert.Empty(warnings);
+		Assert.Equal(18, trait.Effects.Count);
+		Assert.Equal(new CTraitEffect(ETraitEffect.OpenhoiGunHitChance, CFixedPoint.Parse("2"), ""), trait.Effects[^1]);
+		Assert.Equal("openhoi_sub_surprise_chance", CTraitReader.KeyOf(ETraitEffect.OpenhoiSubSurpriseChance));
+	}
+
 	private static readonly Dictionary<string, CTrait> Known = new()
 	{
 		["engineer"] = new CTrait("engineer"),
