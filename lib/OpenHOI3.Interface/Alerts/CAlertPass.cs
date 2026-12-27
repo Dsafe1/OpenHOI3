@@ -252,7 +252,10 @@ public static class CAlertPass
 			&& controller.Overlord != player.Tag && player.Overlord != tag;
 	}
 
-	/// <summary>Alert 4: for a faction's leader, the countries it could ask in, in the database's order.</summary>
+	/// <summary>
+	/// Alert 4: for a faction's leader, the countries it could ask in, in the database's order. The original does not ask
+	/// whether one is a puppet, which the invitation refuses; an enhanced game's fix <c>invite_alert_puppets</c> does.
+	/// </summary>
 	private static CAlertShown? Invite(Func<string, string> localise, CGameState state, CCountry player)
 	{
 		if (!CFactionOffers.Leads(state, player) || CFactions.Group(state, player.Faction) is not { } group)
@@ -260,9 +263,10 @@ public static class CAlertPass
 			return null;
 		}
 		CFixedPoint limit = COfferRules.Define(state, "INVITE_FACTION_NEUTRALITY");
+		bool noPuppets = state.Rules.Has(OpenHOI3.Sim.Rules.EFix.InviteAlertPuppets);
 		CCountryFacts facts = CCountryFacts.Of(state);
 		List<CCountry> candidates = state.Countries.Where(country => country != player && country.Tag.Value != "REB"
-			&& facts.OwnedCount(country.Tag) > 0 && !COfferRules.RealFaction(country)
+			&& !(noPuppets && COfferRules.IsPuppet(country)) && facts.OwnedCount(country.Tag) > 0 && !COfferRules.RealFaction(country)
 			&& CFactions.Within(state, country, group, CFactionOffers.JoinDistance)
 			&& !COfferRules.AtWarWithFaction(state, country, player.Faction) && country.EffectiveNeutrality <= limit).ToList();
 		if (candidates.Count == 0)

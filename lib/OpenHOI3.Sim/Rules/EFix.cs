@@ -430,4 +430,11 @@ public enum EFix
 	/// again at the next pass (docs/mechanics/agents.md, section 5.2; reorganise.md, section 4).
 	/// </summary>
 	UnbuildableShipsTransfer,
+
+	/// <summary>
+	/// The alert that countries may be invited to the player's faction passes over a puppet, which the diplomacy screen
+	/// refuses to invite. The original's alert asks every other test of the invitation and not that one, so it names a
+	/// country whose row is greyed. Display only (docs/mechanics/alerts.md, section 2).
+	/// </summary>
+	InviteAlertPuppets,
 }

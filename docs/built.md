@@ -1327,6 +1327,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the enhanced fix `unbuildable_ships_transfer`, on the user's word: a ship whose type is not buildable may be moved between fleets, and the AI makes no new fleet for a ship of a fleet on loan, so its empty fleets are gone (`CSubUnitTransfer.MayTake`, `CFleetRegroup.MaySplit`; `agents.md`, section 11). A BlackICE Germany of February 1936, its theatre the AI's, with a convoy raider among destroyers and torpedo boats, followed 72 hours: a new empty fleet each day without it, none with it, the raider alone in a fleet of its own from the first pass
 - each player of a game between machines hands his own country's areas to the AI and nobody else's, kept across a game sent again; and a new game's first two days are not the AI's for the players waiting in the lobby (`CGameState.AutomationOf`, `CSaveAutomation`, `CGameStateLoader.StartNewGame`; `multiplayer.md`, sections 7 and 16)
 - a client of a game between machines whose game no longer fits what the host sends says so and is sent the game again, where it stopped with a replay's message and the host waited for good; and a drain between hours is not begun on a part of what it called, which brought that about (`CClientSession`; `multiplayer.md`, sections 5 and 9; `SaveCheck twomachines ... frames`)
+- the enhanced fix `invite_alert_puppets`, on the user's report: the alert that countries can be invited to the faction passes over puppets, whose invitation is greyed (`CAlertPass.Invite`; `alerts.md`, section 2)
 
 ## The diary
 
