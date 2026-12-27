@@ -126,6 +126,14 @@ public static class CProvinceWeather
 	public const string WetnessCloud = "OPENHOI_WETNESS_CLOUD";
 
 	/// <summary>
+	/// An enhanced game's: the degrees by which a province's day stands under its climate's summer day at which its
+	/// year's and spell's warmth move it twice as far, and in proportion between, so that winters stray from year to year
+	/// more than summers and continents more than the tropics (<c>docs/mechanics/weather.md</c>, section 1a). Nought, or
+	/// no define, swings every day alike.
+	/// </summary>
+	public const string WinterWarmth = "OPENHOI_WINTER_WARMTH";
+
+	/// <summary>
 	/// An enhanced game's: the degrees under nought over which what falls halves, so that cold air, which holds little
 	/// water, keeps an overcast sky with light snow or none (<c>docs/mechanics/weather.md</c>, section 1a).
 	/// </summary>

@@ -1335,6 +1335,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - an enhanced game's years that differ, on the user's word: `OPENHOI_YEAR_WARMTH`, `OPENHOI_YEAR_WETNESS` and `OPENHOI_YEAR_CELL`, a warmth and a wetness for each region and year from the game's seed, blended over the map and the year (`CYearAnomaly`, `CProvinceWeather`; `weather.md`, section 1a)
 - an enhanced game's spells, on the user's word: `OPENHOI_SPELL_WARMTH`, `OPENHOI_SPELL_WETNESS` and `OPENHOI_SPELL_DAYS`, a warmth and a wetness drawn again every so many days over the year's cells, and `OPENHOI_WETNESS_CLOUD`, the year's and the spell's wetness moving a front's moisture over land and the land's bar for cloud as well as its humidity (`CYearAnomaly`, `CProvinceWeather`, `CWeatherFronts`; `weather.md`, section 1a)
 - an enhanced game's weather by month, on the user's word: a climate's or a region's `jan_` to `dec_` figures, the year drawn straight between the middles of the months (`CClimateFigure`, `CSeasonCurve.DayOfItsYear`, `CClimateSeasonReader`; `weather.md`, section 1a)
+- an enhanced game's harder winters, on the user's word: `OPENHOI_WINTER_WARMTH`, the year's and the spell's warmth growing by how far the day stands under its climate's summer day (`CProvinceWeather.BaseTemperature`; `weather.md`, section 1a)
 - an enhanced game's swing by climate, on the user's word: a climate's or a region's `swing`, how many times the defines' warmth and wetness its years and spells take (`CClimateSeason`, `CProvinceWeather`; `weather.md`, section 1a)
 
 ## The diary

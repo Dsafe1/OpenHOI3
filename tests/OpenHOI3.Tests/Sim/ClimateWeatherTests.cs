@@ -23,11 +23,11 @@ public class ClimateWeatherTests
 		new("temperate", 120, CFixedPoint.FromInt(10), CFixedPoint.FromInt(10), CFixedPoint.FromInt(0), CFixedPoint.FromInt(0),
 			humidity, precipitation, wind, seaWind, seaPrecipitation);
 
-	private static CGameState World(CClimateSeason climate, bool enhanced = true)
+	private static CGameState World(CClimateSeason climate, bool enhanced = true, CDate? date = null)
 	{
 		var table = new CClimateSeason?[256];
 		table[climate.Index] = climate;
-		var state = new CGameState(new CDate(1936, 7, 15), new[] { new CProvince(0, "", isSea: false) }, Array.Empty<OpenHOI3.Sim.Countries.CCountry>())
+		var state = new CGameState(date ?? new CDate(1936, 7, 15), new[] { new CProvince(0, "", isSea: false) }, Array.Empty<OpenHOI3.Sim.Countries.CCountry>())
 		{
 			MapWidth = 1000, MapHeight = 1000, ClimateSeasons = table,
 		};
@@ -559,6 +559,37 @@ public class ClimateWeatherTests
 		Assert.InRange(Of(new CClimateFigure(500, 500), out _), warmth / 2 - 1, warmth / 2 + 1);
 		Assert.Equal(0, Of(new CClimateFigure(-1000, -1000), out long none));   // never below nought
 		Assert.Equal(0, none);
+	}
+
+	[Fact]
+	public void A_winter_swings_harder_by_how_far_it_stands_under_its_summer()
+	{
+		// The year's warmth on a day of a climate with a summer of 25 and a winter of 5, without and with the define.
+		long Moved(CDate date, int winter, out long under)
+		{
+			var climate = new CClimateSeason("continental", 120, CFixedPoint.FromInt(25), CFixedPoint.FromInt(15),
+				CFixedPoint.FromInt(5), CFixedPoint.FromInt(-5));
+			CGameState state = World(climate, date: date);
+			state.Seed = 12345;
+			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearCell, CFixedPoint.FromInt(300));
+			CProvince province = At(state);
+			long still = CProvinceWeather.BaseTemperature(state, province);
+			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearWarmth, CFixedPoint.FromInt(4));
+			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.WinterWarmth, CFixedPoint.FromInt(winter));
+			CProvinceWeather.AlongTheCurve(state, province, CDaylight.Latitude(state, province), out long day, out _);
+			under = 25000 - day;
+			return CProvinceWeather.BaseTemperature(state, province) - still;
+		}
+
+		long january = Moved(new CDate(1937, 1, 15), 0, out long cold);
+		Assert.NotEqual(0, january);
+		Assert.True(cold > 15000);
+		// Twenty degrees under the summer swings twice as far; in proportion between.
+		Assert.Equal(january + january * cold / 20000, Moved(new CDate(1937, 1, 15), 20, out _));
+		// At the height of summer it stands under by nothing, and swings as before.
+		long july = Moved(new CDate(1936, 7, 15), 0, out long warm);
+		Assert.Equal(july + july * Math.Max(warm, 0) / 20000, Moved(new CDate(1936, 7, 15), 20, out _));
+		Assert.True(warm < 2000);
 	}
 
 	[Fact]

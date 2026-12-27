@@ -27,6 +27,7 @@ ones for testing and have no section of their own.
 - The enhanced mode lets a climate's temperatures be given for spring, autumn and each month.
 - The enhanced mode shows no mud on ground frozen hard enough to ignore it.
 - Admirals' traits can raise convoy attack, surprise, torpedo and gun accuracy, and more.
+- The enhanced mode can make winters differ more from year to year than summers.
 
 ## [1.1.1] - 2026-12-21
 

@@ -83,7 +83,14 @@ public readonly record struct CClimateDay(bool HasClimate, long Humidity, long P
 
 		CProvinceWeather.ClimateTemperature(province, climate, season, out long day, out long night);
 		// An enhanced game's year may be warmer or colder than the climate's mean.
-		day += CProvinceWeather.Warmth(state, province, climate, season, defines);
+		long warmth = CProvinceWeather.Warmth(state, province, climate, season, defines);
+		if (defines.WinterWarmth > 0)
+		{
+			// The further under its summer, the harder the year swings it.
+			long under = Math.Max(CClimateBlend.Of(province, climate).SummerDay - day, 0);
+			warmth += warmth * under / defines.WinterWarmth;
+		}
+		day += warmth;
 		return new CClimateDay(true, humidity, precipitation, rainBar, calm, latitude, true, day, night, frontHumidity, frontWind);
 	}
 }

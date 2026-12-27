@@ -344,11 +344,25 @@ never below nought, the wetness still within a whole share either way. Without i
 from year to year is not the same everywhere - Western Europe's January rain moves by 5 points between years, the
 Amazon's July by under 2 - while the defines are one figure for the map. BlackICE gives the climates and regions lying mostly in
 western Europe 2.5, East Asia 1.4, Russia and Siberia 1.2, southern South America 1.5, Canada 0.85, West Africa 0.7,
-Australia 0.65, and the Amazon and North Africa 0.6; measured over twelve years, the median of each region's spread of
+Australia 0.65, the Amazon and North Africa 0.6, and every region of sea zones 0.5 - at the climates' own the seas' rain
+spread 1.7 times the real from year to year and their cloud 1.9 times, and at 0.5 they spread 1.1 and 0.95 times; measured over twelve years, the median of each region's spread of
 rain and cloud over the real's, January, April, July and October, came from 0.44 to 0.96 for western Europe and from
 1.5 to 1.1 or 1.2 for Australia, the Amazon and North Africa, every land region now between 0.87 and 1.19. Western
 Europe rains about a point more often over the year for it, a stronger swing letting more fall in its wet years than
 it holds back in its dry ones.
+
+**Harder winters** [defines: `OPENHOI_WINTER_WARMTH`, `weather`; an enhanced game alone]: the warmth a province of the
+climates takes from its year and spell (both above), after its climate's `swing`, grows by itself times the degrees its
+day's figure stands under its climate's summer day, over the define - so at 20, a day 20 degrees under its summer swings
+twice as far, one 40 under three times, and a summer's day as before. Its wetness is untouched. The real years differ
+far more in winter than in summer and on a continent than in the tropics - a January's mean high over the stations of
+1936-1950 north of 50 degrees spreads 4.0 degrees from year to year, a July's 1.6, the tropics' about 1.2 - where the
+defines are one figure for the year; and a climate's `swing`, which moves the wetness with the warmth, was fitted to the
+rain and the cloud. Measured over BlackICE's map at 20, forty-five years on nine seeds, against the GHCN stations below
+800 metres at their nearest land province: January's spread north of 50 degrees came from 0.34 of the real to 0.89,
+between 23 and 50 from 0.52 to 1.09, July's there stayed at 0.74 and 1.08, and the land's rain and cloud went from 0.78
+and 0.72 to 0.81 and 0.78. The months' means hold within half a degree. Nought, or no define,
+swings every day alike.
 
 **Fronts that dry over land** [defines: `OPENHOI_FRONT_LAND_HUMIDITY`, `weather`; an enhanced game alone]: a front
 stepping into a land province hands it this share of the humidity it would have handed it (section 3), in the place
