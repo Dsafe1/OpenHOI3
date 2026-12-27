@@ -31,6 +31,7 @@ ones for testing and have no section of their own.
 ### Added
 
 - In multiplayer, every player sees how far a game being synced has been sent.
+- In enhanced games, a mod can have the AI keep divisions with their corps.
 
 ### Fixed
 

@@ -2243,3 +2243,9 @@ a day before, 5,128 to 5,186 with it.
 With military access asked of the holder and the check for a province handed over in the same pass, three days of the same
 date, three runs of each in turn on a machine busy with other programs: the step 0.65 to 1.27 ms a day before, 0.87 to 1.32
 after, the hash the same in all six.
+
+## 44. What keeping corps whole costs
+
+The choice `front_sectors` (`mechanics/sectors.md`, section 6), BlackICE, 1 April 1942, three days, one build with the choice left out and
+named in turn, three runs of each: 3,064, 3,073 and 2,981 ms a day without, 2,959, 3,060 and 3,075 with it. Within the
+spread of the runs. Left out, the hash is that of the build before.

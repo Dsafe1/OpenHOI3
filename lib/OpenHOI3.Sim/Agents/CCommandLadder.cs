@@ -91,6 +91,7 @@ public static class CCommandLadder
 					old.Promised--;
 				}
 				headquarters.Promised++;
+				state.AttachTrace?.Invoke(garrison, headquarters, "garrisons to the theatre");
 				state.Outbox.Add(new CAttachUnitCommand(country.Tag, garrison.Id, headquarters.Id));
 			}
 			foreach (CUnit fleet in agent.Fleets)
@@ -217,6 +218,17 @@ public static class CCommandLadder
 			{
 				continue;
 			}
+			// The choice front_sectors: a unit under a commander one level above it is taken from him only where it has lost
+			// his others (docs/mechanics/sectors.md, section 6.1).
+			if (parent is not null && CAgentUnits.Level(parent) == CAgentUnits.Level(unit) - 1 && CStickyCorps.IsOn(state))
+			{
+				if (reorg && CStickyCorps.IsDue(state) && CStickyCorps.Better(state, unit, commands,
+					command => command.Promised + 1 + ChildrenOf(command, unit.Kind) <= Room + 1) is { } better)
+				{
+					Put(state, country, unit, better);
+				}
+				continue;
+			}
 			long over = parent is null ? NotOver : Over(state, unit, parent);
 			if (parent is not null && CAgentUnits.Level(parent) == CAgentUnits.Level(unit) - 1)
 			{
@@ -267,13 +279,20 @@ public static class CCommandLadder
 			{
 				continue;
 			}
-			if (parent is not null)
-			{
-				parent.Promised--;
-			}
-			winner.Promised++;
-			state.Outbox.Add(new CAttachUnitCommand(country.Tag, unit.Id, winner.Id));
+			Put(state, country, unit, winner);
 		}
+	}
+
+	/// <summary>The unit's move to another command posted, and counted off its commander's and onto the other's.</summary>
+	private static void Put(CGameState state, CCountry country, CUnit unit, CUnit command)
+	{
+		if (unit.Parent is { } parent)
+		{
+			parent.Promised--;
+		}
+		command.Promised++;
+		state.AttachTrace?.Invoke(unit, command, "filling commands");
+		state.Outbox.Add(new CAttachUnitCommand(country.Tag, unit.Id, command.Id));
 	}
 
 	/// <summary>How far a unit is beyond its commander's full reach, in thousandths of a distance; negative within it.</summary>

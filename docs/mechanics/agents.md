@@ -157,6 +157,10 @@ corps to armies, armies to army groups, each unit U with parent P in order:
   (`reversing/findings/FINDINGS-liveread.md`, section 82).
 - A winner other than P: P's promised count down one, the winner's up one, and U attached under the winner.
 
+**An enhanced game's choice `front_sectors`**: a unit under a commander one level above it is left there, whatever his reach
+and however many he has, but where it has plainly lost him (`sectors.md`, section 6.1); the sort (2.1) and the balance of
+the theatres (10.2) keep corps whole too.
+
 ### 4.3 What attaching does
 
 U leaves its parent and goes last under the new one - the same owner, the new one ranking above it - with no cap on how

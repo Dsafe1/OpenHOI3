@@ -38,7 +38,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [arcade] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [savedates=DATE,DATE,...] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [arcade] [inspect=TAG] [attaches=TAG,TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [savedates=DATE,DATE,...] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -157,6 +157,14 @@ internal static class CHeadlessTrial
 			state.Seed = uint.Parse(seedArgument["seed=".Length..]);
 		}
 		string[] watched = args.FirstOrDefault(a => a.StartsWith("watch=", StringComparison.Ordinal))?["watch=".Length..].Split(',') ?? Array.Empty<string>();
+		// attaches=TAG,TAG: at the end, how often each of the AI's passes took a division from its corps, those countries' and the
+		// world's (sectors.md, section 6). It changes nothing: the run with it ends on the same hash.
+		CAttachCount? attaches = args.FirstOrDefault(a => a.StartsWith("attaches=", StringComparison.Ordinal)) is { } attachesArgument
+			? new CAttachCount(attachesArgument["attaches=".Length..].Split(',')) : null;
+		if (attaches is not null)
+		{
+			state.AttachTrace = attaches.Count;
+		}
 		if (inspect is not null)
 		{
 			state.UnitRemovedTrace = unit => TellRemoved(state, unit, inspect);
@@ -519,6 +527,7 @@ internal static class CHeadlessTrial
 		{
 			CCombatReportsSize.Report(state);
 		}
+		attaches?.Print(state);
 		return 0;
 	}
 

@@ -198,4 +198,12 @@ public enum EChoice
 	/// (<c>docs/mechanics/outliner.md</c>, section 2.1). Display only: it moves no figure of a game.
 	/// </summary>
 	OutlinerHierarchy,
+
+	/// <summary>
+	/// The AI keeps the divisions of a corps together. So far the half that keeps them under one corps: the ladder of
+	/// commands takes a division from its corps only where it has plainly lost it, and a theatre gives another whole corps
+	/// before single divisions; the sectors of the front are not built. The original asks a commander's radio alone and
+	/// gives division by division (<c>docs/mechanics/sectors.md</c>, section 6).
+	/// </summary>
+	FrontSectors,
 }

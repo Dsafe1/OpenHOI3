@@ -6,6 +6,7 @@ using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Diplomacy;
 using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Rules;
 using OpenHOI3.Sim.Theatres;
 using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
@@ -460,6 +461,39 @@ public class AgentTests
 		// Five fill the nearer; the sixth goes to the other.
 		Assert.Equal(5, near.Children.Count);
 		Assert.Single(far.Children);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void A_corps_over_its_room_sheds_nobody_and_a_division_ashore_elsewhere_keeps_its_corps_with_front_sectors(bool chosen)
+	{
+		CGameState state = World();
+		if (chosen)
+		{
+			state.Rules.CopyFrom(new CRules(System.Array.Empty<EFix>(), new[] { EChoice.FrontSectors }));
+		}
+		CCountry germany = state.Country(Ger)!;
+		(CUnit first, CUnit second) = TwoTheatres(state);
+		CAgent agent = germany.UnitAi.Agents[0];
+		CUnit corps = Unit(state, EUnitKind.Corps, 4, CTheatreHeadquarters.HqBrigade, parent: first);
+		Unit(state, EUnitKind.Corps, 5, CTheatreHeadquarters.HqBrigade, parent: first);
+		for (int index = 0; index < 7; index++)
+		{
+			Unit(state, EUnitKind.Division, 5, "infantry_brigade", parent: corps);
+		}
+		CSubordinates.Sort(state, germany, agent);
+		CCommandLadder.Organise(state, germany, agent);
+		Drain(state);
+		Assert.Equal(chosen, corps.Children.Count == 7);
+
+		// One of them in the other theatre: the sort takes it from its corps, and with the choice leaves it.
+		CUnit away = corps.Children[0];
+		away.Location = 11;
+		state.ForgetPositions();
+		CTheatreSort.Sort(state, germany);
+		Drain(state);
+		Assert.Same(chosen ? corps : second, away.Parent);
 	}
 
 	[Fact]

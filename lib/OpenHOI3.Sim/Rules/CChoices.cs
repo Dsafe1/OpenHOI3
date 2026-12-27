@@ -39,6 +39,7 @@ public static class CChoices
 		(EChoice.StrandedLandBlocks, "stranded_land_blocks"),
 		(EChoice.StrengthListsAll, "strength_lists_all"),
 		(EChoice.OutlinerHierarchy, "outliner_hierarchy"),
+		(EChoice.FrontSectors, "front_sectors"),
 	};
 
 	/// <summary>

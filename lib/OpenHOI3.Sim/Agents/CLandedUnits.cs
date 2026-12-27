@@ -50,6 +50,7 @@ public static class CLandedUnits
 		{
 			return;
 		}
+		state.AttachTrace?.Invoke(unit, headquarters, "come ashore");
 		state.Outbox.Add(new CAttachUnitCommand(country.Tag, unit.Id, headquarters.Id));
 	}
 

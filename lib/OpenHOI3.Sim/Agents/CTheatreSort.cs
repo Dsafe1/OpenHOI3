@@ -26,9 +26,19 @@ public static class CTheatreSort
 	public static void Sort(CGameState state, CCountry country, bool byWayAlone = false)
 	{
 		var listed = new List<CUnit>();
+		// The choice front_sectors, in the AI's own pass and not a player's order: a corps counts as standing where most of
+		// its divisions do, and none of them is listed without it (docs/mechanics/sectors.md, section 6.3).
+		bool sticky = !byWayAlone && CStickyCorps.IsOn(state);
+		CTheatre? Standing(CUnit unit) => sticky && unit.Kind == EUnitKind.Corps
+			? CStickyCorps.MostOf(unit, each => TheatreAt(state, country, each, byWayAlone))
+			: TheatreAt(state, country, unit, byWayAlone);
 		foreach (CUnit unit in PostOrder(country))
 		{
-			if (unit.Kind == EUnitKind.Theatre || unit.IsRemoved || TheatreAt(state, country, unit, byWayAlone) is not { } theatre)
+			if (unit.Kind == EUnitKind.Theatre || unit.IsRemoved || Standing(unit) is not { } theatre)
+			{
+				continue;
+			}
+			if (sticky && CStickyCorps.CorpsOf(unit) is { } corps && Standing(corps) is not null)
 			{
 				continue;
 			}
@@ -56,8 +66,9 @@ public static class CTheatreSort
 			{
 				continue;
 			}
-			if (TheatreAt(state, country, unit, byWayAlone) is { } theatre && CTheatres.Headquarters(state, theatre) is { } headquarters)
+			if (Standing(unit) is { } theatre && CTheatres.Headquarters(state, theatre) is { } headquarters)
 			{
+				state.AttachTrace?.Invoke(unit, headquarters, "the sort into theatres");
 				state.Outbox.Add(new CAttachUnitCommand(country.Tag, unit.Id, headquarters.Id));
 			}
 		}

@@ -50,6 +50,7 @@ something to be set beside; they are not what it gives today.
 | `trade` | its own |
 | `declare` | its own |
 | `commandlimits` | its own |
+| `cohesion` | its own |
 | `pages` | its own |
 | `enhancedstart` | its own |
 | `faction` | its own |
@@ -754,6 +755,37 @@ each level's limit with its modifier's and its technology's part, the triggered 
 its commands hold more than they may; `tech=` gives it a technology's level first (`docs/mechanics/attaching.md`,
 section 8). On 2026-11-26, BlackICE: four at each level and none over; with the technologies of the mod's table, a
 corps 8, an army 7, an army group 6. The base game: five. Run it after touching `CCommandLimit` or the kinds of modifier.
+
+## `cohesion`
+
+`OpenHOI3.SaveCheck cohesion <install> <savegame> [savegame ...] [tags=GER,SOV] [countries=N]` is a look: how close together
+the order of battle stands in saved games, as loaded and with no hour run - the divisions of a corps, all and those beside
+an enemy; the corps of an army and the armies of an army group, each where the middle of its divisions is. Garrison
+brigades and units at sea are left out. For each, the distance to its sisters in the game's kilometres - the middle one,
+and the one nine in ten do better than - and, of as many nearest units as it has sisters, the share that are sisters. Every
+figure stands beside two controls on the same places: the units dealt to their commands at random within their theatre,
+and exchanged within it for as long as that brings sisters closer, which is a figure that can be reached and not the
+best. Then how many corps stand in one piece, their divisions in one province or in ones that touch, and how many corps
+a province with several divisions holds. From the second save on, given in the order of one game, also how many of the
+divisions both saves have under a corps are under another one now: with another theatre, their corps gone, or within the
+theatre. Without `tags=`, the countries with the most divisions, six or `countries=`.
+
+BlackICE played with nobody at it, divisions of a corps, the share of the nearest that are sisters:
+
+| | as it is | at random | sorted |
+| --- | --- | --- | --- |
+| 1 January 1936, Germany, France, the Soviet Union | 91%, 73%, 46% | 25%, 23%, 16% | 97%, 82%, 72% |
+| 1 April 1936, the same | 20%, 25%, 20% | 17%, 16%, 9% | 63%, 65%, 65% |
+| 1 July 1939, the same | 7%, 23%, 10% | 4%, 14%, 5% | 63%, 63%, 54% |
+| 1 July 1942, Germany, the Soviet Union | 4%, 5% | 2%, 1% | 55%, 59% |
+
+So the history's order is gone within three months, and from then on commands stand little better than dealt at random.
+On 1 July 1942 one of Germany's 104 corps stood in one piece, the middle division was 498 km from its sisters where 36
+can be reached, and a province of 3.0 divisions held 2.8 corps; 6 divisions of 390 were out of their corps' radio, so the
+ladder's own test (`mechanics/agents.md`, section 4.2) mends nothing. **At peace the placing does it alone**: none of
+Germany's 22 divisions was under another corps after those three months. In a war corps are taken apart as well: 282 of the
+Soviet Union's 625 divisions from April to July 1942, 87 of them with another theatre. Run it before and after a change to where the AI
+places divisions or whom it puts them under.
 
 ## `pages`
 
@@ -1521,6 +1553,10 @@ more; and with `enhanced without=building_effect_floor` against its own with the
 but the rules'. The Lua with no error and 165 warnings while loading in all, the install's own. The rule is held by
 `EffectTests`: twenty off three levels is seventeen below nought in a faithful game and without the fix, and nought
 with it. BlackICE's bomb events were not run with it.
+
+`attaches=TAG,TAG` on `headless` tells at the end how often each of the AI's passes took a division from its corps, and moved a
+corps whole, for those countries and the world; how often the balance of the theatres moved the same unit; and what each of
+the countries' theatres has of the divisions it needs (`mechanics/sectors.md`, section 6, with what it gave). It changes nothing.
 
 ## `replaycheck`
 

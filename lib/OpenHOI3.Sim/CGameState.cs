@@ -1021,6 +1021,14 @@ public sealed class CGameState
 	public Action<Units.CUnit>? UnitRemovedTrace { get; set; }
 
 	/// <summary>
+	/// Told of every unit the AI's own passes put under another command, as each is posted - the unit, still under its old
+	/// commander, the new one, and which pass did it - for a tool that counts what takes commands apart
+	/// (<c>docs/mechanics/sectors.md</c>, section 6). Countries' passes run side by side, so it is called from several
+	/// threads. Null in a game. Changes nothing.
+	/// </summary>
+	public Action<Units.CUnit, Units.CUnit, string>? AttachTrace { get; set; }
+
+	/// <summary>
 	/// Told the points of a new game's first days as they are reached - before and after each of the two days - so that a
 	/// tool can look at the game there. Only a tool sets it (<c>OpenHOI3.SaveCheck firstdays ... points=</c>).
 	/// </summary>
