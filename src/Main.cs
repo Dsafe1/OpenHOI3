@@ -85,8 +85,18 @@ public partial class Main : Control
 		// A game being sent to take the place of the one on screen: how far it has come, said over it. Ours.
 		if (net is Multiplayer.CNetClient { Progress: { } percent } && _session is not null && percent != _progressSaid)
 		{
+			// It stands until the game is here, however long a slow connection takes over one percent.
+			ShowNotice(SyncingText(Syncing, percent), seconds: double.PositiveInfinity);
 			_progressSaid = percent;
-			ShowNotice($"Syncing games... {percent}%", seconds: 3);
+		}
+		// The game being sent to another machine while this one, which has it, loads it: the same over the loading screen.
+		if (_syncing is { } label && IsInstanceValid(label))
+		{
+			string text = SyncingText(_syncingOver, net.OthersProgress);
+			if (label.Text != text)
+			{
+				label.Text = text;
+			}
 		}
 		if (net.Ended is { } why && _session is not null && !net.Loading)
 		{
@@ -110,8 +120,10 @@ public partial class Main : Control
 	/// A few words over everything for a while - the loading screen and the main menu that follows among it: what a
 	/// player has to be told as a game between machines ends under him. Ours; one at a time, a new one in the old's place.
 	/// </summary>
+	/// <param name="seconds">How long it stands; without end, until another takes its place or the game is loaded or left.</param>
 	private void ShowNotice(string text, double seconds)
 	{
+		_progressSaid = -1;
 		_notice?.QueueFree();
 		var layer = new CanvasLayer { Name = "Notice", Layer = 200 };
 		var label = new Label
@@ -129,6 +141,10 @@ public partial class Main : Control
 		layer.AddChild(label);
 		AddChild(layer);
 		_notice = layer;
+		if (double.IsPositiveInfinity(seconds))
+		{
+			return;
+		}
 		GetTree().CreateTimer(seconds).Timeout += () =>
 		{
 			if (_notice == layer)
@@ -144,12 +160,30 @@ public partial class Main : Control
 
 	private CanvasLayer? _notice;
 
-	/// <summary>The percentage last said of a game being sent.</summary>
+	/// <summary>The percentage of a game being sent that the notice on screen says; -1 where it says none.</summary>
 	private int _progressSaid = -1;
+
+	/// <summary>What stands over a game being played that is to be loaded again to bring the machines into step.</summary>
+	private const string Syncing = "Syncing games...";
+
+	/// <summary>That line over the loading screen, freed with it, and its words without the figure.</summary>
+	private Label? _syncing;
+
+	private string _syncingOver = "";
+
+	/// <summary>The line with how far the sending has come, where one is under way.</summary>
+	private static string SyncingText(string over, int? percent) => percent is { } figure ? $"{over} {figure}%" : over;
 
 	/// <summary>The game between machines left: its connections closed.</summary>
 	private void LeaveNet()
 	{
+		// Left while a game was coming: what said how far goes with it.
+		if (_progressSaid >= 0)
+		{
+			_progressSaid = -1;
+			_notice?.QueueFree();
+			_notice = null;
+		}
 		_net?.Dispose();
 		_net = null;
 	}
@@ -1525,7 +1559,7 @@ public partial class Main : Control
 	/// <param name="asSaved">Whether the save is loaded with its own player, the countries given taken up by <paramref name="taken"/>.</param>
 	/// <param name="recorded">The recording about to be played back, whose headless game's stand-ins the game is loaded with.</param>
 	private async Task LoadNetGame(byte[] bytes, IReadOnlyList<CCountryTag> played, CLoadingScreen? screen = null,
-		string? over = "Syncing games...", System.Func<Sim.CGameState, CReplayFile?>? taken = null, bool switched = false,
+		string? over = Syncing, System.Func<Sim.CGameState, CReplayFile?>? taken = null, bool switched = false,
 		bool asSaved = false, CReplayHeader? recorded = null)
 	{
 		CSession? old = _session;
@@ -1547,7 +1581,7 @@ public partial class Main : Control
 			var syncing = new Label
 			{
 				Name = "Syncing",
-				Text = over,
+				Text = SyncingText(over, _net?.OthersProgress),
 				HorizontalAlignment = HorizontalAlignment.Center,
 				AnchorRight = 1f,
 				OffsetTop = 140f,
@@ -1559,6 +1593,8 @@ public partial class Main : Control
 			syncing.AddThemeColorOverride("font_outline_color", Colors.Black);
 			syncing.AddThemeConstantOverride("outline_size", 10);
 			screen.AddChild(syncing);
+			_syncing = syncing;
+			_syncingOver = over;
 		}
 		GD.Print(taken is null
 			? $"Multiplayer: loading the game sent, {bytes.Length / 1024} KiB, played by {string.Join(", ", played)}."

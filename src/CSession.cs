@@ -407,9 +407,8 @@ public partial class CSession : Node
 	/// <summary>What was last said of it in the log.</summary>
 	private string? _netStatusSaid;
 
-	/// <summary>What there is to say of it this frame, and since when, in milliseconds.</summary>
-	private string _netStatusNow = "";
-	private ulong _netStatusSince;
+	/// <summary>When it is shown: once there has been something to say for a second.</summary>
+	private readonly Interface.Multiplayer.CNetStatusLine _netStatusLine = new();
 
 	/// <summary>
 	/// The game written to go between machines: as a save, but without its place in the host's recording, which only
@@ -546,19 +545,9 @@ public partial class CSession : Node
 	/// <summary>The line under the top bar that says who is waited for or that a game is being sent. *Ours.*</summary>
 	private void ShowNetStatus(string text)
 	{
-		// Said only once it has stood a second: at the top speed the host waits a frame or two for a client all the time,
-		// which is the window at work and nothing a player need be told.
-		ulong now = Time.GetTicksMsec();
-		if (text != _netStatusNow)
-		{
-			_netStatusNow = text;
-			_netStatusSince = now;
-		}
-		if (text.Length > 0 && now - _netStatusSince < 1000)
-		{
-			text = "";
-		}
-		if (text != _netStatusSaid)
+		text = _netStatusLine.Take(text, Time.GetTicksMsec());
+		// A figure that moves is one message: the log has it once, not at every percent.
+		if (!Interface.Multiplayer.CNetStatusLine.SameWords(text, _netStatusSaid))
 		{
 			_netStatusSaid = text;
 			GD.Print(text.Length > 0 ? $"Multiplayer: {text} ({State.Date}, {State.Hour}:00)." : $"Multiplayer: playing on ({State.Date}, {State.Hour}:00).");

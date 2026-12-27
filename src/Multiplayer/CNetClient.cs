@@ -189,7 +189,8 @@ public sealed class CNetClient : CNetGame
 		{
 			if (_taking)
 			{
-				return $"Receiving the game from the host: {_receiver.Percent}%";
+				// Said in larger letters over the game, with the figure (Main): not twice, one over the other.
+				return "";
 			}
 			if (_session is { Parted: true })
 			{
@@ -341,6 +342,10 @@ public sealed class CNetClient : CNetGame
 			case CWire.BattlePlan:
 				// Another machine's plan, which the host passed on: applied by the session (CBattlePlanWire).
 				ReceivedPlans.Enqueue(rest);
+				return;
+			case CWire.Sending:
+				_othersProgress = int.TryParse(rest, System.Globalization.NumberStyles.Integer,
+					System.Globalization.CultureInfo.InvariantCulture, out int sent) ? sent : null;
 				return;
 			case CWire.Users:
 				PlayUsers = ReadUsers(rest);
@@ -565,6 +570,11 @@ public sealed class CNetClient : CNetGame
 	/// lobby; null where none is on its way.
 	/// </summary>
 	public int? Progress => _taking || _takingView ? _receiver.Percent : null;
+
+	private int? _othersProgress;
+
+	/// <summary>As the host last said it (<see cref="CWire.Sending"/>).</summary>
+	public override int? OthersProgress => _othersProgress;
 
 	/// <summary>
 	/// The lobby's chat told how far the game that is coming has come: SAVE_PROG at each quarter, and SAVE_TRANSFER_DONE

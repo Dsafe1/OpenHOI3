@@ -185,6 +185,7 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
     Screens/            the text of each screen's figures
     Alerts/             the sixteen alerts: which are up and what each says
     Chat/               the chat in play: its channels, lines, unread marks and what a typed line comes to
+    Multiplayer/        when the line that says what a game between machines waits for is shown
     Ledger/             the Statistics screen's pages, tables and pies
     Wiki/               the Wiki: the encyclopedia of the playthrough, its pages, words and
                         addresses (docs/mechanics/wiki.md)

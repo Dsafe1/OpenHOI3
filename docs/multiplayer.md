@@ -667,10 +667,23 @@ Four things asked for together, each checked by processes and screenshots.
   SAVE_LOADED once, when every machine in the lobby has said it holds it (`v`) - at once with nobody there
   (`frontend.md`, section 9). **In play**, where the
   game on screen is to be replaced, "Syncing games... N%" stands over it while the game comes, and gives way to
-  the loading screen's own "Syncing games..." (`Main`); the line under the top bar says the same figure. *Ours*:
+  the loading screen's own "Syncing games..." (`Main`); the line under the top bar is empty meanwhile. *Ours*:
   the original writes the figure on each player's row (`save_progress`), which stays unbuilt. Checked in a
-  joiner's lobby on a screenshot; **the figure in play was not seen**, a game between two processes of one machine
-  coming whole within a frame.
+  joiner's lobby on a screenshot.
+- **The machines that are sent nothing say it too** (asked for): the host, and a client that holds the game (section
+  14), load it at once while it still goes to another. Their "Syncing games..." over the loading screen has the figure
+  after it, the machine furthest behind where the game goes to several, and none once all of it has gone
+  (`CNetGame.OthersProgress`). The host tells the clients with `S`, as it changes and while it loads. Under the top bar
+  the host's line names each machine with its figure (section 14), and the other clients are told "Waiting for First
+  (45%)" in the same way. While a joiner is still being sent the game it chooses its country on, both say "Waiting for
+  First to receive the game (45%)", and "to choose a country" only after.
+- **The line under the top bar is shown once there has been something to say for a second**, and a figure that moves
+  does not begin that second again (`CNetStatusLine`): it did, so a sending whose figure changed more often than that
+  was never said.
+- **Checked** by three processes of an export, a second client joining a base game of January 1936 through a link held to
+  60 KB a second, and put out of step after it with `--netpart`: the figure pictured on the host's and the first client's
+  loading screens and under their top bars, and over the game of the client being sent it, both times; and all
+  three 36 midnights the same after it. A joiner choosing its country on its lobby was not tried.
 - **A client's lobby shows the host's Options panel, every arrow faint and doing nothing.** The host says its
   seven choices whenever one changes (`O`: the difficulty, the game mode, the five areas), and a client writes
   them into its panel; a save or a running game shown to it gives the panel that game's own choices first.
@@ -685,6 +698,7 @@ Four things asked for together, each checked by processes and screenshots.
 | `n banned`, to a client | it is banned from this host's games |
 | `O`, to a client in the lobby | the host's options: seven numbers |
 | `v`, from a client | the game it was sent to look at is here whole |
+| `S`, to a client in play that is not being sent the game | how far the sending to the others has come, in percent; nothing after it once it has gone |
 
 ## 14. A game not sent where it is held, and sent without waiting
 

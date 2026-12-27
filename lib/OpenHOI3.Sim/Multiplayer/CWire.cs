@@ -80,6 +80,12 @@ public static class CWire
 	/// <summary>Client to host: it has loaded the game and is ready to go on.</summary>
 	public const char GameLoaded = 'r';
 
+	/// <summary>
+	/// Host to client, to those that are not themselves being sent the game: how far the sending to the others has come,
+	/// in whole percent; nothing after it once none is under way.
+	/// </summary>
+	public const char Sending = 'S';
+
 	/// <summary>Client to host, after it has asked to be let in: the country its player would play, by its tag.</summary>
 	public const char Wanted = 'W';
 
