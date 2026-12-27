@@ -550,7 +550,7 @@ public sealed class CSimulation
 	{
 		if (_turn > turn)
 		{
-			throw new InvalidOperationException(
+			throw new Replay.CReplayOutOfStepException(
 				$"the recording has the queue drained {turn} times where it has been {_turn}: it was made with other rules or another game");
 		}
 		while (_turn < turn)

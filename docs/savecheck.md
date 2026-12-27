@@ -14,6 +14,7 @@ something to be set beside; they are not what it gives today.
 | `march` | its own |
 | `landing` | its own |
 | `automate` | its own |
+| `twomachines` | its own |
 | `lobbystart` | its own |
 | `airborne` | its own |
 | `revolt` | its own |
@@ -180,6 +181,10 @@ the reference game's player under way, and give 17 of 17 and 1 of 1. **A fleet's
 ## `automate`
 
 `OpenHOI3.SaveCheck automate <install> [country] [objective's country] [days] [seed] [corps|army|armygroup]` is a trial too - no save has an automated headquarters: the country's theatre with the most divisions handed to the AI, the other country's capital made its objective, and each day how many divisions march and have left where they stood, and its area (`mapunits.md`, section 12). On 2026-11-09, Germany's OB West with Amsterdam: the area 22 provinces down to the 9 facing the Netherlands, 17 of 24 divisions moved in six days. With a level, that headquarters under the theatre instead (`unitpanel.md`, section 9.1): on 2026-11-21 VII. Armeekorps given Warszawa, twelve provinces and all five divisions marching. Run it after touching `CAgentTick`, `CAgentArea` or the commands of a plan.
+
+## `twomachines`
+
+`OpenHOI3.SaveCheck twomachines <install> [until date] [window] [tcp] [load=SAVE] [frames]` plays a host's game and a client's in one process with nothing between them but the lines two machines would send, and sets the two beside each other at every midnight and, written as saves, at the end (`multiplayer.md`, section 5). A new game with nobody playing, or with `load=` a save both load. Its hours run back to back, the client's frame every third of the host's; **with `frames` they run as in play**: a frame with no hour between any two, which drains the queue, and the client's frame after every single line, so that whatever is begun on a part of what is under way shows. It says how many of the AI's steps were called between hours, and a run with none says nothing of them: the base game's first three and a half months and its wars of May 1940 and July 1941 have none, BlackICE's new game two in its second hour. The lines of the saves that differ after a war are `staging_province`, which the AI writes outside its steps (`replay.md`, *Not established*). Run it after touching `Sim/Multiplayer`, `CReplay` or how `CSimulation` drains its queue - with `frames` and BlackICE among the runs.
 
 ## `lobbystart`
 

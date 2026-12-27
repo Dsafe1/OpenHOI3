@@ -234,6 +234,10 @@ one process. What they do:
   back in the recording - while the clock stands too, at the host's next frame.
 - **A client starts no hour before the host has said it is whole.** An hour's entries are sent one by one as the
   host runs it, and one begun on some of them would stop for want of the rest.
+- **Nor a drain between two hours before all it called has come.** The AI's steps such a drain calls (`replay.md`,
+  section 3) are sent one by one too, the drain's own entry last, and the client runs them in one drain of its own: one
+  begun on the first of them passed over the next, which then fitted nothing. So a client keeps back the steps that came
+  last until what ends them comes (`CClientSession.TakeSteps`).
 - **The host waits**: it starts no hour that would put a client more than the window behind, so no client is ever
   further behind than that, and it tells every client who is waited for. A client behind catches up by running more
   hours a frame.
@@ -259,7 +263,7 @@ one process. What they do:
 | `o` | its player's order, as a recording writes a command |
 | `c` | the hour it has run the game to |
 | `p` | its player pauses or resumes |
-| `x` | the hour at which its hash was not the host's |
+| `x` | the hour at which its hash was not the host's, with its hash of each part - or, alone, the hour at which what came did not fit its game (section 9) |
 
 **Checked.** `MultiplayerSessionTests` on a game of two provinces, each rule above with the lines held in lists
 between the two. And `OpenHOI3.SaveCheck twomachines <install> [date] [window]`: two new games with nobody playing
@@ -526,6 +530,19 @@ first months with nothing to say why. **What differed is now written down by bot
 each, and the tool named the one that differed, `ENG manpower`.
 
 **What made that game part - found the same evening, with the files.** A second game, nothing done in it but an event answered, parted at the same hour, 21 January 1936, in one figure of 44,391: `FRA neutrality`. Germany had reoccupied the Rhineland; France is told by event 1002, whose one option takes 3 off its neutrality. **A player's answer to an event never ran on a client**: the answer holds the event, a recording wrote the event out field by field and read it back as an event of its own, and the answer runs only for one of the game's own events (`CSelectEventOptionCommand.MayExecute`) - so it was dropped wherever it had been read. The host took the 3 off and the client did not. An event is now written as its id and read back as the game's own (`CCommandCodec`), with a test. The AI's answers never showed it: every machine makes those itself, and no check had a player answering an event. No other command holds a thing of the script's by reference. **Not tried between machines since** - it wants an event answered in a game of two.
+
+**A game may be found to have parted before any midnight**: the next entry of the host's does not fit it, a step it does
+not come to or a drain it has already passed. The client says so with the hour alone, there being no hash of a game that
+stands within an hour, and is sent the game again as for a hash that differs (`CClientSession.PartedBecause`, which its
+log gives; the host's log says the rest is there). Before, the client took it for the end of a replay: it said "The
+replay no longer fits this engine and stops here" and told the host nothing, and the host waited for it for good.
+**One thing that brought it about**: a drain between hours begun on a part of what it called (section 5). Players told of
+the message after a stretch at high speed; that this was the cause in their games is likely and not proven, no log of
+theirs having been seen.
+
+**Checked** by `MultiplayerSessionTests` and by `SaveCheck twomachines ... frames` (`savecheck.md`): BlackICE's new game
+parted at the second hour with the steps not kept back, and with them kept back every midnight to 20 January 1936 was
+the same.
 
 **A game being loaded to bring machines into step says so**: "Syncing games..." over the loading screen, where a game was already being played (asked for; *ours*).
 

@@ -232,11 +232,18 @@ public sealed class CNetClient : CNetGame
 		return 0;
 	}
 
+	/// <summary>The hour of the parting last said in the log.</summary>
 	private long _dumpedHour = -1;
 
 	/// <summary>A game that has parted written once, every figure's hash as it stood at that hour, for setting beside the host's.</summary>
 	private void DumpWhereParted()
 	{
+		if (_session is { PartedBecause: { } because } unfit && unfit.PartedHour != _dumpedHour)
+		{
+			_dumpedHour = unfit.PartedHour;
+			Note($"out of step with the host at hour {unfit.PartedHour}, found by what came next: {because}");
+			return;
+		}
 		if (_session is not { PartedFields: { } fields } session || session.PartedHour == _dumpedHour)
 		{
 			return;

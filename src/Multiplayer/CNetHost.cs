@@ -419,7 +419,11 @@ public sealed class CNetHost : CNetGame
 		{
 			_parted = true;
 			// Which parts of the state differed, and the host's own figures of that midnight written beside the client's.
-			if (session.MidnightAt(peer.PartedHour) is { } kept)
+			if (peer.PartedParts.Length == 0)
+			{
+				Note($"{peer.Name} is out of step at hour {peer.PartedHour}, what came next not fitting its game; its own log says what");
+			}
+			else if (session.MidnightAt(peer.PartedHour) is { } kept)
 			{
 				string[] differing = Sim.Replay.CStateHash.Parts.Where((_, i) => i < peer.PartedParts.Length && peer.PartedParts[i] != kept.Parts[i]).ToArray();
 				string? path = Dump($"openhoi3_parted_{peer.PartedHour}_host.txt", kept.Fields);
