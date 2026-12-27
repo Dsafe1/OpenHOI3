@@ -501,6 +501,41 @@ public class AgentTests
 		Assert.All(made, f => Assert.Equal(3, f.Base));
 	}
 
+	/// <summary>
+	/// A ship of a type that is not buildable, or of a fleet on loan, is refused its new fleet, which stands empty; with the
+	/// fix no_empty_fleets the first goes and no fleet is made for the second.
+	/// </summary>
+	[Theory]
+	[InlineData(false, false)]
+	[InlineData(true, false)]
+	[InlineData(false, true)]
+	[InlineData(true, true)]
+	public void The_split_leaves_no_empty_fleet_with_the_fix(bool fix, bool lent)
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(
+			fix ? new OpenHOI3.Sim.Rules.EFix[0] : new[] { OpenHOI3.Sim.Rules.EFix.NoEmptyFleets }));
+		(CAgent agent, CUnit headquarters) = Bound(state);
+		CUnit fleet = Unit(state, EUnitKind.Navy, 3, "destroyer", 5, parent: headquarters);
+		if (lent)
+		{
+			fleet.Lender = new CCountryTag("ITA");
+		}
+		else
+		{
+			state.SubUnitTypes["destroyer"].Flags[CUnitAvailability.IsBuildable] = false;
+		}
+		CSubordinates.Sort(state, germany, agent);
+		CFleetRegroup.Run(state, germany, agent);
+		Drain(state);
+
+		List<CUnit> made = headquarters.Children.Where(u => u.Kind == EUnitKind.Navy && !ReferenceEquals(u, fleet)).ToList();
+		Assert.Equal(fix && !lent ? 4 : 5, fleet.SubUnits.Count);
+		Assert.Equal(fix && lent ? 0 : 1, made.Count);
+		Assert.Equal(fix ? 0 : 1, made.Count(u => u.SubUnits.Count == 0));
+	}
+
 	[Fact]
 	public void A_lone_capital_ship_is_ordered_to_join_a_screen_and_is_merged_into_it_on_arrival()
 	{

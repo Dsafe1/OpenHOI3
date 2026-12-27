@@ -163,6 +163,7 @@ A fix mends a fault of the original. **Every fix is on in an enhanced game unles
 
 | Name | What it does | Spec |
 | --- | --- | --- |
+| `no_empty_fleets` | A ship may be moved between fleets though its type is not buildable, and the AI does not split a fleet on loan. In the original the AI makes a new fleet for such a ship, the move is refused, and the empty fleet is disbanded and made again for the whole game. | [`agents.md`](mechanics/agents.md), section 11 |
 | `air_regroup_agrees` | The AI joins a small air group to another only where its own split would leave the two together. With a mod's own air types the original joins and splits the same wings every hour for the whole game. | [`agents.md`](mechanics/agents.md), section 5.3 |
 | `theatre_alignment_distance` | A country in no faction measures how far a neighbour's alignment is from its own by the real distance. The original squares the x difference twice and never reads the y. | [`theatres.md`](mechanics/theatres.md), section 4.4 |
 | `ai_air_local_sunset` | The AI's daylight for a mission it flies till sunset is counted from its base's own hour, by how far east the base lies. The original uses the game's one clock everywhere. | [`moving.md`](mechanics/moving.md), section 17.4 |

@@ -18,7 +18,8 @@ public static class CSubUnitTransfer
 	/// </summary>
 	public static bool MayTake(CGameState state, CCountry country, CUnit unit, CSubUnit subUnit, bool sameProvince)
 	{
-		if (unit.Lender is not null || subUnit.Unit?.Lender is not null || unit.IsFighting || !CUnitAvailability.IsBuildableType(subUnit.Type) || !SameKind(unit, subUnit))
+		if (unit.Lender is not null || subUnit.Unit?.Lender is not null || unit.IsFighting
+			|| !MayMoveType(state, subUnit.Type) || !SameKind(unit, subUnit))
 		{
 			return false;
 		}
@@ -59,6 +60,16 @@ public static class CSubUnitTransfer
 			}
 		}
 		return !CMovementRules.IsLandUnit(unit) || unit.SubUnits.Count < CUnitAvailability.MostBrigades(state, country);
+	}
+
+	/// <summary>
+	/// Whether a type may be moved at all: one that is buildable - and in an enhanced game with the fix
+	/// <c>no_empty_fleets</c> any ship, which may be merged into a fleet and could otherwise never leave it.
+	/// </summary>
+	private static bool MayMoveType(CGameState state, CSubUnitType type)
+	{
+		return CUnitAvailability.IsBuildableType(type)
+			|| (type.Branch == EUnitBranch.Naval && state.Rules.Has(Rules.EFix.NoEmptyFleets));
 	}
 
 	/// <summary>

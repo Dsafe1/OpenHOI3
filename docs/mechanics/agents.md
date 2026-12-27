@@ -767,6 +767,9 @@ country's units (`expeditions.md`, section 6), are not touched.
 - **A war stance is never below 2**; the AI never withdraws; a peaceful agent with no area keeps stance 2.
 - **The second chance takes whole fronts**; an empty area is set and clears the old.
 - **A sub in a mixed fleet always ends alone**, the count of other ships never going down.
+  **An enhanced game's fix `no_empty_fleets`** lets a ship of any type be moved (`CSubUnitTransfer.MayTake`), so the
+  raider gets its fleet once and keeps it, and makes no new fleet for a ship of a fleet on loan
+  (`CFleetRegroup.MaySplit`), whose counts for joining stay as they are.
 - **Objectives include provinces of front-worthy neighbours not at war.**
 
 ## 12. Ours

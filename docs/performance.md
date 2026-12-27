@@ -2075,3 +2075,10 @@ The fix `allied_access_attacks` (`mechanics/movement.md`, section 3), the build 
 each, BlackICE. Both games are the same by the hash, with the fix, without it and before it: March 1941, 1,800 ms a day before and
 1,899 after, the runs 1,757 to 1,850 and 1,691 to 1,921; January 1945, 2,629 and 2,594. The friend test is asked last, only of a
 step the original refuses.
+
+## 39. What moving a stuck ship costs
+
+The fix `no_empty_fleets` (`mechanics/agents.md`, section 11), the build before it beside the build with it, three runs of each
+in turn, BlackICE, July 1944: 2,905, 3,081 and 2,917 ms a day before, 2,826, 2,969 and 2,890 with it, and 3,029, 2,945 and
+3,012 with it switched off - which is the same game as before by the hash, its list of rules aside. An ordinary hour's median 91
+to 98 ms before and 90 to 97 with it, the hour that turns a day 542 to 675 and 559 to 582. Within the spread of the runs.

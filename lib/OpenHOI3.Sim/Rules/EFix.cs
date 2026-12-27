@@ -423,4 +423,11 @@ public enum EFix
 	/// (docs/mechanics/moving.md, section 11.4).
 	/// </summary>
 	AiOddsAsBattle,
+
+	/// <summary>
+	/// A ship may be moved between fleets though its type is not buildable, and the AI does not split a fleet on loan. The
+	/// original refuses both moves but has the AI make the new fleet first, which stays empty, is disbanded and is made
+	/// again at the next pass (docs/mechanics/agents.md, section 5.2; reorganise.md, section 4).
+	/// </summary>
+	NoEmptyFleets,
 }
