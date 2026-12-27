@@ -152,6 +152,7 @@ public static class CSaveWriter
 		CSaveTop.WriteStatistics(writer, state);
 		CSaveAlliedObjectives.Write(writer, state);
 		CSaveSelectionGroups.Write(writer, state);
+		CSaveOutliner.Write(writer, state);
 		CSaveWarfare.Write(writer, state);
 		if (state.BattlePlansToSave is { } plans)
 		{

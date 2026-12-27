@@ -63,6 +63,7 @@ nothing.
 | **The mod's own windows**: pages a mod's Lua draws | The Insert key, until the player chooses another | Pages in `script/openhoi/windows/`; `OPENHOI_WINDOWS_MENU`, `OPENHOI_WINDOWS_UNGROUPED` | [`modwindows.md`](mechanics/modwindows.md) |
 | **A note on a unit ordered**: the player's own words, kept with it in the queue and the deploy menu until it is placed | Type in the box beside Start Production. In the production screen, point at a unit to read its note and click it to write it over | The windows `openhoi_division_note`, `openhoi_brigade_note`, `openhoi_air_note`, `openhoi_ship_note`, `openhoi_queue_note` and `openhoi_deploy_note`, each with `note_text`; `OPENHOI_NOTE_ORDER`, `OPENHOI_NOTE_QUEUE`, `OPENHOI_NOTE_DEPLOY` | [`buildqueue.md`](mechanics/buildqueue.md), section 10 |
 | **A land unit broken up into one unit for each brigade** with one press. A headquarters stays with its first brigade, and its others become divisions under it | The button beside the new-unit button of a single land unit | The window `openhoi_split_unit` with `split_unit`; `OPENHOI_SPLIT_UNIT`, `OPENHOI_SPLIT_HEADQUARTERS`, `OPENHOI_SPLIT_UNIT_NOT_POSSIBLE` | [`unitpanel.md`](mechanics/unitpanel.md), section 7.2 |
+| **Fleets and air units in the player's own order and groups** in the outliner, with each group's totals, and a mark on a closed one whose units fight or move | Click + on the section's title and name a group. Drag units onto it, or anything up and down. Click a group to open or close it, right-click it to rename, sort or delete it. Ctrl+click units or a group to select them, and drag the selected ones together. Click a section's title to close it, and the button on its left to list the units by headquarters instead | The windows `openhoi_outliner_group`, `openhoi_outliner_section`, `openhoi_outliner_selected`, `openhoi_outliner_switch`, `openhoi_outliner_hq_menu`, `openhoi_outliner_new_group`, `openhoi_outliner_naming`, `openhoi_outliner_menu`, `openhoi_outliner_line`, `openhoi_outliner_drag`; `OPENHOI_OUTLINER_...`; the save's `openhoi_outliner` | [`outliner.md`](mechanics/outliner.md), section 10 |
 | **Pages of a mod's inside the game's own screens** | A button the mod puts on a screen | A page that names a window, a screen and an opener | [`nativepages.md`](mechanics/nativepages.md) |
 
 ### In tooltips
@@ -295,7 +296,7 @@ What a file meant for both engines may hold is in [`enhanced.md`](enhanced.md), 
 ## What an enhanced save holds
 
 A faithful game's save is the original's, key for key. An enhanced game's has keys of this engine's beside them
-([`savegame.md`](mechanics/savegame.md), sections 21 to 33).
+([`savegame.md`](mechanics/savegame.md), sections 21 to 34).
 
 | Key | What it holds |
 | --- | --- |

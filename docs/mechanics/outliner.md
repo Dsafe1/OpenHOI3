@@ -186,3 +186,97 @@ selecting the province - and it stays, because such a row's test of whether it i
 a province with the base built. Not built, by decision: a leftover row (`docs/enhanced.md`). ~~The press-and-drag of a unit's row onto another~~ is built: a
 unit's row picks its unit up as the unit panel's child rows do, to be dropped on the order of battle browser's rows
 (`oobbrowser.md`).
+
+## 10. The player's own order and groups: the enhanced mode's
+
+**Ours.** A country with dozens of fleets and air units has a list too long to find one in. In an enhanced game whose mod
+declares the window `openhoi_outliner_group`, the player arranges the naval and the air section himself. Land units stay as
+section 2 has them: their list is their order of battle. **It is about what is shown and nothing else**: no commander, order or
+AI is changed or asked.
+
+**What is kept.** Each country has a layout of its fleets and one of its air units (`COutlinerLayout`): in order, units and
+groups, and in a group its name, whether it is open, and its units in order; and whether the section itself is open. A group is
+never in another. Each is empty until the player first changes it, and the list is then the original's. A layout names units by number:
+
+- **A unit it does not name is listed after all it does**, in the original's order: so new units come last, in no group.
+- **A unit made out of one in a group joins that group**, straight after it: by the split, the new-unit button, the
+  restructuring, and an AI that divides a fleet or an air unit it was given.
+- A number whose unit is gone is passed over, and taken out at the player's next change. One whose unit is there but not listed -
+  an air unit aboard a carrier - is kept, so that the unit comes back to its place.
+
+**By headquarters.** A button on the section's title shows the same units under the headquarters straight above each, and a second
+press the player's groups again. Fleets and air units change each on their own, and each of the two lists keeps its own order
+(`COutlinerLayout.Headquarters`), so nothing arranged in the one is lost in the other. Only the unit straight above counts: a
+fleet under Home Fleet, under Admiralty, under Home Command is listed under Home Fleet. A headquarters is there while it has a
+unit of the section's kind, and one that comes to have any stands last; a unit under none is in the main list, and one that
+changes its commander changes its place in the list with it. The player moves, closes and sorts a headquarters as a group, but
+cannot make, rename or delete one here, and a unit moves only among those of its own headquarters: **who commands it is never
+changed by the list**. What is said below of a group is true of a headquarters but for this.
+
+**The command** is `CArrangeOutlinerCommand`, one change at a time: a group made (at the top), renamed, opened, closed, sorted,
+deleted or moved, units moved together, the section opened or closed, or shown by headquarters or in groups. It
+changes the list that is shown. Before it, the layout is brought up to date with the units there are, which shows nothing different. A
+deleted group's units stay in the main list where it stood. A name follows a production note's rules (`buildqueue.md`, section 10)
+and holds 40 characters; one left empty is refused. A faithful game refuses the command.
+
+**Sorting** a group is done once, when it is asked: what joins the group later is last in it. By name, a number in a name goes by its
+value (`CUnitNameOrder`), so JG 26 is before JG 132, and capitals make no difference. By size, the most ships or wings first, and
+by name where they have as many.
+
+**The rows.** A group's row has its name, then its units and their ships or wings together, as `3 · 34`: only the units listed are
+counted. Under an open one its units stand 10 further right. A group with nothing in it is listed, and so is its section's title.
+A closed section is its title alone, with the same count for all its units. A new group opens its section.
+
+**The mark.** A closed group or section has one while a unit in it fights - a battle, or bombing - or else while one moves. It
+changes as they do. The tooltip says how many fight and how many move, on an open one too.
+
+**The selection.** The rows of the units selected on the map are marked. It is one selection, the map's: what is selected in the
+outliner takes orders, and what is selected on the map is dragged. As anywhere, it holds one kind of unit.
+
+| The player | does |
+| --- | --- |
+| clicks the button over a section's title | a box opens there for the name of a new group |
+| clicks a group | it opens or closes |
+| clicks a section's title | the section opens or closes |
+| clicks the button left on it | the section is shown by headquarters, or in groups again |
+| clicks a group with the right button | a menu: rename it, in a box over its row, sort it by name or by size, or delete it |
+| clicks a unit with Ctrl | it joins the selection, or leaves it |
+| clicks a group with Ctrl | its units join the selection, or leave it where all are in it (`COutlinerSelection`) |
+| types a name | Enter or a click elsewhere keeps it, Escape does not |
+| drags a unit or a group | it lands where the line is, or in the group that lights up |
+| drags a selected unit | all the selected units land there together, in the order the list had them in |
+
+**Where a dragged unit lands** (`COutlinerDrop`): over a unit, before it in the row's upper half and after it in the lower, in the
+same group; on the middle half of a group's row, last in that group; on the upper quarter, before the group; on the lower quarter,
+first in it where it is open and after it where it is closed. By headquarters it lands only among those of its own, first
+where it is let go over that one's row; of several selected only those under the same one go along. A group lands before or after the whole of another and never in it.
+The section's title is its top, the row after the section its end; nothing lands in another section. A press is a drag once the
+mouse has moved 4 points, and one let go over its own row is a click. Escape ends a drag. Held within a row of either end of a
+longer list, or 24 points beyond it, the list scrolls a row every 0.12 seconds. While a row is dragged
+or a group's menu is open the outliner shows no tooltip.
+
+A unit dragged while the order of battle browser is up may still be dropped there (section 9); over the browser it is the
+browser's alone.
+
+The windows a mod declares, each put over the outliner's rows, which are 200 wide and 16 high:
+
+| Window | In it |
+| --- | --- |
+| `openhoi_outliner_group` | `group_row` the button, `group_arrow` of two frames (closed, open), `group_name`, `group_count`, `group_mark` of two frames (moving, fighting) |
+| `openhoi_outliner_section` | `section_row` the button, `section_arrow`, `section_count`, `section_mark` as a group's; put under a section title's text |
+| `openhoi_outliner_selected` | what is put under the text of a selected unit's row |
+| `openhoi_outliner_new_group` | `new_group` the button, over a section's title |
+| `openhoi_outliner_switch` | `switch_list` the button, over a section's title; `switch_mode` of two frames (groups, headquarters) |
+| `openhoi_outliner_naming` | `group_name`, an edit box |
+| `openhoi_outliner_menu` | `rename_group`, `sort_group_name`, `sort_group_size`, `delete_group` |
+| `openhoi_outliner_hq_menu` | the same for a headquarters: `sort_group_name`, `sort_group_size` |
+| `openhoi_outliner_line` | the line where a row would land |
+| `openhoi_outliner_drag` | `drag_name`, the name of what is dragged |
+
+Its words: `OPENHOI_OUTLINER_NEW_GROUP`, `_NAMING`, `_RENAME_GROUP`, `_SORT_NAME`, `_SORT_SIZE`, `_DELETE_GROUP`; the tooltip of
+a section's title, `_SECTION`; `_MOVING` and `_FIGHTING` with `$NUM$`; and the tooltips of a group of fleets and of
+air units, `_FLEETS` and `_AIR_UNITS`, with `$NAME$`, `$UNITS$`, `$PARTS$` and `$STATUS$`, which is
+those two lines; `_HQ_FLEETS` and `_HQ_AIR_UNITS` the same for a headquarters; and the switch's, `_IN_GROUPS` and
+`_IN_HEADQUARTERS`, by what the section is shown in. Saved: `savegame.md`, section 34.
+
+Not built: a mark for units short of supply, a group in a group.

@@ -19,9 +19,10 @@ public static class CProductionNote
 
 	/// <summary>
 	/// A note as it may be kept, whoever gives it: what it may not hold left out, a line's end or a tab made a space,
-	/// nothing at either end, and no longer than the most.
+	/// nothing at either end, and no longer than the most - a note's own, unless another is given for another text of the
+	/// player's.
 	/// </summary>
-	public static string Clean(string? note)
+	public static string Clean(string? note, int most = MostCharacters)
 	{
 		if (string.IsNullOrEmpty(note))
 		{
@@ -41,6 +42,6 @@ public static class CProductionNote
 			}
 		}
 		string clean = kept.ToString().Trim(' ');
-		return clean.Length <= MostCharacters ? clean : clean[..MostCharacters].TrimEnd(' ');
+		return clean.Length <= most ? clean : clean[..most].TrimEnd(' ');
 	}
 }

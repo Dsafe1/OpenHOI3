@@ -736,7 +736,8 @@ public partial class CUnitPanel : Control
 			return;
 		}
 		EUnitKind kind = CMovementRules.IsLandUnit(unit) ? EUnitKind.Division : unit.Kind;
-		if (Post(new CCreateUnitCommand(unit.Owner, 0, kind, unit.Location, unit.Base, 0, isAllowedEmpty: true), unit))
+		if (Post(new CCreateUnitCommand(unit.Owner, 0, kind, unit.Location, unit.Base, 0, isAllowedEmpty: true,
+			madeFrom: unit.Id), unit))
 		{
 			_creating = (unit, after);
 		}

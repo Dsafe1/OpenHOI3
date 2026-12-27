@@ -76,7 +76,7 @@ public static class CAirRegroup
 				}
 				int id = CFleetRegroup.NewId(state);
 				state.Outbox.Add(new CCreateUnitCommand(country.Tag, id, EUnitKind.Air, group.Location, group.Base,
-					headquarters.Id));
+					headquarters.Id, madeFrom: group.Id));
 				state.Outbox.Add(new CTransferSubUnitCommand(country.Tag, wing.Id, id));
 				counts.Add(wing.Type, -1);
 				left--;

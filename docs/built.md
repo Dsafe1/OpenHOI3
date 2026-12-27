@@ -1340,6 +1340,17 @@ history: `git show 257ed568:CLAUDE.md`.
   headquarters too, which stays with its first brigade over the divisions made of the others (`CUnitSplit.BreakUp`,
   `CBreakUpUnitCommand`, `CUnitSplitButton`); the button a mod's window. Tested; tried in BlackICE on units of two, four and
   seven brigades and on a corps' headquarters - `unitpanel.md`, section 7.2
+- the player's own order and named groups of fleets and air units in the outliner, in an enhanced game: dragged with the mouse,
+  opened and closed, with their totals, kept in the save (`COutlinerLayout`, `CArrangeOutlinerCommand`, `COutlinerDrop`,
+  `COutlinerDragging`, `CSaveOutliner`); the windows a mod's. Tested; tried in BlackICE with the mouse's own events on Germany's
+  fleets and air units, a new fleet joining its group, and read back from a save - `outliner.md`, section 10
+- in the same lists, several units selected with Ctrl and dragged together, a group selected whole, sorted by name or size, a mark
+  on a closed group whose units fight or move, and a section closed (`COutlinerUnits`, `COutlinerSelection`, `CUnitNameOrder`).
+  Tested; tried in BlackICE with bombers over Poznan and fleets on the move, and read back from a save - `outliner.md`, section 10
+- the same lists by headquarters, at the press of a button on the section's title: each unit under the one straight above it, the
+  headquarters moved, closed and sorted, with an order of its own beside the groups' (`COutlinerLayout.Headquarters`). Tested;
+  tried in BlackICE on the United Kingdom's fleets under Home Fleet, Admiralty and Home Command, and read back from a save -
+  `outliner.md`, section 10
 
 ## The diary
 

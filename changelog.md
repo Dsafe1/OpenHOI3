@@ -18,6 +18,11 @@ ones for testing and have no section of their own.
 - In multiplayer, every player sees how far a game being synced has been sent.
 - `--control=` lets another program drive a running game, for testing mods.
 - `OPENHOI3_LUA_WRITES` keeps a test run's Lua from writing into the install.
+- The enhanced mode lets the player order and group outliner fleets and air units.
+- Ctrl+click selects several fleets or air units in the outliner to drag together.
+- Outliner groups can be sorted, and closed ones show when units fight or move.
+- A click on the outliner's naval or air title closes that section.
+- A button lists the outliner's fleets or air units by headquarters.
 
 ### Fixed
 

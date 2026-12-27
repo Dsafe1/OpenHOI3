@@ -1148,9 +1148,13 @@ public partial class CSession : Node
 			outliner.SettingsChanged += list => Settings = Settings with { Outliner = list };
 			topBar.ShowOutliner(outliner.IsOpen, !outliner.IsCovered);
 			outliner.UnitChosen += ChooseUnit;
+			outliner.Selection = () => _mapView.Units.Units;
+			outliner.SelectionChanging += change => _mapView.ChangeUnits(change);
 			if (_browser is { } dropTarget)
 			{
 				outliner.UnitDragStarted += dropTarget.BeginDragUnit;
+				outliner.BrowserOpen = () => dropTarget.IsOpen;
+				outliner.OverBrowser = dropTarget.Holds;
 				// And a deploy menu line, handed over once the pointer is in the browser (mapunits.md, section 6).
 				if (_deployMenu is { } deploy)
 				{

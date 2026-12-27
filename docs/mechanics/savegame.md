@@ -1464,3 +1464,39 @@ a country's `military_construction` after `accumulated_progress`, and in its `un
 Written only by an enhanced game and only where there is a note; a save without the key has an empty one. Read back, a note is
 cleaned as one typed is. A faithful game writes no key and reads one it finds. Checked by tests and in BlackICE: notes on a
 division's, a brigade's, a wing's and a ship's line, and then on the four units finished and waiting, came back from a save.
+
+## 34. An enhanced save's groups of the outliner
+
+**Ours** (`CSaveOutliner`; `outliner.md`, section 10). The player's own order and groups of his fleets and air units: at the top,
+after `selectionGroups`, one block for each country that has arranged either list. Under `naval` and `air` the units and the
+groups stand in their order; a unit is its id pair. Before them, `closed=yes` where the player has closed that whole section; an
+open one has no such line. In the same way `by_headquarters=yes` where he has it by headquarters. After the units and groups,
+where he has arranged that list too, a block `headquarters` has its order: units, and for each headquarters a `group` with the
+id pair of its unit as `hq` in place of a `name`.
+
+    openhoi_outliner=
+    {
+    	tag="GER"
+    	air=
+    	{
+    		group=
+    		{
+    			name="JGs Europe"
+    			open=no
+    			unit=
+    			{
+    				id=387
+    				type=41
+    			}
+    		}
+    		unit=
+    		{
+    			id=383
+    			type=41
+    		}
+    	}
+    }
+
+A list never arranged is not written, nor is a country with neither, and a faithful game writes no block. It is read once every
+unit has its number, and a unit that is gone is passed over. Checked by tests and in BlackICE: three groups, one of them closed, came
+back from a save as they were.

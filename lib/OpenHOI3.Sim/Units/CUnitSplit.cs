@@ -142,6 +142,7 @@ public static class CUnitSplit
 				CSubUnitTransfer.Move(state, country, first, created);
 				CCombats.CheckForCombat(state, created, created.Location);
 				units.Add(created);
+				COutlinerLayout.Join(country, unit, created);
 			}
 			else
 			{

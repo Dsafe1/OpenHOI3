@@ -652,6 +652,20 @@ public sealed class CCountry
 		return groups;
 	}
 
+	/// <summary>The player's own order and groups of its fleets in the outliner (<see cref="COutlinerLayout"/>).</summary>
+	public COutlinerLayout NavalLayout { get; } = new(EUnitKind.Navy);
+
+	/// <summary>And of its air units.</summary>
+	public COutlinerLayout AirLayout { get; } = new(EUnitKind.Air);
+
+	/// <summary>The outliner's layout for a kind of unit: none for land units, whose list is their order of battle.</summary>
+	public COutlinerLayout? OutlinerLayout(EUnitKind kind) => kind switch
+	{
+		EUnitKind.Navy => NavalLayout,
+		EUnitKind.Air => AirLayout,
+		_ => null,
+	};
+
 	/// <summary>Every unit it has, at every level, each before the units under it (<see cref="CUnitWalk"/>).</summary>
 	public CUnitWalk AllUnits() => new(Units);
 
