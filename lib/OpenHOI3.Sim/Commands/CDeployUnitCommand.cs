@@ -35,6 +35,12 @@ public sealed class CDeployUnitCommand : CCommand
 		_dropped = dropped;
 	}
 
+	/// <summary>The country whose unit it is.</summary>
+	public CCountryTag Country => _country;
+
+	/// <summary>The number of the unit to be placed.</summary>
+	public int Unit => _unit;
+
 	public override bool MayExecute(CGameState state)
 	{
 		if (state.Country(_country) is not { } country || Find(country) is not { } unit)

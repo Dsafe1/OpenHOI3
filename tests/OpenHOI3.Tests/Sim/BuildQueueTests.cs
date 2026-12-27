@@ -829,6 +829,45 @@ public class BuildQueueTests
 		Assert.All(division.SubUnits, brigade => Assert.Equal(new CFixedPoint(50_000), brigade.Organisation));
 	}
 
+	/// <summary>The deploy menu's list: a unit ordered placed is off it at once, and one whose order is refused comes back.</summary>
+	[Fact]
+	public void AUnitSentIsLeftOutUntilItsOrderHasBeenAsked()
+	{
+		CCountry country = Germany();
+		CGameState state = State(country, HeavyCruiser(), Infantry());
+		foreach (CSubUnitType type in new[] { HeavyCruiser(), Infantry() })
+		{
+			var construction = new CConstruction(country.Tag) { UnitId = ++state.LastUnitId };
+			construction.Brigades.Add(new CBrigadeOrder(type));
+			CBuildQueue.Deliver(state, country, construction);
+		}
+		CUnit fleet = country.Deployments[0];
+		CUnit division = country.Deployments[1];
+		var simulation = new CSimulation(state);
+		var sent = new OpenHOI3.Interface.Screens.CSentDeployments(country);
+		simulation.CommandRan += (command, _) => simulation.OnMain(() => sent.Asked(command));
+
+		Assert.Equal(new[] { fleet, division }, sent.Units);
+		simulation.Post(new CDeployUnitCommand(Ger, fleet.Id, Kiel));
+		sent.Send(fleet);
+		Assert.Equal(new[] { fleet, division }, country.Deployments);              // the game still holds it
+		Assert.Equal(new[] { division }, sent.Units);
+		simulation.Post(new CDeployUnitCommand(Ger, division.Id, Lodz));           // refused
+		sent.Send(division);
+		Assert.Empty(sent.Units);
+
+		// Another country's order for a unit of the same number is no answer to it.
+		sent.Asked(new CDeployUnitCommand(new CCountryTag("POL"), division.Id, Lodz));
+		Assert.Empty(sent.Units);
+
+		// Run beside the frame, as the client runs them.
+		simulation.Clock.Paused = true;
+		simulation.BeginAdvance(0.016);
+		simulation.Finish();
+		Assert.Equal(new[] { division }, country.Deployments);
+		Assert.Equal(new[] { division }, sent.Units);
+	}
+
 	private static CUnit InTheField(CGameState state, CCountry country, EUnitKind kind, int province, params CSubUnitType[] types)
 	{
 		var unit = new CUnit(kind, country.Tag) { Id = ++state.LastUnitId, Location = province, Name = kind.ToString() };

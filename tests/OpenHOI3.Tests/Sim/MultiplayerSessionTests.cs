@@ -103,6 +103,28 @@ public class MultiplayerSessionTests
 		Assert.Equal(!before, table.Clients[a].Run.State.FogOfWar);
 	}
 
+	/// <summary>What the deploy menu waits on: a client is told of its order once it has come back, a refused one too.</summary>
+	[Fact]
+	public void AClientIsToldOfItsOrderAskedThoughItWasRefused()
+	{
+		var table = new CTable();
+		int a = table.Join("A");
+		table.Clients[a].Peer.Country = new CCountryTag("GER");                    // or the host drops its orders
+		var asked = new List<(CCommand Command, bool Ran)>();
+		table.Clients[a].Run.CommandRan += (command, ran) => asked.Add((command, ran));
+
+		Assert.True(table.Clients[a].Run.Post(new CDeployUnitCommand(new CCountryTag("GER"), 7, 1)));      // no such unit
+		table.Clients[a].Session.Step(mostHours: 100);
+		Assert.Empty(asked);
+		table.Deliver();
+		table.HostHour();
+		table.ClientsCatchUp();
+
+		(CCommand command, bool ran) = Assert.Single(asked, each => each.Command is CDeployUnitCommand);
+		Assert.False(ran);
+		Assert.Equal(7, ((CDeployUnitCommand)command).Unit);
+	}
+
 	[Fact]
 	public void AnHourIsNotBegunBeforeTheHostSaysItIsWhole()
 	{

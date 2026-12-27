@@ -66,6 +66,9 @@ public partial class COobBrowser : Control
 	/// <summary>A row asked for its unit to be the one selected.</summary>
 	public event Action<CUnit>? UnitChosen;
 
+	/// <summary>A unit out of the deploy menu was dropped on a row, and the order to place it posted.</summary>
+	public event Action<CUnit>? DeploymentPosted;
+
 	/// <summary>A row was clicked, and any country screen goes.</summary>
 	public event Action? CountryViewsClosing;
 
@@ -566,18 +569,27 @@ public partial class COobBrowser : Control
 	/// </summary>
 	private void PostDeployment(CUnit row, CUnit waiting)
 	{
+		var deploy = new CDeployUnitCommand(_player.Tag, waiting.Id, row.Location, row.Id, dropped: true);
 		if (_draggedSubUnit is { } subUnit)
 		{
 			if (!CDeployment.MayPlace(_simulation.State, _player, waiting, row.Location))
 			{
 				return;
 			}
-			_simulation.Post(new CDeployUnitCommand(_player.Tag, waiting.Id, row.Location, row.Id, dropped: true));
+			PostDeploy(deploy, waiting);
 			_simulation.Post(new CTransferSubUnitCommand(_player.Tag, subUnit.Id, row.Id));
 			return;
 		}
-		_simulation.Post(new CDeployUnitCommand(_player.Tag, waiting.Id, row.Location, row.Id, dropped: true));
+		PostDeploy(deploy, waiting);
 		_simulation.Post(new CAttachUnitCommand(_player.Tag, waiting.Id, row.Id));
+	}
+
+	private void PostDeploy(CDeployUnitCommand deploy, CUnit waiting)
+	{
+		if (_simulation.Post(deploy))
+		{
+			DeploymentPosted?.Invoke(waiting);
+		}
 	}
 
 	public override void _Process(double delta)

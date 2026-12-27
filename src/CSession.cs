@@ -1168,6 +1168,7 @@ public partial class CSession : Node
 					deploy.BrowserOpen = () => dropTarget.IsOpen;
 					deploy.OverBrowser = dropTarget.Holds;
 					deploy.DraggedIntoBrowser += dropTarget.BeginDragDeployment;
+					dropTarget.DeploymentPosted += deploy.Sent;
 				}
 			}
 			outliner.CombatChosen += combat =>

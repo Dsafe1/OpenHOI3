@@ -125,8 +125,9 @@ public sealed class CSimulation
 	/// the hours that turn them, after <see cref="HourPassed"/>.
 	/// </summary>
 	/// <summary>
-	/// Each order as it has been asked and - where it might - run, with whether it ran; null unless a tool sets it, to
-	/// count what the hours run. No part of a game.
+	/// Each order as it has been asked and - where it might - run, with whether it ran: for a tool to count what the
+	/// hours run, and for a screen that waits on an order of its player's. Called on the thread the order runs on, so a
+	/// screen takes it through <see cref="OnMain"/>. No part of a game.
 	/// </summary>
 	public Action<CCommand, bool>? CommandRan { get; set; }
 
