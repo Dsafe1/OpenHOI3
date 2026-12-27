@@ -96,7 +96,8 @@ number to three places.
 A trigger block is a list of `key = value`, all of which must hold. Each key is, in this order
 (`FINDINGS-triggergrammar.md`, section 2):
 
-1. **one of the 153 keywords** (the table below);
+1. **one of the 153 keywords** (the table below) - or one of the two of our own, `openhoi_days_encircled` and
+   `openhoi_days_sieged` (`events.md`, section 8.2);
 2. **a government position** (`head_of_state = 23050`: a minister's id), **a building**
    (`industry = 3`: a level), **a technology** (a level), **a unit type** (a count), **a law
    group** (`conscription_law = service_by_requirement`: the law it has) or **a combined-arms

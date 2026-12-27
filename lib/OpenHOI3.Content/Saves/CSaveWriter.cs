@@ -266,6 +266,15 @@ public static class CSaveWriter
 		{
 			writer.Int("out_of_supply_days", province.OutOfSupplyDays);
 		}
+		// An enhanced game's own two counts (savegame.md, section 33).
+		if (state.Rules.Enhanced && province.DaysEncircled > 0)
+		{
+			writer.Int(CCutOffProvinces.DaysEncircled, province.DaysEncircled);
+		}
+		if (state.Rules.Enhanced && province.DaysSieged > 0)
+		{
+			writer.Int(CCutOffProvinces.DaysSieged, province.DaysSieged);
+		}
 		WriteEventModifiers(writer, province.EventModifiers);
 		writer.End();
 	}

@@ -1,3 +1,4 @@
+using System.Linq;
 using OpenHOI3.Content.Script;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Script;
@@ -17,9 +18,10 @@ public class TriggerReaderTests
 	}
 
 	[Fact]
-	public void There_are_153_keywords()
+	public void There_are_153_keywords_and_two_of_our_own()
 	{
-		Assert.Equal(153, CTriggerKeywords.All.Count);
+		Assert.Equal(153, CTriggerKeywords.All.Keys.Count(keyword => !keyword.StartsWith("openhoi_")));
+		Assert.Equal(155, CTriggerKeywords.All.Count);
 		Assert.NotNull(CTriggerKeywords.Find("port"));
 	}
 

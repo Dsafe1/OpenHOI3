@@ -910,6 +910,9 @@ fires it on its first day, and land taken into a pocket does not** - counted at 
 **In Their Finest Hour it fires nothing**: its 33 ids, 6501 and on, are no event of the install's
 (`OpenHOI3.SaveCheck script` lists them), and the original passes them over; a mod that gives it events has them fire.
 
+**An enhanced game has the same test under another name, each week and for the holder**, and one for a province surrounded,
+port or no port: `events.md`, section 8.2.
+
 **The condition `out_of_supply_days = N`** [exe] holds where the scope's province has been out of supply for strictly
 more than N days; a scope with no province is false. A save writes the count where it is above nought, after the
 weather and the last convoy attack (`savegame.md`).

@@ -1061,6 +1061,30 @@ same output as main's, every brigade's strength 3620 of 3620 and 172 of 172. On 
 England's 22 of 25, the Netherlands' 16 of 16; Spain's 0 of 8, its slider nought while BlackICE's script puts consumer
 goods first against its dissent.
 
+**The provinces cut off** (`mechanics/events.md`, section 8.2): a scratch program, not kept in the tree, gave an event to
+each of the two on_actions in a BlackICE game of nobody's from the 1936 start, on 1 December 1942 with the Soviet
+government gone from Moscow, and ran nine days. Moscow, 16 divisions, fired both on 2 and 9 December; Batumi, a port
+with a depot of its own and `out_of_supply_days` at 0, fired as sieged alone on the same two days. Written and
+loaded again, all 22 provinces with a count had it unchanged.
+
+Then two wars with a mod's own files: a small mod over BlackICE whose `common/openhoi_on_actions.txt` lists an event for
+the encircled and three for the sieged, by `openhoi_days_sieged`, the later two lowering the forts; nobody playing,
+every country's Lua running, 45 days each, from BlackICE games of nobody's from the 1936 start (a scratch program, not kept in
+the tree, which also worked out each province's siege for itself from who held the land beside it).
+
+| | 1 July to 15 August 1941 | 1 November to 16 December 1942 |
+| --- | --- | --- |
+| encircled, fired | 171 times in 49 provinces | 169 times in 34 |
+| sieged, fired | 15 times, the longest siege 9 days | 29 times, the longest 45 days |
+| on another day than 1, 8, 15 and so on | 0 | 0 |
+| the wrong event, THIS or FROM | 0 | 0 |
+| days a province's count differed from the program's own | 0 | 1 |
+| errors of the Lua | 0 | 0 |
+
+The one difference is Al Jufra, which changed hands within the hour: its new holder's count begins the next day, as it is
+meant to. Moscow, sieged on 10 November 1942, began again at day 1 on the 13th, because the Soviets held Noginsk beside it
+from the 10th to the 12th; by 16 December its land fort was down from 10 to 3 by the events, and it had not fallen.
+
 **The fix `hostile_threat`** (2026-12-06, `mechanics/agents.md`, section 8.2): `headless <install> 1940.1.1 "mod=BlackICE
 GitHub"`, and again with `without=hostile_threat`, each about 31 minutes, with a scratch log of every area made (not
 kept in the tree): the second chance gave a front to 44 theatres without the fix and 18 with it, each of the 18

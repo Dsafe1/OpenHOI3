@@ -405,6 +405,7 @@ public static class CTick
 		// step and land at peace back to its owner, a province at a time; and then the pool is held.
 		Step(state, Weather.CClimate.RunDaily);                   // a province's day begins with its season (weather.md, 1)
 		Step(state, CProvinceDay.RunDaily);
+		Step(state, CCutOffProvinces.RunDaily);                  // ours, an enhanced game's: the provinces cut off (events.md, 8.2)
 		Step(state, Revolts.CRebelFactionDay.RunDaily);           // each rebel faction's day, right after the provinces' (rebels.md, 9)
 		Step(state, CStockpile.HoldWithinBounds);
 		// Events, after the provinces' day - in a new game's two first days too, as the original asks them: no country

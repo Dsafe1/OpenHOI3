@@ -699,6 +699,12 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   neither past 1 September 1940. And the third piece, `max_divisions`: both sides line up so many divisions a province there and
   no more, and keep the rest behind the line as a reserve.
 
+- ✅ **Two on_actions for a province cut off**, by the user's word: with `ai_odds_as_battle` the AI no longer storms a fort
+  at hopeless odds, and could surround one and never attack it. `openhoi_on_province_encircled` mirrors
+  `on_encirclement` under a clearer name, `openhoi_on_province_sieged` asks for the land around alone, ports and
+  capitals with it; both fire on the first day and weekly, with the days as conditions (`mechanics/events.md`, section
+  8.2; `CCutOffProvinces`). What a siege does is the mod's to script.
+
 - ✅ **Prepared fronts**, by the user's word: BlackICE's Germany stood with almost nothing on the Danish and the Low
   Countries' borders when the decisions for them came, and France with its army on the Italian one. A mod says in
   `common/openhoi_prepared_fronts.txt` how many divisions a border has at least or at most, and for how long

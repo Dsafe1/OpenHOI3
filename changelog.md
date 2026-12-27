@@ -19,6 +19,7 @@ ones for testing and have no section of their own.
 - In enhanced games, a mod's decision can be taken against a chosen country.
 - In enhanced games, a mod's modifier can grow with a variable.
 - In enhanced games, a mod can fix the price of a unit already being built.
+- In enhanced games, events can fire weekly for encircled or sieged provinces.
 
 ### Fixed
 

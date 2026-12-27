@@ -46,6 +46,7 @@ public static class COutOfSupplyDays
 			}
 			network ??= CSupplyNetworks.Refresh(state);
 			province.ControllerChanged = false;
+			CCutOffProvinces.Forget(province);
 			Count(network, province);
 		}
 	}

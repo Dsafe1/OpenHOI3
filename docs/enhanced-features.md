@@ -273,6 +273,8 @@ original also reads is one line, `key = value`, which the original steps over.
 | What each country calls the corps, armies, army groups, fleets and air units the game names by counting - `III. A.K.`, `First Army` - and its theatres, divisions, brigades and ships where its own lists run out. The original has one text for all countries | `localisation/openhoi/`: `OPENHOI_UNITNAME_<KIND>_<TAG>` the pattern, with `$NUM$`, `$ROMAN$`, `$ORDER$` and `$TYPE$`; `OPENHOI_UNITNAME_<KIND>_<TAG>_<NUMBER>` the name for one number; `OPENHOI_UNITNAME_<KIND>_<TAG>_RESERVED` the numbers left to units the mod's events bring. The family is `OPENHOI_UNITNAME_...` | [`builders.md`](mechanics/builders.md), section 13 |
 | How fast a country, or one province, repairs its damaged buildings | The modifiers `repair_rate` from any source - the original takes it from a technology alone - and `local_repair_speed_modifier` for a province. Their names on screen: `OPENHOI_MODIFIER_REPAIR_RATE`, `OPENHOI_MODIFIER_LOCAL_REPAIR_SPEED` | [`bombing.md`](mechanics/bombing.md), section 11 |
 | A fixed price for a unit or a building already on the build queue: its IC a day and its days in all, whatever the country's laws and practicals are. The production tooltip says so with `OPENHOI_PRODUCTION_COST_FIXED` | In the line's own block of an order of battle file: `fixed_build_cost`, `fixed_build_time` | [`buildqueue.md`](mechanics/buildqueue.md), section 2.1 |
+| Events for a province cut off, on its first day and every seven days after: encircled, on no supply depot and with no port in its pocket; sieged, surrounded by land, a port or a capital too | `common/openhoi_on_actions.txt`, with `openhoi_on_province_encircled` and `openhoi_on_province_sieged`, each a list of events as in `on_actions.txt` | [`events.md`](mechanics/events.md), section 8.2 |
+| For how many days a province has been so, as a condition | `openhoi_days_encircled = N` and `openhoi_days_sieged = N` in any trigger, at least N days. Their lines in a tooltip: `OPENHOI_DAYS_ENCIRCLED_MORE`, `OPENHOI_DAYS_ENCIRCLED_LESS`, `OPENHOI_DAYS_SIEGED_MORE`, `OPENHOI_DAYS_SIEGED_LESS` | [`events.md`](mechanics/events.md), section 8.2 |
 | The group a decision is listed under | In the decision's own block: `openhoi_category` | [`events.md`](mechanics/events.md), section 12 |
 
 ### Effects of the mode's own
@@ -350,6 +352,7 @@ A faithful game's save is the original's, key for key. An enhanced game's has ke
 | `openhoi_fixed_build_cost`, `openhoi_fixed_build_time` | The price a file fixed for a line of the build queue |
 | `openhoi_quiet_decisions` | The decisions a country has taken out of its alert |
 | `openhoi_reserve_rebase` | What an air reserve still owes for a change of base (the choice `air_reserve_rebase`) |
+| `openhoi_days_encircled`, `openhoi_days_sieged` | How many days a province has been cut off |
 | `openhoi_energy_conversion`, `openhoi_crude_oil_conversion` | A country's own conversions |
 
 ## In every game, not the mode's

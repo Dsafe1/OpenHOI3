@@ -50,6 +50,8 @@ public static class CSaveLoader
 		"last_throughput", "modifier", "underground_owner", "underground_action", "last_convoy_attack", "out_of_supply_days",
 		// Whether it is its controller's capital or beside it, which the writer works out again (supply.md, section 7).
 		"capital", "history",
+		// An enhanced game's days cut off (savegame.md, section 33).
+		CCutOffProvinces.DaysEncircled, CCutOffProvinces.DaysSieged,
 	};
 
 	/// <param name="played">The country played; null, the one the save says was.</param>
@@ -468,6 +470,8 @@ public static class CSaveLoader
 		ReadPool(province.LastSupplyThroughput, node.Get("last_throughput"));
 		ReadWeather(state, province.Weather, node.Get("weather"));
 		province.OutOfSupplyDays = (int)CSaveValues.Whole(node, "out_of_supply_days");
+		province.DaysEncircled = (int)CSaveValues.Whole(node, CCutOffProvinces.DaysEncircled);
+		province.DaysSieged = (int)CSaveValues.Whole(node, CCutOffProvinces.DaysSieged);
 		// The changes made to it in play, a dated block each - a country quoted, a figure not (savegame.md, section 4).
 		province.History.Clear();
 		foreach (ClausewitzNode dated in node.Get("history")?.Children ?? new List<ClausewitzNode>())

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenHOI3.Sim.Provinces;
 
 namespace OpenHOI3.Content.Script;
 
@@ -65,6 +66,8 @@ public static class CTriggerKeywords
 			"last_battle_winner_losses", "last_naval_battle_loser_losses", "last_naval_battle_winner_losses",
 			"minister_alive", "month", "nationalism", "naval_battles_fought", "num_in_faction", "num_of_allies",
 			"num_of_ports", "num_of_revolts", "num_of_vassals", "out_of_supply_days", "province_id",
+			// An enhanced game's own (events.md, section 8.2).
+			CCutOffProvinces.DaysEncircled, CCutOffProvinces.DaysSieged,
 			"province_temperature", "pure_revolt_risk", "revolt_risk", "skill", "skill_advantage",
 			"total_amount_of_brigades", "total_amount_of_divisions", "total_num_of_ports", "year");
 

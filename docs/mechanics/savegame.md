@@ -1454,6 +1454,17 @@ the two blocks came back byte for byte, the top level 31 of 31 blocks the same, 
 with no block written. **No save of the original's that holds the key has been seen**: the layout is the writer's as
 read, not set beside a file.
 
+## 33. An enhanced save's days of a province cut off
+
+**Ours** (`CSaveWriter`, `CSaveLoader`; `events.md`, section 8.2). In a province's block, after `out_of_supply_days`, each
+where it is above nought:
+
+    openhoi_days_encircled=24
+    openhoi_days_sieged=24
+
+A faithful game writes neither. Read back as written and not counted again on entering, so a game saved and loaded fires
+on the days it would have.
+
 ## 34. An enhanced save's keys for the script's own effects
 
 *Ours*. Each is written only where there is something to say, so a game that uses none of them has none of the keys.
