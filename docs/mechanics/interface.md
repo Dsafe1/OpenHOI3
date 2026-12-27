@@ -330,8 +330,15 @@ does neither.
   raised over it and the flag was gone). The new picture takes the old one's place **even where its sprite is the one
   the icon has already**: a plains province with no picture of its own, chosen after one that has, shows the plains.
   A window code makes by name with no
-  parent is a window of its own over every window made before it. `click_to_front`, which no file of the base game, Their
-  Finest Hour or BlackICE sets, only gives the background button a handler. **Nothing is cut at a window's edge**
+  parent is a window of its own over every window made before it. **A press on the background of a window declared with
+  `eu3dialogtype` raises it over all of them** [exe], whatever the file says; a `windowType` would be raised so by
+  `click_to_front`, which no file of the base game, Their Finest Hour or BlackICE sets
+  (`reversing/findings/FINDINGS-guistatic.md`, section 6.5). Built so for every such dialog (`CGuiWindow`,
+  `CRaisedDialogs`): as it opens it leaves the panel, screen or menu that asks it for a place in front of everything, but is
+  still that one's - hidden and gone with it - and a press brings it in front again. A message's popup alone comes up behind
+  (`messages.md`, section 4). A country screen or the menu opened later, and a new event's window, go over the dialogs, but
+  never over a dialog of their own. *Ours*: a panel opened later, and a dialog that names no background, come up under them,
+  where the original has the newest in front. **Nothing is cut at a window's edge**
   (`reversing/findings/FINDINGS-listbox.md`, section 4), so BlackICE's diplomacy picture, 1280 wide at -85 in a window
   of 1120, is drawn whole. *Ours:* Godot draws a control's children in order, so a window built from its file and then
   given children by a screen is already the original's. At first this said the original kept one list of

@@ -74,6 +74,7 @@ public sealed partial class CMessagePopup : Control
 		{
 			return;
 		}
+		Window.ComesUpBehind = true;
 		AddChild(Window);
 		foreach (string name in new[] { "CenterOK", "AgreeButton", "DeclineButton" })
 		{

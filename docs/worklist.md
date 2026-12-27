@@ -2843,8 +2843,8 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   original draws every window in the order it was last raised; here the rest of the HUD keeps a fixed order. Two
   places where that shows: a new event's window stands under the offers' icons and the menu, where the original
   has it over the icons until a screen is next opened or shut; and a window a screen has been opened over is under
-  the panels afterwards. Not read: where the panels stand among each other, and whether showing one raises it. And
-  **not seen on screen**: two popups at once, the newer under the older - one popup under an event's window was.
+  the panels afterwards. Not read: where the panels stand among each other, and whether showing one raises it. And a
+  panel, or a dialog with no background, opened after a dialog was raised comes up under it (`mechanics/interface.md`, section 3).
 - **France's own advance can still open the Maginot Line** (BlackICE, `savecheck.md`, *The AI's odds over a war*): in one game
   of three it marched into an undefended Lörrach on 10 September 1939 and on to Freiburg, Colmar's garrison going with it and
   nobody sent back; with Poland beaten Germany threw it out and took Colmar empty on 5 October, and France surrendered on 3

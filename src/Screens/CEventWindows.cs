@@ -38,6 +38,7 @@ public sealed partial class CEventWindows : Control
 	/// </summary>
 	public void ScreenOpened()
 	{
+		Raised?.Lower(OverBar);
 		Lower(OverScreens, this);
 		Lower(OverBar, this);
 	}
@@ -45,7 +46,17 @@ public sealed partial class CEventWindows : Control
 	/// <summary>A country screen was shut by its toggle, which raises the top bar again: over the windows that stood over it.</summary>
 	public void ScreenShut()
 	{
+		Raised?.Lower(OverBar);
 		Lower(OverBar, OverScreens);
+	}
+
+	/// <summary>The dialogs in front of everything, which a new event's window and a screen opened go over.</summary>
+	public CRaisedDialogs? Raised { get; set; }
+
+	private void Add(CEventWindowView view)
+	{
+		Raised?.Lower(Newest);
+		Newest.AddChild(view);
 	}
 
 	/// <summary>The windows of one place put on top of another's, in the order they stood in.</summary>
@@ -117,7 +128,7 @@ public sealed partial class CEventWindows : Control
 			var view = new CEventWindowView { Chosen = option };
 			view.Setup(_context, _simulation, new COpenEvent(answered, scope, _player.Tag, hour, hour));
 			view.Place = Place;
-			Newest.AddChild(view);
+			Add(view);
 			_context.Sounds?.Play(MessageSound);
 		});
 	}
@@ -135,7 +146,7 @@ public sealed partial class CEventWindows : Control
 				var view = new CEventWindowView();
 				view.Setup(_context, _simulation, waiting);
 				view.Place = Place;
-				Newest.AddChild(view);
+				Add(view);
 				_shown[waiting] = view;
 				// Each window shown sounds the message on a voice of its own, so that two at once are heard over each other -
 				// the original's plain play (docs/mechanics/sound.md, section 7).

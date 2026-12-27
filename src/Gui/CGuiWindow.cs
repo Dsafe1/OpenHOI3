@@ -29,6 +29,18 @@ public partial class CGuiWindow : CGuiObject
 
 	private bool _dragging;
 
+	/// <summary>
+	/// What brings a dialog in front as the left button goes down on its background, moveable or not: a window declared with
+	/// <c>eu3dialogtype</c> that names one, and no other (<c>docs/mechanics/interface.md</c>, section 3).
+	/// </summary>
+	private Action? _raise;
+
+	/// <summary>
+	/// A dialog that comes up where it is put, and in front only once pressed - a message's popup, which the original sends
+	/// behind every window as it is made. Any other is in front of every window from the first. Set before it enters the tree.
+	/// </summary>
+	public bool ComesUpBehind { get; set; }
+
 	/// <summary>Where the mouse was when the drag last moved the window: it is the step from there that moves it again.</summary>
 	private Vector2 _dragLast;
 
@@ -117,6 +129,20 @@ public partial class CGuiWindow : CGuiObject
 				AddChild(background);
 				MoveChild(background, 0);
 				_background = background;
+				if (type.IsDialog)
+				{
+					_raise = () =>
+					{
+						if (context.RaiseDialog is { } raise)
+						{
+							raise(this);
+						}
+						else
+						{
+							MoveToFront();
+						}
+					};
+				}
 				continue;
 			}
 
@@ -237,7 +263,18 @@ public partial class CGuiWindow : CGuiObject
 
 	public override void _Ready()
 	{
-		SetProcessInput(IsMoveable);
+		SetProcessInput(IsMoveable || _raise is not null);
+		if (_raise is not null && !ComesUpBehind)
+		{
+			// Once whoever opens it has done with it: it cannot leave its parent while it is being added.
+			Callable.From(() =>
+			{
+				if (IsInstanceValid(this) && IsInsideTree() && !IsQueuedForDeletion())
+				{
+					_raise();
+				}
+			}).CallDeferred();
+		}
 	}
 
 	/// <summary>
@@ -277,9 +314,13 @@ public partial class CGuiWindow : CGuiObject
 		{
 			return;
 		}
-		_dragging = true;
-		_dragLast = button.Position;
-		GetViewport().SetInputAsHandled();
+		if (IsMoveable)
+		{
+			_dragging = true;
+			_dragLast = button.Position;
+			GetViewport().SetInputAsHandled();
+		}
+		_raise?.Invoke();
 	}
 
 	/// <summary>

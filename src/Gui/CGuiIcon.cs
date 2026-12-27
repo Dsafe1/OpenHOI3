@@ -217,11 +217,20 @@ public partial class CGuiIcon : CGuiObject
 		{
 			Use(sprite, name);
 		}
-		if (raise && GetParent() is { } parent && GetIndex() != parent.GetChildCount() - 1)
+		if (raise)
+		{
+			BringToFront();
+		}
+		return true;
+	}
+
+	/// <summary>Draws the icon over every sibling from now on, as <see cref="CGuiButton.BringToFront"/> does a button.</summary>
+	public void BringToFront()
+	{
+		if (GetParent() is { } parent && GetIndex() != parent.GetChildCount() - 1)
 		{
 			parent.MoveChild(this, -1);
 		}
-		return true;
 	}
 
 	/// <summary>

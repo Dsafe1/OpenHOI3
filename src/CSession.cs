@@ -1024,6 +1024,8 @@ public partial class CSession : Node
 			_deployMenu.Toggled += ShowSelectedUnit;
 		}
 
+		// The windows a unit's panel and a right click bring up, put over the order of battle browser below.
+		var overBrowser = new List<Node>();
 		if (Player is not null)
 		{
 			// The window of orders a right click with a fleet or an air unit brings up.
@@ -1050,6 +1052,7 @@ public partial class CSession : Node
 			restructure.DestinationMarked += (unit, province) => _mapView.ShowOrderMark(unit, province, legal: true);
 			layer.AddChild(restructure);
 			_unitPanel.RestructureWanted += restructure.Open;
+			overBrowser.AddRange(new Node[] { _orders, reorganise, restructure });
 		}
 
 		// The window of a battle, which a click on the battle's marker or on its row
@@ -1096,6 +1099,12 @@ public partial class CSession : Node
 			// The leader window over the browser: with its two lists side by side the second stands where the window
 			// does, and the original's window, made anew at each press, is in front of it (leaders.md, section 12).
 			layer.AddChild(_unitPanel.Over);
+			// And so are the windows of orders, reorganising and restructuring, each made anew as it opens: the browser hid
+			// the orders' checkboxes, which stand where its one list ends (fleetsandair.md, section 4).
+			foreach (Node window in overBrowser)
+			{
+				layer.MoveChild(window, -1);
+			}
 			layer.AddChild(cards);
 		}
 		else
@@ -1588,6 +1597,16 @@ public partial class CSession : Node
 		_menu = new CInGameMenu();
 		_menu.Setup(gui, _directories, _simulation, Player, options, WantSave);
 		layer.AddChild(_menu);
+		// The dialogs opened or brought in front by a press, over the menu too - which goes over them as it opens, but for its own
+		// (docs/mechanics/interface.md, section 3).
+		var raised = new CRaisedDialogs();
+		raised.Setup(gui);
+		layer.AddChild(raised);
+		if (_events is { } eventWindows)
+		{
+			eventWindows.Raised = raised;
+			_menu.Opening += () => raised.Lower(eventWindows.OverBar);
+		}
 		// The arrow keys scroll the map only where nothing before it takes them (interface.md, section 8; ingamemenu.md,
 		// section 1). The console goes through its history on Up and Down. The Statistics is a main window too: its
 		// Left and Right turn its pages, and the map under it stays where it is (statistics.md, section 1).
