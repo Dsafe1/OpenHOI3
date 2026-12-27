@@ -116,7 +116,7 @@ public static class CAiStrategies
 		strategy.Personality = CStrategyPersonality.Choose(state, country);
 		// A played country's walk runs while its production is handed to the AI - the original's flag, odd as it is
 		// (frontend.md, section 4).
-		if (!state.Played.Contains(country.Tag) || state.Automation.Has(Settings.EAutomation.Production))
+		if (!state.Played.Contains(country.Tag) || state.AutomationOf(country.Tag).Has(Settings.EAutomation.Production))
 		{
 			CStrategyWalk.Walk(state, country, strategy);
 		}

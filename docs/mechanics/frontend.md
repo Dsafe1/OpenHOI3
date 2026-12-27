@@ -159,7 +159,7 @@ each 0 the player's or 1 the AI's, but the sixth, which holds the Armies level, 
 Army Groups, 0 Theatres - then `automate_trade`, `automate_sliders` 0 to 3 and `automate_tech_sliders`, the Technology
 setting, 0 to 3 [exe]. A fresh record is all nought with the Armies level 7 (*inferred* in the reading). A loaded flag
 other than 0 or 1 is refused [exe]. Every played country goes by the one record [exe: the local player's, asked for every
-human's country] (`savegame.md`, section 17).
+human's country]; **here, between machines, by its own player's** (`multiplayer.md`, section 16; `compatibility.md`, entry 60) (`savegame.md`, section 17).
 
 ### 4.3 What they do in play
 

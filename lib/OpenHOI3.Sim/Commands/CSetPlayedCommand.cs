@@ -45,6 +45,8 @@ public sealed class CSetPlayedCommand : CCommand
 	/// A country a player takes up: the AI no longer runs its units, and every headquarters the AI ran is let go - its
 	/// plan switched off, by what the game holds of it - as a player who wants one run for him hands it over himself.
 	/// **A country a person played in the save just loaded keeps them**: the AI ran none but those its player gave it.
+	/// So with the areas handed to the AI: the player has a record of his own, the save's where a person played the
+	/// country there, and else a fresh one with everything his (<see cref="CGameState.OtherAutomation"/>).
 	/// </summary>
 	public static void Take(CGameState state, CCountry country)
 	{
@@ -52,8 +54,11 @@ public sealed class CSetPlayedCommand : CCommand
 		country.UnitAi.RunsUnits = false;
 		if (country.UnitAi.PlayersPlansHour == state.TotalHours)
 		{
+			state.OtherAutomation.TryAdd(country.Tag, new Settings.CPlayerAutomation());
 			return;
 		}
+		state.OtherAutomation[country.Tag] = new Settings.CPlayerAutomation();
+		state.AutomateTrade.Remove(country.Tag);
 		foreach (CUnit unit in country.AllUnits())
 		{
 			if (unit.Plan.Active || unit.Agent is not null)
@@ -73,6 +78,52 @@ public sealed class CSetPlayedCommand : CCommand
 	}
 
 	/// <summary>
+	/// What Play makes of a loaded save's game: the country chosen played in its player's place, by the lobby's choices. A
+	/// playback of a recording does the same to the save it loads (<c>docs/replay.md</c>, section 10). What a save of one
+	/// player's has handed over goes with him to the country he chooses, as in the original; **in a save of a game several
+	/// people played it stays with each country**, whichever of them hosts it now (<c>docs/multiplayer.md</c>, section 16).
+	/// </summary>
+	/// <param name="applyChoices">Writes the lobby's choices into the game: over the chosen country's record, once that is
+	/// <see cref="CGameState.Automation"/>.</param>
+	public static void TakeUpLoaded(CGameState state, CCountryTag chosen, Action applyChoices)
+	{
+		if (Settings.CAutomation.SeveralPlayedSave(state))
+		{
+			var own = new Settings.CPlayerAutomation();
+			own.CopyFrom(Settings.CAutomation.OfSave(state, chosen));
+			foreach (CCountryTag left in state.Played)
+			{
+				// The save's own player's record leaves the top of the game for his country, where he may join it.
+				var kept = new Settings.CPlayerAutomation();
+				kept.CopyFrom(state.Automation);
+				state.OtherAutomation[left] = kept;
+			}
+			state.Automation.CopyFrom(own);
+		}
+		else
+		{
+			bool automated = false;
+			foreach (CCountryTag left in state.Played)
+			{
+				automated |= state.AutomateTrade.Remove(left);
+			}
+			state.AutomateTrade.Remove(chosen);
+			if (automated)
+			{
+				state.AutomateTrade.Add(chosen);
+			}
+		}
+		state.OtherAutomation.Remove(chosen);
+		state.Played.Clear();
+		state.Played.Add(chosen);
+		applyChoices();
+		// Another player or other choices: each country's ministers by who does its work now, and its modifier by the
+		// difficulty it is now played at.
+		Settings.CAutomation.SetMinisters(state);
+		Modifiers.CCountryModifiers.Rebuild(state);
+	}
+
+	/// <summary>
 	/// A country left to the AI: it runs its units again, and its ministers, whose countdowns stood at nought while it was
 	/// played, start again at their next hour.
 	/// </summary>
@@ -83,6 +134,8 @@ public sealed class CSetPlayedCommand : CCommand
 		if (!waitedFor)
 		{
 			country.UnitAi.PlayersPlansHour = -1;
+			state.OtherAutomation.Remove(country.Tag);
+			state.AutomateTrade.Remove(country.Tag);
 		}
 		country.UnitAi.RunsUnits = true;
 		country.PoliticsCountdown = Math.Max(country.PoliticsCountdown, 1);

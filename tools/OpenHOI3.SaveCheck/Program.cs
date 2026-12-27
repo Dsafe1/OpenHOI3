@@ -245,6 +245,12 @@ if (args.Length > 0 && args[0] == "effects")
 	return CEffectsTrial.Run(args);
 }
 
+// A new game begun from a host's lobby, the second player's country beside the same in a game of one.
+if (args.Length > 0 && args[0] == "lobbystart")
+{
+	return CLobbyStartCheck.Run(args);
+}
+
 // A country's raiders are sent at another's convoys for some days.
 if (args.Length > 0 && args[0] == "raid")
 {

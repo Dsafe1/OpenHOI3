@@ -57,6 +57,7 @@ public sealed class CSimulation
 			if (!state.Played.Contains(country.Tag))
 			{
 				country.UnitAi.PlayersPlansHour = -1;
+				state.OtherAutomation.Remove(country.Tag);
 			}
 		}
 		state.Executing(begins: true);

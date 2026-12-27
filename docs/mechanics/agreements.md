@@ -375,7 +375,8 @@ the diplomacy screen's arrow, or the lobby's options (`frontend.md`, section 4) 
    Lua still trades for it at its hour;
 5. **an accepted trade that his country is party to raises no message** - the original passes over the player's message
    whether his country was actor or recipient; a declined one, a cancelled one and every other kind are told as
-   before.
+   before. *Ours*, in a game between machines: where the other side is another player's, who keeps his diplomacy, that
+   player is told and the one who handed it over is not (`multiplayer.md`, section 16).
 
 What his country offers is the foreign minister's and is answered by its recipient as usual. Event popups are not
 changed.

@@ -269,6 +269,13 @@ public static class CMessages
 		{
 			return null;
 		}
+		// Nor one made to a player who has handed his diplomacy to the AI (agreements.md, section 11): where the other side
+		// is another player's, the trade is told to that one alone.
+		if (player is { } handing && state.Played.Contains(handing) && name is "ACTRAWITHUS" or "WETRADEAG"
+			&& Sim.Settings.CAutomation.HandedOver(state, handing, Sim.Settings.EAutomation.Diplomacy))
+		{
+			return null;
+		}
 		bool isNuke = name is Sim.Missions.CNukeMission.WeNuke or Sim.Missions.CNukeMission.NukeOnUs or Sim.Missions.CNukeMission.NukeOnOther;
 		var message = new CMessage(types.Find(name), CMessageText.Date(localise, state.Date, state.Hour))
 		{

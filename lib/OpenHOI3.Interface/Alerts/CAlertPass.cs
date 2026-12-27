@@ -286,7 +286,7 @@ public static class CAlertPass
 		{
 			return null;
 		}
-		CPlayerAutomation automation = state.Automation;
+		CPlayerAutomation automation = state.AutomationOf(player.Tag);
 		var list = new StringBuilder();
 		foreach (EGoods goods in GoodsInOrder)
 		{
@@ -316,7 +316,7 @@ public static class CAlertPass
 	/// </summary>
 	private static CAlertShown? PossibleLaw(Func<string, string> localise, CGameState state, CCountry player)
 	{
-		if (state.Automation.Has(EAutomation.Politics))
+		if (state.AutomationOf(player.Tag).Has(EAutomation.Politics))
 		{
 			return null;
 		}
@@ -341,7 +341,7 @@ public static class CAlertPass
 	/// <summary>Alert 7: research given more than a point of leadership for each thing it is researching.</summary>
 	private static CAlertShown? FreeTechSlots(Func<string, string> localise, CGameState state, CCountry player)
 	{
-		if (state.Automation.Has(EAutomation.Technology))
+		if (state.AutomationOf(player.Tag).Has(EAutomation.Technology))
 		{
 			return null;
 		}
@@ -353,7 +353,7 @@ public static class CAlertPass
 	/// <summary>Alert 8: IC given to a slider that does not need it, a whole IC of it in all.</summary>
 	private static CAlertShown? WastedIc(Func<string, string> localise, CGameState state, CCountry player)
 	{
-		if (state.Automation.Has(EAutomation.Production) || state.Automation.Sliders != 0 || CProduction.AvailableIc(state, player) <= 0)
+		if (state.AutomationOf(player.Tag).Has(EAutomation.Production) || state.AutomationOf(player.Tag).Sliders != 0 || CProduction.AvailableIc(state, player) <= 0)
 		{
 			return null;
 		}
@@ -372,7 +372,7 @@ public static class CAlertPass
 	/// <summary>Alert 9: something under research more than a year before its time.</summary>
 	private static CAlertShown? TechFarAhead(Func<string, string> localise, CGameState state, CCountry player)
 	{
-		if (state.Automation.Has(EAutomation.Technology))
+		if (state.AutomationOf(player.Tag).Has(EAutomation.Technology))
 		{
 			return null;
 		}

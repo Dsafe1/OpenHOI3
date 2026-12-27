@@ -873,10 +873,14 @@ public partial class Main : Control
 		{
 			System.IO.File.Delete(path);
 		}
-		FrontEnd.CLobbyOptions.Apply(options, state.GamePlay, state.Automation);
 		if (parent is not null)
 		{
-			FrontEnd.CFrontEnd.TakeUpLoaded(state, chosen);
+			Sim.Commands.CSetPlayedCommand.TakeUpLoaded(state, chosen,
+				() => FrontEnd.CLobbyOptions.Apply(options, state.GamePlay, state.Automation));
+		}
+		else
+		{
+			FrontEnd.CLobbyOptions.Apply(options, state.GamePlay, state.Automation);
 		}
 		// The save read again carries the rule it was written with: the record follows the lobby's, as Play made it.
 		state.Playthrough.FollowRule(state);
@@ -1157,19 +1161,26 @@ public partial class Main : Control
 			key => texts?.Localise(key) ?? key, Interface.Screens.CReplayText.LoadingKey,
 			Interface.Screens.CReplayText.Loading), taken: state =>
 		{
-			if (segment.Header.Options is { } options)
+			void ApplyOptions()
 			{
-				FrontEnd.CLobbyOptions.Apply(options, state.GamePlay, state.Automation);
+				if (segment.Header.Options is { } options)
+				{
+					FrontEnd.CLobbyOptions.Apply(options, state.GamePlay, state.Automation);
+				}
 			}
 			if (!first && segment.Header.Played.Count > 0)
 			{
-				FrontEnd.CFrontEnd.TakeUpLoaded(state, segment.Header.Played[0]);
+				Sim.Commands.CSetPlayedCommand.TakeUpLoaded(state, segment.Header.Played[0], ApplyOptions);
 			}
-			else if (segment.Header.Net && segment.Header.Options is not null)
+			else
 			{
-				// The lobby's choices change who does a country's work and what it is played at.
-				Sim.Settings.CAutomation.SetMinisters(state);
-				Sim.Modifiers.CCountryModifiers.Rebuild(state);
+				ApplyOptions();
+				if (segment.Header.Net && segment.Header.Options is not null)
+				{
+					// The lobby's choices change who does a country's work and what it is played at.
+					Sim.Settings.CAutomation.SetMinisters(state);
+					Sim.Modifiers.CCountryModifiers.Rebuild(state);
+				}
 			}
 			// The record as the lobby's rule to collect statistics had it, as the game recorded did (playthrough.md, section 1).
 			state.Playthrough.FollowRule(state);

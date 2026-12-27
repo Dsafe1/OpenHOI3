@@ -2082,3 +2082,9 @@ The fix `unbuildable_ships_transfer` (`mechanics/agents.md`, section 11), the bu
 in turn, BlackICE, July 1944: 2,905, 3,081 and 2,917 ms a day before, 2,826, 2,969 and 2,890 with it, and 3,029, 2,945 and
 3,012 with it switched off - which is the same game as before by the hash, its list of rules aside. An ordinary hour's median 91
 to 98 ms before and 90 to 97 with it, the hour that turns a day 542 to 675 and 559 to 582. Within the spread of the runs.
+
+## 40. What a record of automation for each player costs
+
+`multiplayer.md`, section 16, the build before it beside the build with it, three runs of each in turn, the base game,
+23 June 1941: 1,239, 1,287 and 1,323 ms a day before, 1,263, 1,240 and 1,255 with it, the hash the same. Within the spread
+of the runs.

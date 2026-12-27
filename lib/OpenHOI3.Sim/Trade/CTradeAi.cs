@@ -49,7 +49,7 @@ public static class CTradeAi
 				// (frontend.md, section 4); Automate Trade answers the offers made to it, but where the diplomacy is handed
 				// over and the AI's answer takes them (agreements.md, section 11).
 				bool automated = state.AutomateTrade.Contains(country.Tag);
-				bool handedOver = state.Automation.Has(Settings.EAutomation.Diplomacy);
+				bool handedOver = state.AutomationOf(country.Tag).Has(Settings.EAutomation.Diplomacy);
 				if (!automated && !handedOver)
 				{
 					continue;

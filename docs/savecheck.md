@@ -14,6 +14,7 @@ something to be set beside; they are not what it gives today.
 | `march` | its own |
 | `landing` | its own |
 | `automate` | its own |
+| `lobbystart` | its own |
 | `airborne` | its own |
 | `revolt` | its own |
 | `rebels` | its own |
@@ -179,6 +180,10 @@ the reference game's player under way, and give 17 of 17 and 1 of 1. **A fleet's
 ## `automate`
 
 `OpenHOI3.SaveCheck automate <install> [country] [objective's country] [days] [seed] [corps|army|armygroup]` is a trial too - no save has an automated headquarters: the country's theatre with the most divisions handed to the AI, the other country's capital made its objective, and each day how many divisions march and have left where they stood, and its area (`mapunits.md`, section 12). On 2026-11-09, Germany's OB West with Amsterdam: the area 22 provinces down to the 9 facing the Netherlands, 17 of 24 divisions moved in six days. With a level, that headquarters under the theatre instead (`unitpanel.md`, section 9.1): on 2026-11-21 VII. Armeekorps given Warszawa, twelve provinces and all five divisions marching. Run it after touching `CAgentTick`, `CAgentArea` or the commands of a plan.
+
+## `lobbystart`
+
+`OpenHOI3.SaveCheck lobbystart <install> [host's country] [second player's] [days] [days handed over]` needs no save: a new game begun from a host's lobby with a second player waiting, made, entered, saved and loaded as the machines do it, and the second player's country set beside the same in a game of one - units, headquarters, order of battle, plans, queue, laws, ministers and shares - at each step, and across the game sent again; then the host's production and deployment handed to the AI, which must not touch the second player's (`multiplayer.md`, sections 7 and 16); then what each has handed over, across the game sent again and across a game the second player hosts from the save, which must stay with each country. Germany and the United Kingdom, base game and BlackICE: nothing other than in a game of one. Before the mend the shares of IC were the AI's. Run it after touching the lobby's start, `CSetPlayedCommand` or who hands what to the AI.
 
 ## `airborne`
 

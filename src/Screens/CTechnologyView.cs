@@ -436,12 +436,12 @@ public partial class CTechnologyView : CCountryView
 	}
 
 	/// <summary>Whether what the sliders hold is the player's to send: not under Ai Control or Slider AI, and not a game played back.</summary>
-	private bool SlidersOwned => Simulation.TakesCommands && Simulation.State.Automation.Technology is not (1 or 3);
+	private bool SlidersOwned => Simulation.TakesCommands && Simulation.State.AutomationOf(Player.Tag).Technology is not (1 or 3);
 
 	/// <summary>What the player set, posted - nothing while the AI holds the sliders, under Ai Control or Slider AI [exe].</summary>
 	private void Send(CFixed15[]? shares)
 	{
-		if (shares is not null && Simulation.State.Automation.Technology is not (1 or 3))
+		if (shares is not null && Simulation.State.AutomationOf(Player.Tag).Technology is not (1 or 3))
 		{
 			Simulation.Post(new CSetLeadershipSharesCommand(Player.Tag, shares));
 		}

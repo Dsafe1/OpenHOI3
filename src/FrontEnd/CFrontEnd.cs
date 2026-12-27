@@ -321,6 +321,7 @@ public partial class CFrontEnd : Node
 		_menu.ExitPressed += () => GetTree().Quit();
 		_lobby.BackPressed += ShowMenu;
 		_lobby.ChosenChanged += LightChosen;
+		_lobby.ChosenChanged += ShowAreasOfChosen;
 		// A client's choice of a country goes to the host, who gives it where nobody has it.
 		_lobby.ChosenChanged += () =>
 		{
@@ -455,14 +456,37 @@ public partial class CFrontEnd : Node
 	/// <summary>On a client: which of the host's sayings of its options the panel shows.</summary>
 	private int _lobbyOptionsShown;
 
+	/// <summary>The country whose player's areas the panel shows, where they are one country's: on a client, and over a save several people played.</summary>
+	private CCountryTag? _areasShownFor;
+
+	/// <summary>
+	/// Another country chosen over a save several people played: the panel shows what that country's own player had handed
+	/// over, and not what the save's host had (docs/multiplayer.md, section 16). A client's is <see cref="ShowHostOptions"/>'s.
+	/// </summary>
+	private void ShowAreasOfChosen()
+	{
+		if (LobbyNet is Multiplayer.CNetClient || !SaveLoaded || _lobby.Chosen is not { } chosen || chosen == _areasShownFor
+			|| !Sim.Settings.CAutomation.SeveralPlayedSave(World))
+		{
+			return;
+		}
+		_areasShownFor = chosen;
+		ChosenAutomation.CopyFrom(Sim.Settings.CAutomation.OfSave(World, chosen));
+		_lobbyOptions?.Refresh();
+	}
+
 	/// <summary>The host's options, where it has said them, written into the panel of a client.</summary>
 	private void ShowHostOptions(Multiplayer.CNetClient client)
 	{
 		_lobbyOptionsShown = client.LobbyOptionsVersion;
 		if (client.LobbyOptions is { } values)
 		{
-			CLobbyOptions.Apply(values, ChosenPlay, ChosenAutomation);
+			// The host's areas are its own player's; this machine's player has his own (docs/multiplayer.md, section 16).
+			CLobbyOptions.Apply(values, ChosenPlay, new Sim.Settings.CPlayerAutomation());
 		}
+		_areasShownFor = _lobby.Chosen;
+		ChosenAutomation.CopyFrom(_areasShownFor is { } own && Sim.Settings.CAutomation.SeveralPlayedSave(World)
+			? Sim.Settings.CAutomation.OfSave(World, own) : new Sim.Settings.CPlayerAutomation());
 		_lobbyOptions?.Refresh();
 	}
 
@@ -589,7 +613,7 @@ public partial class CFrontEnd : Node
 					ShowHostOptions(client);
 					_lobby.ShowPlayers(client.LobbyPlayers);
 				}
-				if (client.LobbyOptionsVersion != _lobbyOptionsShown)
+				if (client.LobbyOptionsVersion != _lobbyOptionsShown || _lobby.Chosen != _areasShownFor)
 				{
 					ShowHostOptions(client);
 				}
@@ -690,6 +714,7 @@ public partial class CFrontEnd : Node
 		// and a new game's stays as it was chosen (docs/replay.md, section 10).
 		ChosenPlay.RecordReplay = SaveLoaded ? World.ReplayLink is not null : recorded;
 		ChosenAutomation.CopyFrom(World.Automation);
+		_areasShownFor = null;
 		if (_lobbyOptions is not null)
 		{
 			_lobbyOptions.Refresh();
@@ -800,25 +825,6 @@ public partial class CFrontEnd : Node
 		ChosenAutomation.CopyFrom(automation);
 		_handedOver = true;
 		PlayRequested?.Invoke(start.Tag);
-	}
-
-	/// <summary>
-	/// What Play makes of a loaded save's game once the lobby's choices are written into it: the country chosen played in
-	/// its player's place. A playback of a recording does the same to the save it loads (docs/replay.md, section 10).
-	/// </summary>
-	public static void TakeUpLoaded(CGameState state, CCountryTag chosen)
-	{
-		bool automated = state.Played.Any(played => state.AutomateTrade.Remove(played));
-		state.Played.Clear();
-		state.Played.Add(chosen);
-		if (automated)
-		{
-			state.AutomateTrade.Add(chosen);
-		}
-		// Another player or other choices: each country's ministers by who does its work now, and its modifier by the
-		// difficulty it is now played at.
-		Sim.Settings.CAutomation.SetMinisters(state);
-		Sim.Modifiers.CCountryModifiers.Rebuild(state);
 	}
 
 	/// <summary>A save loaded at once into the lobby's world, as the original's row loads it; answers whether it loaded.</summary>
@@ -948,8 +954,12 @@ public partial class CFrontEnd : Node
 		}
 		// The Lua goes with the game from here: the front end leaves the tree as the game is made, and keeps it alive.
 		_handedOver = true;
+		_arriving = (LobbyNet as Multiplayer.CNetHost)?.Arriving ?? Array.Empty<CCountryTag>();
 		PlayRequested?.Invoke(chosen);
 	}
+
+	/// <summary>The countries the lobby's other players had chosen as Play was pressed, read then: they are the main thread's.</summary>
+	private System.Collections.Generic.IReadOnlyList<CCountryTag> _arriving = Array.Empty<CCountryTag>();
 
 	/// <summary>
 	/// The game Play asked for: a new game set up from the start's world with the country chosen played, or the save's world
@@ -974,18 +984,19 @@ public partial class CFrontEnd : Node
 		CGameState state = World;
 		// The Options panel's choices are the game's from Play, a loaded save's too (frontend.md, section 4).
 		state.GamePlay.CopyFrom(ChosenPlay);
-		state.Automation.CopyFrom(ChosenAutomation);
 		if (SaveLoaded)
 		{
-			TakeUpLoaded(state, chosen);
+			Sim.Commands.CSetPlayedCommand.TakeUpLoaded(state, chosen, () => state.Automation.CopyFrom(ChosenAutomation));
 			// The rule to collect statistics as the lobby left it: the save's record dropped where it was turned off, or
 			// begun now where it was turned on (playthrough.md, section 1).
 			state.Playthrough.FollowRule(state);
 		}
 		else
 		{
+			state.Automation.CopyFrom(ChosenAutomation);
 			var clock = Stopwatch.StartNew();
-			state = CGameStateLoader.StartNewGame(_directories, World, _countries, new[] { chosen }, seed: CSession.NewGameSeed());
+			state = CGameStateLoader.StartNewGame(_directories, World, _countries, new[] { chosen }, seed: CSession.NewGameSeed(),
+				arriving: _arriving);
 			GD.Print($"New game as {chosen} set up in {clock.ElapsedMilliseconds} ms.");
 		}
 		_handedOver = true;

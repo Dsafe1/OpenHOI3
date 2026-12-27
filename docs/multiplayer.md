@@ -397,8 +397,8 @@ than the host's at the next midnight and said so; **the host sent the game again
 the clock running as before, 88 midnights the same after it**, to 7 June.
 
 **What a load between machines loses**, the save being in the original's keys: the production screen's slider
-locks and the automation of every player but the host, which a save keeps for one player. To be said in `enhanced.md`
-with the snapshot. **A headquarters a player handed to the AI stays with it**: the save says `human=yes` of every
+locks. To be said in `enhanced.md` with the snapshot. ~~And the automation of every player but the host~~ - kept, in a
+key of ours (section 16). **A headquarters a player handed to the AI stays with it**: the save says `human=yes` of every
 country a person plays, and `Take` leaves the plans of such a country on, at the hour of the save alone
 (`CUnitAi.PlayersPlansHour`) - so at every join and after a game has parted, and for whoever takes the country up as a
 save is loaded in the lobby. The save sent from the lobby says it too of a country whose player still waits to join. Of
@@ -442,7 +442,10 @@ Decided with the network (section 4.1). The menu before it is `mechanics/fronten
   made, the host's country played; the machines in the lobby wait to join with what they chose, and **at the game's
   first frame it is saved, sent and loaded by every machine** - section 6's join, nothing new. **The countries they
   chose are run by no AI as the host enters the game** (`CNetHost.Arriving`, `CSimulation`): entering runs the AI's
-  passes, whose orders would else be in the save each player is sent. So a game from the
+  passes, whose orders would else be in the save each player is sent. **Nor as a new game is made**
+  (`CGameStateLoader.StartNewGame`, `arriving`): its first two days ran with the host's country alone played, so every
+  other player's shares of IC were the AI's when he first saw them. They are played while the game is made and left again
+  until they are joined. Held by `SaveCheck lobbystart`. So a game from the
   lobby is loaded twice on the host.
 - A client's Back leaves the lobby and the connection; the host's closes the lobby for every machine, each of which
   is back at its connect log with CONNECTION_FAILED.
@@ -495,8 +498,8 @@ country is refused, and a human is marked primary where no other human of that c
 - **Only the primary is shown the country's events** (`CEventWindows.Shows`, by `CNetGame.Primary`). Everything
   else is every player's alike: each may give the country's orders - the host lets an order through that is its
   sender's country's, however many machines play it - and each sees the same screens. *Ours, beyond the events*:
-  what else the original keeps for the primary was not read - messages, the offers put to a player, the
-  automation, which a save keeps for one player.
+  what else the original keeps for the primary was not read - messages, the offers put to a player. The automation is
+  the country's here (section 16): players who share one share what is handed over.
 - **A machine gone takes its country to the AI only where no other player has it**, the host's own among them
   (`CHostSession.Drop`, `HostCountry`); the game pauses either way.
 
@@ -654,9 +657,9 @@ Four things asked for together, each checked by processes and screenshots.
 - **A client's lobby shows the host's Options panel, every arrow faint and doing nothing.** The host says its
   seven choices whenever one changes (`O`: the difficulty, the game mode, the five areas), and a client writes
   them into its panel; a save or a running game shown to it gives the panel that game's own choices first.
-  **The five areas' arrows are greyed too**, where the original leaves them to each player: here the areas are
-  the game's one record and the AI is the host's, so a client's choice would be lost with the game sent
-  (`compatibility.md`, entry 31). The arrows' picture has no greyed frame, so an arrow that does nothing is drawn
+  **The five areas' arrows are greyed too**, where the original leaves them to each player (`compatibility.md`, entry
+  31): **they show this machine's player's own areas** - Player Control, or in a save what the player of the country chosen
+  had handed over - and not the host's, which are his country's alone (section 16). A client hands an area over in play. The arrows' picture has no greyed frame, so an arrow that does nothing is drawn
   faint, the game mode's with them. Checked: the host's change to Hard on the client's panel, and the client's
   own presses changing nothing.
 
@@ -793,3 +796,40 @@ script/ai_license.lua"; on BlackICE, an enhanced game, the client's copy of the 
 host's log saying so, and loaded the game sent. The lobby's window was looked at with `--click`
 in BlackICE, the tick turned and the chat's line read. **Not reviewed in play**: a lobby between two machines with the rule turned there,
 the tooltip, and a game of differing files run to a midnight.
+
+## 16. What each player hands to the AI is his own
+
+Reported by players: production switched to the AI in the middle of a game, lines of theirs already in the queue. **The
+game held one record of what is handed over** - the five areas, automatic deployment, the sliders' level - and every
+played country went by it, as the original's do on each machine (`mechanics/frontend.md`, section 4). So one player's
+press of an arrow, or the host's choice in his lobby or his save, handed the same area over in every player's country.
+
+- **Every player has a record of his own** (`CGameState.AutomationOf`): the host's, and a game of one's, is
+  `CGameState.Automation` as before; another player's stands under his country in `OtherAutomation`, made as the country
+  is taken up (`CSetPlayedCommand.Take`), everything his. The commands name the country they are for, so the host drops
+  one for another's (`COrderCheck`).
+- **The lobby's five areas are the host's own country's.**
+- **It outlives the game sent again**: a country's block says it in one line of ours, `openhoi_automation`
+  (`mechanics/savegame.md`, section 17), with Automate Trade, which was lost for every player but the host.
+- **A country left takes it away**: whoever takes the country up after, the same player come back among them, starts with
+  everything his.
+- **A save another of its players hosts leaves each country its own** (`CSetPlayedCommand.TakeUpLoaded`): where the save
+  says several people played, the record at its top goes to its host's country and the new host's comes from his country's
+  line, his lobby's panel showing that of the country he chooses; a country nobody played has nothing handed over. A
+  save of one player's keeps to him, whatever country he chooses, as the original's does.
+- A trade made for a player whose diplomacy is the AI's is told to the other side's player, where that is one.
+
+**Checked** by `PlayersAutomationTests` and `SaveCheck lobbystart`: Germany's production and deployment handed over by the
+host for ten days, the United Kingdom's queue and shares of IC not touched, in the base game and in BlackICE; before, five
+lines of the AI's stood in its queue in the base game and its shares had moved in both.
+And between two windows of an export: Germany's production handed over on the host's own screen, the United Kingdom joined
+after, 35 midnights the host's hash, and the host's autosave of 1 March 1936 with 17 lines of units in Germany's queue and
+nothing handed over in the United Kingdom's block, whose queue held only what was left of its own. And the lobby of an
+export over a save of the two, Germany's production handed over: the panel shows it for Germany, nothing for the United
+Kingdom once that is chosen, and Germany's again on going back. A second session hosted by the other player was not played
+between two windows.
+
+**Theatre headquarters made as by the AI** were reported with it and are **not found to come from it**: over the lobby's
+start, a game sent again and 150 days of production handed over, the second player's headquarters are those of a game of
+one. The game makes a headquarters for each theatre that has none in any country, a player's too, as the original does
+(`mechanics/theatres.md`, section 9).

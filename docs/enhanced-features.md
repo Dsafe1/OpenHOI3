@@ -304,6 +304,7 @@ A faithful game's save is the original's, key for key. An enhanced game's has ke
 | `openhoi_battle_damage` | The damage of the units in the land battles being fought |
 | `openhoi_manpower_record` | A country's manpower over thirty days |
 | `openhoi_event_candidates` | A country's candidate events (the fix `saved_event_candidates`) |
+| `openhoi_automation` | What a player other than the host has handed to the AI, in a multiplayer game; in any game, not the mode's alone |
 | `openhoi_quiet_decisions` | The decisions a country has taken out of its alert |
 | `openhoi_reserve_rebase` | What an air reserve still owes for a change of base (the choice `air_reserve_rebase`) |
 | `openhoi_energy_conversion`, `openhoi_crude_oil_conversion` | A country's own conversions |

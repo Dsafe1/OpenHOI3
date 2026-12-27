@@ -134,15 +134,15 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		{
 			if (window.TryFindButton(name) is { } arrow)
 			{
-				arrow.Pressed += () => Simulation.Post(new CSetSliderAutomationCommand(CAutomationText.Step(
-					Simulation.State.Automation.Sliders, left, Sim.Settings.CPlayerAutomation.SliderLevels)));
+				arrow.Pressed += () => Simulation.Post(new CSetSliderAutomationCommand(Player.Tag, CAutomationText.Step(
+					Simulation.State.AutomationOf(Player.Tag).Sliders, left, Sim.Settings.CPlayerAutomation.SliderLevels)));
 			}
 		}
 		_autoDeployment = window.TryFindButton("auto_deployment_checkbox");
 		if (_autoDeployment is not null)
 		{
-			_autoDeployment.Pressed += () => Simulation.Post(new CSetAutomationCommand(Sim.Settings.EAutomation.Deployment,
-				Simulation.State.Automation.Has(Sim.Settings.EAutomation.Deployment) ? 0 : 1));
+			_autoDeployment.Pressed += () => Simulation.Post(new CSetAutomationCommand(Player.Tag, Sim.Settings.EAutomation.Deployment,
+				Simulation.State.AutomationOf(Player.Tag).Has(Sim.Settings.EAutomation.Deployment) ? 0 : 1));
 		}
 		// Theatre Forces, the order of battle browser's button over again: the player's whole order of battle sorted into the
 		// theatres its units stand in (productionscreen.md, section 5).
@@ -155,7 +155,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 
 	private void ShowAutomation()
 	{
-		Sim.Settings.CPlayerAutomation automation = Simulation.State.Automation;
+		Sim.Settings.CPlayerAutomation automation = Simulation.State.AutomationOf(Player.Tag);
 		Set(_sliderAutomation, CAutomationText.Sliders(Context.Localisation.Localise, automation));
 		if (_autoDeployment is not null)
 		{
@@ -801,7 +801,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	}
 
 	/// <summary>Whether what the sliders hold is the player's to send: not while the AI runs production, and not a game played back.</summary>
-	private bool SlidersOwned => Simulation.TakesCommands && !Simulation.State.Automation.Has(Sim.Settings.EAutomation.Production);
+	private bool SlidersOwned => Simulation.TakesCommands && !Simulation.State.AutomationOf(Player.Tag).Has(Sim.Settings.EAutomation.Production);
 
 	/// <summary>Closing the screen sends what the player had set and not yet sent.</summary>
 	protected override void Closing()
@@ -818,7 +818,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	/// <summary>What the player set, posted - nothing while the AI runs production [exe].</summary>
 	private void Send(CFixed15[]? shares)
 	{
-		if (shares is not null && !Simulation.State.Automation.Has(Sim.Settings.EAutomation.Production))
+		if (shares is not null && !Simulation.State.AutomationOf(Player.Tag).Has(Sim.Settings.EAutomation.Production))
 		{
 			Simulation.Post(new CSetProductionSharesCommand(Player.Tag, shares));
 		}

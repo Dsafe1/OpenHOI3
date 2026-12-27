@@ -598,8 +598,8 @@ In the original the first player to choose the country is the 'primary' one, and
 share a country as the original lets them (`docs/multiplayer.md`, section 8). What stands: ~~**a ban is a kick**, no
 list of the banned being kept~~ - a banned machine's address is kept out while the host's program runs;
 **a client's Options panel shows the host's choices with every arrow greyed**, where the original greys
-the difficulty's and the game mode's four and leaves the five areas' to each player - here the areas are the
-game's one record and the AI is the host's (asked for: "The game options"; before that the panel was
+the difficulty's and the game mode's four and leaves the five areas' to each player - here they show the
+client's own and are handed over in play (entry 60) (asked for: "The game options"; before that the panel was
 hidden); its victory conditions button is not shown, which the original leaves usable ("Remove the victory
 conditions button too"); ~~a save the host chooses is not sent in the lobby but as the game starts~~ -
 it is sent as it is chosen; **how far a save has come is said in the chat** and not on the
@@ -991,6 +991,21 @@ technologies change nearly every unit type, "without indents you can barely see 
 | to undo | take `keepIndent` out of the two calls of `CTextLayoutLineBreak.Break` - `CTooltipBox` and `CTechDetailsRows` - and write the figures after `name: ` again in `CTechnologyEffectsText.For` |
 
 `docs/mechanics/technologyscreen.md`, section 9; `docs/mechanics/tooltips.md`, section 3.
+
+## 60. In a game between machines each player hands over his own country's areas
+
+2026-12-27, made on players' reports of their production being switched to the AI, and confirmed by the user.
+
+| | |
+| --- | --- |
+| the original | asks the local player's record of every human's country, so on each machine another human's country goes by that machine's own player's choices |
+| here | each player's country goes by its own player's record; the lobby's five areas are the host's country's |
+| the difference today | none in a game of one |
+| a mod loses | nothing. A save of a game between machines may hold a line `openhoi_automation` in a country's block, in a faithful game too, where a player other than the host has handed something over |
+| why | the AI runs on the host alone, so the original's rule made one player's press everybody's |
+| to undo | have `CGameState.AutomationOf` answer `Automation` for every country |
+
+`docs/multiplayer.md`, section 16.
 
 ## Stricter, with the same meaning
 

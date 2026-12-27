@@ -355,6 +355,7 @@ public static class CSaveWriter
 		if (state.Played.Contains(country.Tag) || country.UnitAi.PlayersPlansHour == state.TotalHours)
 		{
 			writer.Word("human", "yes");
+			CSaveAutomation.Write(writer, state, country.Tag);
 		}
 		WriteFlags(writer, country.Flags);
 		// The original's tree of variables walked in order - by name, the case folded down - and a variable at nought left

@@ -12,6 +12,8 @@ namespace OpenHOI3.Tests.Sim;
 /// <summary>Who does a country's work and what the difficulty does, as <c>docs/mechanics/frontend.md</c>, section 4, has them.</summary>
 public class AutomationTests
 {
+	private static readonly CCountryTag Ger = new("GER");
+
 	private static CGameState World(out CCountry played, out CCountry other)
 	{
 		played = new CCountry { Tag = new CCountryTag("GER"), Name = "Germany", DefinitionFile = "" };
@@ -75,18 +77,18 @@ public class AutomationTests
 	{
 		CGameState state = World(out CCountry played, out CCountry _);
 
-		new CSetAutomationCommand(EAutomation.Technology, 2).Execute(state);
+		new CSetAutomationCommand(Ger, EAutomation.Technology, 2).Execute(state);
 
 		Assert.Equal(2, state.Automation.Technology);
 		Assert.Equal(1, state.Automation.Flags[(int)EAutomation.Technology]);
 		Assert.InRange(played.TechCountdown, 1, 3);
 
-		new CSetAutomationCommand(EAutomation.Technology, 0).Execute(state);
+		new CSetAutomationCommand(Ger, EAutomation.Technology, 0).Execute(state);
 		Assert.Equal(0, state.Automation.Flags[(int)EAutomation.Technology]);
 		Assert.Equal(0, played.TechCountdown);
 		// The Armies setting has no arrows, and a flag is 0 or 1.
-		Assert.False(new CSetAutomationCommand(EAutomation.Armies, 1).MayExecute(state));
-		Assert.False(new CSetAutomationCommand(EAutomation.Politics, 2).MayExecute(state));
+		Assert.False(new CSetAutomationCommand(Ger, EAutomation.Armies, 1).MayExecute(state));
+		Assert.False(new CSetAutomationCommand(Ger, EAutomation.Politics, 2).MayExecute(state));
 	}
 
 	/// <summary>Records each call of the daily sliders.</summary>
@@ -153,12 +155,12 @@ public class AutomationTests
 	public void Production_handed_to_the_AI_puts_the_slider_automation_back_to_Manual_Control()
 	{
 		CGameState state = World(out CCountry _, out CCountry _);
-		new CSetSliderAutomationCommand(1).Execute(state);
+		new CSetSliderAutomationCommand(Ger, 1).Execute(state);
 
-		new CSetAutomationCommand(EAutomation.Politics, 1).Execute(state);
+		new CSetAutomationCommand(Ger, EAutomation.Politics, 1).Execute(state);
 		Assert.Equal(1, state.Automation.Sliders);
 
-		new CSetAutomationCommand(EAutomation.Production, 1).Execute(state);
+		new CSetAutomationCommand(Ger, EAutomation.Production, 1).Execute(state);
 		Assert.Equal(0, state.Automation.Sliders);
 	}
 
@@ -168,9 +170,9 @@ public class AutomationTests
 		CGameState state = Owning(out CCountry _, out SliderScripts scripts);
 
 		// In the command itself, for the played country alone, at the level set - each press at a level above nought.
-		new CSetSliderAutomationCommand(1).Execute(state);
+		new CSetSliderAutomationCommand(Ger, 1).Execute(state);
 		Assert.Equal(new[] { ("GER", 1, 0.0) }, scripts.Calls);
-		new CSetSliderAutomationCommand(2).Execute(state);
+		new CSetSliderAutomationCommand(Ger, 2).Execute(state);
 		Assert.Equal(new[] { ("GER", 1, 0.0), ("GER", 2, 0.0) }, scripts.Calls);
 
 		// The hours do nothing more; the day's weighing is the next.
@@ -179,9 +181,9 @@ public class AutomationTests
 		Assert.Equal(2, scripts.Calls.Count);
 
 		// Manual Control sets nothing.
-		new CSetSliderAutomationCommand(0).Execute(state);
+		new CSetSliderAutomationCommand(Ger, 0).Execute(state);
 		Assert.Equal(2, scripts.Calls.Count);
-		Assert.False(new CSetSliderAutomationCommand(4).MayExecute(state));
+		Assert.False(new CSetSliderAutomationCommand(Ger, 4).MayExecute(state));
 	}
 
 	[Fact]
@@ -197,7 +199,7 @@ public class AutomationTests
 
 		// No hour is run: the command is posted and drained, as a click's is, and what the script posted while it ran is
 		// drained next - the frame after, in play.
-		simulation.Post(new CSetSliderAutomationCommand(1));
+		simulation.Post(new CSetSliderAutomationCommand(Ger, 1));
 		simulation.Pump();
 		Assert.Equal(new[] { ("GER", 1, 0.0) }, scripts.Calls);
 		simulation.Pump();

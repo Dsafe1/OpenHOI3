@@ -820,6 +820,11 @@ Both ways (`CSaveTop`), read (`reversing/findings/FINDINGS-frontend.md`, C.3 and
 - **After the top level's `flags`**: `gameplaysettings = { setgameplayoptions = { difficulty mode } }`, the difficulty 0
   to 4 and the game mode 0 or 1 [exe]. A block without them leaves Normal and the normal mode.
 
+- **Ours, in a game between machines**: another player's record stands in his country's block, after `human`, as one text -
+  `openhoi_automation="0 1 0 0 0 7 0 0 0 0"`, the seven flags as `ai` has them, the sliders' level, the Technology setting
+  and Automate Trade (`CSaveAutomation`; `multiplayer.md`, section 16). A scalar, and written in a faithful game too, the
+  game sent to every machine being a save; only where that player has handed something over.
+
 **What a load does with them**: the played country's ministers are made by them - an area handed over makes that area's
 minister, one not handed over has none - and its modifiers take the difficulty's block. The lobby may change them before
 Play (`frontend.md`, section 4).

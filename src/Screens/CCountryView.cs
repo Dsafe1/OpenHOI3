@@ -142,10 +142,10 @@ public abstract partial class CCountryView : Control
 	/// <summary>An arrow pressed: the area's next value, the left one up and the right one down, wrapping (frontend.md, 4.4).</summary>
 	private void StepAutomation(EAutomation area, bool left)
 	{
-		CPlayerAutomation automation = Simulation.State.Automation;
+		CPlayerAutomation automation = Simulation.State.AutomationOf(Player.Tag);
 		int count = CAutomationText.Values(area).Length;
 		int value = CAutomationText.Step(Interface.Screens.CLobbyOptionsText.Value(automation, area), left, count);
-		Simulation.Post(new CSetAutomationCommand(area, value));
+		Simulation.Post(new CSetAutomationCommand(Player.Tag, area, value));
 	}
 
 	/// <summary>
@@ -158,7 +158,7 @@ public abstract partial class CCountryView : Control
 		{
 			return;
 		}
-		CPlayerAutomation automation = Simulation.State.Automation;
+		CPlayerAutomation automation = Simulation.State.AutomationOf(Player.Tag);
 		_automationLine.Text = CAutomationText.Setting(Context.Localisation.Localise, automation, area);
 		ApplyAutomation(automation);
 		foreach (CGuiButton? button in new[] { _arrowLeft, _arrowRight, _close })

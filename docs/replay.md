@@ -390,7 +390,7 @@ and in no save: a loaded save shows it ticked where it names a recording. Betwee
 On Play (`Main.BeginRecording`):
 
 - **A save that names a recording still there goes on from it**: the save's file is loaded again, the lobby's choices
-  written into it and the country chosen taken up (`CFrontEnd.TakeUpLoaded`), and a recording begun whose parent is the
+  written into it and the country chosen taken up (`CSetPlayedCommand.TakeUpLoaded`), and a recording begun whose parent is the
   save's place.
 - **Anything else begins a recording with a start of its own** - a new game, or a save that names none: the game as
   Play made it is written as a save, kept as the `.start`, and **loaded**. **A new game is entered first** - its first
@@ -477,7 +477,9 @@ fits. *Not built*: any test of the mod's files, which a recording hangs on as mu
 - ~~**Clearing recordings no save leads to**, and telling the player how much they hold: about 320 KB a month of 1936 in
   the base game, 560 KB for BlackICE's first six days with its start.~~ Built (section 10.1).
 - **The second load of a save played on** could be spared wherever the mod's Lua is known to keep nothing.
-- **A recording that outlives its engine**: section 1's limit stands - it holds only while the rules do not change.
+- **A recording that outlives its engine**: section 1's limit stands - it holds only while the rules do not change. One
+  made before the orders of automation named their country (`multiplayer.md`, section 16) has those orders dropped as it is
+  played back, and stops where it no longer fits.
 
 ## 11. Watching one from the lobby
 

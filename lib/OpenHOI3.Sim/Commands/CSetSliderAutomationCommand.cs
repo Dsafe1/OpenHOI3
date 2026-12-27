@@ -1,3 +1,4 @@
+using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Settings;
 
@@ -11,24 +12,26 @@ namespace OpenHOI3.Sim.Commands;
 /// </summary>
 public sealed class CSetSliderAutomationCommand : CCommand
 {
+	private readonly CCountryTag _country;
 	private readonly int _level;
 
-	public CSetSliderAutomationCommand(int level)
+	public CSetSliderAutomationCommand(CCountryTag country, int level)
 	{
+		_country = country;
 		_level = level;
 	}
 
 	public override bool MayExecute(CGameState state)
 	{
-		return _level is >= 0 and < CPlayerAutomation.SliderLevels;
+		return state.Played.Contains(_country) && _level is >= 0 and < CPlayerAutomation.SliderLevels;
 	}
 
 	public override void Execute(CGameState state)
 	{
-		state.Automation.Sliders = _level;
+		state.AutomationOf(_country).Sliders = _level;
 		if (_level > 0)
 		{
-			CProductionAi.BalancePlayers(state);
+			CProductionAi.BalancePlayerNow(state, state.Country(_country)!);
 		}
 	}
 }

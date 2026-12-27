@@ -91,7 +91,7 @@ public static class CPactPasses
 		foreach (CCountry country in state.Countries)
 		{
 			if (country.AiPaused || country.PendingOffers.Count == 0 || !state.Played.Contains(country.Tag)
-				|| Settings.CAutomation.HandedOver(state, Settings.EAutomation.Diplomacy))
+				|| Settings.CAutomation.HandedOver(state, country.Tag, Settings.EAutomation.Diplomacy))
 			{
 				continue;
 			}
