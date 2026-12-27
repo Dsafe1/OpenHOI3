@@ -161,7 +161,11 @@ unit at its base there that may load it. A press posts one load for each selecte
 unload from a plane for each unit aboard one, then an unload for each aboard a fleet, with no test of where the carrier
 is.
 
-**What takes a unit out**: any deselection; a unit that ceases to be. A land unit that goes aboard **stays selected**.
+**What takes a unit out**: any deselection; a unit that ceases to be. Of the land units put aboard
+by a load command, **the first that is selected gives the whole selection up to the fleet or the air unit**, from the
+single panel and this one alike (`transport.md`, sections 3 and 13.3) - `load_multiunit` and `load_on_air_multiunit` so
+end with the carrier alone selected. This said a unit that goes aboard stays selected; the search behind it had not
+looked at the load commands themselves.
 
 ### 5.3 The single panel: the ribbon and Ctrl on its rows
 
