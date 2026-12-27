@@ -8,6 +8,29 @@ ones for testing and have no section of their own.
 
 ## [Unreleased]
 
+### Added
+
+- In multiplayer, every player sees how far a game being synced has been sent.
+
+### Fixed
+
+- A production licence for a unit you cannot build yourself now adds it to your queue.
+- Event and decision tooltips name the country a war is declared on.
+- In enhanced games, the AI no longer storms fortress lines at hopeless odds.
+- In enhanced games, ships of a type that cannot be built can be moved between fleets.
+- In enhanced games, the faction invitation alert no longer names puppets, which cannot be invited.
+- The orders window comes up over the order of battle browser, its checkboxes in reach.
+- A unit's red cross says again when its attack or redeployment delay ends.
+- A click on a message or a dialog brings it in front of the other windows.
+- Loading several units onto a fleet or planes selects the fleet or planes.
+- A unit placed from the deploy menu leaves its list at once, and quick clicks are no longer lost.
+- In multiplayer, a player handing production to the AI no longer hands over everyone's.
+- In multiplayer, what you handed to the AI stays so when the game syncs.
+- In multiplayer, a new game no longer starts with your production sliders set by the AI.
+- Country names lie across the map as in the original, most visibly Canada's.
+- In multiplayer, one cause of players falling out of step at high speed is gone.
+- In multiplayer, a player out of step is synced again instead of stopping the game.
+
 ## [1.1.2] - 2026-12-25
 
 ### Added
