@@ -503,7 +503,7 @@ public class AgentTests
 
 	/// <summary>
 	/// A ship of a type that is not buildable, or of a fleet on loan, is refused its new fleet, which stands empty; with the
-	/// fix no_empty_fleets the first goes and no fleet is made for the second.
+	/// fix unbuildable_ships_transfer the first goes and no fleet is made for the second.
 	/// </summary>
 	[Theory]
 	[InlineData(false, false)]
@@ -515,7 +515,7 @@ public class AgentTests
 		CGameState state = World();
 		CCountry germany = state.Country(Ger)!;
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(
-			fix ? new OpenHOI3.Sim.Rules.EFix[0] : new[] { OpenHOI3.Sim.Rules.EFix.NoEmptyFleets }));
+			fix ? new OpenHOI3.Sim.Rules.EFix[0] : new[] { OpenHOI3.Sim.Rules.EFix.UnbuildableShipsTransfer }));
 		(CAgent agent, CUnit headquarters) = Bound(state);
 		CUnit fleet = Unit(state, EUnitKind.Navy, 3, "destroyer", 5, parent: headquarters);
 		if (lent)

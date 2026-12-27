@@ -111,7 +111,7 @@ public class ReorganiseTests
 		Assert.False(CSubUnitTransfer.MayReorganise(new[] { first, second }));          // on its way
 	}
 
-	/// <summary>With the fix no_empty_fleets a ship goes whatever its type says; a headquarters brigade still stays.</summary>
+	/// <summary>With the fix unbuildable_ships_transfer a ship goes whatever its type says; a headquarters brigade still stays.</summary>
 	[Theory]
 	[InlineData(false)]
 	[InlineData(true)]
@@ -119,7 +119,7 @@ public class ReorganiseTests
 	{
 		CGameState state = State(out CCountry germany);
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(
-			fix ? new OpenHOI3.Sim.Rules.EFix[0] : new[] { OpenHOI3.Sim.Rules.EFix.NoEmptyFleets }));
+			fix ? new OpenHOI3.Sim.Rules.EFix[0] : new[] { OpenHOI3.Sim.Rules.EFix.UnbuildableShipsTransfer }));
 		var raider = new CSubUnitType("convoy_raider", EUnitBranch.Naval);
 		raider.Flags[CUnitAvailability.IsBuildable] = false;
 		CUnit mixed = Unit(state, germany, EUnitKind.Navy, Berlin, Destroyer, raider);

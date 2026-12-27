@@ -226,11 +226,11 @@ public static class CFleetRegroup
 
 	/// <summary>
 	/// Whether a new fleet is made for a ship of this one: always, as the original asks nothing - but in an enhanced game
-	/// with the fix <c>no_empty_fleets</c> not for a fleet on loan, whose ships may not be moved.
+	/// with the fix <c>unbuildable_ships_transfer</c> not for a fleet on loan, whose ships may not be moved.
 	/// </summary>
 	private static bool MaySplit(CGameState state, CUnit fleet)
 	{
-		return fleet.Lender is null || !state.Rules.Has(Rules.EFix.NoEmptyFleets);
+		return fleet.Lender is null || !state.Rules.Has(Rules.EFix.UnbuildableShipsTransfer);
 	}
 
 	private static void SplitAndMerge(CGameState state, CCountry country, CUnit headquarters, List<CUnit> ready,

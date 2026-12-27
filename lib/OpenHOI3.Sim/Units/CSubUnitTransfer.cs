@@ -64,12 +64,12 @@ public static class CSubUnitTransfer
 
 	/// <summary>
 	/// Whether a type may be moved at all: one that is buildable - and in an enhanced game with the fix
-	/// <c>no_empty_fleets</c> any ship, which may be merged into a fleet and could otherwise never leave it.
+	/// <c>unbuildable_ships_transfer</c> any ship, which may be merged into a fleet and could otherwise never leave it.
 	/// </summary>
 	private static bool MayMoveType(CGameState state, CSubUnitType type)
 	{
 		return CUnitAvailability.IsBuildableType(type)
-			|| (type.Branch == EUnitBranch.Naval && state.Rules.Has(Rules.EFix.NoEmptyFleets));
+			|| (type.Branch == EUnitBranch.Naval && state.Rules.Has(Rules.EFix.UnbuildableShipsTransfer));
 	}
 
 	/// <summary>

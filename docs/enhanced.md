@@ -576,7 +576,7 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   does not come to. Each has its tests; `OpenHOI3.SaveCheck scripttext` and `enhancedstart` look at BlackICE
   under them, and forty-five days of it went through. Not reviewed in play.
 
-- ✅ **`no_empty_fleets`**, by the user's word: a ship whose type is not buildable may be moved between fleets, by the
+- ✅ **`unbuildable_ships_transfer`**, by the user's word: a ship whose type is not buildable may be moved between fleets, by the
   AI and by a player, and the AI makes no new fleet for a ship of a fleet on loan (*AI*, below; `mechanics/agents.md`,
   section 11). Land and air types that are not buildable stay where they are: headquarters, partisans, and brigades a
   mod's events give. On in every enhanced game, a saved one too. Tested both ways.
@@ -1595,7 +1595,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ❌ **The foreign minister's targets never come off.** `foreignminister.md`, 11. *Oversight.* Risk: AI diplomacy.
 - ❌ **An agent with no unit ends the stance pass** for the hour. `agents.md`, 11. *Bug.* Risk: AI land.
 - ❌ **A submarine in a mixed fleet always ends alone.** `agents.md`, 11. *Bug.* Risk: AI fleets.
-- ✅ **The AI makes an empty fleet for a ship that may not be moved.** **Mended by the fix `no_empty_fleets`.** Its
+- ✅ **The AI makes an empty fleet for a ship that may not be moved.** **Mended by the fix `unbuildable_ships_transfer`.** Its
   split does not ask what the move will refuse, a type that is not buildable or a fleet on loan, so the new fleet stays
   empty, is disbanded and is made again at the next pass. `agents.md`, 11.
   *Oversight.* Risk: small; ships that are not buildable are moved, and unit numbers and names after differ.

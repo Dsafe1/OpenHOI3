@@ -68,7 +68,7 @@ public static class CFixes
 		(EFix.BombersSettle, "bombers_settle"),
 		(EFix.BuildingEffectFloor, "building_effect_floor"),
 		(EFix.AlliedAccessAttacks, "allied_access_attacks"),
-		(EFix.NoEmptyFleets, "no_empty_fleets"),
+		(EFix.UnbuildableShipsTransfer, "unbuildable_ships_transfer"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

@@ -3065,7 +3065,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   States 3,594; 79% of the record's `unit_created`. **Whether the original's regroup checks these before it makes the
   fleet is not established** - a reading for the fact base. The Wiki leaves such units out of its search and Random
   theatre on the AI shows it too, as a fleet of 0 in the outliner. **Mended in an enhanced game** by the fix
-  `no_empty_fleets`; not reviewed in play. The air groups' split asks as little, for a mod's wing that is not buildable
+  `unbuildable_ships_transfer`; not reviewed in play. The air groups' split asks as little, for a mod's wing that is not buildable
   (BlackICE's aces), and is left. The Wiki leaves such units out of its search and Random
   article (`wiki.md`, section 5); the churn itself, and the record's size it costs, are untouched.
 - **France's transport fleet under Beirut by April** (2026-11-29, `agents.md`, section 10.4): with the transports'
