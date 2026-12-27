@@ -251,6 +251,13 @@ original's `max(infrastructure x 0.005, 0.002)` and its 0.005 over 15. Under the
 infrastructure dries at 0.002 an hour - three weeks from full - and gains up to 0.05 in an hour of heavy rain, so in
 the wet tropics and much of China it is muddy most of the year. At 0.002 it dries from full in about two and a half days
 at 20 degrees and a day and a half at 25, and the spring and autumn mud of cooler lands, under 15, is left as it was.
+It is read to the thousandth, so nothing under 0.001 does anything. BlackICE had it at 0.002 and has it at nought since
+the cap below keeps the tropics from being muddy all year: at 0.002 an hour at 28 degrees dries more than an hour of the
+heaviest rain makes, and the monsoon had no mud. Measured over forty-five years against ERA5's top 7 cm of soil of 1940
+to 1950, one day in four - unfrozen and wetter than its soil type's field capacity - in weeks a year at 0.002, at nought
+and in the record: India 1.1, 7.4 and 11.2, Burma and Indochina 1.6, 10.4 and 21.0, South China 6.4, 11.5 and 22.6,
+Indonesia and Malaya 6.9, 31.1 and 22.6, New Guinea 12.1, 33.5 and 28.2, West Africa 0.4, 1.1 and 16.2, European Russia
+6.6, 6.8 and 8.7, central Europe 11.4, 11.6 and 15.1. 0.001 is little better than 0.002: India at 1.6.
 Nought, or no define, keeps the original's.
 
 **Thaw mud only when it thaws** [defines: `OPENHOI_THAW_MUD_ABOVE`, `weather`; an enhanced game alone]: in step 5,
