@@ -121,10 +121,13 @@ public static class CNavalWeapons
 		return CNavalTargets.InWeather(state, ship, ship.Stats[TorpedoDistance].Raw * 100);
 	}
 
-	/// <summary>Whether the target is in the ship's torpedo range: their two distances together no more than it.</summary>
-	public static bool InTorpedoRange(CGameState state, CSubUnit ship, CSubUnit target)
+	/// <summary>
+	/// Whether the target is in the ship's torpedo range: their two distances together no more than it - or the ship's own
+	/// alone, for an enhanced game's submarine in its ambush (<see cref="CNavalManoeuvre.TorpedoApart"/>).
+	/// </summary>
+	public static bool InTorpedoRange(CGameState state, CCombatSide side, CSubUnit ship, CSubUnit target)
 	{
-		return ship.Distance.Raw + target.Distance.Raw <= TorpedoReachNow(state, ship);
+		return CNavalManoeuvre.TorpedoApart(state, side, ship, target) <= TorpedoReachNow(state, ship);
 	}
 
 	/// <summary>

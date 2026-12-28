@@ -15,6 +15,7 @@ ones for testing and have no section of their own.
 - A technology can make a country's torpedoes harder to avoid and deadlier on critical hits.
 - The enhanced mode shows ship and torpedo range in km to one place everywhere.
 - Admirals' traits can raise convoy attack, surprise, torpedo and gun accuracy, and more.
+- The enhanced mode can make carriers, speed, damage and ambushing submarines matter at sea.
 - In enhanced games, a mod can keep the AI from attacking or massing on stretches of front.
 - In enhanced games, a mod can have the AI line up along a border before a war.
 - In enhanced games, a mod can group the outliner's fleets and air units by command.

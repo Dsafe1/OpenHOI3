@@ -552,6 +552,28 @@ its strength damage is cut by `OPENHOI_SEA_ARMOR_DEFLECTION_STR` and its organis
 kept, and these what is taken away, so that nought takes nothing. Ships with neither figure, every ship today, are
 never deflected.
 
+### 5.2 Manoeuvre - an enhanced game's
+
+*Ours*, on the user's word, each rule a mod's choice in `common/openhoi_enhanced.txt`; every figure a define of
+`military` in `common/defines.lua` `[defines]`, with the figure in brackets where the mod gives none. The original's
+battle has none of it (sections 2 and 5). `CNavalManoeuvre`.
+
+| choice | what it does |
+| --- | --- |
+| `carriers_keep_distance` | a fleet with a carrier, not breaking away and its ship with organisation, moves each hour where the original's stands: each ship by its own speed - a quarter of what it is faster than the enemy's average speed further out, to its own reach at most, and a screen (no capital ship, transport or submarine) no further out than the fleet's nearest carrier, so that it stays between the enemy and the carrier - or a quarter of what it is slower nearer, the enemy catching it |
+| `speed_positioning` | the side whose surface ships - no submarine on either side - are faster on average adds `OPENHOI_NAVAL_SPEED_POSITIONING_PER_KNOT` (0.01) a knot to its positioning where a ship picks and keeps a target (section 4), to `OPENHOI_NAVAL_SPEED_POSITIONING_MAX` (0.1) at most; worked out as the side fires each hour |
+| `naval_roles` | a surface ship that is no capital ship, with a torpedo attack, whose torpedoes are spent (`OPENHOI_TORPEDO_ROUNDS` above nought, every round fired) pulls back by a quarter of its speed to `OPENHOI_NAVAL_SCREEN_WITHDRAW_SHARE` (0.75) of its reach and holds there; a capital ship that is no carrier closes only to `OPENHOI_NAVAL_CAPITAL_HOLD_SHARE` (0.5, the original's half) of its reach. What a fleet's screens give its capital ships is the original's poor screens, which counts where `sea_defence_counts` reads a ship's defence |
+| `damage_slows_ships` | a ship's speed, wherever this section and section 5 move it, is its `maximum_speed` less `OPENHOI_NAVAL_DAMAGE_SLOWDOWN` (0.5) of it for each share of its strength lost: at half its strength, three quarters |
+| `sighting_sets_distance` | a fleet joining a battle draws up its ships at a share of their half reach (section 2): `OPENHOI_NAVAL_NIGHT_START_DISTANCE` (0.5) at night, unless one of its ships has a `surface_detection` of `OPENHOI_NAVAL_RADAR_START_DETECTION` or more where that define is above nought; times 1 + the province's rain x `OPENHOI_NAVAL_RAIN_START_DISTANCE` (0), as `FIRINGRANGEMODIFIER` works on a reach; between `OPENHOI_NAVAL_LEAST_START_DISTANCE` (0.25) and the whole |
+| `sub_ambush` | a submarine that won its surprise - its own under `sub_surprise_per_ship`, its side's otherwise - and while the surprise holds (`NAVAL_COMBAT_SUB_SURPRISE_ROUNDS`) counts only its own distance for its torpedoes, so it reaches any ship within their range of itself. The surprise over, the target's distance counts again |
+
+**Submarines are slow already**: a mod's `maximum_speed` gives them their speed, and nothing of the battle reads a
+speed under water apart from it.
+
+**Save and load.** A ship's distance is in the save, so a carrier's fleet that has moved is where it was. The speed
+bonus is worked out again each hour. The ambush rides on the surprise, which the save does not keep: a submarine in its
+ambush has neither after a load, as the surprise is lost now (section 3).
+
 ## 6. The end
 
 `confirmed` (`FINDINGS-seabattle.md`, section 5).

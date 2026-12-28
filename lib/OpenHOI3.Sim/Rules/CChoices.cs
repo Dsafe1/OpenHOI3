@@ -40,6 +40,12 @@ public static class CChoices
 		(EChoice.SubsIgnoreScreens, "subs_ignore_screens"),
 		(EChoice.StrengthListsAll, "strength_lists_all"),
 		(EChoice.OutlinerHierarchy, "outliner_hierarchy"),
+		(EChoice.CarriersKeepDistance, "carriers_keep_distance"),
+		(EChoice.SpeedPositioning, "speed_positioning"),
+		(EChoice.NavalRoles, "naval_roles"),
+		(EChoice.DamageSlowsShips, "damage_slows_ships"),
+		(EChoice.SightingSetsDistance, "sighting_sets_distance"),
+		(EChoice.SubAmbush, "sub_ambush"),
 	};
 
 	/// <summary>

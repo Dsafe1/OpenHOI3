@@ -144,7 +144,8 @@ public static class CNavalBattle
 		fleet.DisengageTo = 0;
 		UpdatePositioning(state, side);
 		// A battle that has had a round is one a fleet joins late.
-		DrawUp(state, side, fleet, late: combat.Hour != CCombat.NotStarted);
+		DrawUp(state, side, fleet, late: combat.Hour != CCombat.NotStarted,
+			startShare: CNavalManoeuvre.StartShare(state, combat, fleet));
 	}
 
 	/// <summary>
@@ -152,7 +153,11 @@ public static class CNavalBattle
 	/// or some way further out; the fleet's first sets a line, and every other ship is
 	/// put before that line or behind it at even odds.
 	/// </summary>
-	public static void DrawUp(CGameState state, CCombatSide side, CUnit fleet, bool late)
+	/// <param name="startShare">
+	/// An enhanced game's <c>sighting_sets_distance</c>: the share of each ship's half reach and spread it is drawn up at,
+	/// the whole in a faithful game (<see cref="CNavalManoeuvre.StartShare"/>).
+	/// </param>
+	public static void DrawUp(CGameState state, CCombatSide side, CUnit fleet, bool late, long startShare = CFixedPoint.Scale)
 	{
 		long further = 0;
 		long line = 0;
@@ -180,7 +185,7 @@ public static class CNavalBattle
 		long share = Math.Max(Spread - CCommandReach.Effect(state, fleet, ETraitEffect.SpreadOut), LeastSpreadShare);
 		foreach (CSubUnit ship in fleet.SubUnits)
 		{
-			long half = Reach(ship) * CFixedPoint.Scale / 2000;
+			long half = Reach(ship) * CFixedPoint.Scale / 2000 * startShare / CFixedPoint.Scale;
 			long spread = share * half / CFixedPoint.Scale;
 			spread = spread * skill / CFixedPoint.Scale;
 			spread = (CFixedPoint.Scale - ship.Stats[Positioning].Raw) * spread / CFixedPoint.Scale;
