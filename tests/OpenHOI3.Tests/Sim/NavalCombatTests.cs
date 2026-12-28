@@ -1072,6 +1072,32 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void TheTargetsCountrysGunCriticalRiskAddsToTheGunsCriticalChanceOnItsTorpedoShips()
+	{
+		long Hour(string chance, string risk, bool torpedoes)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced: true);
+			state.Defines.Set(CManpower.MilitarySection, CNavalFire.CriticalChance, CFixedPoint.Parse(chance));
+			state.Defines.Set(CManpower.MilitarySection, CNavalFire.CriticalDamage, CFixedPoint.FromInt(3));
+			state.Country(theirs.Owner)!.Technology.Set(CNavalWeapons.GunCriticalRiskKind, CFixedPoint.Parse(risk));
+			if (torpedoes)
+			{
+				theirs.SubUnits[0].Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(5));
+			}
+			state.Random.Seed(11);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		// Every gun hit a critical one, by the define or by the target's risk - on a ship that carries torpedoes alone.
+		long allCritical = Hour("100", "0", true);
+		Assert.Equal(allCritical, Hour("0", "100", true));
+		Assert.Equal(allCritical, Hour("60", "40", true));
+		Assert.Equal(Hour("0", "0", false), Hour("0", "100", false));
+		Assert.True(allCritical > Hour("0", "0", true));
+	}
+
+	[Fact]
 	public void InAGameWithTacticsAtSeaASurfaceShipFiresTorpedoesOnlyUnderATacticThatFreesThemAndASubmarineUnderAny()
 	{
 		CCombatTactic plain = NavalTactic(1, "line_of_battle", null);

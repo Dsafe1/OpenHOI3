@@ -881,6 +881,39 @@ public class BombingTests
 	}
 
 	[Fact]
+	public void AnEnhancedGamesAirCriticalRiskMakesBombsCriticalOnTheCountrysTorpedoShipsAlone()
+	{
+		long Damage(bool torpedoes, string risk)
+		{
+			CGameState state = State(out CCountry germany, out CCountry poland);
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+			poland.Technology.Set(CNavalWeapons.AirCriticalRiskKind, CFixedPoint.Parse(risk));
+			CUnit fleet = Unit(state, poland, EUnitKind.Navy, Bay, Cruiser, Cruiser, Cruiser);
+			foreach (CSubUnit ship in fleet.SubUnits)
+			{
+				ship.Stats.Values.Set(CNavalWeapons.TorpedoAttack, torpedoes ? CFixedPoint.FromInt(5) : CFixedPoint.Zero);
+			}
+			CUnit bombers = Air(state, germany, Bay, Torpedo, Torpedo, Torpedo);
+			bombers.Order = EUnitOrder.NavalStrike;
+			bombers.Leader = new CLeader(1) { Skill = 10, Rank = 0, Name = "marshal" };   // every ship on its list
+			var bombing = new CCombat(Bay, ECombatKind.NavalBombing);
+			state.Combats.Add(bombing);
+			CBombing.Join(bombing.Attacker, bombers);
+			CBombing.Join(bombing.Defender, fleet);
+			state.SeedHour();
+			state.Random.Seed(5);
+			CCombats.ApplyModifiers(state, bombing);
+			CBomberFire.Attack(state, bombing);
+			return fleet.SubUnits.Sum(ship => ship.PendingStrengthDamage);
+		}
+
+		// Ninety points more make every bomb on a torpedo ship a critical one; a ship with none is hit as before.
+		Assert.True(Damage(true, "90") > Damage(true, "0"));
+		Assert.Equal(Damage(false, "0"), Damage(false, "90"));
+		Assert.Equal(Damage(false, "0"), Damage(true, "0"));
+	}
+
+	[Fact]
 	public void EnteringABombingOfShipsSavedBeforeItsFirstRoundDrawsOnceAndOneOfLandNever()
 	{
 		// Entering a game asks every battle's modifiers again, bombings too (savegame.md, section 20).

@@ -63,8 +63,21 @@ public static class CNavalWeapons
 	/// <summary>The kind of modifier that adds to <see cref="CriticalDamage"/>, the multiplier, for the firing country.</summary>
 	public const string CriticalDamageKind = "torpedo_critical_damage";
 
-	/// <summary>The three kinds of modifier a country's torpedoes are sharpened by.</summary>
-	public static IReadOnlyList<string> Kinds { get; } = new[] { HitChanceKind, CriticalChanceKind, CriticalDamageKind };
+	/// <summary>
+	/// The kind of modifier whose percentage points add to the guns' <c>NAVAL_COMBAT_CRITICAL_HIT_DAMAGE_CHANCE</c> on a
+	/// shot at one of the country's ships that carries torpedoes - the risk its own torpedoes put it at.
+	/// </summary>
+	public const string GunCriticalRiskKind = "gun_critical_risk";
+
+	/// <summary>
+	/// The kind of modifier whose percentage points add to a bomb's critical chance, ten in a hundred, on a hit on one of
+	/// the country's ships that carries torpedoes.
+	/// </summary>
+	public const string AirCriticalRiskKind = "air_critical_risk";
+
+	/// <summary>The kinds of modifier a country's torpedoes are sharpened by, and the risk they bring.</summary>
+	public static IReadOnlyList<string> Kinds { get; } =
+		new[] { HitChanceKind, CriticalChanceKind, CriticalDamageKind, GunCriticalRiskKind, AirCriticalRiskKind };
 
 	/// <summary>
 	/// What a country has of one of <see cref="Kinds"/>, in thousandths, from its modifiers and its technologies.

@@ -540,12 +540,17 @@ its lender's where it is lent - takes off both of a target's chances of avoiding
 defence or not, each left at nought where it would go below. **And their critical hits made likelier and worse**
 (the user's ask): `torpedo_critical_chance`, `[mod]`, is percentage points added to
 `OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_CHANCE`, and `torpedo_critical_damage`, `[mod]`, is added to
-`OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_MUL`, each the firing country's in the same way. A mod that gives the chance a
+`OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_MUL`, each the firing country's in the same way. **What a country's torpedoes
+put its own ships at** (the user's ask: oxygen torpedoes that go off aboard): `gun_critical_risk`, `[mod]`, is
+percentage points added to the guns' `NAVAL_COMBAT_CRITICAL_HIT_DAMAGE_CHANCE` on a shot at a ship of the country's -
+its lender's where it is lent - that carries torpedoes, an `openhoi_torpedo_attack` above nought; and `air_critical_risk`, `[mod]`, is points added
+to a bomb's critical chance on such a ship, the ten in a hundred compiled into the original's bombing, `[exe]`
+(`bombing.md`). Any other of its ships is critically hit as before. A mod that gives the chance a
 figure should give the multiplier one too: with neither the define nor the modifier, a critical hit's multiplier is
 nought. Their names in a modifier's list are the mod's `OPENHOI_MODIFIER_TORPEDO_HIT_CHANCE`,
-`OPENHOI_MODIFIER_TORPEDO_CRITICAL_CHANCE` and `OPENHOI_MODIFIER_TORPEDO_CRITICAL_DAMAGE`, and in a technology's
+`OPENHOI_MODIFIER_TORPEDO_CRITICAL_CHANCE`, `OPENHOI_MODIFIER_TORPEDO_CRITICAL_DAMAGE`, `OPENHOI_MODIFIER_GUN_CRITICAL_RISK` and `OPENHOI_MODIFIER_AIR_CRITICAL_RISK`, and in a technology's
 tooltip the same with `_TECH` for `MODIFIER_`'s place: `OPENHOI_TORPEDO_HIT_CHANCE_TECH`,
-`OPENHOI_TORPEDO_CRITICAL_CHANCE_TECH` and `OPENHOI_TORPEDO_CRITICAL_DAMAGE_TECH`, written at the top of the
+`OPENHOI_TORPEDO_CRITICAL_CHANCE_TECH`, `OPENHOI_TORPEDO_CRITICAL_DAMAGE_TECH`, `OPENHOI_GUN_CRITICAL_RISK_TECH` and `OPENHOI_AIR_CRITICAL_RISK_TECH` (the last two red, more being worse), written at the top of the
 tooltip, before the unit types' figures (the user's word). Read in an enhanced game alone;
 the original drops the keys as it does any it does not know.
 

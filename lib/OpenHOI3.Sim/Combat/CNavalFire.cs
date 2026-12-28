@@ -209,6 +209,11 @@ public static class CNavalFire
 			shots++;
 		}
 		long gunnery = CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiGunHitChance);
+		// An enhanced game's gun_critical_risk: the target's country's points on the critical chance, for a ship of its
+		// carrying torpedoes.
+		long risk = CNavalWeapons.IsTorpedoShip(state, target) && target.Unit is { } targetFleet
+			? CNavalWeapons.CountryFigure(state, targetFleet.FiguresOwner, CNavalWeapons.GunCriticalRiskKind)
+			: 0;
 
 		for (; shots > 0; shots--)
 		{
@@ -233,7 +238,7 @@ public static class CNavalFire
 			}
 			long organisation = (state.Random.Next(organisationDie) + 1) * (long)CFixedPoint.Scale;
 			long strength = (state.Random.Next(strengthDie) + 1) * (long)CFixedPoint.Scale;
-			if (state.Random.Next(100) < defines[CManpower.MilitarySection, CriticalChance].Raw / CFixedPoint.Scale)
+			if (state.Random.Next(100) < (defines[CManpower.MilitarySection, CriticalChance].Raw + risk) / CFixedPoint.Scale)
 			{
 				strength = defines[CManpower.MilitarySection, CriticalDamage].Raw * strength / CFixedPoint.Scale;
 			}

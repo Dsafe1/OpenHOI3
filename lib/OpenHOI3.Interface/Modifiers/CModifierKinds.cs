@@ -141,6 +141,8 @@ public static class CModifierKinds
 		new(Sim.Combat.CNavalWeapons.HitChanceKind, "OPENHOI_MODIFIER_TORPEDO_HIT_CHANCE", false, true),
 		new(Sim.Combat.CNavalWeapons.CriticalChanceKind, "OPENHOI_MODIFIER_TORPEDO_CRITICAL_CHANCE", false, true),
 		new(Sim.Combat.CNavalWeapons.CriticalDamageKind, "OPENHOI_MODIFIER_TORPEDO_CRITICAL_DAMAGE", false, true),
+		new(Sim.Combat.CNavalWeapons.GunCriticalRiskKind, "OPENHOI_MODIFIER_GUN_CRITICAL_RISK", false, false),
+		new(Sim.Combat.CNavalWeapons.AirCriticalRiskKind, "OPENHOI_MODIFIER_AIR_CRITICAL_RISK", false, false),
 	};
 
 	private static readonly Dictionary<string, CModifierKind> ByKey = Index();

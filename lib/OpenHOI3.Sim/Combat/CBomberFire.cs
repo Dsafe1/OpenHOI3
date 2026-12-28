@@ -256,7 +256,12 @@ public static class CBomberFire
 			}
 			long organisation = (state.Random.Next(7) + 3) * (long)CFixedPoint.Scale;
 			long strength = (state.Random.Next(3) + 1) * (long)CFixedPoint.Scale;
-			if (state.Random.Next(100) < 10)
+			// An enhanced game's air_critical_risk: the target's country's points on the chance, for a ship of its carrying
+			// torpedoes.
+			long risk = kind == EUnitKind.Navy && CNavalWeapons.IsTorpedoShip(state, target) && target.Unit is { } fleet
+				? CNavalWeapons.CountryFigure(state, fleet.FiguresOwner, CNavalWeapons.AirCriticalRiskKind)
+				: 0;
+			if (state.Random.Next(100) < 10 + risk / CFixedPoint.Scale)
 			{
 				strength *= 10;
 			}

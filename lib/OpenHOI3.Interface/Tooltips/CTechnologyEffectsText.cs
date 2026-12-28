@@ -122,7 +122,12 @@ public static class CTechnologyEffectsText
 		(Sim.Combat.CNavalWeapons.HitChanceKind, "OPENHOI_TORPEDO_HIT_CHANCE_TECH"),
 		(Sim.Combat.CNavalWeapons.CriticalChanceKind, "OPENHOI_TORPEDO_CRITICAL_CHANCE_TECH"),
 		(Sim.Combat.CNavalWeapons.CriticalDamageKind, "OPENHOI_TORPEDO_CRITICAL_DAMAGE_TECH"),
+		(Sim.Combat.CNavalWeapons.GunCriticalRiskKind, "OPENHOI_GUN_CRITICAL_RISK_TECH"),
+		(Sim.Combat.CNavalWeapons.AirCriticalRiskKind, "OPENHOI_AIR_CRITICAL_RISK_TECH"),
 	};
+
+	/// <summary>The figures of <see cref="TorpedoFigures"/> where more is worse, drawn red with a plus.</summary>
+	private static readonly HashSet<string> WorseWhenMore = new() { Sim.Combat.CNavalWeapons.GunCriticalRiskKind, Sim.Combat.CNavalWeapons.AirCriticalRiskKind };
 
 	/// <summary>The missions in the original's order of them, each by its name in the files and its label.</summary>
 	private static readonly (string Mission, string Label)[] Missions =
@@ -315,7 +320,7 @@ public static class CTechnologyEffectsText
 			long value = state.Rules.Enhanced ? technology.EffectPerLevel[key].Raw * levels : 0;
 			if (value != 0)
 			{
-				text.Append(localise(label)).Append(Colour(EColour.More, value))
+				text.Append(localise(label)).Append(Colour(WorseWhenMore.Contains(key) ? EColour.Less : EColour.More, value))
 					.Append(CNumberText.Format(new CFixedPoint(value), value % CFixedPoint.Scale == 0 ? 0 : 2)).Append(Line);
 			}
 		}
