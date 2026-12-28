@@ -1352,6 +1352,23 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void OnlySubmarinesHoldsForASideOfSubmarinesAlone()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out _, enhanced: true);
+		var only = new CCombatCondition(ECombatCondition.OnlySubmarines);
+		var notOnly = new CCombatCondition(ECombatCondition.OnlySubmarines, wanted: false);
+		Assert.False(only.Holds(state, combat, combat.Attacker));
+		Assert.True(notOnly.Holds(state, combat, combat.Attacker));
+		combat.Attacker.Units.Clear();
+		Assert.False(only.Holds(state, combat, combat.Attacker));     // no ships, no submarines
+		combat.Attacker.Units.Add(Fleet(state, state.Country(Ger)!, Bight, Submarine, Submarine));
+		Assert.True(only.Holds(state, combat, combat.Attacker));
+		Assert.False(notOnly.Holds(state, combat, combat.Attacker));
+		combat.Attacker.Units.Add(ours);
+		Assert.False(only.Holds(state, combat, combat.Attacker));
+	}
+
+	[Fact]
 	public void AnEnhancedGamesTorpedoDefenceAvoidsTorpedoesAtItsOwnChance()
 	{
 		long Torpedoes(string defence)
