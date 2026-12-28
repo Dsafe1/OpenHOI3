@@ -1252,6 +1252,47 @@ public class AgentTests
 		Assert.Equal(theirs, headquarters.Plan.TheirPower);
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void Naval_bombers_are_based_near_a_depot_with_enemy_ships_though_no_enemy_fleet_sails(bool played)
+	{
+		CGameState state = World(false, "naval_bomber");
+		NumberTypes(state);
+		CCountry germany = state.Country(Ger)!;
+		(CAgent agent, CUnit headquarters) = Bound(state);
+		if (played)
+		{
+			state.Played.Add(Ger);
+		}
+		void Update()
+		{
+			if (played)
+			{
+				CPlayedForceWants.Update(state, germany, agent);
+			}
+			else
+			{
+				CAircraftWants.Update(state, germany, agent);
+			}
+			Drain(state);
+		}
+		Update();
+		Assert.Empty(agent.EnemySightings);
+		int[] wanted = headquarters.Plan.Min.ToArray();
+
+		agent.EnemyDepots.Add(25);
+		Update();
+		Assert.Equal(new[] { 25 }, agent.EnemySightings);
+		// The ships cannot sail: it wants no more aircraft for them.
+		Assert.Equal(wanted, headquarters.Plan.Min);
+
+		// The depot is emptied: nothing is kept of it.
+		agent.EnemyDepots.Clear();
+		Update();
+		Assert.Empty(agent.EnemySightings);
+	}
+
 	[Fact]
 	public void An_AI_plan_wants_transport_planes_for_its_airborne_and_strategic_bombers_for_its_targets()
 	{

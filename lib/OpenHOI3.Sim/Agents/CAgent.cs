@@ -183,7 +183,10 @@ public sealed class CAgent
 	/// <summary>The province of every fleet of its country under an invasion order.</summary>
 	public List<int> InvasionTargets { get; } = new();
 
-	/// <summary>Where the enemy's fleets handed to it stood at the last count of the aircraft wanted.</summary>
+	/// <summary>
+	/// Where the enemy's fleets handed to it stood at the last count of the aircraft wanted, and the depots of an enhanced
+	/// game that the enemy has ships stored in. Its naval bombers go to the airfields nearest them.
+	/// </summary>
 	public List<int> EnemySightings { get; } = new();
 
 	/// <summary>The air bases its air groups may go to, nearest the targets first, by role.</summary>
@@ -202,10 +205,21 @@ public sealed class CAgent
 	public List<CUnit> EnemyFleets { get; } = new();
 
 	/// <summary>
-	/// An enhanced game's own: the depots handed to it that the enemy has ships stored in, for its port strikes and nothing
-	/// else, since those ships cannot sail (<c>docs/mechanics/unitstockpile.md</c>, section 7.1).
+	/// An enhanced game's own: the depots handed to it that the enemy has ships stored in, for its port strikes and the
+	/// airfields these are flown from alone, since those ships cannot sail (<c>docs/mechanics/unitstockpile.md</c>, section 7.1).
 	/// </summary>
 	public List<int> EnemyDepots { get; } = new();
+
+	/// <summary>Counts <see cref="EnemySightings"/> anew: the fleets, then the depots.</summary>
+	public void CountSightings()
+	{
+		EnemySightings.Clear();
+		foreach (CUnit fleet in EnemyFleets)
+		{
+			EnemySightings.Add(fleet.Location);
+		}
+		EnemySightings.AddRange(EnemyDepots);
+	}
 
 	/// <summary>
 	/// The power of the enemy's fleets within reach of its theatre's ports, in thousandths, as the naval body's survey last

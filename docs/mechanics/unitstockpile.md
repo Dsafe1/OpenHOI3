@@ -145,7 +145,8 @@ A stored ship is still in its harbour, so that storing a fleet does not put it o
 - **The mission's choice of a port** counts the stored ships with those in harbour (`bombing.md`, section 4).
 - **The AI has the depots with ships of its enemies as targets of port strikes, and as nothing else**
   (`CAgent.EnemyDepots`). Each goes to the agent an enemy's fleet there would go to; its naval bombers strike
-  it as they do a fleet in port, after the ports with fleets, and only with no enemy fleet at sea handed to that agent (`moving.md`). Its own fleets
+  it as they do a fleet in port, after the ports with fleets, and only with no enemy fleet at sea handed to that agent (`moving.md`).
+  They choose their airfield by it as by a fleet's place, or an enemy with all its ships stored would leave them far out of reach. Its own fleets
   and its wish for aircraft do not see the ships, which cannot sail. It knows of them unseen, as it does of a fleet in port.
 - **The country is told once the bombing is over**, if a stored ship was hit: by the event the naval depot names in `openhoi_raid_event`, whose scope
   is the country and whose `FROM` is the first of the attackers. `$OPENHOI_STOCKPILE_RAID$` in its text lists the ships hit, each with its strength before the first hit and

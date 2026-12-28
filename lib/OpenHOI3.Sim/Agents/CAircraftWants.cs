@@ -90,11 +90,7 @@ public static class CAircraftWants
 			min[IndexOf(strategic)] = StrategicBombers(state, agent);
 		}
 		long naval = NavalScore(agent);
-		agent.EnemySightings.Clear();
-		foreach (CUnit fleet in agent.EnemyFleets)
-		{
-			agent.EnemySightings.Add(fleet.Location);
-		}
+		agent.CountSightings();
 		if (Usable(state, country, EAiWant.NavalBomber) is { } navalBomber)
 		{
 			min[IndexOf(navalBomber)] = (int)System.Math.Round(naval / 1000m, System.MidpointRounding.ToEven);
