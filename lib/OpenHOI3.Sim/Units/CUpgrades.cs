@@ -116,6 +116,8 @@ public static class CUpgrades
 		CCountry? exileLeader = ExileLeader(state, country);
 		// The country's levels do not move in its upgrades, so each technology's is looked up once by name.
 		var reachedLevels = new Dictionary<CTechnology, int>(ReferenceEqualityComparer.Instance);
+		// An enhanced game's technologies whose effects on some types hang on a condition of the country's, asked once a day.
+		Dictionary<CTechnology, bool>? conditions = null;
 
 		foreach (CUnit unit in CUnits.InWorkingOrder(country, unit => unit.MayUpgrade, lentFirst: true))
 		{
@@ -137,6 +139,27 @@ public static class CUpgrades
 						continue;
 					}
 					int held = levels[at];
+					// An enhanced game's conditional effects (CTechnologyConditions): while the condition does not hold, the
+					// brigade is brought to nothing of the technology and no further.
+					if (CTechnologyConditions.IsConditional(technology, subUnit.Type.Key))
+					{
+						conditions ??= new Dictionary<CTechnology, bool>(ReferenceEqualityComparer.Instance);
+						if (!conditions.TryGetValue(technology, out bool holds))
+						{
+							conditions[technology] = holds = CTechnologyConditions.Holds(state, country, technology);
+						}
+						if (!holds)
+						{
+							if (apply && held > 0)
+							{
+								subUnit.TechnologyLevels[technology.Name] = 0;
+								subUnit.TechnologyProgress.Remove(technology.Name);
+								levels = subUnit.LevelsInTypeOrder();
+								gained = true;
+							}
+							continue;
+						}
+					}
 					if (!reachedLevels.TryGetValue(technology, out int reached))
 					{
 						reachedLevels[technology] = reached = EquipmentLevel(country, exileLeader, technology.Name);

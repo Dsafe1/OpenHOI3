@@ -218,12 +218,20 @@ public static class CTechnologyEffectsText
 			}
 		}
 		text.Append(EnhancedLines(localise, state, technology, levels, TorpedoFigures));
+		bool conditionSaid = false;
 		foreach ((string key, CSubUnitStats stats) in technology.UnitEffects)
 		{
 			if (!state.SubUnitTypes.TryGetValue(key, out CSubUnitType? type) || !CUnitAvailability.IsUsableBy(country, type)
 				|| (only is not null && type != only))
 			{
 				continue;
+			}
+			// An enhanced game's types whose figures hang on a condition: the mod's words for it, once, above the first.
+			if (!conditionSaid && only is null && technology.UnitConditionText.Length > 0
+				&& Sim.Research.CTechnologyConditions.IsConditional(technology, key))
+			{
+				text.Append("§Y").Append(localise(technology.UnitConditionText)).Append(Line);
+				conditionSaid = true;
 			}
 			string figures = UnitFigures(localise, state, stats, levels).Trim('\n', '\t', '\r', ' ');
 			if (only is not null)

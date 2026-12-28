@@ -167,6 +167,8 @@ public static class CGameStateLoader
 		// Every declaration goes to the game state, which lists a name declared twice by its later; the history names the later.
 		List<CTechnology> declarations = CTechnologyReader.Read(directories, warn, categories, unitTypes, terrainNames);
 		List<CTechnology> technologies = declarations.Where(technology => !technology.IsShadowed).ToList();
+		// An enhanced game's unit effects that hang on a condition, which their types then hold (research.md, section 12).
+		CTechnologyConditionReader.ReadEffects(directories, technologies, unitTypes, terrainNames, warn);
 		// What technology does to one type's cost, men and time, by the type's place (upkeep.md, section 6).
 		CTechnologyReader.SetBuildTerms(technologies, unitTypes.Values);
 		Dictionary<string, Dictionary<string, CLaw>> lawBook = CModifierReader.ReadLaws(directories, warn);

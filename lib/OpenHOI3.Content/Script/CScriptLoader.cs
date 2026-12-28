@@ -26,6 +26,7 @@ public static class CScriptLoader
 		COccupationPolicyAllowReader.Read(directories, state, context);
 		CUnitAvailableTriggerReader.Read(directories, state, context);
 		CTechnologyAllowReader.Read(directories, state, context);
+		CTechnologyConditionTriggerReader.Read(directories, state, context);
 		state.RebelTypes = CRebelTypeReader.Read(directories, state, context);
 		state.CovertOperations.AddRange(CCovertOpsReader.Read(directories, context));
 		var factions = new List<string>();

@@ -447,6 +447,42 @@ from the technologies the level allowed, which the simulation works out when the
 Sources: `reversing/findings/FINDINGS-researchshare.md`, section 1.1. Built (`CResearchMessages`,
 `CMessages.ResearchValue`). Nothing new is kept: a message is told and not saved.
 
+## 12. An enhanced game's effects that hang on a condition
+
+*Ours*, `[mod]`, the user's ask: one technology that changes some unit types always and others only for a country a
+condition holds for - BlackICE's torpedo upgrade for every country's destroyers, escorts and motor torpedo boats, and
+for its cruisers and pocket battleships only with a flag. **The original has no such thing**: a technology's block for a unit type is figures, asked of nothing.
+
+**Where it is written.** `common/openhoi/technology_conditions.txt`, a file of ours the original never opens, read in an
+enhanced game alone. A block of the technology's own file would not do: the original reads an unknown block inside a
+technology as the technology's own keys and closes it early, so the rest of the technology would be lost there.
+
+    <technology> = {
+        trigger = { <conditions, asked of the country as allow is> }
+        text = <a localisation key, said in the tooltip above the types>
+        <unit type> = { <figures, as in the technology's file> }
+        ...
+    }
+
+- A unit type's block is what a level adds to it, read as the technology file's, and the type then holds the
+  technology as it holds any other: its brigades keep a level of it, are brought up to it by the upgrades and pay for
+  it out of the upgrade share. A type the technology's own file already changes, a key that is no unit type and a
+  name that is no technology are reported and passed over. With no `trigger` the types count always.
+- **The condition is asked at each day's upgrades** (`upkeep.md`, section 5), once a technology a country: while it
+  holds, a brigade of such a type is brought up to the country's level as for any technology; while it does not, the
+  brigade is not, and one that holds a level of it is put back to nothing, its progress dropped and its figures made
+  again - the user's choice of an upgrade over an effect that came and went at once. A brigade built while it does not
+  hold has the level its order was given until its first upgrade takes it away.
+- **The tooltip** lists the types with the technology's others, the block's `text` once above the first of them in
+  yellow, the mod's words; with none, nothing is said of the condition.
+- **What it costs every brigade of the type**: the upgrade's day is half the brigade's cost over every technology it
+  holds (`upkeep.md`, section 5), so a type that gains one pays a little less a day for each of its others, with the
+  condition or without.
+
+**A save** keeps a brigade's level of the technology by its name, as every level is kept, so a game saved and loaded
+plays on the same. In the original such a save's brigades hold a technology their type does not list, which it passes
+over. Built (`CTechnologyConditionReader`, `CTechnologyConditionTriggerReader`, `CTechnologyConditions`, `CUpgrades.Run`).
+
 ## What is not established, in one place
 
 - how abilities are **recomputed when a game starts**;

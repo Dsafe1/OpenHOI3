@@ -772,6 +772,37 @@ public class UpkeepTests
 	}
 
 	[Fact]
+	public void AConditionalTechnologyIsUpgradedToOnlyWhileItsConditionHoldsAndTakenAwayWhenItDoesNot()
+	{
+		CCountry country = Country();
+		CSubUnitType type = LightArmour();
+		CTechnology gun = Technology("lighttank_gun", type, gives: ("supply_consumption", "0.1"));
+		gun.ConditionalTypes.Add(type.Key);
+		gun.UnitCondition = ScriptWorld.Condition("has_country_flag = cruisers");
+		CGameState state = State(country, new[] { gun });
+		CSubUnit armour = Brigade(type, Unit(country));
+		armour.TechnologyProgress["lighttank_gun"] = CFixedPoint.Parse("0.99");
+		country.TechnologyLevels["lighttank_gun"] = 1;
+
+		// Without the flag nothing moves and nothing is asked for.
+		CUpgrades.Run(state, country, CFixedPoint.FromInt(10), apply: true);
+		Assert.Equal(0, armour.TechnologyLevels["lighttank_gun"]);
+		Assert.Equal(CFixedPoint.Zero, country.UpgradeCost);
+
+		// With it, the level is reached as any other's.
+		country.Flags.Set("cruisers");
+		CUpgrades.Run(state, country, CFixedPoint.FromInt(10), apply: true);
+		Assert.Equal(1, armour.TechnologyLevels["lighttank_gun"]);
+		Assert.Equal(CFixedPoint.Parse("1.1"), armour.Stats["supply_consumption"]);
+
+		// The flag gone, the next upgrade takes it away and the figures are made again.
+		country.Flags.Clear("cruisers");
+		CUpgrades.Run(state, country, CFixedPoint.FromInt(10), apply: true);
+		Assert.Equal(0, armour.TechnologyLevels["lighttank_gun"]);
+		Assert.Equal(CFixedPoint.One, armour.Stats["supply_consumption"]);
+	}
+
+	[Fact]
 	public void ADoctrineCostsNothingAndReachesABrigadeALevelADay()
 	{
 		CCountry country = Country();
