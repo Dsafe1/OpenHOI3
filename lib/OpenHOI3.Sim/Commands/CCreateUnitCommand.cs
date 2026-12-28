@@ -19,10 +19,13 @@ public sealed class CCreateUnitCommand : CCommand, INewUnitIds
 	private readonly int _base;
 	private readonly int _headquarters;
 	private readonly bool _isAllowedEmpty;
+	private readonly int _madeFrom;
 
+	/// <param name="madeFrom">The unit whose brigades it is to take, whose group in the outliner it joins; nought for none.</param>
 	public CCreateUnitCommand(CCountryTag owner, int id, EUnitKind kind, int province, int baseProvince, int headquarters,
-		bool isAllowedEmpty = false)
+		bool isAllowedEmpty = false, int madeFrom = 0)
 	{
+		_madeFrom = madeFrom;
 		_isAllowedEmpty = isAllowedEmpty;
 		_owner = owner;
 		_id = id;
@@ -50,6 +53,10 @@ public sealed class CCreateUnitCommand : CCommand, INewUnitIds
 		var unit = new CUnit(_kind, country.Tag) { Id = id, Location = _province, Base = _base, IsAllowedEmpty = _isAllowedEmpty };
 		country.Units.Add(unit);
 		state.AddToPositions(unit);
+		if (_madeFrom > 0 && CUnitFinder.Find(state, _owner, _madeFrom) is { } from)
+		{
+			COutlinerLayout.Join(country, from, unit);
+		}
 		if (CUnitFinder.Find(state, _owner, _headquarters) is { } headquarters)
 		{
 			CAgentUnits.Attach(state, unit, headquarters);

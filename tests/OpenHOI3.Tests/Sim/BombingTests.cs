@@ -54,6 +54,8 @@ public class BombingTests
 	private static readonly CBuilding Radar = new(5, "radar_station", 10, CBombingOrders.RadarLevel, CFixedPoint.One);
 	private static readonly CBuilding Bunker = new(6, "underground", 1, "", CFixedPoint.Zero) { IsRepaired = false };
 
+	private static readonly CBuilding NavalDepot = new(7, "naval_depot", 1, "", CFixedPoint.Zero) { Stores = EUnitBranch.Naval, RaidEvent = 77 };
+
 	private static CProvinceEdge Edge(int to)
 	{
 		return new CProvinceEdge(to, EProvinceEdgeKind.Plain, 0, CFixedPoint.FromInt(10));
@@ -191,7 +193,7 @@ public class BombingTests
 				bay,
 			},
 			new[] { germany, poland },
-			buildings: new[] { NavalBase, AirBase, Guns, Factory, Roads, Radar, Bunker }, defines: defines, wars: wars)
+			buildings: new[] { NavalBase, AirBase, Guns, Factory, Roads, Radar, Bunker, NavalDepot }, defines: defines, wars: wars)
 		{
 			MapWidth = 1000,
 			MapHeight = 1000,
@@ -793,6 +795,192 @@ public class BombingTests
 		Assert.DoesNotContain(fleet, runway.Defender.Units);
 		CBomberFire.CollectTargets(state, runway.Defender, runway.Attacker, heavies, germany);
 		Assert.Equal(new[] { atBase.SubUnits[0] }, runway.Attacker.Targets);
+	}
+
+	// --- ships in the stockpile of units (unitstockpile.md, section 7.1) ---
+
+	/// <summary>Warsaw with a naval depot and cruisers in it, and German bombers over it on a port strike, their marshal a ten.</summary>
+	private static CGameState Raided(out CCountry poland, out CUnit bombers, out CCombat strike, int ships = 1, CSubUnitType? wing = null)
+	{
+		CGameState state = State(out CCountry germany, out poland);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Province(Warsaw).SetBuildingLevel(NavalDepot, CFixedPoint.One);
+		CUnitDepots.Enter(state);
+		for (int ship = 0; ship < ships; ship++)
+		{
+			CUnitStockpile.Store(state, poland, Unit(state, poland, EUnitKind.Navy, Warsaw, Cruiser));
+		}
+		state.Events = new[] { new OpenHOI3.Sim.Script.CEvent(false, "test", 1) { Id = 77, Options = { new() } } };
+		state.Played.Add(Pol);
+		bombers = Air(state, germany, Warsaw, wing ?? Torpedo);
+		bombers.Order = EUnitOrder.PortStrike;
+		bombers.Mission.Destination = Warsaw;
+		bombers.Leader = new CLeader(1) { Skill = 10, Rank = 0, Name = "marshal" };
+		strike = Assert.IsType<CCombat>(CBombing.Start(state, state.Province(Warsaw), bombers));
+		state.SeedHour();
+		return state;
+	}
+
+	private static void Hours(CGameState state, int hours)
+	{
+		for (int hour = 0; hour < hours; hour++)
+		{
+			CCombats.RunHourly(state);
+		}
+	}
+
+	[Fact]
+	public void APortStrikeHitsTheShipsStoredThereWhichDoNotFireBackAndItsCountryIsToldOnceItIsOver()
+	{
+		CGameState state = Raided(out CCountry poland, out CUnit bombers, out CCombat strike);
+		CSubUnit ship = poland.StoredUnits[0].SubUnits[0];
+		// Nobody is on the bombed side, so nothing but the port's guns fires.
+		Assert.Empty(strike.Defender.Units);
+		CBomberFire.CollectTargets(state, strike.Defender, strike.Attacker, bombers, state.Country(Ger));
+		Assert.Equal(new[] { ship }, strike.Attacker.Targets);
+
+		Hours(state, 3);
+		Assert.Empty(state.OpenEvents);
+		CDepotRaid raid = Assert.Single(state.DepotRaids);
+		Assert.False(raid.IsOver);
+
+		bombers.NoBombingHours = 100;
+		Hours(state, 1);
+		Assert.True(raid.IsOver);
+		Assert.Equal((Pol, Warsaw), (raid.Country, raid.Province));
+		Assert.Equal(new[] { Ger }, raid.Attackers);
+		CDepotRaidHit hit = Assert.Single(raid.Hits);
+		Assert.Equal(CFixedPoint.FromInt(100), hit.Before);
+		Assert.Equal(ship.Strength, hit.After);
+		Assert.True(hit.After < hit.Before);
+		Assert.Equal((77, Pol), (Assert.Single(state.OpenEvents).Event.Id, state.OpenEvents[0].Country));
+		Assert.Equal(raid, Assert.Single(CDepotRaids.Told(state, Pol)));
+	}
+
+	[Fact]
+	public void AStoredShipIsNoTargetOfAnotherMissionNorOfACountryAtPeace()
+	{
+		CGameState state = Raided(out CCountry poland, out CUnit bombers, out CCombat strike);
+		foreach (EUnitOrder order in new[] { EUnitOrder.NavalStrike, EUnitOrder.StrategicBombing, EUnitOrder.RunwayCratering })
+		{
+			bombers.Order = order;
+			CBomberFire.CollectTargets(state, strike.Defender, strike.Attacker, bombers, state.Country(Ger));
+			Assert.Empty(strike.Attacker.Targets);
+		}
+		Assert.Equal(1, CDepotRaids.Count(state, Warsaw, Ger));
+		state.Wars.Clear();
+		Assert.Equal(0, CDepotRaids.Count(state, Warsaw, Ger));
+		Assert.Single(poland.StoredUnits);
+	}
+
+	[Fact]
+	public void AStrikeThatHitsNoStoredShipIsNotToldOf()
+	{
+		CGameState state = Raided(out _, out CUnit bombers, out _, wing: Heavy);
+		bombers.NoBombingHours = 100;
+		Hours(state, 5);
+		Assert.Empty(state.Combats);
+		Assert.Empty(state.DepotRaids);
+		Assert.Empty(state.OpenEvents);
+	}
+
+	[Fact]
+	public void AStoredShipBelowHalfItsStrengthIsStillHitAndSinksAsOneOnTheMap()
+	{
+		CGameState state = Raided(out CCountry poland, out CUnit bombers, out CCombat strike);
+		CSubUnit ship = poland.StoredUnits[0].SubUnits[0];
+		ship.Strength = CFixedPoint.Parse("0.2");
+		bombers.NoBombingHours = 100;
+		Hours(state, 4);
+
+		Assert.Empty(poland.StoredUnits);
+		Assert.Equal(1, CSunkShips.OursSunk(state, Pol));
+		Assert.Equal(new[] { ship }, strike.Defender.Sunk);
+		Assert.Equal(CFixedPoint.One, strike.Defender.Losses);
+		CDepotRaidHit hit = Assert.Single(state.DepotRaids[0].Hits);
+		Assert.True(hit.IsSunk);
+		Assert.Equal(CFixedPoint.Parse("0.2"), hit.Before);
+	}
+
+	[Fact]
+	public void ASecondRaidBeforeTheFirstIsAnsweredIsToldWithItAndOneAfterAlone()
+	{
+		CGameState state = Raided(out CCountry poland, out CUnit bombers, out _);
+		CSubUnit ship = poland.StoredUnits[0].SubUnits[0];
+		void Again()
+		{
+			bombers.NoBombingHours = 0;
+			Assert.NotNull(CBombing.Start(state, state.Province(Warsaw), bombers));
+			bombers.NoBombingHours = 100;
+			Hours(state, 4);
+		}
+		bombers.NoBombingHours = 100;
+		Hours(state, 4);
+		OpenHOI3.Sim.Events.COpenEvent first = Assert.Single(state.OpenEvents);
+		CFixedPoint between = ship.Strength;
+
+		Again();
+		// A new window in place of the old, with the strength before the first raid and after the second.
+		Assert.NotSame(first, Assert.Single(state.OpenEvents));
+		CDepotRaidHit hit = Assert.Single(Assert.Single(state.DepotRaids).Hits);
+		Assert.Equal((CFixedPoint.FromInt(100), ship.Strength), (hit.Before, hit.After));
+		Assert.True(hit.After < between);
+
+		state.OpenEvents.Clear();
+		between = ship.Strength;
+		Again();
+		Assert.Single(state.OpenEvents);
+		Assert.Equal(between, Assert.Single(Assert.Single(state.DepotRaids).Hits).Before);
+	}
+
+	[Fact]
+	public void APortStrikeTakesThePortWithMoreShipsThoseStoredCounted()
+	{
+		CGameState state = Raided(out CCountry poland, out CUnit bombers, out _, ships: 3);
+		state.Province(East).SetBuildingLevel(NavalBase, CFixedPoint.FromInt(5));
+		CProvinceModifiers.Rebuild(state);
+		bombers.Mission.Provinces.AddRange(new[] { East, Warsaw });
+		Assert.Equal(Warsaw, CBombingProvinces.Pick(state, bombers));
+		poland.StoredUnits.Clear();
+		Assert.Equal(East, CBombingProvinces.Pick(state, bombers));
+	}
+
+	[Fact]
+	public void ADepotTakenUnderARaidIsToldOfAsTakenAlone()
+	{
+		CGameState state = Raided(out CCountry poland, out _, out _);
+		Hours(state, 1);
+		Assert.Single(state.DepotRaids);
+		CUnitDepots.ControllerChanging(state, state.Province(Warsaw), Ger);
+		Assert.Empty(poland.StoredUnits);
+		Assert.Empty(state.DepotRaids);
+	}
+
+	[Fact]
+	public void ARaidGoingOnIsSavedAndReadBackAndOneToldOfIsNot()
+	{
+		CGameState state = Raided(out CCountry poland, out _, out _, ships: 2);
+		Hours(state, 2);
+		CDepotRaid raid = Assert.Single(state.DepotRaids);
+		string text = OpenHOI3.Content.Saves.CSaveWriter.Write(state);
+		OpenHOI3.Content.Clausewitz.ClausewitzNode block =
+			OpenHOI3.Content.Clausewitz.ClausewitzParser.Parse(text).Get(OpenHOI3.Content.Saves.CSaveDepotRaids.Key)!;
+
+		// Read back over the same ships.
+		state.DepotRaids.Clear();
+		var report = new OpenHOI3.Content.Saves.CSaveReport();
+		var ids = new OpenHOI3.Content.Saves.CSaveIds();
+		ids.SetHistoryNext(state.HistoryUnitNext);
+		OpenHOI3.Content.Saves.CSaveDepotRaids.Read(state, block, ids, report);
+		Assert.Empty(report.Lines());
+		CDepotRaid again = Assert.Single(state.DepotRaids);
+		Assert.Equal((raid.Country, raid.Province, false), (again.Country, again.Province, again.IsOver));
+		Assert.Equal(raid.Attackers, again.Attackers);
+		Assert.Equal(raid.Hits.Select(hit => (hit.Ship, hit.Before, hit.After)), again.Hits.Select(hit => (hit.Ship, hit.Before, hit.After)));
+
+		again.IsOver = true;
+		Assert.DoesNotContain(OpenHOI3.Content.Saves.CSaveDepotRaids.Key, OpenHOI3.Content.Saves.CSaveWriter.Write(state));
+		Assert.NotEmpty(poland.StoredUnits);
 	}
 
 	// --- the bombers' fire ---

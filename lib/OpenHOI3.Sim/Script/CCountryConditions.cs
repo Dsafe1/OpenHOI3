@@ -176,7 +176,7 @@ public static class CCountryConditions
 				answer = HasLeader(country, value.Text);
 				return true;
 			case "brigade_exist":
-				answer = CRemoveBrigade.First(country, value.Text) is not null;
+				answer = CRemoveBrigade.Exists(country, value.Text);
 				return true;
 			case "brigade_in_combat":
 				answer = CRemoveBrigade.First(country, value.Text)?.Unit is { } unit && unit.Combats.Count > 0;

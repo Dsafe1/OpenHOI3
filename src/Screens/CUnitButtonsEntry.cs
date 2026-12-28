@@ -4,6 +4,7 @@ using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Movement;
 using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Screens;
@@ -32,6 +33,7 @@ public sealed class CUnitButtonsEntry : CUnitPanelEntry
 	private readonly CGuiButton? _loadPlane;
 	private readonly CGuiButton? _unloadPlane;
 	private readonly CGuiButton? _newUnit;
+	private readonly CGuiButton? _breakUp;
 	private readonly CGuiButton? _create;
 	private readonly CGuiButton? _disband;
 	private CCarryButtons _carry = CCarryButtons.None;
@@ -53,6 +55,9 @@ public sealed class CUnitButtonsEntry : CUnitPanelEntry
 
 	/// <summary>Raised when the new-unit button is pressed, with whether Ctrl was held - a split - or not.</summary>
 	public event Action<bool>? NewUnitPressed;
+
+	/// <summary>Raised when an enhanced game's button that breaks the unit up is pressed.</summary>
+	public event Action? BreakUpPressed;
 
 	/// <summary>Raised when one of the three checkboxes is clicked, with what it now says.</summary>
 	public event Action<EUnitSupport, bool>? SupportChanged;
@@ -155,7 +160,29 @@ public sealed class CUnitButtonsEntry : CUnitPanelEntry
 		}
 		AnswerFor(name => CUnitOrderTooltips.Buttons(context.Localisation.Localise, unit, _attach is { Disabled: false }, name,
 			_carry));
+		_breakUp = MakeBreakUp(window, context, unit);
 		Update();
+	}
+
+	/// <summary>
+	/// An enhanced game's button that breaks a land unit up, the mod's window put into this one: a press makes a
+	/// unit of each of its brigades (unitpanel.md, section 7.2).
+	/// </summary>
+	private CGuiButton? MakeBreakUp(CGuiWindow window, CGuiContext context, CUnit unit)
+	{
+		if (!CMovementRules.IsLandUnit(unit) || context.Types.FindWindow(CUnitSplitButton.WindowName) is null
+			|| CGuiWindow.Create(context, CUnitSplitButton.WindowName) is not { } part)
+		{
+			return null;
+		}
+		window.AddChild(part);
+		if (part.FindButton(CUnitSplitButton.ButtonName) is not { } button)
+		{
+			return null;
+		}
+		button.Tooltip = () => CUnitSplitButton.Tooltip(context.Localisation.Localise, unit, !button.Disabled);
+		button.Pressed += () => BreakUpPressed?.Invoke();
+		return button;
 	}
 
 	/// <param name="editing">Whether the theatre editor is open for the unit, which its <c>edit_theatre</c> shows down.</param>
@@ -203,6 +230,10 @@ public sealed class CUnitButtonsEntry : CUnitPanelEntry
 		if (_newUnit is not null)
 		{
 			_newUnit.Disabled = !_mayOrder || !CUnitSplit.MayPress(_unit);
+		}
+		if (_breakUp is not null)
+		{
+			_breakUp.Disabled = !_mayOrder || !CUnitSplit.MayBreakUp(_unit);
 		}
 	}
 

@@ -177,7 +177,7 @@ public static class CGameStateLoader
 			ministerTypeOrder: ministerTypes);
 
 		CDefines defines = CDefinesReader.Read(directories, warn);
-		CBuilding[] buildings = CBuildingReader.Read(directories, warn);
+		CBuilding[] buildings = CBuildingReader.Read(directories, warn, typesRead.ConvertAll(type => type.Key));
 		var captures = new List<(CCountryTag Taker, CCountryTag From)>();
 		var resourceLines = new Dictionary<int, (string File, int Line)>();
 		ApplyProvinceHistory(directories, provinces, at, countries, map.Terrains, buildings, warn,
@@ -431,6 +431,7 @@ public static class CGameStateLoader
 		CHistoricalModelReader.Read(directories, countries, unitTypes, state.Technologies,
 			CHistoricalModels.DefaultCount(state), warn);
 		ReadUnits(directories, state, warn);
+		CUnitDepots.Enter(state);
 		CUnits.SetAtStart(state);
 		// Each country's set-up for a new game begins by working out its IC, before the effects of its history's
 		// decisions: so the dissent the Soviet Union's purge gives it is not in the IC its shares are set by
@@ -572,6 +573,7 @@ public static class CGameStateLoader
 			country.Units.Clear();
 			country.Constructions.Clear();
 			country.Deployments.Clear();
+			country.StoredUnits.Clear();
 			country.UnitNamesInUse.Clear();
 			country.UnitNameCursors.Clear();
 		}
@@ -644,7 +646,7 @@ public static class CGameStateLoader
 		foreach (CCountry country in state.Countries)
 		{
 			country.UnitNamesInUse.Clear();
-			foreach (CUnit unit in country.AllUnits().Concat(country.Deployments))
+			foreach (CUnit unit in country.AllUnits().Concat(country.Deployments).Concat(country.StoredUnits))
 			{
 				CUnitNames.Register(country, unit.Name);
 				foreach (CSubUnit subUnit in unit.SubUnits)

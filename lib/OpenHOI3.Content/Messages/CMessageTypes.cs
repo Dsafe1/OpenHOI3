@@ -16,6 +16,9 @@ public sealed class CMessageTypes
 {
 	public const string File = "interface/messagetypes.txt";
 
+	/// <summary>An enhanced game's further types, by which a small mod adds some with no copy of a large one's file.</summary>
+	public const string AddedFile = "interface/openhoi/messagetypes.txt";
+
 	/// <summary>The player's own settings, in the player's folder.</summary>
 	public const string CustomFile = "messagetypes_custom.txt";
 
@@ -47,7 +50,7 @@ public sealed class CMessageTypes
 	{
 		warn ??= CDiagnostics.Problem;
 		var types = new CMessageTypes(warn);
-		types.ReadFile(directories.Resolve(File));
+		types.ReadInstall(directories);
 		if (customPath is not null)
 		{
 			types.ReadFile(customPath);
@@ -100,7 +103,16 @@ public sealed class CMessageTypes
 		{
 			_warn($"Could not delete '{customPath}': {e.Message}");
 		}
+		ReadInstall(directories);
+	}
+
+	private void ReadInstall(CDirectorySettings directories)
+	{
 		ReadFile(directories.Resolve(File));
+		if (Rules.CRulesReader.IsEnhanced(directories))
+		{
+			ReadFile(directories.Resolve(AddedFile));
+		}
 	}
 
 	/// <summary>The settings window's Close: every type, whole and in order, into the player's file.</summary>

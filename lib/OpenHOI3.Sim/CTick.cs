@@ -602,6 +602,7 @@ public static class CTick
 		if (!state.IsBeingMade)
 		{
 			Step(state, CResearch.DecayMonthly);
+			Step(state, CUnitStockpile.RunMonthly);              // what is stored wears (unitstockpile.md, section 4)
 		}
 		// War exhaustion after the decay, as the original's country month has it - and in the month before a new game's
 		// first hour too (warexhaustion.md, section 2).

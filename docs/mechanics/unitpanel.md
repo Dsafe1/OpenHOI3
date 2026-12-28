@@ -367,6 +367,30 @@ which is built here too (`reorganise.md`, section 5; `CEmptyUnits`); the new uni
 it is posted; and the selection, the reorganise window and the attaching are the panel's, done when it sees the units
 the command made - the original's command changes the player's selection itself.
 
+### 7.2 The button that breaks a unit up
+
+**Ours, an enhanced game's**: one press does what Ctrl and a press on the new-unit button do (section 7.1), for a player who
+does not know that gesture. A mod declares the window `openhoi_split_unit`, holding the button `split_unit`; it is made as a
+part of `sup_buttons_window`, for a single land unit alone. Not declared, the strip is the original's. `[mod]`
+
+It posts a command of its own (`CBreakUpUnitCommand`), so each brigade becomes a unit of its own, whatever their number, and all
+of them are selected.
+
+- **A division**: the last brigade stays in the old unit, and all are without a leader, as Ctrl's split has it. The new units
+  go under its commander where he has room for a division of one brigade (`attaching.md`, section 8).
+- **A headquarters** stays what it is, with its first brigade, its leader and its command. Its other brigades become divisions
+  under it, or under the one above it where it has no room for them. Ctrl's split makes units of the headquarters' own level, and its first brigade may
+  not leave it (`reorganise.md`, section 4), which is why the original keeps that split off a unit with an `hq_brigade`; one led by a mod's own type of
+  headquarters brigade it lets through, and nothing comes of it.
+- **A type that may not be built** moves like any other. Ctrl's split stops at the first of them.
+
+**Greyed** where Ctrl's split is refused, and where the new-unit button is greyed - but for two rules
+(`CUnitSplit.MayBreakUp`): **a unit of two brigades with a leader may be broken up too**, where that button asks for a third
+brigade, and so may **one with a headquarters brigade**. The command is refused by the same rules.
+
+Its tooltip is `OPENHOI_SPLIT_UNIT`, or `OPENHOI_SPLIT_HEADQUARTERS` of a headquarters, `$NUM$` the number of brigades, and under it, while it is greyed,
+`OPENHOI_SPLIT_UNIT_NOT_POSSIBLE`.
+
 ## 8. The units under it
 
 The window `sup_children`, only for a unit with any: a heading, the men of all of them, and

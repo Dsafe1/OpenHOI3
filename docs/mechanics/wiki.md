@@ -2176,8 +2176,8 @@ not the hints: a rule does not change between two days. A card draws no marker. 
     who answered (`event_answer.by`: "The AI", "A player", "Time ran out"; nothing for an older record,
     which did not keep it).
   - **Lead**: "**Anschluss of Austria** was an event of 9 March 1938 for Austria. Austria, run by the AI, chose “Become a
-    part of the Greater Reich”." - "The player of …" for a person's choice, "Left unanswered, it took its first option,
-    …, when its time ran out.", and "… chose …" where who is not known; "It awaits an answer." for one open in a
+    part of the Greater Reich”." - "The player of …" for a person's choice, "Left unanswered, it took …
+    when its time ran out.", and "… chose …" where who is not known; "It awaits an answer." for one open in a
     person's window now. Fired again: "**Surge of Volunteers** is an event that has fired 74 times since 11 January
     1936, last on 15 October 1939, for 44 countries." (three countries or fewer by name), and "The option most chosen was
     … (N times)." or "Each time, … was chosen."

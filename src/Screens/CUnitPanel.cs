@@ -545,9 +545,10 @@ public partial class CUnitPanel : Control
 			header.LeaderDragStarted += leader => LeaderDragStarted?.Invoke(leader);
 			Add(header);
 		}
-		if (CUnitStatusEntry.Create(_context, state, owner, unit) is { } status)
+		if (CUnitStatusEntry.Create(_context, state, owner, unit, mayOrder) is { } status)
 		{
 			status.LocationPressed += () => ProvinceWanted?.Invoke(unit.Location);
+			status.SendPressed += () => Post(new CStoreUnitsCommand(owner.Tag, new[] { unit.Id }), unit);
 			Add(status);
 		}
 		if (CUnitOrdersEntry.Create(_context, state, unit, mayCancel: _player is not null) is { } orders)
@@ -587,6 +588,7 @@ public partial class CUnitPanel : Control
 			};
 			buttons.PlaneUnloadPressed += () => Post(new CUnloadFromPlaneCommand(owner.Tag, unit.Id), unit);
 			buttons.NewUnitPressed += split => NewUnit(unit, split);
+			buttons.BreakUpPressed += () => BreakUp(unit);
 			buttons.AttachPressed += () => OpenAttachment(owner, unit);
 			buttons.DisbandPressed += () => AskDisband(unit);
 			buttons.DetachPressed += () => Post(new CDetachUnitCommand(owner.Tag, unit.Id), unit);
@@ -735,9 +737,20 @@ public partial class CUnitPanel : Control
 			return;
 		}
 		EUnitKind kind = CMovementRules.IsLandUnit(unit) ? EUnitKind.Division : unit.Kind;
-		if (Post(new CCreateUnitCommand(unit.Owner, 0, kind, unit.Location, unit.Base, 0, isAllowedEmpty: true), unit))
+		if (Post(new CCreateUnitCommand(unit.Owner, 0, kind, unit.Location, unit.Base, 0, isAllowedEmpty: true,
+			madeFrom: unit.Id), unit))
 		{
 			_creating = (unit, after);
+		}
+	}
+
+	/// <summary>An enhanced game's own button (unitpanel.md, section 7.2): every brigade a unit of its own, all of them selected then.</summary>
+	private void BreakUp(CUnit unit)
+	{
+		int after = _simulation.State.LastUnitId;
+		if (Post(new CBreakUpUnitCommand(unit.Owner, unit.Id), unit))
+		{
+			_splitting = (unit, after);
 		}
 	}
 
@@ -775,7 +788,8 @@ public partial class CUnitPanel : Control
 		if (_splitting is ({ } unit, int since))
 		{
 			List<CUnit> made = _player.AllUnits().Where(other => other.Id > since && !other.IsRemoved && other.SubUnits.Count > 0
-				&& other.Kind == unit.Kind).OrderBy(other => other.Id).ToList();
+				&& (other.Kind == unit.Kind || other.Kind == EUnitKind.Division && CMovementRules.IsLandUnit(unit))
+				&& other.Location == unit.Location).OrderBy(other => other.Id).ToList();
 			if (unit.IsRemoved)
 			{
 				_splitting = null;

@@ -203,6 +203,7 @@ and the AI's needs (`theatresscreen.md`; `messages.md`, section 4.1).
 
 - **The screen is opened by the top bar's Production button**, or with
   `--screen=production` after `--` on the command line.
+- **The player's note on a unit's line**, in an enhanced game whose mod declares its box: `buildqueue.md`, section 10.
 - **What each element says is worked out in `OpenHOI3.Interface`** - `CProductionScreenText`,
   `CBuildQueueText` and `CSliderText` - and tested. `src/Screens/CProductionView.cs` finds
   the elements and sets them, and `CBuildQueueEntry.cs` those of a queue's line.

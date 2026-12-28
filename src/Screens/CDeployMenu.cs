@@ -31,6 +31,11 @@ public partial class CDeployMenu : Control
 	private CGuiListBox? _list;
 	private CGuiTextBox? _title;
 	private readonly List<CUnit> _listed = new();
+
+	/// <summary>The box for the player's note, an enhanced game's (buildqueue.md, section 10), and whose note it shows.</summary>
+	private CProductionNoteBox? _note;
+	private CUnit? _noted;
+	private readonly Dictionary<Control, CUnit> _unitOfRow = new();
 	private readonly List<CBuildingDeployment> _listedBuildings = new();
 
 	/// <summary>What has been ordered placed and still waits, which the list leaves out.</summary>
@@ -121,6 +126,11 @@ public partial class CDeployMenu : Control
 		_window.MouseFilter = MouseFilterEnum.Ignore;
 		_list = _window.FindListBox("deployment_queue");
 		_title = _window.FindTextBox("title_view_deploy");
+		_note = CProductionNoteBox.Create(_context, _window, CProductionNoteText.DeployWindowName, CProductionNoteText.DeployTipKey);
+		if (_note is not null)
+		{
+			_note.ReadOnly = true;
+		}
 		if (_window.FindButton("close") is { } close)
 		{
 			close.Pressed += Close;
@@ -205,7 +215,33 @@ public partial class CDeployMenu : Control
 		if (Visible && _window is not null)
 		{
 			Refresh();
+			ShowNote();
 		}
+	}
+
+	/// <summary>
+	/// The note of the unit being placed, else of the one whose line the mouse was last over: it stays as the mouse leaves
+	/// the list, so that the box can be reached.
+	/// </summary>
+	private void ShowNote()
+	{
+		if (_note is null)
+		{
+			return;
+		}
+		if (_placing is not null)
+		{
+			_noted = _placing;
+		}
+		else if (!_choosingTarget && _list?.RowAt(_mouse) is { } row)
+		{
+			_noted = _unitOfRow.GetValueOrDefault(row);
+		}
+		if (_noted is not null && !_sent.Units.Contains(_noted))
+		{
+			_noted = null;
+		}
+		_note.Text = _noted?.DeploymentNote ?? "";
 	}
 
 	public override void _Input(InputEvent input)
@@ -290,10 +326,11 @@ public partial class CDeployMenu : Control
 		// The original puts the menu's scrollbar back where it was (docs/mechanics/interface.md, section 2).
 		_list!.ClearKeepingPlace();
 		_listed.Clear();
+		_unitOfRow.Clear();
 		foreach (CUnit unit in units)
 		{
 			_listed.Add(unit);
-			if (CDeploymentEntry.Create(_context, unit) is { } line)
+			if (CDeploymentEntry.Create(_context, unit, _note) is { } line)
 			{
 				// A click chooses the line and forgets a press; a press marks it for the drag into the browser.
 				line.Selected += () =>
@@ -302,6 +339,7 @@ public partial class CDeployMenu : Control
 					Choose(unit);
 				};
 				line.DragStarted += () => _pressed = unit;
+				_unitOfRow[line.Window] = unit;
 				_list.Add(line.Window);
 			}
 		}

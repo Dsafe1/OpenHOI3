@@ -340,6 +340,20 @@ public partial class CGuiListBox : CGuiObject
 		ShowFrom(Unseen);
 	}
 
+	/// <summary>
+	/// The entry shown at a point of the screen, whatever of it is there, or none - nor where something outside the list's
+	/// window stands over it, a dialog, which has the mouse then.
+	/// </summary>
+	public Control? RowAt(Vector2 point)
+	{
+		if (!IsVisibleInTree() || !GetGlobalRect().HasPoint(point)
+			|| GetViewport().GuiGetHoveredControl() is { } hovered && !(GetParent() == hovered || GetParent().IsAncestorOf(hovered)))
+		{
+			return null;
+		}
+		return _entries.Find(entry => entry.Visible && entry.GetGlobalRect().HasPoint(point));
+	}
+
 	/// <summary>Lays the entries out again, after one of them has changed its height.</summary>
 	public void Relayout()
 	{

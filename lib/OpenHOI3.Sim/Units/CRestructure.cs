@@ -626,6 +626,7 @@ public static class CRestructure
 					Base = from.Base,
 				};
 				country.Units.Add(into);
+				COutlinerLayout.Join(country, from, into);
 				if (first.CarriedBy is { } ship)
 				{
 					CCarriers.BaseOn(state, into, ship);

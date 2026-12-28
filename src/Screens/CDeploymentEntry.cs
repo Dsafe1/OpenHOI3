@@ -78,7 +78,8 @@ public sealed class CDeploymentEntry
 		return window is null ? null : new CDeploymentEntry(window, deployment, context.Localisation.Localise(deployment.Building.Key));
 	}
 
-	public static CDeploymentEntry? Create(CGuiContext context, CUnit unit)
+	/// <param name="note">The mod's box for a unit's note, where it has one: a note too long for it is in the line's tooltip.</param>
+	public static CDeploymentEntry? Create(CGuiContext context, CUnit unit, CProductionNoteBox? note = null)
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, "deployment_entry");
 		if (window is null)
@@ -86,7 +87,8 @@ public sealed class CDeploymentEntry
 			return null;
 		}
 		// The line answers for all of itself, its name over its button too.
-		window.SetTooltips(_ => CDeployMenuTooltips.Entry(context.Localisation.Localise, unit), "name");
+		window.SetTooltips(_ => CProductionNoteText.DeployLine(CDeployMenuTooltips.Entry(context.Localisation.Localise, unit),
+			unit.DeploymentNote, note is null || note.Fits(unit.DeploymentNote)), "name");
 		return new CDeploymentEntry(window, unit);
 	}
 

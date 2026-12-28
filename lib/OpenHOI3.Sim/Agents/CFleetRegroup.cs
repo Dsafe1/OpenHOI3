@@ -147,7 +147,7 @@ public static class CFleetRegroup
 				{
 					int id = NewId(state);
 					state.Outbox.Add(new CCreateUnitCommand(country.Tag, id, EUnitKind.Navy, fleet.Location, fleet.Base,
-						headquarters.Id));
+						headquarters.Id, madeFrom: fleet.Id));
 					foreach (CSubUnit ship in damaged)
 					{
 						state.Outbox.Add(new CTransferSubUnitCommand(country.Tag, ship.Id, id));
@@ -349,7 +349,7 @@ public static class CFleetRegroup
 			}
 			int id = NewId(state);
 			state.Outbox.Add(new CCreateUnitCommand(country.Tag, id, EUnitKind.Navy, fleet.Location, fleet.Base,
-				headquarters.Id));
+				headquarters.Id, madeFrom: fleet.Id));
 			state.Outbox.Add(new CTransferSubUnitCommand(country.Tag, ship.Id, id));
 		}
 		return new CShipCensus(capitals, transports, submarines, carriers, screens);

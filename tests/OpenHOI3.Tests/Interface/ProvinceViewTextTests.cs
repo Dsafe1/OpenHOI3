@@ -7,6 +7,7 @@ using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Intelligence;
 using OpenHOI3.Sim.Provinces;
+using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Weather;
 using OpenHOI3.Tests.Sim;
 
@@ -47,6 +48,8 @@ public class ProvinceViewTextTests
 		{
 			buildings.Add(new CBuilding(buildings.Count, key, 10, "", CFixedPoint.Zero) { ShowForProvince = key != "underground" });
 		}
+		// An enhanced game's depot has no row, and moves none.
+		buildings.Insert(3, new CBuilding(buildings.Count, "ground_depot", 1, "", CFixedPoint.Zero) { Stores = EUnitBranch.Land });
 		(List<CBuilding> left, List<CBuilding> right) = CProvinceBuildingRows.Columns(buildings);
 		Assert.Equal(new[] { "air_base", "naval_base", "coastal_fort", "land_fort", "anti_air" }, left.ConvertAll(b => b.Key));
 		Assert.Equal(new[] { "radar_station", "nuclear_reactor", "rocket_test", "industry", "infra" }, right.ConvertAll(b => b.Key));

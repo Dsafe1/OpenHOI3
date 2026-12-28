@@ -161,17 +161,39 @@ public static class CBomberFire
 				Add(targets, unit);
 				continue;
 			}
-			long chance = CCombatLeaders.UnitSkill(bomber) * (long)CFixedPoint.Scale * 10000 / CFixedPoint.Scale;
-			chance = chance * ((owner is null ? 0 : owner.Technology[NavalTargetChance].Raw) + CFixedPoint.Scale) / CFixedPoint.Scale;
+			long chance = ShipChance(bomber, owner);
 			foreach (CSubUnit ship in unit.SubUnits)
 			{
-				if (state.Random.Next(100) <= chance / CFixedPoint.Scale
+				if (state.Random.Next(100) <= chance
 					&& StrengthLeft(ship) >= 0 && targets.Count < MostTargets)
 				{
 					targets.Add(ship);
 				}
 			}
 		}
+		// An enhanced game's own, after everything else, so that a province with none stored rolls as before
+		// (unitstockpile.md, section 7.1).
+		if (order == EUnitOrder.PortStrike)
+		{
+			long chance = ShipChance(bomber, owner);
+			foreach (CUnit stored in CDepotRaids.Ships(state, bomber.Location, bomber.Owner))
+			{
+				foreach (CSubUnit ship in stored.SubUnits)
+				{
+					if (state.Random.Next(100) <= chance && StrengthLeft(ship) >= 0 && targets.Count < MostTargets)
+					{
+						targets.Add(ship);
+					}
+				}
+			}
+		}
+	}
+
+	/// <summary>The chance in a hundred of a ship to be on a bomber's list, by its leader's skill and its country's technology.</summary>
+	private static long ShipChance(CUnit bomber, CCountry? owner)
+	{
+		long chance = CCombatLeaders.UnitSkill(bomber) * (long)CFixedPoint.Scale * 10000 / CFixedPoint.Scale;
+		return chance * ((owner is null ? 0 : owner.Technology[NavalTargetChance].Raw) + CFixedPoint.Scale) / CFixedPoint.Scale / CFixedPoint.Scale;
 	}
 
 	private static void Add(List<CSubUnit> targets, CUnit unit)

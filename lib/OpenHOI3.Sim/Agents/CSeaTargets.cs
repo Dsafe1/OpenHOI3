@@ -50,6 +50,7 @@ public static class CSeaTargets
 			agent.SubmarineWant = 0;
 			agent.EnemyConvoys.Clear();
 			agent.EnemyFleets.Clear();
+			agent.EnemyDepots.Clear();
 			agent.StrategicTargets.Clear();
 			agent.FriendlyFleets.Clear();
 			agent.RaidedWaters.Clear();
@@ -77,6 +78,13 @@ public static class CSeaTargets
 				if (fleet.Kind == EUnitKind.Navy && !fleet.IsRemoved && fleet.Location > 0)
 				{
 					Fleet(state, country, agents, fleet, enemyLoad: true);
+				}
+			}
+			foreach ((int depot, CCountryTag made) in state.UnitDepots)
+			{
+				if (made == enemy.Tag && CDepotRaids.Count(state, depot, country.Tag) is > 0 and int ships)
+				{
+					Nearest(state, country, agents, depot, ships, enemyLoad: true)?.EnemyDepots.Add(depot);
 				}
 			}
 			bases ??= AirBasesOf(state, agents);
@@ -148,6 +156,14 @@ public static class CSeaTargets
 	private static void Fleet(CGameState state, CCountry country, List<(CAgent Agent, CTheatre Theatre)> agents, CUnit fleet,
 		bool enemyLoad)
 	{
+		CAgent? best = Nearest(state, country, agents, fleet.Location, fleet.SubUnits.Count, enemyLoad);
+		(enemyLoad ? best?.EnemyFleets : best?.FriendlyFleets)?.Add(fleet);
+	}
+
+	/// <summary>The agent so many ships in a province are handed to: the one with the most ports nearest them, for the enemy's ships it has already.</summary>
+	private static CAgent? Nearest(CGameState state, CCountry country, List<(CAgent Agent, CTheatre Theatre)> agents, int location,
+		int shipCount, bool enemyLoad)
+	{
 		CAgent? best = null;
 		long least = long.MaxValue;
 		// The fifth is for a theatre with the acting capital's area among its areas - the original walks the theatre's list
@@ -161,7 +177,7 @@ public static class CSeaTargets
 			int count = 0;
 			foreach (int port in theatre.Ports)
 			{
-				long distance = Sea(state, fleet.Location, port);
+				long distance = Sea(state, location, port);
 				// A port 2000 away still counts, for its own side's fleets as for the enemy's; and either needs a whole level of
 				// naval base among those ports (on the listing; FINDINGS-liveread.md, section 78).
 				if (distance < 0 || distance > FleetReach)
@@ -179,7 +195,7 @@ public static class CSeaTargets
 			long score = distances * Whole / count;
 			if (enemyLoad)
 			{
-				long ships = Ships(agent.EnemyFleets) + fleet.SubUnits.Count;
+				long ships = Ships(agent.EnemyFleets) + shipCount;
 				score = System.Math.Max(ships * Whole / bases, Whole) * distances / count;
 			}
 			if (capitalArea is not null && theatre.Areas.Contains(capitalArea))
@@ -192,7 +208,7 @@ public static class CSeaTargets
 				best = agent;
 			}
 		}
-		(enemyLoad ? best?.EnemyFleets : best?.FriendlyFleets)?.Add(fleet);
+		return best;
 	}
 
 	/// <summary>

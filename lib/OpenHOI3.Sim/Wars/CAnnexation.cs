@@ -66,6 +66,8 @@ public static class CAnnexation
 			}
 		}
 		annexed.Constructions.Clear();
+		annexed.StoredUnits.Clear();   // an enhanced game's stockpile of units (unitstockpile.md, section 7)
+		state.DepotRaids.RemoveAll(raid => raid.Country == annexed.Tag);
 		CExpeditions.ReturnAll(state, annexed);
 		foreach (CUnit unit in annexed.UnitsInOrder())
 		{

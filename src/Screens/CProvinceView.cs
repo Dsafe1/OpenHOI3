@@ -43,6 +43,9 @@ public sealed partial class CProvinceView : Control
 
 	private CGuiWindow? _window;
 	private CGuiWindow? _underground;
+
+	/// <summary>The signs of the depots of an enhanced game's stockpile, a mod's window; null without one.</summary>
+	private CGuiWindow? _depots;
 	private CGuiWindow? _covertOps;
 	private CProvince? _province;
 	private IReadOnlyList<CProvince> _selected = Array.Empty<CProvince>();
@@ -92,6 +95,19 @@ public sealed partial class CProvinceView : Control
 		_covertOps = _window.FindWindow("cov_ops");
 
 		_window.SetTooltips(Tooltip, PassiveTexts);
+		if (State.Rules.Enhanced && _context.Types.FindWindow(CStockpileText.SignsWindowName) is not null)
+		{
+			_depots = CGuiWindow.Create(_context, CStockpileText.SignsWindowName);
+			_window.AddChild(_depots);
+			foreach ((Sim.Units.EUnitBranch service, string sign) in CStockpileText.DepotSigns)
+			{
+				if (_depots?.TryFindIcon(sign) is { } icon)
+				{
+					icon.Tooltip = () => _province is null ? CTooltip.Empty
+						: CStockpileText.DepotSign(Localise, State, _viewer, _province, service);
+				}
+			}
+		}
 		// An enhanced game's Alt and a click: the province's page, and on a flag its country's (wiki.md, section 1).
 		CWikiClicks.Mark(_window, () => CWikiTargets.Province(_province?.Id ?? 0));
 		CWikiClicks.Mark(_window.TryFindButton("owner_flag"), () => CWikiTargets.Country(_owner));
@@ -382,6 +398,17 @@ public sealed partial class CProvinceView : Control
 		{
 			row.Show(!LooksOn && CProvinceBuildingRows.Enabled(State, _viewer, row.Building, province, _selected),
 				CProvinceBuildingRows.Pips(State, _viewer, row.Building, province));
+		}
+		if (_depots is not null)
+		{
+			_depots.Visible = _selected.Count < 2;
+			foreach ((Sim.Units.EUnitBranch service, string sign) in CStockpileText.DepotSigns)
+			{
+				if (_depots.TryFindIcon(sign) is { } icon)
+				{
+					icon.Visible = Sim.Units.CUnitDepots.IsBuilt(State, province, service);
+				}
+			}
 		}
 		UpdateUnderground(province);
 		SetText("cov_ops_points", CProvinceCovertOpsText.Points(State, _viewer, _controller)

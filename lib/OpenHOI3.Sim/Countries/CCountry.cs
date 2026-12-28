@@ -652,6 +652,20 @@ public sealed class CCountry
 		return groups;
 	}
 
+	/// <summary>The player's own order and groups of its fleets in the outliner (<see cref="COutlinerLayout"/>).</summary>
+	public COutlinerLayout NavalLayout { get; } = new(EUnitKind.Navy);
+
+	/// <summary>And of its air units.</summary>
+	public COutlinerLayout AirLayout { get; } = new(EUnitKind.Air);
+
+	/// <summary>The outliner's layout for a kind of unit: none for land units, whose list is their order of battle.</summary>
+	public COutlinerLayout? OutlinerLayout(EUnitKind kind) => kind switch
+	{
+		EUnitKind.Navy => NavalLayout,
+		EUnitKind.Air => AirLayout,
+		_ => null,
+	};
+
 	/// <summary>Every unit it has, at every level, each before the units under it (<see cref="CUnitWalk"/>).</summary>
 	public CUnitWalk AllUnits() => new(Units);
 
@@ -704,6 +718,12 @@ public sealed class CCountry
 	/// them and they are in no province.
 	/// </summary>
 	public List<CUnit> Deployments { get; } = new();
+
+	/// <summary>
+	/// Its stockpile of units, each of one brigade, ship or wing, in the order they were stored: in no province and none
+	/// of its units until they are deployed again. An enhanced game's; see <see cref="CUnitStockpile"/>.
+	/// </summary>
+	public List<CUnit> StoredUnits { get; } = new();
 
 	/// <summary>
 	/// The buildings it has finished and not yet put anywhere, in the order they were finished

@@ -366,6 +366,7 @@ public static class CBombing
 		bombing.Defender.NoteLosses();
 		Settle(state, bombing.Attacker);
 		Settle(state, bombing.Defender);
+		CDepotRaids.Settle(state, bombing);
 
 		// A raid on a convoy from the air never asks who has lost (navalmissions.md, section 8.1).
 		if (bombing.Duration >= Hours && !bombing.IsConvoyBattle && CNavalBattle.HasLost(bombing.Attacker))

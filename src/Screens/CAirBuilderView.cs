@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim.Units;
 
+using OpenHOI3.Interface.Screens;
+
 namespace OpenHOI3.Screens;
 
 /// <summary>
@@ -12,6 +14,7 @@ namespace OpenHOI3.Screens;
 public partial class CAirBuilderView : CTypeBuilderView
 {
 	protected override string WindowName => "air_builder_window";
+	protected override string NoteWindowName => CProductionNoteText.AirWindowName;
 
 	protected override EUnitBranch Branch => EUnitBranch.Air;
 

@@ -29,6 +29,9 @@ of an event answered and a decision taken). Nothing here was set beside a runnin
 has, so the line is that key. *Stricter*: a type no file declares is reported, as is a key a type does
 not take.
 
+**Ours, in an enhanced game:** `interface/openhoi/messagetypes.txt` is read after it, by which a small mod adds types with no copy
+of a large one's file.
+
 A type's text is in the localisation by its name: `_HEADER` and `_1` to `_6` for the popup, `_LOG`,
 `_MAP`, and `_BTN1` to `_BTN3` for the buttons. **A text that is exactly `*` is empty**, everywhere.
 

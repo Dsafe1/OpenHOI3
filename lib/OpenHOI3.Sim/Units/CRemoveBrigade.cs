@@ -17,6 +17,11 @@ public static class CRemoveBrigade
 	{
 		if (First(country, name) is not { Unit: { } unit } brigade)
 		{
+			// An event that takes a brigade to give a better one for it takes it out of the stockpile too.
+			if (country is not null && CUnitStockpile.Find(country, name) is { } stored)
+			{
+				CUnitStockpile.Remove(country, stored);
+			}
 			return;
 		}
 		if (unit.SubUnits.Count == 1)
@@ -38,6 +43,15 @@ public static class CRemoveBrigade
 			CSunkShips.Add(state, unit.Owner, brigade);
 		}
 		state.ForgetPositions();
+	}
+
+	/// <summary>
+	/// <c>brigade_exist</c>: whether the country has a brigade of that name, among its units or in its stockpile of units
+	/// (<c>docs/mechanics/unitstockpile.md</c>, section 8).
+	/// </summary>
+	public static bool Exists(CCountry? country, string name)
+	{
+		return country is not null && (First(country, name) ?? CUnitStockpile.Find(country, name)) is not null;
 	}
 
 	/// <summary>

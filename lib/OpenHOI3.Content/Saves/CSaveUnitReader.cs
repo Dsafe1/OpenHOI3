@@ -323,6 +323,9 @@ public sealed class CSaveUnitReader
 				case "strength":
 					subUnit.Strength = CSaveValues.Fixed(entry.Value);
 					break;
+				case CSaveUnitStockpile.EquipmentKey:
+					subUnit.Equipment = CSaveValues.Fixed(entry.Value);
+					break;
 				case "highest":
 					subUnit.Highest = CSaveValues.Fixed(entry.Value);
 					break;

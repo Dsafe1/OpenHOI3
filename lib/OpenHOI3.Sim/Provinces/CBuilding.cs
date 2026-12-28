@@ -77,6 +77,30 @@ public sealed class CBuilding
 	/// </summary>
 	public bool ShowForProvince { get; init; } = true;
 
+	/// <summary>
+	/// <c>openhoi_stores</c>, this engine's own: the service whose units a country may store in it - land, air or naval - or
+	/// none, as of every building of the original's (<c>docs/mechanics/unitstockpile.md</c>, section 2).
+	/// </summary>
+	public Units.EUnitBranch? Stores { get; init; }
+
+	/// <summary>
+	/// <c>openhoi_stands</c>, for a building that stores: the provinces that have one from the first hour of a game, each for
+	/// the country named with it (<see cref="Units.CUnitDepots.Enter"/>).
+	/// </summary>
+	public List<(Countries.CCountryTag Country, int Province)> Stands { get; } = new();
+
+	/// <summary>
+	/// <c>openhoi_refuses</c>, for a building that stores: the types of brigade, ship or wing that no unit may be stored with
+	/// (<see cref="Units.CUnitDepots.Refused"/>), by their keys.
+	/// </summary>
+	public HashSet<string> Refuses { get; } = new(System.StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// <c>openhoi_raid_event</c>, for a building that stores ships: the number of the event its country is told by after a port
+	/// strike has hit ships stored in it (<see cref="Units.CDepotRaids"/>); nought for none.
+	/// </summary>
+	public int RaidEvent { get; set; }
+
 	/// <summary><c>prerequisites</c>, resolved: buildings a province must have before it may take this one.</summary>
 	public List<CBuilding> Prerequisites { get; } = new();
 

@@ -6,26 +6,29 @@ namespace OpenHOI3.Content.Script;
 
 /// <summary>
 /// Reads the events of every file in <c>events/</c>, layered: <c>docs/mechanics/script.md</c>,
-/// section 3.
+/// section 3. An enhanced game also reads <see cref="UnansweredKey"/> in an option.
 /// </summary>
 public static class CEventReader
 {
+	/// <summary>The key of ours marking the option an event takes where a person leaves it unanswered, read in an enhanced game only.</summary>
+	public const string UnansweredKey = "openhoi_unanswered";
+
 	private static readonly CArgumentRule YesRule = new(EArgumentForm.Yes);
 	private static readonly CArgumentRule TextRule = new(EArgumentForm.Text);
 
-	public static List<CEvent> ReadAll(CDirectorySettings directories, CScriptContext context)
+	public static List<CEvent> ReadAll(CDirectorySettings directories, CScriptContext context, bool enhanced = false)
 	{
 		var events = new List<CEvent>();
 		foreach (string path in directories.ListFiles("events", "*.txt"))
 		{
 			context.Problems.File = Path.GetRelativePath(directories.GameRoot, path).Replace('\\', '/');
-			ReadFile(CScriptParser.ParseFile(path, context.Problems), events, context);
+			ReadFile(CScriptParser.ParseFile(path, context.Problems), events, context, enhanced);
 		}
 		return events;
 	}
 
 	/// <summary>One file's events, appended, with their problems filed under the context's file.</summary>
-	public static void ReadFile(CScriptNode root, List<CEvent> events, CScriptContext context)
+	public static void ReadFile(CScriptNode root, List<CEvent> events, CScriptContext context, bool enhanced = false)
 	{
 		foreach (CScriptNode entry in root.Children)
 		{
@@ -41,11 +44,11 @@ public static class CEventReader
 				context.Problems.Add(EScriptProblem.WrongShape, entry.Line, $"'{entry.Key}' takes a block");
 				continue;
 			}
-			events.Add(Read(entry, province, context));
+			events.Add(Read(entry, province, context, enhanced));
 		}
 	}
 
-	private static CEvent Read(CScriptNode node, bool province, CScriptContext context)
+	private static CEvent Read(CScriptNode node, bool province, CScriptContext context, bool enhanced)
 	{
 		CScriptProblems problems = context.Problems;
 		var read = new CEvent(province, problems.File, node.Line);
@@ -101,7 +104,7 @@ public static class CEventReader
 					if (Block(entry, context))
 					{
 						var option = new CEventOption();
-						ReadOption(entry, option, context);
+						ReadOption(entry, option, context, enhanced);
 						read.Options.Add(option);
 					}
 					break;
@@ -133,10 +136,15 @@ public static class CEventReader
 	}
 
 	/// <summary>An option, or an event's <c>immediate</c>: a name, an AI's chance, and effects.</summary>
-	private static void ReadOption(CScriptNode node, CEventOption option, CScriptContext context)
+	private static void ReadOption(CScriptNode node, CEventOption option, CScriptContext context, bool enhanced = false)
 	{
 		foreach (CScriptNode entry in node.Children)
 		{
+			if (enhanced && entry.KeyIs(UnansweredKey))
+			{
+				option.IsTakenUnanswered = Yes(entry, context);
+				continue;
+			}
 			if (entry.KeyIs("name"))
 			{
 				option.Name = Text(entry, context) ?? option.Name;

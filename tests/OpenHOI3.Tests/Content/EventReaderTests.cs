@@ -10,10 +10,10 @@ namespace OpenHOI3.Tests.Content;
 /// </summary>
 public class EventReaderTests
 {
-	private static List<CEvent> Read(string text, CScriptContext context)
+	private static List<CEvent> Read(string text, CScriptContext context, bool enhanced = false)
 	{
 		var events = new List<CEvent>();
-		CEventReader.ReadFile(ScriptFixture.Parse(text, context), events, context);
+		CEventReader.ReadFile(ScriptFixture.Parse(text, context), events, context, enhanced);
 		return events;
 	}
 
@@ -58,6 +58,19 @@ public class EventReaderTests
 		Assert.Equal(2, read.Options[0].Effects.Count);
 		Assert.True(events[1].IsProvinceEvent);
 		Assert.Equal(0, context.Problems.Count);
+	}
+
+	[Fact]
+	public void An_option_is_marked_as_the_one_taken_unanswered_in_an_enhanced_game_alone()
+	{
+		const string Text = "country_event = { id = 1 title = t desc = d option = { name = a } option = { name = b openhoi_unanswered = yes } }";
+		CScriptContext context = ScriptFixture.Context();
+		Assert.Equal(1, Assert.Single(Read(Text, context, enhanced: true)).UnansweredOption);
+		Assert.Equal(0, context.Problems.Count);
+
+		CScriptContext faithful = ScriptFixture.Context();
+		Assert.Equal(0, Assert.Single(Read(Text, faithful)).UnansweredOption);
+		Assert.Equal(1, faithful.Problems.Count);
 	}
 
 	[Fact]

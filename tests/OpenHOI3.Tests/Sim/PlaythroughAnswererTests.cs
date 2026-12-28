@@ -78,4 +78,16 @@ public class PlaythroughAnswererTests
 		CPlaythroughTable answers = state.Playthrough.TableNamed("event_answer")!;
 		Assert.Equal(0, answers[0, answers.ColumnOf("option")]);
 	}
+
+	[Fact]
+	public void An_event_left_unanswered_takes_the_option_marked_for_it()
+	{
+		(CGameState state, CEvent asked) = World();
+		asked.Options[1].IsTakenUnanswered = true;
+		state.Played.Add(ScriptWorld.Ger);
+		CEventFiring.Fire(state, asked, CEventScope.Start(ScriptWorld.Ger));
+		state.OpenEvents[0] = state.OpenEvents[0] with { DeadlineHour = state.TotalHours - 1 };
+		CEventPass.RunHourly(state);
+		Assert.Equal(1, Assert.IsType<CSelectEventOptionCommand>(Assert.Single(state.Outbox)).Option);
+	}
 }

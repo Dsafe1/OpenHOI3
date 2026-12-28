@@ -75,6 +75,24 @@ public partial class CGuiWindow : CGuiObject
 		return window;
 	}
 
+	/// <summary>The window and all that is in it let the mouse through: one that only shows something over others.</summary>
+	public void PassMouse()
+	{
+		PassMouse(this);
+	}
+
+	private static void PassMouse(Control control)
+	{
+		control.MouseFilter = MouseFilterEnum.Ignore;
+		foreach (Node child in control.GetChildren())
+		{
+			if (child is Control inner)
+			{
+				PassMouse(inner);
+			}
+		}
+	}
+
 	/// <summary>Puts the window's upper left corner at a point of its parent, whatever its type said.</summary>
 	public void MoveTo(Vector2 position)
 	{

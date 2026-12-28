@@ -36,6 +36,9 @@ public abstract partial class CBuilderWindow : Control
 	private CGuiTextBox? _manpowerCost;
 	private CGuiTextBox? _buildTime;
 
+	/// <summary>The box for the player's note, an enhanced game's (buildqueue.md, section 10).</summary>
+	private CProductionNoteBox? _note;
+
 	private CGuiButton? _repeating;
 	private double _sinceRepeat;
 	private bool _firstRepeat;
@@ -76,6 +79,12 @@ public abstract partial class CBuilderWindow : Control
 	}
 
 	protected abstract string WindowName { get; }
+
+	/// <summary>The name of the mod's window with the box for the player's note.</summary>
+	protected abstract string NoteWindowName { get; }
+
+	/// <summary>What the player wrote about the unit: every line an order makes bears it.</summary>
+	protected string Note => _note?.Text ?? "";
 
 	/// <summary>Raised when the window comes down, whether an order was given or not.</summary>
 	public event Action? Closed;
@@ -136,6 +145,7 @@ public abstract partial class CBuilderWindow : Control
 			label.Text = Context.Localisation.Localise("PW_IC_COST");
 		}
 		Build(Window);
+		_note = CProductionNoteBox.Create(Context, Window, NoteWindowName, CProductionNoteText.OrderTipKey);
 	}
 
 	public bool IsOpen => Visible;
@@ -147,6 +157,10 @@ public abstract partial class CBuilderWindow : Control
 			return;
 		}
 		Visible = true;
+		if (_note is not null)
+		{
+			_note.Text = "";
+		}
 		Opened();
 		Refresh();
 	}
@@ -158,6 +172,7 @@ public abstract partial class CBuilderWindow : Control
 			return;
 		}
 		Visible = false;
+		_note?.GiveUpKeyboard();
 		_repeating = null;
 		Closed?.Invoke();
 	}

@@ -21,6 +21,9 @@ namespace OpenHOI3.Interface.Map;
 /// </summary>
 public static class CMapBuildings
 {
+	/// <summary>How far apart the pictures of a province's depots of the stockpile stand, in pixels of the map (ours).</summary>
+	private const float DepotStep = 5f;
+
 	/// <summary>What a building's name is put after to name its picture.</summary>
 	public const string PicturePrefix = "building_";
 
@@ -98,6 +101,12 @@ public static class CMapBuildings
 				}
 				EMapBuilding kind = KindOf(state, building);
 				(float x, float y) = PlaceOf(placed, labels, id, building.Key);
+				if (building.Stores is { } service && (x, y) == (labels[id].X, labels[id].Y))
+				{
+					// An enhanced game's depots, which the positions file knows nothing of: side by side under the units' counters.
+					x += service switch { EUnitBranch.Land => -DepotStep, EUnitBranch.Naval => DepotStep, _ => 0f };
+					y -= DepotStep;
+				}
 				int frame = known > 1 && ((kind == EMapBuilding.Port && ports.Contains(id))
 					|| (kind == EMapBuilding.Airfield && airfields.Contains(id))) ? 1 : 0;
 				found.Add(new CMapBuilding(id, building.Key, kind, x, y, frame));

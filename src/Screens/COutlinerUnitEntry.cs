@@ -30,9 +30,10 @@ public sealed class COutlinerUnitEntry
 	/// <summary>Whether its name is written as a land row's: in the land section, and a headquarters wherever it stands.</summary>
 	private readonly bool _landName;
 	private string _figureFor;
+	private CGuiWindow? _selected;
 
-	/// <summary>Raised when the row is pressed.</summary>
-	public event Action? Chosen;
+	/// <summary>Raised when the row is pressed, with whether Ctrl was held.</summary>
+	public event Action<bool>? Chosen;
 
 	/// <summary>Raised when the expand button is pressed.</summary>
 	public event Action? ExpandPressed;
@@ -60,6 +61,11 @@ public sealed class COutlinerUnitEntry
 		{
 			unitWindow.Position = new Vector2(offset.Position.X * row.Depth, unitWindow.Position.Y);
 		}
+		else if (row.GroupId > 0)
+		{
+			// A unit in one of the player's groups stands under it as a land unit under its headquarters does (section 10).
+			unitWindow.Position = new Vector2(COutliner.Indent, unitWindow.Position.Y);
+		}
 		_name = unitWindow.FindTextBox("entry_text");
 		_figure = unitWindow.FindTextBox("info_text");
 		_moving = unitWindow.FindIcon("movment");
@@ -83,13 +89,35 @@ public sealed class COutlinerUnitEntry
 		unitWindow.SetTooltips(tooltip, "entry_text", "info_text", "movment");
 		if (window.FindButton("outliner_standard") is { } background)
 		{
-			background.Pressed += () => Chosen?.Invoke();
+			background.Pressed += () => Chosen?.Invoke(background.LastPressCtrl);
 			// Held, the row's unit is picked up for the order of battle browser (oobbrowser.md, section 6).
 			background.HeldDown += () => DragStarted?.Invoke();
 		}
 	}
 
 	public CGuiWindow Window { get; }
+
+	/// <summary>
+	/// The mod's picture under the text of a selected unit's row, made the first time it is selected; nothing where the mod
+	/// has none (section 10).
+	/// </summary>
+	public void ShowSelected(CGuiContext context, bool selected)
+	{
+		if (_selected is null)
+		{
+			if (!selected || context.Types.FindWindow(COutlinerGroupText.SelectedWindow) is null
+				|| CGuiWindow.CreateEntry(context, COutlinerGroupText.SelectedWindow) is not { } made)
+			{
+				return;
+			}
+			_selected = made;
+			Window.AddChild(made);
+			made.PassMouse();
+			// Over the row's own picture, under what is written on it.
+			Window.MoveChild(made, Mathf.Max(0, Window.GetChildCount() - 2));
+		}
+		_selected.Visible = selected;
+	}
 
 	public CUnit Unit => _unit;
 

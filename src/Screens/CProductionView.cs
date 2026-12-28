@@ -47,6 +47,9 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	private CGuiOverlappingBox? _strategicResources;
 	private CGuiListBox? _queueList;
 	private readonly List<CBuildQueueEntry> _queue = new();
+
+	/// <summary>The box for the player's note under the queue, an enhanced game's (buildqueue.md, section 10).</summary>
+	private CQueueNote? _queueNote;
 	/// <summary>The lend-lease window and the four windows a unit is ordered from, the screen's own: made as it is (Build).</summary>
 	private CLendLeaseWindow _lendLease = null!;
 	private CGuiListBox? _tradeList;
@@ -185,6 +188,11 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		_escorts = window.FindTextBox("escorts_value");
 		_strategicResources = window.FindBox("strat_resources");
 		_queueList = window.FindListBox("build_queue");
+		if (_queueList is not null && CProductionNoteBox.Create(Context, window, CProductionNoteText.QueueWindowName,
+			CProductionNoteText.QueueTipKey) is { } note)
+		{
+			_queueNote = new CQueueNote(note, _queueList, Simulation);
+		}
 		_tradeList = window.FindListBox("trade_list");
 		_convoyList = window.FindListBox("convoy_queue");
 		_needList = window.FindListBox("ai_need_queue");
@@ -347,6 +355,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 				other.Close();
 			}
 		}
+		_queueNote?.Finish(Player);
 		builder.Player = Player;
 		builder.Open();
 		if (builder.IsOpen)
@@ -772,6 +781,15 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	protected override void Tick(double delta)
 	{
 		Send(_sliders?.Due(delta));
+		_queueNote?.Update(delta, Player, _queue);
+	}
+
+	public override void _Input(Godot.InputEvent @event)
+	{
+		if (Visible)
+		{
+			_queueNote?.Input(@event, _queue);
+		}
 	}
 
 	/// <summary>
@@ -807,6 +825,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	protected override void Closing()
 	{
 		Send(_sliders?.Flush());
+		_queueNote?.Finish(Player);
 		_lendLease.Visible = false;
 		_convoyDialogs?.HideAll();
 		foreach (CBuilderWindow builder in _builders)

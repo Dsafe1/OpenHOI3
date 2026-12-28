@@ -232,11 +232,7 @@ public static class CPlayedForceWants
 				score += Sighted(state, want, ship, cruiser, capital, submarine, destroyers, +1);
 			}
 		}
-		agent.EnemySightings.Clear();
-		foreach (CUnit fleet in agent.EnemyFleets)
-		{
-			agent.EnemySightings.Add(fleet.Location);
-		}
+		agent.CountSightings();
 		foreach (CUnit fleet in agent.FriendlyFleets)
 		{
 			foreach (CSubUnit ship in fleet.SubUnits)

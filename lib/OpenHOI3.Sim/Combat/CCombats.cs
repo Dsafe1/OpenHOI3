@@ -434,6 +434,8 @@ public static class CCombats
 				Finish(state, combat);
 			}
 		}
+		// An enhanced game's own: a port strike on stored ships that is over is told of (unitstockpile.md, section 7.1).
+		CDepotRaids.RunHourly(state);
 	}
 
 	private static void Trace(CGameState state, CCombat combat)

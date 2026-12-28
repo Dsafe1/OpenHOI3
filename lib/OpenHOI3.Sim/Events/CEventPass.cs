@@ -71,7 +71,7 @@ public static class CEventPass
 		}
 	}
 
-	/// <summary>An event a person has left unanswered past its time answers itself with its first option.</summary>
+	/// <summary>An event a person has left unanswered past its time answers itself: <see cref="CEvent.UnansweredOption"/>.</summary>
 	public static void RunHourly(CGameState state)
 	{
 		foreach (COpenEvent open in state.OpenEvents.ToArray())
@@ -79,7 +79,7 @@ public static class CEventPass
 			if (state.TotalHours > open.DeadlineHour)
 			{
 				state.OpenEvents.Remove(open);
-				state.Outbox.Add(new CSelectEventOptionCommand(open.Event, open.Scope, 0));
+				state.Outbox.Add(new CSelectEventOptionCommand(open.Event, open.Scope, open.Event.UnansweredOption));
 			}
 		}
 	}

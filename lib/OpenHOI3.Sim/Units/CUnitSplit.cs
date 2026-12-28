@@ -67,6 +67,59 @@ public static class CUnitSplit
 	}
 
 	/// <summary>
+	/// Whether an enhanced game's own button breaks a land unit up into its brigades with one press: by the rules of the
+	/// original's button and of Ctrl's split but two - a unit of two brigades with a leader may be broken up too, and so may
+	/// one with a headquarters brigade, a headquarters itself among them (<see cref="BreakUp"/>).
+	/// </summary>
+	public static bool MayBreakUp(CUnit unit)
+	{
+		return CMovementRules.IsLandUnit(unit) && unit.SubUnits.Count > 1 && !unit.IsFighting && !unit.IsMoving && unit.Lender is null
+			&& unit.Transport is null && unit.Plane is null && unit.AttackDelay <= CFixedPoint.Zero
+			&& !CUnitMerge.HasAgentAbove(new[] { unit });
+	}
+
+	/// <summary>
+	/// An enhanced game's own breaking up: every brigade but one a division of its own in the unit's province. Of a division
+	/// the last brigade stays in the old unit, the new ones go under its commander, and all are without a leader, as the
+	/// original's split has it. A headquarters stays what it is, with its first brigade, its leader and its command, and the
+	/// new divisions go under it or, where it has no room for them, under the one above. Types that may not be built move like any
+	/// others, where the original's split stops at the first of them.
+	/// </summary>
+	public static void BreakUp(CGameState state, CCountry country, CUnit unit)
+	{
+		bool headquarters = unit.Kind < EUnitKind.Division;
+		var units = new System.Collections.Generic.List<CUnit>();
+		foreach (CSubUnit brigade in headquarters ? unit.SubUnits.GetRange(1, unit.SubUnits.Count - 1)
+			: unit.SubUnits.GetRange(0, unit.SubUnits.Count - 1))
+		{
+			var created = new CUnit(EUnitKind.Division, country.Tag) { Id = ++state.LastUnitId, Location = unit.Location, Base = unit.Base };
+			country.Units.Add(created);
+			// Before a commander is asked: a mod may give a division of one brigade a place where a full command has none.
+			CSubUnitTransfer.Move(state, country, brigade, created);
+			foreach (CUnit? above in headquarters ? new[] { unit, unit.Parent } : new[] { unit.Parent })
+			{
+				if (above is not null && CDeployment.MayTakeSubordinate(state, above, created))
+				{
+					CAgentUnits.Attach(state, created, above);
+					break;
+				}
+			}
+			CCombats.CheckForCombat(state, created, created.Location);
+			units.Add(created);
+			COutlinerLayout.Join(country, unit, created);
+		}
+		if (!headquarters)
+		{
+			CLeaders.SetLeader(state, unit, null, false, false);
+		}
+		foreach (CUnit created in units)
+		{
+			CLeaders.SetLeader(state, created, null, false, false);
+		}
+		state.ForgetPositions();
+	}
+
+	/// <summary>
 	/// The split: for every brigade but one, a new unit of the old one's level and owner, in its province and at its base,
 	/// put under the old one's commander where he may take it; the old unit's first brigade moved into it by the original's
 	/// tests, and a new unit left empty taken out again. A land unit and every land unit made lose their leaders.
@@ -90,6 +143,7 @@ public static class CUnitSplit
 				CSubUnitTransfer.Move(state, country, first, created);
 				CCombats.CheckForCombat(state, created, created.Location);
 				units.Add(created);
+				COutlinerLayout.Join(country, unit, created);
 			}
 			else
 			{

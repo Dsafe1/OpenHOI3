@@ -1332,6 +1332,36 @@ history: `git show 257ed568:CLAUDE.md`.
 - a client of a game between machines whose game no longer fits what the host sends says so and is sent the game again, where it stopped with a replay's message and the host waited for good; and a drain between hours is not begun on a part of what it called, which brought that about (`CClientSession`; `multiplayer.md`, sections 5 and 9; `SaveCheck twomachines ... frames`)
 - the enhanced fix `invite_alert_puppets`, on the user's report: the alert that countries can be invited to the faction passes over puppets, whose invitation is greyed (`CAlertPass.Invite`; `alerts.md`, section 2)
 - every machine of a game between machines says how far a game being sent has come, the host and the clients that hold it among them, over the loading screen and under the top bar (`CNetGame.OthersProgress`, `CNetStatusLine`; `multiplayer.md`, section 13)
+- the player's note on a unit he orders, in an enhanced game: typed beside Start Production in each of the four windows, read and
+  written over on the production screen, read in the deploy menu, kept in the save (`CProductionNote`, `CSetProductionNoteCommand`,
+  `CProductionNoteBox`, `CQueueNote`); the boxes a mod's windows. Tested; tried in BlackICE with the mouse's own events, a division, a
+  brigade, a wing and a ship ordered, finished and shown, and each note read back from two saves - `buildqueue.md`, section 10
+- one button that breaks a land unit up into its brigades, in an enhanced game, for a pair with a leader and for a
+  headquarters too, which stays with its first brigade over the divisions made of the others (`CUnitSplit.BreakUp`,
+  `CBreakUpUnitCommand`, `CUnitSplitButton`); the button a mod's window. Tested; tried in BlackICE on units of two, four and
+  seven brigades and on a corps' headquarters - `unitpanel.md`, section 7.2
+- the player's own order and named groups of fleets and air units in the outliner, in an enhanced game: dragged with the mouse,
+  opened and closed, with their totals, kept in the save (`COutlinerLayout`, `CArrangeOutlinerCommand`, `COutlinerDrop`,
+  `COutlinerDragging`, `CSaveOutliner`); the windows a mod's. Tested; tried in BlackICE with the mouse's own events on Germany's
+  fleets and air units, a new fleet joining its group, and read back from a save - `outliner.md`, section 10
+- in the same lists, several units selected with Ctrl and dragged together, a group selected whole, sorted by name or size, a mark
+  on a closed group whose units fight or move, and a section closed (`COutlinerUnits`, `COutlinerSelection`, `CUnitNameOrder`).
+  Tested; tried in BlackICE with bombers over Poznan and fleets on the move, and read back from a save - `outliner.md`, section 10
+- the same lists by headquarters, at the press of a button on the section's title: each unit under the one straight above it, the
+  headquarters moved, closed and sorted, with an order of its own beside the groups' (`COutlinerLayout.Headquarters`). Tested;
+  tried in BlackICE on the United Kingdom's fleets under Home Fleet, Admiralty and Home Command, and read back from a save -
+  `outliner.md`, section 10
+- a stockpile of units in an enhanced game: divisions and headquarters as their brigades, ships and wings sent to a depot for
+  their service, wearing by the month at a rate the mod's script may set, deployed again in the depot's province at the strength
+  stored with men from the pool, destroyed with a depot an enemy takes, found by the events that upgrade a brigade, and kept in
+  the save (`CUnitStockpile`, `CUnitDepots`, `CStoreUnitsCommand`, `CTakeStoredUnitsCommand`, `CStockpileWindow`,
+  `CSaveUnitStockpile`, `CSaveUnitDepots`); the windows and the depots a mod's. Tested; tried in BlackICE as the United Kingdom,
+  and read back from a save - `unitstockpile.md`
+- port strikes on the ships in a naval depot: hit, damaged and sunk by the rules of a fleet in port, counted as the mission
+  picks its port, given to the AI's agents as targets of port strikes alone, and told of once the bombing is over by the event
+  the depot names, with each ship's strength before and after (`CDepotRaids`, `CDepotRaid`, `CAgent.EnemyDepots`,
+  `CSaveDepotRaids`, `CStockpileText.Raids`). Tested; tried in BlackICE, two German ships in Hamburg under British bombers -
+  `unitstockpile.md`, section 7.1
 
 ## The diary
 
