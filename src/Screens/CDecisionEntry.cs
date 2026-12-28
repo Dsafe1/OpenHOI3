@@ -93,6 +93,9 @@ public sealed class CDecisionEntry
 	/// </summary>
 	public event System.Action<CDecisionEntry, bool, bool>? AlertPressed;
 
+	/// <summary>The button that takes the decision pressed, its order posted.</summary>
+	public event System.Action? Taken;
+
 	/// <summary>Whether the decision counts for the alert: as just asked, until the game is seen to have it; else as the country has it.</summary>
 	private bool Counts => _asked ?? !(_simulation.State.Country(_country)?.QuietDecisions.Contains(_decision.Name) ?? false);
 
@@ -174,5 +177,6 @@ public sealed class CDecisionEntry
 	private void Take()
 	{
 		_simulation.Post(new CExecuteDecisionCommand(_decision.Name, CDecisions.ScopeOf(_country)));
+		Taken?.Invoke();
 	}
 }

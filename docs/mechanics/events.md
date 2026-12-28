@@ -303,9 +303,15 @@ file order, then those that may not, in file order**. Each row is a `diplomatic_
 **While the screen is up**, each row asks again `allow` and then `potential`, and disables its button
 where either fails - **and never enables it again** until the screen is opened again; a row whose
 `potential` fails stays listed until then. **An enhanced game's fix `fresh_screens`**: each hour of
-the game the list is made again where the decisions offered are others, or one may now be taken that might not
-or the other way round - so a row comes, goes, lights and moves as the list of a newly opened screen would have
-it. Pressing the button takes the decision (section 9) - the
+the game, and two seconds after an order has run, the list is made again where the decisions offered are others, or one
+may now be taken that might not or the other way round - so a row comes, goes, lights and moves as the list of a
+newly opened screen would have it, and the list stays scrolled where it was. An order runs while the clock stands
+too, so a decision taken or an event answered in a paused game brings the list up to date. **Every decision taken
+begins the two seconds again** (asked for), so that no row moves under the pointer of a player taking several in a row:
+until they are over the list stands as it is, its rows greying as ever, and an hour that turns meanwhile waits with it.
+The two seconds are the machine's own time and the engine's own figure, no define (`DecisionsDelayMs`) (*checked* in the client on BlackICE's
+start as Germany, paused: "BlackICE 1936 Start" taken and its difficulty chosen each bring the new decisions in, where
+the build before left the old list). Pressing the button takes the decision (section 9) - the
 button does not ask `allow` itself; the command does when it runs. The rest of the diplomacy screen is
 `diplomacyscreen.md`.
 
@@ -417,9 +423,9 @@ run since **and two seconds are over**, so that a fellow player's order for the 
 in one batch, does not leave the tick standing against the game for good. While nothing comes from the host the
 asked state stands.
 
-**When the list is made again.** With the fix `fresh_screens` a grouped list asks what is offered not only each
-hour but as soon as an order has run, so a decision taken while the clock stands leaves its group and the counts
-follow at once. **Without the fix the list is the one the screen opened with**, as the original's: a row only ever
+**When the list is made again.** With the fix `fresh_screens` a grouped list, as a flat one, asks what is offered
+each hour and two seconds after an order has run (above), so a decision taken while the clock stands leaves its group
+and the counts follow. **Without the fix the list is the one the screen opened with**, as the original's: a row only ever
 greys, and a group's count and its light are those of the list as it was made, a greyed row beside them or not.
 
 **The words are the mod's.** A group's title is `OPENHOI_DECISION_CAT_<ID>`, the id in capitals and then as

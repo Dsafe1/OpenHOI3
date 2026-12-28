@@ -629,9 +629,9 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   - ✅ `fresh_screens`: added to it - the air map's green and red are made again each midnight and when one of the
     player's intercept or air superiority units changes its base, and a count of battles stops at 127, where 128 hid
     the icon (`mechanics/airmap.md`, oddities 1 and 2). Display only.
-  - ✅ `fresh_screens`: added to it - the diplomacy screen's decision list is made again each hour of the game where
-    the decisions offered are others or one may now be taken that might not, where the original's rows only ever
-    grey until the screen is opened again (`mechanics/events.md`, section 12). Display only.
+  - ✅ `fresh_screens`: added to it - the diplomacy screen's decision list is made again each hour of the game, and
+    two seconds after the last decision taken or another order, in a paused game too, where the decisions offered are others or one may now be taken
+    that might not; the original's rows only ever grey until the screen is opened again (`mechanics/events.md`, section 12). Display only.
   - ✅ `interdiction_target`: interdiction flies at the province of its list where the most of the enemy is on the
     move, and with no enemy in any of them at one of them by a draw of the game's generator - the user's rule, "fly
     to a random province" (`mechanics/bombing.md`, section 2).
