@@ -1338,7 +1338,7 @@ public partial class CSession : Node
 			_mapView.PlanSigns?.Setup(Map, gui.Fonts, planTypes);
 			var plans = new CBattlePlanWindow();
 			plans.Setup(gui, _simulation.State, Player, _directories,
-				System.IO.Path.Combine(_directories.UserFolder, "battle plans"), _mapView,
+				Content.BattlePlans.CBattlePlanCarry.SavedFolder(_directories), _mapView,
 				Content.BattlePlans.CBattlePlanSettings.Load(_directories), planTypes);
 			layer.AddChild(plans);
 			foreach (Sim.Plans.CBattlePlan loaded in _simulation.State.LoadedBattlePlans)

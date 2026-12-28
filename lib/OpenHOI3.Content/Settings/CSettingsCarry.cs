@@ -31,7 +31,7 @@ public static class CSettingsCarry
 	/// </summary>
 	public static (string Folder, IReadOnlyList<string> Files)? Carry(CDirectorySettings directories, Action<string>? warn = null)
 	{
-		if (CPathCase.FileExists(CUserSettingsReader.DefaultPath(directories), out _) || PlayedLast(directories) is not { } from
+		if (CPathCase.FileExists(CUserSettingsReader.DefaultPath(directories), out _) || CEarlierVersions.PlayedLast(directories) is not { } from
 			|| !CRulesReader.IsEnhanced(directories))
 		{
 			return null;
@@ -56,28 +56,5 @@ public static class CSettingsCarry
 			}
 		}
 		return copied.Count > 0 ? (from, copied) : null;
-	}
-
-	/// <summary>
-	/// The player's folder of the version played last: the one whose <c>settings.txt</c> was written last, a game writing
-	/// it each time it is left. Of two written at once the one named first; null where none has one.
-	/// </summary>
-	private static string? PlayedLast(CDirectorySettings directories)
-	{
-		string? last = null;
-		DateTime written = default;
-		foreach (CMod mod in directories.Mods)
-		{
-			foreach (string userDir in mod.SettingsFrom ?? Array.Empty<string>())
-			{
-				string folder = Path.GetFullPath(directories.UserFolderWith(mod, userDir));
-				if (CPathCase.FileExists(Path.Combine(folder, CUserSettingsReader.FileName), out string settings)
-					&& File.GetLastWriteTimeUtc(settings) is var time && (last is null || time > written))
-				{
-					(last, written) = (folder, time);
-				}
-			}
-		}
-		return last;
 	}
 }

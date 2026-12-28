@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using OpenHOI3.Content;
+using OpenHOI3.Content.BattlePlans;
 using OpenHOI3.Content.Mods;
 using OpenHOI3.Content.Rules;
 using OpenHOI3.Content.Settings;
@@ -11,7 +12,8 @@ namespace OpenHOI3.Tests.Content;
 
 /// <summary>
 /// The settings a mod's new version takes over at its first start from the versions its <c>openhoi_settings_from</c>
-/// lines name (<c>docs/mechanics/settings.md</c>, section 3): the version played last, once, nothing written over.
+/// lines name (<c>docs/mechanics/settings.md</c>, section 3): the version played last, once, nothing written over. And
+/// the saved battle plans it takes over from them (<c>docs/mechanics/battleplans.md</c>, section 15).
 /// </summary>
 public sealed class SettingsCarryTests : IDisposable
 {
@@ -170,5 +172,93 @@ public sealed class SettingsCarryTests : IDisposable
 		Assert.NotNull(CSettingsCarry.Carry(Start(with: "Sub")));
 
 		Assert.Equal("joined", Got("settings.txt", "Mod 3_Sub"));
+	}
+
+	[Fact]
+	public void TheSavedPlansOfEveryCountryAreTakenAndTheEarlierVersionKeepsThem()
+	{
+		Put("Mod 2", "settings.txt", "two");
+		Put("Mod 2", "battle plans/GER/East.pln", "east");
+		Put("Mod 2", "battle plans/SOV/West.pln", "west");
+		CDirectorySettings start = Start();
+
+		Assert.Equal((Path.Combine(_documents, "Mod 2"), 2), Assert.NotNull(CBattlePlanCarry.Carry(start)));
+
+		Assert.Equal("east", File.ReadAllText(Path.Combine(CBattlePlanCarry.SavedFolder(start), "GER", "East.pln")));
+		Assert.Equal("west", Got("battle plans/SOV/West.pln"));
+		Assert.Equal("east", Got("battle plans/GER/East.pln", "Mod 2"));
+		Assert.Equal(new[] { "battle plans" },
+			Directory.GetFileSystemEntries(Path.Combine(_documents, "Mod 3")).Select(Path.GetFileName));
+	}
+
+	[Fact]
+	public void AVersionStartedBeforeStillTakesThePlans()
+	{
+		Put("Mod 2", "settings.txt", "two");
+		Put("Mod 2", "battle plans/GER/East.pln", "east");
+		Put("Mod 3", "settings.txt", "three", day: 5);
+
+		Assert.NotNull(CBattlePlanCarry.Carry(Start()));
+
+		Assert.True(Has("battle plans/GER/East.pln"));
+	}
+
+	[Fact]
+	public void PlansComeFromTheVersionPlayedLastThatHasSomeAndAreNotMixed()
+	{
+		Put("Mod 1", "settings.txt", "one", day: 1);
+		Put("Mod 1", "battle plans/GER/East.pln", "one");
+		Put("Mod 2", "settings.txt", "two", day: 2);
+
+		Assert.Equal(Path.Combine(_documents, "Mod 1"), Assert.NotNull(CBattlePlanCarry.Carry(Start())).Folder);
+
+		Directory.Delete(Path.Combine(_documents, "Mod 3"), recursive: true);
+		Put("Mod 2", "battle plans/GER/North.pln", "two");
+		Assert.Equal(Path.Combine(_documents, "Mod 2"), Assert.NotNull(CBattlePlanCarry.Carry(Start())).Folder);
+		Assert.False(Has("battle plans/GER/East.pln"));
+	}
+
+	[Fact]
+	public void DeletedPlansDoNotComeBack()
+	{
+		Put("Mod 2", "settings.txt", "two");
+		Put("Mod 2", "battle plans/GER/East.pln", "east");
+		Assert.NotNull(CBattlePlanCarry.Carry(Start()));
+		File.Delete(Path.Combine(_documents, "Mod 3", "battle plans", "GER", "East.pln"));
+
+		Assert.Null(CBattlePlanCarry.Carry(Start()));
+
+		Assert.False(Has("battle plans/GER/East.pln"));
+	}
+
+	[Fact]
+	public void ACopyBrokenOffIsMadeAgainWhole()
+	{
+		Put("Mod 2", "settings.txt", "two");
+		Put("Mod 2", "battle plans/GER/East.pln", "east");
+		Put("Mod 3", "openhoi_battle_plans_part/GER/East.pln", "ea");
+
+		Assert.NotNull(CBattlePlanCarry.Carry(Start()));
+
+		Assert.Equal("east", Got("battle plans/GER/East.pln"));
+		Assert.False(Has("openhoi_battle_plans_part/GER/East.pln"));
+	}
+
+	[Fact]
+	public void WithNoPlansSavedNothingIsTaken()
+	{
+		Put("Mod 2", "settings.txt", "two");
+		Assert.Null(CBattlePlanCarry.Carry(Start()));
+		Directory.CreateDirectory(Path.Combine(_documents, "Mod 2", "battle plans", "GER"));
+		Assert.Null(CBattlePlanCarry.Carry(Start()));
+		Assert.False(Directory.Exists(Path.Combine(_documents, "Mod 3")));
+	}
+
+	[Fact]
+	public void AGameThatIsNotEnhancedTakesNoPlans()
+	{
+		Put("Mod 2", "settings.txt", "two");
+		Put("Mod 2", "battle plans/GER/East.pln", "east");
+		Assert.Null(CBattlePlanCarry.Carry(Start(enhanced: false)));
 	}
 }
