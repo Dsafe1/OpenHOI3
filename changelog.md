@@ -33,6 +33,7 @@ ones for testing and have no section of their own.
 - In multiplayer, every player sees how far a game being synced has been sent.
 - In enhanced games, a mod can have the AI keep each corps together on the front.
 - The debug menu can hide the command lines of garrisons.
+- A game watched with nobody playing has the minimap and the map mode buttons.
 
 ### Fixed
 
@@ -54,6 +55,7 @@ ones for testing and have no section of their own.
 - In multiplayer, a player out of step is synced again instead of stopping the game.
 - The interface updates its lists faster, with less stutter.
 - In a game watched with nobody playing, units can be selected and the cursor is no longer stuck on busy.
+- Space no longer turns the debug menu's last clicked switch instead of pausing the game.
 
 ## [1.1.2] - 2026-12-25
 

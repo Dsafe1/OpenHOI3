@@ -34,7 +34,8 @@ public sealed partial class CDebugMenu : PanelContainer
 	/// <summary>A switch, ticked or not to begin with; <paramref name="changed"/> is told each time it is turned.</summary>
 	public void AddSwitch(string label, bool on, Action<bool> changed)
 	{
-		var box = new CheckBox { Text = label, ButtonPressed = on };
+		// Never the keyboard's: a box clicked would keep the focus, and Space, which stops and starts the clock, turn it again.
+		var box = new CheckBox { Text = label, ButtonPressed = on, FocusMode = FocusModeEnum.None };
 		box.Toggled += pressed => changed(pressed);
 		_rows.AddChild(box);
 	}

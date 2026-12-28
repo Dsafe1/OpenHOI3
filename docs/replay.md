@@ -198,6 +198,13 @@ province view sees through its eyes.
 by itself and no playback: any unit is selected by a click, and the province view, the unit panel and the leader window
 offer nothing to press. Commands are still taken there from the developer's switches.
 
+**With nobody played the minimap and the bar under it are up too**, watched or played back: the map modes' buttons, the zoom and the box that goes to
+a province, and an enhanced game's lists of what a mode can show. The buttons of a player's windows on it - battle plans, strategic effects, victory
+conditions - are greyed, and there is no message log. *Ours*, as the original has no such game: **a map mode shows each province through its controller's
+eyes**, else its owner's, as the province view does; the modes about one country - diplomatic, intel, theatre, air and naval - and the convoys are **of the
+country whose province or unit was selected last**, and before anything is selected of the one with the most industry (`CMapView.ViewerOf`, `CMapView.Subject`).
+The tooltips say what the colours show.
+
 **Where the recording ends**, the hour asks for a step it does not hold (`CReplayEndedException`): the clock stops there
 for good and the client says so, that hour being left part run. Tried with January 1936 run past its end
 with `--run --click=h800`.

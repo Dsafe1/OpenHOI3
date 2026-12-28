@@ -1239,14 +1239,7 @@ public partial class CSession : Node
 			MakeWiki(gui, pictureOf);
 
 			// Messages: the log on the bottom bar, and the popups beside the events.
-			var messageLog = new CMessageLogView
-			{
-				ModeButtonsTakeRightClicks = _enhancedGame,
-				// An enhanced game's: the five buttons with a list say so (custommapmodes.md, section 2).
-				ModeButtonHint = button => _enhancedGame && ModeOfButton(button) is { } listed && CCustomMapModes.KindOf(listed) is not null
-					? gui.Localisation.Localise(Interface.Map.CCustomMapLegend.ListHint)
-					: null,
-			};
+			CMessageLogView messageLog = MakeBar(gui.Localisation.Localise);
 			messageLog.Setup(gui);
 			// The log's category filters are the player's `categories`, and go back there as a box changes one, written
 			// with the rest as the game is left (docs/mechanics/messages.md, section 5.1; docs/compatibility.md, entry 55).
@@ -1258,20 +1251,12 @@ public partial class CSession : Node
 			{
 				messageLog.WikiPage = message => Interface.Wiki.CWikiTargets.Message(State, message);
 			}
-			layer.AddChild(messageLog);
-			layer.MoveChild(messageLog, 0);
-			// The minimap over the bar, and the map modes' buttons on it (docs/mechanics/minimap.md).
-			_minimap = new CMinimapView();
-			_minimap.Setup(gui, _mapView);
-			layer.AddChild(_minimap);
-			layer.MoveChild(_minimap, 1);
+			AddBar(layer, gui, messageLog);
 			// The picture behind a country screen, over the map, the bar and the minimap (countryviews.md, section 6).
 			_menuBackground = new CMenuBackground();
 			_menuBackground.Setup(gui);
 			layer.AddChild(_menuBackground);
 			layer.MoveChild(_menuBackground, 2);
-			_modeButtons = messageLog;
-			messageLog.ModeButtonPressed += ChooseMapMode;
 			// An enhanced game's native pages of the mod's: windows of the interface files its Lua fills (nativepages.md).
 			if (_enhancedGame && Player is not null)
 			{
@@ -1299,40 +1284,7 @@ public partial class CSession : Node
 				replayBar.SeekToRequested += place => SeekTo?.Invoke(place);
 				layer.AddChild(replayBar);
 			}
-			// An enhanced game's custom map modes: a right click on a mode's button lists what it may shade by.
-			if (_enhancedGame)
-			{
-				var customModes = new CCustomMapModes();
-				customModes.Setup(gui, _simulation, _mapView, EnhancedSettings.MapPalette, EnhancedSettings.WeatherDisplay != "full", () => GameBusy);
-				layer.AddChild(customModes);
-				_customMapModes = customModes;
-				customModes.ScreenOpen = () => _production?.IsOpen == true || _technology?.IsOpen == true || _diplomacy?.IsOpen == true
-					|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true || _statistics?.IsOpen == true;
-				customModes.PaletteChanged += palette =>
-				{
-					EnhancedSettings = EnhancedSettings with { MapPalette = palette };
-					Content.Settings.CEnhancedSettingsFile.WriteFile(EnhancedSettings,
-						Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories));
-				};
-				customModes.ShadedChanged += shaded =>
-				{
-					EnhancedSettings = EnhancedSettings with { WeatherDisplay = shaded ? "shaded" : "full" };
-					Content.Settings.CEnhancedSettingsFile.WriteFile(EnhancedSettings,
-						Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories));
-				};
-				messageLog.ModeButtonRightPressed += (button, where) =>
-				{
-					if (ModeOfButton(button) is { } host)
-					{
-						customModes.ToggleList(host, where);
-					}
-				};
-			}
-			var gotoBox = new CGotoBoxView();
-			gotoBox.Setup(gui, _simulation.State);
-			gotoBox.ProvinceChosen += province => _mapView.CentreOn(province);
-			layer.AddChild(gotoBox);
-			messageLog.GotoPressed += gotoBox.Show;
+			AddBarWindows(layer, gui, messageLog);
 
 			// Battle plans: the window, what is drawn on the map and the bar's two buttons (docs/mechanics/battleplans.md).
 			var planTypes = Content.BattlePlans.CPlanObjectTypes.Load(_directories);
@@ -1354,8 +1306,6 @@ public partial class CSession : Node
 			messageLog.PlansTogglePressed += () => plans.ShowOnMap = !plans.ShowOnMap;
 			messageLog.PlansOpenPressed += plans.Toggle;
 			plans.ButtonsShown += messageLog.ShowPlans;
-			messageLog.ZoomInPressed += () => _mapView.StepZoom(inwards: true);
-			messageLog.ZoomOutPressed += () => _mapView.StepZoom(inwards: false);
 			// The Strategic Effects window, which the bar's button by the minimap opens (docs/mechanics/strategiceffects.md).
 			_strategicEffects = new CStrategicEffectsView();
 			_strategicEffects.Setup(gui, _simulation, Player);
@@ -1498,10 +1448,32 @@ public partial class CSession : Node
 				}
 			};
 		}
-		// A game watched with nobody played has its encyclopedia too.
+		// A game watched with nobody played has its encyclopedia too, and the minimap with the map modes' buttons, but no log.
 		if (Player is null)
 		{
 			MakeWiki(gui, PictureLookup(gui));
+			CMessageLogView bar = MakeBar(gui.Localisation.Localise);
+			bar.MapOnly = true;
+			bar.Setup(gui);
+			AddBar(layer, gui, bar);
+			AddBarWindows(layer, gui, bar);
+			// The modes about one country are of the one whose province or unit was selected last, and at first of the one with
+			// the most industry (docs/replay.md, section 6).
+			_mapView.Watched = State.Countries.MaxBy(country => country.TotalIc)?.Tag;
+			_mapView.ProvinceSelected += id =>
+			{
+				if (id > 0 && (State.Province(id).Controller ?? State.Province(id).Owner) is { } holder)
+				{
+					_mapView.Watched = holder;
+				}
+			};
+			_mapView.UnitSelected += _ =>
+			{
+				if (_mapView.Units.First is { } chosen)
+				{
+					_mapView.Watched = chosen.Owner;
+				}
+			};
 		}
 		_simulation.DayPassed += () => _unitsMoved = true;
 		_simulation.DayPassed += DecideAutosave;
@@ -1662,6 +1634,73 @@ public partial class CSession : Node
 		};
 	}
 
+	/// <summary>The bottom bar, its buttons for the map modes as the game has them; not yet in the tree.</summary>
+	private CMessageLogView MakeBar(System.Func<string, string> localise)
+	{
+		return new CMessageLogView
+		{
+			ModeButtonsTakeRightClicks = _enhancedGame,
+			// An enhanced game's: the five buttons with a list say so (custommapmodes.md, section 2).
+			ModeButtonHint = button => _enhancedGame && ModeOfButton(button) is { } listed && CCustomMapModes.KindOf(listed) is not null
+				? localise(Interface.Map.CCustomMapLegend.ListHint)
+				: null,
+		};
+	}
+
+	/// <summary>The bar under the interface, the minimap over it, and the map modes' and zoom buttons on it (docs/mechanics/minimap.md).</summary>
+	private void AddBar(CanvasLayer layer, CGuiContext gui, CMessageLogView bar)
+	{
+		layer.AddChild(bar);
+		layer.MoveChild(bar, 0);
+		_minimap = new CMinimapView();
+		_minimap.Setup(gui, _mapView);
+		layer.AddChild(_minimap);
+		layer.MoveChild(_minimap, 1);
+		_modeButtons = bar;
+		bar.ModeButtonPressed += ChooseMapMode;
+		bar.ZoomInPressed += () => _mapView.StepZoom(inwards: true);
+		bar.ZoomOutPressed += () => _mapView.StepZoom(inwards: false);
+	}
+
+	/// <summary>What the bar's map buttons open: an enhanced game's custom map modes and the box that goes to a province.</summary>
+	private void AddBarWindows(CanvasLayer layer, CGuiContext gui, CMessageLogView bar)
+	{
+		// An enhanced game's custom map modes: a right click on a mode's button lists what it may shade by.
+		if (_enhancedGame)
+		{
+			var customModes = new CCustomMapModes();
+			customModes.Setup(gui, _simulation, _mapView, EnhancedSettings.MapPalette, EnhancedSettings.WeatherDisplay != "full", () => GameBusy);
+			layer.AddChild(customModes);
+			_customMapModes = customModes;
+			customModes.ScreenOpen = () => _production?.IsOpen == true || _technology?.IsOpen == true || _diplomacy?.IsOpen == true
+				|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true || _statistics?.IsOpen == true;
+			customModes.PaletteChanged += palette =>
+			{
+				EnhancedSettings = EnhancedSettings with { MapPalette = palette };
+				Content.Settings.CEnhancedSettingsFile.WriteFile(EnhancedSettings,
+					Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories));
+			};
+			customModes.ShadedChanged += shaded =>
+			{
+				EnhancedSettings = EnhancedSettings with { WeatherDisplay = shaded ? "shaded" : "full" };
+				Content.Settings.CEnhancedSettingsFile.WriteFile(EnhancedSettings,
+					Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories));
+			};
+			bar.ModeButtonRightPressed += (button, where) =>
+			{
+				if (ModeOfButton(button) is { } host)
+				{
+					customModes.ToggleList(host, where);
+				}
+			};
+		}
+		var gotoBox = new CGotoBoxView();
+		gotoBox.Setup(gui, _simulation.State);
+		gotoBox.ProvinceChosen += province => _mapView.CentreOn(province);
+		layer.AddChild(gotoBox);
+		bar.GotoPressed += gotoBox.Show;
+	}
+
 	/// <summary>
 	/// What of the player's settings takes effect at once: the gamma, the water, the counters' scale and names and the
 	/// hierarchy's lines on the map.
@@ -1723,7 +1762,10 @@ public partial class CSession : Node
 			CMapView.MapMode.Deployment or CMapView.MapMode.AirOrders => EMapTooltipMode.OwnMode,
 			_ => EMapTooltipMode.Political,
 		};
-		return CProvinceTooltip.Build(_localisation.Localise, State, State.Province(provinceId), mode, Player?.Tag,
+		// With nobody played as the map's colours are: a mode about one country by the one watched, any other through the province's own.
+		CCountryTag? viewer = mode is EMapTooltipMode.Diplomatic or EMapTooltipMode.Intel or EMapTooltipMode.Theatre or EMapTooltipMode.Air
+			or EMapTooltipMode.Naval ? _mapView.Subject : _mapView.ViewerOf(State.Province(provinceId));
+		return CProvinceTooltip.Build(_localisation.Localise, State, State.Province(provinceId), mode, viewer,
 			_mapView.Units.First, _mapView.SelectedProvince, () => CSupplyNetworks.Refresh(State), _mapView.ContinentPainting, debug: _tooltipDebug);
 	}
 
@@ -2867,7 +2909,7 @@ public partial class CSession : Node
 		// The naval mode's, when one of the player's patrols, raids or escorts starts or goes.
 		if (mode == CMapView.MapMode.Naval)
 		{
-			long naval = CNavalMapColours.Figure(State, Player?.Tag);
+			long naval = CNavalMapColours.Figure(State, _mapView.Subject);
 			if (naval != _navalMissions)
 			{
 				_navalMissions = naval;
@@ -2907,7 +2949,7 @@ public partial class CSession : Node
 		// Its colours, when one of the player's fighter missions has started or gone.
 		if (_mapView.Mode == CMapView.MapMode.Air)
 		{
-			long missions = CAirMapColours.Figure(State, Player?.Tag);
+			long missions = CAirMapColours.Figure(State, _mapView.Subject);
 			if (missions != _airMissions)
 			{
 				_airMissions = missions;

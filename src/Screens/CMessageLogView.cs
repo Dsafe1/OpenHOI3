@@ -58,6 +58,12 @@ public sealed partial class CMessageLogView : Control
 	/// </summary>
 	public event Action<int, Rect2>? ModeButtonRightPressed;
 
+	/// <summary>
+	/// A game watched with nobody played: the bar with the map modes' buttons, the zoom and the way to a province, without
+	/// the log and with the buttons of a player's windows greyed (docs/replay.md, section 6). Set before the view enters the tree.
+	/// </summary>
+	public bool MapOnly { get; set; }
+
 	/// <summary>Whether the map mode buttons answer a right click. Set before the view enters the tree.</summary>
 	public bool ModeButtonsTakeRightClicks { get; set; }
 
@@ -185,10 +191,15 @@ public sealed partial class CMessageLogView : Control
 		foreach (Node child in bar.GetChildren())
 		{
 			string name = child.Name.ToString();
-			if (child is Control shown && name != "messagelog_window" && name != "OPENbutton" && name != ModifiersButtonName
-				&& name != "menubar_plans_toggle" && name != "menubar_plans_open"
-				&& name != Interface.Screens.CVictoryWindowText.ButtonName && name != "minimap_bg_shadow" && name != "menubar_panel_bg" && name != ZoomInName && name != ZoomOutName && name != "button_goto"
-				&& !name.StartsWith("mapmode_", StringComparison.Ordinal))
+			bool ofMap = name is "minimap_bg_shadow" or "menubar_panel_bg" or ZoomInName or ZoomOutName or "button_goto"
+				|| name.StartsWith("mapmode_", StringComparison.Ordinal);
+			bool ofPlayer = name is ModifiersButtonName or "menubar_plans_toggle" or "menubar_plans_open" or Interface.Screens.CVictoryWindowText.ButtonName;
+			bool ofLog = !MapOnly && (name is "messagelog_window" or "OPENbutton");
+			if (MapOnly && ofPlayer && child is CGuiButton unused)
+			{
+				unused.Disabled = true;
+			}
+			if (child is Control shown && !ofMap && !ofPlayer && !ofLog)
 			{
 				shown.Visible = false;
 			}
@@ -288,7 +299,10 @@ public sealed partial class CMessageLogView : Control
 		{
 			_open.Pressed += () => SetOpen(true);
 		}
-		SetOpen(true);
+		if (!MapOnly)
+		{
+			SetOpen(true);
+		}
 	}
 
 	/// <summary>A message of a type that is logged.</summary>
