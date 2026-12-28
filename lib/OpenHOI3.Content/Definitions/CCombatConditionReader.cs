@@ -99,6 +99,12 @@ public static class CCombatConditionReader
 				case "only_submarines" when atSea && isYesNo:
 					group.Children.Add(new CCombatCondition(ECombatCondition.OnlySubmarines, wanted));
 					break;
+				case "enemy_only_submarines" when atSea && isYesNo:
+					group.Children.Add(new CCombatCondition(ECombatCondition.EnemyOnlySubmarines, wanted));
+					break;
+				case "has_ship_type" when atSea && value.Length > 0:
+					group.Children.Add(new CCombatCondition(ECombatCondition.HasShipType, name: value));
+					break;
 				case "openhoi_has_carrier" when isYesNo:
 					group.Children.Add(new CCombatCondition(ECombatCondition.HasCarrier, wanted));
 					break;

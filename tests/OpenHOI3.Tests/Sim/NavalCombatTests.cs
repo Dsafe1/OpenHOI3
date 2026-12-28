@@ -1386,6 +1386,22 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void EnemyOnlySubmarinesAndHasShipTypeAskTheOtherSideAndTheSidesOwnShips()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out _, out _, enhanced: true);
+		var enemySubs = new CCombatCondition(ECombatCondition.EnemyOnlySubmarines);
+		var destroyers = new CCombatCondition(ECombatCondition.HasShipType, name: "Destroyer");
+		var carriers = new CCombatCondition(ECombatCondition.HasShipType, name: "carrier");
+		Assert.False(enemySubs.Holds(state, combat, combat.Attacker));
+		Assert.True(destroyers.Holds(state, combat, combat.Attacker));     // matched without case
+		Assert.False(carriers.Holds(state, combat, combat.Attacker));
+		combat.Defender.Units.Clear();
+		combat.Defender.Units.Add(Fleet(state, state.Country(Pol)!, Bight, Submarine));
+		Assert.True(enemySubs.Holds(state, combat, combat.Attacker));
+		Assert.False(enemySubs.Holds(state, combat, combat.Defender));
+	}
+
+	[Fact]
 	public void AnEnhancedGamesTorpedoDefenceAvoidsTorpedoesAtItsOwnChance()
 	{
 		long Torpedoes(string defence)
