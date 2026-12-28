@@ -21,8 +21,12 @@ namespace OpenHOI3.Sim.Weather;
 /// <param name="Night">Along the curve, what the night takes off.</param>
 /// <param name="FrontHumidity">The share of a front's moisture its land takes.</param>
 /// <param name="FrontWind">The share of a front's wind it takes.</param>
+/// <param name="RainStrength">How hard it rains on its land, a share of what the cloud alone would let fall.</param>
+/// <param name="Clearing">How fast its sky clears where the air is dry, a share of the original's rate.</param>
+/// <param name="RainDrying">How much of the air's moisture its rain takes, a share of the original's.</param>
 public readonly record struct CClimateDay(bool HasClimate, long Humidity, long Precipitation, long RainBar, long? Calm,
-	long Latitude, bool AlongTheCurve, long Day, long Night, long FrontHumidity, long FrontWind)
+	long Latitude, bool AlongTheCurve, long Day, long Night, long FrontHumidity, long FrontWind,
+	long RainStrength = CFixedPoint.Scale, long Clearing = CFixedPoint.Scale, long RainDrying = CFixedPoint.Scale)
 {
 	private const long One = CFixedPoint.Scale;
 
@@ -34,6 +38,9 @@ public readonly record struct CClimateDay(bool HasClimate, long Humidity, long P
 		long rainBar = land ? defines.LandRainBar : defines.SeaRainBar > 0 ? defines.SeaRainBar : 500;
 		long frontHumidity = defines.FrontLandHumidity;
 		long frontWind = One;
+		long rainStrength = One;
+		long clearing = One;
+		long rainDrying = One;
 		long? calm = null;
 		long latitude = CDaylight.Latitude(state, province);
 
@@ -64,6 +71,7 @@ public readonly record struct CClimateDay(bool HasClimate, long Humidity, long P
 				precipitation = clouds.At(season) + defines.WetnessCloud * wet / One;
 			}
 			rainBar = climate.RainBar?.At(season) ?? rainBar;
+			rainStrength = Math.Max(climate.RainStrength?.At(season) ?? One, 0);
 			frontHumidity = climate.FrontHumidity is { } share
 				? Math.Clamp(share.At(season), 0, One)
 				: defines.FrontAridHumidity is { } arid && own < 0 ? arid : defines.FrontLandHumidity;
@@ -74,6 +82,8 @@ public readonly record struct CClimateDay(bool HasClimate, long Humidity, long P
 		{
 			precipitation = climate.SeaPrecipitation?.At(season) ?? precipitation;
 			rainBar = climate.SeaRainBar?.At(season) ?? rainBar;
+			clearing = Math.Max(climate.SeaClearing?.At(season) ?? One, 0);
+			rainDrying = Math.Max(climate.SeaRainDrying?.At(season) ?? One, 0);
 		}
 		calm = climate.WindOver(!land)?.At(season);
 		if (climate.FrontWind is { } wind)
@@ -91,6 +101,7 @@ public readonly record struct CClimateDay(bool HasClimate, long Humidity, long P
 			warmth += warmth * under / defines.WinterWarmth;
 		}
 		day += warmth;
-		return new CClimateDay(true, humidity, precipitation, rainBar, calm, latitude, true, day, night, frontHumidity, frontWind);
+		return new CClimateDay(true, humidity, precipitation, rainBar, calm, latitude, true, day, night, frontHumidity, frontWind,
+			rainStrength, clearing, rainDrying);
 	}
 }

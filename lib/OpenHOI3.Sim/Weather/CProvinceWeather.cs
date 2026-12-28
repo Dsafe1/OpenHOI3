@@ -72,6 +72,12 @@ public static class CProvinceWeather
 	public const string MudDryingCool = "OPENHOI_MUD_DRYING_COOL";
 
 	/// <summary>
+	/// An enhanced game's: the mud a land province's ground dries by each hour over 15 degrees, wet or dry, in place of
+	/// the original's 0.005 (<c>docs/mechanics/weather.md</c>, section 1a). No define keeps the original's.
+	/// </summary>
+	public const string MudDryingWarm = "OPENHOI_MUD_DRYING_WARM";
+
+	/// <summary>
 	/// An enhanced game's: the temperature above which frozen land thaws, in place of the original's nought, so that an
 	/// afternoon a degree above freezing does not undo a night's frost (<c>docs/mechanics/weather.md</c>, section 1a).
 	/// No define keeps the original's.
@@ -207,7 +213,7 @@ public static class CProvinceWeather
 		}
 		else
 		{
-			cloud -= 50;
+			cloud -= 50 * day.Clearing / One;
 		}
 
 		// Precipitation.
@@ -225,7 +231,12 @@ public static class CProvinceWeather
 		if (!front)
 		{
 			cloud -= precipitation * 200 / One;
-			humidity -= 10000 * precipitation / One;
+			humidity -= 10000 * precipitation / One * day.RainDrying / One;
+		}
+		// A climate's rain may fall harder or lighter than its cloud alone would let it, the cloud burnt off the same; snow does not.
+		if (day.RainStrength != One && temperature > 0)
+		{
+			precipitation = precipitation * day.RainStrength / One;
 		}
 
 		// Mud and frost, on land: last hour's temperature and frost, this hour's rain.
@@ -259,7 +270,7 @@ public static class CProvinceWeather
 			}
 			if (temperature > 15000)
 			{
-				muddyness -= 5;
+				muddyness -= defines.MudDryingWarm ?? 5;
 			}
 			else if (temperature < -5000)
 			{

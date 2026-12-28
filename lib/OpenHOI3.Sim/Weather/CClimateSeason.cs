@@ -38,6 +38,15 @@ namespace OpenHOI3.Sim.Weather;
 /// The cloud its land holds away from a front before it rains, in the place of the define <c>OPENHOI_LAND_RAIN_BAR</c>;
 /// none for that.
 /// </param>
+/// <param name="RainStrength">
+/// How hard it rains on its land where it rains, as a share of what the cloud alone would let fall; none for all of it.
+/// </param>
+/// <param name="SeaClearing">
+/// How fast the sky over its sea zones clears where the air is too dry to cloud it, as a share of the original's rate; none for that.
+/// </param>
+/// <param name="SeaRainDrying">
+/// How much of the air's moisture rain over its sea zones takes, as a share of the original's; none for that.
+/// </param>
 /// <param name="Swing">
 /// How strongly an enhanced game's years and spells move its provinces' warmth and wetness, as a share of the defines'
 /// figures; none for all of them.
@@ -52,7 +61,8 @@ public sealed record CClimateSeason(string Name, int Index, CFixedPoint SummerDa
 	CClimateFigure? Wind = null, CClimateFigure? SeaWind = null, CClimateFigure? SeaPrecipitation = null,
 	CClimateFigure? FrontWind = null, CClimateFigure? FrontHumidity = null,
 	CClimateFigure? SeaRainBar = null, CClimateFigure? Swing = null, CClimateFigure? RainBar = null,
-	CClimateFigure? Day = null, CClimateFigure? Night = null)
+	CClimateFigure? Day = null, CClimateFigure? Night = null, CClimateFigure? RainStrength = null,
+	CClimateFigure? SeaClearing = null, CClimateFigure? SeaRainDrying = null)
 {
 	/// <summary>The day's temperature through the year: <see cref="Day"/>, or the curve between its summer's and winter's.</summary>
 	public CClimateFigure DayFigure => Day ?? new CClimateFigure(SummerDay.Raw, WinterDay.Raw);

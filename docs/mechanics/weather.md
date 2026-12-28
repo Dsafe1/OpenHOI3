@@ -214,6 +214,22 @@ moisture comes from passing fronts, rained in 12% of January's hours against a r
 a quarter overcast; with a bar of 1.25 from November to May and half the front's moisture, it rains in 5% under 25%
 cloud.
 
+**How the sea's sky clears and its rain dries the air** [mod: `map/openhoi_climates.txt` and
+`map/openhoi_weather_regions.txt`, `sea_clearing` and `sea_rain_drying`; an enhanced game alone]: at sea, the 0.050 of
+cloud step 3 takes in an hour of dry air is multiplied by the first, and the humidity step 4's rain burns off away from
+a front by the second, for the year or by season and month; none, or 1, keeps the original's. With the bars alone every
+wet hour both clouds the sea over and, once the bar is reached, rains, so a sea as overcast as the real one rains too
+often: a slower clearing keeps it overcast between the rains, and rain that takes more of the moisture ends sooner.
+
+**How hard it rains** [mod: `map/openhoi_climates.txt` and `map/openhoi_weather_regions.txt`, `rain_strength`; an
+enhanced game alone]: on land and above nought degrees, step 4's rain is multiplied by it after the cloud and the
+humidity it burns off are worked out, for the year or by season and month as the other figures are; none, or 1, changes
+nothing. What falls is then more or less while the hours of rain and cloud stay as they were. The rain's strength is
+otherwise the cloud over the bar alone, so a land whose bar is high enough to hold its real cloud dry can only drizzle,
+and drizzle makes no mud: section 2 asks for more than 0.500. A strength under 1 also takes the lightest rain below what
+counts as rain at all, and one over 1 weighs on everything else that reads the rain over land: aircraft's figures and
+section 5's effects. BlackICE's Russia, given its real hours of rain, had mud in 1% of June's hours against a real 19.
+
 **Cold air lets less fall** [defines: `OPENHOI_COLD_PRECIPITATION_HALF`, `weather`; an enhanced game alone]: below
 nought, step 4's `2 x (cloud - bar)` is halved for each whole step of the define's degrees under nought, and between
 two halvings drawn along the straight line from one to the next - at 10, a half at -10, a quarter at -20. Less falls,
@@ -276,6 +292,15 @@ France's in 33-47 against 45-61, European Russia's spring mud five weeks against
 three - the record's four to six and four - and the monsoon lands' summer mud 2-13%. Neither is a cure alone: the cap
 by itself at 0.01 left the monsoon no mud at all, and the drying by itself left South China's winter as it was.
 Nought, or no define, keeps the original's.
+
+**How fast warm ground dries** [defines: `OPENHOI_MUD_DRYING_WARM`, `weather`; an enhanced game alone]: in step 5, an
+hour over 15 degrees takes this off the mud, wet or dry, in the place of the original's 0.005, which with the cap above
+is a quarter of what an hour of the heaviest rain makes: the monsoon's mud dried as it fell. Measured over BlackICE's
+map as it was, twelve years against the soil of 1940 to 1950 above, in weeks a year at 0.005, at 0.003, at 0.002 with
+the cool drying at 0.001, and in the record: Burma and Indochina 10.2, 18.7, 24.5 and 21.0, South China 8.3, 14.9, 21.2
+and 22.6, the Amazon 14.4, 22.6, 28.9 and 26.7, India 6.8, 12.2, 15.7 and 11.2, European Russia 6.6, 6.8, 8.4 and 8.7.
+Indonesia and Malaya, too muddy already at 31, came to 44 against 22.6, from raining too often. BlackICE has 0.002 and
+0.001, with its regions' rain fitted beside them. No define keeps the original's.
 
 **Mud through light frost** [defines: `OPENHOI_FROZEN_GROUND_AT`, `weather`; an enhanced game alone]: mud slows a land
 unit (`movement.md`) and taxes supply (`supply.md`) unless the ground is frozen to at least this share, in the place of

@@ -169,6 +169,55 @@ public class ClimateWeatherTests
 	}
 
 	[Fact]
+	public void A_climate_s_rain_strength_moves_what_falls_on_land_and_not_the_cloud_it_burns_off()
+	{
+		CProvince Hour(CClimateFigure? strength, bool sea = false, string warmth = "10")
+		{
+			CGameState state = World(Climate() with { RainBar = new CClimateFigure(200, 200), SeaRainBar = new CClimateFigure(200, 200), RainStrength = strength });
+			CProvince province = At(state, sea);
+			province.Weather.Temperature = CFixedPoint.Parse(warmth);
+			province.Weather.CloudCoverage = CFixedPoint.Parse("0.5");
+			CProvinceWeather.Update(state, province);
+			return province;
+		}
+		// The cloud thins to 0.45 and rains 2 x 0.25: no mud at 0.5, mud with four fifths more, and the cloud as before.
+		CProvince plain = Hour(null), harder = Hour(new CClimateFigure(1800, 1800)), lighter = Hour(new CClimateFigure(400, 400));
+		Assert.Equal(CFixedPoint.Parse("0.5"), plain.Weather.Precipitation);
+		Assert.Equal(CFixedPoint.Parse("0.9"), harder.Weather.Precipitation);
+		Assert.Equal(CFixedPoint.Parse("0.2"), lighter.Weather.Precipitation);
+		Assert.Equal(CFixedPoint.Zero, plain.Weather.Muddyness);
+		Assert.True(harder.Weather.Muddyness > CFixedPoint.Zero);
+		Assert.Equal(plain.Weather.CloudCoverage, harder.Weather.CloudCoverage);
+		Assert.Equal(plain.Weather.CloudCoverage, lighter.Weather.CloudCoverage);
+		// Not at sea, and not where it snows.
+		Assert.Equal(Hour(null, sea: true).Weather.Precipitation, Hour(new CClimateFigure(1800, 1800), sea: true).Weather.Precipitation);
+		Assert.Equal(Hour(null, warmth: "-3").Weather.Precipitation, Hour(new CClimateFigure(1800, 1800), warmth: "-3").Weather.Precipitation);
+	}
+
+	[Fact]
+	public void A_climate_s_sea_may_clear_more_slowly_and_its_rain_take_more_or_less_of_the_moisture()
+	{
+		CProvince Hour(double cloud, int humidity, CClimateFigure? clearing, CClimateFigure? drying, bool sea = true)
+		{
+			CGameState state = World(Climate() with { RainBar = new CClimateFigure(200, 200), SeaRainBar = new CClimateFigure(200, 200), SeaClearing = clearing, SeaRainDrying = drying });
+			CProvince province = At(state, sea);
+			province.Weather.CloudCoverage = new CFixedPoint((long)(cloud * CFixedPoint.Scale));
+			province.Weather.Humidity = CFixedPoint.FromInt(humidity);
+			CProvinceWeather.Update(state, province);
+			return province;
+		}
+		// Dry air: the sky loses 0.05 in the hour, or a fifth of it.
+		var fifth = new CClimateFigure(200, 200);
+		Assert.Equal(CFixedPoint.Parse("0.1"), Hour(0.15, 0, null, null).Weather.CloudCoverage);
+		Assert.Equal(CFixedPoint.Parse("0.14"), Hour(0.15, 0, fifth, null).Weather.CloudCoverage);
+		Assert.Equal(CFixedPoint.Parse("0.1"), Hour(0.15, 0, fifth, null, sea: false).Weather.CloudCoverage);
+		// 0.45 of cloud over a bar of 0.2 rains 0.5, which takes 5 of the moisture, or half or twice that.
+		CFixedPoint one = Hour(0.5, 20, null, null).Weather.Humidity;
+		Assert.Equal(CFixedPoint.Parse("2.5"), Hour(0.5, 20, null, new CClimateFigure(500, 500)).Weather.Humidity - one);
+		Assert.Equal(CFixedPoint.FromInt(5), one - Hour(0.5, 20, null, new CClimateFigure(2000, 2000)).Weather.Humidity);
+	}
+
+	[Fact]
 	public void Away_from_a_front_the_wind_settles_a_quarter_of_the_way_to_the_climate_s()
 	{
 		CGameState calm = World(Climate());
@@ -654,6 +703,29 @@ public class ClimateWeatherTests
 		cool.Weather.Muddyness = CFixedPoint.Parse("0.5");
 		CProvinceWeather.Update(state, cool);
 		Assert.Equal(CFixedPoint.Parse("0.496"), cool.Weather.Muddyness);
+	}
+
+	[Fact]
+	public void Warm_ground_dries_by_the_define_in_an_enhanced_game()
+	{
+		// A dry hour over 15 degrees on ground of no roads: the original's 0.002 and 0.005, then the define in the 0.005's place.
+		CFixedPoint After(CGameState state)
+		{
+			CProvince warm = At(state);
+			warm.Weather.Temperature = CFixedPoint.FromInt(20);
+			warm.Weather.Muddyness = CFixedPoint.Parse("0.5");
+			CProvinceWeather.Update(state, warm);
+			return warm.Weather.Muddyness;
+		}
+		CGameState state = World(Climate());
+		Assert.Equal(CFixedPoint.Parse("0.493"), After(state));
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.MudDryingWarm, CFixedPoint.Parse("0.002"));
+		Assert.Equal(CFixedPoint.Parse("0.496"), After(state));
+
+		// A faithful game keeps the original's.
+		CGameState original = World(Climate(), enhanced: false);
+		original.Defines.Set(CProvinceWeather.Section, CProvinceWeather.MudDryingWarm, CFixedPoint.Parse("0.002"));
+		Assert.Equal(CFixedPoint.Parse("0.493"), After(original));
 	}
 
 	[Fact]

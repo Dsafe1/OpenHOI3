@@ -13,7 +13,8 @@ namespace OpenHOI3.Sim.Weather;
 /// rains, which the original has at a half; and the degrees under nought over which what falls halves, which the
 /// original does not; and its spells' warmth, wetness and length, and how far wetness lowers the land's bar for cloud;
 /// and the shares of a front's moisture its land takes, the original's all of it, and arid land's where it has one of its own;
-/// and the degrees under its summer at which a province's warmth swings twice as far.
+/// and the degrees under its summer at which a province's warmth swings twice as far;
+/// and the mud its warm ground dries by, which the original has at 0.005 an hour.
 /// </summary>
 public readonly record struct CWeatherDefines(
 	long PressureMin, long PressureMax, long PressureDefault, long PressureStep, long MinHumidity, long MaxHumidity,
@@ -23,7 +24,7 @@ public readonly record struct CWeatherDefines(
 	long? ThawAbove = null, long ThawPerDegree = 0, long DryFrostPerDegree = 0,
 	long YearWarmth = 0, long YearWetness = 0, long YearCell = 0, long SeaRainBar = 0, long ColdPrecipitationHalf = 0,
 	long SpellWarmth = 0, long SpellWetness = 0, long SpellDays = 0, long WetnessCloud = 0,
-	long FrontLandHumidity = CFixedPoint.Scale, long? FrontAridHumidity = null, long WinterWarmth = 0)
+	long FrontLandHumidity = CFixedPoint.Scale, long? FrontAridHumidity = null, long WinterWarmth = 0, long? MudDryingWarm = null)
 {
 	public static CWeatherDefines Of(CGameState state)
 	{
@@ -59,6 +60,8 @@ public readonly record struct CWeatherDefines(
 				? System.Math.Clamp(Get(CWeatherFronts.FrontLandHumidity), 0, CFixedPoint.Scale) : CFixedPoint.Scale,
 			state.Rules.Enhanced && defines.Has(CProvinceWeather.Section, CWeatherFronts.FrontAridHumidity)
 				? System.Math.Clamp(Get(CWeatherFronts.FrontAridHumidity), 0, CFixedPoint.Scale) : null,
-			state.Rules.Enhanced ? Get(CProvinceWeather.WinterWarmth) : 0);
+			state.Rules.Enhanced ? Get(CProvinceWeather.WinterWarmth) : 0,
+			state.Rules.Enhanced && defines.Has(CProvinceWeather.Section, CProvinceWeather.MudDryingWarm)
+				? Get(CProvinceWeather.MudDryingWarm) : null);
 	}
 }
