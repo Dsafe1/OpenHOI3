@@ -21,19 +21,21 @@ ones for testing and have no section of their own.
 - In enhanced games, a mod can fix the price of a unit already being built.
 - In enhanced games, events can fire weekly for encircled or sieged provinces.
 - In enhanced games, an event's units can appear elsewhere when their province is surrounded.
+- In enhanced games, a mod can have the AI keep each corps together on the front.
+- The debug menu can hide the command lines of garrisons.
+- A game watched with nobody playing has the minimap and the map mode buttons.
 
 ### Fixed
 
 - In enhanced games, the decision list updates shortly after a decision, also while paused.
+- In a game watched with nobody playing, units can be selected and the cursor is no longer stuck on busy.
+- Space no longer turns the debug menu's last clicked switch instead of pausing the game.
 
 ## [1.1.3] - 2026-12-28
 
 ### Added
 
 - In multiplayer, every player sees how far a game being synced has been sent.
-- In enhanced games, a mod can have the AI keep each corps together on the front.
-- The debug menu can hide the command lines of garrisons.
-- A game watched with nobody playing has the minimap and the map mode buttons.
 
 ### Fixed
 
@@ -54,8 +56,6 @@ ones for testing and have no section of their own.
 - In multiplayer, one cause of players falling out of step at high speed is gone.
 - In multiplayer, a player out of step is synced again instead of stopping the game.
 - The interface updates its lists faster, with less stutter.
-- In a game watched with nobody playing, units can be selected and the cursor is no longer stuck on busy.
-- Space no longer turns the debug menu's last clicked switch instead of pausing the game.
 
 ## [1.1.2] - 2026-12-25
 
