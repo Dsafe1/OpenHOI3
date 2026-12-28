@@ -159,6 +159,12 @@ public sealed class CAgent
 	/// </summary>
 	public HashSet<int> LineShipped { get; } = new();
 
+	/// <summary>
+	/// The choice <c>front_sectors</c>: the garrison targets its corps have to hold and how many divisions each wants of
+	/// them (<see cref="CGarrisonPosts"/>). Made again before each count of the line, and empty after a load until then.
+	/// </summary>
+	public Dictionary<int, int> GarrisonPosts { get; } = new();
+
 	/// <summary>Friendly land two steps out from its area.</summary>
 	public List<int> SecondRing { get; } = new();
 

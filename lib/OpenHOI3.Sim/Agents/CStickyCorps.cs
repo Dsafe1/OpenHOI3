@@ -21,15 +21,17 @@ public static class CStickyCorps
 
 	public const string SplitDefine = "OPENHOI_CORPS_SPLIT_NEED";
 
+	public const string StayDefine = "OPENHOI_THEATRE_STAY_DAYS";
+
 	private const long Whole = 1000;
+
+	/// <summary>The days a division stays with a theatre the balance gave it to.</summary>
+	private const long Stay = 30 * Whole;
 
 	private const long Distance = 400 * Whole;
 
-	/// <summary>
-	/// Nought, so that nobody leaves, until the sectors are built: with none to bring a corps together, a scattered one lost
-	/// its divisions to others by the hundred (docs/mechanics/sectors.md, section 6.1). 250 is what it is to be with them.
-	/// </summary>
-	private const long Share = 0;
+	/// <summary>Nought is nobody ever leaves (docs/mechanics/sectors.md, section 6.1).</summary>
+	private const long Share = 250;
 
 	private const long Split = 500;
 
@@ -46,6 +48,34 @@ public static class CStickyCorps
 	}
 
 	/// <summary>
+	/// Whether a division is kept from the balance: with the choice on, given to its theatre less than the define's days
+	/// ago, and the theatre that would have it not in real need. Without this the balance passed the same corps to and fro
+	/// daily.
+	/// </summary>
+	public static bool StaysInTheatre(CGameState state, CUnit unit, CAgent taker)
+	{
+		return unit.TheatreGivenDay > 0 && IsOn(state)
+			&& (state.Date.DayNumber - unit.TheatreGivenDay) * Whole < Define(state, StayDefine, Stay)
+			&& taker.DivisionCount * Whole >= taker.DivisionNeed * Define(state, SplitDefine, Split);
+	}
+
+	/// <summary>The divisions at or below a unit the balance gives away, marked with the day.</summary>
+	public static void NoteGiven(CGameState state, CUnit unit)
+	{
+		if (!IsOn(state))
+		{
+			return;
+		}
+		foreach (CUnit below in unit.WithAllBelow())
+		{
+			if (below.Kind == EUnitKind.Division)
+			{
+				below.TheatreGivenDay = state.Date.DayNumber;
+			}
+		}
+	}
+
+	/// <summary>
 	/// The command that takes a unit from a commander it has lost, or null where it stays: it is at rest, further than the
 	/// define from the middle of his other divisions, and of the commands with room the nearest one's divisions have their middle
 	/// at most the define's share of that away. The first of equals.
@@ -55,7 +85,7 @@ public static class CStickyCorps
 	{
 		long share = Define(state, ShareDefine, Share);
 		if (share <= 0 || unit.Parent is not { } parent || unit.IsRetreating || unit.IsFighting || CCommandLadder.IsBlocked(unit)
-			|| Middle(state, new[] { unit }, null) is not { } here || Middle(state, parent.Children, unit) is not { } theirs)
+			|| parent.Sector?.Provinces.Contains(unit.Location) == true || Middle(state, new[] { unit }, null) is not { } here || Middle(state, parent.Children, unit) is not { } theirs)
 		{
 			return null;
 		}
@@ -275,14 +305,10 @@ public static class CStickyCorps
 		return corps.Children.FindAll(child => child.Kind == EUnitKind.Division && !child.IsRemoved);
 	}
 
-	/// <summary>
-	/// The middle of the divisions at or below the units, by where each is bound, in the map's pixels; null with none. Taken the
-	/// short way round the map from the first of them.
-	/// </summary>
-	private static (long X, long Y)? Middle(CGameState state, IEnumerable<CUnit> units, CUnit? without)
+	/// <summary>The middle of the divisions at or below the units, by where each is bound, in the map's pixels; null with none.</summary>
+	internal static (long X, long Y)? Middle(CGameState state, IEnumerable<CUnit> units, CUnit? without)
 	{
-		long x = 0, y = 0, first = 0;
-		int count = 0;
+		var places = new List<int>();
 		void Add(CUnit unit)
 		{
 			if (ReferenceEquals(unit, without) || unit.IsRemoved)
@@ -295,44 +321,48 @@ public static class CStickyCorps
 				{
 					Add(child);
 				}
-				return;
 			}
-			if (CAgentUnits.DestinationOrPlace(unit) is not (> 0 and var place))
+			else if (CAgentUnits.DestinationOrPlace(unit) is > 0 and var place)
 			{
-				return;
+				places.Add(place);
 			}
-			CProvince province = state.Province(place);
-			long across = province.CentreX;
-			if (count == 0)
-			{
-				first = across;
-			}
-			else if (state.MapWidth > 0)
-			{
-				across += across - first > state.MapWidth / 2 ? -state.MapWidth : first - across > state.MapWidth / 2 ? state.MapWidth : 0;
-			}
-			x += across;
-			y += province.CentreY;
-			count++;
 		}
 		foreach (CUnit unit in units)
 		{
 			Add(unit);
 		}
-		if (count == 0)
+		return MiddleOf(state, places);
+	}
+
+	/// <summary>The middle of some provinces, taken the short way round the map from the first of them; null with none.</summary>
+	internal static (long X, long Y)? MiddleOf(CGameState state, List<int> places)
+	{
+		if (places.Count == 0)
 		{
 			return null;
 		}
-		long middle = x / count;
+		long x = 0, y = 0, first = state.Province(places[0]).CentreX;
+		foreach (int place in places)
+		{
+			CProvince province = state.Province(place);
+			long across = province.CentreX;
+			if (state.MapWidth > 0)
+			{
+				across += across - first > state.MapWidth / 2 ? -state.MapWidth : first - across > state.MapWidth / 2 ? state.MapWidth : 0;
+			}
+			x += across;
+			y += province.CentreY;
+		}
+		long middle = x / places.Count;
 		if (state.MapWidth > 0)
 		{
 			middle = (middle % state.MapWidth + state.MapWidth) % state.MapWidth;
 		}
-		return (middle, y / count);
+		return (middle, y / places.Count);
 	}
 
 	/// <summary>In the game's kilometres, the short way round.</summary>
-	private static long Between(CGameState state, (long X, long Y) a, (long X, long Y) b)
+	internal static long Between(CGameState state, (long X, long Y) a, (long X, long Y) b)
 	{
 		long across = Math.Abs(a.X - b.X);
 		if (state.MapWidth > 0 && across > state.MapWidth / 2)
@@ -343,7 +373,7 @@ public static class CStickyCorps
 		return CMapDistance.WholeRoot((across * across + up * up) * 16);
 	}
 
-	private static long Define(CGameState state, string name, long otherwise)
+	internal static long Define(CGameState state, string name, long otherwise)
 	{
 		return state.Defines.Has(CManpower.MilitarySection, name) ? state.Defines[CManpower.MilitarySection, name].Raw : otherwise;
 	}

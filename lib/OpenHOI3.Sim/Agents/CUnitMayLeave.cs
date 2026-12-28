@@ -28,10 +28,16 @@ public static class CUnitMayLeave
 	/// Whether the unit may be sent elsewhere. <paramref name="strict"/> asks that more idle divisions stay than there
 	/// are enemy units across the border; <paramref name="notDefending"/> holds a unit defending a battle.
 	/// </summary>
+	/// <param name="toEmergency">With the choice <c>front_sectors</c>: sent to a place the enemy could walk into, so that it may leave a border no
+	/// enemy stands at.</param>
 	public static bool Allows(CGameState state, CCountry country, CUnit unit, ICollection<CUnit>? exclude, bool strict,
-		bool notDefending)
+		bool notDefending, bool toEmergency = false)
 	{
 		if (unit.IsRetreating)
+		{
+			return false;
+		}
+		if (LeavesOpen(state, country, unit, exclude) && !(toEmergency && !CSectorRelief.HasEnemyBeside(state, country, unit.Location)))
 		{
 			return false;
 		}
@@ -91,6 +97,41 @@ public static class CUnitMayLeave
 			return false;
 		}
 		return !strict || idle - enemies >= 1;
+	}
+
+	/// <summary>
+	/// The choice <c>front_sectors</c>: whether a division is the last at rest beside land an enemy holds, so that it stays until
+	/// another has come (<c>docs/mechanics/sectors.md</c>, section 5.7). One marching through holds nothing.
+	/// </summary>
+	public static bool LeavesOpen(CGameState state, CCountry country, CUnit unit, ICollection<CUnit>? exclude)
+	{
+		if (unit.Kind != EUnitKind.Division || unit.Location <= 0 || CAgentUnits.Destination(unit) > 0 || !CStickyCorps.IsOn(state))
+		{
+			return false;
+		}
+		bool border = false;
+		foreach (CProvinceEdge edge in state.Province(unit.Location).Edges)
+		{
+			if (edge.Kind != EProvinceEdgeKind.Impassable && !state.Province(edge.To).IsSea && state.Province(edge.To).Controller is { } holder
+				&& CCountryLists.IsEnemy(state, country, holder))
+			{
+				border = true;
+				break;
+			}
+		}
+		if (!border)
+		{
+			return false;
+		}
+		foreach (CUnit other in state.Positions.Of(unit.Location))
+		{
+			if (!ReferenceEquals(other, unit) && other.Kind == EUnitKind.Division && !other.IsRetreating && CAgentUnits.Destination(other) <= 0
+				&& (exclude is null || !exclude.Contains(other)) && CCountryLists.IsFriend(state, country, other.Owner, withAccess: false))
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/// <summary>

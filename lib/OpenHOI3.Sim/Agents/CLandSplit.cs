@@ -529,7 +529,8 @@ public static class CLandSplit
 		float bestScore = float.MinValue;
 		foreach (CUnit unit in agent.CommittedAtFirst)
 		{
-			if (unit.IsGarrison || !eligible(unit) || FacesPreparedWar(state, country, unit))
+			if (unit.IsGarrison || !eligible(unit) || FacesPreparedWar(state, country, unit)
+				|| CUnitMayLeave.LeavesOpen(state, country, unit, null))
 			{
 				continue;
 			}

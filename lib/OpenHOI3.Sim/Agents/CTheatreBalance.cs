@@ -169,7 +169,7 @@ public static class CTheatreBalance
 		bool connected = IsConnected(state, country, donor, taker);
 		if (connected && takerCandidate && !donorCandidate && !keepsPrepared && needA > needB)
 		{
-			List<CUnit> mobile = CStickyCorps.IsOn(state) ? CStickyCorps.Mobile(donor.Land, HasMobile)
+			List<CUnit> mobile = CStickyCorps.IsOn(state) ? CStickyCorps.Mobile(donor.Land.FindAll(unit => !CStickyCorps.StaysInTheatre(state, unit, taker)), HasMobile)
 				: donor.Land.FindAll(unit => unit.Kind == EUnitKind.Division && !unit.IsRemoved && HasMobile(unit));
 			Post(state, country, donor, taker, RollUp(mobile, Parents(mobile, donor.Unit), donor.Unit));
 		}
@@ -230,7 +230,7 @@ public static class CTheatreBalance
 		return need <= 0 ? 1f : (float)((double)(float)count / (float)need);
 	}
 
-	private static bool HasMobile(CUnit division)
+	public static bool HasMobile(CUnit division)
 	{
 		foreach (CSubUnit brigade in division.SubUnits)
 		{
@@ -266,7 +266,7 @@ public static class CTheatreBalance
 		var candidates = new List<CUnit>();
 		foreach (CUnit unit in donor.Land)
 		{
-			if (MayGive(state, country, donor, unit, fastOnly, network, keep, have, candidates))
+			if (!CStickyCorps.StaysInTheatre(state, unit, taker) && MayGive(state, country, donor, unit, fastOnly, network, keep, have, candidates))
 			{
 				candidates.Add(unit);
 			}
@@ -578,6 +578,7 @@ public static class CTheatreBalance
 			int divisions = unit.Kind == EUnitKind.Division ? 1 : CountDivisions(unit);
 			taker.DivisionCount += divisions;
 			donor.DivisionCount -= divisions;
+			CStickyCorps.NoteGiven(state, unit);
 			state.AttachTrace?.Invoke(unit, headquarters, "the balance of the theatres");
 			state.Outbox.Add(new CAttachUnitCommand(country.Tag, unit.Id, headquarters.Id));
 		}

@@ -159,7 +159,7 @@ corps to armies, armies to army groups, each unit U with parent P in order:
 
 **An enhanced game's choice `front_sectors`**: a unit under a commander one level above it is left there, whatever his reach
 and however many he has, but where it has plainly lost him (`sectors.md`, section 6.1); the sort (2.1) and the balance of
-the theatres (10.2) keep corps whole too.
+the theatres (10.2) keep corps whole too, and a division given to a theatre stays there some days.
 
 ### 4.3 What attaching does
 
@@ -317,6 +317,8 @@ holder's land; x 0.01 in the area; x (1 - a/15) for a = the friendly land units 
 infrastructure below 200; the highest wins, strictly. Every hour the headquarters is marched to its command province.
 
 ### 6.4 Headquarters pulled in
+
+**An enhanced game's choice `front_sectors`** has a headquarters stand behind its command's stretch of the front instead (`sectors.md`, section 5.6).
 
 On the full pass, every non-division headquarters under the agent - one that is moving always, one standing still only
 where a child is under its full reach, it trespasses, or it stands on a front province while the frontier is at war; one in

@@ -102,6 +102,10 @@ public static class CCommandLadder
 				}
 			}
 		}
+		if (reorg && CStickyCorps.IsOn(state))
+		{
+			CSealiftCommands.Arrange(state, country, agent);
+		}
 		Assign(state, country, divisions, corps, reorg);
 		Assign(state, country, corps, armies, reorg);
 		Assign(state, country, armies, armyGroups, reorg);
@@ -284,14 +288,14 @@ public static class CCommandLadder
 	}
 
 	/// <summary>The unit's move to another command posted, and counted off its commander's and onto the other's.</summary>
-	private static void Put(CGameState state, CCountry country, CUnit unit, CUnit command)
+	internal static void Put(CGameState state, CCountry country, CUnit unit, CUnit command, string why = "filling commands")
 	{
 		if (unit.Parent is { } parent)
 		{
 			parent.Promised--;
 		}
 		command.Promised++;
-		state.AttachTrace?.Invoke(unit, command, "filling commands");
+		state.AttachTrace?.Invoke(unit, command, why);
 		state.Outbox.Add(new CAttachUnitCommand(country.Tag, unit.Id, command.Id));
 	}
 

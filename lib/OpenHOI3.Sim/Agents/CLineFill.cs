@@ -43,6 +43,9 @@ public static class CLineFill
 
 	private const long ReserveReach = 80;
 
+	/// <summary>The choice front_sectors: a kilometre away from a division's sector is worth this many on the march.</summary>
+	private const long HomeWeight = 2;
+
 	/// <summary>Where the search for the best position starts: nothing is at or above it.</summary>
 	private const float StartKey = 1_000_000f;
 
@@ -163,8 +166,15 @@ public static class CLineFill
 		}
 		RaiseToLeast(agent.LinePositions, line, CPreparedFronts.LeastAt(state, country, agent.LinePositions));
 		SupplyCutBack(state, agent);
-		bool moved = SendEach(state, country, agent, network, byProvince, budget);
-		moved |= PullShort(state, country, agent, byProvince, budget);
+		// The choice front_sectors: each command's stretch of the line (docs/mechanics/sectors.md).
+		CSectorHomes? homes = null;
+		if (CStickyCorps.IsOn(state) && agent.Unit is { } top)
+		{
+			CAgentProfile.Time(state, "the sectors", () => CFrontSectors.Update(state, country, agent, top, CFrontSectors.IsDaily(state, country)));
+			homes = new CSectorHomes(state, top);
+		}
+		bool moved = SendEach(state, country, agent, network, byProvince, budget, homes);
+		moved |= PullShort(state, country, agent, byProvince, budget, homes);
 		return moved;
 	}
 
@@ -337,7 +347,7 @@ public static class CLineFill
 
 	/// <summary>Each committed division kept, sent on or sent to the best position with room.</summary>
 	private static bool SendEach(CGameState state, CCountry country, CAgent agent, CSupplyNetwork network,
-		Dictionary<int, CPosition> byProvince, int budget)
+		Dictionary<int, CPosition> byProvince, int budget, CSectorHomes? homes)
 	{
 		bool moved = false;
 		bool atWar = agent.FrontierAtWar;
@@ -362,6 +372,7 @@ public static class CLineFill
 			}
 			return target;
 		}
+		CSpareDivisions? spares = null;
 		foreach (CUnit unit in agent.Committed)
 		{
 			if (unit.IsGarrison || (CArmyRole.Of(unit) == CArmyRole.Airborne && airTransports) || unit.Location <= 0)
@@ -396,7 +407,12 @@ public static class CLineFill
 				}
 			}
 			// It stays where it is wanted and the position is not over its cap (FINDINGS-moving.md A.4e).
-			if (byProvince.TryGetValue(bound, out CPosition? mine) && mine.Want > 0 && mine.Standing <= mine.Cap
+			// The choice front_sectors: another corps' division goes once one of the sector's own has come, and that one stays
+			// (docs/mechanics/sectors.md, 5.8).
+			byProvince.TryGetValue(bound, out CPosition? mine);
+			bool letGo = homes is not null && mine is not null && CSectorTakeover.IsLetGo(state, agent, unit, mine);
+			if (mine is not null && mine.Want > 0 && !letGo
+				&& (mine.Standing <= mine.Cap || (homes is not null && CSectorTakeover.KeepsItsPlace(state, agent, unit, mine)))
 				&& (!agent.TargetProvinces.Contains(bound) || BesideRoute(state, agent, bound)))
 			{
 				Line(EJournalLine.Stays, bound);
@@ -414,9 +430,11 @@ public static class CLineFill
 			CPosition? best = null;
 			bool bySea = false;
 			float least = StartKey;
+			// The choice front_sectors: a position short of its want before one with room, then the key.
+			bool leastShort = false;
 			foreach (CPosition position in agent.LinePositions)
 			{
-				if (position.Want == 0 || position.Have >= position.Cap)
+				if (position.Want == 0 || position.Have >= position.Cap || (letGo && ReferenceEquals(position, mine)))
 				{
 					continue;
 				}
@@ -432,7 +450,7 @@ public static class CLineFill
 						continue;
 					}
 				}
-				else if (position.Province == unit.Location)
+				else if (position.Province == unit.Location && (homes is null || homes.Distance(unit, position.Province) == 0))
 				{
 					best = position;
 					bySea = false;
@@ -444,9 +462,14 @@ public static class CLineFill
 				{
 					key = (float)((double)key + ((double)ratio - 1.0) * 100.0);
 				}
-				if (atWar)
+				if (atWar || homes is not null)
 				{
 					long distance = CMapDistance.Between(state.Province(bound), province, state.MapWidth);
+					// The way home counts with the way there, but in an emergency the nearest goes (docs/mechanics/sectors.md, 5.2).
+					if (homes is not null && !IsEmergency(state, country, agent, position))
+					{
+						distance += HomeWeight * homes.Distance(unit, position.Province);
+					}
 					key = (float)((double)(float)distance * ((double)ratio + 0.1f));
 					if (HasLandBattle(state, position.Province))
 					{
@@ -467,11 +490,13 @@ public static class CLineFill
 					keyTrace.Write($"  key\t{unit.Name}\t{position.Province}\t{position.Have}\t{position.Want}\t{key:F6}");
 				}
 				keys?.Add(new CJournalKey(position.Province, key));
-				if (key < least)
+				bool isShort = homes is not null && position.Have < position.Want;
+				if (isShort == leastShort ? key < least : isShort)
 				{
 					if (CAiMoves.ReachesByLand(state, country, unit, position.Province))
 					{
 						least = key;
+						leastShort = isShort;
 						best = position;
 						bySea = false;
 					}
@@ -481,6 +506,7 @@ public static class CLineFill
 						&& CSealift.MayShip(state, country, agent, network, unit, seaArea) && room.Takes(seaArea, unit))
 					{
 						least = key;
+						leastShort = isShort;
 						best = position;
 						bySea = true;
 					}
@@ -531,6 +557,27 @@ public static class CLineFill
 				CAiMoves.Move(state, country, unit, best.Province, safe: true);
 				moved = true;
 			}
+			else if ((mine is null || letGo) && homes is not null && agent.SecondRing.Count > 0)
+			{
+				// The choice front_sectors: it waits behind its own corps' stretch, not at a place drawn by its number (sectors.md, 5.2).
+				spares ??= new CSpareDivisions(state, country, agent, homes);
+				int waits = spares.PlaceFor(unit, bound);
+				if (waits > 0 && waits != bound)
+				{
+					if (mine is not null)
+					{
+						mine.Have--;
+						mine.Standing--;
+					}
+					CAiMoves.Move(state, country, unit, waits, safe: true);
+					moved = true;
+					Line(EJournalLine.SecondRing, waits);
+				}
+				else
+				{
+					Line(EJournalLine.Nowhere, 0);
+				}
+			}
 			else if (mine is null && agent.SecondRing.Count > 0)
 			{
 				// Seeded with the original's own number for the unit - the serial of its save pair, not this game's one count
@@ -561,6 +608,16 @@ public static class CLineFill
 			}
 		}
 		return moved;
+	}
+
+	/// <summary>
+	/// The choice front_sectors: with the frontier at war, a position that wants a division, has nobody in it or bound for
+	/// it, and has an enemy's land unit beside it (<c>docs/mechanics/sectors.md</c>, section 5.1).
+	/// </summary>
+	private static bool IsEmergency(CGameState state, CCountry country, CAgent agent, CPosition position)
+	{
+		return agent.FrontierAtWar && position.Want > 0 && position.Have <= 0
+			&& CSectorRelief.HasEnemyBeside(state, country, position.Province);
 	}
 
 	/// <summary>
@@ -651,7 +708,8 @@ public static class CLineFill
 	}
 
 	/// <summary>Each position still short pulls the nearest division from a fuller one, or a fit reserve.</summary>
-	private static bool PullShort(CGameState state, CCountry country, CAgent agent, Dictionary<int, CPosition> byProvince, int budget)
+	private static bool PullShort(CGameState state, CCountry country, CAgent agent, Dictionary<int, CPosition> byProvince, int budget,
+		CSectorHomes? homes)
 	{
 		bool moved = false;
 		bool atWar = agent.FrontierAtWar;
@@ -692,6 +750,15 @@ public static class CLineFill
 			while (counted < position.Want)
 			{
 				CProvince here = state.Province(position.Province);
+				// The choice front_sectors: the way there and what it brings the division nearer home or further from it - but for an
+				// emergency the nearest, whoever commands it (docs/mechanics/sectors.md, section 5).
+				bool homeFirst = homes is not null && !IsEmergency(state, country, agent, position);
+				long HomeKey(CUnit unit)
+				{
+					int bound = CAgentUnits.MovementDestinationOrPlace(unit);
+					return CMapDistance.Between(state.Province(unit.Location), here, state.MapWidth)
+						+ HomeWeight * (homes!.Distance(unit, position.Province) - homes.Distance(unit, bound));
+				}
 				var keyed = new List<(float Key, CUnit Unit)>();
 				foreach (CUnit unit in agent.Committed)
 				{
@@ -762,10 +829,13 @@ public static class CLineFill
 						System.Linq.Enumerable.Select(System.Linq.Enumerable.OrderBy(keyed, entry => entry.Key), entry => $"{entry.Unit.Name}={entry.Key:F2}")));
 				}
 				CUnit? best = null;
-				foreach ((float _, CUnit unit) in System.Linq.Enumerable.OrderBy(keyed, entry => entry.Key))
+				foreach ((float _, CUnit unit) in homeFirst
+					? System.Linq.Enumerable.ThenBy(System.Linq.Enumerable.OrderBy(keyed, entry => HomeKey(entry.Unit)), entry => entry.Key)
+					: System.Linq.Enumerable.OrderBy(keyed, entry => entry.Key))
 				{
 					if (CAiMoves.ReachesByLand(state, country, unit, position.Province)
-						&& CUnitMayLeave.Allows(state, country, unit, null, CUnitMayLeave.IsStrict(agent), notDefending: false))
+						&& CUnitMayLeave.Allows(state, country, unit, null, CUnitMayLeave.IsStrict(agent), notDefending: false,
+							toEmergency: homes is not null && !homeFirst))
 					{
 						best = unit;
 						break;

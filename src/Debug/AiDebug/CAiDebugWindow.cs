@@ -49,6 +49,9 @@ public sealed partial class CAiDebugWindow : Node
 	private CAiDebugSnapshot? _snapshot;
 	private int _theatre;
 	private int _unit;
+
+	/// <summary>The unit taken from the map's selection, until a snapshot that has it says which agent's it is.</summary>
+	private int _taken;
 	private int _pickedProvince;
 	private bool _picking;
 	private bool _frozen;
@@ -126,6 +129,12 @@ public sealed partial class CAiDebugWindow : Node
 		Choose(country);
 		_theatre = Math.Max(0, agent);
 		SetShown(true);
+	}
+
+	/// <summary>The sectors drawn, as their checkboxes in the Map tab would.</summary>
+	public void ShowSectors(bool ofSelected)
+	{
+		_overlays |= ofSelected ? EAiDebugOverlay.Sectors | EAiDebugOverlay.SectorsOfSelected : EAiDebugOverlay.Sectors;
 	}
 
 	/// <summary>The window as its title bar's buttons would leave it: for a run a script drives.</summary>
@@ -225,9 +234,34 @@ public sealed partial class CAiDebugWindow : Node
 			SetShown(false);
 			return;
 		}
-		_layer.Show(_snapshot, _theatre, _unit, _overlays, hourEntries);
+		_layer.Show(_snapshot, _theatre, _unit, _overlays, hourEntries, SelectedForSectors());
 		UpdateColours();
 	}
+
+	/// <summary>
+	/// The units selected on the map, where the sectors are asked for theirs alone; null where they are not. The window
+	/// follows a selection of another country's, whose sectors it otherwise would not have.
+	/// </summary>
+	private List<int>? SelectedForSectors()
+	{
+		if ((_overlays & EAiDebugOverlay.SectorsOfSelected) == 0)
+		{
+			return null;
+		}
+		IReadOnlyList<CUnit> selected = _mapView.Units.Units;
+		if (!ReferenceEquals(selected.Count > 0 ? selected[0] : null, _followed))
+		{
+			_followed = selected.Count > 0 ? selected[0] : null;
+			if (_followed is { } first && first.Owner != _country)
+			{
+				Choose(first.Owner);
+			}
+		}
+		return selected.Select(unit => unit.Id).ToList();
+	}
+
+	/// <summary>The first unit selected when the window last looked, so that a country chosen by hand afterwards stays.</summary>
+	private CUnit? _followed;
 
 	/// <summary>The chosen agent's headquarters, 0 for none.</summary>
 	private int ChosenHeadquarters()
@@ -530,6 +564,11 @@ public sealed partial class CAiDebugWindow : Node
 
 	private void DrawUnitTab(CAiDebugSnapshot snapshot)
 	{
+		if (_taken != 0 && snapshot.Units.ContainsKey(_taken))
+		{
+			ChooseUnit(snapshot, _taken);
+			_taken = 0;
+		}
 		if (_picking)
 		{
 			CImGuiText.TextColored(Warning, "Click a province on the map; a right click gives it up.");
@@ -538,9 +577,22 @@ public sealed partial class CAiDebugWindow : Node
 		{
 			_picking = true;
 		}
+		CUnit? selected = _mapView.Units.Units.FirstOrDefault(unit => !unit.IsRemoved && unit.Kind is not (EUnitKind.Navy or EUnitKind.Air));
+		ImGui.BeginDisabled(selected is null);
+		if (ImGui.Button("Take the unit selected on the map") && selected is not null)
+		{
+			// Another country's unit takes the window to its country.
+			if (selected.Owner != _country)
+			{
+				Choose(selected.Owner);
+			}
+			_picking = false;
+			_pickedProvince = 0;
+			_unit = _taken = selected.Id;
+		}
+		ImGui.EndDisabled();
 		if (_pickedProvince > 0)
 		{
-			ImGui.SameLine();
 			ImGui.TextUnformatted("Units in " + ProvinceText(_pickedProvince) + ":");
 			foreach (CAiDebugUnit there in snapshot.Units.Values.Where(unit => unit.Location == _pickedProvince).OrderBy(unit => unit.Kind))
 			{
@@ -590,6 +642,8 @@ public sealed partial class CAiDebugWindow : Node
 
 	private void DrawMapTab()
 	{
+		// Every text of the tab breaks at the window's edge.
+		ImGui.PushTextWrapPos(0f);
 		Overlay("Area, theatre and front: near, a dot left of each name - blue area, red front, grey theatre, orange ring "
 			+ "target, yellow ring threatened; far, the provinces coloured so", EAiDebugOverlay.Colours);
 		Overlay("Positions: score, want, have, cap - red short, yellow over", EAiDebugOverlay.Positions);
@@ -597,6 +651,21 @@ public sealed partial class CAiDebugWindow : Node
 		Tip(CAiDebugText.RoleLegend());
 		ImGui.Indent();
 		CImGuiText.TextColored(Dim, CAiDebugText.RoleLegend());
+		ImGui.Unindent();
+		Overlay("Sectors: each corps' places in a colour of its own - a ring at its stretch of the line, a square at a garrison post - "
+			+ "with a line home from its divisions outside it", EAiDebugOverlay.Sectors);
+		ImGui.Indent();
+		bool ofSelected = (_overlays & EAiDebugOverlay.SectorsOfSelected) != 0;
+		if (WrappedCheckbox("Only of the units selected on the map and those under them", ref ofSelected))
+		{
+			// Asked for on its own it is no use: the sectors come with it.
+			_overlays = ofSelected ? _overlays | EAiDebugOverlay.SectorsOfSelected | EAiDebugOverlay.Sectors
+				: _overlays & ~EAiDebugOverlay.SectorsOfSelected;
+		}
+		if (ofSelected && _mapView.Units.Count == 0)
+		{
+			CImGuiText.TextColored(Dim, "No unit is selected: click a corps, an army or a division on the map.");
+		}
 		ImGui.Unindent();
 		Overlay("Objectives and the axis", EAiDebugOverlay.Objectives);
 		Overlay("Hold provinces", EAiDebugOverlay.HoldProvinces);
@@ -609,12 +678,29 @@ public sealed partial class CAiDebugWindow : Node
 			+ "Orange from a losing battle: its defenders falling back, \"back\" and the attacker's share at the battle.");
 		ImGui.Unindent();
 		Overlay("With it, faint lines from the units beside a target that were no candidates", EAiDebugOverlay.NotCandidates);
+		ImGui.PopTextWrapPos();
+	}
+
+	/// <summary>A checkbox whose text breaks at the window's edge, which the library's own does not; a click on the text counts too.</summary>
+	private static bool WrappedCheckbox(string label, ref bool on)
+	{
+		ImGui.BeginGroup();
+		bool changed = ImGui.Checkbox("##" + label, ref on);
+		ImGui.SameLine(0f, ImGui.GetStyle().ItemInnerSpacing.X);
+		ImGui.TextUnformatted(label);
+		if (ImGui.IsItemClicked())
+		{
+			on = !on;
+			changed = true;
+		}
+		ImGui.EndGroup();
+		return changed;
 	}
 
 	private void Overlay(string label, EAiDebugOverlay overlay)
 	{
 		bool on = (_overlays & overlay) != 0;
-		if (ImGui.Checkbox(label, ref on))
+		if (WrappedCheckbox(label, ref on))
 		{
 			_overlays = on ? _overlays | overlay : _overlays & ~overlay;
 		}

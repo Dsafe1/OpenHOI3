@@ -101,6 +101,18 @@ public sealed class CUnit
 	/// <summary>The aggression of its own, -1 to 1.</summary>
 	public CFixedPoint Aggression { get; set; }
 
+	/// <summary>
+	/// The stretch of the front the AI has given this command, or null: the choice <c>front_sectors</c>
+	/// (<c>docs/mechanics/sectors.md</c>, sections 3 and 7).
+	/// </summary>
+	public Agents.CSector? Sector { get; set; }
+
+	/// <summary>
+	/// The day a division was last given to another theatre by the balance, or 0: the choice <c>front_sectors</c>
+	/// (<c>docs/mechanics/sectors.md</c>, section 6.2).
+	/// </summary>
+	public int TheatreGivenDay { get; set; }
+
 	/// <summary>A division the AI keeps as a garrison: the original's <c>ai_garrison</c> (<c>moving.md</c>, section 7.2).</summary>
 	public bool IsGarrison { get; set; }
 

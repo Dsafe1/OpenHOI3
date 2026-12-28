@@ -103,6 +103,9 @@ public sealed class AiDebugTests
 			divisions.Select(division => snapshot.Units[division.Id].Role));
 		Assert.All(divisions, division => Assert.Equal(0, snapshot.Units[division.Id].Theatre));
 		Assert.Equal(Posen, snapshot.Units[divisions[3].Id].AiBound);
+		// Committed, and in no place of the line that wants anybody: it waits.
+		headquarters.Agent!.LinePositions.Clear();
+		Assert.Equal(EAiDebugRole.Waiting, CAiDebugGather.Gather(state, Ger)!.Units[divisions[0].Id].Role);
 		Assert.Equal(EAiDebugRole.None, snapshot.Units[loose.Id].Role);
 		Assert.Equal(-1, snapshot.Units[loose.Id].Theatre);
 	}
@@ -137,7 +140,7 @@ public sealed class AiDebugTests
 	public void The_legend_explains_every_tag_written_under_the_counters_a_line_each()
 	{
 		string[] lines = CAiDebugText.RoleLegend().Split('\n');
-		var divisionRoles = new[] { EAiDebugRole.Committed, EAiDebugRole.HeldBack, EAiDebugRole.Garrison, EAiDebugRole.Other };
+		var divisionRoles = new[] { EAiDebugRole.Committed, EAiDebugRole.Waiting, EAiDebugRole.HeldBack, EAiDebugRole.Garrison, EAiDebugRole.Other };
 		Assert.Equal(divisionRoles.Length, lines.Length);
 		for (int index = 0; index < divisionRoles.Length; index++)
 		{

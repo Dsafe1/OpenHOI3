@@ -36,9 +36,9 @@ Four choices sit under all of it:
 
 ## Next up
 
-**The AI's commands kept together on the front**, the choice `front_sectors` (`mechanics/sectors.md`): the
-sticky corps are built (section 6), the sectors come next; its section 10 has the order. `SaveCheck cohesion` measures it.
-**Before the sectors**: the balance of the theatres passes the same corps to and fro (section 11).
+**The AI's commands kept together on the front**, the choice `front_sectors` (`mechanics/sectors.md`): built and measured
+with `SaveCheck cohesion` and `headless attaches=` (its section 10). **Left**: BlackICE has it not switched on; the attack still picks
+single divisions (section 9); the theatre's own headquarters stands where the original puts it.
 
 **The Arcade game mode** (`mechanics/supply.md`, section 19): built, every place the original asks the mode at, the
 lobby's row no longer greyed (`docs/compatibility.md`, entry 18, struck). Tested, played without a screen through the

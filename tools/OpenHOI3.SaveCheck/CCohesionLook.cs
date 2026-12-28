@@ -11,13 +11,14 @@ using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Revolts;
+using OpenHOI3.Sim.Theatres;
 using OpenHOI3.Sim.Units;
 
 /// <summary>
 /// How close together the order of battle stands: the divisions of a corps, the corps of an army and the armies of an
 /// army group, in one saved game or several, as loaded and with no hour run.
 ///
-///   OpenHOI3.SaveCheck cohesion &lt;install folder&gt; &lt;savegame&gt; [savegame ...] [tags=GER,SOV] [countries=N] [mod=NAME]
+///   OpenHOI3.SaveCheck cohesion &lt;install folder&gt; &lt;savegame&gt; [savegame ...] [tags=GER,SOV] [countries=N] [corps=TEXT] [table=FILE] [mod=NAME]
 ///
 /// Every figure is given three ways on the same places: as the game has it, with the units dealt to their commands at
 /// random within their theatre, and sorted by exchanges within it. Garrison brigades and units at sea are left out.
@@ -35,10 +36,13 @@ internal static class CCohesionLook
 	public static int Run(string[] args)
 	{
 		string[] saves = args.Skip(2).Where(a => !a.StartsWith("tags=", StringComparison.Ordinal)
-			&& !a.StartsWith("countries=", StringComparison.Ordinal)).ToArray();
+			&& !a.StartsWith("countries=", StringComparison.Ordinal) && !a.StartsWith("corps=", StringComparison.Ordinal)
+			&& !a.StartsWith("table=", StringComparison.Ordinal)).ToArray();
+		string? table = args.FirstOrDefault(a => a.StartsWith("table=", StringComparison.Ordinal))?["table=".Length..];
+		string? listed = args.FirstOrDefault(a => a.StartsWith("corps=", StringComparison.Ordinal))?["corps=".Length..];
 		if (args.Length < 3 || saves.Length == 0)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck cohesion <install folder> <savegame> [savegame ...] [tags=GER,SOV] [countries=N]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck cohesion <install folder> <savegame> [savegame ...] [tags=GER,SOV] [countries=N] [corps=TEXT] [table=FILE]");
 			return 2;
 		}
 		string[]? tags = args.FirstOrDefault(a => a.StartsWith("tags=", StringComparison.Ordinal))?["tags=".Length..].Split(',');
@@ -51,6 +55,7 @@ internal static class CCohesionLook
 		Console.WriteLine($"{"",-47}{"as it is",-18}{"at random",-18}{"sorted",-18}");
 		// Each division's corps and theatre in the save before, by number.
 		var before = new Dictionary<int, (int Corps, int Theatre)>();
+		var held = new Dictionary<(CCountryTag, int), HashSet<int>>();
 		foreach (string save in saves)
 		{
 			// Each game its own countries, which it changes.
@@ -63,6 +68,16 @@ internal static class CCohesionLook
 			foreach (CCountry country in chosen.ToArray())
 			{
 				Print(state, country);
+				PrintSectors(state, country);
+				PrintBorder(state, country, held);
+				if (listed is not null)
+				{
+					ListCorps(state, country, listed);
+				}
+				if (table is not null)
+				{
+					WriteTable(state, country, table);
+				}
 				PrintKept(state, country, before);
 			}
 			before = state.Countries.SelectMany(c => Divisions(state, c)).ToDictionary(u => u.Id, u => (u.Parent!.Id, Above(u).Last().Id));
@@ -111,6 +126,158 @@ internal static class CCohesionLook
 		Console.WriteLine($"    corps in one piece {whole} of {corps.Length}, {corps.Average(c => Pieces(state, c)):0.0} pieces a corps of {corps.Average(c => c.Length):0.0}; "
 			+ (stacks.Length == 0 ? "" : $"a province of {stacks.Average(s => s.Length):0.0} divisions holds {stacks.Average(s => s.Select(u => u.Parent).Distinct().Count()):0.0} corps; ")
 			+ $"out of their corps' radio {beyond} of {divisions.Count}");
+	}
+
+	/// <summary>
+	/// With sectors in the save (docs/mechanics/sectors.md): how many divisions stand in or near their corps', and how many
+	/// provinces away from its command's a headquarters is - nothing where the save has none.
+	/// </summary>
+	private static void PrintSectors(CGameState state, CCountry country)
+	{
+		var away = new List<long>();
+		foreach (CUnit unit in Divisions(state, country).Where(u => u.Parent!.Sector is { Provinces.Count: > 0 }))
+		{
+			away.Add(unit.Parent!.Sector!.Provinces.Min(place => CMapDistance.Between(state.Province(place), state.Province(unit.Location), state.MapWidth)));
+		}
+		if (away.Count == 0)
+		{
+			return;
+		}
+		var steps = new List<string>();
+		foreach (EUnitKind kind in new[] { EUnitKind.Corps, EUnitKind.Army, EUnitKind.ArmyGroup })
+		{
+			int[] counts = new int[8];
+			foreach (CUnit unit in country.AllUnits().Where(u => u.Kind == kind && !u.IsRemoved && u.Location > 0))
+			{
+				var home = unit.WithAllBelow().SelectMany(u => u.Sector?.Provinces ?? new List<int>()).ToHashSet();
+				if (home.Count > 0)
+				{
+					counts[Steps(state, unit.Location, home, counts.Length - 1)]++;
+				}
+			}
+			steps.Add($"{kind} {string.Join("/", counts)}");
+		}
+		Console.WriteLine($"    of {away.Count} divisions whose corps has a sector {away.Count(d => d == 0)} stand in it, {away.Count(d => d is > 0 and <= 100)} to 100 km off, "
+			+ $"{away.Count(d => d is > 100 and <= 300)} to 300, {away.Count(d => d > 300)} further; headquarters by provinces from theirs, 0 to 6 and more: {string.Join(", ", steps)}");
+	}
+
+	/// <summary>
+	/// The country's provinces beside land an enemy holds: how many have a division of its side at rest, and which that had one in
+	/// the save before have none now, with where those that stood there went.
+	/// </summary>
+	private static void PrintBorder(CGameState state, CCountry country, Dictionary<(CCountryTag, int), HashSet<int>> held)
+	{
+		int border = 0, empty = 0, shared = 0;
+		var bare = new List<string>();
+		var now = new Dictionary<int, HashSet<int>>();
+		foreach (CProvince province in state.Provinces.Where(p => !p.IsSea && p.Id > 0 && p.Controller == country.Tag && p.Edges.Any(e =>
+			e.Kind != EProvinceEdgeKind.Impassable && !state.Province(e.To).IsSea && state.Province(e.To).Controller is { } holder && CCountryLists.IsEnemy(state, country, holder))))
+		{
+			border++;
+			var standing = state.Positions.Of(province.Id).Where(u => u.Kind == EUnitKind.Division && !u.IsRetreating && CAgentUnits.Destination(u) <= 0
+				&& CCountryLists.IsFriend(state, country, u.Owner, withAccess: false)).Select(u => u.Id).ToHashSet();
+			if (standing.Count > 0)
+			{
+				now[province.Id] = standing;
+				continue;
+			}
+			empty++;
+			if (held.TryGetValue((country.Tag, province.Id), out HashSet<int>? had))
+			{
+				bare.Add($"{province.Name} " + string.Join("+", country.AllUnits().Where(u => had.Contains(u.Id)).Select(u =>
+					$"{u.Name}->{state.Province(CAgentUnits.DestinationOrPlace(u)).Name}{(u.IsFighting ? " fighting" : "")}{(u.IsRetreating ? " retreating" : "")}")));
+			}
+		}
+		foreach (CUnit[] corps in country.AllUnits().Where(u => !u.IsRemoved && u.Sector is { Provinces.Count: > 0 }).SelectMany(u => u.Sector!.Provinces.Select(p => (p, u)))
+			.GroupBy(pair => pair.p).Select(g => g.Select(pair => pair.u).ToArray()))
+		{
+			shared += corps.Length > 1 ? 1 : 0;
+		}
+		foreach ((CCountryTag, int) key in held.Keys.Where(key => key.Item1 == country.Tag).ToArray())
+		{
+			held.Remove(key);
+		}
+		foreach ((int province, HashSet<int> standing) in now)
+		{
+			held[(country.Tag, province)] = standing;
+		}
+		if (border > 0 || shared > 0)
+		{
+			Console.WriteLine($"    {country.Tag} provinces beside an enemy's land {border}, {empty} with no division at rest, {bare.Count} of them left since the save before; "
+				+ $"places of more than one corps {shared}" + string.Concat(bare.Select(line => "\n        left: " + line)));
+		}
+	}
+
+	/// <summary>Each corps whose name holds a text, with its sector and where its divisions and its headquarters stand.</summary>
+	/// <summary>
+	/// Every sector's place and every land unit of the country's, a line each, for a drawing: the theatre, army group, army and
+	/// corps by number, the province and where it is on the map, whether it borders foreign land, and of a unit where it is bound.
+	/// </summary>
+	private static void WriteTable(CGameState state, CCountry country, string path)
+	{
+		var lines = new List<string>();
+		string Line(string kind, CUnit unit, int province, int bound)
+		{
+			CUnit[] above = Above(unit).Prepend(unit).ToArray();
+			int Of(EUnitKind level) => above.FirstOrDefault(u => u.Kind == level)?.Id ?? 0;
+			CProvince at = state.Province(province);
+			return string.Join('\t', state.Date, kind, unit.Id, unit.Name, Of(EUnitKind.Theatre), Of(EUnitKind.ArmyGroup), Of(EUnitKind.Army), Of(EUnitKind.Corps),
+				province, at.CentreX, at.CentreY, CAreaFronts.BordersForeignLand(state, at) ? 1 : 0, bound, state.Province(bound).CentreX, state.Province(bound).CentreY);
+		}
+		foreach (CUnit unit in country.AllUnits().Where(u => !u.IsRemoved && u.Kind is not (EUnitKind.Navy or EUnitKind.Air)))
+		{
+			lines.AddRange((unit.Sector?.Provinces ?? new List<int>()).Select(place => Line("sector", unit, place, place)));
+			if (unit.Location > 0)
+			{
+				lines.Add(Line(unit.Kind.ToString(), unit, unit.Location, CAgentUnits.DestinationOrPlace(unit)));
+			}
+		}
+		System.IO.File.AppendAllLines(path, lines);
+	}
+
+	private static void ListCorps(CGameState state, CCountry country, string text)
+	{
+		foreach (CUnit corps in country.AllUnits().Where(u => u.Kind == EUnitKind.Corps && !u.IsRemoved && u.Name.Contains(text, StringComparison.OrdinalIgnoreCase)))
+		{
+			List<int> sector = corps.Sector?.Provinces ?? new List<int>();
+			string Away(CUnit unit) => sector.Count == 0 || unit.Location <= 0 ? ""
+				: $" ({sector.Min(place => CMapDistance.Between(state.Province(place), state.Province(unit.Location), state.MapWidth))} km)";
+			Console.WriteLine($"      {corps.Name} of {Above(corps).LastOrDefault()?.Name}, at {Place(state, corps.Location)}{Away(corps)}: "
+				+ (sector.Count == 0 ? "no sector" : string.Join(", ", sector.Select(place => Place(state, place)))) + " - "
+				+ string.Join("; ", corps.Children.Where(u => !u.IsRemoved).Select(u => $"{u.Name}{Duty(state, u)} {Place(state, u.Location)}{Away(u)}")));
+			foreach (int place in sector)
+			{
+				CUnit[] there = country.AllUnits().Where(u => !u.IsRemoved && u.Kind == EUnitKind.Division && CAgentUnits.DestinationOrPlace(u) == place).ToArray();
+				Console.WriteLine($"        {Place(state, place)}: " + string.Join("; ", there.Select(u => $"{u.Name}{Duty(state, u)} of {u.Parent?.Name}"
+					+ (u.Location == place ? "" : $", from {Place(state, u.Location)}"))));
+			}
+		}
+	}
+
+	/// <summary>A division's mark, whether it is mobile, and its strength and organisation in hundredths.</summary>
+	private static string Duty(CGameState state, CUnit unit)
+	{
+		CUnitShares.Of(state, unit, out long strength, out long organisation);
+		return $" [{(unit.IsGarrison ? "garrison " : "")}{(unit.IsHeldBack ? "held back " : "")}{(CTheatreBalance.HasMobile(unit) ? "mobile " : "")}{strength / 10}/{organisation / 10}]";
+	}
+
+	private static string Place(CGameState state, int province) => province > 0 ? $"{state.Province(province).Name} {province}" : "nowhere";
+
+	private static int Steps(CGameState state, int from, HashSet<int> to, int most)
+	{
+		var seen = new HashSet<int> { from };
+		for (int steps = 0; steps < most; steps++)
+		{
+			if (seen.Overlaps(to))
+			{
+				return steps;
+			}
+			foreach (int id in seen.ToArray())
+			{
+				seen.UnionWith(state.Province(id).Edges.Where(edge => edge.Kind != EProvinceEdgeKind.Impassable && !state.Province(edge.To).IsSea).Select(edge => edge.To));
+			}
+		}
+		return most;
 	}
 
 	/// <summary>Of the divisions the save before had under a corps too, how many are under another now, and why they may be.</summary>

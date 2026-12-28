@@ -770,6 +770,13 @@ a province with several divisions holds. From the second save on, given in the o
 divisions both saves have under a corps are under another one now: with another theatre, their corps gone, or within the
 theatre. Without `tags=`, the countries with the most divisions, six or `countries=`.
 
+It counts the provinces beside an enemy's land that have no division at rest and names those left since the save before, with where who stood there went - saves a day
+apart tell the most - and the places of more than one corps. Of a game with the choice `front_sectors` it also counts the divisions by how far they stand from their corps' sector, and the
+headquarters by how many provinces they stand from their command's, corps, armies and army groups apart. `corps=TEXT` lists each corps
+whose name holds the text - `corps=` every one - with its headquarters' place, its sector with who stands in or is bound for each place, and where each of its divisions is and on what duty. `table=FILE`, a full path, adds a line to that file for each place of a sector,
+each division and each headquarters, tab by tab: the day, the kind, the number, the name, the theatre, the army group, the army, the corps, the province, its place on the map, whether it borders
+foreign land, and where it is bound - to draw a front from.
+
 BlackICE played with nobody at it, divisions of a corps, the share of the nearest that are sisters:
 
 | | as it is | at random | sorted |
@@ -1556,7 +1563,9 @@ with it. BlackICE's bomb events were not run with it.
 
 `attaches=TAG,TAG` on `headless` tells at the end how often each of the AI's passes took a division from its corps, and moved a
 corps whole, for those countries and the world; how often the balance of the theatres moved the same unit; and what each of
-the countries' theatres has of the divisions it needs (`mechanics/sectors.md`, section 6, with what it gave). It changes nothing.
+the countries' theatres has of the divisions it needs (`mechanics/sectors.md`, sections 6 and 10, with what it gave); for each month, the share of the divisions on the march at midnight and of the
+line's positions beside an enemy where nobody stands; and at the end, by what the AI has each division for - the line, a garrison, held back -
+how far it stands from its corps' sector, or without the choice `front_sectors` from the middle of its corps. It changes nothing.
 
 ## `replaycheck`
 

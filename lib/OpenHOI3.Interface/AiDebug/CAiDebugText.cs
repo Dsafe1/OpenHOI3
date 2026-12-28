@@ -61,6 +61,7 @@ public static class CAiDebugText
 	{
 		EAiDebugRole.Command => "HQ",
 		EAiDebugRole.Committed => "L",
+		EAiDebugRole.Waiting => "W",
 		EAiDebugRole.HeldBack => "HB",
 		EAiDebugRole.Garrison => "G",
 		EAiDebugRole.Other => "?",
@@ -70,7 +71,8 @@ public static class CAiDebugText
 	/// <summary>Each tag of <see cref="RoleTag"/> with what it means, one a line, for the Map tab's legend.</summary>
 	public static string RoleLegend()
 	{
-		return "L   committed to the line\n"
+		return "L   holds a place of the line, is on its way to one, or attacks\n"
+			+ "W   waits behind the line, which has no place for it\n"
 			+ "HB  held back\n"
 			+ "G   garrison\n"
 			+ "?   under an agent but neither committed nor held back: reserved for a sealift, or not sorted yet";
@@ -84,7 +86,8 @@ public static class CAiDebugText
 	public static string Role(EAiDebugRole role) => role switch
 	{
 		EAiDebugRole.Command => "headquarters",
-		EAiDebugRole.Committed => "committed to the line",
+		EAiDebugRole.Committed => "on the line",
+		EAiDebugRole.Waiting => "waits behind the line, which has no place for it",
 		EAiDebugRole.HeldBack => "held back",
 		EAiDebugRole.Garrison => "garrison",
 		EAiDebugRole.Other => "under an agent, neither committed nor held back",

@@ -4082,7 +4082,8 @@ public partial class CSession : Node
 	/// day to the log and <c>--netpart=1936.3.10</c> on a client putting its game out of step from that day (docs/multiplayer.md, section 6),
 	/// <c>--say=text|text</c> typing those lines into the chat in play once, three days in (docs/mechanics/chat.md),
 	/// <c>--aidebug</c> opens the AI debugger from the first frame and <c>--aidebug=GER</c> opens it on that country, Shift and
-	/// 5 showing and hiding it afterwards, a last part <c>:full</c> or <c>:min</c> leaving it as its title bar's buttons
+	/// 5 showing and hiding it afterwards, a part <c>:sectors</c> or <c>:selected</c> drawing the corps' sectors or the
+	/// selected units' alone, a last part <c>:full</c> or <c>:min</c> leaving it as its title bar's buttons
 	/// would (docs/aidebug.md, section 1),
 	/// <c>--perf=60</c> writes once a second where a frame's time goes - the game's hours,
 	/// the session's own work, the drawing - and quits after sixty seconds with the sums, the screen's refresh not waited
@@ -4706,6 +4707,11 @@ public partial class CSession : Node
 			else
 			{
 				AiDebugWindow().Toggle();
+			}
+			// With the corps' sectors on the map from the first: a part "sectors", or "selected" for the selected units' alone.
+			if (named.Contains("sectors") || named.Contains("selected"))
+			{
+				AiDebugWindow().ShowSectors(ofSelected: named.Contains("selected"));
 			}
 			// And as its title bar's buttons would leave it, for a picture of each: a last part "full" or "min".
 			if (named[^1] is "full" or "min")

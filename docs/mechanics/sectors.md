@@ -1,12 +1,12 @@
 # Sectors: the AI's commands kept together
 
-**Section 6, the sticky corps, is built** (`CStickyCorps`); the sectors, sections 3 to 5, 7 and 8, are not. **All of it is ours**: the original
-has nothing like it. It is a **choice** of an enhanced game,
+Built: the sectors (`CFrontSectors`, `CSectorCut`, `CGarrisonPosts`, `CSectorHomes`, `CSectorRelief`, `CSectorTakeover`, `CCommandPosts`), the open front (`CUnitMayLeave.LeavesOpen`), the corps of what sails (`CSealiftCommands`) and the sticky corps (`CStickyCorps`).
+**All of it is ours**: the original has nothing like it. It is a **choice** of an enhanced game,
 `front_sectors`, off unless the mod names it under `with`; without it, and in a faithful game, the AI places its
 divisions as `moving.md` and `agents.md` have it.
 
 With it, each army group, army and corps under a theatre is given a stretch of the theatre's line, its **sector**, and
-its divisions fill the places there before any others. **How many divisions a province wants does not change**, nor how
+which division goes to a place hangs on how far the place is from its sector. **How many divisions a province wants does not change**, nor how
 that is worked out: only which division goes.
 
 Decided by the user:
@@ -17,6 +17,12 @@ Decided by the user:
 - A gap may fill a little more slowly than without the choice, but **in a breakthrough the nearest division goes**,
   whoever commands it.
 - It holds in peace and in war, and for a headquarters a player hands to the AI.
+- **No two corps share a place while there are places enough**; several stack only where everybody on the block has a single one.
+- **A division leaves a front at war only once another has come**: no stretch is left open for a garrison or a front at peace.
+- **A division shipped elsewhere changes to a corps that is there or goes there**, before it sails.
+- **Headquarters stand as near the front as their level allows**: a corps' one or two provinces behind it, an army's three or four, and so on.
+  **One with no stretch of the front, or on guard alone, stands in the middle of its divisions.**
+- **A corps moves into its own sector although others hold it**, and those are freed once it has come.
 
 ## 1. What it mends
 
@@ -38,49 +44,64 @@ whose divisions are given away.
 
 - **The agent** is a theatre's, or that of a headquarters a player handed to the AI. Its unit is the top of what follows.
 - **The positions** are the line's, with each one's **want** after every step that sets it: the scores, the rest given out,
-  a prepared front's least and the supply cut (`moving.md`, 7.3, steps 1 to 5; 11.8).
+  a prepared front's least and the supply cut (`moving.md`, 7.3, steps 1 to 5; 11.8). **The garrison posts are positions with them**: each province the agent wants a garrison in,
+  with the divisions it wants less those led by a garrison brigade that hold it. Where only the line was shared out, a mountain corps on garrison
+  duty in the Alps had its sector on a front none of its divisions stood at.
 - **A command** is a corps, an army or an army group under the agent's unit with a strength of one or more.
 - **A command's strength** is the number of divisions below it, at any depth, committed and held back alike, so that a worn
   division held back does not move a boundary. Left out: those led by a garrison brigade, airborne ones while the agent has air
-  transports, those the sealift or a drop has claimed, and those that cannot walk to the command's sector.
+  transports, and those the sealift or a drop has claimed.
 - **The parts of a command** are the commands directly under it. A corps may stand directly under the theatre, beside an army group:
   both are parts of the theatre, each by its strength.
-- **A free division** has no corps, or cannot walk to its corps' sector. It belongs to the lowest command above it whose sector
-  it can walk to, or else to the agent's unit, whose sector is the whole line.
+- **A holder** is a command with no parts. Only holders keep positions; the sector of a command above is theirs together.
+- **A division's distance from home** at a place, in the game's kilometres, is from the place to the nearest position of its
+  commander's sector, nought in the sector. **It is nought everywhere** for a division directly under the agent's unit, and where the commander has
+  no position, as in a theatre with no front. Gathered about the middle of its own divisions, which every move shifts, such a corps never settled: at home in the
+  United States a fifth of the divisions were on the march for good.
 
 ## 3. Cutting the line
 
 From the top down: the whole line among the parts of the agent's unit, then each part's sector among its own parts, down
-to the corps. Every position has one owner at each level that has parts. A position that wants nobody is owned too, and
-weighs nothing.
+to the holders. A position that wants nobody is owned too, and weighs nothing.
 
-### 3.1 Pieces
+Whole numbers only, and the same whatever order the units and positions are walked in.
 
-The positions fall into **pieces**: two are of one piece where an edge that is not impassable joins them. With several pieces,
-the parts are shared out first: strongest first, equals by unit number, each goes to the nearest piece it can walk to whose
-want not yet covered is at least half its strength; with none such, to the one with the most want uncovered. A piece no part was given
-belongs to the part standing nearest.
+### 3.1 Blocks of land
 
-### 3.2 One piece among several parts
+The positions are of one **block** where one can walk between them. With several blocks **the holders are shared out first, each to the block more
+than half of its divisions stand on** - with none, that of its sector, or with no sector that of the most of them - however little that block wants:
+its divisions could never walk to another. One on a block with no position goes, the strongest first, equals by unit number, to the block with the
+most uncovered. A block nobody was given belongs to the holder nearest to it. Then each block is cut from the top down among the commands with a
+holder on it, each with the strength it has there; so an army may have a stretch in East Prussia and one on the Oder.
 
-By halving, until one part is left, which has it all:
+### 3.2 One block among several parts
 
-1. **The two ends**: the position the most steps from the piece's lowest-numbered one, and then the position the most steps from
-   that; equals by the lower number. Steps go over the piece's own positions.
-2. **The positions in order** along the line: by steps from the first end less steps from the second; then by
-   steps from the first; then by number.
-3. **The parts in order**: by the map distance from the middle of a part's divisions to the first end, less that to the second; then by unit
-   number. So each is given the stretch nearest where it already stands.
-4. **The parts are cut in two** where the strengths of the two halves are nearest equal, the earlier cut of equals, each half
+**The places in their order along the front** first, one order for the whole block that every cut in it uses: the shortest way through all the
+line's positions from one end to the other, wherever the ends come to lie, by the straight distances on the map. It is made of a
+round trip - each time the position furthest from it let in where it costs least - opened, and shortened by turning stretches of it round and by moving one to three places
+elsewhere until neither helps, thirty times over at the most. The garrison posts are let into it afterwards, each where it lengthens the way
+least, the line's own order left alone. The end with the lower number comes first.
+
+A stretch of that order holds together on the ground, whatever way the front bends. Two ways that did not: ordering the places by how much nearer
+they are to one end than to the other, which mixes the two sides of a salient; and a round trip left as one, whose way back picks up every other place.
+
+Then the parts, each standing where the middle one of its places in that order was - with none on this block, at the place nearest to the middle of its divisions - and equals by unit
+number, are given stretches by halving, until one part is left, which has it all:
+
+1. **The parts are cut in two** where the strengths of the two halves are nearest equal, the earlier cut of equals, each half
    holding at least one.
-5. **The positions are cut in two** where the first half's share of the wants is nearest the first parts' share of the strength, the
-   earlier cut of equals, each half holding at least one position while there are two.
-6. Each half is cut again from step 1, with ends of its own; one that fell apart is shared by 3.1.
+2. **The places are cut in two** where the first half's share of the wants is nearest the first parts' share of the strength, the
+   earlier cut of equals. **Each half holds as many places as there are holders in it**, while there are as many as holders in all; with fewer,
+   no half holds more places than it has holders. Where none wants anybody each counts as one. **The cut is moved
+   to a gap near it**: where another cut off that share by no more than a fifth of the wants has its two sides more than 200 kilometres apart, and
+   further than this one, the widest such - so that nobody holds the end of a far-off stretch with his own.
 
-New ends at every cut are what lets this work on a front that is no line: a ring is cut into two arcs, and each arc is
-then a line. Where a piece has fewer positions than parts, the parts left over share the last position.
+So nobody shares a place while there are places enough, and where there are not, nobody has two.
 
-An example, of one piece of six positions in a row wanting 2, 1, 2, 1, 2 and 2, and two corps of five divisions: the
+A part stands where its **sector** was and not where its divisions are, so a new cut moves the boundaries and leaves the
+order. By the divisions, scattered as they are, each cut dealt the front out afresh.
+
+An example, of one block of six positions in a row wanting 2, 1, 2, 1, 2 and 2, and two corps of five divisions: the
 strengths are equal, so the cut is where the wants before it come to five of ten, after the third. The first three are
 the corps' that stands nearer the first end.
 
@@ -89,76 +110,159 @@ the corps' that stands nearer the first end.
 **A sector lasts.** Cut afresh every day, the boundaries would move with every want and the divisions with them.
 
 - **Every pass of the line**, the sectors follow the positions. One no longer in the line is dropped. A new one goes to
-  the corps that owns the most positions beside it; equals, to the one with the least want for its strength, then by
-  number. One with no owned position beside it goes to the corps standing nearest. So an advance widens the sector of the
+  the holder that owns the most positions beside it; equals, to the one with the least want for its strength, then by
+  number. One with no owned position beside it goes to the holder whose divisions are nearest. So an advance widens the sector of the
   corps that made it.
-- **On the full pass**, once a day, each command with parts is asked, the top first, whether its sector is to be **cut
-  again**, by its parts alone:
-  - at once where it has never been cut, or a part has strength and no position while there are positions enough;
-  - where its **misfit** is over `OPENHOI_SECTOR_MISFIT` (0.25) and its last cut is `OPENHOI_SECTOR_RECUT_DAYS` (7) days
-    old or more.
+- A command that has never been cut is cut at any pass, and so is the whole line where none of it is held any more. **Once a day**, at the hour of the country's full pass, each command with parts is asked, the top first,
+  whether it is to be cut **again**, where its last cut is `OPENHOI_SECTOR_RECUT_DAYS` (7) days old or more and
+  - a part has no position while there are as many as parts, or
+  - a holder stands on another block than its sector's, and the command has positions there, or
+  - a part's stretch is **in pieces**: of its places on a block more than a quarter lie outside the longest run of them in the order of 3.2, or
+  - its **misfit** is over `OPENHOI_SECTOR_MISFIT` (0.25).
 
   The misfit is half the sum, over the parts, of the difference between a part's share of the wants and its share of the strength.
-  Two equal corps with 70% and 30% of the wants have a misfit of 0.2.
+  Two equal corps with 70% and 30% of the wants have a misfit of 0.2. It is worked out block by block, and the largest counts.
+- **With the agent's frontier at war** a cut costs marches in the midst of the fighting, and it is asked for less: the misfit has to be over twice the define, and a stretch in
+  pieces is no cause, since a pocket falls to pieces by itself.
+- **A holder come from elsewhere, with none of the line, is let in between two others** in the order of 3.2, at any pass, and nothing is cut again. Where: beside one of its own army
+  if the block has any, else between two armies and not within one; then the same for the army group. Among those places, and whoever on the block has two places or more
+  and so can make room, the pair with the highest figure: what is wanted of each division of the one that makes room, divided by 100 and the kilometres from the newcomer's divisions to the
+  place, and by 4 and the number of holders between the two. **Beside it**, the newcomer takes that end of its stretch, as much of the wants as its share of the two's divisions, each
+  keeping a place at least. **Further off**, the one that makes room gives one place and each between them passes one on. So the armies stay whole and nobody moves by more than a place.
+  Where nobody has two, it shares the nearest place, of its own army's if that has any. **Once a day** the same is asked for one whose every
+  place is shared, or whose stretch is all on another block than it stands on.
+- **Once a day two near each other exchange their stretches for the sake of their armies**: at most 200 kilometres apart, of different armies, none with a division in a battle or a
+  shared place, each once a day. Two points for each two neighbours in the order of one army and one for two of one army group; the exchange that adds the most is
+  made, the nearer of equals, until none adds any. Every one brings the order nearer to whole armies, so nothing goes to and fro. Cutting a quiet front at war again wherever a stretch lay in
+  pieces did: *measured*, every week in the autumn of 1939, 11 corps' stretches moved over 200 kilometres by one of them.
+- **Once a day the neighbours even out**, along the order of 3.2: where two stretches meet, the place at the end of the one with more wanted of each of its
+  divisions goes to the other, if the harder pressed of the two is pressed a fifth less for it. Again and again until none does; nobody gives his last place, and
+  a shared one stays. So a crowded stretch narrows from corps to corps as more arrive. In these rules a place counts ten times what it wants and one more.
 - A command cut again has everything below it cut again. One that is not leaves the others alone: two corps out of
   balance in one army move nobody in the next army.
-- A corps that is gone leaves its positions to the parts beside it, as new ones.
+- A corps that is gone, or has no divisions left, leaves its positions to those beside it, as new ones. One that comes to have
+  commands below it hands them its positions.
 
 Both defines are `[defines]`, read where the choice is on. The rules are hardcoded.
 
 ## 5. Who goes where
 
-**The step** between a division and a position is 0 in its own corps' sector, 1 in its army's, 2 in its army group's and 3
-anywhere else. For a free division it is 0 in the sector of the command it belongs to and 3 elsewhere. A level that is missing
-is passed over: a corps directly under the theatre has 0 and 3.
-
 **Every test of `moving.md`, 7.3 still holds**: the cap, reach by land, may it leave, the allied-soil budget, a battle, the
-hostile routes, the sealift's. The step only orders those that pass.
+hostile routes, the sealift's. The sectors only order those that pass.
 
 ### 5.1 An emergency
 
-A position is an **emergency** where the frontier is at war, it wants a division, nobody stands in it, and an enemy land
-unit stands beside it across an edge that is not impassable. For it the step counts as 0 for every division, so the
-original's keys alone decide and the nearest goes. A position is asked as the pass counts it, and is no emergency once a division
-is bound for it that will be there within a day.
+A position is an **emergency** where the frontier is at war, it wants a division, nobody stands in it or is bound for it, and an enemy land
+unit stands beside it across an edge that is not impassable. For it no distance from home counts, so the
+original's keys alone decide and the nearest goes.
 
 ### 5.2 Sending each division (step 6)
 
-A division that has to go somewhere takes, of the positions it may go to:
+A division that has to go somewhere takes a position still short of its want before one that only has room under its
+cap; then the lowest key. **In the key, the original's distance has twice the distance from home there added**: a
+kilometre away from the sector weighs as two on the march. At peace, where the original asks no distance at all, the key has it as at war:
+distance times (have / want + 0.1). A position the division already stands in is taken at once only in its own sector.
 
-1. first one still short of its want, by the lowest step, then by the original's key;
-2. with none short, one with room under its cap, in the same order.
-
-**At peace the distance is part of the key**, as at war: the distance times (have / want + 0.1). The original's order
-among a corps' own few positions would otherwise still be blind to it. A position where the division already
-stands is taken at once only if its step is 0 or nothing short has a lower one. A position it can reach only by sea keeps the step 3.
+**A division no position has room for** goes to the second ring in the original, to a province drawn by its number, the same each time. Here it goes
+where the sum is least of its distance from home twice, the way there a quarter, and 25 kilometres for each committed division there or bound there. It
+stays where it is bound while that is within 100 kilometres of the best, by the same measure. One whose corps holds garrison posts alone goes to one of those. By the
+original's rule the division went back to its province three hours after every relief, and did so each day. *Measured* on Germany in the west,
+five days from 1 November 1939: 76 reliefs with the original's rule, 14 with this one. The figures are hardcoded.
 
 ### 5.3 Filling a short position (step 7)
 
-The candidates are ordered by the **change** each would make, its step at the position less its step where it is bound,
-the lowest first, then by the original's key. One bound for no position counts as 3 there. So a position calls first for the
-divisions that are away from home and belong here, then for those no better off where they are, and takes one out of its own
-sector last. The rule that a position pulls only from a fuller one stands.
+The candidates are ordered by the way there, plus twice what it takes them further from home than where they are bound - less twice what
+it brings them nearer; then by the original's key. The rule that a position pulls only from a fuller one stands.
 
 ### 5.4 Relief: two divisions change places
 
-Steps 6 and 7 leave a division alone where it is wanted, whoever's sector it is, so they would never mend what is already mixed.
-**A new step 8, on the full pass only**, after them: two divisions bound for different positions change places where the sum of
-their steps comes out lower. Each position keeps the number it had.
+Steps 6 and 7 leave a division alone where it is wanted, whoever's sector it is, so they never mend what is already mixed.
+**Once a day, after the line, the garrisons and the reserve are placed**, two divisions change places where both together end up nearer home, by
+`OPENHOI_SECTOR_RELIEF_GAIN` (100) kilometres or more. **They change duties with the places**: one that was a garrison, or
+held back, hands that over. So the line, the garrisons and the reserve keep their numbers, and so does every province.
 
-- Both are at rest, committed, no garrisons, at half their organisation or more, may leave strictly, and can reach the
-  other's place by land; neither has been relieved in this pass.
-- The pair with the greatest gain first, then the least distance between the two places, then by unit number.
+- **Who**: any division of the agent's led by no garrison brigade - on the line, a garrison or held back, at rest or already marching - with half
+  its organisation, in no battle and not retreating, not the sealift's or a drop's. Of one marching, the place is where it is bound. Most of an army
+  in the field is on the march on any day, so a relief of resting divisions alone did next to nothing at war.
+- **Which two**: of different commanders, on one block of land. With different duties, both mobile or neither, no militia or police
+  division, and where one is held back both at 75% strength and 90% organisation.
+- **One of the two at least ends within `OPENHOI_SECTOR_RELIEF_DISTANCE` (400) kilometres of its sector.** Else a landing at one port, all the front
+  a continent has, sent the garrisons of the whole United States past each other.
+- **The march**: four times the kilometres nearer home at least what both march more than they would have. The greatest gain first, then the least
+  marching, then by unit number.
 - **At peace** at most half of the divisions standing in a position leave it in one pass, and at least one may.
-- **With the frontier at war**, only between places at most `OPENHOI_SECTOR_RELIEF_DISTANCE` (400) of the game's kilometres apart
-  `[defines]`, with no land battle in or beside either; at most one leaves a position, and while one relieved is on its way to
-  or from it no other does; and a position with an enemy land unit beside it must have two or more standing.
+- **With the country at war** neither marches more than `OPENHOI_SECTOR_RELIEF_DISTANCE` kilometres further.
+- **With the agent's frontier at war** one that stands in its place leaves it only
+  where there is no land battle in or beside it and, with land an enemy holds beside it, two or more stand there; and
+  one a day leaves a province.
 
-Every exchange lowers the sum of the steps, so the relief by itself comes to an end. Three divisions each in the next one's
-sector are sorted too, two at a time.
+Every exchange lowers the sum of the distances from home, so the relief by itself comes to an end.
 
-**What it cannot mend**: a line at war with one division in each province and the enemy beside all of them. There nobody is
-relieved, and a corps comes together only as gaps are filled.
+**What it cannot mend**: a line at war with the enemy beside it in numbers, since one that stands there may leave only where more divisions
+rest than enemy units face them. 5.8 does.
+
+### 5.5 The reserve
+
+A division held back is placed on the ring behind the line (`moving.md`, section 7.5) with twice its distance from home there added to its key.
+
+### 5.6 The headquarters
+
+In place of the original's rule - in the middle of its subordinates, and moved only once out of reach (`agents.md`, 6.4) - a headquarters stands
+**behind its command's stretch of the line**, wherever the original would ask where it is to be:
+
+| | provinces behind the line |
+| --- | --- |
+| a corps | 1 to 2 |
+| an army | 3 to 4 |
+| an army group | 5 to 6 |
+
+- The provinces are counted over friendly land from the nearest position of the agent's line, whoever's.
+- In that band it takes the place with the least mean distance to the positions of its command, all below it counted. One beside foreign land
+  counts 1000 kilometres further, one with the poor roads the original shuns too is taken only where there is no other. On the block it stands on, and only
+  where it can walk.
+- **Where the band has no ground**, as on an island, the next province nearer the line, then those further back.
+- It stays where it is unless another place is nearer by more than 50 kilometres.
+- **A command with no place of the line, or more garrison posts than places of it**, stands in the middle of its divisions by where each is
+  bound, all below it counted that are on the land it stands on: the friendly province nearest that point, not beside foreign land nor with poor roads
+  where there is another. It too stays unless another is nearer by more than 50 kilometres. At first it stood among its posts, and one with no
+  sector was left to the original's rule, which moves a headquarters only once a subordinate is out of its reach.
+- One with no division under it stands where the command it is of would. **The theatre's own headquarters is placed as in the original**, and
+  so is one with none of its divisions on the land it stands on.
+
+The figures are hardcoded.
+
+### 5.7 No open front
+
+**The last division at rest beside land an enemy at war holds does not leave it**, whatever pass would send it - to the line, a garrison, the reserve, a relief or the
+sealift - and is not picked as a garrison. Beside is across any edge that is not impassable. One on its way out, or passing through, holds
+nothing, so of two only one may go, and a division of a friendly country at rest there will do. So a front at war is given up only as each replacement arrives.
+
+- **Not kept by it**: an attack, a retreat and a fall-back, which leave a province for other reasons.
+- **One sent to an emergency (5.1) may go** where no enemy land unit stands beside its own place: the enemy can walk into the other today.
+
+The original asks how many stand beside the enemy only of a front's own agent and not of a theatre's (`agents.md`, 7.2), so there the line's last one left for a garrison
+post. The rule is hardcoded.
+
+### 5.8 A corps takes over its sector
+
+On a front an enemy faces in numbers the relief (5.4) moves nobody, and the line keeps a division wherever it is wanted (`moving.md`, 7.3). So
+the corps whose sector it was waited behind it or stood guard elsewhere, and other corps' divisions held its places for good. **With the
+agent's frontier at war, once a day after the relief**, for each place of the line that wants a division and has no land battle in or beside it:
+
+1. **One of the sector's own corps marches in**, although the place is full: the nearest of its divisions that is outside its sector, not
+   more than `OPENHOI_SECTOR_RELIEF_DISTANCE` (400) kilometres away, on any duty - waiting, held back or a garrison. One that holds a place of the line
+   elsewhere goes only where enough rest there without it. One to a place at a time.
+2. **It changes duties at once** with the division at rest there that is furthest from its own sector. As in 5.4: one from the reserve has to be fit,
+   no militia or police division comes from a garrison, and no mobile division is left on guard for one that is not.
+3. **Once it stands there the others may leave**, one by one, while more rest there than the place wants. Each goes to its own sector, first to a
+   place short of its want, else behind it (5.2). One of the sector's own stays, however full the place is, while others are there to go.
+
+**Behind a front whose places a mod limits** (`moving.md`, 11.7) the division marked for the reserve is the one furthest from its own sector, and the most
+worn only of equals. By the most worn alone it could be the one just come.
+
+*Measured*, BlackICE, Germany in the west facing the Maginot Line, a game played from 1 September 1939 to 19 January 1940 and on from there: of the 19 divisions in
+the nine places 3 were of the corps whose sector it is. 27 days later without this rule 2 of 16 or so and nobody of theirs on the way; with it 13 of 17, no place ever with fewer than one at rest. Winter
+marches take one to two weeks. The figures and rules are hardcoded but for the define.
 
 ## 6. Sticky corps
 
@@ -172,15 +276,12 @@ A division whose commander is a corps stays under it, out of radio reach or not 
 
 - it stands further than `OPENHOI_CORPS_STICKY_DISTANCE` (400) of the game's kilometres from the middle of the corps' other
   divisions, by where each is bound;
-- another corps of the agent with room has the middle of its divisions at most `OPENHOI_CORPS_STICKY_SHARE` (0.25 with the sectors) of that distance away;
-- it is at rest and in no battle - and, once there are sectors, stands outside its corps' sector.
+- another corps of the agent with room has the middle of its divisions at most `OPENHOI_CORPS_STICKY_SHARE` (0.25) of that distance away;
+- it is at rest, in no battle, and outside its corps' sector.
 
 Once a week is a day of the year divisible by 7, so it needs nothing in the save. The nearest such corps takes it. So a division 600 km from its corps goes to one within 150 km, and one 300 km away goes to nobody:
 the sectors bring it home. A corps under an army and an army under an army group are kept by the same test, with the middles of
 their own divisions. A unit with no such commander looks for one as before, and making commands (4.1) is unchanged.
-
-**Until the sectors are built the share is nought where a mod gives none, so nobody leaves.** With 0.25 and no sectors, the three
-months from 1 April 1942 took 1078 divisions from corps that were scattered to begin with, where the original's rule took 94.
 
 Asked weekly, and only of a division the relief has not brought home, so the sectors have had their chance first. A higher distance or a
 lower share makes corps stickier; a share of 0 locks them.
@@ -201,6 +302,12 @@ or a division without one.
 **The mobile grab** (step 4) takes a corps where at least half of its divisions are mobile, and no mobile division out of
 any other.
 
+**A division given to a theatre stays there** for `OPENHOI_THEATRE_STAY_DAYS` (30) days, out of reach of the balance and the
+mobile grab alike, unless the theatre that would take it has less than `OPENHOI_CORPS_SPLIT_NEED` of its need. The original's balance passes the same units to and fro, and
+giving whole corps does not stop it: between the Soviet Union's theatres, in the quarter of 6.5, 398 units changed theatre
+10.8 times each without the choice, one of them 50 times, and 71 units 11.6 times with whole corps alone. A corps that changes theatre changes
+sector.
+
 ### 6.3 The sort (2.1)
 
 A corps is placed by the theatre most of its divisions stand in, equals by where its headquarters does, and no division is listed
@@ -208,11 +315,23 @@ whose corps has a theatre. An army or an army group is still parted from a corps
 
 The player's own rearranging of a headquarters he handed over is never undone.
 
-The three defines are `[defines]`, read where the choice is on; the tests are hardcoded.
+The defines are `[defines]`, read where the choice is on; the tests are hardcoded.
 
-### 6.4 What it gives
+### 6.4 What sails
 
-*Measured*, BlackICE with nobody at it from 1936, the quarter from 1 April 1942 played once without the choice and once with
+A division the sealift means for another block of land than it is on or bound for, whose corps does not have more than half of its divisions there or bound for there, is
+given another corps, once a day as commands are filled and before it sails:
+
+- to the corps of the agent's more than half of whose divisions are on that block or bound for it, with fewer than five; of several, the nearest to where it is to land;
+- **where there is none and two or more are bound there, a corps is made** over the first of them, at the usual cost of a headquarters, and the others join it the next day;
+- a single one stays with its corps until it has company.
+
+One already aboard, a garrison and one waiting for a drop are left. The original leaves every division with a target alone until it is ashore. *Measured*, BlackICE, nine days from 1 April 1942
+of a game played without the choice until then: 49 divisions joined a corps that sails or is there and 10 corps were made, in the whole world. Hardcoded.
+
+### 6.5 What it gives
+
+*Measured* with this section alone, before the sectors, the stay and with a share of nought, BlackICE with nobody at it from 1936, the quarter from 1 April 1942 played once without the choice and once with
 it (`savecheck.md`, `headless` with `attaches=`, and `cohesion`):
 
 | | without | with |
@@ -228,61 +347,95 @@ it (`savecheck.md`, `headless` with `attaches=`, and `cohesion`):
 | Italy's | 33 of 205 | 1 of 204 |
 
 So it was the balance that took corps apart, and hardly the radio's reach. No theatre of the great powers had less than half its need at the
-end, in either game. **On the map nothing is closer together yet** - Germany's share of nearest units that are
-sisters 4% without and 2% with - which is what the sectors are for.
+end, in either game. On the map nothing was closer together by it - Germany's share of nearest units that are
+sisters 4% without and 2% with - which is what the sectors are for; section 10 has theirs.
 
 ## 7. What is kept, and saved
 
 The sectors decide later moves and cannot be made again from the state, since a cut depends on where the divisions stood that day. So
-they are **in the save**: for each corps its positions, and for each command with parts the day of its last cut, under a key of
-ours that begins with `openhoi_`. The steps, strengths and misfits are worked out as they are asked. A division on its way in a relief needs no mark:
-its position's have and standing differ while it marches.
+they are **in the save**, in a block of ours at the top (`CSaveSectors`):
+
+    openhoi_sectors = {
+        sector = { <command> <day of its last cut> <position> <position> ... }
+        given  = { <division> <day> <division> <day> ... }
+    }
+
+`given` is the day the balance gave each division to its theatre (6.2). Distances, strengths and misfits are worked out as they are asked. A
+division on its way in a relief needs no mark: where it is bound says it.
 
 A game saved without the choice and played on with it has no sectors, and its first pass cuts them. All of it is
-worked out inside the AI's marked steps and changes the game by the commands the line and the ladder post already (`replay.md`,
-section 3).
+worked out inside the AI's marked steps and changes the game by the commands the line posts already; the sectors and the days are the
+AI's own, as its marks for garrisons and the reserve are, and are not in the hash (`replay.md`, section 3).
+
+**The day's look goes by the clock** and not by the original's full pass, which a load asks for at once: a loaded game would
+have cut its sectors on another day.
 
 ## 8. Seeing it
 
-The AI debugger (`aidebug.md`) gets the sectors on the map, a colour to each corps and a heavier edge between armies, and in the journal
-the step of each division sent or pulled, each relief, and each cut with the misfit that caused it.
+The AI debugger (`aidebug.md`) draws the sectors on the map - a ring in a colour of its own at each position of a corps, its name and its army's, and a thin
+line home from each of its divisions outside, a square at a garrison post - and, asked to, only those of the units selected on the map; and has in its journal each cut, with the misfit that caused it, and each relief.
 
 ## 9. Not in this piece
 
-- **The reserve** (`moving.md`, sections 2 and 7.5): held back one by one and placed on the nearest ground behind the line. Next: each
-  army's behind its own sector.
-- **The attack** (section 11) picks single divisions beside the target. After that: those of one corps
+- **The attack** (`moving.md`, section 11) picks single divisions beside the target. After that: those of one corps
   first, and mobile corps on the plan's axis.
-- **Garrisons**, the **sealift** and **invasions** are left as they are. A division shipped away keeps its corps and is free
-  where it lands.
+- **Where the garrisons and the reserve are wanted**, the **sealift** and **invasions** are left as they are. Which corps a division shipped away is under is 6.4.
 
-## 10. In which order it is built, and when it is right
+## 10. What it gives, and when it is right
 
-1. **Section 6**, with a count in the journal of what puts a division under another corps, before and after.
-2. **Sections 3, 4 and 7**, with the debugger's map, moving nobody yet.
-3. **Sections 5.1 to 5.3**, then **5.4**.
+*Measured*, BlackICE with nobody at it, one run of each, so a small difference may be chance (`savecheck.md`, `cohesion` and
+`headless` with `attaches=`). The median distance of a division to the others of its corps, in kilometres:
 
-Tests: the cut on a row, a ring, a blob, two pieces, and with more parts than positions; the same sectors whatever order the units
-are walked in; a new position's owner; a want moved by one cutting nothing; an emergency taking the nearest; no relief
-that empties a position.
+| the quarter from 1 April 1942, front divisions | at the start | without, 1 July | with, 1 July |
+| --- | --- | --- | --- |
+| Germany | 358 | 418 | 70 |
+| the Soviet Union | 217 | 259 | 49 |
+| Italy | 243 | 258 | 47 |
+| Japan | 255 | 231 | 55 |
 
-On whole games, the choice on beside off from one start:
+Of all divisions, garrisons and reserve among them, Germany's came to 177 against 425 and the Soviet Union's to 93 against 337. **In peace**, from the start in 1936 to 1 January 1938,
+all divisions: Germany 116 against 233, the Soviet Union 152 against 322, France 105 against 210, Italy 183 against 302, Japan 118 against 238 - measured before the last two rules of
+the relief, that one of two ends near its sector and that ways are short with the country at war, which leave peace much as it was.
 
-- **`cohesion`**: Germany's divisions of a corps at 45% or more by July 1939, against 7% without; at most one
-  division in twenty under another corps in a quarter, in war too, against 45% of the Soviet Union's in 1942. The 45% is a first aim and not worked out: sorting by exchanges between corps, which the choice
-  does only past its threshold, gives 63%.
-- **The marches**: divisions on the move on an ordinary day of peace not above today's once the first month is over. More than that
-  and the sectors do not hold still.
-- **The front**: its coverage (`agents.md`, 8.4) and how long an emergency stands empty, not noticeably worse; the course of the war beside a run
-  without, several of each, since two games part by chance alone.
-- **Supply**: provinces short of it, as corps standing close may crowd one road.
-- `reload` with the game going on the same after a load, the replay, and the speed by `profile` on a late, large war.
+- **The front** was no worse held. Positions beside an enemy with nobody in them, at the midnights of June 1942: Germany 2.3% with and 6.9% without, the Soviet Union
+  6.4% and 14.2%, Japan 25.6% and 29.4%, Britain 31.2% and 33.5%. No theatre of the great powers had less than half its need.
+- **The marches**: at war about as many divisions on the move as without. In peace the Soviet Union's were fewer; Germany's more in 1937, some 10 to 20% on
+  an ordinary day against 3 to 10%. **The United States' at war are more**, 15 to 33% against 3 to 8%: section 11.
+- **Corps**: 101 of Germany's 374 divisions and 120 of the Soviet Union's 633 came under another corps in the war quarter, nearly all by 6.1 and out of corps the save
+  had scattered; without the choice 124 and 305. In half a year of peace, 3 of 68 and 3 of 249. With `OPENHOI_CORPS_STICKY_SHARE` at nought it was none of Germany's and 24 of the Soviet Union's in the war quarter,
+  and the front as close together.
+- **The garrison posts, the blocks and the headquarters** came later, and the figures above are from before them. *Measured* on a game played from 1936 with the choice, its
+  January and February 1939 played again without them and with them, 1 March 1939: divisions standing in their corps' sector Germany 67 of 137 against 18, the Soviet Union 161 of 443 against 65,
+  France 62 of 102 against 53, Italy 47 of 118 against 40, Japan 18 of 138 against 15, Poland 35 of 50 against 34. Corps headquarters at most two
+  provinces from their sector Germany 35 of 37 against 2, the Soviet Union 76 of 107 against 23, France 30 of 35 against 15, Italy 25 of 27
+  against 11, Japan 17 of 34 against none, Poland 12 of 16 against 5.
+  *Measured* too on the whole game from 1936, played once without them and once with them, 31 August 1939: the median distance to the others of the corps Germany 85 against 135, the
+  Soviet Union 60 against 144, Italy 113 against 170, Japan 162 against 288, France 117 against 113, Poland 57 against 48.
+- **The order along the front, and where a spare division waits** (3.2 and 5.2), came last. *Measured* on Germany in the west after 7 September 1939, of two games from 1936, one without them and one with them:
+  divisions in their corps' sector 27 of 167 against 94 of 165 on 1 November, 30 of 165 against 96 of 168 on 1 December. On the Polish
+  border on 1 September every army has one stretch on each block, where before two of them had two.
+- **No shared places, letting in, the exchange, the evening out and the open front** (3.2, 4 and 5.7). *Measured* on Germany in two games from 1936, one without them and one with
+  them: places of more than one corps 6, 6 and 7 on 10 October, 1 November and 1 December 1939, and none on any day looked at; divisions in their corps' sector 15, 52 and 53 of 155 to 160 against 6, 77 and 72 of 162.
+  Of the places in the west's sectors the two nearest are of the same army for 70% on 1 December without and 58% with them: **the armies there are a little more mixed for it**, each corps having mostly a single
+  place. The week from 1 November played twice from one save: of the places beside an enemy's land with a division the day before and none now, those left for anything but an attack or a retreat 3 without,
+  all Japan's, and none with - before the letting in and the exchange, which leave that rule as it was.
+- **What a balance moved** between the Soviet Union's theatres it moved 1.9 times each, against 10.8.
+
+The share of a division's nearest that are of its corps stays low where fronts are thick - 16% on Germany's front, 1% without - since
+divisions of several corps stand in one province. The distance is the fairer measure.
+
+**Holds when**: with the choice left out every hash is that of the build before; the countries' passes side by side and in turn give the same with it; `reload` gives every sector back;
+and `performance.md`, section 43, has the speed. The tests are `SectorCutTests`, `FrontSectorsTests` and `StickyCorpsTests`.
 
 ## 11. Not settled
 
 - **Whether half of its need is enough for a small theatre** (6.2), or it should be let split corps for more.
-- **The balance passes the same units to and fro between the Soviet Union's theatres**, as the original's rule does too: in the quarter of 6.4,
-  without the choice 398 units changed theatre 10.8 times each on average, one of them 50 times; with it 71 units 11.6 times,
-  now whole corps at a time. A corps that changes theatre changes sector, so this would undo the sectors and wants damping before they come -
-  a corps staying some days in a theatre it was given to, or a theatre giving only what it has beyond its need by a margin.
-- The figures of all the defines are guesses until the runs have been made.
+- **A front that comes and goes**, as the United States' at home does with every raid on a port, is shared out afresh each time, and the divisions within reach of it change
+  places again. The ways are short, but it is marching for nothing.
+- **Corps that a mod's start scatters** need months to gather, and lose a division in four at war by 6.1. A game begun with the choice does not get there.
+- **A corps of more divisions than it has places**, as the Soviet Union's border guards in Asia: its few posts may lie far from where most of it stands, and at war the relief
+  brings nobody further than 400 kilometres. After the two months above 81 of 443 Soviet divisions still stand over 300 kilometres from their corps' sector, before it 205.
+- **When a front is gone at a stroke**, as Poland's, half an army marches across the country to new sectors, headquarters with it; it took Germany's about a month.
+- **The first days of a war** still move some corps far: those that the balance (6.2) gives to another theatre go to a new army's stretch. *Measured* on Germany, two plays of 4 to 8 September 1939: seven and
+  four times a corps' sector moved more than 200 kilometres from one midnight to the next.
+- The figures of all the defines are first ones that gave the results of section 10; none has been tried against others.

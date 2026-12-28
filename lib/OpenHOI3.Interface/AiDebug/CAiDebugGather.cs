@@ -39,7 +39,7 @@ public static class CAiDebugGather
 			int index = agent is null ? -1 : agents.IndexOf(agent);
 			CUnitShares.Of(state, unit, out long strength, out long organisation);
 			units[unit.Id] = new CAiDebugUnit(unit.Id, unit.Name, unit.Kind, unit.Location, unit.Parent?.Id ?? 0, index,
-				Role(unit, agent), unit.AiBound, unit.IsMoving ? unit.Path[^1] : 0, unit.Order, unit.IsFighting, strength,
+				Role(state, country, unit, agent), unit.AiBound, unit.IsMoving ? unit.Path[^1] : 0, unit.Order, unit.IsFighting, strength,
 				organisation, unit.AttackDelay.Raw, unit.SealiftTarget);
 		}
 
@@ -84,7 +84,7 @@ public static class CAiDebugGather
 
 	private static bool IsLand(CUnit unit) => unit.Kind is not (EUnitKind.Navy or EUnitKind.Air);
 
-	private static EAiDebugRole Role(CUnit unit, CAgent? agent)
+	private static EAiDebugRole Role(CGameState state, CCountry country, CUnit unit, CAgent? agent)
 	{
 		if (unit.Kind != EUnitKind.Division)
 		{
@@ -102,7 +102,14 @@ public static class CAiDebugGather
 		{
 			return EAiDebugRole.None;
 		}
-		return agent.Committed.Contains(unit) ? EAiDebugRole.Committed : EAiDebugRole.Other;
+		if (!agent.Committed.Contains(unit))
+		{
+			return EAiDebugRole.Other;
+		}
+		int bound = CAgentUnits.DestinationOrPlace(unit);
+		bool onLine = unit.IsFighting || agent.LinePositions.Exists(position => position.Province == bound && position.Want > 0)
+			|| (bound > 0 && state.Province(bound).Controller is { } holder && CCountryLists.IsEnemy(state, country, holder));
+		return onLine ? EAiDebugRole.Committed : EAiDebugRole.Waiting;
 	}
 
 	private static CAiDebugTheatre Theatre(CGameState state, CCountry country, CAgent agent)
@@ -155,9 +162,30 @@ public static class CAiDebugGather
 			Axis = plan is null ? new List<int>() : new List<int>(plan.Path),
 			Axis2 = plan is null ? new List<int>() : new List<int>(plan.Path2),
 			Nearness = new Dictionary<int, long>(agent.Nearness),
+			Sectors = Sectors(headquarters, agent),
 			Committed = agent.Committed.ConvertAll(unit => unit.Id),
 			HeldBack = agent.HeldBack.ConvertAll(unit => unit.Id),
 		};
+	}
+
+	private static List<CAiDebugSector> Sectors(CUnit? headquarters, CAgent agent)
+	{
+		var sectors = new List<CAiDebugSector>();
+		var line = new HashSet<int>(agent.LinePositions.ConvertAll(position => position.Province));
+		if (headquarters is null)
+		{
+			return sectors;
+		}
+		foreach (CUnit command in headquarters.WithAllBelow())
+		{
+			if (!command.IsRemoved && command.Sector is { Provinces.Count: > 0 } sector)
+			{
+				sectors.Add(new CAiDebugSector(command.Id, command.Name, command.Parent?.Name ?? "", new List<int>(sector.Provinces),
+					sector.Provinces.FindAll(province => !line.Contains(province))));
+			}
+		}
+		sectors.Sort((a, b) => a.Command.CompareTo(b.Command));
+		return sectors;
 	}
 
 	private static CAiDebugPosition Position(CPosition position)

@@ -2249,3 +2249,21 @@ after, the hash the same in all six.
 The choice `front_sectors` (`mechanics/sectors.md`, section 6), BlackICE, 1 April 1942, three days, one build with the choice left out and
 named in turn, three runs of each: 3,064, 3,073 and 2,981 ms a day without, 2,959, 3,060 and 3,075 with it. Within the
 spread of the runs. Left out, the hash is that of the build before.
+
+## 43. What the front sectors cost
+
+The whole choice `front_sectors`, the sectors with it, BlackICE, `profile` over three days, one build with the choice left out and named in turn, three runs of each.
+From a save whose corps it had gathered, 1 July 1942: 2,704, 2,591 and 2,736 ms a day without, 2,568, 2,456 and 2,652 with it - no slower.
+From one played without it, 1 April 1942: 2,438, 2,494 and 2,473 without, 2,645, 2,804 and 2,759 with it, a tenth more in the first days, while everybody is on the way to his corps. Its own
+work is little: the sectors 56 ms and the relief 24 ms of a worker's time a day, over all countries.
+
+The garrison posts, the blocks and the headquarters behind their stretch, the build before them and with them in turn, a day in the mean. From 1 July 1942, played so far without them: 2,654 ms before (seven
+runs, 2,541 to 2,857) and 2,758 with (four, 2,708 to 2,832), a twenty-fifth more while every headquarters is on its way to its new place; no pass of the AI's takes longer.
+From 1 November 1939, played with them: 1,426, 1,468 and 1,446 before, 1,496, 1,420 and 1,411 with - no slower.
+
+The order along the front and where a spare division waits, from the same day of November 1939 played with the choice: 1,400, 1,440 and 1,483 before, 1,371, 1,362 and 1,376 with - no slower.
+
+No shared places, the corps of what sails and the open front, the same day, the two in turn, on a machine in other use: 1,490, 1,448 and 1,646 before, 1,634, 1,482 and 1,506 with - no slower
+beyond the spread.
+
+A corps taking over its sector and the headquarters amid their divisions, Germany at war in the west, the two in turn: 1,679, 1,829 and 1,544 before, 1,786, 1,479 and 1,515 with - no slower.

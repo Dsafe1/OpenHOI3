@@ -21,7 +21,8 @@ repeats none of their rules.
 ## 1. Opening it
 
 - `--aidebug` opens it from a game's first frame, `--aidebug=GER` on that country, `--aidebug=GER:2` on its second
-  agent - a switch of `RunDeveloperArguments`, so in a game `--country=`, `--load=` or `--replay=` started. A last
+  agent - a switch of `RunDeveloperArguments`, so in a game `--country=`, `--load=` or `--replay=` started. A part
+  `:sectors` draws the corps' sectors from the first, `:selected` only those of the units selected on the map (section 4); a last
   part `:full` or `:min` leaves it as its title bar's buttons would (section 3, *The title bar*).
 - The console's **`debug ai`** opens it where it is shut and shuts it where it is open; **`debug ai GER`** opens it on
   that country, the tag read in any case, an unknown one answered `Invalid country Tag`. `debug`'s words are the
@@ -58,7 +59,9 @@ The copy:
   **role**, where the AI has it bound, the end of its way, its order, whether it fights, the mean of its brigades'
   strength and organisation shares, its attack delay and its sealift target. The role: a headquarters for anything above
   a division; for a division **garrison** where it carries the mark (`moving.md`, section 7.2), **held back** where it
-  carries that one (section 2), **committed** where its agent's committed list holds it, **other** under an agent but
+  carries that one (section 2), **on the line** where its agent's committed list holds it and it is in or bound for a place of the line that
+  wants a division, fights or is bound for an enemy's land, **waiting** where the list holds it and none of that is so - as behind a front whose
+  places a mod limits (`moving.md`, section 11.7) - **other** under an agent but
   neither - reserved for a sealift, or not sorted yet - and **none** under no agent.
 
 A played country's agents are never bound and its units are judged by nothing (`agents.md`, section 1): the window
@@ -77,12 +80,13 @@ window and the map keep the hour they show while the game runs on.
   on its province when clicked; the objectives and the axis; the hold provinces; the committed and the held back, each a
   unit to choose; the area and its fronts as lists.
 - **Unit**: **Pick a province on the map** - the next left click on the map chooses its province and reaches nothing
-  else, a right click gives it up - and the country's land units there, each to choose; or a unit chosen in the Theatre
+  else, a right click gives it up - and the country's land units there, each to choose; **Take the unit selected on the map**, the
+  first of the land units selected, the window going to its country where that is another; or a unit chosen in the Theatre
   tab's lists. Of the unit chosen: where it is, its agent, its role, its parent, where the AI has it bound, where it walks,
   its order, whether it fights, strength and organisation, its attack delay and sealift target, and **Show**. Choosing a
   unit makes its agent the one shown.
 - **Map**: what is drawn on the map, each on and off (section 4), with the legend of the roles' tags under their box
-  and as its tooltip: **L** committed to the line, **HB** held back, **G** garrison, **?** under an agent but neither
+  and as its tooltip: **L** on the line, **W** waiting behind it with no place there, **HB** held back, **G** garrison, **?** under an agent but neither
   committed nor held back - reserved for a sealift, or not sorted yet.
 
 **It cannot be driven by `--click`**: the library reads the pointer's place from the system, not from the events the
@@ -106,7 +110,8 @@ of it is the chosen agent's.
 | --- | --- | --- |
 | **area, theatre, front** | a dot left of each province's name: blue for the area of operations, red for the front, a small grey one for the rest of the theatre; an orange ring for a target, a yellow one for a province threatened from the sea | the provinces coloured so - blue, red, grey-blue, the rest grey, the targets striped orange and the threatened yellow - over the map mode |
 | **positions** | below each scored position's name `120  W3 H2 C4` - its score, then want, have and cap; red where it has fewer than it wants, yellow where more | - |
-| **roles** | below each province's counters, the theatre's divisions there by role: `L2 HB1 G1 ?1` | - |
+| **roles** | below each province's counters, the theatre's divisions there by role: `L2 W1 HB1 G1 ?1` | - |
+| **sectors** | with the choice `front_sectors` (`mechanics/sectors.md`): a ring in a colour of its own at each position of a corps' stretch, one inside the other where several share it; the corps' name and its army's at its first; a thin line home from each of its divisions outside it. A square is a garrison post. **Only of the units selected on the map** beneath it leaves only the selected commands and all under them, a division showing its corps, in whichever theatre they are. Not on at first | the rings and lines |
 | **objectives and axis** | `OBJ 40` above each objective, `HOLD` or `INV` for those kinds; the axis's two ways as cyan lines | the lines |
 | **hold provinces** | `H 75` | - |
 | **command province** | `CMD` | - |
@@ -139,6 +144,7 @@ block, the attack after it, the sealift and the invasions:
 | garrisons filled | `CJournalGarrisonTarget` | each garrison target: what it wanted - its share, with what is bound for it from the sea where it is threatened, up to the stack - and had, the garrisons sent, nearest first, and what it still lacked when nobody else could come (section 7.4) |
 | reserve placed | `CJournalReservePlace` | each held-back division: busy, bound for a ring province with room - what is there against the room - holding a strong place, outnumbered, sent to the ring province with the lowest key, or with nowhere to go (section 7.5) |
 | dispatch | `CJournalDispatch` | the allied-soil budget, the line and garrisons the split gave, and which of the line, the garrisons and the reserve ran - each only where the one before moved nothing - and whether each moved anyone (section 7.1) |
+| sectors | `CJournalSectorCut`, `CJournalRelief` | with the choice `front_sectors`: each sector cut - whose, the misfit that caused it, and each command under it with its divisions and positions; each two divisions that changed places, where to, how much nearer home and how much further to march (`mechanics/sectors.md`) |
 | fallback | `CJournalFallBack` | each land battle the country defends in the area: held for its depot or its forts, not old enough, not losing enough - its age against the age asked, the attacker's share against 0.7 - no way back for an enemy across a river, held for a friend coming in, no neighbour to go to, or fallen back: the ways best first, and each defender with the way it was sent to and whether the move was taken (section 8) |
 | march check | `CJournalMarch` | each unit made a strategic redeployment for a long march, stood down with a battle ahead, a headquarters stood down whose way crosses enemy land, or a division cut to its next step - with the province that decided it (section 9) |
 | paradrops | `CJournalParadrop` | each target chosen with its base, each army staged, each transport rebased, each army boarded, each drop ordered (section 9.1) |
@@ -155,7 +161,7 @@ In the window:
   each line choosing the unit - coloured green where launched and orange where called off; a right click centres the
   map. The dropped, then trees of the **Commitment**, **Garrisons and line**, **Line** - the divisions sent first, each
   with its keys, the one taken starred - **Pulls of short positions**, the dispatcher's line, **Garrisons filled** - the
-  short first, in orange - **Reserve placed** - the sent first - **Fallback** - the battles fallen back from first, in
+  short first, in orange - **Reserve placed** - the sent first - **Sectors** - the cuts, then the reliefs - **Fallback** - the battles fallen back from first, in
   orange, each centring the map - **March check**, **Paradrops**, **Sealift** - the areas, each with its pick beneath,
   the targets set, the plan, the boarding, the sailing - **Invasions** - each step centring the map, then the planner in
   its own words - and the **Moves posted**.

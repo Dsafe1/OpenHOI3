@@ -1118,6 +1118,13 @@ The units' numbers, each an air reserve whose arrival still halves its wings' or
 their orders are; a number that is no unit on an air reserve is passed over. Play hangs on it - a save that lost it
 would land those wings with all their organisation - so it is written whenever there is one.
 
+**And at the save's top, the AI's front sectors** under the choice `front_sectors` (`CSaveSectors`; `sectors.md`, section 7):
+
+    openhoi_sectors = { sector = { 5012 706230 1439 1440 } given = { 6230 706228 } }
+
+For each command its number, the day its sector was last cut and its positions; and each division given to another theatre, with the
+day. Later moves hang on both. A number that is no unit is passed over.
+
 **And a battle's side's `size` by the types it has** (`CSaveCombats.SizeByTypeKey`), in the place of the original's
 list:
 

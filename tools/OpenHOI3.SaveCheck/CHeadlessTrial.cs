@@ -168,10 +168,11 @@ internal static class CHeadlessTrial
 		if (inspect is not null)
 		{
 			state.UnitRemovedTrace = unit => TellRemoved(state, unit, inspect);
-			// Of the AI's own trace, only the moves it posts for a unit in a battle, and which step posted each.
+			// Of the AI's own trace, only the moves it posts for a unit in a battle, and which step posted each, and each cut of a sector with its cause.
 			state.AiTrace = (new CCountryTag(inspect), line =>
 			{
-				if (line.Contains("    move ", StringComparison.Ordinal) && line.Contains("(fighting)", StringComparison.Ordinal))
+				if (line.StartsWith("  sector of ", StringComparison.Ordinal)
+					|| (line.Contains("    move ", StringComparison.Ordinal) && line.Contains("(fighting)", StringComparison.Ordinal)))
 				{
 					Console.WriteLine($"  {state.Date} {state.Hour}h ai{line}");
 				}
@@ -375,6 +376,10 @@ internal static class CHeadlessTrial
 			{
 				CDate before = state.Date;
 				simulation.RunHours(1);
+				if (state.Hour == 0)
+				{
+					attaches?.Midnight(state);
+				}
 				if (state.AiJournal is { } journal)
 				{
 					foreach (OpenHOI3.Sim.Agents.Journal.CJournalEntry entry in journal.Take())
@@ -413,6 +418,8 @@ internal static class CHeadlessTrial
 							OpenHOI3.Sim.Agents.Journal.CJournalSail sail => "sail " + sail.Outcome,
 							OpenHOI3.Sim.Agents.Journal.CJournalArrivalBoard => "boarded on arrival",
 							OpenHOI3.Sim.Agents.Journal.CJournalInvasion invasion => "invasion " + invasion.Step,
+							OpenHOI3.Sim.Agents.Journal.CJournalSectorCut => "sector cut",
+							OpenHOI3.Sim.Agents.Journal.CJournalRelief => "relief",
 							OpenHOI3.Sim.Agents.Journal.CJournalNote note => "note " + note.Topic,
 							_ => entry.GetType().Name,
 						};

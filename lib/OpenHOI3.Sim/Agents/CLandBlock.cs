@@ -71,6 +71,10 @@ public static class CLandBlock
 		}
 		budget -= agent.OnAlliedSoil;
 		(int garrisons, int line, List<int> targets, List<CUnit> ordered) = CLandSplit.Split(state, country, agent);
+		if (CStickyCorps.IsOn(state))
+		{
+			CGarrisonPosts.Note(agent, targets, ordered);
+		}
 		bool moved = false;
 		var trace = state.AiTrace is { } t && t.Country == country.Tag ? t.Write : null;
 		trace?.Invoke($"{state.Date}.{state.Hour} {agent.Unit.Name}: committed {n}, held back {agent.HeldBack.Count}, " +
@@ -105,6 +109,15 @@ public static class CLandBlock
 			reserveMoved = CReservePlacing.Place(state, country, agent);
 			reserveRan = true;
 			trace?.Invoke("  reserve placed");
+		}
+		// The choice front_sectors: two divisions far from their commands' sectors change places (sectors.md, section 5.4).
+		if (CStickyCorps.IsOn(state) && CFrontSectors.IsDaily(state, country))
+		{
+			if (!lineRan)
+			{
+				CFrontSectors.LeaveToOthers(country, agent, agent.Unit);
+			}
+			CAgentProfile.Time(state, "the relief", () => CSectorRelief.Run(state, country, agent, agent.Unit));
 		}
 		CAiJournal.Of(state, country)?.Write(new CJournalDispatch(state.TotalHours, agent.Unit.Id, n, agent.HeldBack.Count, budget, line,
 			garrisons, lineRan, lineMoved, garrisonsRan, garrisonsMoved, reserveRan, reserveMoved));

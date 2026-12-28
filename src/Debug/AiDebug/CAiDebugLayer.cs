@@ -61,19 +61,24 @@ public partial class CAiDebugLayer : Node2D
 
 	/// <summary>
 	/// What to draw: the snapshot, the theatre chosen by its index, the unit chosen (0 for none), the overlays, and the
-	/// chosen agent's journal entries of the hour shown.
+	/// chosen agent's journal entries of the hour shown; and the units whose sectors alone are drawn, or null for all of the
+	/// theatre's.
 	/// </summary>
-	public void Show(CAiDebugSnapshot? snapshot, int theatre, int unit, EAiDebugOverlay overlays, List<CJournalEntry> hourEntries)
+	public void Show(CAiDebugSnapshot? snapshot, int theatre, int unit, EAiDebugOverlay overlays, List<CJournalEntry> hourEntries,
+		List<int>? sectorsOf)
 	{
 		_snapshot = snapshot;
 		_theatre = theatre;
 		_unit = unit;
 		_overlays = overlays;
 		_hourEntries = hourEntries;
+		_sectorsOf = sectorsOf;
 		QueueRedraw();
 	}
 
 	private List<CJournalEntry> _hourEntries = new();
+
+	private List<int>? _sectorsOf;
 
 	private static readonly Color JoinedColour = new(0.35f, 1f, 0.35f);
 	private static readonly Color SupportColour = new(0.4f, 0.65f, 1f);
@@ -208,6 +213,10 @@ public partial class CAiDebugLayer : Node2D
 				DrawAttacks(pixel);
 			}
 		}
+		if (Has(EAiDebugOverlay.Sectors))
+		{
+			DrawSectors(snapshot, theatre, pixel);
+		}
 		if (Has(EAiDebugOverlay.ChosenUnit) && _unit != 0 && snapshot.Units.TryGetValue(_unit, out CAiDebugUnit? unit))
 		{
 			DrawChosen(unit, pixel);
@@ -277,6 +286,54 @@ public partial class CAiDebugLayer : Node2D
 				.Where(role => counts[(int)role] > 0)
 				.Select(role => CAiDebugText.RoleTag(role) + counts[(int)role].ToString(CultureInfo.InvariantCulture)));
 			Label(UnitPlace(province), text, RoleColour, pixel, 1.6f);
+		}
+	}
+
+	/// <summary>
+	/// Each command's sector in a colour of its own: a ring at each position of the line and a square at each garrison post,
+	/// inside each other where several share one, its name at the first; and from each of its divisions elsewhere a thin line
+	/// to the nearest place of it. Where only the selected units' are asked for, those of whatever theatre.
+	/// </summary>
+	private void DrawSectors(CAiDebugSnapshot snapshot, CAiDebugTheatre? theatre, float pixel)
+	{
+		var rings = new Dictionary<int, int>();
+		var homes = new Dictionary<int, (Color Colour, IReadOnlyList<int> Provinces)>();
+		IReadOnlyList<CAiDebugSector> sectors = _sectorsOf is { } selected
+			? CAiDebugSectors.Of(snapshot, selected) : theatre?.Sectors ?? new List<CAiDebugSector>();
+		for (int index = 0; index < sectors.Count; index++)
+		{
+			CAiDebugSector sector = sectors[index];
+			// The golden ratio's steps round the wheel, so that neighbours in number are far apart in colour.
+			Color colour = Color.FromHsv(index * 0.618034f % 1f, index % 2 == 0 ? 0.85f : 0.5f, 1f);
+			homes[sector.Command] = (colour, sector.Provinces);
+			foreach (int province in sector.Provinces)
+			{
+				int ring = rings.GetValueOrDefault(province);
+				rings[province] = ring + 1;
+				float reach = (22f + 5f * ring) * pixel;
+				if (sector.Posts.Contains(province))
+				{
+					DrawRect(new Rect2(UnitPlace(province) - new Vector2(reach, reach), new Vector2(reach, reach) * 2f), colour, filled: false,
+						LinePixels * 1.75f * pixel);
+				}
+				else
+				{
+					DrawArc(UnitPlace(province), reach, 0f, Mathf.Tau, 32, colour, LinePixels * 1.75f * pixel);
+				}
+			}
+			Label(UnitPlace(sector.Provinces[0]), sector.Name + (sector.Above.Length > 0 ? " / " + sector.Above : ""), colour, pixel,
+				-2.2f - rings[sector.Provinces[0]]);
+		}
+		foreach (CAiDebugUnit unit in snapshot.Units.Values)
+		{
+			if (unit.Kind != EUnitKind.Division || unit.Location <= 0 || !homes.TryGetValue(unit.ParentId, out var home)
+				|| home.Provinces.Contains(unit.Location))
+			{
+				continue;
+			}
+			Vector2 at = UnitPlace(unit.Location);
+			Vector2 nearest = home.Provinces.Select(UnitPlace).MinBy(place => place.DistanceSquaredTo(at));
+			DrawLine(at, nearest, new Color(home.Colour, 0.6f), LinePixels * 0.75f * pixel);
 		}
 	}
 

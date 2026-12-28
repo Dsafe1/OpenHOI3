@@ -66,6 +66,7 @@ public static class CSaveWriter
 		CSaveCombatReports.Write(writer, state);
 		CSaveBattleDamage.Write(writer, state);
 		CSaveReserveRebase.Write(writer, state);
+		CSaveSectors.Write(writer, state);
 		CSaveStatistics.Write(writer, state);
 		CSavePlaythrough.Write(writer, state);
 		CSaveNotes.Write(writer, state);

@@ -71,12 +71,22 @@ public static class CCommandProvince
 	/// </summary>
 	public static void PullIn(CGameState state, CCountry country, CAgent agent)
 	{
+		// The choice front_sectors: behind its command's stretch of the line, else amid its divisions (sectors.md, section 5.6).
+		CCommandPosts? posts = CStickyCorps.IsOn(state) ? new CCommandPosts(state, country, agent) : null;
 		foreach (CUnit unit in agent.NonDivisions)
 		{
 			// One in a battle is left only where it may not leave it, and a land or an air battle always lets a unit go.
 			if (ReferenceEquals(unit, agent.Unit) || unit.IsRemoved || unit.IsRetreating || unit.Location <= 0
 				|| (unit.IsFighting && !CTheatres.IsLand(unit)))
 			{
+				continue;
+			}
+			if (posts?.For(unit) is { } post)
+			{
+				if (post != CAgentUnits.MovementDestinationOrPlace(unit))
+				{
+					CAiMoves.Move(state, country, unit, post, safe: true);
+				}
 				continue;
 			}
 			if (!unit.IsMoving && !OutOfReach(state, unit) && !IsTrespassing(state, country, unit)

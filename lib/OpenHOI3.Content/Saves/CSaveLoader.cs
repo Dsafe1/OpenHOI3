@@ -99,6 +99,7 @@ public static class CSaveLoader
 		ClausewitzNode? battleDamage = null;
 		ClausewitzNode? reserveRebase = null;
 		ClausewitzNode? unitsToGo = null;
+		ClausewitzNode? sectors = null;
 		var selectionGroups = new List<ClausewitzNode>();
 		bool automateTrade = false;
 		// The form of the rules line, found before the loop lets the entries go (CSaveTop.RulesFormKey).
@@ -222,6 +223,10 @@ public static class CSaveLoader
 				case CSaveReserveRebase.Key when node.IsBlock:
 					reserveRebase = node;
 					break;
+				// An enhanced save's front sectors, read once every unit has its number (CSaveSectors).
+				case CSaveSectors.Key when node.IsBlock:
+					sectors = node;
+					break;
 				// The digits' selection groups, read once every unit has its number (CSaveSelectionGroups).
 				case CSaveSelectionGroups.Key when node.IsBlock:
 					selectionGroups.Add(node);
@@ -276,6 +281,10 @@ public static class CSaveLoader
 		if (reserveRebase is not null)
 		{
 			CSaveReserveRebase.Read(reserveRebase, units.ById);
+		}
+		if (sectors is not null)
+		{
+			CSaveSectors.Read(state, sectors, units.ById);
 		}
 		// Entering the game, a unit in a battle starts its count towards breaking off again from nought.
 		foreach (Sim.Combat.CCombat combat in state.Combats)
