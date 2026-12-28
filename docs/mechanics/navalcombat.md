@@ -492,6 +492,10 @@ every define is in the section `military` (`[defines]`), and a define not given 
 | torpedo range | `openhoi_torpedo_distance` | worked out as the guns' reach is (section 4): a hundred times over, x `1 + rain x FIRINGRANGEMODIFIER`, whatever the ship's own `distance` (`CNavalTargets.InWeather`; until 2026-12-14 it was the guns' reach scaled by the two figures, nothing for a ship with no gun range) |
 | armour piercing | `naval_ap_attack` | the user's name, kept apart from the land's `ap_attack` |
 | armour | `naval_armor_value` | the same, apart from the land's `armor_value` |
+| gun accuracy | `openhoi_gun_hit_chance` | percentage points off the chance its target avoids a gun hit, added to its fleet's commander's trait of the same key, never below nought (`CNavalWeapons.ShipFigure`) |
+| torpedo accuracy | `openhoi_torpedo_hit_chance` | percentage points off both chances its target avoids a torpedo, added to its country's `torpedo_hit_chance` and its commander's trait of the same key |
+
+The two accuracies are a ship's own, so a technology raises them for the types it names and no others (the user's word: a fire control technology for small ships affecting only those ships).
 
 The three torpedo keys carry the prefix of this engine's keys and the two of armour the prefix `naval_` (the user's word,
 2026-12-14); the original passes over a key it does not know written as one scalar line.

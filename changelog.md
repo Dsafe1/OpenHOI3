@@ -20,6 +20,7 @@ ones for testing and have no section of their own.
 - In enhanced games, a mod can have the AI line up along a border before a war.
 - In enhanced games, a mod can group the outliner's fleets and air units by command.
 - In enhanced games, a technology can change some unit types only under a condition.
+- In enhanced games, a ship type can have gun and torpedo accuracy of its own.
 
 ## [1.1.3] - 2026-12-28
 

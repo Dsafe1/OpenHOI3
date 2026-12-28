@@ -208,7 +208,9 @@ public static class CNavalFire
 		{
 			shots++;
 		}
-		long gunnery = CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiGunHitChance);
+		// The fleet's openhoi_gun_hit_chance and the ship's own.
+		long gunnery = CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiGunHitChance)
+			+ CNavalWeapons.ShipFigure(state, ship, CNavalWeapons.GunHitChance);
 		// An enhanced game's gun_critical_risk: the target's country's points on the critical chance, for a ship of its
 		// carrying torpedoes.
 		long risk = CNavalWeapons.IsTorpedoShip(state, target) && target.Unit is { } targetFleet
@@ -318,9 +320,11 @@ public static class CNavalFire
 			CNavalWeapons.Define(state, torpedo) is > 0 and var own ? own : defines[military, gun].Raw;
 		long organisationDefine = Either(CNavalWeapons.OrganisationDice, OrganisationDice);
 		long strengthDefine = Either(CNavalWeapons.StrengthDice, StrengthDice);
-		// The firing country's torpedo_hit_chance, and its fleet's openhoi_torpedo_hit_chance, take points off both, never below nought.
+		// The firing country's torpedo_hit_chance, and its fleet's and its own openhoi_torpedo_hit_chance, take points off
+		// both, never below nought.
 		long sharper = CNavalWeapons.CountryFigure(state, fleet.FiguresOwner, CNavalWeapons.HitChanceKind)
-			+ CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiTorpedoHitChance);
+			+ CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiTorpedoHitChance)
+			+ CNavalWeapons.ShipFigure(state, ship, CNavalWeapons.TorpedoHitChance);
 		// The target's fleet's openhoi_torpedo_avoid_chance gives points back, to the most a chance may be.
 		long screened = target.Unit is { } screen ? CCommandReach.EnhancedEffect(state, screen, ETraitEffect.OpenhoiTorpedoAvoidChance) : 0;
 		long better = Math.Clamp(Math.Min(CNavalWeapons.DefineOr(state, CNavalWeapons.AvoidChance, CLandFire.ChanceToAvoid), MostAvoidChance) - sharper + screened,

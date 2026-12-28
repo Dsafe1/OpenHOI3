@@ -1042,6 +1042,44 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void AShipsOwnHitChancesTakePointsOffItsTargetsChancesOfAvoidingItsGunsAndTorpedoes()
+	{
+		long Guns(string avoid, string sharper, bool enhanced = true)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced);
+			state.Defines.Set(CManpower.MilitarySection, CNavalFire.AvoidChance, CFixedPoint.Parse(avoid));
+			ours.SubUnits[0].Stats.Values.Set(CNavalWeapons.GunHitChance, CFixedPoint.Parse(sharper));
+			state.Random.Seed(11);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		long Torpedoes(string avoid, string sharper)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced: true);
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.AvoidChance, CFixedPoint.Parse(avoid));
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.AvoidChanceAtNoDefence, CFixedPoint.Parse(avoid));
+			CSubUnit ship = ours.SubUnits[0];
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(20));
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoDistance, CFixedPoint.Parse("0.1"));
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoHitChance, CFixedPoint.Parse(sharper));
+			state.Random.Seed(11);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		// Ninety points off a ninety: every gun hit lands, as at no chance at all; some points, some more.
+		Assert.True(Guns("90", "0") < Guns("0", "0"));
+		Assert.Equal(Guns("0", "0"), Guns("90", "90"));
+		Assert.InRange(Guns("90", "40"), Guns("90", "0") + 1, Guns("0", "0") - 1);
+		// A faithful game asks nothing of the figure.
+		Assert.Equal(Guns("90", "0", enhanced: false), Guns("90", "90", enhanced: false));
+		// The same for the torpedoes.
+		Assert.True(Torpedoes("90", "0") < Torpedoes("0", "0"));
+		Assert.Equal(Torpedoes("0", "0"), Torpedoes("90", "90"));
+	}
+
+	[Fact]
 	public void TheFiringCountrysTorpedoCriticalModifiersAddToTheTwoDefines()
 	{
 		long Hour(string chance, string damage, string moreChance, string moreDamage)

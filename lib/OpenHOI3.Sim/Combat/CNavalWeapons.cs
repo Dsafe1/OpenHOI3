@@ -20,9 +20,18 @@ public static class CNavalWeapons
 	public const string TorpedoDistance = "openhoi_torpedo_distance";
 	public const string Piercing = "naval_ap_attack";
 	public const string Armour = "naval_armor_value";
+	/// <summary>
+	/// A ship's own percentage points off the chance its target avoids its guns, and its torpedoes - the type's with
+	/// what its technologies add, beside what its fleet's commander gives under the traits' keys of the same names.
+	/// </summary>
+	public const string GunHitChance = "openhoi_gun_hit_chance";
+	public const string TorpedoHitChance = "openhoi_torpedo_hit_chance";
 
 	/// <summary>The figures of this engine's own a unit type and a technology may give.</summary>
-	public static IReadOnlyCollection<string> Statistics { get; } = new[] { TorpedoAttack, TorpedoDefence, TorpedoDistance, Piercing, Armour };
+	public static IReadOnlyCollection<string> Statistics { get; } = new[]
+	{
+		TorpedoAttack, TorpedoDefence, TorpedoDistance, Piercing, Armour, GunHitChance, TorpedoHitChance,
+	};
 
 	/// <summary>The defines, each in the section <c>military</c>, nought where a mod gives none.</summary>
 	public const string Rounds = "OPENHOI_TORPEDO_ROUNDS";
@@ -107,6 +116,12 @@ public static class CNavalWeapons
 	{
 		return IsTorpedoShip(state, ship)
 			&& (state.NavalTactics.Count == 0 || CShipCensus.IsSubmarine(ship) || side.Tactic is { Torpedoes: true });
+	}
+
+	/// <summary>A ship's own figure of this engine's, nought in a faithful game.</summary>
+	public static long ShipFigure(CGameState state, CSubUnit ship, string statistic)
+	{
+		return state.Rules.Enhanced ? ship.Stats[statistic].Raw : 0;
 	}
 
 	/// <summary>Whether a ship carries torpedoes at all: an enhanced game's ship with a torpedo attack.</summary>

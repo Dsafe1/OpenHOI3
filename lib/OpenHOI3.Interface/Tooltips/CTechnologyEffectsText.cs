@@ -181,6 +181,9 @@ public static class CTechnologyEffectsText
 		("OPENHOI_TORPEDO_DISTANCE", Sim.Combat.CNavalWeapons.TorpedoDistance, 1, true, "KM"),
 		("AP_ATTACK", Sim.Combat.CNavalWeapons.Piercing, 2, true, ""),
 		("ARMOR_VALUE", Sim.Combat.CNavalWeapons.Armour, 2, true, ""),
+		// A ship's own accuracy, in percentage points as they are written.
+		("OPENHOI_GUN_HIT_CHANCE", Sim.Combat.CNavalWeapons.GunHitChance, 1, true, "%"),
+		("OPENHOI_TORPEDO_HIT_CHANCE", Sim.Combat.CNavalWeapons.TorpedoHitChance, 1, true, "%"),
 	};
 
 	/// <summary>The four circumstances a unit type's adjusters are written for before the terrains, with their labels.</summary>
@@ -260,7 +263,7 @@ public static class CTechnologyEffectsText
 		foreach ((string label, string key, int places, bool better, string unit) in Statistics)
 		{
 			long value = stats[key].Raw * levels;
-			if (unit == "%")
+			if (unit == "%" && key is not (Sim.Combat.CNavalWeapons.GunHitChance or Sim.Combat.CNavalWeapons.TorpedoHitChance))
 			{
 				value *= 100;
 			}
