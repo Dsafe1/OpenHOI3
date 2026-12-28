@@ -19,6 +19,11 @@ ones for testing and have no section of their own.
 - In enhanced games, a mod can keep the AI from attacking or massing on stretches of front.
 - In enhanced games, a mod can have the AI line up along a border before a war.
 - In enhanced games, a mod can group the outliner's fleets and air units by command.
+
+## [1.1.3] - 2026-12-28
+
+### Added
+
 - In multiplayer, every player sees how far a game being synced has been sent.
 
 ### Fixed
