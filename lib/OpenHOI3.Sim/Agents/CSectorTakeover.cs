@@ -32,9 +32,19 @@ public static class CSectorTakeover
 		{
 			int place = CAgentUnits.DestinationOrPlace(unit);
 			holding[place] = holding.GetValueOrDefault(place) + 1;
-			if (CAgentUnits.Destination(unit) <= 0)
+		}
+		// Whether a place elsewhere can spare one is asked as the line counts, without those held back, or it calls him back.
+		var line = new Dictionary<int, int>();
+		foreach (CUnit unit in agent.CommittedAtFirst)
+		{
+			if (!unit.IsHeldBack)
 			{
-				resting[place] = resting.GetValueOrDefault(place) + 1;
+				int place = CAgentUnits.DestinationOrPlace(unit);
+				line[place] = line.GetValueOrDefault(place) + 1;
+				if (CAgentUnits.Destination(unit) <= 0)
+				{
+					resting[place] = resting.GetValueOrDefault(place) + 1;
+				}
 			}
 		}
 		long furthest = CStickyCorps.Define(state, CSectorRelief.DistanceDefine, CSectorRelief.Distance);
@@ -51,14 +61,15 @@ public static class CSectorTakeover
 			{
 				continue;
 			}
-			// Whom it lets go: the one furthest from its own sector.
+			// Whom it lets go: the one furthest from its own sector, of those the line counts before those held back.
 			CUnit? goes = null;
 			foreach (CUnit unit in agent.CommittedAtFirst)
 			{
 				if (IsStranger(state, unit, id) && !unit.IsRetreating && !unit.IsFighting && !taken.Contains(unit)
 					&& CArmyRole.Of(unit) != CArmyRole.Garrison
-					&& (goes is null || homes.Distance(unit, id) > homes.Distance(goes, id)
-						|| (homes.Distance(unit, id) == homes.Distance(goes, id) && unit.Id < goes.Id)))
+					&& (goes is null || (goes.IsHeldBack && !unit.IsHeldBack)
+						|| (goes.IsHeldBack == unit.IsHeldBack && (homes.Distance(unit, id) > homes.Distance(goes, id)
+							|| (homes.Distance(unit, id) == homes.Distance(goes, id) && unit.Id < goes.Id)))))
 				{
 					goes = unit;
 				}
@@ -78,7 +89,7 @@ public static class CSectorTakeover
 				}
 				// One that holds a place of the line somewhere else goes only once those at rest there are enough without it.
 				bool atRest = CAgentUnits.Destination(unit) <= 0;
-				if (wants.GetValueOrDefault(place) > 0 && (atRest ? resting : holding).GetValueOrDefault(place) <= wants[place])
+				if (wants.GetValueOrDefault(place) > 0 && (atRest ? resting : line).GetValueOrDefault(place) - (unit.IsHeldBack ? 0 : 1) < wants[place])
 				{
 					continue;
 				}
@@ -96,14 +107,20 @@ public static class CSectorTakeover
 				{
 					continue;
 				}
+				bool wasHeldBack = comes.IsHeldBack;
 				(comes.IsGarrison, goes.IsGarrison) = (goes.IsGarrison, comes.IsGarrison);
-				(comes.IsHeldBack, goes.IsHeldBack) = (goes.IsHeldBack, comes.IsHeldBack);
+				// Both held back: the one that comes is the line's from now on, or the reserve would call it back.
+				(comes.IsHeldBack, goes.IsHeldBack) = (false, goes.IsHeldBack || comes.IsHeldBack);
 				taken.Add(comes);
 				taken.Add(goes);
 				holding[from] = holding.GetValueOrDefault(from) - 1;
-				if (from == comes.Location)
+				if (!wasHeldBack)
 				{
-					resting[from] = resting.GetValueOrDefault(from) - 1;
+					line[from] = line.GetValueOrDefault(from) - 1;
+					if (from == comes.Location)
+					{
+						resting[from] = resting.GetValueOrDefault(from) - 1;
+					}
 				}
 				holding[id] = holding.GetValueOrDefault(id) + 1;
 				long gain = homes.Distance(comes, from) + homes.Distance(goes, id);
@@ -119,16 +136,25 @@ public static class CSectorTakeover
 
 	/// <summary>
 	/// Whether a division may leave the place of the line it stands in although it is wanted there: another corps' ground, one
-	/// of whose own divisions has come, with more at rest there than it wants.
+	/// of whose own divisions has come, with as many at rest there without it as it wants.
 	/// </summary>
 	public static bool IsLetGo(CGameState state, CAgent agent, CUnit unit, CPosition place)
 	{
-		if (!agent.FrontierAtWar || !IsStranger(state, unit, place.Province) || !CSectorRelief.IsQuiet(state, place.Province))
+		return IsStranger(state, unit, place.Province) && WouldBeLetGo(state, agent, unit, place);
+	}
+
+	/// <summary>
+	/// Whether a division sent into the place would be let go as soon as it stood there. Nobody is sent to such a place, or two
+	/// steps would send him to and fro.
+	/// </summary>
+	public static bool WouldBeLetGo(CGameState state, CAgent agent, CUnit unit, CPosition place)
+	{
+		if (!agent.FrontierAtWar || IsOfSector(unit, place.Province) || !CSectorRelief.IsQuiet(state, place.Province))
 		{
 			return false;
 		}
-		(int own, int others) = AtRest(state, unit, place.Province);
-		return own > 0 && own + others > place.Want;
+		(int own, int others) = AtRest(state, agent, unit, place.Province);
+		return own > 0 && own + others >= place.Want;
 	}
 
 	/// <summary>Whether a division stays in its own corps' place although that holds more than it has room for: others are there to go.</summary>
@@ -138,8 +164,8 @@ public static class CSectorTakeover
 		{
 			return false;
 		}
-		(int own, int others) = AtRest(state, unit, place.Province);
-		return others > 0 && others >= own + others - place.Cap;
+		(int own, int others) = AtRest(state, agent, unit, place.Province);
+		return others > 0 && others >= own + 1 + others - place.Cap;
 	}
 
 	private static bool IsOfSector(CUnit unit, int province)
@@ -153,13 +179,17 @@ public static class CSectorTakeover
 		return unit.Location == province && CAgentUnits.Destination(unit) <= 0 && !IsOfSector(unit, province);
 	}
 
-	/// <summary>The country's divisions at rest in the province: of the corps whose sector it is, and the others.</summary>
-	private static (int Own, int Others) AtRest(CGameState state, CUnit asked, int province)
+	/// <summary>
+	/// The divisions at rest in the province besides the one asked for, of the corps whose sector it is and the others: those the
+	/// line counts there, so none held back - or it would let one go and call him back for want of him.
+	/// </summary>
+	private static (int Own, int Others) AtRest(CGameState state, CAgent agent, CUnit asked, int province)
 	{
 		int own = 0, others = 0;
 		foreach (CUnit unit in state.Positions.Of(province))
 		{
-			if (unit.Kind == EUnitKind.Division && unit.Owner == asked.Owner && !unit.IsRetreating && CAgentUnits.Destination(unit) <= 0)
+			if (!ReferenceEquals(unit, asked) && unit.Kind == EUnitKind.Division && unit.Owner == asked.Owner && !unit.IsRetreating
+				&& CAgentUnits.Destination(unit) <= 0 && agent.Committed.Contains(unit))
 			{
 				_ = IsOfSector(unit, province) ? own++ : others++;
 			}

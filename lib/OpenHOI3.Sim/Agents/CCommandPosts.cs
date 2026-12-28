@@ -102,6 +102,20 @@ public sealed class CCommandPosts
 		{
 			return null;
 		}
+		if (_state.AiTrace is { } trace && trace.Country == _country.Tag)
+		{
+			trace.Write($"  post of {unit.Name}: from {now}, {(onLine ? "behind" : "amid")} {command.Name} [{string.Join(' ', home)}]");
+		}
+		// Bound for land an enemy holds it is in an attack, which is not broken off for its place.
+		if (CLineFill.IsEnemyHeld(_state, _country, now))
+		{
+			return now;
+		}
+		if (home.Count == 0 && !HasDivisions(command))
+		{
+			// Nobody under it and no command but the theatre's over it: where it is bound, or the original's rule would halt it.
+			return now;
+		}
 		if (!onLine)
 		{
 			return Among(unit, command, land, now);
@@ -134,7 +148,7 @@ public sealed class CCommandPosts
 			var ranked = new List<(long Score, int Id)>();
 			foreach (int id in places)
 			{
-				if (ReferenceEquals(_network.AreaOf(id)?.RegionGroup, land))
+				if (ReferenceEquals(_network.AreaOf(id)?.RegionGroup, land) && MayStand(_state.Province(id)))
 				{
 					ranked.Add((Score(id, home) - (id == now ? WorthMoving : 0), id));
 				}
@@ -193,6 +207,11 @@ public sealed class CCommandPosts
 				{
 					return now;
 				}
+				// Not onto a friend's land it would be called home from the next day (moving.md, section 13).
+				if (!MayStand(found))
+				{
+					return now;
+				}
 				if (CAiMoves.ReachesByLand(_state, _country, unit, found.Id))
 				{
 					return found.Id;
@@ -222,6 +241,11 @@ public sealed class CCommandPosts
 			}
 			return nearest;
 		}
+	}
+
+	private bool MayStand(CProvince province)
+	{
+		return province.Controller == _country.Tag || CStrandedRecall.MayStay(_state, _country, _network.AreaOf(province.Id));
 	}
 
 	private bool IsFit(CProvince province)

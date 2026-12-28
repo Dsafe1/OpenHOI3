@@ -156,6 +156,10 @@ A position is an **emergency** where the frontier is at war, it wants a division
 unit stands beside it across an edge that is not impassable. For it no distance from home counts, so the
 original's keys alone decide and the nearest goes.
 
+**Any other position short of its want** (step 7) takes a division from another that wants it only where that one stays as well filled without it as this
+one gets with it, have over want each. The original asks with the share this one had before it took anybody, so where there are too few for all, short places
+strip each other every three hours.
+
 ### 5.2 Sending each division (step 6)
 
 A division that has to go somewhere takes a position still short of its want before one that only has room under its
@@ -256,6 +260,22 @@ agent's frontier at war, once a day after the relief**, for each place of the li
    no militia or police division comes from a garrison, and no mobile division is left on guard for one that is not.
 3. **Once it stands there the others may leave**, one by one, while more rest there than the place wants. Each goes to its own sector, first to a
    place short of its want, else behind it (5.2). One of the sector's own stays, however full the place is, while others are there to go.
+
+**No step sends a division where another would send it away again**, or it turns round every day and arrives nowhere:
+
+- Another corps' division goes neither by the line fill nor by an exchange to a place that would let it go at once: one where the sector's own has come and as many
+  rest as are wanted. Those at rest are counted as the line counts them, without the ones held back.
+- One called up from the reserve is the line's from then on, also where the one it replaces was held back too; and by an exchange (5.4) none that
+  is to be held back goes to a place of the line. The reserve would call it back.
+- One on its way into its own corps' stretch is not picked for the reserve on the march, nor one outside the theatre's largest area, whose mark the original's
+  commitment clears at the next pass.
+- One whose attack has ended stays where it attacked from while its delay lasts, to regroup, also in another corps' sector.
+- A headquarters with no division under it, straight under the theatre, goes on to where it is bound; so does one in an attack, and one whose divisions stand on
+  a friend's land it would be called home from (`moving.md`, section 13).
+
+*Measured*, the same game played on 65 days, orders to Germany's units back to a place they had been turned from within ten days: 188 before, none with it. 40 days
+from 1 September 1939: 162 before, 136 with it, 122 without the choice - battles and a front that moves turn units round too. Japan in China, 40 days from
+19 January 1940: 294 before, 164 with it, 88 without the choice.
 
 **Behind a front whose places a mod limits** (`moving.md`, 11.7) the division marked for the reserve is the one furthest from its own sector, and the most
 worn only of equals. By the most worn alone it could be the one just come.

@@ -376,9 +376,36 @@ public sealed class FrontSectorsTests
 		comes.Location = 2;
 		_state.ForgetPositions();
 		place.Cap = 1;
+		_agent.Committed.Clear();
+		_agent.Committed.AddRange(new[] { comes, goes, east.Children[0] });
 		Assert.True(CSectorTakeover.IsLetGo(_state, _agent, goes, place));
 		Assert.False(CSectorTakeover.IsLetGo(_state, _agent, comes, place));
 		Assert.True(CSectorTakeover.KeepsItsPlace(_state, _agent, comes, place));
+		// Nobody else is sent there to be let go at once - but its own may come.
+		Assert.True(CSectorTakeover.WouldBeLetGo(_state, _agent, east.Children[0], place));
+		Assert.False(CSectorTakeover.WouldBeLetGo(_state, _agent, comes, place));
+		// One held back counts for nothing on the line: with the corps' own no longer the line's, the other stays.
+		_agent.Committed.Remove(comes);
+		Assert.False(CSectorTakeover.IsLetGo(_state, _agent, goes, place));
+	}
+
+	[Fact]
+	public void One_called_from_the_reserve_to_its_place_is_the_lines_from_then_on()
+	{
+		// Both held back: the one that comes would keep the mark, and the reserve call it back every day.
+		_state.Province(1).Controller = new CCountryTag("REB");
+		_agent.FrontierAtWar = true;
+		Line(2, 3);
+		CUnit west = Corps(4);
+		CUnit east = Corps(3, 2);
+		west.Sector = new CSector { Provinces = { 2 } };
+		east.Sector = new CSector { Provinces = { 3 } };
+		CUnit comes = west.Children[0], goes = east.Children[1];
+		comes.IsHeldBack = goes.IsHeldBack = true;
+		Relieve(west.Children.Concat(east.Children).ToArray());
+		Assert.Equal(2, CAgentUnits.DestinationOrPlace(comes));
+		Assert.False(comes.IsHeldBack);
+		Assert.True(goes.IsHeldBack);
 	}
 
 	[Fact]

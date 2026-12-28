@@ -438,6 +438,10 @@ public static class CLineFill
 				{
 					continue;
 				}
+				if (homes is not null && CSectorTakeover.WouldBeLetGo(state, agent, unit, position))
+				{
+					continue;
+				}
 				CProvince province = state.Province(position.Province);
 				if (budget <= 0 && IsMoveToAlliedSoil(state, country, network, capitalArea, unit, province))
 				{
@@ -450,7 +454,9 @@ public static class CLineFill
 						continue;
 					}
 				}
-				else if (position.Province == unit.Location && (homes is null || homes.Distance(unit, position.Province) == 0))
+				// With the choice front_sectors only in its own sector - or where it has just attacked from, to regroup for the next.
+				else if (position.Province == unit.Location && (homes is null || homes.Distance(unit, position.Province) == 0
+					|| (atWar && unit.AttackDelay.Raw > 0)))
 				{
 					best = position;
 					bySea = false;
@@ -788,6 +794,13 @@ public static class CLineFill
 						continue;
 					}
 					byProvince.TryGetValue(bound, out CPosition? from);
+					// The choice front_sectors: one from a place that wants it only where that stays as well filled without it as this
+					// gets with it, or short places take it from each other for ever (docs/mechanics/sectors.md, 5.1).
+					if (homeFirst && from is { Want: > 0 }
+						&& (from.Have - 1) * position.Want < (counted + 1) * from.Want)
+					{
+						continue;
+					}
 					// Taken without the test where it is bound for no position, or for one that wants nobody, or - standing
 					// elsewhere than it is bound - it stands here and nobody stood here as the pull began (CAIUnit_FillLinePositions
 					// on the listing).

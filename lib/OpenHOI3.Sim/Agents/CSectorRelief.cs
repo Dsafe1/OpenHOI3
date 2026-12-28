@@ -103,6 +103,9 @@ public static class CSectorRelief
 		{
 			CUnit a = one.Unit, b = other.Unit;
 			if (relieved.Contains(a) || relieved.Contains(b) || !MayLeave(one) || !MayLeave(other)
+				|| WouldBeLetGo(a, other.Place) || WouldBeLetGo(b, one.Place)
+				// One that takes over the mark of one held back has no place on the line: the reserve would call it back.
+				|| (b.IsHeldBack && positions.ContainsKey(other.Place)) || (a.IsHeldBack && positions.ContainsKey(one.Place))
 				|| !CAiMoves.ReachesByLand(state, country, a, other.Place) || !CAiMoves.ReachesByLand(state, country, b, one.Place)
 				|| !CAiMoves.CanReach(state, country, b, one.Place, Movement.ERouteSafety.VerySafe)
 				|| !CAiMoves.Move(state, country, a, other.Place, safe: true))
@@ -142,6 +145,11 @@ public static class CSectorRelief
 			}
 			int most = atWar || !positions.TryGetValue(able.Place, out CPosition? position) ? 1 : Math.Max(1, position.Standing / 2);
 			return leaving.GetValueOrDefault(able.Place) < most;
+		}
+
+		bool WouldBeLetGo(CUnit unit, int province)
+		{
+			return positions.TryGetValue(province, out CPosition? position) && CSectorTakeover.WouldBeLetGo(state, agent, unit, position);
 		}
 
 		bool IsOpen(int province)

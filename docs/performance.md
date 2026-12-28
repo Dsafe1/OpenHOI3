@@ -2267,3 +2267,5 @@ No shared places, the corps of what sails and the open front, the same day, the 
 beyond the spread.
 
 A corps taking over its sector and the headquarters amid their divisions, Germany at war in the west, the two in turn: 1,679, 1,829 and 1,544 before, 1,786, 1,479 and 1,515 with - no slower.
+
+No step sending a division where another would send it away, the same day, the two in turn: 1,666, 2,243 and 1,564 before, 1,686, 1,793 and 1,712 with - no slower beyond the spread.

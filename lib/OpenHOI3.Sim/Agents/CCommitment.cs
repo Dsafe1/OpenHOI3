@@ -233,12 +233,21 @@ public static class CCommitment
 		CSupplyArea? largest, CSupplyNetwork network, Dictionary<int, int> counted, CAiJournal? journal)
 	{
 		int stance = headquarters.Plan.Stance;
+		bool keepsCorps = CStickyCorps.IsOn(state);
 		CUnit? best = null;
 		float bestScore = -100_000f;
 		foreach (CUnit unit in agent.Committed)
 		{
 			int place = CAgentUnits.MovementDestinationOrPlace(unit);
 			if (place <= 0)
+			{
+				continue;
+			}
+			// The choice front_sectors: not one on its way into its own corps' stretch, nor one outside the theatre's largest area,
+			// whose mark the next pass clears again (docs/mechanics/sectors.md, 5.8).
+			if (keepsCorps && ((place != unit.Location && unit.Parent?.Sector?.Provinces.Contains(place) == true
+					&& agent.LinePositions.Exists(position => position.Province == place))
+				|| (headquarters.Kind == EUnitKind.Theatre && largest is not null && !ReferenceEquals(network.AreaOf(unit.Location), largest))))
 			{
 				continue;
 			}
