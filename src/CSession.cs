@@ -1564,6 +1564,14 @@ public partial class CSession : Node
 		_debugMenu.AddSwitch("Fog of war (debug fow)", State.FogOfWar, on => _simulation.Post(new CFogOfWarCommand(on)));
 		// The original's console command cpaint, an editor switch left in the release (mapmodes.md, section 7).
 		_debugMenu.AddSwitch("Continent painting (cpaint)", false, on => _mapView.ContinentPainting = on);
+		// The hierarchy of a theatre without its garrisons, whose lines cover the rest (mapunits.md, section 8).
+		_debugMenu.AddSwitch("Hide the lines of garrisons", false, on =>
+		{
+			if (_mapView.Counters is { } counters)
+			{
+				counters.GarrisonLinesHidden = on;
+			}
+		});
 
 		// The in-game menu, over the other windows: the top bar's menu button and Escape with nothing selected open it,
 		// and opening it lets the selection go and shuts the side menus and a country view (docs/mechanics/ingamemenu.md).

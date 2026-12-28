@@ -429,6 +429,13 @@ public partial class CUnitCounters : Node2D
 		set => _hierarchy.Shown = value;
 	}
 
+	/// <summary>Whether the hierarchy leaves out the garrisons' lines (<see cref="CHierarchyLayer.GarrisonsHidden"/>).</summary>
+	public bool GarrisonLinesHidden
+	{
+		get => _hierarchy.GarrisonsHidden;
+		set => _hierarchy.GarrisonsHidden = value;
+	}
+
 	/// <summary>
 	/// The player's <c>show_unit_names</c>: whether a near counter carries its unit's name or its leader's
 	/// (mapunits.md, section 2). Read from settings.txt and changed by the game options' Apply, every counter written again

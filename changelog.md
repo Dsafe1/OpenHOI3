@@ -32,6 +32,7 @@ ones for testing and have no section of their own.
 
 - In multiplayer, every player sees how far a game being synced has been sent.
 - In enhanced games, a mod can have the AI keep each corps together on the front.
+- The debug menu can hide the command lines of garrisons.
 
 ### Fixed
 

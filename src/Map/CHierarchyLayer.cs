@@ -6,6 +6,7 @@ using OpenHOI3.Gfx;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Map;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Agents;
 using OpenHOI3.Sim.Leaders;
 using OpenHOI3.Sim.Units;
 
@@ -33,6 +34,7 @@ public partial class CHierarchyLayer : Node2D
 	private Texture2D? _texture;
 	private CUnit? _unit;
 	private bool _shown = true;
+	private bool _garrisonsHidden;
 	private double _phase;
 	private readonly Vector2[] _quad = new Vector2[4];
 	private readonly Vector2[] _picture = new Vector2[4];
@@ -47,7 +49,7 @@ public partial class CHierarchyLayer : Node2D
 	public Func<long>? Executed { get; set; }
 
 	/// <summary>What the surface's lines were last worked out for (<see cref="Executed"/>).</summary>
-	private (CUnit? Unit, bool Drawn, long Executed, CMapSurface? Surface)? _linesFor;
+	private (CUnit? Unit, bool Drawn, bool GarrisonsHidden, long Executed, CMapSurface? Surface)? _linesFor;
 
 	public void Setup(CMap map, CGameState state, CGuiContext gui)
 	{
@@ -70,6 +72,20 @@ public partial class CHierarchyLayer : Node2D
 		set
 		{
 			_shown = value;
+			Redraw.Request();
+		}
+	}
+
+	/// <summary>
+	/// Whether the garrisons under the selected unit are left without their lines: a switch of the debug menu's, ours. The
+	/// AI puts them straight under the theatre, whose hierarchy they then cover.
+	/// </summary>
+	public bool GarrisonsHidden
+	{
+		get => _garrisonsHidden;
+		set
+		{
+			_garrisonsHidden = value;
 			Redraw.Request();
 		}
 	}
@@ -102,13 +118,13 @@ public partial class CHierarchyLayer : Node2D
 		}
 		bool drawn = _unit is not null && _shown && _texture is not null && IsVisibleInTree();
 		if (Surface is { } surface && (Executed is null
-			|| _linesFor != (_unit, drawn, Executed(), surface)))
+			|| _linesFor != (_unit, drawn, _garrisonsHidden, Executed(), surface)))
 		{
 			var started = Debug.CFrameSections.Start();
-			_linesFor = Executed is null ? null : (_unit, drawn, Executed(), surface);
+			_linesFor = Executed is null ? null : (_unit, drawn, _garrisonsHidden, Executed(), surface);
 			// In the map's own coordinates, y north, a unit point as the original takes it.
 			surface.SetHierarchy(drawn
-				? CHierarchyLines.Build(_unit!, MapPointOf, _map.Width, unit => CCommandReach.IsOutOfRange(_state, unit))
+				? Lines(_unit!, MapPointOf)
 				: new List<CHierarchyLine>());
 			Debug.CFrameSections.Stop(LinesSection, started);
 		}
@@ -129,6 +145,12 @@ public partial class CHierarchyLayer : Node2D
 		Redraw.Request();                                       // the arrowheads run
 	}
 
+	private List<CHierarchyLine> Lines(CUnit selected, Func<int, System.Numerics.Vector2> pointOf)
+	{
+		return CHierarchyLines.Build(selected, pointOf, _map.Width, unit => CCommandReach.IsOutOfRange(_state, unit),
+			_garrisonsHidden ? CAgentUnits.IsGarrison : null);
+	}
+
 	private System.Numerics.Vector2 MapPointOf(int province)
 	{
 		CMapPosition position = _map.Positions[province];
@@ -141,8 +163,7 @@ public partial class CHierarchyLayer : Node2D
 		{
 			return;
 		}
-		List<CHierarchyLine> lines = CHierarchyLines.Build(_unit, PointOf, _map.Width,
-			unit => CCommandReach.IsOutOfRange(_state, unit));
+		List<CHierarchyLine> lines = Lines(_unit, PointOf);
 		Span<System.Numerics.Vector2> corners = stackalloc System.Numerics.Vector2[4];
 		float slide = (float)_phase * CHierarchyLines.SlideAPhase;
 		foreach (CHierarchyLine line in lines)
