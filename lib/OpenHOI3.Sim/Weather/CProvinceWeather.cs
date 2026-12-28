@@ -527,7 +527,7 @@ public static class CProvinceWeather
 
 	/// <summary>
 	/// An enhanced game's warmth of the province's year and spell, in thousandths of a degree: each stream's figure
-	/// times its define and the climate's <c>swing</c>; nought without them.
+	/// times its define and the climate's <c>warmth_swing</c>, else its <c>swing</c>; nought without them.
 	/// </summary>
 	public static long Warmth(CGameState state, CProvince province, in CWeatherDefines defines) =>
 		ClimateOf(state, province) is { } climate ? Warmth(state, province, climate, CSeasonDay.Of(state, province), defines) : 0;
@@ -545,7 +545,7 @@ public static class CProvinceWeather
 		{
 			warmth += defines.SpellWarmth * CYearAnomaly.Of(state, province, CYearAnomaly.SpellWarmth, cell, (int)(defines.SpellDays / One)) / One;
 		}
-		return warmth * SwingOf(climate, season) / One;
+		return warmth * SwingOf(climate.WarmthSwing ?? climate.Swing, season) / One;
 	}
 
 	/// <summary>
@@ -570,16 +570,16 @@ public static class CProvinceWeather
 			wet += defines.SpellWetness * CYearAnomaly.Of(state, province, CYearAnomaly.SpellWetness, cell, (int)(defines.SpellDays / One)) / One;
 		}
 		// Never more than the whole of the figure either way, so that a climate's humidity never turns across nought.
-		return Math.Clamp(wet * SwingOf(climate, season) / One, -One, One);
+		return Math.Clamp(wet * SwingOf(climate.Swing, season) / One, -One, One);
 	}
 
 	/// <summary>
-	/// How strongly the province's climate or region lets the years and spells move it: its <c>swing</c> that day, never
-	/// below nought; the whole without one.
+	/// How strongly a climate or region lets the years and spells move its provinces: its <paramref name="swing"/> that
+	/// day, never below nought; the whole without one.
 	/// </summary>
-	private static long SwingOf(CClimateSeason climate, CSeasonDay season)
+	private static long SwingOf(CClimateFigure? swing, CSeasonDay season)
 	{
-		return climate.Swing is { } swing ? Math.Max(swing.At(season), 0) : One;
+		return swing is null ? One : Math.Max(swing.At(season), 0);
 	}
 
 	/// <summary>

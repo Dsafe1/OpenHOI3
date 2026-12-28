@@ -45,6 +45,26 @@ public class WeatherRegionReaderTests
 	}
 
 	[Fact]
+	public void A_region_s_warmth_swing_is_its_own_else_its_swing_s_else_its_climate_s()
+	{
+		var climates = new CClimateSeason?[256];
+		climates[7] = Temperate with { Swing = new CClimateFigure(2000, 2000), WarmthSwing = new CClimateFigure(800, 800) };
+		var problems = new List<string>();
+		IReadOnlyList<CClimateSeason?> regional = CWeatherRegionReader.Read(ClausewitzParser.Parse(
+			"both = { provinces = { 1 } swing = 2.5 summer_warmth_swing = 0.9 winter_warmth_swing = 1.3 }\n"
+			+ "swing = { provinces = { 2 } swing = 1.5 }\n"
+			+ "neither = { provinces = { 3 } wind = 5 }\n"), climates, new List<int> { 0, 7, 7, 7 }, problems.Add);
+
+		Assert.Empty(problems);
+		Assert.Equal(new CClimateFigure(2500, 2500), regional[1]!.Swing);
+		Assert.Equal(new CClimateFigure(900, 1300), regional[1]!.WarmthSwing);
+		// Its own swing is its warmth's too, whatever its climate gives the warmth alone.
+		Assert.Equal(new CClimateFigure(1500, 1500), regional[2]!.Swing);
+		Assert.Null(regional[2]!.WarmthSwing);
+		Assert.Equal(new CClimateFigure(800, 800), regional[3]!.WarmthSwing);
+	}
+
+	[Fact]
 	public void A_region_may_give_temperatures_spring_and_autumn_and_a_front_s_share_of_moisture()
 	{
 		var climates = new CClimateSeason?[256];

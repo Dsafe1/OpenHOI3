@@ -51,6 +51,9 @@ namespace OpenHOI3.Sim.Weather;
 /// How strongly an enhanced game's years and spells move its provinces' warmth and wetness, as a share of the defines'
 /// figures; none for all of them.
 /// </param>
+/// <param name="WarmthSwing">
+/// How strongly they move its provinces' warmth alone, as a share of the defines' figures; none for <paramref name="Swing"/>'s.
+/// </param>
 /// <param name="Day">
 /// The day's temperature through the year where the climate gives it for mid-spring, mid-autumn or a month as well,
 /// its summer and winter <paramref name="SummerDay"/> and <paramref name="WinterDay"/>; none for the curve between those two.
@@ -62,7 +65,8 @@ public sealed record CClimateSeason(string Name, int Index, CFixedPoint SummerDa
 	CClimateFigure? FrontWind = null, CClimateFigure? FrontHumidity = null,
 	CClimateFigure? SeaRainBar = null, CClimateFigure? Swing = null, CClimateFigure? RainBar = null,
 	CClimateFigure? Day = null, CClimateFigure? Night = null, CClimateFigure? RainStrength = null,
-	CClimateFigure? SeaClearing = null, CClimateFigure? SeaRainDrying = null)
+	CClimateFigure? SeaClearing = null, CClimateFigure? SeaRainDrying = null,
+	CClimateFigure? WarmthSwing = null)
 {
 	/// <summary>The day's temperature through the year: <see cref="Day"/>, or the curve between its summer's and winter's.</summary>
 	public CClimateFigure DayFigure => Day ?? new CClimateFigure(SummerDay.Raw, WinterDay.Raw);

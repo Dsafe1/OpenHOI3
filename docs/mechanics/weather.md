@@ -383,6 +383,14 @@ rain and cloud over the real's, January, April, July and October, came from 0.44
 Europe rains about a point more often over the year for it, a stronger swing letting more fall in its wet years than
 it holds back in its dry ones.
 
+**The warmth's own swing** [mod: the same two files, `warmth_swing`; an enhanced game alone]: a climate or a region may
+give its warmth a swing apart from its wetness's, by season or month as well, and `swing` is then the wetness's alone.
+Without it, `swing` is both; a region that gives a `swing` and no `warmth_swing` takes its own `swing` for both,
+whatever its climate gives. A maritime climate's rain differs much from year to year and its warmth little: at 2.5 for
+both, Britain's and France's rain spread about as far as ERA5's of 1940-1950, and their months' mean temperatures 2.5
+to 3.6 times as far as the GHCN stations' of 1936-1950. BlackICE gives them 1.3 for the winter, 0.85 the spring, 0.95
+the summer and 0.7 the autumn, and Britain a `swing` of 1.8.
+
 **Harder winters** [defines: `OPENHOI_WINTER_WARMTH`, `weather`; an enhanced game alone]: the warmth a province of the
 climates takes from its year and spell (both above), after its climate's `swing`, grows by itself times the degrees its
 day's figure stands under its climate's summer day, over the define - so at 20, a day 20 degrees under its summer swings

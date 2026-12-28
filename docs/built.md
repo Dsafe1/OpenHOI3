@@ -1339,6 +1339,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - an enhanced game's weather by month, on the user's word: a climate's or a region's `jan_` to `dec_` figures, the year drawn straight between the middles of the months (`CClimateFigure`, `CSeasonCurve.DayOfItsYear`, `CClimateSeasonReader`; `weather.md`, section 1a)
 - an enhanced game's harder winters, on the user's word: `OPENHOI_WINTER_WARMTH`, the year's and the spell's warmth growing by how far the day stands under its climate's summer day (`CProvinceWeather.BaseTemperature`; `weather.md`, section 1a)
 - an enhanced game's swing by climate, on the user's word: a climate's or a region's `swing`, how many times the defines' warmth and wetness its years and spells take (`CClimateSeason`, `CProvinceWeather`; `weather.md`, section 1a)
+- an enhanced game's `warmth_swing`, on the user's word: the same for a climate's or a region's warmth alone, so that Britain's and France's years differ in rain without differing as much in warmth (`CClimateSeason`, `CProvinceWeather`; `weather.md`, section 1a)
 
 ## The diary
 

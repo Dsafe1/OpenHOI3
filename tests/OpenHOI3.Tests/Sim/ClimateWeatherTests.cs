@@ -589,9 +589,9 @@ public class ClimateWeatherTests
 	[Fact]
 	public void A_climate_s_swing_scales_its_years_and_spells()
 	{
-		long Of(CClimateFigure? swing, out long wet)
+		long Of(CClimateFigure? swing, out long wet, CClimateFigure? warm = null)
 		{
-			CGameState state = World(Climate() with { Swing = swing });
+			CGameState state = World(Climate() with { Swing = swing, WarmthSwing = warm });
 			state.Seed = 12345;
 			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearCell, CFixedPoint.FromInt(300));
 			state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.YearWarmth, CFixedPoint.FromInt(4));
@@ -608,6 +608,9 @@ public class ClimateWeatherTests
 		Assert.InRange(Of(new CClimateFigure(500, 500), out _), warmth / 2 - 1, warmth / 2 + 1);
 		Assert.Equal(0, Of(new CClimateFigure(-1000, -1000), out long none));   // never below nought
 		Assert.Equal(0, none);
+		// The warmth's own swing takes the place of the other for the warmth, and leaves the wetness.
+		Assert.InRange(Of(new CClimateFigure(2000, 2000), out long wetStill, new CClimateFigure(500, 500)), warmth / 2 - 1, warmth / 2 + 1);
+		Assert.Equal(wetTwice, wetStill);
 	}
 
 	[Fact]
