@@ -65,12 +65,18 @@ public static class CYearAnomaly
 		long sum = 0;
 		for (int i = 0; i < 3; i++)
 		{
-			ulong h = Mix(((ulong)seed << 32) ^ ((ulong)(uint)stream << 24) ^ ((ulong)(uint)column << 12)
-				^ (ulong)(uint)row ^ ((ulong)(uint)year << 40) ^ ((ulong)(uint)i << 56));
-			sum += (long)(h % 2001) - 1000;
+			sum += (long)(Hash(seed, stream, column, row, year, i) % 2001) - 1000;
 		}
 		return sum / 3;
 	}
+
+	/// <summary>One even draw for a cell and a year, from nought up to 2^31, out of the same hash.</summary>
+	internal static long Even(uint seed, int stream, int column, int row, int year, int draw) =>
+		(long)(Hash(seed, stream, column, row, year, draw) >> 33);
+
+	private static ulong Hash(uint seed, int stream, int column, int row, int year, int draw) =>
+		Mix(((ulong)seed << 32) ^ ((ulong)(uint)stream << 24) ^ ((ulong)(uint)column << 12)
+			^ (ulong)(uint)row ^ ((ulong)(uint)year << 40) ^ ((ulong)(uint)draw << 56));
 
 	// SplitMix64's finaliser.
 	private static ulong Mix(ulong z)

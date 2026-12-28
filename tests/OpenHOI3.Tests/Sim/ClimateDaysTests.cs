@@ -50,6 +50,10 @@ public class ClimateDaysTests
 		Set(CProvinceWeather.SpellWetness, "0.6");
 		Set(CProvinceWeather.SpellDays, "42");
 		Set(CProvinceWeather.WetnessCloud, "8");
+		Set(CProvinceWeather.ExtremeSeasonChance, "0.2");
+		Set(CProvinceWeather.HardWinter, "3");
+		Set(CProvinceWeather.HotSummer, "3");
+		Set(CProvinceWeather.ExtremeSeasonCell, "300");
 		return state;
 	}
 

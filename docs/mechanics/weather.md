@@ -404,6 +404,24 @@ between 23 and 50 from 0.52 to 1.09, July's there stayed at 0.74 and 1.08, and t
 and 0.72 to 0.81 and 0.78. The months' means hold within half a degree. Nought, or no define,
 swings every day alike.
 
+**Winters and summers of the century** [defines: `OPENHOI_EXTREME_SEASON_CHANCE`, `OPENHOI_HARD_WINTER`,
+`OPENHOI_HOT_SUMMER` and `OPENHOI_EXTREME_SEASON_CELL`, `weather`; an enhanced game alone]: each winter, and each summer
+apart from it, is rolled for over cells of the fourth's size in pixels, and strikes a cell by the first's share
+(`CExtremeSeasons`). A winter that strikes is colder by the second's degrees and a summer hotter by the third's, in the
+warmth that the year and the spell add to: so the climate's `warmth_swing`, or its `swing`, and the harder winters above
+take it as they take theirs, and a continent's winter is struck harder than a coast's. Every winter and summer is moved
+back by the chance's share of the same degrees, so that the climate's long-run mean stays. The season sets in as the day
+stands past 0.65 of the way to the year's coldest or its hottest, holds in whole past 0.85, about six weeks either side
+of the middle of January or July, and leaves as it came; a winter is one across the new year. The cells wrap east to
+west, their borders are blended over a fifth of a cell, and the lattice is laid anew for every season, so that no place
+stands always on a border. Like the years it comes from the game's seed and the date: nothing is saved, and nothing is
+drawn from the game's generator. It moves no wetness. A south without seasons has none. Nought, or no define, for the
+first or the last has none. Measured over BlackICE's map at a chance of 0.2, 3.5 degrees, 2.5 and 900, with the year's
+warmth at 4.5 in place of 6 to leave them room, forty-five years on nine seeds: a January that is struck is 6.8 degrees
+colder than the others in Germany and Poland and 8.9 round Moscow, a July 2.9 and 3.7 hotter; January's spread from year
+to year is 4.3 degrees against the stations' 4.1 of 1936-1950 in the first and 4.9 against 4.9 in the second, but 3.4
+against 2.3 in England; and the land's rain, cloud and mud keep their means.
+
 **Fronts that dry over land** [defines: `OPENHOI_FRONT_LAND_HUMIDITY`, `weather`; an enhanced game alone]: a front
 stepping into a land province hands it this share of the humidity it would have handed it (section 3), in the place
 of the original's all of it; what it keeps for itself, and what it hands the sea, are untouched. Under the original's

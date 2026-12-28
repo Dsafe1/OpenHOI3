@@ -140,6 +140,23 @@ public static class CProvinceWeather
 	public const string WinterWarmth = "OPENHOI_WINTER_WARMTH";
 
 	/// <summary>
+	/// An enhanced game's winters and summers of the century (<see cref="CExtremeSeasons"/>): the share of winters, and of
+	/// summers, that is one; the degrees such a winter is colder by and such a summer hotter, before the climate's swing
+	/// and <see cref="WinterWarmth"/>; and the size, in pixels of the map, of the land one covers
+	/// (<c>docs/mechanics/weather.md</c>, section 1a). Nought, or no define, for the first or the last has none.
+	/// </summary>
+	public const string ExtremeSeasonChance = "OPENHOI_EXTREME_SEASON_CHANCE";
+
+	/// <inheritdoc cref="ExtremeSeasonChance"/>
+	public const string HardWinter = "OPENHOI_HARD_WINTER";
+
+	/// <inheritdoc cref="ExtremeSeasonChance"/>
+	public const string HotSummer = "OPENHOI_HOT_SUMMER";
+
+	/// <inheritdoc cref="ExtremeSeasonChance"/>
+	public const string ExtremeSeasonCell = "OPENHOI_EXTREME_SEASON_CELL";
+
+	/// <summary>
 	/// An enhanced game's: the degrees under nought over which what falls halves, so that cold air, which holds little
 	/// water, keeps an overcast sky with light snow or none (<c>docs/mechanics/weather.md</c>, section 1a).
 	/// </summary>
@@ -526,8 +543,8 @@ public static class CProvinceWeather
 	}
 
 	/// <summary>
-	/// An enhanced game's warmth of the province's year and spell, in thousandths of a degree: each stream's figure
-	/// times its define and the climate's <c>warmth_swing</c>, else its <c>swing</c>; nought without them.
+	/// An enhanced game's warmth of the province's year and spell, in thousandths of a degree, and of a winter or a summer
+	/// of the century: each stream's figure times its define and the climate's <c>warmth_swing</c>, else its <c>swing</c>; nought without them.
 	/// </summary>
 	public static long Warmth(CGameState state, CProvince province, in CWeatherDefines defines) =>
 		ClimateOf(state, province) is { } climate ? Warmth(state, province, climate, CSeasonDay.Of(state, province), defines) : 0;
@@ -545,6 +562,7 @@ public static class CProvinceWeather
 		{
 			warmth += defines.SpellWarmth * CYearAnomaly.Of(state, province, CYearAnomaly.SpellWarmth, cell, (int)(defines.SpellDays / One)) / One;
 		}
+		warmth += CExtremeSeasons.Warmth(state, province, season, defines);
 		return warmth * SwingOf(climate.WarmthSwing ?? climate.Swing, season) / One;
 	}
 
