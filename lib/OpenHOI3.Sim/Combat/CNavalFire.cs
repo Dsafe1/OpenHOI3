@@ -404,7 +404,7 @@ public static class CNavalFire
 		long distance;
 		if (fleet.Disengage < 1 && ship.Organisation.Raw > 0)
 		{
-			if (CNavalManoeuvre.HasCarrier(fleet))
+			if (CNavalManoeuvre.HoldsAsCarrierFleet(state, fleet, other))
 			{
 				// An enhanced game's carriers_keep_distance moves the fleet by its speed against the enemy's; the
 				// original's stands where it is.

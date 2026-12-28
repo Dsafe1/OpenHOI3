@@ -1352,6 +1352,23 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void UnderCarriersKeepDistanceACarriersFleetSailsOnIntoSubmarinesAlone()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out _, out CUnit theirs, enhanced: true);
+		CUnit flattops = Fleet(state, state.Country(Ger)!, Bight, Carrier, Destroyer);
+		CUnit wolfpack = Fleet(state, state.Country(Pol)!, Bight, Submarine, Submarine);
+		combat.Defender.Units.Clear();
+		combat.Defender.Units.Add(wolfpack);
+		// The original's carrier fleet stands, whatever it meets.
+		Assert.True(CNavalManoeuvre.HoldsAsCarrierFleet(state, flattops, combat.Defender));
+		Choose(state, OpenHOI3.Sim.Rules.EChoice.CarriersKeepDistance);
+		Assert.False(CNavalManoeuvre.HoldsAsCarrierFleet(state, flattops, combat.Defender));
+		// One surface ship among them, and it keeps its distance again.
+		combat.Defender.Units.Add(theirs);
+		Assert.True(CNavalManoeuvre.HoldsAsCarrierFleet(state, flattops, combat.Defender));
+	}
+
+	[Fact]
 	public void OnlySubmarinesHoldsForASideOfSubmarinesAlone()
 	{
 		CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out _, enhanced: true);

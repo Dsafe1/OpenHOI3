@@ -81,7 +81,7 @@ public sealed class CCombatCondition
 			case ECombatCondition.HasTorpedoes:
 				return HasTorpedoShip(state, side) == Wanted;
 			case ECombatCondition.OnlySubmarines:
-				return OnlySubmarines(side) == Wanted;
+				return CNavalManoeuvre.OnlySubmarines(side) == Wanted;
 			case ECombatCondition.HasCarrier:
 				return state.Rules.Enhanced && HasShip(side, leader, CShipCensus.IsCarrier) == Wanted;
 			case ECombatCondition.HasCapital:
@@ -121,24 +121,6 @@ public sealed class CCombatCondition
 				}
 				return true;
 		}
-	}
-
-	/// <summary>Whether the side has ships and every one of them is a submarine.</summary>
-	private static bool OnlySubmarines(CCombatSide side)
-	{
-		bool any = false;
-		foreach (CUnit unit in side.Units)
-		{
-			foreach (CSubUnit ship in unit.SubUnits)
-			{
-				if (!CShipCensus.IsSubmarine(ship))
-				{
-					return false;
-				}
-				any = true;
-			}
-		}
-		return any;
 	}
 
 	/// <summary>Whether a surface ship of the side carries torpedoes, whether or not its tactic lets it fire them.</summary>

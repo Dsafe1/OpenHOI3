@@ -113,6 +113,35 @@ public static class CNavalManoeuvre
 	}
 
 	/// <summary>
+	/// Whether a fleet holds as a carrier's does - stands, or under <c>carriers_keep_distance</c> keeps its distance: one
+	/// with a carrier, but under that choice not against a side of submarines alone, which nothing on the surface shows
+	/// it to stand off from - against those it sails on as any fleet does, and they wait for it in its path.
+	/// </summary>
+	public static bool HoldsAsCarrierFleet(CGameState state, CUnit fleet, CCombatSide other)
+	{
+		return HasCarrier(fleet)
+			&& !(state.Rules.Chooses(Rules.EChoice.CarriersKeepDistance) && OnlySubmarines(other));
+	}
+
+	/// <summary>Whether a side has ships and every one of them is a submarine.</summary>
+	public static bool OnlySubmarines(CCombatSide side)
+	{
+		bool any = false;
+		foreach (CUnit unit in side.Units)
+		{
+			foreach (CSubUnit ship in unit.SubUnits)
+			{
+				if (!CShipCensus.IsSubmarine(ship))
+				{
+					return false;
+				}
+				any = true;
+			}
+		}
+		return any;
+	}
+
+	/// <summary>
 	/// Under the choice <c>carriers_keep_distance</c>, how far a ship of a carrier's fleet moves in an hour, in
 	/// thousandths, where the original's stands still: a quarter of what the ship itself is faster than the enemy's
 	/// average - out, to its own reach at most, and a screen no further than its fleet's nearest carrier - or a quarter
