@@ -468,6 +468,22 @@ technology as the technology's own keys and closes it early, so the rest of the 
   technology as it holds any other: its brigades keep a level of it, are brought up to it by the upgrades and pay for
   it out of the upgrade share. A type the technology's own file already changes, a key that is no unit type and a
   name that is no technology are reported and passed over. With no `trigger` the types count always.
+- **A block several technologies share**, under a name of the mod's, the user's ask that the file not repeat each
+  technology: `technologies = { ... }` lists them, `trigger` and `text` are as above, and `like = <unit type>` with
+  `types = { ... }` gives each listed type, for each technology, a copy of what that technology's own file gives the
+  `like` type; a unit type's own block in it adds its figures for every one of them.
+
+      torpedo_cruisers = {
+          technologies = { torpedo_upgrade pure_oxygen_powered_torpedo }
+          trigger = { torpedo_cruisers = 1 }
+          text = OPENHOI_TORPEDO_CRUISERS
+          like = destroyer_actual
+          types = { heavy_cruiser light_cruiser }
+      }
+
+  The copy is made as the file is read, so it is the figures as they are then. A technology with nothing for the
+  `like` type is reported and gets nothing copied; a technology has one condition, so one named by a second block is
+  reported and passed over there.
 - **The condition is asked at each day's upgrades** (`upkeep.md`, section 5), once a technology a country: while it
   holds, a brigade of such a type is brought up to the country's level as for any technology; while it does not, the
   brigade is not, and one that holds a level of it is put back to nothing, its progress dropped and its figures made

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using OpenHOI3.Sim;
@@ -30,22 +31,42 @@ public static class CTechnologyConditionTriggerReader
 		ReadText(Encoding.Latin1.GetString(File.ReadAllBytes(path)), state, context);
 	}
 
+	/// <summary>
+	/// Each block's <c>trigger</c>, read once and given to every technology whose condition the figures' reader took from
+	/// that block - the technology's own, or one several share. Only the trigger is read here: a shared block's list of
+	/// bare names is not script, and the figures' reader has already said what is wrong with it.
+	/// </summary>
 	public static void ReadText(string text, CGameState state, CScriptContext context)
 	{
-		CScriptNode root = CScriptParser.Parse(text, new CScriptProblems());
-		foreach (CScriptNode technologyNode in root.Children)
+		var byBlock = new Dictionary<string, List<CTechnology>>(StringComparer.OrdinalIgnoreCase);
+		foreach (CTechnology technology in state.Technologies.Values)
 		{
-			if (!technologyNode.IsBlock || !state.Technologies.TryGetValue(technologyNode.Key, out CTechnology? technology)
-				|| technology.ConditionalTypes.Count == 0)
+			if (technology.ConditionalTypes.Count > 0 && technology.UnitConditionBlock.Length > 0)
+			{
+				if (!byBlock.TryGetValue(technology.UnitConditionBlock, out List<CTechnology>? list))
+				{
+					byBlock[technology.UnitConditionBlock] = list = new List<CTechnology>();
+				}
+				list.Add(technology);
+			}
+		}
+		CScriptNode root = CScriptParser.Parse(text, new CScriptProblems());
+		foreach (CScriptNode block in root.Children)
+		{
+			if (!block.IsBlock || !byBlock.TryGetValue(block.Key, out List<CTechnology>? technologies))
 			{
 				continue;
 			}
-			foreach (CScriptNode entry in technologyNode.Children)
+			foreach (CScriptNode entry in block.Children)
 			{
 				if (entry.KeyIs("trigger") && CEventReader.Block(entry, context))
 				{
-					technology.UnitCondition ??= CTrigger.All();
-					CTriggerReader.ReadInto(technology.UnitCondition, entry, context);
+					CTrigger condition = CTrigger.All();
+					CTriggerReader.ReadInto(condition, entry, context);
+					foreach (CTechnology technology in technologies)
+					{
+						technology.UnitCondition = condition;
+					}
 				}
 			}
 		}

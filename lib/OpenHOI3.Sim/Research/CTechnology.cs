@@ -79,6 +79,9 @@ public sealed class CTechnology
 	/// <summary>The localisation key the block's <c>text</c> names, said in the tooltip above those types; empty for none.</summary>
 	public string UnitConditionText { get; set; } = "";
 
+	/// <summary>The name of that file's block the condition is read from: the technology's own, or a block shared by several.</summary>
+	public string UnitConditionBlock { get; set; } = "";
+
 	/// <summary>
 	/// Whether its <c>allow</c> block holds anything at all, understood here or not.
 	/// A default historical model leaves out a one-level technology that has one.
