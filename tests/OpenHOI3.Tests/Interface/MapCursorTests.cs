@@ -116,4 +116,19 @@ public class MapCursorTests
 		CUnit wing = Unit(state, EUnitKind.Air, Berlin);
 		Assert.Equal(ECursor.FriendlyMove, Choose(state, Scene(new[] { wing }, Baltic)));
 	}
+
+	/// <summary>A game watched with nobody played: the cursor is chosen, and never an order's.</summary>
+	[Fact]
+	public void WithNobodyPlayedNoOrderIsShown()
+	{
+		CGameState state = State();
+		CUnit army = Unit(state, EUnitKind.Division, Berlin);
+		Assert.Equal(ECursor.Normal, CMapCursor.Choose(state, null, Scene(under: Paris)));
+		Assert.Equal(ECursor.Normal, CMapCursor.Choose(state, null, Scene(provinces: true, under: Paris)));
+		Assert.Equal(ECursor.DragSelect, CMapCursor.Choose(state, null, Scene(dragging: true)));
+		Assert.Equal(ECursor.Selected, CMapCursor.Choose(state, null, Scene(new[] { army }, under: Paris)));
+		// The control: the same scene for who plays the army.
+		Assert.NotEqual(ECursor.Selected, Choose(state, Scene(new[] { army }, under: Posen)));
+		Assert.Equal(ECursor.Selected, CMapCursor.Choose(state, null, Scene(new[] { army }, under: Posen)));
+	}
 }

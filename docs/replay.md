@@ -194,6 +194,10 @@ diplomacy, politics and intelligence screens, the deploy menu, the alerts, event
 country played and are not built. **Recorded in the client** (section 8), the screens are the played country's, and the
 province view sees through its eyes.
 
+**A game watched with nobody played looks on the same way** - a save of the headless run's loaded in the client, going on
+by itself and no playback: any unit is selected by a click, and the province view, the unit panel and the leader window
+offer nothing to press. Commands are still taken there from the developer's switches.
+
 **Where the recording ends**, the hour asks for a step it does not hold (`CReplayEndedException`): the clock stops there
 for good and the client says so, that hour being left part run. Tried with January 1936 run past its end
 with `--run --click=h800`.

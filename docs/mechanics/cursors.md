@@ -70,6 +70,10 @@ The first test that answers wins (`CMapCursor`):
    5. against the owner: an alliance, military access, a truce or a puppet either way **6**; any other owner **5**; no
       owner **6** - so an air unit over a sea is **6**.
 
+**With nobody played** - ours, the original having no such game: a game watched, or a playback of one - tests 1 to 3 are
+the same and anything selected is **4** wherever the pointer is, nothing there taking an order. The cursor is chosen in
+such a game too, or the loading screen's busy one would stand for all of it.
+
 **What looks wrong and is built so**:
 - Over a battle's marker, a building's picture, a port or an air base the cursor is **4**, not a move, whatever is
   selected.

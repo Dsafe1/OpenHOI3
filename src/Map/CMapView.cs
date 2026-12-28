@@ -444,15 +444,15 @@ public partial class CMapView : Node2D
 	private CCountryTag? _player;
 
 	/// <summary>
-	/// A replay, which looks on: any country's unit is selected by a click, and a right click orders nothing
-	/// (docs/replay.md, section 6).
+	/// A replay, or a game watched with nobody played, which looks on: any country's unit is selected by a click, and a
+	/// right click orders nothing (docs/replay.md, section 6).
 	/// </summary>
 	public bool LooksOn { get; set; }
 
-	/// <summary>Whose units a click on a port or an airfield picks: the player's, or anybody's in a replay.</summary>
+	/// <summary>Whose units a click on a port or an airfield picks: the player's, or anybody's where the game is looked on at.</summary>
 	private CCountryTag? Picker => LooksOn ? null : Player;
 
-	/// <summary>Who a unit clicked is selected for: the player, or in a replay its own owner, so that any may be.</summary>
+	/// <summary>Who a unit clicked is selected for: the player, or where the game is looked on at its own owner, so that any may be.</summary>
 	private CCountryTag? Selector(CUnit unit) => LooksOn ? unit.Owner : Player;
 
 	/// <summary>Raised when the marker of a battle is clicked.</summary>
@@ -1915,11 +1915,12 @@ public partial class CMapView : Node2D
 
 	/// <summary>
 	/// The cursor as the original's game chooses it each frame (cursors.md, section 3): read from the game, so asked only
-	/// while no hour runs beside the frame - the cursor then keeps what it last was.
+	/// while no hour runs beside the frame - the cursor then keeps what it last was. With nobody played it is chosen too,
+	/// or the loading screen's busy cursor would stand for the whole game.
 	/// </summary>
 	private void ChooseCursor()
 	{
-		if (Cursors is null || _state.Country(_player) is not { } player)
+		if (Cursors is null)
 		{
 			return;
 		}
@@ -1942,7 +1943,7 @@ public partial class CMapView : Node2D
 		var scene = new CMapCursorScene(dragging, armed, _units.Units, _selection.Count > 0,
 			_deployment is not null || _places is not null ? MayPlace : null, overInterface ? 0 : _hovered, overInterface,
 			hoveredUnit, picture);
-		if (CMapCursor.Choose(_state, player, scene) is { } cursor)
+		if (CMapCursor.Choose(_state, _state.Country(_player), scene) is { } cursor)
 		{
 			Cursors.Show(cursor);
 		}

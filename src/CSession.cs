@@ -895,7 +895,8 @@ public partial class CSession : Node
 		_gui = gui;
 		_mapView.Sounds = gui.Sounds;
 		_gameWasFinished = State.GameFinished;
-		bool looksOn = !_simulation.TakesCommands;
+		// A playback, and a game watched with nobody played: there is no country whose units alone a click may take.
+		bool looksOn = Player is null || !_simulation.TakesCommands;
 		_mapView.LooksOn = looksOn;
 
 		if (Player is not null)

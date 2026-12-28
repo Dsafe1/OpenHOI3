@@ -52,6 +52,7 @@ ones for testing and have no section of their own.
 - In multiplayer, one cause of players falling out of step at high speed is gone.
 - In multiplayer, a player out of step is synced again instead of stopping the game.
 - The interface updates its lists faster, with less stutter.
+- In a game watched with nobody playing, units can be selected and the cursor is no longer stuck on busy.
 
 ## [1.1.2] - 2026-12-25
 
