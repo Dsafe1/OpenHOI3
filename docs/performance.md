@@ -2250,7 +2250,7 @@ The choice `front_sectors` (`mechanics/sectors.md`, section 6), BlackICE, 1 Apri
 named in turn, three runs of each: 3,064, 3,073 and 2,981 ms a day without, 2,959, 3,060 and 3,075 with it. Within the
 spread of the runs. Left out, the hash is that of the build before.
 
-## 43. What the front sectors cost
+## 45. What the front sectors cost
 
 The whole choice `front_sectors`, the sectors with it, BlackICE, `profile` over three days, one build with the choice left out and named in turn, three runs of each.
 From a save whose corps it had gathered, 1 July 1942: 2,704, 2,591 and 2,736 ms a day without, 2,568, 2,456 and 2,652 with it - no slower.
@@ -2272,3 +2272,6 @@ No step sending a division where another would send it away, the same day, the t
 
 Every corps, army and army group in one piece, 1 July 1942, the two in turn: 2,867 and 3,050 before (a first run of 4,982 left out), 3,059, 3,050 and 2,881 with - no slower beyond
 the spread. The sectors' own step takes 190 ms of a worker's time a day against 124, nearly all of it looking for corps to exchange. From December 1939: 1,706, 1,743 and 1,815 before, 1,679, 1,799 and 1,830 with.
+
+The rules of a campaign (`mechanics/sectors.md`, 4.1), Germany and the Soviet Union at war on 9 October 1941, the two in turn: 2,333, 2,380 and 2,468 ms a day before, 2,355, 2,248 and 2,435 with, within
+the spread. The sectors' own step takes 241 ms of a worker's time a day against 141.

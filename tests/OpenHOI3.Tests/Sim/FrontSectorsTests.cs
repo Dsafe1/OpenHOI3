@@ -221,7 +221,7 @@ public sealed class FrontSectorsTests
 
 	[Theory]
 	[InlineData(false, false, true)]
-	[InlineData(true, false, true)]
+	[InlineData(true, false, false)]
 	[InlineData(true, true, false)]
 	public void Two_armies_exchange_theirs_so_that_an_army_group_lies_in_one_piece(bool atWar, bool fighting, bool mended)
 	{
@@ -240,7 +240,8 @@ public sealed class FrontSectorsTests
 			row[index].Sector!.Provinces.Add(index + 1);
 		}
 		_agent.FrontierAtWar = atWar;
-		// Lately cut, the line is left as it is; a week later the armies change over, but not with anybody in a battle.
+		// Lately cut, the line is left as it is; a week later the armies change over, but at war not where that puts eight
+		// divisions 200 kilometres from their stretches for one piece, nor with anybody in a battle.
 		Update();
 		Assert.False(Lies(new[] { a, b, e, f }));
 		foreach (CUnit command in _top.WithAllBelow().Where(unit => unit.Sector is { CutDay: > 0 }))
@@ -282,6 +283,60 @@ public sealed class FrontSectorsTests
 				army.Parent = group;
 			}
 		}
+	}
+
+	private void Hold(CUnit corps, params int[] places) => corps.Sector = new CSector { Provinces = places.ToList() };
+
+	private void CutToday() => _top.Sector = new CSector { CutDay = _state.Date.DayNumber };
+
+	[Fact]
+	public void When_the_front_leaps_each_who_lost_his_place_has_the_nearest_new_one()
+	{
+		CUnit a = Corps(3, 3), b = Corps(3, 3), kept = Corps(4, 4);
+		CutToday();
+		Hold(a, 3);
+		Hold(b, 3);
+		Hold(kept, 4);
+		Line(4, 5, 6);
+		Update(daily: false);
+		Assert.Equal(new[] { 5 }, a.Sector!.Provinces);
+		Assert.Equal(new[] { 6 }, b.Sector!.Provinces);
+		Assert.Equal(new[] { 4 }, kept.Sector!.Provinces);
+	}
+
+	[Fact]
+	public void At_war_one_without_a_place_takes_the_nearest_and_nobody_moves_on_for_it()
+	{
+		CUnit a = Corps(1, 1), b = Corps(2, 2), c = Corps(4, 5), late = Corps(5, 5);
+		CutToday();
+		Hold(a, 1);
+		Hold(b, 2, 3);
+		Hold(c, 4, 5);
+		Line(1, 2, 3, 4, 5);
+		_agent.FrontierAtWar = true;
+		Update(daily: false);
+		Assert.Equal(new[] { 5 }, late.Sector!.Provinces);
+		Assert.Equal(new[] { 4 }, c.Sector!.Provinces);
+		Assert.Equal(new[] { 2, 3 }, b.Sector!.Provinces);
+		Assert.Equal(new[] { 1 }, a.Sector!.Provinces);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void At_war_two_exchange_stretches_that_lie_far_from_their_divisions(bool atWar)
+	{
+		CUnit a = Corps(5, 5), b = Corps(1, 1), between = Corps(3, 3);
+		CutToday();
+		Hold(a, 1);
+		Hold(b, 5);
+		Hold(between, 3);
+		Line(1, 3, 5);
+		_agent.FrontierAtWar = atWar;
+		Update();
+		Assert.Equal(new[] { atWar ? 5 : 1 }, a.Sector!.Provinces);
+		Assert.Equal(new[] { atWar ? 1 : 5 }, b.Sector!.Provinces);
+		Assert.Equal(new[] { 3 }, between.Sector!.Provinces);
 	}
 
 	[Fact]

@@ -117,6 +117,8 @@ The **scatter** of a block counts every piece more than one: four for a corps', 
 
 **A sector lasts.** Cut afresh every day, the boundaries would move with every want and the divisions with them.
 
+- **Who lost all he held to the front's moving on has first call on the new places**: the pair of command and place with the least way first, from the middle of
+  what was lost and from the middle of the divisions together, at most 600 kilometres for the two. Without it whoever kept a place beside the new ones took all of a front that had leapt.
 - **Every pass of the line**, the sectors follow the positions. One no longer in the line is dropped. A new one goes to
   the holder that owns the most positions beside it; equals, to the one with the least want for its strength, then by
   number. One with no owned position beside it goes to the holder whose divisions are nearest. So an advance widens the sector of the
@@ -135,7 +137,7 @@ The **scatter** of a block counts every piece more than one: four for a corps', 
   Two equal corps with 70% and 30% of the wants have a misfit of 0.2. It is worked out block by block, and the largest counts.
 - **After a cut**, what it leaves in pieces is mended the same day, by the rule below.
 - **With the agent's frontier at war** a cut costs marches in the midst of the fighting, and it is asked for less: the misfit has to be over twice the define, and a stretch in
-  pieces is no cause, since a pocket falls to pieces by itself.
+  pieces is no cause by itself, since a pocket falls to pieces by itself. It has the rules of 4.1 besides.
 - **A holder come from elsewhere, with none of the line, is let in between two others** in the order of 3.2, at any pass, and nothing is cut again. Where: beside one of its own army
   if the block has any, else between two armies and not within one; then the same for the army group. Among those places, and whoever on the block has two places or more
   and so can make room, the pair with the highest figure: what is wanted of each division of the one that makes room, divided by 100 and the kilometres from the newcomer's divisions to the
@@ -161,6 +163,22 @@ The **scatter** of a block counts every piece more than one: four for a corps', 
   commands below it hands them its positions.
 
 Both defines are `[defines]`, read where the choice is on. The rules are hardcoded.
+
+### 4.1 In a campaign
+
+A front that advances every day runs from under the divisions, and the order the sectors had soon says little of who is where. So with the agent's frontier at war the
+sectors are also held against the divisions. The **burden** is the distance of each command's divisions from its stretch, middle to middle, in kilometres and
+summed over the divisions, and 1500 for each piece the scatter of 3.3 counts.
+
+- **Two commands exchange their stretches**, once a day and however far apart, where that brings the divisions nearer by 25 kilometres each and lessens the burden by as much. The greatest gain first.
+- **The whole line is cut again** three days after the last cut or later, where each command put in the order its divisions stand in would leave the burden a fifth less. Any other cut made at war takes that order
+  too where it leaves the smaller burden.
+- **A change that brings an army or an army group together** (the three above) is made only where it does not cost more in distance than the pieces count for.
+- **A command without a place takes the nearest** one, up to 300 kilometres off, of a command that has others, and nobody moves on for it. By the rule of peace one was handed on along the line,
+  through as many as 57 corps at once.
+
+*Measured* before these rules: Germany 15 weeks into a war with the Soviet Union, 14 of 323 divisions in their corps' sector and 110 more than 300 kilometres from it, one army with two corps at Leningrad and two in the Ukraine.
+The figures are hardcoded.
 
 ## 5. Who goes where
 
@@ -460,13 +478,17 @@ the relief, that one of two ends near its sector and that ways are short with th
   too many, and a month later still, against none of either from the next day on. From 31 August 1939, pieces too many on 7, 20 and 27 September: army groups 5, 10 and 8 against 0, 0 and 1, armies 6, 9 and 6 against
   1, 0 and 1. The places beside an enemy with no division at rest were about as many, and so were the orders turned back to a goal left less than ten days before: 162 against 146 over four stretches of play, more
   in April 1940 (41 against 25) and fewer in September 1939 (102 against 136).
+- **In a campaign** (4.1). *Measured* on Germany against the Soviet Union, BlackICE, each stretch played from one save without the rules and with them. Fifty days from 22 June 1941: orders to march or halt 5602 against 4346,
+  those back to a goal left less than ten days before 338 against 250; divisions over 300 kilometres from their corps' sector, on five days looked at, 57, 51, 44, 32 and 33% against 47, 41, 30, 14 and 33%. Thirty days from
+  9 October 1941: orders 3038 against 2587, back 109 against 85; of some 75 places, those apart from the rest of their army group, on four days, 36, 29, 4 and 10 against 8, 9, 3 and 8.
+  Places beside an enemy with no division at rest were about as many. In peace and in the west in the winter of 1939 it is as before, in Poland and in April 1940 fewer orders turn back.
 - **What a balance moved** between the Soviet Union's theatres it moved 1.9 times each, against 10.8.
 
 The share of a division's nearest that are of its corps stays low where fronts are thick - 16% on Germany's front, 1% without - since
 divisions of several corps stand in one province. The distance is the fairer measure.
 
 **Holds when**: with the choice left out every hash is that of the build before; the countries' passes side by side and in turn give the same with it; `reload` gives every sector back;
-and `performance.md`, section 43, has the speed. The tests are `SectorCutTests`, `FrontSectorsTests` and `StickyCorpsTests`.
+and `performance.md`, section 45, has the speed. The tests are `SectorCutTests`, `FrontSectorsTests` and `StickyCorpsTests`.
 
 ## 11. Not settled
 

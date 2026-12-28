@@ -42,6 +42,18 @@ public static class CFrontSectors
 	/// <summary>The same for the stretches of two whole armies.</summary>
 	private const long ArmyExchange = 400;
 
+	/// <summary>How far, in kilometres, a command that lost its whole stretch, or has none at war, looks for a place of its own.</summary>
+	private const long Reclaim = 300;
+
+	/// <summary>With the frontier at war: what one of <c>Scatter</c>'s pieces counts for, in kilometres that one division stands from its stretch.</summary>
+	private const long PieceAtWar = 1500;
+
+	/// <summary>With the frontier at war: the days a cut stands at least before one that lies nearer to the divisions.</summary>
+	private const int AdriftDays = 3;
+
+	/// <summary>With the frontier at war: the kilometres a division that an exchange has to bring the stretches nearer to those who hold them.</summary>
+	private const long LeastNearer = 25;
+
 	/// <summary>
 	/// Whether it is the hour of a country's agents' daily pass. By the clock and not by the full pass, which a load asks for
 	/// at once: a loaded game would cut its sectors another day.
@@ -146,6 +158,9 @@ public static class CFrontSectors
 		/// <summary>Each position's place in the order along the front, all blocks one after another; made on first use.</summary>
 		private Dictionary<int, int>? _along;
 
+		/// <summary>The middle of each command's divisions, by where they are bound; made on first use.</summary>
+		private readonly Dictionary<CUnit, (long X, long Y)?> _middles = new();
+
 		/// <summary>What lies next to what on each block; made on first use.</summary>
 		private readonly Dictionary<int, CSectorPieces> _pieces = new();
 
@@ -239,12 +254,18 @@ public static class CFrontSectors
 			var owned = new Dictionary<int, List<CUnit>>();
 			var wants = new Dictionary<CUnit, long>();
 			var holders = new List<CUnit>(Holders(_top));
+			var lost = new List<(CUnit Holder, (long X, long Y) Middle)>();
 			foreach (CUnit holder in holders)
 			{
 				wants[holder] = 0;
 				if (holder.Sector is not { } sector)
 				{
 					continue;
+				}
+				if (sector.Provinces.Count > 0 && !sector.Provinces.Exists(_positions.ContainsKey))
+				{
+					CProvince was = _state.Province(sector.Provinces[sector.Provinces.Count / 2]);
+					lost.Add((holder, (was.CentreX, was.CentreY)));
 				}
 				sector.Provinces.RemoveAll(province => !_positions.ContainsKey(province));
 				foreach (int province in sector.Provinces)
@@ -285,6 +306,13 @@ public static class CFrontSectors
 					left.Add(province);
 				}
 			}
+			// Who lost all of his to the front's moving on has first call on what is new, the nearest first: else the one that kept a
+			// place beside it takes the whole of a front that has leapt, and hands it on along the line to everybody.
+			foreach ((CUnit holder, int province) in Reclaimed(lost, left))
+			{
+				Give(holder, province);
+				left.Remove(province);
+			}
 			bool any = true;
 			while (any && left.Count > 0)
 			{
@@ -321,9 +349,56 @@ public static class CFrontSectors
 			TakeIn(holders, daily);
 			if (daily)
 			{
+				ComeNearer(holders);
 				Regroup(holders);
 				EvenOut(holders);
 			}
+		}
+
+		/// <summary>
+		/// A new place for each command that lost all it held, as far as there are any near it: the pair with the least way first,
+		/// from the middle of what was lost and from the middle of the divisions together; equals by unit and then by place.
+		/// </summary>
+		private List<(CUnit Holder, int Province)> Reclaimed(List<(CUnit Holder, (long X, long Y) Middle)> lost, List<int> left)
+		{
+			var pairs = new List<(long Way, CUnit Holder, int Province)>();
+			foreach ((CUnit holder, (long, long) was) in lost)
+			{
+				if (MiddleOf(holder) is not { } middle)
+				{
+					continue;
+				}
+				int land = BlockOf(holder);
+				foreach (int province in left)
+				{
+					if (LandOf(province) == land && Way(was, province) + Way(middle, province) is var way && way <= 2 * Reclaim)
+					{
+						pairs.Add((way, holder, province));
+					}
+				}
+			}
+			pairs.Sort((a, b) => a.Way != b.Way ? a.Way.CompareTo(b.Way) : a.Holder.Id != b.Holder.Id ? a.Holder.Id.CompareTo(b.Holder.Id) : a.Province.CompareTo(b.Province));
+			var given = new List<(CUnit Holder, int Province)>();
+			var served = new HashSet<CUnit>();
+			var taken = new HashSet<int>();
+			foreach ((_, CUnit holder, int province) in pairs)
+			{
+				if (!served.Contains(holder) && taken.Add(province))
+				{
+					served.Add(holder);
+					given.Add((holder, province));
+				}
+			}
+			return given;
+		}
+
+		private (long X, long Y)? MiddleOf(CUnit command)
+		{
+			if (!_middles.TryGetValue(command, out (long X, long Y)? middle))
+			{
+				_middles[command] = middle = CStickyCorps.Middle(_state, _divisions[command], null);
+			}
+			return middle;
 		}
 
 		/// <summary>
@@ -367,6 +442,10 @@ public static class CFrontSectors
 				return false;
 			}
 			int land = BlockOf(newcomer);
+			if (_atWar)
+			{
+				return TakeNear(newcomer, middle, land, holders);
+			}
 			List<(int At, CUnit Holder, List<int> Places)> row = Row(holders.FindAll(holder => !ReferenceEquals(holder, newcomer)), land);
 			CUnit? army = newcomer.Parent, group = army?.Parent;
 			bool hasArmy = row.Exists(entry => ReferenceEquals(entry.Holder.Parent, army));
@@ -425,6 +504,43 @@ public static class CFrontSectors
 			static int Misplaced(CUnit? before, CUnit? after, CUnit? own) => ReferenceEquals(before, own) || ReferenceEquals(after, own) ? 0 : 2;
 
 			static int Within(CUnit? before, CUnit? after, CUnit? own) => before is not null && ReferenceEquals(before, after) && !ReferenceEquals(before, own) ? 1 : 0;
+		}
+
+		/// <summary>
+		/// With the frontier at war a command without a place takes the nearest of one that has others and nobody moves on for it: to pass
+		/// one along the line, as at peace, gave dozens of corps in the midst of a campaign another place each time.
+		/// </summary>
+		private bool TakeNear(CUnit newcomer, (long X, long Y) middle, int land, List<CUnit> holders)
+		{
+			CUnit? giver = null;
+			int taken = 0;
+			long least = Reclaim + 1;
+			foreach (CUnit holder in holders)
+			{
+				if (ReferenceEquals(holder, newcomer) || On(holder, land) is not { Count: > 1 } places)
+				{
+					continue;
+				}
+				foreach (int province in places)
+				{
+					if (Way(middle, province) is var way && (way < least || (way == least && giver is not null && province < taken)))
+					{
+						(giver, taken, least) = (holder, province, way);
+					}
+				}
+			}
+			if (giver is null)
+			{
+				return false;
+			}
+			giver.Sector!.Provinces.Remove(taken);
+			newcomer.Sector ??= new CSector();
+			newcomer.Sector.Provinces = new List<int> { taken };
+			if (_state.AiTrace is { } trace && trace.Country == _country.Tag)
+			{
+				trace.Write($"  sector of {newcomer.Name}: takes the near {taken} of {giver.Name}, {least} km off");
+			}
+			return true;
 		}
 
 		/// <summary>The commands with places on a block, in the order their middle places have along the front, each with its places in it.</summary>
@@ -498,6 +614,78 @@ public static class CFrontSectors
 					}
 				}
 			}
+		}
+
+		/// <summary>
+		/// Once a day with the frontier at war: two commands exchange their stretches where that brings the stretches nearer to the divisions
+		/// that hold them, what it does to the armies' pieces counted with it. In a campaign the front runs from under the divisions, and
+		/// a sector none of them stands near keeps nobody together. The greatest gain first; each lessens the same sum, so it ends.
+		/// </summary>
+		private void ComeNearer(List<CUnit> holders)
+		{
+			if (!_atWar)
+			{
+				return;
+			}
+			foreach (int land in new SortedSet<int>(_positions.Keys.Select(LandOf)))
+			{
+				List<(int At, CUnit Holder, List<int> Places)> row = Row(holders, land);
+				List<CUnit> order = row.ConvertAll(entry => entry.Holder);
+				Dictionary<CUnit, List<int>> places = row.ToDictionary(entry => entry.Holder, entry => entry.Places);
+				while (true)
+				{
+					var gains = new List<(long Gain, int First, int Second)>();
+					for (int first = 0; first < order.Count; first++)
+					{
+						for (int second = first + 1; second < order.Count; second++)
+						{
+							CUnit a = order[first], b = order[second];
+							long gain = Off(a, places[a]) + Off(b, places[b]) - Off(a, places[b]) - Off(b, places[a]);
+							if (gain >= LeastNearer * (_divisions[a].Count + _divisions[b].Count))
+							{
+								gains.Add((gain, first, second));
+							}
+						}
+					}
+					gains.Sort((a, b) => a.Gain != b.Gain ? b.Gain.CompareTo(a.Gain) : a.First != b.First ? a.First.CompareTo(b.First) : a.Second.CompareTo(b.Second));
+					bool any = false;
+					foreach ((long gain, int first, int second) in gains)
+					{
+						CUnit a = order[first], b = order[second];
+						var then = new Dictionary<CUnit, List<int>> { [a] = places[b], [b] = places[a] };
+						if (gain + PieceAtWar * Fewer(land, order, places, then) < LeastNearer * (_divisions[a].Count + _divisions[b].Count))
+						{
+							continue;
+						}
+						foreach ((CUnit holder, List<int> mine) in then)
+						{
+							holder.Sector!.Provinces.RemoveAll(places[holder].Contains);
+						}
+						foreach ((CUnit holder, List<int> mine) in then)
+						{
+							holder.Sector!.Provinces.AddRange(mine);
+							holder.Sector.Provinces.Sort();
+							places[holder] = mine;
+						}
+						if (_state.AiTrace is { } trace && trace.Country == _country.Tag)
+						{
+							trace.Write($"  sectors come nearer, {gain} km: {a.Name} [{string.Join(",", places[a])}]; {b.Name} [{string.Join(",", places[b])}]");
+						}
+						any = true;
+						break;
+					}
+					if (!any)
+					{
+						break;
+					}
+				}
+			}
+		}
+
+		/// <summary>How far a command's divisions stand from a stretch, middle to middle, for all of them together in kilometres.</summary>
+		private long Off(CUnit holder, List<int> places)
+		{
+			return MiddleOf(holder) is { } middle ? _divisions[holder].Count * Way(middle, places[places.Count / 2]) : 0;
 		}
 
 		/// <summary>The place that leaves the fewest pieces when a command beside it takes it from one with others, with what the two then hold; null for none.</summary>
@@ -609,16 +797,27 @@ public static class CFrontSectors
 		private void Weigh(int land, List<CUnit> order, Dictionary<CUnit, List<int>> places, Dictionary<CUnit, List<int>> then, long way,
 			ref Dictionary<CUnit, List<int>>? best, ref int most, ref long least)
 		{
+			int fewer = Fewer(land, order, places, then);
+			// At war not at the price of stretches far from their divisions, by the measure of ComeNearer, or the two would undo each other.
+			if (_atWar && fewer > 0 && then.Sum(entry => (entry.Value.Count > 0 ? Off(entry.Key, InOrder(entry.Value)) : 0) - Off(entry.Key, places[entry.Key])) >= PieceAtWar * fewer)
+			{
+				return;
+			}
+			if (fewer > most || (fewer == most && fewer > 0 && way < least))
+			{
+				(best, most, least) = (then, fewer, way);
+			}
+		}
+
+		/// <summary>How many pieces the less a change leaves, as <see cref="Scatter"/> counts them.</summary>
+		private int Fewer(int land, List<CUnit> order, Dictionary<CUnit, List<int>> places, Dictionary<CUnit, List<int>> then)
+		{
 			// Only the commands above those that change can come to lie otherwise.
 			List<CUnit> touched = order.FindAll(holder => then.Keys.Any(changed => ReferenceEquals(changed.Parent, holder.Parent)
 				|| ReferenceEquals(changed.Parent?.Parent, holder.Parent?.Parent)));
 			var after = new Dictionary<CUnit, List<int>>();
 			touched.ForEach(holder => after[holder] = then.GetValueOrDefault(holder) ?? places[holder]);
-			int fewer = Scatter(land, touched, places) - Scatter(land, touched, after);
-			if (fewer > most || (fewer == most && fewer > 0 && way < least))
-			{
-				(best, most, least) = (then, fewer, way);
-			}
+			return Scatter(land, touched, places) - Scatter(land, touched, after);
 		}
 
 		private void Tell(Dictionary<CUnit, List<int>>? change, string what, int fewer, long way)
@@ -906,7 +1105,16 @@ public static class CFrontSectors
 		{
 			List<CUnit> parts = _parts[command];
 			misfit = -1;
-			if (parts.Count < 2 || IsFresh(cut))
+			if (parts.Count < 2)
+			{
+				return false;
+			}
+			if (_atWar && ReferenceEquals(command, _top) && _today - cut >= AdriftDays && IsAdrift(sector))
+			{
+				_why = "far from the divisions or in pieces";
+				return true;
+			}
+			if (IsFresh(cut))
 			{
 				return false;
 			}
@@ -945,6 +1153,35 @@ public static class CFrontSectors
 			// What a new cut cannot mend it would ask for again a week later, and again.
 			Dictionary<CUnit, List<int>> then = SharesOf(command, sector);
 			return MisfitUnder(parts, holder => then[holder]) is var left && (left <= limit || 4 * left <= 3 * misfit);
+		}
+
+		/// <summary>
+		/// With the frontier at war: whether the whole line cut afresh, each command where its divisions stand, would lessen by a fifth
+		/// what <see cref="Burden"/> counts. In a campaign the order the sectors had says little of who is where.
+		/// </summary>
+		private bool IsAdrift(List<int> sector)
+		{
+			var holders = new List<CUnit>(Holders(_top));
+			long now = Burden(holders, holders.ToDictionary(holder => holder, holder => holder.Sector?.Provinces ?? new List<int>()));
+			long then = Burden(holders, SharesOf(_top, sector, byDivisions: true));
+			if (_state.AiTrace is { } trace && trace.Country == _country.Tag)
+			{
+				trace.Write($"  sectors of {_top.Name}, how far from the divisions and in pieces: {now} km, cut afresh {then}");
+			}
+			return 5 * then <= 4 * now;
+		}
+
+		/// <summary>How far the divisions stand from their stretches, all together, and what the pieces of these count for.</summary>
+		private long Burden(List<CUnit> holders, Dictionary<CUnit, List<int>> held)
+		{
+			long sum = 0;
+			foreach (int land in new SortedSet<int>(_positions.Keys.Select(LandOf)))
+			{
+				List<CUnit> on = holders.FindAll(holder => held[holder].Exists(province => LandOf(province) == land));
+				Dictionary<CUnit, List<int>> places = on.ToDictionary(holder => holder, holder => InOrder(held[holder].FindAll(province => LandOf(province) == land)));
+				sum += on.Sum(holder => Off(holder, places[holder])) + PieceAtWar * Scatter(land, on, places);
+			}
+			return sum + holders.Sum(holder => held[holder].Count > 0 ? 0 : Reclaim * _divisions[holder].Count);
 		}
 
 		/// <summary>The largest misfit among some commands, block by block - nobody can make up on one for what is short on another; -1 for none.</summary>
@@ -1074,7 +1311,15 @@ public static class CFrontSectors
 		/// </summary>
 		private void Cut(CUnit command, List<int> sector, long misfit)
 		{
-			foreach ((CUnit holder, List<int> share) in SharesOf(command, sector))
+			Dictionary<CUnit, List<int>> shares = SharesOf(command, sector);
+			if (_atWar)
+			{
+				// Where the divisions are, or where the sectors were: whichever leaves them nearer and more in one piece.
+				var holders = new List<CUnit>(Holders(command));
+				Dictionary<CUnit, List<int>> theirs = SharesOf(command, sector, byDivisions: true);
+				shares = Burden(holders, theirs) < Burden(holders, shares) ? theirs : shares;
+			}
+			foreach ((CUnit holder, List<int> share) in shares)
 			{
 				share.Sort();
 				holder.Sector ??= new CSector();
@@ -1107,7 +1352,8 @@ public static class CFrontSectors
 		}
 
 		/// <summary>What each of the holders below a command would have of a sector cut now.</summary>
-		private Dictionary<CUnit, List<int>> SharesOf(CUnit command, List<int> sector)
+		/// <param name="byDivisions">Whether each stands in the order where its divisions are, and not where its sector was.</param>
+		private Dictionary<CUnit, List<int>> SharesOf(CUnit command, List<int> sector, bool byDivisions = false)
 		{
 			var holders = new List<CUnit>(Holders(command));
 			var had = new Dictionary<CUnit, List<int>>();
@@ -1116,7 +1362,7 @@ public static class CFrontSectors
 			sector = InOrder(sector);
 			foreach (CUnit holder in holders)
 			{
-				had[holder] = holder.Sector is { } own ? new List<int>(own.Provinces) : new List<int>();
+				had[holder] = !byDivisions && holder.Sector is { } own ? new List<int>(own.Provinces) : new List<int>();
 				shares[holder] = new List<int>();
 				(long x, long y) = CStickyCorps.Middle(_state, _divisions[holder], null) ?? (0, 0);
 				parts.Add(new CSectorPart(holder.Id, _divisions[holder].Count, x, y, BlockOf(holder)));
