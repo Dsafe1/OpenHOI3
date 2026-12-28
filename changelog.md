@@ -8,6 +8,8 @@ ones for testing and have no section of their own.
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-28
+
 ### Added
 
 - In multiplayer, every player sees how far a game being synced has been sent.
