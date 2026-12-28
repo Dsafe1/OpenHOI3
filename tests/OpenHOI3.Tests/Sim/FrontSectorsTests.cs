@@ -4,6 +4,7 @@ using OpenHOI3.Content.Clausewitz;
 using OpenHOI3.Content.Saves;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Agents;
+using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Rules;
@@ -216,6 +217,100 @@ public sealed class FrontSectorsTests
 		string then = Now();
 		Update();
 		Assert.Equal(then, Now());
+	}
+
+	[Theory]
+	[InlineData(false, false, true)]
+	[InlineData(true, false, true)]
+	[InlineData(true, true, false)]
+	public void Two_armies_exchange_theirs_so_that_an_army_group_lies_in_one_piece(bool atWar, bool fighting, bool mended)
+	{
+		// The first group's two armies stand on both sides of the second's.
+		CUnit a = Corps(1, 1), b = Corps(2, 2), c = Corps(3, 3), d = Corps(4, 4), e = Corps(5, 5), f = Corps(6, 6);
+		CUnit first = Army(a, b), other = Army(c, d), second = Army(e, f);
+		Group(first, second);
+		Group(other);
+		CUnit[] row = { a, b, c, d, e, f };
+		foreach (CUnit command in _top.WithAllBelow().Where(unit => unit.Kind != EUnitKind.Division))
+		{
+			command.Sector = new CSector { CutDay = row.Contains(command) ? 0 : _state.Date.DayNumber };
+		}
+		for (int index = 0; index < row.Length; index++)
+		{
+			row[index].Sector!.Provinces.Add(index + 1);
+		}
+		_agent.FrontierAtWar = atWar;
+		// Lately cut, the line is left as it is; a week later the armies change over, but not with anybody in a battle.
+		Update();
+		Assert.False(Lies(new[] { a, b, e, f }));
+		foreach (CUnit command in _top.WithAllBelow().Where(unit => unit.Sector is { CutDay: > 0 }))
+		{
+			command.Sector!.CutDay = _state.Date.DayNumber - 7;
+		}
+		if (fighting)
+		{
+			CUnit division = c.Children[0];
+			division.Combats.Add(new CCombat(3));
+			Assert.True(division.IsFighting);
+		}
+		Update();
+		Assert.Equal(mended, Lies(new[] { a, b, e, f }));
+		foreach (CUnit army in new[] { first, other, second })
+		{
+			Assert.True(Lies(army.Children.ToArray()));
+		}
+		// And there it stays.
+		string Now() => string.Join(",", new[] { a, b, c, d, e, f }.Select(corps => corps.Sector!.Provinces[0]));
+		string then = Now();
+		Update();
+		Assert.Equal(then, Now());
+
+		bool Lies(CUnit[] corps)
+		{
+			int[] places = corps.SelectMany(unit => unit.Sector!.Provinces).Order().ToArray();
+			return places[^1] - places[0] == places.Length - 1;
+		}
+
+		void Group(params CUnit[] armies)
+		{
+			var group = new CUnit(EUnitKind.ArmyGroup, Ger) { Id = ++_nextId, Location = 1, Parent = _top };
+			_top.Children.Add(group);
+			foreach (CUnit army in armies)
+			{
+				_top.Children.Remove(army);
+				group.Children.Add(army);
+				army.Parent = group;
+			}
+		}
+	}
+
+	[Fact]
+	public void A_place_left_among_anothers_goes_to_the_one_beside_it()
+	{
+		CUnit a = Corps(1, 1, 1), b = Corps(4, 4, 4);
+		Army(a);
+		Army(b);
+		Update();
+		a.Sector!.Provinces = new List<int> { 1, 2, 5 };
+		b.Sector!.Provinces = new List<int> { 3, 4, 6 };
+		Update();
+		Assert.Equal(new[] { 1, 2, 3 }, a.Sector.Provinces.Order());
+		Assert.Equal(new[] { 4, 5, 6 }, b.Sector.Provinces.Order());
+	}
+
+	[Fact]
+	public void Places_are_next_to_each_other_where_no_third_lies_between()
+	{
+		// A row of three, one far off beyond it, and one beside its middle.
+		var pieces = new CSectorPieces(new[] { (1, 0, 0), (2, 10, 0), (3, 20, 0), (4, 200, 0), (5, 10, 8) }
+			.Select(at => new CSectorPlace(at.Item1, at.Item2, at.Item3, 1, 0)).ToArray(), 100000);
+		Assert.Equal((1, 5, 5), pieces.Of(new[] { 1, 2, 3, 4, 5 }));
+		Assert.Equal((2, 2, 1), pieces.Of(new[] { 1, 3 }));
+		Assert.Equal((1, 2, 2), pieces.Of(new[] { 3, 4 }));
+		Assert.Equal((2, 3, 2), pieces.Of(new[] { 1, 2, 4 }));
+		// One of another block counts for nothing.
+		Assert.Equal((1, 1, 1), pieces.Of(new[] { 1, 99 }));
+		Assert.Contains(5, pieces.Beside(2));
 	}
 
 	[Fact]

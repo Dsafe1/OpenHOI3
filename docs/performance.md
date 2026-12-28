@@ -2269,3 +2269,6 @@ beyond the spread.
 A corps taking over its sector and the headquarters amid their divisions, Germany at war in the west, the two in turn: 1,679, 1,829 and 1,544 before, 1,786, 1,479 and 1,515 with - no slower.
 
 No step sending a division where another would send it away, the same day, the two in turn: 1,666, 2,243 and 1,564 before, 1,686, 1,793 and 1,712 with - no slower beyond the spread.
+
+Every corps, army and army group in one piece, 1 July 1942, the two in turn: 2,867 and 3,050 before (a first run of 4,982 left out), 3,059, 3,050 and 2,881 with - no slower beyond
+the spread. The sectors' own step takes 190 ms of a worker's time a day against 124, nearly all of it looking for corps to exchange. From December 1939: 1,706, 1,743 and 1,815 before, 1,679, 1,799 and 1,830 with.

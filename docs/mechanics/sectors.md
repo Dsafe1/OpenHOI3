@@ -105,6 +105,14 @@ An example, of one block of six positions in a row wanting 2, 1, 2, 1, 2 and 2, 
 strengths are equal, so the cut is where the wants before it come to five of ten, after the third. The first three are
 the corps' that stands nearer the first end.
 
+### 3.3 In one piece
+
+Whether a stretch holds together is asked of the map and not of the order of 3.2. That order is one way out of many through places spread over the land, and it comes out
+another way round when a garrison post is added or dropped. **Two places of a block are next to each other where no third lies inside the circle drawn on the straight way
+between them.** That joins the whole block, a line or not. A command's places fall into **pieces**: two are of one piece where one comes from one to the other over places of the command's.
+
+The **scatter** of a block counts every piece more than one: four for a corps', two for an army's, one for an army group's. The agent's own unit holds it all and is not asked.
+
 ## 4. Keeping the sectors
 
 **A sector lasts.** Cut afresh every day, the boundaries would move with every want and the divisions with them.
@@ -117,11 +125,15 @@ the corps' that stands nearer the first end.
   whether it is to be cut **again**, where its last cut is `OPENHOI_SECTOR_RECUT_DAYS` (7) days old or more and
   - a part has no position while there are as many as parts, or
   - a holder stands on another block than its sector's, and the command has positions there, or
-  - a part's stretch is **in pieces**: of its places on a block more than a quarter lie outside the longest run of them in the order of 3.2, or
-  - its **misfit** is over `OPENHOI_SECTOR_MISFIT` (0.25).
+  - a part's stretch is **in pieces**: of its places on a block more than a quarter lie outside the largest piece (3.3), and a new cut would leave half the scatter at the most, or
+  - its **misfit** is over `OPENHOI_SECTOR_MISFIT` (0.25), and a new cut would bring it back within that, or down by a quarter.
+
+  **What a new cut cannot mend is no cause for one**, or it is cut again every week for ever. *Measured* in a game played from 1936: six cuts of the whole German line one week after another in March
+  and April 1939, each scattering what the last had joined; none with this rule and the exchanges judged by the map. Up to 7 September 1939 the whole line was cut 21 times without and 9 with them.
 
   The misfit is half the sum, over the parts, of the difference between a part's share of the wants and its share of the strength.
   Two equal corps with 70% and 30% of the wants have a misfit of 0.2. It is worked out block by block, and the largest counts.
+- **After a cut**, what it leaves in pieces is mended the same day, by the rule below.
 - **With the agent's frontier at war** a cut costs marches in the midst of the fighting, and it is asked for less: the misfit has to be over twice the define, and a stretch in
   pieces is no cause, since a pocket falls to pieces by itself.
 - **A holder come from elsewhere, with none of the line, is let in between two others** in the order of 3.2, at any pass, and nothing is cut again. Where: beside one of its own army
@@ -131,13 +143,18 @@ the corps' that stands nearer the first end.
   keeping a place at least. **Further off**, the one that makes room gives one place and each between them passes one on. So the armies stay whole and nobody moves by more than a place.
   Where nobody has two, it shares the nearest place, of its own army's if that has any. **Once a day** the same is asked for one whose every
   place is shared, or whose stretch is all on another block than it stands on.
-- **Once a day two near each other exchange their stretches for the sake of their armies**: at most 200 kilometres apart, of different armies, none with a division in a battle or a
-  shared place, each once a day. Two points for each two neighbours in the order of one army and one for two of one army group; the exchange that adds the most is
-  made, the nearer of equals, until none adds any. Every one brings the order nearer to whole armies, so nothing goes to and fro. Cutting a quiet front at war again wherever a stretch lay in
-  pieces did: *measured*, every week in the autumn of 1939, 11 corps' stretches moved over 200 kilometres by one of them.
+- **Once a day the corps, the armies and the army groups are brought together**, block by block, while anything makes the scatter of 3.3 less. The first of these that does, each time the one
+  that takes away the most, the nearer of equals:
+  1. **a place is passed on** to a holder next to it, by one that keeps others;
+  2. **two holders of different armies exchange their stretches**, at most 200 kilometres apart;
+  3. **two whole armies change over**, at most 400 kilometres apart: all the two hold is cut afresh between them, one or the other first along the front, each one's corps in the order they had. That no
+     sooner than `OPENHOI_SECTOR_RECUT_DAYS` after the last cut or the last such change, and with the frontier at war only while none of the agent's divisions is in a battle.
+
+  Nobody with a division in a battle or a shared place takes part. The distances are between the middle places. Each change leaves less scatter, so it comes to an end and nothing goes to and fro. Two armies
+  exchanged daily in a moving campaign had the divisions turn back three times as often, *measured* in April 1940.
 - **Once a day the neighbours even out**, along the order of 3.2: where two stretches meet, the place at the end of the one with more wanted of each of its
-  divisions goes to the other, if the harder pressed of the two is pressed a fifth less for it. Again and again until none does; nobody gives his last place, and
-  a shared one stays. So a crowded stretch narrows from corps to corps as more arrive. In these rules a place counts ten times what it wants and one more.
+  divisions goes to the other, if the harder pressed of the two is pressed a fifth less for it. Again and again until none does; nobody gives his last place,
+  a shared one stays, and so does one whose going would leave more scatter. So a crowded stretch narrows from corps to corps as more arrive. In these rules a place counts ten times what it wants and one more.
 - A command cut again has everything below it cut again. One that is not leaves the others alone: two corps out of
   balance in one army move nobody in the next army.
 - A corps that is gone, or has no divisions left, leaves its positions to those beside it, as new ones. One that comes to have
@@ -439,6 +456,10 @@ the relief, that one of two ends near its sector and that ways are short with th
   Of the places in the west's sectors the two nearest are of the same army for 70% on 1 December without and 58% with them: **the armies there are a little more mixed for it**, each corps having mostly a single
   place. The week from 1 November played twice from one save: of the places beside an enemy's land with a division the day before and none now, those left for anything but an attack or a retreat 3 without,
   all Japan's, and none with - before the letting in and the exchange, which leave that rule as it was.
+- **In one piece** (3.3 and 4). *Measured* on Germany, the sectors without the rule and with it, played on from one save: in the west from 13 December 1939, two of eight army groups and four of twenty armies in pieces
+  too many, and a month later still, against none of either from the next day on. From 31 August 1939, pieces too many on 7, 20 and 27 September: army groups 5, 10 and 8 against 0, 0 and 1, armies 6, 9 and 6 against
+  1, 0 and 1. The places beside an enemy with no division at rest were about as many, and so were the orders turned back to a goal left less than ten days before: 162 against 146 over four stretches of play, more
+  in April 1940 (41 against 25) and fewer in September 1939 (102 against 136).
 - **What a balance moved** between the Soviet Union's theatres it moved 1.9 times each, against 10.8.
 
 The share of a division's nearest that are of its corps stays low where fronts are thick - 16% on Germany's front, 1% without - since
