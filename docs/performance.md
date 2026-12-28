@@ -2237,4 +2237,5 @@ so is what is allocated a day. Within the spread of the runs, which is wide here
 The day's step over every province (`mechanics/events.md`, section 8.2), the build before it beside the build with it, three
 runs of each in turn, BlackICE, December 1942: 3,573, 3,361 and 3,598 ms a day before, 3,220, 3,255 and 3,113 with it - the
 game the same by the hash at every midnight, no mod naming events yet. The step itself is 0.64 to 0.79 ms a day; the rest is
-the spread of the runs.
+the spread of the runs. Measured again over the main branch it landed on, from 15 December 1942: 5,073 to 5,131 ms
+a day before, 5,128 to 5,186 with it.

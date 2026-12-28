@@ -273,9 +273,9 @@ is `blackice.md`.
 - **Where their description comes from.** `docs/bicelib/features.md` in the mod's repository, written on BiceLib's
   side as behaviour - formulas, order, caps, edge cases, what a mod gives each - and the fact base's findings for what
   the original does at each place. Never BiceLib's source or headers.
-- **BlackICE stays playable in the original for a version or two.** So one tree serves both engines, a third switch in
-  the mod's Lua beside the two it has, and what a rule needs declared twice for that time - once for the DLL, once
-  here - is declared twice.
+- **BlackICE stayed playable in the original through version 16, and is made for this engine alone since.** Until
+  then one tree served both engines, a third switch in the mod's Lua beside the two it had, and what a rule needed
+  declared twice for that time - once for the DLL, once here - was declared twice.
 - **What a file meant for both engines may hold**, by the reading
   (`reversing/findings/FINDINGS-unknownkeys.md`): the original passes over a key it does not know written as
   `key = value`, in every kind of file read for it, and does **not** step over one written as a block - the block's
