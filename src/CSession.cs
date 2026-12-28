@@ -1544,6 +1544,14 @@ public partial class CSession : Node
 				counters.GarrisonLinesHidden = on;
 			}
 		});
+		// The markers of the land battles nobody here has a part in too (combatview.md, section 8).
+		_debugMenu.AddSwitch("Show every country's battles", false, on =>
+		{
+			if (_mapView.Counters is { } counters)
+			{
+				counters.Markers.EveryBattle = on;
+			}
+		});
 
 		// The in-game menu, over the other windows: the top bar's menu button and Escape with nothing selected open it,
 		// and opening it lets the selection go and shuts the side menus and a country view (docs/mechanics/ingamemenu.md).

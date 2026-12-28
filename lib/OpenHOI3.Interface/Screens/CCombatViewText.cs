@@ -136,6 +136,15 @@ public static class CCombatViewText
 		return combat.Attacker.Countries.Contains(country) || combat.Defender.Countries.Contains(country);
 	}
 
+	/// <summary>
+	/// Whether a battle's marker is shown to a player, or to nobody playing: the original's, of a battle the player has
+	/// a part in, or with <paramref name="everyBattle"/> - the debug menu's switch, ours - of anybody's.
+	/// </summary>
+	public static bool ShowsMarker(CCombat combat, CCountryTag? player, bool everyBattle)
+	{
+		return HasMarker(combat) && (everyBattle || player is { } own && TakesPart(combat, own));
+	}
+
 	/// <summary>The battle's width as a whole number.</summary>
 	public static string Width(CGameState state, CCombat combat)
 	{

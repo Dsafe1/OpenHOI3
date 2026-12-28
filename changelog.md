@@ -23,6 +23,7 @@ ones for testing and have no section of their own.
 - In enhanced games, an event's units can appear elsewhere when their province is surrounded.
 - In enhanced games, a mod can have the AI keep each corps together on the front.
 - The debug menu can hide the command lines of garrisons.
+- The debug menu can show the battle markers of every country's land battles.
 - A game watched with nobody playing has the minimap and the map mode buttons.
 
 ### Fixed

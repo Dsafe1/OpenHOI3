@@ -209,7 +209,10 @@ both of its sides have a country and a unit.
 
 `confirmed` unless marked.
 
-- **Only for a battle the player has a part in.** Nobody else's battle has a marker.
+- **Only for a battle the player has a part in.** Nobody else's battle has a marker. *Ours:* **a switch of the debug
+  menu (Shift and 4), "Show every country's battles"**, gives every land battle its marker, in a game watched with nobody
+  playing too, and whatever the fog of war hides. Its colour is the attacker's where the player has no part. Off when a
+  game starts, and kept nowhere.
 - **Only for a battle on land, and not before its fourth hour.** The original refreshes the
   marker in one place, at the end of a battle's hour, beside the two questions of who has lost -
   which are not asked in the first three hours - and only where the battle is no bombing and is
