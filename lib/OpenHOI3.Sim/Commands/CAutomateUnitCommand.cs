@@ -35,7 +35,7 @@ public sealed class CAutomateUnitCommand : CCommand
 		if (CAgents.HighestAutomated(unit) is { } automated)
 		{
 			CAgent? agent = automated.Agent;
-			CAgents.LetGo(state, automated);
+			CAgents.TakeBack(automated);
 			if (agent is not null)
 			{
 				country.UnitAi.Agents.Remove(agent);

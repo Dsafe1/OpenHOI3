@@ -377,10 +377,12 @@ public static class CConditionLines
 		return words.Localise(key);
 	}
 
-	/// <summary>The ruling party's name; there is none to name here, as in the original with none.</summary>
-	private static string RulingIdeology(CScriptWords words, CCountry? country)
+	/// <summary>The ruling party's name for its country; with none ruling, the original's own red words, which no table is asked for.</summary>
+	internal static string RulingIdeology(CScriptWords words, CCountry? country)
 	{
-		return CScriptWords.Red + "NO_SUCH_IDEOLOGY" + W;
+		return country is not null && words.State.Ideology(country.RulingIdeology) is { } ruling
+			? NameFor(words, ruling.Name, country.Tag)
+			: CScriptWords.Red + "NO_SUCH_IDEOLOGY" + W;
 	}
 
 	internal static string? MinisterName(CScriptWords words, int id)

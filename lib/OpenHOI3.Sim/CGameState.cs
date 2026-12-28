@@ -175,6 +175,15 @@ public sealed class CGameState
 	/// <summary>The triggered modifiers of <c>common/triggered_modifiers.txt</c>, in its order (<c>modifiers.md</c>, section 5).</summary>
 	public List<CTriggeredModifier> TriggeredModifiers { get; } = new();
 
+	/// <summary>
+	/// The quiet fronts of a mod's <c>common/openhoi_quiet_fronts.txt</c>, in its order; none in a faithful game
+	/// (<c>moving.md</c>, section 11.7). Read from the mod's files with the game and never saved.
+	/// </summary>
+	public List<Agents.CQuietFront> QuietFronts { get; } = new();
+
+	/// <summary>A mod's prepared fronts, in the file's order (<see cref="Agents.CPreparedFronts"/>); none in a faithful game.</summary>
+	public List<Agents.CPreparedFront> PreparedFronts { get; } = new();
+
 	public long TotalHours => _hours;
 
 	public CDate Date => CDate.FromDayNumber((int)(_hours / HoursPerDay));
@@ -818,8 +827,24 @@ public sealed class CGameState
 	/// <summary>The difficulty and the game mode (<c>docs/mechanics/frontend.md</c>, section 4).</summary>
 	public Settings.CGamePlaySettings GamePlay { get; } = new();
 
-	/// <summary>What the player has handed to the AI, which every played country goes by (frontend.md, section 4).</summary>
+	/// <summary>
+	/// What the player has handed to the AI (frontend.md, section 4): the one player's of a game of one, the host's of a
+	/// game between machines. Which record a country goes by is <see cref="AutomationOf"/>'s to say.
+	/// </summary>
 	public Settings.CPlayerAutomation Automation { get; } = new();
+
+	/// <summary>
+	/// The records of the other players of a game between machines, by their countries: each hands over his own country's
+	/// areas and nobody else's (<c>docs/multiplayer.md</c>, section 16). Made as a country is taken up
+	/// (<see cref="Commands.CSetPlayedCommand.Take"/>); empty in a game of one.
+	/// </summary>
+	public Dictionary<CCountryTag, Settings.CPlayerAutomation> OtherAutomation { get; } = new();
+
+	/// <summary>The record a played country goes by: its own player's.</summary>
+	public Settings.CPlayerAutomation AutomationOf(CCountryTag country)
+	{
+		return OtherAutomation.TryGetValue(country, out Settings.CPlayerAutomation? own) ? own : Automation;
+	}
 
 	/// <summary>The wars nobody declared (<c>docs/mechanics/war.md</c>, section 15).</summary>
 	public List<Wars.CUndeclaredWar> UndeclaredWars { get; } = new();

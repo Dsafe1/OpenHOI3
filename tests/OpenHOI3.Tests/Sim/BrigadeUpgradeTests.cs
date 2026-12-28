@@ -55,6 +55,35 @@ public class BrigadeUpgradeTests
 		Assert.Equal(country.Tag, country.Constructions.Single().Builder);
 	}
 
+	[Fact]
+	public void ACarriersAirGroupIsLetGoAsTheShipIsTakenToBeUpgraded()
+	{
+		var country = new CCountry { Tag = new CCountryTag("GER"), Name = "Germany", DefinitionFile = "", Capital = 1 };
+		CSubUnitType to = Priced("to", "4", "100"), from = Priced("from", "2", "50");
+		var state = new CGameState(new CDate(1936, 1, 1),
+			new[] { new OpenHOI3.Sim.Provinces.CProvince(0, "", isSea: false), new OpenHOI3.Sim.Provinces.CProvince(1, "Kiel", isSea: false) },
+			new[] { country })
+		{
+			SubUnitTypes = new System.Collections.Generic.Dictionary<string, CSubUnitType> { ["to"] = to, ["from"] = from },
+		};
+		var fleet = new CUnit(EUnitKind.Navy, country.Tag) { Id = 1, Location = 1, Base = 1 };
+		var carrier = new CSubUnit(from) { Id = 2, Unit = fleet, Name = "Graf Zeppelin" };
+		fleet.SubUnits.Add(carrier);
+		country.Units.Add(fleet);
+		var group = new CUnit(EUnitKind.Air, country.Tag) { Id = 3, Location = 1, Base = 1, Parent = fleet, CarriedBy = carrier };
+		fleet.Children.Add(group);
+		carrier.Carried.Add(group);
+
+		new CUpgradeRegimentCommand(country.Tag, carrier.Id, "to").Execute(state);
+
+		Assert.Null(group.CarriedBy);
+		Assert.Empty(carrier.Carried);
+		// As a sunk carrier's: still under the fleet, which stands empty for the ship to come back to.
+		Assert.Same(fleet, group.Parent);
+		Assert.Contains(group, country.AllUnits().ToList());
+		Assert.False(CEmptyUnits.IsToGo(fleet));
+	}
+
 	private static CConstruction Line(CCountry country, CSubUnitType to, CSubUnitType from, long strength, string cost, string time, string practical)
 	{
 		var line = new CConstruction(country.Tag);

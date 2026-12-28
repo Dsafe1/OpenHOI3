@@ -118,11 +118,18 @@ fold credited Italy with both; the original's words name no country and fold the
 **Each leaf's line** is `FINDINGS-scripttext.md`, sections 1 and 2, word for word. **A government
 position given a minister - `head_of_state = 1031` - is the original's `replace_minister`** (one class
 makes both): "Edward VIII will become Head of State.", nothing where he is not found, the post is not
-one of his, or the scope's country has him in it already. **Effects with no words**: the flags, the variables, the AI's strategies (`add_ai_strategy` and the rest),
+one of his, or the scope's country has him in it already. **`war`, `add_wargoal` and
+`undeclared_war` name the country they would act on**, found as the effect finds it: the block's `target`, and with none
+the controller of the scope's province (`reversing/findings/FINDINGS-effects.md`); `add_wargoal`'s $GOAL$ is the goal's
+description in the declare-war dialog (`war.md`, section 10). **Effects with no words**: the flags, the variables, the AI's strategies (`add_ai_strategy` and the rest),
 `add_division`. **Many lines are nothing where the effect would change nothing** - `create_alliance`
 where already allied, `add_core` where the core is had, `war` where at war - and asking that is asking
 the game, so **what the simulation does not hold answers as `triggers.md`, section 8, has it**: an
 alliance not built is no alliance, and `create_alliance` writes its line.
+
+**The ruling party** - in the effects `organisation` and `popularity` and the conditions of the same names - is called by
+its name for the scope's country, `national_socialist_GER` where the localisation has one and else the ideology's own;
+with no party ruling the text is a red `NO_SUCH_IDEOLOGY`.
 
 **Told as written** (`CScriptWords.AsWritten`, ours): the Wiki's event page tells an option chosen
 long ago (`wiki.md`, section 4, *Event*), which the game today cannot answer for. The same lines, but none left out
@@ -136,7 +143,7 @@ it** (`CEffectScript.Written`: `key = value`, a block's own keys, `{ … }` for 
 the words would need the game as it stands: the blocks over provinces and countries (`any_owned`, `any_country`,
 `random_country` and the rest), a scope the game finds (`owner`, `controller`, `capital_scope`, `ally`, `overlord`) or
 FROM, a country named by FROM or by THIS where the scope's root is none, a revolt's size, `remove_fow` in a province,
-`local_intel_boost`; and a region's effects, written after its name (`Sudetenland: add_core = FROM`) - the original
+`local_intel_boost`, the ruling party's `organisation` and `popularity`; and a region's effects, written after its name (`Sudetenland: add_core = FROM`) - the original
 words them in no province. A war's target, where its value names none, is the one its block names. Every text the game
 shows has it false.
 

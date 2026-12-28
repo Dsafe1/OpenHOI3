@@ -40,6 +40,13 @@ public abstract class CNetGame : System.IDisposable
 	public abstract string Status { get; }
 
 	/// <summary>
+	/// How far the game being sent to another machine has come, in whole percent, the one furthest behind where it goes
+	/// to several; null while none is being sent. Said over the loading screen of a machine that has the game already
+	/// (docs/multiplayer.md, section 13).
+	/// </summary>
+	public abstract int? OthersProgress { get; }
+
+	/// <summary>
 	/// The chat in play as this machine holds it (<c>docs/mechanics/chat.md</c>): kept here, so that it outlives the
 	/// loads that bring the machines into step.
 	/// </summary>

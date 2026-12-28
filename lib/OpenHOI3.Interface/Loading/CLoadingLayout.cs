@@ -1,4 +1,6 @@
+using System;
 using System.Numerics;
+using OpenHOI3.Interface.Text;
 
 namespace OpenHOI3.Interface.Loading;
 
@@ -8,6 +10,12 @@ namespace OpenHOI3.Interface.Loading;
 /// </summary>
 public static class CLoadingLayout
 {
+	/// <summary>The TrueType line to measure and draw. Use the font's reader, as an interface label does.</summary>
+	public static string DisplayLine(string line, Func<string, string>? read)
+	{
+		return CWindows1252.ToDisplay(read?.Invoke(line) ?? line);
+	}
+
 	/// <summary>The strip's size: <c>gfx/load_textbg.dds</c>'s own, set in the original's code.</summary>
 	public const float StripWidth = 600f;
 	public const float StripHeight = 104f;

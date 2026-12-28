@@ -322,6 +322,10 @@ public class CombatModifierTests
 		var setting = new CCombatModifiers.Setting(Directions: 1, Stacking: 0, IsNight: false, IsCutOff: false, Shore: 0, FromTheSea: false);
 		long attackers = CCombatModifiers.DefenceProduct(state, posen, attacker, isAttacker: true, setting);
 		long defenders = CCombatModifiers.DefenceProduct(state, posen, defender, isAttacker: false, setting);
+		// Both asked at once, by night: the attack is the day's, and the defence the one asked for alone.
+		CCombatModifiers.Setting night = setting with { IsNight = true };
+		(long attack, long met) = CCombatModifiers.DayProducts(state, posen, attacker, isAttacker: true, night);
+		Assert.Equal(CCombatModifiers.DefenceProduct(state, posen, attacker, isAttacker: true, night), met);
 		Assert.False(attacker.HasCombatProducts);
 		Assert.Empty(attacker.CombatModifiers);
 		Assert.Empty(defender.CombatModifiers);
@@ -332,6 +336,8 @@ public class CombatModifierTests
 		Assert.NotEqual(CFixedPoint.One, attacker.CombatDefence);
 		Assert.NotEqual(CFixedPoint.One, defender.CombatDefence);
 		Assert.Equal(attacker.CombatDefence.Raw, attackers);
+		Assert.Equal(attackers, met);
+		Assert.Equal(attacker.CombatAttack.Raw, attack);
 		Assert.Equal(defender.CombatDefence.Raw, defenders);
 	}
 

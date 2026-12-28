@@ -19,7 +19,7 @@ public sealed class CCustomMapScale
 		Count = count;
 	}
 
-	/// <summary>The start of each shade, lowest first; none for a level source, and for a map source nothing has any of.</summary>
+	/// <summary>The start of each shade, lowest first; none for a level source or one with no shades, and for a map source nothing has any of.</summary>
 	public long[]? Starts { get; }
 
 	/// <summary>How many provinces have any, for a map source.</summary>
@@ -30,6 +30,7 @@ public sealed class CCustomMapScale
 		switch (source.Scale)
 		{
 			case ECustomMapScale.Level:
+			case ECustomMapScale.None:
 				return new CCustomMapScale(null, 0);
 			case ECustomMapScale.Bands:
 				return new CCustomMapScale(source.Bands, 0);

@@ -410,7 +410,7 @@ after the land block that hour takes it up. A division standing on a position ta
 position's key was. A division with a sealift target is left to the sealift by steps 6 and 7 until it is ashore in its
 target's land, where the sealift drops the target.
 
-At the count of step 3, each of the agent's divisions on its way by sea to an area - every one of the agent's, since one
+At the count of step 3, each of the agent's divisions on its way by sea to an area **other than the theatre's largest** - every one of the agent's, since one
 paired with a transport is reserved for it and not committed - counts at the first of that area's positions, in their
 order, short of its want, else at the first that wants any and is under its cap; one not yet aboard whose target is not
 the area's as it stands now is given that one. **Those counted are the line's, and the sealift's release of the surplus
@@ -418,7 +418,10 @@ passes over them**: an area's have counts its garrisons and reserves as well as 
 otherwise be released in the hour it was sent. Sent only while a position is short of its want but kept to the cap, so a
 want scored a little lower the next day does not undo a sailing. The sealift's need for each area is raised to what its
 positions want (section 15, step 1). Which divisions were counted is the agent's, made at each count and empty after a
-load until the line's next.
+load until the line's next. **One bound for the largest area is not counted**: the line ships nobody there, and those
+waiting overseas for a ship home once stood on paper at its best position - five of Sarreguemines' seven in BlackICE's
+October 1939, two being there - so that nobody was sent on foot and the fort was stormed (`savecheck.md`, *The AI's odds
+over a war*).
 
 **Only as many as the area can be fed** (the user's word). An area not joined by land to its holder's acting
 capital lives on convoys: its industry's supplies are made at home (`supply.md`, section 15), and convoys land no more
@@ -803,6 +806,35 @@ unit in a battle keeps the battle's product.** So a fresh attacker counts its to
 defensiveness, where the original's count none, and a veteran is not judged by a battle long over. *Ours*: the
 original has no such rule. The landing's defence scale is the unit's as it stands (`docs/enhanced.md`).
 
+*What looks wrong and is built so.* **Nothing holds (1 - D / 100) or a unit's weight above nought** [exe], and with a mod's
+larger figures both go under it. Their Finest Hour's infantry has toughness 3, BlackICE's 28 [mod: `units/`], a unit counting
+it twice. **With D of the attackers at a hundred or more their damage is nought and the odds are 50**, whoever defends. **With
+D of the defenders over a hundred and the attackers' weight below nought** - eleven levels of fort at BlackICE's -0.23 take
+2.5 off [mod: the province's buildings, `BASE_FORT_PENALTY`] - two minuses make a plus, and **every division more makes the
+odds better**. *Measured* on a BlackICE game of this engine's, nobody playing, from the 1936 start: on 1 October 1939,
+1 January and 1 April 1940 every French division beside the Westwall whose D was a hundred or more read exactly 50 against
+it, 136 of 136, and none other did; on 1 January 1940 all 55 German divisions beside Wissembourg read 18.7 against its
+four. By 1 April the attacks had cost the Axis 1,062,729 men in France against 55,720, and the Allies 303,041 in Germany
+against 27,109. That the original's BlackICE does the same is *inferred* from its formula, and was not watched.
+
+**An enhanced game** with the fix `ai_odds_as_battle` counts hits as a battle's shots land (`landcombat.md`, section 5):
+
+    a unit's weight = strength share x organisation share x engagement x the product of the battle's terms
+    shots           = the side's soft attack x the other's softness + hard attack x (1 - it), none below nought
+    met             = the shots up to the other side's whole toughness or defensiveness, its units' summed
+    hits            = met x (100 - the chance to avoid a shot met) + the rest x (100 - the chance past it)
+    odds            = our hits / theirs; 50 where theirs are nought, as before
+
+The chance to avoid a shot met is `BASE_CHANCE_TO_AVOID_HIT` with the owner's `ground_defence_effiency`, the mean of the
+side's units; past it `CHANCE_TO_AVOID_HIT_AT_NO_DEF` [defines] - each held to 99 and cut to a whole per cent as a shot's
+is. **The product** is of every term a battle's hour would give the unit (`landcombat.md`, section 4), by day, each (1 + it)
+and a hundredth at the least, the crowding by the AI's own count of brigades. **Multiplied and not added**, as the battle
+does: added, a tank division's experience, combined arms, leader and pride outweigh eleven levels of fort, where in the
+battle they multiply the hundredth it leaves - *measured* on a game of 1 July 1940 at Sarreguemines, a motorised division
+0.31 added and 0.06 multiplied, the French division there 1.99 and 1.27, and the odds of the battle 1.26 and 0.64 beside a
+bar of 1.1. *Ours* throughout. Everything else of the odds stands: which units are weighed and the bars (11.2). So a front's width is still not
+asked: more divisions than can fight at once count whole.
+
 The original keeps the half of each modifier that hangs on the unit alone - for attackers everything before the stacking,
 for defenders everything but the stacking and envelopment - from the unit's hour to the next, and **never initialises that
 cache**: after a load each unit's first look counts the real half or nought, by what memory held, a quarter of them nought
@@ -829,6 +861,110 @@ Each land unit of the agent in a battle, bound for an enemy province not on a ho
 province, stood down where every friendly neighbour of where it is bound lies in its own area; defending where the
 attacker holds more than half the strength, stood down, falling back or not; on a support attack where every attacker of its
 battle has an order that is neither a plain move nor none, stood down (`FINDINGS-liveread.md`, section 20).
+
+### 11.7 Quiet fronts (ours, an enhanced game's)
+
+A mod keeps the AI from attacking into a stretch of front for a time with `common/openhoi_quiet_fronts.txt` `[mod]`,
+which the original never opens and a faithful game does not read (`CQuietFrontReader`, `CQuietFronts`). No odds can do it:
+a province nobody holds is worth any attack. An entry is a block of any name:
+
+    maginot_line = {
+        no_attack_into = france_alsace     # a region of map/region.txt or a land province's id, a line each
+        no_attack_into = 2684
+        trigger = { faction = axis }       # asked in the scope of the country that would attack; none always holds
+        unless_defenders_below = 10        # optional
+        max_divisions = 4                  # optional
+    }
+
+- **Before the hour's passes** each country the AI runs that is at war is given its barred provinces: those of every
+  entry whose trigger holds for it, where an enemy of its holds the province at that hour. A country a person plays has
+  none, its theatres handed to the AI neither.
+- **`unless_defenders_below`**: the entry bars nothing while fewer enemy divisions than this stand in its enemy-held
+  provinces, counted together. So a line a person strips is open.
+- **A barred province is kept clear by land units**: it is no target of the attack (11.1) and of a paradrop (9.1); no
+  move is posted to it or by a way through it (10); and a land unit already on its way in, or supporting an attack on
+  it, is stood down at the start of its country's pass, unless it is falling back.
+- **Not held back**: a person's units, ships and aircraft - bombers still fly over the line - and a landing from the sea,
+  which is planned by areas (16).
+- **`max_divisions`**: the most divisions each country it binds lines up in a province that faces the quiet front, the
+  rest its reserve. Without it an AI at rest puts its whole army on the line: 8 or 9 divisions in each of the Westwall's
+  provinces. Where every enemy-held province beside a position has a limit - the highest of them counts - it is the most
+  the position takes (7.3, step 2), and with a limited position in the line no position is given more than its cap
+  (step 4). What the line then has no room for - the divisions that are no garrison, committed or held back, over the caps
+  together - is **held back** (section 2) beside what the original's rule holds back, whichever is more: off the limited
+  province most over its limit, the most worn first, none that fights or falls back. They stand on the second ring
+  behind the line (7.5), and one held back in a limited province leaves it, strong place or outnumbered, where as many as
+  the limit stand there without it. **Lifted** where a battle is fought in the province or beside it, and where an enemy
+  no entry names holds a province beside it: the line has room again, and the reserve is called up by section 2's
+  recall. A neutral beside it does not lift it - counting the front's neutrals put 39 divisions in Saarlouis, which
+  borders Luxembourg.
+- What is barred is worked out afresh every hour from the mod's file, so nothing of it is saved. A region or a province
+  nobody has, a key misspelt and an entry of no province are reported in the log.
+
+### 11.8 Prepared fronts (ours, an enhanced game's)
+
+A mod has the AI line up along a border before a war, or keep fewer divisions on one, with
+`common/openhoi_prepared_fronts.txt` `[mod]`, which the original never opens and a faithful game does not read
+(`CPreparedFrontReader`, `CPreparedFronts`). The original's theatres ask for divisions by the divisions across the
+border, so a small neighbour's border stands nearly empty until the war with it begins, and a neutral's with a large
+army takes what a war elsewhere needs. An entry is a block of any name:
+
+    yugoslavia = {
+        facing = YUG                       # a region of map/region.txt, a land province's id or a country's tag, a line each
+        from_allies = yes                  # optional: its faction members' borders count too, at war or at peace
+        count_allies = yes                 # optional, with from_allies: allies' divisions fill its places there too
+        trigger = { tag = GER }            # asked in the scope of the country that lines up; none always holds
+        min_divisions = 40                 # one of the two figures at the least
+        max_divisions = 60
+    }
+
+- **Before the hour's passes** each country the AI runs is given the provinces it faces: those the entry names, a
+  country's tag standing for all it holds, that no friend holds and that border the country's own land. A province two
+  entries name is the first one's. A country a person plays has none.
+- **The figures are the whole entry's.** What the faced provinces come to in a theatre's need (`agents.md`, section 7.5)
+  is held between them, a share of each for the part of the front an area faces, and the least is not cut by the few
+  brigades a small neighbour has.
+- **With a least**: the front is lined up though the theatre is at war elsewhere (`CAgentArea.IsTaken`); in the daily balance of the
+  theatres one short of its need is given to as one facing a war candidate is, and gives only what it has over its need;
+  and in the line each position on the border has its share before the rest, first from divisions no position wants, then from the
+  fullest (7.3), the garrisons leaving it that many.
+- **With a most**, the theatre is given no more than its need.
+- **The least is let go while an enemy holds a province the country owns and has a core on, on its capital's continent**
+  `[ours, fixed]`: filled before anything else, it held divisions on a quiet border while a landing went unanswered. Without a core
+  it is no home: Greek troops in what Germany had annexed of Yugoslavia emptied its line against the Soviet Union for a month.
+- **The country faced with a least is closed to land units while the two are at peace.** War cannot be declared on a
+  country with a land unit of one's own standing in it (`war.md`, section 5), and with military access the AI marches through
+  it to somewhere else at any time. So no move ends in it, a way does not enter it from outside, a unit on its way in is
+  stood down, and one standing in it that is bound nowhere outside is sent to the nearest province out
+  (`CPreparedFronts.LeadOut`); a step inside costs ten times as much, so that a way that begins there leaves soon. The
+  countries kept out of go with the order (`CMoveUnitCommand`, `CSetUnitOrderCommand`), so that every machine and a
+  replay work out the same way.
+- **`from_allies = yes`**: the borders of the country's faction members that nobody plays and that are no enemy of it
+  count as its own, and the first of its
+  theatres with a border of its own against the entry takes them into its area - the leader of the faction alone, as the original lets
+  only the leader's agents into its members' areas (`agents.md`, section 8.2). **Only on the continent of the
+  country's capital** `[ours, fixed]`: with Japan and Manchukuo in the Axis, Germany's 80 divisions against the Soviet Union were
+  shared over Manchuria's border too. **Those areas are the focus areas of the theatre that takes them, and of no other**
+  (`CPreparedFronts.ShareFocus`): by the borders they share (`agents.md`, section 8.3) Hungary and Romania at war were the
+  Balkan theatre's, which lines up nothing against the Soviet Union, and their part of the front stood empty. **What they
+  call for is added to the theatre's need by itself**: asked by way of one another, as focus areas are (`agents.md`, section 7.5),
+  the 37 divisions of Hungary and Romania were halved at every step to two, and the theatre gave its divisions away. How many of its divisions the original lets go from
+  home onto allied soil still holds (section 2). The readiness for a war counts the country's own border alone.
+- **With `from_allies` only the country's own divisions fill its places**, unless the entry says `count_allies = yes` `[mod]`. What
+  a theatre needs and has is its own divisions in either case. But where its line is shared out (7.3), the original has a theatre at war count
+  the divisions of the countries fighting beside it that stand on a position or are bound there: Hungary's and Romania's
+  armies on their own borders would take the places of the divisions the entry asks for (`CPreparedFronts.OwnAlone`).
+- **A member at peace opens its land for it** `[ours, fixed]` (`CHostLands`). A unit may stand in any faction member's land,
+  fall back into it and be supplied there; but the original's agents line up only in that of a country on their side or
+  fighting a war beside them (`CanOperateIn`). So for a least figure with `from_allies`, the members at peace that hold a
+  province beside one faced are the country's hosts while the entry holds: its agents use their land as a fellow fighter's,
+  their fronts against the entry alone, and their land and its own are one block in the AI's grouping (`supply.md`,
+  section 3.1), or it would be land to be reached by sea. They are opened before the hour's passes and closed after them, so that
+  nothing else finds them open, and nothing of it is saved. The host goes into no war by it, and a division
+  standing in its land or bound for it is not lent (`agents.md`, section 10.5): lent to a country at peace it would sit the war out. When the entry's trigger ends, the
+  divisions still there are strangers again and are brought home (the recall of stranded units).
+- What is faced is worked out afresh every hour from the mod's file, so nothing of it is saved. What the file says
+  wrongly is reported in the log.
 
 ## 12. The sea targets (`CEU3AI_AssignSeaTargetsToAgents`, `FINDINGS-moving.md` D.1)
 
@@ -1476,6 +1612,8 @@ where the original's daylight missions keep one set of hours from Lisbon to Vlad
 - **A garrison is rated higher the weaker it is.**
 - **A unit nobody has attacked counts no toughness in the odds**, its defence products being nought until it fights;
   **and one whose battle is over counts its last hour's**, which nothing clears.
+- **Nothing holds the odds' terms above nought** (11.4): toughness past a hundred reads as no danger, and a fort that takes an
+  attack below nought reads as good odds - mended in an enhanced game by the fix `ai_odds_as_battle`.
 - **A province of 500 or more is attacked as at stance 4.**
 - **The air's sunset ignores longitude** (17.4): the hour of the game's clock is set against a sunset worked from latitude
   alone, so the AI's daylight missions keep the same hours from Lisbon to Vladivostok.

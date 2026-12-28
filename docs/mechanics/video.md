@@ -170,7 +170,7 @@ WebP encoder is libwebp's, and a lossy WebP is a VP8 key frame (section 1).
 
 ## 3. Sides
 
-`CWikiVideoSides`, walked forward with the frames. **Exact**: the state at the first frame is the game's now with every
+`CWikiVideoSides`, walked forward with the frames, the colours `CFactionColours`'. **Exact**: the state at the first frame is the game's now with every
 later change the record tells undone, the latest first - each country's faction (`faction`'s from) and each war's sides
 (`war_side`: a joining undone takes the country off its side, a leaving puts it back) - and each change is made again
 as its hour passes.

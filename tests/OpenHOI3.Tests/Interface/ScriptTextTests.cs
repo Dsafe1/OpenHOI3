@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenHOI3.Interface.Script;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Diplomacy;
 using OpenHOI3.Sim.Script;
 using OpenHOI3.Tests.Sim;
 
@@ -44,6 +45,41 @@ public class ScriptTextTests
 	{
 		CGameState state = ScriptWorld.State();
 		return CEffectText.For(Words(state), ScriptWorld.Effects(text), CEventScope.Start(ScriptWorld.Ger));
+	}
+
+	/// <summary>The table with the ruling party's keys, and the national socialists ruling Germany or nobody.</summary>
+	private static (CScriptWords Words, CGameState State) Ruled(string ruling, bool named = true)
+	{
+		var group = new CIdeologyGroup("fascism", 0, 0);
+		group.IdeologyOrder.Add("national_socialist");
+		group.Ideologies.Add("national_socialist");
+		CGameState state = ScriptWorld.State(groups: new[] { group });
+		state.Country(ScriptWorld.Ger)!.RulingIdeology = ruling;
+		var table = new Dictionary<string, string>
+		{
+			["ADD_RULING_PARTY_ORG_EFFECT"] = "$NAME$ gains §Y$VALUE$§W organisation.",
+			["REMOVE_RULING_PARTY_POP_EFFECT"] = "$NAME$ loses §Y$VALUE$§W popularity.\n",
+			["ORGANISATION_IS_ATLEAST_TRIGGER"] = "$IDEOLOGY$ has $VALUE$ organisation.\n",
+			["national_socialist"] = "National Socialist",
+		};
+		if (named)
+		{
+			table["national_socialist_GER"] = "NSDAP";
+		}
+		return (new CScriptWords(key => table.GetValueOrDefault(key, key), state, ScriptWorld.Ger), state);
+	}
+
+	[Theory]
+	[InlineData("national_socialist", true, "NSDAP")]
+	[InlineData("national_socialist", false, "National Socialist")]
+	[InlineData("", true, "§RNO_SUCH_IDEOLOGY§W")]
+	public void The_ruling_party_is_called_by_its_name_in_the_country(string ruling, bool named, string name)
+	{
+		(CScriptWords words, _) = Ruled(ruling, named);
+		CEventScope scope = CEventScope.Start(ScriptWorld.Ger);
+		Assert.Equal($"{name} gains §Y20§W organisation.{name} loses §Y5§W popularity.",
+			CEffectText.For(words, ScriptWorld.Effects("organisation = 20 popularity = -5"), scope));
+		Assert.Contains($"{name} has 60 organisation.", CConditionText.For(words, ScriptWorld.Condition("organisation = 60"), scope));
 	}
 
 	[Fact]
@@ -127,6 +163,29 @@ public class ScriptTextTests
 	{
 		Assert.Equal("One of §Y2§W options will happen.\n§Y25§W% chance of Gain §G1§W money§W.\n\n§Y75§W% chance of No Effect",
 			Effects("random_list = { 25 = { money = 1 } 75 = { } }"));
+	}
+
+	[Theory]
+	[InlineData("war = { target = POL }", false, "Declare War on §YPOL§W.\n")]
+	[InlineData("war = { target = THIS }", false, "Declare War on §YGER§W.\n")]
+	[InlineData("war = { target = FROM }", false, "Declare War on §YITA§W.\n")]
+	// At war already, it would do nothing and says nothing.
+	[InlineData("war = { target = POL }", true, "")]
+	[InlineData("add_wargoal = { target = POL war_goal = { casus_belli = conquer } }", true, "§W§YGER§W conquers §YPOL§W")]
+	public void A_wars_line_names_the_target_its_block_writes(string text, bool atWar, string expected)
+	{
+		CGameState state = ScriptWorld.State(atWar);
+		state.CasusBelliTypes = new[] { OpenHOI3.Sim.Wars.CCasusBelliType.Null, new OpenHOI3.Sim.Wars.CCasusBelliType("conquer", 1) };
+		var table = new Dictionary<string, string>
+		{
+			["WAR_EFFECT"] = "Declare War on $WHO$.\n",
+			["WARGOAL_EFFECT"] = "$GOAL$",
+			["conquer_setup"] = "$ACTOR$ conquers $RECIPIENT$",
+		};
+		var words = new CScriptWords(key => table.GetValueOrDefault(key, key), state, ScriptWorld.Ger);
+		CEventScope scope = CEventScope.Start(ScriptWorld.Ger, fromCountry: ScriptWorld.Ita);
+
+		Assert.Equal(expected.TrimEnd('\n'), CEffectText.For(words, ScriptWorld.Effects(text), scope).TrimEnd('\n'));
 	}
 
 	[Fact]

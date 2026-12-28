@@ -130,6 +130,22 @@ public static class CAgents
 	}
 
 	/// <summary>
+	/// A headquarters taken back from the AI by its player, by a command every machine runs: its plan off and reset at
+	/// once, and not by an order posted for later - the AI's pass may come between the two, find the plan still on with
+	/// no agent, and take the headquarters up again (<see cref="Adopt"/>).
+	/// </summary>
+	public static void TakeBack(CUnit unit)
+	{
+		bool mayReorganise = unit.Plan.AllowHqReorg;
+		unit.Plan.Reset();
+		unit.Plan.AllowHqReorg = mayReorganise;
+		if (unit.Agent is { } agent)
+		{
+			Detach(agent);
+		}
+	}
+
+	/// <summary>
 	/// A unit gone home from an expedition, as the original's notice to every agent tells it: each agent of every country
 	/// lets it go from the lists its pass fills - a land unit's six, an air unit's two, a fleet's two - and one that
 	/// does not hold it changes nothing. Nothing is posted (<c>docs/mechanics/expeditions.md</c>, section 6).

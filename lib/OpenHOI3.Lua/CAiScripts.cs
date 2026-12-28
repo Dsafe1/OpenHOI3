@@ -658,20 +658,23 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 	/// </summary>
 	public object?[]? CallInGame(CGameState state, string function, int results, params object?[] arguments)
 	{
-		return CallInGame(state, null, function, results, arguments);
+		return CallInGame(state, null, null, function, results, arguments);
 	}
 
 	/// <summary>
 	/// The same, with a place for what the Lua posts while it runs - <c>CCurrentGameState.Post</c>, <c>ai:Post</c> - in
 	/// the stead of the game's own outbox: a page's Lua is no script of the game's but the player's hand, and what it
-	/// posts has to go the way a player's order goes.
+	/// posts has to go the way a player's order goes. And with the country played on this machine, which the Lua is
+	/// then answered by <c>CCurrentGameState.GetPlayer</c>.
 	/// </summary>
-	public object?[]? CallInGame(CGameState state, List<Sim.Commands.CCommand>? posted, string function, int results,
-		params object?[] arguments)
+	public object?[]? CallInGame(CGameState state, List<Sim.Commands.CCommand>? posted, CCountryTag? player, string function,
+		int results, params object?[] arguments)
 	{
 		Bind(state);
 		List<Sim.Commands.CCommand>? before = _api.Posted;
 		_api.Posted = posted ?? before;
+		CCountryTag? playerBefore = _api.LocalPlayer;
+		_api.LocalPlayer = player ?? playerBefore;
 		try
 		{
 			return _lua.Call(function, results, arguments);
@@ -684,6 +687,7 @@ public sealed class CAiScripts : IAiScripts, IDisposable
 		finally
 		{
 			_api.Posted = before;
+			_api.LocalPlayer = playerBefore;
 		}
 	}
 

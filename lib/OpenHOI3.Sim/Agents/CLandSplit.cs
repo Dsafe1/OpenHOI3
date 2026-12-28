@@ -138,6 +138,8 @@ public static class CLandSplit
 				garrisons = System.Math.Min(floor, n - front);
 			}
 			garrisons = System.Math.Max(garrisons, strong);
+			// A mod's prepared front keeps its least in the line, all but the garrison brigades (moving.md, section 11.8).
+			garrisons = CPreparedFronts.MostGarrisons(garrisons, n, brigaded, CPreparedFronts.LeastAt(state, country, agent.LinePositions));
 			line = n - garrisons;
 			if (line > PerPosition * positions)
 			{

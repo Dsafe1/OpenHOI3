@@ -394,7 +394,8 @@ hours before anyone is ashore. A change of player empties the list.
   selected unit** aboard. Pressing posts one load command per unit, all naming that fleet. Its tooltip: `MUL_LOAD_ONTO`
   and the fleet's name in yellow, "Load these units onto *name*", or `NO_MULTILOAD` "There is no possible fleet to load
   these units onto."; its delayed half `TOTAL_LOAD_WILL_BE` and the summed weight in yellow, "The units weigh a total of
-  30".
+  30". **The selection then goes to the fleet**: the first load clears it and selects the fleet, the others find the
+  fleet selected.
 - `unmount_multiunit` is pressable where any selected unit is aboard anything, and posts an unload command for each -
   **asking nothing of where the fleet is**; the commands refuse the ones not in port. "Unmount $NUM$ units from air and
   naval transports." (`UNMOUNT_MULTILOAD`), or `UNMOUNT_MULTILOAD_NONE`.
@@ -474,7 +475,7 @@ A group based on a carrier **with no order is given carrier protection** for the
 battle, not back to the commander it had - and lands with half its organisation, as any air unit (`fleetsandair.md`,
 section 5).
 
-**Its carrier sunk**, a group based on it is let go: off the ship, no base, no order, and **given the nearest air base
+**Its carrier sunk, or taken to be upgraded** (`upgrades.md`, section 2), a group based on it is let go: off the ship, no base, no order, and **given the nearest air base
 of its country in a straight line**, where it stands - **and it stays under the fleet in the order of battle**. **Its
 fleet removed whole**, each carrier's groups the same, and each taken out from under the fleet.
 
@@ -748,7 +749,7 @@ each row's strength 1.
 - **The warning notes a landing where the player's move or the invasion gives a passenger its path**, the two ways one
   is given here; the original notes it wherever any path is set.
 - **The selection goes to the fleet once the load command has run**, where the original moves it inside the command, so
-  that the fleet's list is made with the unit in it.
+  that the fleet's list is made with the unit in it - and with all of them, where several are loaded at once.
 - **A land unit boarding an air unit has its path taken away.** The original's command leaves a path alone; the panel
   offers a plane only where the unit stands, so a unit on the march is the one case. ~~One aboard is not sent
   anywhere~~: **a passenger aboard an air unit may be sent, and walks still aboard**, as the original's AI sent the July

@@ -70,6 +70,10 @@ public static class CLineFill
 				continue;
 			}
 			position.Cap = CPositionCap.Of(state, country, agent, province, stack);
+			// No more than a mod's quiet front lets the country line up there (moving.md, section 11.7).
+			int limit = CQuietFronts.LimitAt(state, country, province);
+			position.IsLimited = limit < position.Cap;
+			position.Cap = System.Math.Min(position.Cap, limit);
 			if (position.Score < Whole && agent.PositionSum >= Whole || agent.PositionSum <= 0)
 			{
 				position.Want = 0;
@@ -87,7 +91,8 @@ public static class CLineFill
 			any |= want > 0;
 		}
 		CPositionCount.Count(state, country, agent.Committed, agent.LinePositions.ConvertAll(position => position.Province),
-			province => byProvince[province].Have++, province => byProvince[province].Standing++, divisionsOnly: true, withAllies: agent);
+			province => byProvince[province].Have++, province => byProvince[province].Standing++, divisionsOnly: true, withAllies: agent,
+			ownAlone: CPreparedFronts.OwnAlone(state, country));
 		// An enhanced game's fix sealift_line_need: a division on its way by sea to an area counts at the first of its positions,
 		// in their order, short of its want - else the first that wants any and is under its cap - so that the line does not
 		// send more for the one already coming; and those it counted are kept, for the sealift not to release them as surplus.
@@ -96,14 +101,17 @@ public static class CLineFill
 		// committed (docs/mechanics/moving.md, 7.3).
 		// One not yet aboard is given the area's sealift target as it stands now, where its own is another - one given before
 		// the area's port changed, say - so that all bound for an area share the plan's one embark and debark.
+		// Not one bound for the theatre's largest area, which the line ships nobody to: divisions waiting overseas for a ship
+		// home would stand on paper at its best position, and nobody be sent there on foot.
 		agent.LineShipped.Clear();
 		if (state.Rules.Chooses(Rules.EChoice.SealiftLineNeed))
 		{
+			CSupplyArea? largest = CAgents.TheatreOf(state, country, agent) is { } theatre ? CTheatreProvinces.LargestArea(theatre) : null;
 			var areaTargets = new Dictionary<CSupplyArea, int>();
 			foreach (CUnit unit in agent.Land)
 			{
 				if (unit.Kind != EUnitKind.Division || unit.IsRemoved || unit.SealiftTarget <= 0
-					|| network.AreaOf(unit.SealiftTarget) is not { } bound || ReferenceEquals(network.AreaOf(unit.Location), bound))
+					|| network.AreaOf(unit.SealiftTarget) is not { } bound || !CountsWhileShipped(network.AreaOf(unit.Location), bound, largest))
 				{
 					continue;
 				}
@@ -153,6 +161,7 @@ public static class CLineFill
 				carry -= Whole;
 			}
 		}
+		RaiseToLeast(agent.LinePositions, line, CPreparedFronts.LeastAt(state, country, agent.LinePositions));
 		SupplyCutBack(state, agent);
 		bool moved = SendEach(state, country, agent, network, byProvince, budget);
 		moved |= PullShort(state, country, agent, byProvince, budget);
@@ -213,10 +222,16 @@ public static class CLineFill
 	{
 		CPosition? least = null;
 		long key = long.MaxValue;
+		// With a quiet front's limit in the line, what is over every cap waits in the reserve and is not piled on the rest.
+		bool limited = agent.LinePositions.Exists(position => position.IsLimited);
 		foreach (CPosition position in agent.LinePositions)
 		{
 			// A position scoring under 1, where the scores come to 1 or more, is given none of the rest either (FINDINGS-liveread.md, section 16).
 			if (position.Want == ShutOut || (position.Score < Whole && agent.PositionSum >= Whole))
+			{
+				continue;
+			}
+			if (limited && position.Want >= position.Cap)
 			{
 				continue;
 			}
@@ -228,6 +243,54 @@ public static class CLineFill
 			}
 		}
 		return least;
+	}
+
+	/// <summary>
+	/// The positions along a mod's prepared front raised to their least, first with what of the line no position wants - a
+	/// quiet front's limit leaves some over - and then one division at a time from the position with the most over its own
+	/// least, the first of equals (moving.md, section 11.8).
+	/// </summary>
+	public static void RaiseToLeast(List<CPosition> positions, int line, Dictionary<int, int> least)
+	{
+		if (least.Count == 0)
+		{
+			return;
+		}
+		int unwanted = line;
+		foreach (CPosition position in positions)
+		{
+			unwanted -= System.Math.Max(position.Want, 0);
+		}
+		foreach (CPosition position in positions)
+		{
+			int wanted = System.Math.Min(least.GetValueOrDefault(position.Province), position.Cap);
+			while (position.Want != ShutOut && position.Want < wanted)
+			{
+				if (unwanted > 0)
+				{
+					unwanted--;
+					position.Want++;
+					continue;
+				}
+				CPosition? from = null;
+				int most = 0;
+				foreach (CPosition other in positions)
+				{
+					int over = other.Want - System.Math.Min(least.GetValueOrDefault(other.Province), other.Cap);
+					if (over > most)
+					{
+						most = over;
+						from = other;
+					}
+				}
+				if (from is null)
+				{
+					return;
+				}
+				from.Want--;
+				position.Want++;
+			}
+		}
 	}
 
 	/// <summary>A position wanting more than three and a half stacks with no supplies there is cut, the rest given on.</summary>
@@ -260,7 +323,7 @@ public static class CLineFill
 				{
 					bool first = position.Score >= Whole;
 					if (spare <= 0 || (round == 0) != first || position.Want == ShutOut
-						|| position.Want >= (int)(position.Cap * SupplyCut / Whole))
+						|| position.Want >= (position.IsLimited ? position.Cap : (int)(position.Cap * SupplyCut / Whole)))
 					{
 						continue;
 					}
@@ -514,7 +577,7 @@ public static class CLineFill
 		{
 			return false;
 		}
-		if (!CSupplyRelations.IsSameSide(country, friend)
+		if (!CSupplyRelations.IsSameSide(country, friend) && !CHostLands.IsHost(country, holder)
 			&& (!CCountryLists.FightingTogether(state, country.Tag, holder) || CCountryLists.IsEnemy(state, country, holder)))
 		{
 			return false;
@@ -575,6 +638,16 @@ public static class CLineFill
 		var areas = new List<CSupplyArea>(theatre.Areas);
 		areas.Remove(largest);
 		return areas;
+	}
+
+	/// <summary>
+	/// The choice <c>sealift_line_need</c>: whether a division standing in one area and on its way by sea to another counts at
+	/// the line there - not one already in it, which counts where it is bound on foot, nor one bound for the theatre's
+	/// largest area, which the line fills by land alone.
+	/// </summary>
+	public static bool CountsWhileShipped(CSupplyArea? standing, CSupplyArea bound, CSupplyArea? largest)
+	{
+		return !ReferenceEquals(standing, bound) && !ReferenceEquals(bound, largest);
 	}
 
 	/// <summary>Each position still short pulls the nearest division from a fuller one, or a fit reserve.</summary>

@@ -76,6 +76,8 @@ public sealed class CUpgradeRegimentCommand : CCommand
 		state.Playthrough.BrigadeRemoved(state, unit, brigade, EUnitRemoval.Upgraded);
 		unit.SubUnits.Remove(brigade);
 		brigade.Unit = null;
+		// The old ship is gone as one sunk is: its air groups go to the nearest air base and stay under the fleet.
+		Transport.CCarriers.LetGo(state, brigade);
 		state.ForgetPositions();
 	}
 }

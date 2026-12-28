@@ -919,6 +919,45 @@ public class MovementTests
 		Assert.Equal(new[] { Potsdam, Posen }, Route(faction, germany2, other, Posen));
 	}
 
+	/// <summary>
+	/// The original closes a border to a member of a faction for having military access through its neighbour as well;
+	/// the fix <c>allied_access_attacks</c> opens it, and leaves a neutral that only lets it through closed.
+	/// </summary>
+	[Theory]
+	[InlineData("faction", false, false)]
+	[InlineData("faction", true, true)]
+	[InlineData("alliance", false, false)]
+	[InlineData("alliance", true, true)]
+	[InlineData("puppet", false, false)]
+	[InlineData("puppet", true, true)]
+	[InlineData("access only", false, false)]
+	[InlineData("access only", true, false)]
+	public void AnAllyAtPeaceIsAttackedOutOfDespiteMilitaryAccessOnlyWithTheFix(string tie, bool fix, bool open)
+	{
+		(CGameState state, CCountry germany, CCountry holland) = ThroughANeutral(hollandAtWar: false);
+		switch (tie)
+		{
+			case "faction":
+				germany.Faction = "axis";
+				holland.Faction = "axis";
+				break;
+			case "alliance":
+				state.Alliances.Add(new CAlliance(germany.Tag, holland.Tag));
+				break;
+			case "puppet":
+				holland.Overlord = germany.Tag;
+				break;
+		}
+		CUnit unit = FullDivision(state, germany, Berlin);
+		// A faithful game refuses it whatever the tie.
+		Assert.False(CMovementRules.MayLandUnitStep(state, unit, state.Province(Potsdam), state.Province(Posen)));
+
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(
+			fix ? new OpenHOI3.Sim.Rules.EFix[0] : new[] { OpenHOI3.Sim.Rules.EFix.AlliedAccessAttacks }));
+		Assert.Equal(open, CMovementRules.MayLandUnitStep(state, unit, state.Province(Potsdam), state.Province(Posen)));
+		Assert.Equal(open ? new[] { Potsdam, Posen } : null, Route(state, germany, unit, Posen));
+	}
+
 	// --- the message that a unit has arrived ---
 
 	[Fact]

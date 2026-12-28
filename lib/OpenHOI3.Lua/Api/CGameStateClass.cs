@@ -48,8 +48,10 @@ public static class CGameStateClass
 			.Static("Post", call => CPoliticsCommandClass.Post(api, call, 1))
 			// A headless game's stand-in is a player to the scripts (docs/mechanics/headless.md, section 6).
 			.Static("IsPlayer", call => call.Return(api.State.TakenAsPlayed(call.Object<CCountryTag>(1, "CCountryTag"))))
-			// The local player's tag: here the first country played, in the countries' order; the null tag where nobody plays.
-			.Static("GetPlayer", call => call.Return(api.Tag(api.State.Countries.FirstOrDefault(country =>
+			// The local player's tag: to a page or an article of a mod's, the country played on this machine; to the game's own
+			// scripts, which say the same on every machine, the first country played, in the countries' order. The null tag
+			// where nobody plays.
+			.Static("GetPlayer", call => call.Return(api.Tag(api.LocalPlayer ?? api.State.Countries.FirstOrDefault(country =>
 				api.State.TakenAsPlayed(country.Tag))?.Tag)))
 			.Static("GetCountries", call =>
 			{

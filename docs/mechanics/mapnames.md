@@ -48,9 +48,13 @@ In map units, the province bitmap's pixels, y counted from the south [exe]:
    - counts where it is that province or any sea, lakes too, so sea inside a coastal box counts, once for each box over it.
    N, the sums of x, y, xy, x², y² in 64 bits, and the extent of what counted. N = 0: no name.
 2. **The line**: least squares y on x from the least x to the most, and x on y from the least y to the most; each line's
-   ends truncated to whole pixels, rasterised by Bresenham's walk (at most 256,000 points), **trimmed** - cut to its first
-   and last pixel of the piece; nothing where any point between is off the map; then the longest run of pixels of the
-   piece, land nobody controls, or sea, the first of equal runs winning - and its ends put left to right. The first line
+   ends truncated to whole pixels, rasterised by Bresenham's walk (at most 256,000 points) in rising order of the axis it
+   is longer along, whichever end was given first, **trimmed** - cut to its first and last pixel of the piece, or not cut
+   where it has none; nothing where any point left is off the map; then the longest run of pixels of the piece, land
+   nobody controls, or sea, the first of equal runs winning, and the whole of it where there is no such run - and its
+   ends put left to right. **A pixel of no province** - a colour `definition.csv` has no row for [mod: map/provinces.bmp] -
+   is the original's province 0, land nobody controls, and does not break a run: the base map has 14,188 of them, many
+   in Canada, whose name lies across several [exe]. It is not counted in step 1. The first line
    is kept where its squared length is strictly the greater [exe]. **A name may cross the sea, never foreign land.**
    *Ours*: "own land" in the trim read as the piece, which the bend's own trim names; the two differ only for a country
    in parts.
@@ -91,7 +95,7 @@ colouring; and the names are drawn again only where the names wanted, their orde
 
 `CountryMapNameTests`: a level strip named along its middle, spaced and unbent at the size the land gives; a name too long
 for its line not drawn; the trim's run over the sea and not over foreign land; a slanting band named along its middle and
-read from the left; the spline's ends, the ANSI upper case and the blanks. By eye with `--screenshot`, the
+read from the left; the trim over pixels of no province and beside the piece; the line's order; the spline's ends, the ANSI upper case and the blanks. By eye with `--screenshot`, the
 start of 1936 over Europe: every large country named and bent along its land - SWEDEN up its length, ITALY down the
 peninsula, `Germany` in the Axis font's own case - and the small ones, Belgium, the Netherlands, Denmark, Switzerland,
 too small for the rule of six. It has not been reviewed in play.

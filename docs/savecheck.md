@@ -14,6 +14,8 @@ something to be set beside; they are not what it gives today.
 | `march` | its own |
 | `landing` | its own |
 | `automate` | its own |
+| `twomachines` | its own |
+| `lobbystart` | its own |
 | `airborne` | its own |
 | `revolt` | its own |
 | `rebels` | its own |
@@ -180,6 +182,14 @@ the reference game's player under way, and give 17 of 17 and 1 of 1. **A fleet's
 
 `OpenHOI3.SaveCheck automate <install> [country] [objective's country] [days] [seed] [corps|army|armygroup]` is a trial too - no save has an automated headquarters: the country's theatre with the most divisions handed to the AI, the other country's capital made its objective, and each day how many divisions march and have left where they stood, and its area (`mapunits.md`, section 12). On 2026-11-09, Germany's OB West with Amsterdam: the area 22 provinces down to the 9 facing the Netherlands, 17 of 24 divisions moved in six days. With a level, that headquarters under the theatre instead (`unitpanel.md`, section 9.1): on 2026-11-21 VII. Armeekorps given Warszawa, twelve provinces and all five divisions marching. Run it after touching `CAgentTick`, `CAgentArea` or the commands of a plan.
 
+## `twomachines`
+
+`OpenHOI3.SaveCheck twomachines <install> [until date] [window] [tcp] [load=SAVE] [frames]` plays a host's game and a client's in one process with nothing between them but the lines two machines would send, and sets the two beside each other at every midnight and, written as saves, at the end (`multiplayer.md`, section 5). A new game with nobody playing, or with `load=` a save both load. Its hours run back to back, the client's frame every third of the host's; **with `frames` they run as in play**: a frame with no hour between any two, which drains the queue, and the client's frame after every single line, so that whatever is begun on a part of what is under way shows. It says how many of the AI's steps were called between hours, and a run with none says nothing of them: the base game's first three and a half months and its wars of May 1940 and July 1941 have none, BlackICE's new game two in its second hour. The lines of the saves that differ after a war are `staging_province`, which the AI writes outside its steps (`replay.md`, *Not established*). Run it after touching `Sim/Multiplayer`, `CReplay` or how `CSimulation` drains its queue - with `frames` and BlackICE among the runs.
+
+## `lobbystart`
+
+`OpenHOI3.SaveCheck lobbystart <install> [host's country] [second player's] [days] [days handed over]` needs no save: a new game begun from a host's lobby with a second player waiting, made, entered, saved and loaded as the machines do it, and the second player's country set beside the same in a game of one - units, headquarters, order of battle, plans, queue, laws, ministers and shares - at each step, and across the game sent again; then the host's production and deployment handed to the AI, which must not touch the second player's (`multiplayer.md`, sections 7 and 16); then what each has handed over, across the game sent again and across a game the second player hosts from the save, which must stay with each country. Germany and the United Kingdom, base game and BlackICE: nothing other than in a game of one. Before the mend the shares of IC were the AI's. Run it after touching the lobby's start, `CSetPlayedCommand` or who hands what to the AI.
+
 ## `airborne`
 
 `OpenHOI3.SaveCheck airborne <install> [paradrop|carrier|supply][-defended] [country] [enemy] [days] [seed]` is a trial too - no save has a drop, a carrier group rebased or an air supply, and no 1936 order of battle a transport plane or a paratrooper, so it makes them from the install's own types (`transport.md`, section 14). On 2026-10-16: Germany drops three paratroop brigades from Breslau on Ostrów Wielkopolski, empty and taken at once, Poland told nothing - and on Danzig with `paradrop-defended`, a battle and Poland told; the United Kingdom's group of HMS Furious goes to Glasgow and back, is given carrier protection, follows the Home Fleet to the Moray Firth and goes to Scapa Flow's air base when the fleet is taken away; Germany's air supply carries 13.6 supplies to Garmisch Partenkirchen in five days (12.5 on 2026-11-21). Run it after touching `Sim/Transport`, the air missions or `CMovement.RunHourly`'s choice of who has an hour.
@@ -255,7 +265,7 @@ the 7 January save's and the Ireland game's of August 1938 (section 6). And ever
 each side's figures, lists and a bomber's tallies - the list's order, every finished battle and every sunk ship: on
 2026-11-05 all of five saves' with every kind of battle but a naval bombing in them, `Ireland1938_08_03_14.hoi3` the
 fullest (section 7). It measures each NAP's border again beside the save's figures: on 2026-11-09, `Soviet_Union1941_07_16_21.hoi3`, 7 of 8, Japan and China 118 to 142 as saved; the eighth is 23 against 15 for Germany and Vichy France, the save being of 21 hours after the day's measuring. `examples=TAG` after the rest makes every miss's examples that country's, a dozen of them, and `trace=TAG` gives the game the install's Lua and writes that country's AI as it runs, each balancing pick among it; `generator=FOLDER` puts in the generator dumped from the running game before each battle, with the target each wing or ship was holding to and a ship's distance and experience, which a save does not carry, and `battles=FILE` writes each battle's fronts, each unit's firing and the units after (`landcombat.md`, section 8), `watch=N,N` what those provinces hold after the hours, and `model=FILE` sets each unit's modifier logged from the running game's attack estimate, an attacker's or a defender's, beside ours on the save as loaded - 313 of 313 on 2026-11-12 (`moving.md`, section 11.4). Given a later save it also sets the ways the stretch gave beside the original's - which units the original sent or stopped, how many ours did the same, and what ours gave that the original did not - and `skipentry` leaves out the two AI passes of entering, for a save written after the original's own (`docs/worklist.md`, *Next up*, item 5). `series=A,B,C`, saves an hour apart of the original's own run from the later save on, A being that save, then plays each hour and sets that hour's ways alone beside the original's, one line each, written to `orders=FILE.hN`; two runs of the original differ, so it is judged against the original's own agreement with itself - 54 of 69 land orders over six hours on 2026-11-10, ours 53 of 73. `draws=FOLDER` with the series plays back a run of the original's recorded on the running game by the fact base's `probes/hoidraws.lua`, its hourly saves the series: the game's generator put back each hour and every country's AI draws answered with the original's, so a difference is a rule and not a roll (`docs/replay.md`, section 9) - on 2026-11-15 against such a run of July 1941, 267 the same and 59 ours alone, where without the draws 186 and 128. It takes the rules switches every trial does -
-`enhanced`, `without=FIX`, `noplaythrough`, `nostatistics`, and `with=CHOICE`
+`enhanced`, `without=FIX` (or a choice of the mod's), `noplaythrough`, `nostatistics`, and `with=CHOICE`
 for a mod's choice - set once the save is loaded, so a
 player's save can be followed with a fix and without it: on the friend's BlackICE save of 14 June 1941, `load <install>
 <save> 1008 trace=ENG "mod=BlackICE GitHub"` and again with `without=garrisons_by_sea`, three minutes each - the trace's
@@ -1108,10 +1118,142 @@ it (`replay.md`, section 8).
 
 **`saves=FOLDER` keeps the game as the client saves it**: at the start and on each 1 January, `<year>.hoi3`, the time
 it takes left out of the year's. With `quarterly=PREFIX` beside it the saves are made at the start and on the first day
-of each quarter instead, `<prefix>_<year>_<month>.hoi3`, names of their own in a folder that holds other saves. On
+of each quarter instead, `<prefix>_<year>_<month>.hoi3`, names of their own in a folder that holds other saves.
+`savedates=DATE,DATE,...` saves on those days besides, `<prefix>_<year>_<month>_<day>.hoi3` - the day before a war or an
+offensive, for a later run to start from. On
 2026-12-02 `headless <install> 1941.1.1 mod="BlackICE GitHub" saves=<the mod's enhanced saves folder>
 quarterly=pr5_observer`, on the Wiki's branch before it landed, gave 21 saves, 29 MB growing to 62 MB, the run
 2,081 s with no error of the Lua's.
+
+**The AI's odds over a war.** The fix `ai_odds_as_battle` on a BlackICE game of nobody's, played from the 1936 start by
+this engine and saved each quarter: its save of 1 July 1939 run on with `watch=GER,FRA` and `quarterly=`, and again with
+`without=ai_odds_as_battle`. *Without*, to 1 April 1940 the Axis lost 718,917 men in France against 239,013 and the Allies
+144,440 in Germany against 18,068; the Low Countries were invaded on 1 May, France surrendered on 9 July. *With*, the
+hopeless assaults stopped, but Sarreguemines was left to two divisions and then one (the choice
+`sealift_line_need` counted divisions waiting overseas in its line, `moving.md`, 7.3, since mended), stormed on 2 November; France surrendered on 1 April and the Low Countries were never invaded, to 2
+October. So four runs more with the fix, to 1 June 1940, each from one save with and `without=sealift_line_need`:
+
+| from | with the choice | without it |
+| --- | --- | --- |
+| 31 August 1939 | one province lost from October, the rest held; the Low Countries invaded 1 May | nothing lost before 30 May; the Low Countries invaded 1 May |
+| 1 October 1939 | broken in November; France surrendered 26 March, the Low Countries at peace | nothing lost; the Low Countries invaded 1 May |
+
+In the two from August the land fighting between Germany and France ended by 11 October, 11,387 and 11,446 Germans lost
+against 23,534 and 22,931 French, and there was none until May. From the save of 1 April 1941 to 2 January 1942 the
+Soviet Union's war went much the same: 2,331 provinces held on 1 January 1942 with the fix, 2,308 without. One run of each,
+so a week or a few provinces between two says nothing; and a game loaded parts from the one that wrote the save within a day
+(`docs/enhanced.md`, what a load loses), so set only runs from one save beside each other.
+
+*With both mended* - nobody bound for the largest area counted at its line - three games to 2 October 1940:
+
+| from | France's land until May | the Low Countries invaded | France surrendered |
+| --- | --- | --- | --- |
+| 1 July 1939 | all held | 3 May | 12 July |
+| 31 August 1939 | all held | 1 May | 10 July |
+| 1 October 1939 | all held | 2 May | 3 September |
+
+The game from 31 August run on `without=sealift_line_need` gives 1 May and 21 July. In October 1939 Sarreguemines' line then
+counts 5 with 5 standing on 1 November, where it had counted 7 with 2. From 21 June 1941 the Soviet Union holds 2,227
+provinces on 1 January 1942. A week of the 1 October save gives the same hash at each of 7 midnights with `inturn`.
+
+Those three still had Germany storm Sarreguemines from May, 107,775 men of both sides lost there in the worst: the fix as
+first built added a unit's terms up and only held the sum at a hundredth. *With the terms multiplied* (`moving.md`, 11.4),
+the same three saves to 2 October 1940:
+
+| from | the winter | the Low Countries invaded | men lost at Sarreguemines, both sides | France surrendered |
+| --- | --- | --- | --- | --- |
+| 1 July 1939 | all held | 1 May | 1,507 (7,349 before) | 6 August |
+| 31 August 1939 | Colmar lost on 5 October (the worklist's loose end) | never | none | 3 March |
+| 1 October 1939 | all held | 1 May | 1,730 (107,775 before) | 10 August |
+
+The Soviet Union holds 2,309 provinces on 1 January 1942. The same hashes: 7 of 7 midnights of BlackICE with `inturn`, 7 of 7
+`without=ai_odds_as_battle` beside the build before, 14 of 14 of the base game from 1 September 1939 beside it.
+
+*With BlackICE's quiet fronts* (`moving.md`, 11.7), the same three saves to 2 October 1940, `userdir=` naming the mod's
+working copy. No land battle in a barred province while its front was quiet, and all of France held until late May:
+
+| from | the Low Countries invaded | first battle in the Maginot Line | Paris fell | France surrendered |
+| --- | --- | --- | --- | --- |
+| 1 July 1939 | 2 May | 11 June, Metz, after Verdun on 7 June | 9 July | 12 July |
+| 31 August 1939 | 3 May | 3 July, Schirmeck, the day Paris fell | 3 July | 1 August |
+| 1 October 1939 | 2 May | 26 June, Metz, after Verdun on 17 June | 7 August | 10 August |
+
+41 to 59 divisions stood in the line's eleven provinces from October to April, so BlackICE's ten is a line stripped to
+under a quarter. The game from 21 June 1941 is the same as without the file, whose dates are past. Hashes: 8 of 8 midnights
+from 31 August 1939 the same with `inturn`, and other than without the file; without it 7 of 7 the build before's; the base
+game 14 of 14.
+
+*With a limit of 4 on Germany's side* (`max_divisions`, `moving.md`, 11.7), the same three saves to 2 October 1940:
+
+| from | Germany's divisions in the Westwall's regions on 1 April 1940 | Verdun fell | first battle in the Maginot Line after it | Paris fell | France surrendered |
+| --- | --- | --- | --- | --- | --- |
+| 1 July 1939 | 42 | 12 June, no battle | 23 June, Schirmeck | 12 July | 14 July |
+| 31 August 1939 | 38 | 6 June | 9 June, Metz | 1 July | 6 July |
+| 1 October 1939 | 42 | 27 June | 28 June, Metz | 27 July | 28 July |
+
+The regions held 73 to 82 without the limit. The divisions freed stand in the provinces behind (Mannheim, Stuttgart, Balingen,
+the Ruhr). No battle on the line while it was quiet, no error of the Lua's. **Whether the thinner line holds** was tried from
+31 August 1939 to 2 April 1940 with the Westwall's own entry taken out of the file and `without=ai_odds_as_battle`, so that
+France attacks: with the limit and without it 38 and 41 battles were fought in the line, and on the last day Germany held
+every province of it in both. In battle the limit is lifted, and 73 divisions stood there with it, 87 without. One game each.
+Hashes: 7 of 7 midnights the same with `inturn`; with the file but no limit in it 14 of 14 the build before's; the base
+game 14 of 14.
+
+*With BlackICE's prepared fronts* (`moving.md`, 11.8), the games above played on from July, August and October 1939, with the
+file and without it, no error of the Lua's in any: on the eve of the war there 9 to 19 divisions on the Danish border, 29 to 63
+on that with the Low Countries, 30 to 57 of France's in the north and 41 to 9 on the Italian border. **An enemy at home**: eight
+English divisions put ashore in Mecklenburg on 8 April 1940, 27 German ones were near after ten days while the least figures
+held, and the port was not retaken; with them let go 47, and the landing was gone by the 28th.
+
+*Yugoslavia*, from three BlackICE games' 1 January 1941 to 21 June - the first two with Hungary and Romania in the Axis and at
+peace, the third with both at war beside Germany. The day of Germany's declaration and of the surrender:
+
+| the entry | the first | the second | the third |
+| --- | --- | --- | --- |
+| none | 2 April, 31 May | 26 March, 23 May | 10 March, 5 April |
+| at least 30, the country not closed to Germany's divisions | 5 March, 28 April | 11 March, 18 May | 19 June, not by the 20th |
+| the same, closed | 5 March, 28 April | 11 March, 18 May | 15 April, 29 April |
+| at least 40, `from_allies`, closed | 4 March, 25 April | 3 March, 2 May | 13 March, 31 March |
+| the same, the land of members at peace open | 5 March, 9 April | 2 March, 13 April | 11 March, 1 April |
+
+In the third game 30 divisions stood in Hungary and Romania on 1 March with `from_allies`, none without. Unclosed, German
+divisions on their way through Yugoslavia kept the war from being declared for three months. Closed, none stood there on any of
+19 days looked at before the war, and what still held it back was Germany's diplomat on his way there, over military access.
+With the borders of the two members at peace counted as well, the first game's war came on 1 April: the agents line up in no such land.
+**With that land opened** (`CHostLands`) 33 German divisions stood in Hungary and Romania on 1 March in each of the first two, where
+none and one had, and the war took 35 and 42 days for 52 and 60; the third, whose members were at war already, plays by the rule it had.
+At first 14 divisions, five of them armoured, were lent to Hungary in the second game and 14 to Slovakia on their way there, and were out of the
+war: that game was begun before BlackICE chose `ai_lends_no_units`, and a save keeps its game's choices. One bound for a host's land is no longer lent.
+
+*Barbarossa*, the same three games played on from 5 April 1941 to 2 August, with an entry of BlackICE's of at least 80 against the
+Soviet Union from 1 May, `from_allies`, once the Axis holds Belgrade, and Germany calling its allies into its war from that day on.
+German divisions on the Soviet border, on 1 June and on 20 June:
+
+| the build | the first | the second | the third |
+| --- | --- | --- | --- |
+| without the entry and the calls | 41, 113 | 21, 30 | 7, 52 |
+| with them | 39, 78 | 23, 59 | 16, 21 |
+| the least kept to a country's own cores and continent, allies' areas with the theatre that takes them | 65, 107 | 62, 83 | 19, 36 |
+
+Four things kept the 80 away: Greek troops in annexed Yugoslavia counted as an enemy at home, Manchuria's border took a share, Hungary's
+and Romania's areas were the Balkan theatre's, and what they call for was halved away (`moving.md`, 11.8). In the third game Germany has
+some 220 divisions and is short in every theatre. By 1 August the Soviet Union had lost 147, 106 and 97 provinces, 165, 78 and
+139 without: no clear gain. **In Yugoslavia** the third of the four showed as divisions in Romania that did not attack: from a game's 27 February 1941
+none of 20 there on the fourth day of the war, and none before that; with it 7 of 15 on the first night.
+
+*Own divisions alone*, those entries at 40 for Yugoslavia from January and 120 for the Soviet Union, three games of early 1941 played on to 23 June 1941,
+with `count_allies` and without (`moving.md`, 11.8):
+
+| | the first | the second | the third |
+| --- | --- | --- | --- |
+| Yugoslavia surrenders, with `count_allies` | 28 March | 4 May | 18 April |
+| without | 28 March | 2 May | 24 April |
+| German divisions on the Soviet border on 20 June, with | 134 | 80 | 118 |
+| without | 139 | 58 | 133 |
+
+The rule works only while the theatre is at war, so in the campaign against Yugoslavia; the Soviet border in June shows what came of
+that, no clear gain or loss. With `count_allies` four days from 25 March play as on the build before the key, by the hash, in the second
+and the third.
 
 **`load=FILE` plays the game of a save on**, nobody playing, where a new game would be made: a headless run's own
 save of an earlier day taken further, by whatever rules the build has now. The save of its first day is the file

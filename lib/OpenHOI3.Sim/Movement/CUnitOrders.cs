@@ -252,10 +252,12 @@ public static class CUnitOrders
 	/// </param>
 	/// <param name="arriveHour">A land unit's order: the hour before which it does not arrive, or none.</param>
 	/// <param name="target">The unit the order names as its target, which nothing here reads (savegame.md, section 9).</param>
+	/// <param name="avoid">Ours: the countries a redeployment's way keeps out of (moving.md, section 11.8).</param>
 	public static void Give(CGameState state, CCountry country, CUnit unit, EUnitOrder order, int province,
 		int stance = CMission.Defensive, int priority = 0, int convoy = 0,
 		IReadOnlyList<int>? provinces = null, int time = CMission.DayAndNight, long endHour = CMission.NoEnd,
-		long? startHour = null, long? arriveHour = null, CUnit? target = null)
+		long? startHour = null, long? arriveHour = null, CUnit? target = null,
+		IReadOnlyList<CCountryTag>? avoid = null)
 	{
 		Clear(unit);
 		unit.Order = order;
@@ -327,7 +329,7 @@ public static class CUnitOrders
 			return;
 		}
 		List<int>? route = CRouteFinder.Find(state, country, unit, unit.Location, province,
-			landSafety: order == EUnitOrder.StrategicRedeployment ? ERouteSafety.VerySafe : ERouteSafety.Plain);
+			landSafety: order == EUnitOrder.StrategicRedeployment ? ERouteSafety.VerySafe : ERouteSafety.Plain, avoid: avoid);
 		// A unit in a battle is given a path only where the battle lets it go - one at
 		// sea not in its first hours - and then leaves it.
 		if (unit.IsFighting && (route is not null || order == EUnitOrder.Rebase))

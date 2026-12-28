@@ -101,23 +101,9 @@ public static class CCarriers
 		if (ship.Unit is { } fleet)
 		{
 			unit.Base = fleet.Location;
-			AttachToFleet(state, unit, fleet);
+			// One under the fleet already goes to the end, and the agents above are told all the same.
+			Agents.CAgentUnits.Attach(state, unit, fleet);
 		}
-	}
-
-	/// <summary>
-	/// The group hung last under the fleet, as the original's attaching does it: already under it, it goes to the end;
-	/// otherwise it leaves where it was, and the agents above where it was and where it goes are told.
-	/// </summary>
-	private static void AttachToFleet(CGameState state, CUnit unit, CUnit fleet)
-	{
-		if (ReferenceEquals(unit.Parent, fleet))
-		{
-			fleet.Children.Remove(unit);
-			fleet.Children.Add(unit);
-			return;
-		}
-		Agents.CAgentUnits.Attach(state, unit, fleet);
 	}
 
 	/// <summary>

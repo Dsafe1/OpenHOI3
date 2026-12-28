@@ -24,6 +24,8 @@ public sealed class CNarrowedFace
 	private readonly FontVariation _variation;
 	private readonly Rid _narrowed;
 	private readonly Rid _shaped;
+	/// <summary>The typefaces the face falls back on, narrowed as it is, by their RID; kept as <see cref="_variation"/> is.</summary>
+	private readonly Dictionary<Rid, FontVariation> _fallbacks = new();
 	private readonly Dictionary<string, Placed[]> _lines = new();
 
 	public CNarrowedFace(Font face, int size, float narrowing)
@@ -69,6 +71,27 @@ public sealed class CNarrowedFace
 		}
 	}
 
+	/// <summary>A fallback of the face narrowed as the face is; itself where the face has none of that RID.</summary>
+	private Rid NarrowedFallback(Rid font)
+	{
+		if (_fallbacks.TryGetValue(font, out FontVariation? known))
+		{
+			return known.GetRids()[0];
+		}
+		// A weight of a file has the file's fallbacks and none of its own.
+		Font holder = _face is FontVariation { BaseFont: { } file } && _face.Fallbacks.Count == 0 ? file : _face;
+		foreach (Font fallback in holder.Fallbacks)
+		{
+			if (fallback.GetRids()[0] == font)
+			{
+				FontVariation narrowed = Narrowed(fallback, _narrowing);
+				_fallbacks[font] = narrowed;
+				return narrowed.GetRids()[0];
+			}
+		}
+		return font;
+	}
+
 	/// <summary>Shapes a line in the face itself and narrows where each glyph stands.</summary>
 	private Placed[] Place(string shown)
 	{
@@ -85,8 +108,9 @@ public sealed class CNarrowedFace
 			Vector2 offset = glyph["offset"].AsVector2();
 			long index = glyph["index"].AsInt64();
 			Rid font = glyph["font_rid"].AsRid();
-			// A glyph of the face itself is drawn narrowed; one a fallback of the face gave, as it is.
-			Rid drawn = font == _shaped ? _narrowed : font;
+			// A glyph a fallback of the face gave - a Chinese character - is narrowed as the face's own are: the line sets it
+			// as close to the next, and at its full width it would run into it.
+			Rid drawn = font == _shaped ? _narrowed : NarrowedFallback(font);
 			for (int time = 0; time < repeat; time++)
 			{
 				if (font.IsValid && index != 0)

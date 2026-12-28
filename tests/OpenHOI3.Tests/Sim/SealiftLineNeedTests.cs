@@ -37,4 +37,19 @@ public sealed class SealiftLineNeedTests
 		Assert.Equal(41, need[mainland]);
 		Assert.False(need.ContainsKey(elsewhere));
 	}
+
+	[Fact]
+	public void A_division_waiting_for_a_ship_home_does_not_count_at_the_line_there()
+	{
+		var france = new CSupplyArea(Ger);
+		var gabon = new CSupplyArea(Ger);
+		// Shipped out to the cut-off area it counts there, aboard - in no area - as well.
+		Assert.True(CLineFill.CountsWhileShipped(france, gabon, france));
+		Assert.True(CLineFill.CountsWhileShipped(null, gabon, france));
+		// Bound for the largest area it does not, wherever it is.
+		Assert.False(CLineFill.CountsWhileShipped(gabon, france, france));
+		Assert.False(CLineFill.CountsWhileShipped(null, france, france));
+		// Ashore where it was bound, the line counts it as any other.
+		Assert.False(CLineFill.CountsWhileShipped(gabon, gabon, france));
+	}
 }

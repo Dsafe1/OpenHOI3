@@ -28,6 +28,12 @@ bitmap fonts [exe]. The install's is a `font` entry: Arial, `height = 32`, white
 typeface that stands for its `fontname` (Liberation Sans for Arial, `interface.md`, section 6), at the size whose cell is
 `height` pixels high, as Windows takes a positive height; the original's weight of 500 and antialiasing are its own.
 
+The loading line and the notices in section 6 use the interface's font registry. That keeps the loading
+screen's lookup order while giving it the interface's character set, fallback faces and type sizes
+(`interface.md`, section 6). A declaration on a different font can determine how `Loading_Font`'s text is read.
+TrueType lines are measured and drawn from the same display string at the loading screen's own baseline.
+Bitmap fonts read the line in their own measurement and drawing. The localisation table keeps its original bytes.
+
 **One line at a time** [exe]: each replaces the last, and nothing moves between them - no bar, no percentage. *Ours*: the
 work runs on a thread of its own where it touches no engine object, so the window keeps answering; the original's stands
 still between lines.

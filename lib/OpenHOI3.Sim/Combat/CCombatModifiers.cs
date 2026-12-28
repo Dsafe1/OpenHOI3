@@ -141,13 +141,29 @@ public static class CCombatModifiers
 	/// </summary>
 	public static long DefenceProduct(CGameState state, CProvince province, CUnit unit, bool isAttacker, Setting setting)
 	{
+		return Products(state, province, unit, isAttacker, setting)?.Defence ?? CFixedPoint.Scale;
+	}
+
+	/// <summary>
+	/// Both products of the same hour by day, likewise with nothing of the unit touched: the terms are worked out once for
+	/// the two, and the defence is the night's as well, which is against a unit's attack alone. For the AI's odds under an
+	/// enhanced game's fix <c>ai_odds_as_battle</c>.
+	/// </summary>
+	public static (long Attack, long Defence) DayProducts(CGameState state, CProvince province, CUnit unit, bool isAttacker, Setting setting)
+	{
+		return Products(state, province, unit, isAttacker, setting with { IsNight = false }) is { } terms
+			? (terms.Attack, terms.Defence) : (CFixedPoint.Scale, CFixedPoint.Scale);
+	}
+
+	private static CTerms? Products(CGameState state, CProvince province, CUnit unit, bool isAttacker, Setting setting)
+	{
 		if (state.Country(unit.FiguresOwner) is not { } owner)
 		{
-			return CFixedPoint.Scale;
+			return null;
 		}
 		var terms = new CTerms(null);
 		Terms(state, province, unit, owner, isAttacker, setting, terms);
-		return terms.Defence;
+		return terms;
 	}
 
 	/// <summary>Whether any of the units stands at sea: an attack from there meets the coastal fort.</summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Interface.Map;
 using OpenHOI3.Interface.Wiki.Maps;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
@@ -17,22 +18,6 @@ namespace OpenHOI3.Interface.Wiki.Video;
 /// </summary>
 public sealed class CWikiVideoSides
 {
-	/// <summary>
-	/// The factions' colours by their usual keys: the Axis a clear mid grey, lighter than the sea's dark blue and darker than
-	/// the neutrals' paper; the Allies blue and the Comintern red, full but not glaring, as they are laid nearly solid.
-	/// </summary>
-	public static readonly (byte R, byte G, byte B) AxisColour = (132, 132, 138), AlliesColour = (32, 82, 200), CominternColour = (196, 32, 32);
-
-	private static readonly Dictionary<string, (byte R, byte G, byte B)> Known = new(StringComparer.OrdinalIgnoreCase)
-	{
-		["axis"] = AxisColour,
-		["allies"] = AlliesColour,
-		["comintern"] = CominternColour,
-	};
-
-	/// <summary>A faction of a mod's own, in the order met.</summary>
-	public static readonly IReadOnlyList<(byte R, byte G, byte B)> Spare = new (byte R, byte G, byte B)[] { (46, 140, 80), (130, 70, 160), (30, 140, 150) };
-
 	/// <summary>The colour of those at war in no faction and beside none: an amber.</summary>
 	public static readonly (byte R, byte G, byte B) OthersColour = (232, 140, 16);
 
@@ -72,24 +57,7 @@ public sealed class CWikiVideoSides
 		_wJoined = CWikiRecord.C(_warSide, "joined");
 		CGameState state = r.State;
 
-		// The factions: the usual three first, then any other a group names or a country is in.
-		var factions = new List<string>();
-		foreach (string key in Known.Keys)
-		{
-			string named = state.IdeologyGroups.Select(g => g.Faction).FirstOrDefault(f => f.Equals(key, StringComparison.OrdinalIgnoreCase)) ?? "";
-			if (named.Length > 0)
-			{
-				factions.Add(named);
-			}
-		}
-		foreach (string faction in state.IdeologyGroups.Select(g => g.Faction).Concat(state.Countries.Select(c => c.Faction)))
-		{
-			if (faction.Length > 0 && !factions.Contains(faction, StringComparer.OrdinalIgnoreCase))
-			{
-				factions.Add(faction);
-			}
-		}
-		Factions = factions;
+		Factions = CFactionColours.Factions(state);
 
 		// Now, then every change after the hour undone, the latest first.
 		foreach (CCountry country in state.Countries)
@@ -201,12 +169,7 @@ public sealed class CWikiVideoSides
 	{
 		if (side >= 1 && side <= Factions.Count)
 		{
-			if (Known.TryGetValue(Factions[side - 1], out var known))
-			{
-				return known;
-			}
-			int spare = Factions.Take(side - 1).Count(f => !Known.ContainsKey(f));
-			return Spare[spare % Spare.Count];
+			return CFactionColours.Of(Factions, side - 1);
 		}
 		return OthersColour;
 	}

@@ -41,6 +41,12 @@ public sealed class CGuiContext
 	/// </summary>
 	public System.Func<bool>? TypingElsewhere { get; set; }
 
+	/// <summary>
+	/// Brings a dialog in front of every window, set by the game that is played (<see cref="Screens.CRaisedDialogs"/>); null
+	/// where there is none, as on the main menu, and a dialog then comes in front of what stands beside it.
+	/// </summary>
+	public System.Action<CGuiWindow>? RaiseDialog { get; set; }
+
 	/// <summary>The sound effects the screens built from these files play (<c>docs/mechanics/sound.md</c>); none in a tool.</summary>
 	public Audio.CSoundEffects? Sounds { get; set; }
 

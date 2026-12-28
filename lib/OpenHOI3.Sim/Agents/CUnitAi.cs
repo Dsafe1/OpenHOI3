@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenHOI3.Sim.Countries;
 
 namespace OpenHOI3.Sim.Agents;
 
@@ -12,6 +13,13 @@ public sealed class CUnitAi
 
 	/// <summary>Whether the AI runs its units: cleared for the played country at its first pass.</summary>
 	public bool RunsUnits { get; set; } = true;
+
+	/// <summary>
+	/// The game hour at which the plans that are on are known to be its own player's, who handed those headquarters to
+	/// the AI, and none the AI's own: the hour of a save that says a person played it. A player who takes the country up
+	/// at that hour keeps them (<see cref="Commands.CSetPlayedCommand.Take"/>). -1 for none.
+	/// </summary>
+	public long PlayersPlansHour { get; set; } = -1;
 
 	/// <summary>Waiting for every theatre to have a headquarters: the original's <c>theatres_changed</c>.</summary>
 	public bool Waiting { get; set; } = true;
@@ -54,4 +62,31 @@ public sealed class CUnitAi
 	/// at (<c>CWeakEnemyPorts</c>). Not saved, as the original's is not.
 	/// </summary>
 	public List<(int Province, float Score)> WeakEnemyPorts { get; } = new();
+
+	/// <summary>
+	/// The enemy-held provinces its land units are kept out of this hour (<see cref="CQuietFronts"/>): made again every
+	/// hour before the passes, and never saved.
+	/// </summary>
+	public HashSet<int> BarredProvinces { get; } = new();
+
+	/// <summary>Of those, the ones whose entry limits the divisions lined up against them, with the limit; made and dropped with them.</summary>
+	public Dictionary<int, int> QuietLimits { get; } = new();
+
+	/// <summary>
+	/// The provinces across its borders a mod's prepared fronts say how many divisions to line up against this hour, with
+	/// the entry (<see cref="CPreparedFronts"/>): made again every hour before the passes, and never saved.
+	/// </summary>
+	public Dictionary<int, CPreparedFrontHeld> PreparedProvinces { get; } = new();
+
+	/// <summary>
+	/// The countries those with a least figure belong to, at peace with it: its land units are not led through them
+	/// (<see cref="CPreparedFronts.ClosedTo"/>). Made and dropped with them.
+	/// </summary>
+	public List<CCountryTag> ClosedLands { get; } = new();
+
+	/// <summary>
+	/// The faction members at peace whose land it lines up in for a prepared front (<see cref="CHostLands"/>): made before
+	/// the hour's passes and dropped after them.
+	/// </summary>
+	public List<CCountryTag> HostLands { get; } = new();
 }

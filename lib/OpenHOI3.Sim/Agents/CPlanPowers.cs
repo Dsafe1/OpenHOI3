@@ -103,8 +103,15 @@ public static class CPlanPowers
 			return 0;
 		}
 		long need = 0;
-		var visited = new HashSet<CSupplyArea>();
+		// Allies' areas a mod's prepared front is lined up in are asked by themselves, after the rest: found by way of another
+		// ally's area the divisions they call for are halved at every step (moving.md, section 11.8).
+		List<CSupplyArea> prepared = CPreparedFronts.AlliedAreas(state, country, agent.FocusAreas);
+		var visited = new HashSet<CSupplyArea>(prepared);
 		foreach (CSupplyArea area in theatre.Areas)
+		{
+			need += AreaNeed(state, country, agent, area, visited, relaxed: true, ref power);
+		}
+		foreach (CSupplyArea area in prepared)
 		{
 			need += AreaNeed(state, country, agent, area, visited, relaxed: true, ref power);
 		}
@@ -144,6 +151,9 @@ public static class CPlanPowers
 		bool anyFront = false;
 		var faced = new List<CSupplyArea>();
 		CSupplyArea? capitalArea = network.AreaOf(country.ActingCapital);
+		// What the provinces of a mod's prepared fronts come to is held to the entry's figures (moving.md, section 11.8).
+		Dictionary<int, CPreparedFrontHeld> prepared = country.UnitAi.PreparedProvinces;
+		Dictionary<CPreparedFrontHeld, (long Sum, int Counted)>? entries = null;
 		foreach (int id in agent.FrontProvinces)
 		{
 			CProvince province = state.Province(id);
@@ -203,6 +213,12 @@ public static class CPlanPowers
 			}
 			power += theirs;
 			weightSum += score;
+			if (prepared.Count > 0 && prepared.TryGetValue(id, out CPreparedFrontHeld? entry))
+			{
+				entries ??= new Dictionary<CPreparedFrontHeld, (long Sum, int Counted)>();
+				(long sum, int counted) = entries.GetValueOrDefault(entry);
+				entries[entry] = (sum + score, counted + 1);
+			}
 			if (state.AiTrace is { } frontTrace && frontTrace.Country == country.Tag)
 			{
 				frontTrace.Write($"need F prov={id} holder={holder} score={score} power={theirs} sum={weightSum - score} count={count} weight={weight} cand={candidate}");
@@ -227,6 +243,12 @@ public static class CPlanPowers
 					}
 				}
 			}
+		}
+		long preparedLeast = 0;
+		foreach ((CPreparedFrontHeld entry, (long sum, int counted)) in entries ?? new Dictionary<CPreparedFrontHeld, (long Sum, int Counted)>())
+		{
+			weightSum += CPreparedFronts.Clamp(entry, sum, counted) - sum;
+			preparedLeast += CPreparedFronts.Share(entry.Least, counted, entry.Faced);
 		}
 		long fronts = HalfToEven(weightSum);
 		long worth = first.Controller == country.Tag
@@ -274,7 +296,8 @@ public static class CPlanPowers
 		{
 			need /= 3;
 		}
-		return need;
+		// Not cut by the few brigades a small neighbour has.
+		return Math.Max(need, HalfToEven(preparedLeast));
 	}
 
 	/// <summary>The plan's objectives lying in the area and in the agent's theatre.</summary>

@@ -64,7 +64,8 @@ public static class CReservePlacing
 				Note(Journal.EJournalReserve.HasRoom, bound);
 				continue;
 			}
-			if (HoldsStrongPlace(state, country, unit) || Outnumbered(state, country, unit))
+			if ((HoldsStrongPlace(state, country, unit) || Outnumbered(state, country, unit))
+				&& !CQuietFronts.IsHeldWithout(state, country, unit))
 			{
 				trace?.Invoke($"    held {unit.Name} at {unit.Location}: strong place {HoldsStrongPlace(state, country, unit)}, " +
 					$"outnumbered {Outnumbered(state, country, unit, out int theirs, out int ours)} ({ours} of ours against {theirs})");

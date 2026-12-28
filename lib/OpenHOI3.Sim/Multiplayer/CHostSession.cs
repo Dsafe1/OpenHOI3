@@ -22,6 +22,7 @@ public sealed class CHostSession
 	private bool _toldPaused;
 	private int _toldSpeed = -1;
 	private string _toldWaiting = "";
+	private long _toldHour = -1;
 
 	/// <param name="keep">Given every entry of the recording as well: a file beside the host's saves (docs/replay.md, section 14).</param>
 	/// <param name="segment">That recording's name, which the host's saves then name; null where it is kept nowhere.</param>
@@ -254,11 +255,17 @@ public sealed class CHostSession
 
 	/// <summary>
 	/// After each hour: where it turned a day, the hash of the game as it then stands, for every client to set beside its
-	/// own; and that the hour is whole.
+	/// own; and that the hour is whole. Of hours run one after another beside the frame it is asked for each once the last
+	/// has run, and says the last one once.
 	/// </summary>
 	private void TellHash()
 	{
 		CGameState state = _simulation.State;
+		if (state.TotalHours == _toldHour)
+		{
+			return;
+		}
+		_toldHour = state.TotalHours;
 		string hour = state.TotalHours.ToString(CultureInfo.InvariantCulture);
 		if (state.Hour == 0)
 		{

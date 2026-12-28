@@ -80,6 +80,9 @@ public partial class CMultiUnitPanel : Control
 	/// <summary>What the rows' buttons asked of the selection this frame, done at the end of it.</summary>
 	private readonly List<Action<CSelection>> _pending = new();
 
+	/// <summary>The fleet or air unit the selection was ordered aboard, which it goes to once a unit of it is there.</summary>
+	private CUnit? _boarding;
+
 	/// <summary>Raised to change the units selected; the map view does it and tells everyone.</summary>
 	public event Action<Action<CSelection>>? SelectionChanging;
 
@@ -296,6 +299,7 @@ public partial class CMultiUnitPanel : Control
 		_kept.RemoveAll(unit => !selected.Contains(unit));
 		if (!_rowUnits.SequenceEqual(_units))
 		{
+			_boarding = null;
 			CloseUpgrades();
 			RebuildRows();
 		}
@@ -327,6 +331,13 @@ public partial class CMultiUnitPanel : Control
 			});
 		}
 		Update();
+		// The selection goes to the fleet or the air unit once the commands have run, all of them in one drain of the
+		// queue, so that its list is made with the units in it (transport.md, sections 3 and 13.3).
+		if (_boarding is { } carrier && _units.Exists(unit => (unit.Transport ?? unit.Plane) == carrier))
+		{
+			_boarding = null;
+			_pending.Add(selection => CTransportText.SelectOnly(selection, new[] { carrier }));
+		}
 		// What the rows' buttons asked, at the end of the frame's pass over the panel.
 		if (_pending.Count > 0)
 		{
@@ -782,6 +793,7 @@ public partial class CMultiUnitPanel : Control
 		{
 			Post(new CLoadUnitCommand(unit.Owner, unit.Id, fleet.Id), unit);
 		}
+		_boarding = fleet;
 	}
 
 	/// <summary><c>load_on_air_multiunit</c>: the same with the air unit found.</summary>
@@ -795,6 +807,7 @@ public partial class CMultiUnitPanel : Control
 		{
 			Post(new CLoadOnPlaneCommand(unit.Owner, unit.Id, plane.Id), unit);
 		}
+		_boarding = plane;
 	}
 
 	/// <summary><c>unmount_multiunit</c>: first each unit aboard a plane, then each aboard a fleet, with no test of where.</summary>

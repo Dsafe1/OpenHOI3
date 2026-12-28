@@ -7,6 +7,7 @@ using OpenHOI3.Content;
 using OpenHOI3.Content.Windows;
 using OpenHOI3.Lua.Native;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Countries;
 
 namespace OpenHOI3.Lua;
 
@@ -154,7 +155,7 @@ end"), "=OpenHOI3.Wiki"))
 		_bind?.Invoke(state);
 		try
 		{
-			answer = _scripts.CallInGame(state, posted, "__ohoi_wiki_build", 1, entry.Name, player, id);
+			answer = _scripts.CallInGame(state, posted, new CCountryTag(player), "__ohoi_wiki_build", 1, entry.Name, player, id);
 		}
 		finally
 		{

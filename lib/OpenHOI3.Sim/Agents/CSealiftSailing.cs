@@ -301,7 +301,7 @@ public static class CSealiftSailing
 			}
 			if (ReferenceEquals(theirs, area)
 				|| (theirs.RegionGroup is { } group && ReferenceEquals(group, area.RegionGroup) && theirs.Controller != country.Tag
-					&& state.Country(theirs.Controller) is { } holder && CSupplyRelations.CanOperateIn(state, country, holder)))
+					&& CApproaches.MayOperateIn(state, country, theirs.Controller)))
 			{
 				count++;
 			}

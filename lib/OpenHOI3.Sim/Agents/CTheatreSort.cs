@@ -156,8 +156,7 @@ public static class CTheatreSort
 		}
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		CSupplyArea? area = network.AreaOf(from);
-		bool mayOperate = state.Country(state.Province(from).Controller) is { } holder
-			&& CSupplyRelations.CanOperateIn(state, country, holder);
+		bool mayOperate = CApproaches.MayOperateIn(state, country, state.Province(from).Controller);
 		long best = Far;
 		int current = from;
 		foreach (CTheatre theatre in country.Strategy.Theatres)

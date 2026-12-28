@@ -107,6 +107,9 @@ green arrow, a red cross - and the first of these that holds decides: `confirmed
 
 Built (with the battle: `landcombat.md`); the land unit aboard aeroplanes later, read on the
 listing (`CUnit::IsFreeToAct`), with the tooltip's `UV_NOT_MOBILE`, which until then asked for no brigades alone.
+**The strip is put in front of the counter** once the counter has its picture, which lies over what is beside it
+(`reversing/findings/FINDINGS-unitpanel.md`); left out at first, the counter took the mouse there and the cross's tooltip,
+with the hour its delay ends, never came up.
 
 **The leader button** may be pressed but for a unit falling back, one in a battle, a fleet in a
 sea province, one standing where an enemy of the player holds the province, and a land unit

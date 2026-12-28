@@ -194,7 +194,9 @@ units a run and `parallel` runs, at `money` a unit.
 - **Accepted**: the fee is `money x serial x parallel`, each product truncated in thousandths. **Where
   the buyer is not on debt** (section 1) **and has less money than the fee, the acceptance becomes a
   decline.** Otherwise `parallel` orders of `serial` units of the type are put in **the buyer's** queue,
-  at its acting capital, **built at the seller's technology levels**, a land type's as reserves; and
+  at its acting capital, **built at the seller's technology levels**, a land type's as reserves - **whether or not the
+  buyer could build the type itself or has the men**, which the original's order never asks
+  (`reversing/findings/FINDINGS-ministers.md`, section C), the men stopping at nought; and
   the fee goes onto the buyer's debt where it is on debt, else from the buyer's money to the seller's.
 - Only the buyer is told, at the seller's capital: `LICBUYACCEPT`, its ACCEPTED the key `ACCEPTED`
   shown as itself; or `LICBUYDECLINE` with `DECLINED` likewise. NAME the seller's best model of the

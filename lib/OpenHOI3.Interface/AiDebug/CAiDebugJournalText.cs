@@ -130,6 +130,7 @@ public static class CAiDebugJournalText
 	{
 		EJournalDrop.NotWorth => "dropped: nothing of a country that exists to attack it from",
 		EJournalDrop.DeadEnd => "dropped: a dead end another front province covers",
+		EJournalDrop.QuietFront => "dropped: a quiet front, which the mod keeps the AI from attacking",
 		_ => "",
 	};
 
@@ -183,6 +184,7 @@ public static class CAiDebugJournalText
 			EJournalCommit.ReservedForTransport => "passed over by the commitment: reserved for a sealift",
 			EJournalCommit.AirborneWithTransports => "passed over by the commitment: airborne, with air transports about",
 			EJournalCommit.Recalled => "recalled from the reserve: the fittest held back" + score,
+			EJournalCommit.QuietSurplus => "held back: more than the mod's limit for a quiet front",
 			EJournalCommit.Detached => "detached to the reserve: the highest score of the committed" + score,
 			_ => entry.Kind.ToString(),
 		};
