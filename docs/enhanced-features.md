@@ -194,6 +194,7 @@ A fix mends a fault of the original. **Every fix is on in an enhanced game unles
 | `oob_block_numbers` | Each `unit_deployment` block of a `load_oob` file takes numbers of its own, where a file writes one block many times over. Otherwise every copy holds one number, and nothing can tell the units apart. | [`units.md`](mechanics/units.md) |
 | `saved_event_candidates` | A save keeps each country's candidate events, so a loaded game asks them from its first day. The original's fires none until its month turns. | [`events.md`](mechanics/events.md), section 1 |
 | `saved_open_events` | A save keeps the events you have not answered yet, so their windows come up again after a load or a multiplayer sync. The original's are gone and never answered. One of a country nobody plays any more is answered by the AI. | [`events.md`](mechanics/events.md), section 7 |
+| `saved_province_names` | A save keeps the name the effect `change_province_name` gave a province. In the original the old name is back after a load. | [`effects.md`](mechanics/effects.md), section 5 |
 
 ### The interface
 
@@ -342,7 +343,7 @@ What a file meant for both engines may hold is in [`enhanced.md`](enhanced.md), 
 ## What an enhanced save holds
 
 A faithful game's save is the original's, key for key. An enhanced game's has keys of this engine's beside them
-([`savegame.md`](mechanics/savegame.md), sections 21 to 37).
+([`savegame.md`](mechanics/savegame.md), sections 21 to 38).
 
 | Key | What it holds |
 | --- | --- |
@@ -369,6 +370,7 @@ A faithful game's save is the original's, key for key. An enhanced game's has ke
 | `openhoi_fixed_build_cost`, `openhoi_fixed_build_time` | The price a file fixed for a line of the build queue |
 | `openhoi_division_names`, `openhoi_name_scheme` | A player's own division names: each template's text and each text's count; and the text a line of the build queue is named by |
 | `openhoi_quiet_decisions` | The decisions a country has taken out of its alert |
+| `name` in a province's block | The name `change_province_name` gave it (the fix `saved_province_names`). The original's loader knows the key, its save never has it |
 | `openhoi_sectors` | Each corps' stretch of the front, and the day a division was last given to another theatre (the choice `front_sectors`) |
 | `openhoi_reserve_rebase` | What an air reserve still owes for a change of base (the choice `air_reserve_rebase`) |
 | `openhoi_days_encircled`, `openhoi_days_sieged` | How many days a province has been cut off |

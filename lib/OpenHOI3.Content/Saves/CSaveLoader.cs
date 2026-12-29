@@ -54,6 +54,8 @@ public static class CSaveLoader
 		"capital", "history",
 		// An enhanced game's days cut off (savegame.md, section 33).
 		CCutOffProvinces.DaysEncircled, CCutOffProvinces.DaysSieged,
+		// The name a script gave it (savegame.md, section 38).
+		CSaveProvinceName.Key,
 	};
 
 	/// <param name="played">The country played; null, the one the save says was.</param>
@@ -442,6 +444,7 @@ public static class CSaveLoader
 
 	private static void ReadProvince(CGameState state, CProvince province, ClausewitzNode node, CSaveReport report)
 	{
+		CSaveProvinceName.Read(province, node);
 		province.Owner = Tag(node.Get("owner")?.Value);
 		province.Controller = Tag(node.Get("controller")?.Value);
 		// Its place in its controller's list: a save keeps no such order, so a loaded game's lists are in the order of the

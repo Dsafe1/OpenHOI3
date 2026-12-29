@@ -177,6 +177,7 @@ public static class CSaveWriter
 	{
 		writer.Begin(province.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
 		WriteFlags(writer, province.Flags);
+		CSaveProvinceName.Write(writer, state, province);
 		if (province.Owner is { } owner)
 		{
 			writer.Quoted("owner", owner.Value);

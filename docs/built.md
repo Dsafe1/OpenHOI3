@@ -1344,6 +1344,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - a post in the government asked for its minister's type in an enhanced game, on the user's word: `minister_of_security = prince_of_terror` (`triggers.md`, section 9), which took a mechanic out of BlackICE's Lua that kept a variable for each.
 - the dates of the orders windows quicker to set in an enhanced game, on the user's word: the choice `quick_mission_dates` - 5, 10 or 100 at once with Alt, Ctrl or Shift, the mouse wheel over a date, and "continuous" cleared by moving one (`CDateWidget`, `CAirOrdersControls`; `fleetsandair.md`, section 4).
 - the next division's name in the designer and a player's own names for a design's divisions, in an enhanced game, on the user's word: a text kept with the template, a count for each text, its number set by hand (`CDivisionNames`, `CDivisionNaming`, `CSaveDivisionNames`; `builders.md`, section 14).
+- the name `change_province_name` gave a province kept through a save and a load, on the user's word: the enhanced fix `saved_province_names` (`CSaveProvinceName`; `effects.md`, section 5; `savegame.md`, section 38).
 
 ## The diary
 

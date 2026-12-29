@@ -34,7 +34,20 @@ public sealed class CProvince
 	/// Localised name; falls back to the localisation key when it is missing. Script may give it
 	/// another (<c>docs/mechanics/effects.md</c>, section 5).
 	/// </summary>
-	public string Name { get; set; }
+	public string Name { get; private set; }
+
+	/// <summary>
+	/// Whether a script has given it its name, which then no localisation has: what a save has to hold for the name to
+	/// outlast it (<see cref="Rules.EFix.SavedProvinceNames"/>).
+	/// </summary>
+	public bool IsRenamed { get; private set; }
+
+	/// <summary>Gives it another name, as <c>change_province_name</c> does and a save that holds one.</summary>
+	public void Rename(string name)
+	{
+		Name = name;
+		IsRenamed = true;
+	}
 
 	public bool IsSea { get; }
 

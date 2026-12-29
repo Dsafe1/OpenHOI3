@@ -34,6 +34,7 @@ public static class CFixes
 		(EFix.HistoryLeaderRanks, "history_leader_ranks"),
 		(EFix.SavedEventCandidates, "saved_event_candidates"),
 		(EFix.SavedOpenEvents, "saved_open_events"),
+		(EFix.SavedProvinceNames, "saved_province_names"),
 		(EFix.TooltipScroll, "tooltip_scroll"),
 		(EFix.AirRegroupAgrees, "air_regroup_agrees"),
 		(EFix.DebtRepaid, "debt_repaid"),
