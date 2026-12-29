@@ -45,6 +45,7 @@ ones for testing and have no section of their own.
 - The enhanced mode lets each climate set how much its years differ, warmth and rain apart.
 - The enhanced mode lets each climate set how cloudy its land gets before it rains.
 - The enhanced mode lets a climate's temperatures be given for spring, autumn and each month.
+- The map editor paints a mod's own climates by name and shows its weather regions.
 - The enhanced mode shows no mud on ground frozen hard enough to ignore it.
 - The enhanced mode can make winters differ more from year to year than summers.
 - The enhanced mode can bring a winter or summer of the century now and then.

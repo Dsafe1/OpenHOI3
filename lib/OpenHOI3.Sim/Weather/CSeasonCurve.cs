@@ -48,9 +48,12 @@ public static class CSeasonCurve
 	/// middle of the year all year round, as the original keeps the south in one season. Under the choice, a mod's
 	/// <c>OPENHOI_EQUATOR</c> moves the line between the two from the map's middle row to the row it names.
 	/// </summary>
-	public static long Cold(CGameState state, CProvince province)
+	public static long Cold(CGameState state, CProvince province) => Cold(state, province, state.Date.DayNumber % CDate.DaysPerYear);
+
+	/// <inheritdoc cref="Cold(CGameState, CProvince)"/>
+	/// <param name="day">The day of the calendar's year, counted from nought, in the place of the game's.</param>
+	public static long Cold(CGameState state, CProvince province, int day)
 	{
-		int day = state.Date.DayNumber % CDate.DaysPerYear;
 		bool southernSeasons = state.Rules.Chooses(Rules.EChoice.SouthernSeasons);
 		if (southernSeasons ? IsNorthOfEquator(state, province) : province.IsNorthern)
 		{
@@ -63,9 +66,12 @@ public static class CSeasonCurve
 	/// Whether the province's day is in the half of its year that warms - from its coldest day to its warmest - or the
 	/// half that cools; none in the south without <c>southern_seasons</c>, whose day stays in the middle of the year.
 	/// </summary>
-	public static bool? Warming(CGameState state, CProvince province)
+	public static bool? Warming(CGameState state, CProvince province) => Warming(state, province, state.Date.DayNumber % CDate.DaysPerYear);
+
+	/// <inheritdoc cref="Warming(CGameState, CProvince)"/>
+	/// <param name="day">The day of the calendar's year, counted from nought, in the place of the game's.</param>
+	public static bool? Warming(CGameState state, CProvince province, int day)
 	{
-		int day = state.Date.DayNumber % CDate.DaysPerYear;
 		bool southernSeasons = state.Rules.Chooses(Rules.EChoice.SouthernSeasons);
 		bool north = southernSeasons ? IsNorthOfEquator(state, province) : province.IsNorthern;
 		if (!north && !southernSeasons)
@@ -80,9 +86,12 @@ public static class CSeasonCurve
 	/// south under <c>southern_seasons</c> the day half a year on - from its coldest to the north's - so that its 15 July
 	/// is the north's 15 January; none in the south without the choice, whose year stays in its middle.
 	/// </summary>
-	public static int? DayOfItsYear(CGameState state, CProvince province)
+	public static int? DayOfItsYear(CGameState state, CProvince province) => DayOfItsYear(state, province, state.Date.DayNumber % CDate.DaysPerYear);
+
+	/// <inheritdoc cref="DayOfItsYear(CGameState, CProvince)"/>
+	/// <param name="day">The day of the calendar's year, counted from nought, in the place of the game's.</param>
+	public static int? DayOfItsYear(CGameState state, CProvince province, int day)
 	{
-		int day = state.Date.DayNumber % CDate.DaysPerYear;
 		bool southernSeasons = state.Rules.Chooses(Rules.EChoice.SouthernSeasons);
 		if (southernSeasons ? IsNorthOfEquator(state, province) : province.IsNorthern)
 		{

@@ -97,6 +97,13 @@ public sealed record CClimateFigure(long Summer, long Winter, long? Spring = nul
 		return span == 0 ? from : from + (to - from) * into / span;
 	}
 
+	/// <summary>The figure in the middle of a month, January nought, in the north's calendar.</summary>
+	public long InMonth(int month)
+	{
+		int day = MiddleOfMonth[month];
+		return At(CSeasonCurve.Cold(day), CSeasonCurve.IsWarming(day), day);
+	}
+
 	/// <summary>The figure for the province's day.</summary>
 	public long At(CGameState state, Provinces.CProvince province) => At(CSeasonDay.Of(state, province));
 
