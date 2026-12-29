@@ -53,7 +53,7 @@ public sealed class CProvinceSheet
 			Part("Temperature", Temperature(facts, sources, id));
 			if (world is not null && id < world.Provinces.Count)
 			{
-				Part("Temperature it is drawn to, by season", Seasons(world, world.Provinces[id], CProvinceWeather.MapBase(facts.Climate(id), facts.Terrain(id))));
+				Part("Temperature it is drawn to, by season", Seasons(facts, world, world.Provinces[id]));
 			}
 			Part("Places", Places(facts, sources, id));
 			Part("Neighbours", Neighbours(facts, sources, id));
@@ -121,11 +121,15 @@ public sealed class CProvinceSheet
 		CMapPosition unit = facts.Unit(id);
 		int climate = facts.Climate(id);
 		double fromClimate = CProvinceWeather.MapBase(climate, null).Raw / (double)CFixedPoint.Scale;
+		if (facts.ClimateOf(id) is { } season)
+		{
+			return Climate(facts, sources, id, season);
+		}
 		CTerrain? painted = facts.Terrain(id);
 		var rows = new List<CSheetRow>
 		{
 			new("Base", Degrees(facts.Base(id))),
-			new("  from the climate", $"{Degrees(fromClimate)}, colour {climate} where its units stand", sources.Picture("climate", "climate.bmp", unit.X, unit.Y)),
+			new("  from the climate", $"{Degrees(fromClimate)}, colour {climate} where its units stand" + (facts.HasClimates ? $", which {CClimateSeasonReader.FileName} names no climate for" : ""), sources.Picture("climate", "climate.bmp", unit.X, unit.Y), Amiss: facts.HasClimates),
 			new("  from its paint", painted is null ? "nothing" : $"{Signed(painted.Temperature.Raw / (double)CFixedPoint.Scale)}, {painted.Name}",
 				painted is null ? null : sources.Terrain(painted.Name)),
 		};
@@ -140,17 +144,77 @@ public sealed class CProvinceSheet
 		return rows;
 	}
 
+	/// <summary>The climate of the mod's that a province is painted with and its weather region, which together give its weather.</summary>
+	private static List<CSheetRow> Climate(CMapFacts facts, CMapSources sources, int id, CClimateSeason climate)
+	{
+		CMapPosition unit = facts.Unit(id);
+		CWeatherRegion? region = facts.WeatherRegion(id);
+		var rows = new List<CSheetRow>
+		{
+			new("Climate", climate.Name, sources.Climate(climate.Name)),
+			new("  painted with", $"number {facts.Climate(id)} where its units stand", sources.Picture("climate", "climate.bmp", unit.X, unit.Y)),
+			new("Weather region", region is null ? "none: its climate's weather" : region.Name + (region.GivesTemperatures ? ", with temperatures of its own"
+				: ", with its climate's temperatures"), region is null && facts.WeatherRegions.Count == 0 ? null : sources.WeatherRegion(region)),
+			new("Middle of its year", $"{Degrees(facts.Base(id))}, before the climates about it are blended in"),
+		};
+		if (facts.NeighbourBase(id) is { } about && facts.IsLand(id))
+		{
+			rows.Add(new CSheetRow("Its neighbours", Degrees(about)));
+		}
+		return rows;
+	}
+
+	/// <summary>The middle days of January, April, July and October, counted from nought.</summary>
+	private static readonly (int Month, string Name)[] MiddleMonths = { (0, "Mid-January"), (3, "Mid-April"), (6, "Mid-July"), (9, "Mid-October") };
+
+	/// <summary>
+	/// What an enhanced game's year draws a province to at four times of it, before its years' and spells' own warmth: of its
+	/// climate as it is painted now, blended with those about it where the map has been read with that climate; null where its
+	/// year is the original's seasons.
+	/// </summary>
+	private static List<CSheetRow>? AlongTheYear(CMapFacts facts, CGameState world, CProvince province, CProvince plain)
+	{
+		CClimateSeason? climate = facts.ClimateOf(province.Id);
+		bool blended = climate is not null && facts.Climate(province.Id) == province.ClimateIndex && province.ClimateTemperatures is not null;
+		plain.ClimateTemperatures = blended ? province.ClimateTemperatures : null;
+		var rows = new List<CSheetRow>();
+		foreach ((int month, string name) in MiddleMonths)
+		{
+			CSeasonDay season = CSeasonDay.Of(world, plain, CClimateFigure.MiddleOfMonth[month]);
+			long day, night;
+			if (climate is not null)
+			{
+				CProvinceWeather.ClimateTemperature(plain, climate, season, out day, out night);
+			}
+			else if (!CProvinceWeather.AlongTheCurve(world, plain, CDaylight.Latitude(world, plain), season, out day, out night))
+			{
+				return null;
+			}
+			rows.Add(new CSheetRow(name, $"{Degrees(day / (double)CFixedPoint.Scale)}, {Degrees((day - night) / (double)CFixedPoint.Scale)} by night"));
+		}
+		if (climate is not null && !blended && province.ClimateTemperatures is not null)
+		{
+			rows.Add(new CSheetRow("", "Its climate's alone: the climates about it are blended in once the map is saved and read again."));
+		}
+		return rows;
+	}
+
 	/// <summary>
 	/// The temperature each season pulls it toward, by day and by night, in a clear sky over ground that is not frozen - by
 	/// the rule the game's weather goes by (<see cref="CProvinceWeather.BaseTemperature(CGameState, CProvince)"/>).
 	/// </summary>
-	private static List<CSheetRow> Seasons(CGameState world, CProvince province, CFixedPoint mapBase)
+	private static List<CSheetRow> Seasons(CMapFacts facts, CGameState world, CProvince province)
 	{
-		var plain = new CProvince(province.Id, province.Name, province.IsSea)
+		// Of no number, so that nothing kept of the province as the map was read is taken for it.
+		var plain = new CProvince(0, province.Name, province.IsSea)
 		{
-			BaseTemperature = mapBase, PositionX = province.PositionX, PositionY = province.PositionY,
+			BaseTemperature = CProvinceWeather.MapBase(facts.Climate(province.Id), facts.Terrain(province.Id)), ClimateIndex = facts.Climate(province.Id), PositionX = province.PositionX, PositionY = province.PositionY,
 			CentreX = province.CentreX, CentreY = province.CentreY, IsNorthern = province.IsNorthern,
 		};
+		if (AlongTheYear(facts, world, province, plain) is { } year)
+		{
+			return year;
+		}
 		string At(int season, bool night)
 		{
 			plain.Climate = season;

@@ -28,6 +28,10 @@ what is edited. The folder is remembered for that mod in `openhoi_mapeditor.txt`
   Ctrl and the wheel too; held to the province the stroke begins in, or free. **Land is painted on land only and water on water
   only**: the coast is made where the two meet, and has a tool of its own (`mapshapes.md`).
 - **Paint climate**: the same, chosen by its degrees. Only the one pixel a province's units stand on counts for it.
+  **Where an enhanced mod has climates of its own** (`map/openhoi_climates.txt`, `mechanics/weather.md`, section 1a) a number of
+  `climate.bmp` is one of them and no temperature: it is chosen by name, with its winter and summer told, and a number no climate has is
+  shown in a colour of its own. A weather region counts before the climate, so the brush says where the province chosen is in one that
+  gives temperatures of its own. The regions themselves are written by hand.
 - **Move points**: the units', the name's and the buildings' marks dragged on the map. *Bring back* puts one that is too far off into
   the province, and a port onto the water beside it.
 - **Undo and redo** without end (Ctrl and Z, Y), a stroke or a kind mended being one.

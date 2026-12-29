@@ -40,8 +40,8 @@ public static class CClimateBlend
 					CClimateFigure dayFigure = climate.DayFigure, nightFigure = climate.NightFigure;
 					for (int k = 0; k < 12; k++)
 					{
-						months[k] = MiddleOf(dayFigure, k);
-						months[12 + k] = MiddleOf(nightFigure, k);
+						months[k] = dayFigure.InMonth(k);
+						months[12 + k] = nightFigure.InMonth(k);
 					}
 				}
 				painted.Add((province, climate, months));
@@ -137,13 +137,6 @@ public static class CClimateBlend
 	public static CClimateTemperatures Of(CProvince province, CClimateSeason climate) =>
 		province.ClimateTemperatures ?? new CClimateTemperatures(climate.SummerDay.Raw, climate.SummerNight.Raw,
 			climate.WinterDay.Raw, climate.WinterNight.Raw, climate.Day, climate.Night);
-
-	/// <summary>A climate's temperature in the middle of a month, January nought, in the north's calendar.</summary>
-	private static long MiddleOf(CClimateFigure figure, int month)
-	{
-		int day = CClimateFigure.MiddleOfMonth[month];
-		return figure.At(CSeasonCurve.Cold(day), CSeasonCurve.IsWarming(day), day);
-	}
 
 	private static int Mod(int value, int by) => ((value % by) + by) % by;
 

@@ -30,6 +30,8 @@ public sealed class CMapFacts
 	private readonly List<double> _base;
 	private readonly List<CTerrain?> _terrain;
 	private readonly List<byte> _climate;
+	private readonly List<CWeatherRegion?> _regionOf;
+	private readonly IReadOnlyList<CWeatherRegion?> _regionRead;
 	private readonly List<CMapPosition> _unit;
 	private readonly List<CMapPosition> _text;
 	private readonly List<CMapPoint> _city;
@@ -44,7 +46,7 @@ public sealed class CMapFacts
 	private Dictionary<(int, int), CExplicitAdjacency> _rowOf = new();
 
 	private CMapFacts(CDirectorySettings directories, CMap map, List<string> problems, Dictionary<int, CProvinceFile> files,
-		List<string> leftOut, Dictionary<int, (string, int)> names)
+		List<string> leftOut, Dictionary<int, (string, int)> names, IReadOnlyList<CClimateSeason?> climates, IReadOnlyList<CWeatherRegion?> regionOf)
 	{
 		Directories = directories;
 		Map = map;
@@ -61,6 +63,10 @@ public sealed class CMapFacts
 		_sea = Enumerable.Range(0, map.ProvinceCount).Select(map.IsSea).ToList();
 		_terrain = map.Terrain.ToList();
 		_climate = map.ClimateIndex.ToList();
+		Climates = climates;
+		_regionRead = regionOf;
+		_regionOf = Enumerable.Range(0, map.ProvinceCount).Select(regionOf.ElementAtOrDefault).ToList();
+		WeatherRegions = regionOf.OfType<CWeatherRegion>().Distinct(ReferenceEqualityComparer.Instance).Cast<CWeatherRegion>().OrderBy(region => region.Line).ToList();
 		_unit = map.Positions.ToList();
 		_text = map.TextPositions.ToList();
 		_city = map.CityPositions.ToList();
@@ -128,6 +134,37 @@ public sealed class CMapFacts
 
 	/// <summary>The palette number of climate.bmp where a province's units stand.</summary>
 	public byte Climate(int id) => id < _climate.Count ? _climate[id] : (byte)0;
+
+	/// <summary>
+	/// The climates of an enhanced mod's <c>map/openhoi_climates.txt</c> by palette number of climate.bmp, 256 places, null for a
+	/// number none is painted with; empty where the mod gives no such file, the number then being the temperature itself.
+	/// </summary>
+	public IReadOnlyList<CClimateSeason?> Climates { get; }
+
+	public bool HasClimates => Climates.Count > 0;
+
+	/// <summary>The regions of <c>map/openhoi_weather_regions.txt</c> that hold a province, in their file's order.</summary>
+	public IReadOnlyList<CWeatherRegion> WeatherRegions { get; }
+
+	/// <summary>The weather region that holds a province, or null: one split off here is in the region of the one it was split off.</summary>
+	public CWeatherRegion? WeatherRegion(int id) => id < _regionOf.Count ? _regionOf[id] : null;
+
+	/// <summary>The climate a province's weather goes by, its weather region's figures in it; null where it is painted with none of the mod's.</summary>
+	public CClimateSeason? ClimateOf(int id) => !HasClimates || Climates[Climate(id)] is not { } climate ? null : WeatherRegion(id)?.Over(climate) ?? climate;
+
+	/// <summary>What a palette number of climate.bmp gives, in degrees: the middle of its climate's year, or by the original's rule where it names none.</summary>
+	public double ClimateDegrees(int index) => HasClimates && Climates[index] is { } climate ? MiddleOfYear(climate)
+		: CProvinceWeather.MapBase(index, null).Raw / (double)CFixedPoint.Scale;
+
+	/// <summary>The mean of a climate's days and nights over the twelve months.</summary>
+	private static double MiddleOfYear(CClimateSeason climate)
+	{
+		CClimateFigure day = climate.DayFigure, night = climate.NightFigure;
+		return Enumerable.Range(0, 12).Sum(month => day.InMonth(month) + night.InMonth(month)) / (24.0 * CFixedPoint.Scale);
+	}
+
+	/// <summary>A province put into the weather region of another, or - for null - into the one its files say again.</summary>
+	internal void Follow(int id, int? from) => _regionOf[id] = from is { } other ? _regionOf[other] : _regionRead.ElementAtOrDefault(id);
 
 	/// <summary>One more than the last province's number, those the editor made among them.</summary>
 	public int Count => _shapes.Count;
@@ -410,6 +447,7 @@ public sealed class CMapFacts
 		_terrain.Add(null);
 		_base.Add(0);
 		_climate.Add(0);
+		_regionOf.Add(null);
 		_unit.Add(default);
 		_text.Add(default);
 		_city.Add(default);
@@ -451,6 +489,7 @@ public sealed class CMapFacts
 		_terrain.RemoveAt(last);
 		_base.RemoveAt(last);
 		_climate.RemoveAt(last);
+		_regionOf.RemoveAt(last);
 		_unit.RemoveAt(last);
 		_text.RemoveAt(last);
 		_city.RemoveAt(last);
@@ -482,7 +521,10 @@ public sealed class CMapFacts
 		CMap map = CMap.Load(directories, problems.Add);
 		(Dictionary<int, CProvinceFile> files, List<string> leftOut) = ReadHistory(directories, map.ProvinceCount);
 		string definition = map.SourceFiles.Count > 1 ? map.SourceFiles[1] : "";
-		return new CMapFacts(directories, map, problems, files, leftOut, ReadNames(definition));
+		// As the game reads them: an enhanced game's alone.
+		IReadOnlyList<CClimateSeason?> climates = Rules.CRulesReader.IsEnhanced(directories) ? CClimateSeasonReader.Read(directories, problems.Add) : Array.Empty<CClimateSeason?>();
+		return new CMapFacts(directories, map, problems, files, leftOut, ReadNames(definition), climates,
+			CWeatherRegionReader.ByProvince(directories, climates, map.ClimateIndex.Select(index => (int)index).ToList(), problems.Add));
 	}
 
 	/// <summary>A place as a mapmaker knows it: its file below the mod's folder or the game's, <c>map/terrain.txt, line 2171</c>.</summary>
@@ -532,7 +574,10 @@ public sealed class CMapFacts
 	/// <summary>Whether its history file names a terrain of another kind than its paint.</summary>
 	public bool TerrainsDiffer(int id) => HistoryTerrain(id) is { } said && !ReferenceEquals(said, _terrain[id]);
 
-	/// <summary>The base of its temperature in degrees, as the weather works it out: by its paint.</summary>
+	/// <summary>
+	/// The base of its temperature in degrees, as the weather works it out: by its paint - or, where the mod's climates name it, the
+	/// middle of its climate's year, in which the terrain has no part.
+	/// </summary>
 	public double Base(int id) => _base[id];
 
 	/// <summary>What the base would be with its history file's terrain; its own where that names none.</summary>
@@ -607,7 +652,7 @@ public sealed class CMapFacts
 
 	private CBitmapFile? _provinces;
 
-	private double BaseWith(int id, CTerrain? terrain) =>
+	private double BaseWith(int id, CTerrain? terrain) => ClimateOf(id) is { } climate ? MiddleOfYear(climate) :
 		CProvinceWeather.MapBase(Climate(id), terrain).Raw / (double)CFixedPoint.Scale;
 
 	/// <summary>Each province's history as the game finds it: every file whose name begins with its number, read in the game's order.</summary>

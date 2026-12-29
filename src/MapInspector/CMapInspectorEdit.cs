@@ -74,6 +74,10 @@ public sealed partial class CMapInspector
 		Pick(null);
 		ShowAll();
 		ShowBorders();
+		if (tool == EMapTool.Climate && Facts.HasClimates && Facts.Climates[_climateNumber] is null && Facts.Climates.FirstOrDefault(climate => climate is not null) is { } first)
+		{
+			_climateNumber = (byte)first.Index;
+		}
 		if (tool == EMapTool.Climate && _view != EInspectorView.ClimatePixels)
 		{
 			Look(EInspectorView.ClimatePixels);

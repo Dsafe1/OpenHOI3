@@ -495,7 +495,12 @@ public static class CProvinceWeather
 	/// terms, with the winter's cold of the high latitudes, along the curve - and no curve at all where the original has no
 	/// season, at a latitude of 250 or less. <c>docs/mechanics/weather.md</c>, section 1a.
 	/// </summary>
-	public static bool AlongTheCurve(CGameState state, CProvince province, long latitude, out long day, out long night)
+	public static bool AlongTheCurve(CGameState state, CProvince province, long latitude, out long day, out long night) =>
+		AlongTheCurve(state, province, latitude, CSeasonDay.Of(state, province), out day, out night);
+
+	/// <inheritdoc cref="AlongTheCurve(CGameState, CProvince, long, out long, out long)"/>
+	/// <param name="season">The day of the year, in the place of the game's.</param>
+	public static bool AlongTheCurve(CGameState state, CProvince province, long latitude, CSeasonDay season, out long day, out long night)
 	{
 		day = 0;
 		night = 0;
@@ -506,7 +511,7 @@ public static class CProvinceWeather
 		CClimateSeason? climate = ClimateOf(state, province);
 		if (climate is not null)
 		{
-			ClimateTemperature(province, climate, CSeasonDay.Of(state, province), out day, out night);
+			ClimateTemperature(province, climate, season, out day, out night);
 			return true;
 		}
 		if (!state.Rules.Chooses(Rules.EChoice.SmoothSeasons))
@@ -521,14 +526,14 @@ public static class CProvinceWeather
 			return true;
 		}
 		long winter = -4000 - (latitude > 950 ? 2000 : 0) - (latitude > 650 ? 4000 : 0);
-		long coldness = CSeasonCurve.Cold(state, province);
+		long coldness = season.Cold;
 		day = baseTemperature + CSeasonCurve.Between(5000, winter, coldness);
 		night = CSeasonCurve.NightFall(coldness);
 		return true;
 	}
 
 	/// <summary>A climate's target by day on a day of its year, blended where the mod blends them, and what the night takes off.</summary>
-	internal static void ClimateTemperature(CProvince province, CClimateSeason climate, CSeasonDay season, out long day, out long night)
+	public static void ClimateTemperature(CProvince province, CClimateSeason climate, CSeasonDay season, out long day, out long night)
 	{
 		CClimateTemperatures figures = CClimateBlend.Of(province, climate);
 		if (figures.Day is not null || figures.Night is not null)
