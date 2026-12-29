@@ -91,8 +91,11 @@ public static class CMessages
 		}
 		string name = bombing ? (ours ? "BOMBTHEM" : "BOMBUS")
 			: combat.Kind switch { ECombatKind.Land => "", ECombatKind.Naval => "NAVAL", _ => "AIR" } + (ours ? "ATTACKTHEM" : "ATTACKUS");
-		CCountryTag? first = ours ? own : combat.Attacker.Standing.FirstOrDefault();
-		CCountryTag? second = ours ? combat.Defender.Standing.FirstOrDefault() : own;
+		// A bombing may have nobody standing on the other side - a province with no unit in it - and then has no such country.
+		CCombatSide other = ours ? combat.Defender : combat.Attacker;
+		CCountryTag? others = other.Standing.Count > 0 ? other.Standing[0] : null;
+		CCountryTag? first = ours ? own : others;
+		CCountryTag? second = ours ? others : own;
 		var message = new CMessage(types.Find(name), CMessageText.Date(localise, state.Date, state.Hour))
 		{
 			FirstCountry = first,

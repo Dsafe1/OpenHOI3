@@ -379,4 +379,21 @@ public class AirCombatTextTests
 		Assert.Contains(("DEFUNIT", defenders + " Anti-Aircraft Guns AND Industrial Capacity. BOMB_POOL_OFF Metal AND Rare Materials."),
 			message.Variables);
 	}
+
+	[Fact]
+	public void A_bombing_of_a_province_with_nobody_in_it_names_no_second_country()
+	{
+		CGameState state = State(out CCountry germany, out _);
+		CCombat bombing = Bombing(state, Wings(state, germany, "strategic_bomber"), EUnitOrder.GroundAttack);
+		bombing.Defender.Standing.Clear();
+		var types = OpenHOI3.Content.Messages.CMessageTypes.Read(OpenHOI3.Content.Clausewitz.ClausewitzParser.Parse(""));
+
+		OpenHOI3.Interface.Messages.CMessage message = OpenHOI3.Interface.Messages.CMessages.CombatBegan(
+			Localise, types, state, germany.Tag, bombing)!;
+
+		// None at all, not a tag with no letters: the popup asks the game for the country, and no country has that name.
+		Assert.Equal(germany.Tag, message.FirstCountry);
+		Assert.Null(message.SecondCountry);
+		Assert.Null(state.Country(message.SecondCountry));
+	}
 }
