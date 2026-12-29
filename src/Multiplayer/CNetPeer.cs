@@ -60,6 +60,9 @@ public sealed class CNetPeer
 
 	public long SendChars { get; set; }
 
+	/// <summary>How far the sending of the game to the others had come when it was last told; null where none was under way.</summary>
+	public int? ProgressSent { get; set; }
+
 	/// <summary>The chat's list of users it was last sent, in play.</summary>
 	public string? UsersSent { get; set; }
 

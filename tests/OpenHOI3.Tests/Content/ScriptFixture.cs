@@ -10,7 +10,7 @@ namespace OpenHOI3.Tests.Content;
 /// </summary>
 internal static class ScriptFixture
 {
-	public static CScriptContext Context()
+	public static CScriptContext Context(bool enhanced = false)
 	{
 		var names = new CScriptNames { ProvinceCount = 100 };
 		foreach (string tag in new[] { "GER", "ENG", "ITA", "PHI", "ROM", "REB" })
@@ -35,9 +35,10 @@ internal static class ScriptFixture
 		names.Add(EScriptName.RebelType, "partisans");
 		names.Add(EScriptName.Modifier, "us_new_deal");
 		names.Add(EScriptName.CasusBelli, "conquer");
+		names.Add(EScriptName.Trait, "old_guard");
 		names.Add(EScriptName.Continent, "europe");
 		names.Add(EScriptName.OrderOfBattle, "AnschlussOOB.txt");
-		return new CScriptContext(names) { Problems = { File = "events/test.txt" } };
+		return new CScriptContext(names, enhanced) { Problems = { File = "events/test.txt" } };
 	}
 
 	public static CScriptNode Parse(string text, CScriptContext context)

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using OpenHOI3.Interface.Script;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Diplomacy;
 using OpenHOI3.Sim.Script;
 using OpenHOI3.Tests.Sim;
 
@@ -27,6 +28,27 @@ public class ScriptTextTests
 		["RANDOM_LIST_EFFECT"] = "One of §Y$SIZE$§W options will happen.\n",
 		["RANDOM_EFFECT"] = "§Y$CHANCE$§W% chance of ",
 		["NO_EFFECT"] = "No Effect",
+		["industry"] = "Industry",
+		["free_press"] = "Free Press",
+		["OPENHOI_EFFECT_ALL_BUILDINGS"] = "Every building",
+		["OPENHOI_EFFECT_DAMAGE_BUILDING"] = "$BUILDING$ in $PROVINCE$ loses $VALUE$ levels.",
+		["OPENHOI_EFFECT_DAMAGE_BUILDING_SHARE"] = "$BUILDING$ in $PROVINCE$ loses $VALUE$.",
+		["OPENHOI_EFFECT_DAMAGE_UNITS"] = "Units in $PROVINCE$ lose $STRENGTH$ and $ORGANISATION$.",
+		["OPENHOI_EFFECT_REMOVE_UNIT"] = "$NAME$ goes.",
+		["OPENHOI_EFFECT_CHANGE_LEADER_SKILL"] = "Skill of $NAME$: $VALUE$",
+		["OPENHOI_EFFECT_CHANGE_LEADER_SKILL_ALL"] = "Skill of every leader: $VALUE$",
+		["OPENHOI_EFFECT_CONVERT_BRIGADE"] = "$NAME$ becomes $TYPE$",
+		["OPENHOI_EFFECT_CONVERT_BRIGADE_STRENGTH"] = " at $STRENGTH$ strength",
+		["OPENHOI_EFFECT_CONVERT_BRIGADE_ORGANISATION"] = " with $ORGANISATION$ organisation",
+		["OPENHOI_EFFECT_ADD_NUKES"] = "Nukes: $VALUE$",
+		["VARIABLE"] = "The variable ",
+		["IS_GREATER_THAN"] = " is more than ",
+		["IS_EQUAL_OR_LESS_THAN"] = " is less than ",
+		["OPENHOI_CONDITION_VARIABLE_RANGE"] = "$VARIABLE$ is from $MIN$ to $MAX$.",
+		["OPENHOI_CONDITION_VARIABLE_RANGE_NOT"] = "$VARIABLE$ is not from $MIN$ to $MAX$.",
+		["OPENHOI_CONDITION_VARIABLE_MOST"] = "$VARIABLE$ is at most $MAX$.",
+		["OPENHOI_CONDITION_LOST_UNIT"] = "$NAME$ was lost.",
+		["OPENHOI_EFFECT_ADD_TRANSPORTS"] = "Transports: $VALUE$",
 	};
 
 	private static CScriptWords Words(CGameState state)
@@ -40,10 +62,72 @@ public class ScriptTextTests
 		return CConditionText.For(Words(state), ScriptWorld.Condition(text), CEventScope.Start(ScriptWorld.Ger));
 	}
 
+	[Theory]
+	[InlineData("check_variable = { which = v value = 4 }", "(§G*§W)The variable v is more than §Y4.00§W\n")]
+	[InlineData("check_variable = { which = v value = w }", "(§G*§W)The variable v is more than §Y3.00§W\n")]
+	[InlineData("check_variable = { which = v min = 7 max = 9.5 }", "(§R*§W)§Yv§W is from §Y7§W to §Y9.5§W.\n")]
+	[InlineData("NOT = { check_variable = { which = v min = 7 max = 9.5 } }", "(§G*§W)§Yv§W is not from §Y7§W to §Y9.5§W.\n")]
+	[InlineData("check_variable = { which = v max = w }", "(§R*§W)§Yv§W is at most §Y3§W.\n")]
+	[InlineData("lost_unit = \"Bismarck\"", "(§R*§W)§YBismarck§W was lost.\n")]
+	public void An_enhanced_games_conditions_are_worded_by_the_mod(string text, string says)
+	{
+		CGameState state = ScriptWorld.State();
+		state.Country(ScriptWorld.Ger)!.Variables["v"] = CFixedPoint.FromInt(5);
+		state.Country(ScriptWorld.Ger)!.Variables["w"] = CFixedPoint.FromInt(3);
+		Assert.Equal(says, CConditionText.For(Words(state), ScriptWorld.Condition(text, enhanced: true), CEventScope.Start(ScriptWorld.Ger)));
+	}
+
+	[Fact]
+	public void A_decision_with_a_target_calls_FROM_by_its_name()
+	{
+		CGameState state = ScriptWorld.State();
+		CTrigger allow = ScriptWorld.Condition("FROM = { check_variable = { which = v value = 4 } }", enhanced: true);
+		CEventScope scope = CEventScope.Start(ScriptWorld.Ger, fromCountry: ScriptWorld.Pol);
+		CScriptWords plain = Words(state);
+		var named = new CScriptWords(plain.Localise, state, ScriptWorld.Ger) { Target = ScriptWorld.Pol };
+		Assert.Equal("(§R*§W)TRIGGER_FROM the variable v is more than §Y4.00§W\n", CConditionText.For(plain, allow, scope));
+		Assert.Equal("(§R*§W)" + plain.Country(ScriptWorld.Pol) + " the variable v is more than §Y4.00§W\n", CConditionText.For(named, allow, scope));
+	}
+
 	private static string Effects(string text)
 	{
 		CGameState state = ScriptWorld.State();
 		return CEffectText.For(Words(state), ScriptWorld.Effects(text), CEventScope.Start(ScriptWorld.Ger));
+	}
+
+	/// <summary>The table with the ruling party's keys, and the national socialists ruling Germany or nobody.</summary>
+	private static (CScriptWords Words, CGameState State) Ruled(string ruling, bool named = true)
+	{
+		var group = new CIdeologyGroup("fascism", 0, 0);
+		group.IdeologyOrder.Add("national_socialist");
+		group.Ideologies.Add("national_socialist");
+		CGameState state = ScriptWorld.State(groups: new[] { group });
+		state.Country(ScriptWorld.Ger)!.RulingIdeology = ruling;
+		var table = new Dictionary<string, string>
+		{
+			["ADD_RULING_PARTY_ORG_EFFECT"] = "$NAME$ gains §Y$VALUE$§W organisation.",
+			["REMOVE_RULING_PARTY_POP_EFFECT"] = "$NAME$ loses §Y$VALUE$§W popularity.\n",
+			["ORGANISATION_IS_ATLEAST_TRIGGER"] = "$IDEOLOGY$ has $VALUE$ organisation.\n",
+			["national_socialist"] = "National Socialist",
+		};
+		if (named)
+		{
+			table["national_socialist_GER"] = "NSDAP";
+		}
+		return (new CScriptWords(key => table.GetValueOrDefault(key, key), state, ScriptWorld.Ger), state);
+	}
+
+	[Theory]
+	[InlineData("national_socialist", true, "NSDAP")]
+	[InlineData("national_socialist", false, "National Socialist")]
+	[InlineData("", true, "§RNO_SUCH_IDEOLOGY§W")]
+	public void The_ruling_party_is_called_by_its_name_in_the_country(string ruling, bool named, string name)
+	{
+		(CScriptWords words, _) = Ruled(ruling, named);
+		CEventScope scope = CEventScope.Start(ScriptWorld.Ger);
+		Assert.Equal($"{name} gains §Y20§W organisation.{name} loses §Y5§W popularity.",
+			CEffectText.For(words, ScriptWorld.Effects("organisation = 20 popularity = -5"), scope));
+		Assert.Contains($"{name} has 60 organisation.", CConditionText.For(words, ScriptWorld.Condition("organisation = 60"), scope));
 	}
 
 	[Fact]
@@ -127,6 +211,29 @@ public class ScriptTextTests
 	{
 		Assert.Equal("One of §Y2§W options will happen.\n§Y25§W% chance of Gain §G1§W money§W.\n\n§Y75§W% chance of No Effect",
 			Effects("random_list = { 25 = { money = 1 } 75 = { } }"));
+	}
+
+	[Theory]
+	[InlineData("war = { target = POL }", false, "Declare War on §YPOL§W.\n")]
+	[InlineData("war = { target = THIS }", false, "Declare War on §YGER§W.\n")]
+	[InlineData("war = { target = FROM }", false, "Declare War on §YITA§W.\n")]
+	// At war already, it would do nothing and says nothing.
+	[InlineData("war = { target = POL }", true, "")]
+	[InlineData("add_wargoal = { target = POL war_goal = { casus_belli = conquer } }", true, "§W§YGER§W conquers §YPOL§W")]
+	public void A_wars_line_names_the_target_its_block_writes(string text, bool atWar, string expected)
+	{
+		CGameState state = ScriptWorld.State(atWar);
+		state.CasusBelliTypes = new[] { OpenHOI3.Sim.Wars.CCasusBelliType.Null, new OpenHOI3.Sim.Wars.CCasusBelliType("conquer", 1) };
+		var table = new Dictionary<string, string>
+		{
+			["WAR_EFFECT"] = "Declare War on $WHO$.\n",
+			["WARGOAL_EFFECT"] = "$GOAL$",
+			["conquer_setup"] = "$ACTOR$ conquers $RECIPIENT$",
+		};
+		var words = new CScriptWords(key => table.GetValueOrDefault(key, key), state, ScriptWorld.Ger);
+		CEventScope scope = CEventScope.Start(ScriptWorld.Ger, fromCountry: ScriptWorld.Ita);
+
+		Assert.Equal(expected.TrimEnd('\n'), CEffectText.For(words, ScriptWorld.Effects(text), scope).TrimEnd('\n'));
 	}
 
 	[Fact]
@@ -318,5 +425,68 @@ public class ScriptTextTests
 	{
 		Assert.Equal("Sudetenland: add_core = FROM", Told("sudetenland = { add_core = FROM }", prose: true));
 		Assert.Equal("Sudetenland: secede_province = POL, money = 5", Told("sudetenland = { secede_province = POL money = 5 }", prose: true));
+	}
+
+	// ---- an enhanced game's own effects (section 4)
+
+	private static string Own(string text, int province = 0, bool asWritten = false)
+	{
+		CGameState state = ScriptWorld.State();
+		var words = new CScriptWords(key => Table.GetValueOrDefault(key, key), state, ScriptWorld.Ger) { AsWritten = asWritten };
+		return CEffectText.For(words, ScriptWorld.Effects(text, enhanced: true), CEventScope.Start(ScriptWorld.Ger, province));
+	}
+
+	[Fact]
+	public void An_if_says_what_it_will_do_as_the_game_stands()
+	{
+		const string both = "if = { limit = { tag = $ } money = 5 else = { manpower = 3 } }";
+		Assert.Equal(Own("money = 5"), Own(both.Replace("$", "GER")));
+		Assert.Equal(Own("manpower = 3"), Own(both.Replace("$", "POL")));
+		Assert.DoesNotContain("money", Own("if = { limit = { tag = POL } money = 5 }"));
+		// As deep as the block stands: a scope's effects read the same through it.
+		Assert.Equal(Own("POL = { money = 5 manpower = 3 }"), Own("POL = { if = { limit = { tag = POL } money = 5 manpower = 3 } }"));
+		Assert.Equal("if = { … }", Own(both.Replace("$", "GER"), asWritten: true));
+	}
+
+	[Fact]
+	public void Its_own_effects_say_what_a_mod_words_and_nothing_where_it_does_not()
+	{
+		Assert.Contains("§YIndustry§W in §Yp2§W loses §Y2§W levels.", Own("damage_building = { building = industry damage = 2 }", province: 2));
+		Assert.Contains("§YEvery building§W in §Yp2§W loses §Y50%§W.", Own("damage_building = { building = all share = 0.5 }", province: 2));
+		Assert.Contains("Units in §Yp2§W lose §Y20%§W and §Y50%§W.", Own("damage_units = { strength = 0.2 organisation = 0.5 }", province: 2));
+		Assert.Contains("Nukes: §G+2§W", Own("add_nukes = 2"));
+		// The escorts have no words of the mod's.
+		Assert.Equal(Own("add_convoys = { transports = -3 }"), Own("add_convoys = { transports = -3 escorts = 4 }"));
+		Assert.Contains("Transports: §R-3§W", Own("add_convoys = { transports = -3 escorts = 4 }"));
+		Assert.DoesNotContain("change_law", Own("change_law = free_press"));
+	}
+
+	[Fact]
+	public void All_leaders_have_one_line_and_none_where_nobody_would_change()
+	{
+		CGameState state = ScriptWorld.State();
+		OpenHOI3.Sim.Countries.CCountry germany = state.Country(ScriptWorld.Ger)!;
+		var words = new CScriptWords(key => Table.GetValueOrDefault(key, key), state, ScriptWorld.Ger);
+		string Line(string who) => CEffectText.For(words, ScriptWorld.Effects($"change_leader_skill = {{ leader = {who} value = 1 }}", enhanced: true),
+			CEventScope.Start(ScriptWorld.Ger));
+		Assert.DoesNotContain("Skill", Line("all"));
+
+		germany.ActiveLeaders.Add(new OpenHOI3.Sim.Leaders.CLeader(5) { Name = "Rommel", Skill = 3 });
+		germany.ActiveLeaders.Add(new OpenHOI3.Sim.Leaders.CLeader(6) { Name = "Guderian", Skill = OpenHOI3.Sim.Leaders.CLeaders.MostSkill });
+		Assert.Contains("Skill of every leader: §G+1§W", Line("all"));
+		Assert.Contains("Skill of §YRommel§W: §G+1§W", Line("5"));
+		// He has the most there is.
+		Assert.DoesNotContain("Skill", Line("6"));
+	}
+
+	[Fact]
+	public void A_unit_nobody_has_is_not_spoken_of_but_as_the_file_is_written()
+	{
+		Assert.DoesNotContain("goes.", Own("remove_unit = \"I. Korps\""));
+		const string convert = "convert_brigade = { name = \"1st\" type = infantry_brigade";
+		Assert.EndsWith("infantry_brigade§W", Own(convert + " }", asWritten: true));
+		Assert.EndsWith("infantry_brigade§W at §Y50%§W strength", Own(convert + " strength = 0.5 }", asWritten: true));
+		Assert.EndsWith("at §Y50%§W strength with §Y100%§W organisation", Own(convert + " organisation = 2 strength = 0.5 }", asWritten: true));
+		Assert.Contains("§YI. Korps§W goes.", Own("remove_unit = \"I. Korps\"", asWritten: true));
 	}
 }

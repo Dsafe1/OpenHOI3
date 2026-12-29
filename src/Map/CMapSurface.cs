@@ -142,6 +142,7 @@ public partial class CMapSurface : Node3D
 		AddChild(_trees);
 		PlantTrees();
 		AddChild(_overlays);
+		AddPlanView();
 		Shader? border = Terrain(BorderTechnique, BorderStates).Shader;
 		foreach (CSurfaceTile part in _parts)
 		{
@@ -726,11 +727,7 @@ public partial class CMapSurface : Node3D
 		{
 			ClearFront(unit);
 		}
-		foreach (CPlanDrawn drawn in _planDrawn.Values)
-		{
-			Discard(drawn);
-		}
-		_planDrawn.Clear();
+		ClearBattlePlans();
 	}
 
 	/// <summary>
@@ -745,11 +742,7 @@ public partial class CMapSurface : Node3D
 		// The off-screen views first: they draw through the meshes given back below.
 		ReleaseMirrors();
 		Holder = null;
-		foreach (CPlanDrawn drawn in _planDrawn.Values)
-		{
-			Discard(drawn);
-		}
-		_planDrawn.Clear();
+		ClearBattlePlans();
 		FreeTreeSlots();
 		ClearHierarchy();
 		SetRings(new List<CAirBaseCircle>());

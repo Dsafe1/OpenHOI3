@@ -118,6 +118,26 @@ public static class COutlinerText
 		return figure;
 	}
 
+	/// <summary>
+	/// A row's figure by the section it is in: a headquarters' in the fleets' or the air units' section, which only an
+	/// enhanced game's hierarchy puts there, the ships or wings under it; any other the unit's own.
+	/// </summary>
+	public static string RowFigure(CGameState state, COutlinerRow row, bool made)
+	{
+		CUnit unit = row.Unit!;
+		if (IsHeadquartersRow(row))
+		{
+			return COutlinerContents.CountUnder(unit, row.Section).ToString(System.Globalization.CultureInfo.InvariantCulture);
+		}
+		return UnitFigure(state, unit, row.Section == EOutlinerSection.LandUnits, made);
+	}
+
+	/// <summary>Whether a row is a land headquarters' in the fleets' or the air units' section.</summary>
+	public static bool IsHeadquartersRow(COutlinerRow row)
+	{
+		return row.Unit is { Kind: not (EUnitKind.Navy or EUnitKind.Air) } && row.Section != EOutlinerSection.LandUnits;
+	}
+
 	/// <summary>A land unit's strength in thousandths of the most its brigades may have; a whole where that is nothing.</summary>
 	public static long StrengthShare(CUnit unit)
 	{

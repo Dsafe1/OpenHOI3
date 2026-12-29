@@ -17,4 +17,6 @@ public enum ELossCause
 	Rotation,
 	/// <summary>Shattered in a retreat, cut to a tenth.</summary>
 	Shattered,
+	/// <summary>An event's or a decision's <c>damage_units</c>, in an enhanced game.</summary>
+	Script,
 }

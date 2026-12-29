@@ -177,6 +177,8 @@ save's event tab "money" keeps the modifiers with a value of money.
 
 ## Ours
 
+- **The values shown of a modifier that goes with a variable** (`modifiers.md`, section 5.1) are those at the variable's
+  figure now, for a modifier the country does not have too, and change on the screen as the variable does.
 - `--screen=strategiceffects` opens it at the start, for a look.
 - The event modifiers' tab, an enhanced game's (section 7).
 - A row's values in a list that scrolls, and a name too wide broken, an enhanced game's (section 8).

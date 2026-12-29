@@ -30,6 +30,19 @@ public sealed class CBlockRule
 	/// <summary>A unit type as a key, with a name: <c>add_division</c>.</summary>
 	public bool TakesUnitTypes { get; init; }
 
+	/// <summary><c>else = { effects }</c>, once: an <c>if</c>'s.</summary>
+	public bool TakesElse { get; init; }
+
+	/// <summary>Keys the block does nothing without: one of each group.</summary>
+	public List<string[]> Needed { get; } = new();
+
+	/// <summary>One of these keys has to be written, or the block is reported.</summary>
+	public CBlockRule Needs(params string[] oneOf)
+	{
+		Needed.Add(oneOf);
+		return this;
+	}
+
 	public CBlockRule With(string key, CArgumentRule rule)
 	{
 		Keys[key] = rule;

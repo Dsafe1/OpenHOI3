@@ -34,6 +34,12 @@ public sealed class CScriptArgument
 	/// <summary>The province, for a key that takes a province's number; 0 for none.</summary>
 	public int Province { get; init; }
 
+	/// <summary>
+	/// The country's variable the number is read from as the effect runs, for a key of an enhanced game's that takes
+	/// either; otherwise nothing (<see cref="CScriptValue"/>).
+	/// </summary>
+	public string Variable { get; init; } = "";
+
 	/// <summary>Whether the value is the language's word, which is matched without case.</summary>
 	public bool IsWord(string word)
 	{

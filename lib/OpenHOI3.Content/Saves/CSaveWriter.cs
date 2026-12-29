@@ -88,6 +88,8 @@ public static class CSaveWriter
 		}
 		CSaveRebelFactions.Write(writer, state);
 		CSaveTop.WriteFiredEvents(writer, state);
+		CSaveDelayedEvents.Write(writer, state);
+		CSaveUnitsToGo.Write(writer, state);
 		foreach (CProvince province in state.Provinces)
 		{
 			if (province.Id != 0)
@@ -350,9 +352,12 @@ public static class CSaveWriter
 	private static void WriteCountry(CSaveTextWriter writer, CGameState state, CCountry country, HashSet<CCountryTag> ownLand)
 	{
 		writer.Begin(country.Tag.Value);
-		if (state.Played.Contains(country.Tag))
+		// One whose player waits to join too, in the save that player is sent: what is on of its headquarters is theirs
+		// (docs/multiplayer.md, section 6).
+		if (state.Played.Contains(country.Tag) || country.UnitAi.PlayersPlansHour == state.TotalHours)
 		{
 			writer.Word("human", "yes");
+			CSaveAutomation.Write(writer, state, country.Tag);
 		}
 		WriteFlags(writer, country.Flags);
 		// The original's tree of variables walked in order - by name, the case folded down - and a variable at nought left

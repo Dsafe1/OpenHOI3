@@ -28,7 +28,7 @@ public static class CSaveLoader
 	/// <summary>The keys of a country block this reads, besides the law groups, the posts, the categories and the tags.</summary>
 	private static readonly HashSet<string> CountryKeys = new(StringComparer.Ordinal)
 	{
-		"capital", "acting_capital", "technology", "distribution", "leadership", "manpower", "officers", "diplo_influence",
+		"human", CSaveAutomation.Key, "capital", "acting_capital", "technology", "distribution", "leadership", "manpower", "officers", "diplo_influence",
 		"national_unity", "dissent", "war_exhaustion", "neutrality", "effective_neutrality", "highest_threat", "ideology", "flags", "variables",
 		"auto_assign_leaders", "auto_maintain_convoy", "auto_supply_convoy", "auto_resource_convoy", "modifier",
 		"government_in_exile", "strategic_warfare", "land_battles_fought", "air_battles_fought", "naval_battles_fought",
@@ -96,6 +96,7 @@ public static class CSaveLoader
 		ClausewitzNode? combats = null;
 		ClausewitzNode? battleDamage = null;
 		ClausewitzNode? reserveRebase = null;
+		ClausewitzNode? unitsToGo = null;
 		var selectionGroups = new List<ClausewitzNode>();
 		bool automateTrade = false;
 		// The form of the rules line, found before the loop lets the entries go (CSaveTop.RulesFormKey).
@@ -203,6 +204,14 @@ public static class CSaveLoader
 				case CSaveBattleDamage.Key when node.IsBlock:
 					battleDamage = node;
 					break;
+				// An enhanced save's units queued to go at the hour's end, read once the units are (CSaveUnitsToGo).
+				case CSaveUnitsToGo.Key when node.IsBlock:
+					unitsToGo = node;
+					break;
+				// An enhanced save's events ordered for a later day (CSaveDelayedEvents).
+				case CSaveDelayedEvents.Key when node.IsBlock:
+					CSaveDelayedEvents.Read(state, node, report);
+					break;
 				// An enhanced save's air reserves still owing a change of base's cost, read once the units' orders are (CSaveReserveRebase).
 				case CSaveReserveRebase.Key when node.IsBlock:
 					reserveRebase = node;
@@ -254,6 +263,10 @@ public static class CSaveLoader
 		{
 			CSaveBattleDamage.Read(battleDamage, units.ById);
 		}
+		if (unitsToGo is not null)
+		{
+			CSaveUnitsToGo.Read(state, unitsToGo, units.ById);
+		}
 		if (reserveRebase is not null)
 		{
 			CSaveReserveRebase.Read(reserveRebase, units.ById);
@@ -272,6 +285,8 @@ public static class CSaveLoader
 		if (player is { } who)
 		{
 			state.Played.Add(who);
+			// The save's own player's record is the one at its top.
+			state.OtherAutomation.Remove(who);
 			if (automateTrade)
 			{
 				state.AutomateTrade.Add(who);
@@ -376,6 +391,7 @@ public static class CSaveLoader
 			province.TheatreId = 0;
 		}
 		state.AutomateTrade.Clear();
+		state.OtherAutomation.Clear();
 		state.ClearFiredOnce();
 		state.Weather.Fronts.Clear();
 		state.GameFinished = false;
@@ -509,6 +525,13 @@ public static class CSaveLoader
 		else
 		{
 			country.FollowCapital();
+		}
+
+		// A person played it: the headquarters its save has on the AI are those that player gave it (CSetPlayedCommand.Take).
+		if (node.GetBool("human"))
+		{
+			country.UnitAi.PlayersPlansHour = state.TotalHours;
+			CSaveAutomation.Read(state, country.Tag, node);
 		}
 
 		var laws = new HashSet<string>(StringComparer.Ordinal);
@@ -678,6 +701,9 @@ public static class CSaveLoader
 					continue;
 				case "active_leaders" when child.IsBlock:
 					CSaveLeaders.Read(state, country, child, report);
+					continue;
+				case CSaveLeaders.InactiveKey when child.IsBlock:
+					CSaveLeaders.ReadInactive(state, child, report);
 					continue;
 				case "saved_templates" when child.IsBlock:
 					CSaveLines.ReadTemplates(country, child);

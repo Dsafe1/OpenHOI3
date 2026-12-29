@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Content.Clausewitz;
 using OpenHOI3.Sim;
@@ -13,9 +14,33 @@ namespace OpenHOI3.Content.Saves;
 /// </summary>
 public static class CSaveLeaders
 {
+	/// <summary>An enhanced game's: the traits an effect took from a leader (<c>savegame.md</c>, section 34).</summary>
+	public const string TraitsTakenKey = "openhoi_traits_taken";
+
+	/// <summary>
+	/// An enhanced game's: the leaders not in service whom an effect changed, each written as one in service is
+	/// (<c>savegame.md</c>, section 34).
+	/// </summary>
+	public const string InactiveKey = "openhoi_inactive_leaders";
+
 	public static void Read(CGameState state, CCountry country, ClausewitzNode block, CSaveReport report)
 	{
 		country.ActiveLeaders.Clear();
+		country.ActiveLeaders.AddRange(ReadEach(state, block, report));
+	}
+
+	/// <summary>The leaders not in service whom an effect changed: their state alone, none of them put in service.</summary>
+	public static void ReadInactive(CGameState state, ClausewitzNode block, CSaveReport report)
+	{
+		foreach (CLeader leader in ReadEach(state, block, report))
+		{
+			leader.ChangedWhileInactive = true;
+		}
+	}
+
+	private static List<CLeader> ReadEach(CGameState state, ClausewitzNode block, CSaveReport report)
+	{
+		var read = new List<CLeader>();
 		foreach (ClausewitzNode entry in block.Children)
 		{
 			if (entry.Key is null || !entry.IsBlock || !int.TryParse(entry.Key, out int id))
@@ -28,6 +53,7 @@ public static class CSaveLeaders
 				report.Unread("active_leaders", "a leader of no file's, passed over");
 				continue;
 			}
+			ClausewitzNode? taken = null;
 			foreach (ClausewitzNode key in entry.Children)
 			{
 				switch (key.Key)
@@ -57,15 +83,28 @@ public static class CSaveLeaders
 							}
 						}
 						break;
+					case TraitsTakenKey when key.IsBlock:
+						taken = key;
+						break;
 					default:
 						report.Unread("leader", key.Key);
 						break;
 				}
 			}
+			// What an effect took from him, whatever his file gives him.
+			foreach (ClausewitzNode name in taken?.Children ?? new List<ClausewitzNode>())
+			{
+				if (state.Traits.FirstOrDefault(trait => trait.Key == name.Value) is { } trait)
+				{
+					leader.Traits.Remove(trait);
+					leader.TraitsTaken.Add(trait);
+				}
+			}
 			// Then his skill and experience are raised to their floors, as after any reading of him.
 			CLeaders.SettleSkill(leader);
-			country.ActiveLeaders.Add(leader);
+			read.Add(leader);
 		}
+		return read;
 	}
 
 	/// <summary>
@@ -74,8 +113,19 @@ public static class CSaveLeaders
 	/// </summary>
 	public static void Write(CSaveTextWriter writer, CCountry country)
 	{
-		writer.Begin("active_leaders");
-		foreach (CLeader leader in country.ActiveLeaders)
+		WriteEach(writer, "active_leaders", country.ActiveLeaders);
+		var inService = new HashSet<CLeader>(country.ActiveLeaders);
+		List<CLeader> inactive = country.Leaders.FindAll(leader => leader.ChangedWhileInactive && !inService.Contains(leader));
+		if (inactive.Count > 0)
+		{
+			WriteEach(writer, InactiveKey, inactive);
+		}
+	}
+
+	private static void WriteEach(CSaveTextWriter writer, string key, List<CLeader> leaders)
+	{
+		writer.Begin(key);
+		foreach (CLeader leader in leaders)
 		{
 			writer.KeyAtColumnZero(leader.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
 			writer.OpenBrace();
@@ -99,6 +149,10 @@ public static class CSaveLeaders
 			if (leader.Traits.Count > 0)
 			{
 				writer.Words("trait", leader.Traits.Select(trait => trait.Key));
+			}
+			if (leader.TraitsTaken.Count > 0)
+			{
+				writer.Words(TraitsTakenKey, leader.TraitsTaken.Select(trait => trait.Key).OrderBy(key => key, System.StringComparer.Ordinal));
 			}
 			writer.End();
 		}

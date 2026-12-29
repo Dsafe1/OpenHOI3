@@ -59,6 +59,6 @@ public sealed class CExecuteDecisionCommand : CCommand
 		{
 			return Playthrough.EDecisionTaker.Ai;
 		}
-		return Settings.CAutomation.HandedOver(state, Settings.EAutomation.Diplomacy) ? Playthrough.EDecisionTaker.Unknown : Playthrough.EDecisionTaker.Person;
+		return Settings.CAutomation.HandedOver(state, country, Settings.EAutomation.Diplomacy) ? Playthrough.EDecisionTaker.Unknown : Playthrough.EDecisionTaker.Person;
 	}
 }

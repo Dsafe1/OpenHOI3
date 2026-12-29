@@ -105,9 +105,9 @@ internal static class ScriptWorld
 		};
 	}
 
-	private static CScriptContext Context()
+	private static CScriptContext Context(bool enhanced = false)
 	{
-		CScriptContext context = ScriptFixture.Context();
+		CScriptContext context = ScriptFixture.Context(enhanced);
 		foreach (string tag in new[] { "POL", "SLO" })
 		{
 			context.Names.AddCountry(new CCountryTag(tag));
@@ -118,17 +118,19 @@ internal static class ScriptWorld
 		return context;
 	}
 
-	public static CTrigger Condition(string text)
+	/// <param name="enhanced">Read as an enhanced game's files are, which have conditions of their own.</param>
+	public static CTrigger Condition(string text, bool enhanced = false)
 	{
-		CScriptContext context = Context();
+		CScriptContext context = Context(enhanced);
 		CTrigger all = CTrigger.All();
 		CTriggerReader.ReadInto(all, ScriptFixture.Parse(text, context), context);
 		return all;
 	}
 
-	public static List<CEffect> Effects(string text)
+	/// <param name="enhanced">Read as an enhanced game's files are, which have effects of their own.</param>
+	public static List<CEffect> Effects(string text, bool enhanced = false)
 	{
-		CScriptContext context = Context();
+		CScriptContext context = Context(enhanced);
 		var effects = new List<CEffect>();
 		CEffectReader.ReadInto(effects, ScriptFixture.Parse(text, context), context);
 		return effects;

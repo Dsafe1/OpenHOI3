@@ -188,7 +188,9 @@ a line of its country's build queue. It takes `country`, `cost`, `progress`, `du
 `size`, `status`, `is_reserve`, `manpower`, `factor`, `name`, and a block named after a
 unit type for each brigade, with `name`, `historical_model`, `experience` and - as a
 savegame writes it - `model`. What a new game makes of one is `buildqueue.md`, section 5:
-its `duration` is the days it still has to go, and its `cost` and `progress` are not used.
+its `duration` is the days it still has to go, and its `cost` and `progress` are not used. *Ours, an enhanced game's*:
+`fixed_build_cost` and `fixed_build_time` in it, or in a `building_construction`, fix what it costs a day and how long it
+takes (`buildqueue.md`, section 2.1).
 
 ### The order of a unit's sub units
 

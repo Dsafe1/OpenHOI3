@@ -14,12 +14,12 @@ public static class CDecisions
 	/// <summary>
 	/// The decisions offered to a country - the diplomatic ones whose <c>potential</c> holds - in the
 	/// order the list shows them: those that may be taken first, in reverse file order, then those
-	/// that may not, in file order.
+	/// that may not, in file order. One that takes a target is offered once for each it has, together, in the countries' order.
 	/// </summary>
-	public static List<(CDecision Decision, bool MayTake)> Offered(CGameState state, CCountryTag country)
+	public static List<CDecisionOffer> Offered(CGameState state, CCountryTag country)
 	{
-		var taken = new List<(CDecision, bool)>();
-		var refused = new List<(CDecision, bool)>();
+		var taken = new List<CDecisionOffer>();
+		var refused = new List<CDecisionOffer>();
 		foreach (CDecision decision in state.Decisions)
 		{
 			if (decision.Group != EDecisionGroup.Diplomatic)
@@ -31,13 +31,28 @@ public static class CDecisions
 			{
 				continue;
 			}
-			if (CConditions.Holds(state, decision.Allow, scope))
+			if (decision.Target is not null)
 			{
-				taken.Insert(0, (decision, true));
+				int first = 0;
+				foreach (CCountryTag target in Targets(state, decision, scope))
+				{
+					if (CConditions.Holds(state, decision.Allow, ScopeOf(country, target)))
+					{
+						taken.Insert(first++, new CDecisionOffer(decision, true, target));
+					}
+					else
+					{
+						refused.Add(new CDecisionOffer(decision, false, target));
+					}
+				}
+			}
+			else if (CConditions.Holds(state, decision.Allow, scope))
+			{
+				taken.Insert(0, new CDecisionOffer(decision, true));
 			}
 			else
 			{
-				refused.Add((decision, false));
+				refused.Add(new CDecisionOffer(decision, false));
 			}
 		}
 		taken.AddRange(refused);
@@ -49,8 +64,7 @@ public static class CDecisions
 	/// what an enhanced game's fix <c>fresh_screens</c> asks each hour to know whether the list on the screen is still
 	/// the one to show (<c>docs/mechanics/events.md</c>, section 12).
 	/// </summary>
-	public static bool SameOffer(IReadOnlyList<(CDecision Decision, bool MayTake)> shown,
-		IReadOnlyList<(CDecision Decision, bool MayTake)> offered)
+	public static bool SameOffer(IReadOnlyList<CDecisionOffer> shown, IReadOnlyList<CDecisionOffer> offered)
 	{
 		if (shown.Count != offered.Count)
 		{
@@ -58,7 +72,8 @@ public static class CDecisions
 		}
 		for (int index = 0; index < shown.Count; index++)
 		{
-			if (shown[index].Decision != offered[index].Decision || shown[index].MayTake != offered[index].MayTake)
+			if (shown[index].Decision != offered[index].Decision || shown[index].MayTake != offered[index].MayTake
+				|| shown[index].Target != offered[index].Target)
 			{
 				return false;
 			}
@@ -66,10 +81,47 @@ public static class CDecisions
 		return true;
 	}
 
-	/// <summary>The scope a country's decisions are asked and taken in: the country, nothing else, a seed of nought.</summary>
-	public static CEventScope ScopeOf(CCountryTag country)
+	/// <summary>
+	/// The scope a country's decisions are asked and taken in: the country, a seed of nought and nothing else - but the
+	/// target as FROM, for a decision that takes one.
+	/// </summary>
+	public static CEventScope ScopeOf(CCountryTag country, CCountryTag? target = null)
 	{
-		return CEventScope.Start(country, randomState: 0);
+		return CEventScope.Start(country, fromCountry: target, randomState: 0);
+	}
+
+	/// <summary>
+	/// The countries a decision that takes a target has for the scope's country now, in the order the countries are declared:
+	/// every other that owns a province and that its <c>target</c> block holds for. Its <c>potential</c> is not asked here.
+	/// </summary>
+	public static List<CCountryTag> Targets(CGameState state, CDecision decision, CEventScope scope)
+	{
+		var targets = new List<CCountryTag>();
+		foreach (CCountry other in state.Countries)
+		{
+			if (IsTarget(state, decision, scope, other.Tag))
+			{
+				targets.Add(other.Tag);
+			}
+		}
+		return targets;
+	}
+
+	/// <summary>Whether a country is one of the decision's targets, asked in its own scope with THIS who takes it and FROM itself.</summary>
+	public static bool IsTarget(CGameState state, CDecision decision, CEventScope scope, CCountryTag other)
+	{
+		if (decision.Target is not { } limit || other == scope.Country || CCountryLists.OwnedCount(state, other) <= 0)
+		{
+			return false;
+		}
+		CEventScope taker = Against(scope, other);
+		return CConditions.Holds(state, limit, taker.With(other, 0));
+	}
+
+	/// <summary>A scope of the same country and state of chance, a target its FROM.</summary>
+	public static CEventScope Against(CEventScope scope, CCountryTag? target)
+	{
+		return CEventScope.Start(scope.Country, scope.Province, target, randomState: scope.Seed);
 	}
 
 	/// <summary>A decision by its name: the diplomatic ones first, then the political.</summary>
@@ -101,6 +153,11 @@ public static class CDecisions
 			{
 				if ((Find(state, name, EDecisionGroup.Political) ?? Find(state, name, EDecisionGroup.Diplomatic)) is { } decision)
 				{
+					if (decision.Target is not null)
+					{
+						unknown.Add($"{country.Tag} has decision '{name}', which takes a target a history cannot name");
+						continue;
+					}
 					CEffects.Run(state, decision.Effects, scope);
 				}
 				else
@@ -112,10 +169,18 @@ public static class CDecisions
 		return unknown;
 	}
 
-	/// <summary>Whether it may be taken now: its state of chance set back to its seed, then <c>potential</c> and <c>allow</c>.</summary>
+	/// <summary>
+	/// Whether it may be taken now: its state of chance set back to its seed, then <c>potential</c> and <c>allow</c>. One that
+	/// takes a target asks its <c>potential</c> with no FROM, as it is offered, and then whether the scope's FROM is a target.
+	/// </summary>
 	public static bool MayTake(CGameState state, CDecision decision, CEventScope scope)
 	{
 		scope.ResetToSeed();
+		if (decision.Target is not null)
+		{
+			return scope.FromCountry is { } target && CConditions.Holds(state, decision.Potential, Against(scope, null))
+				&& IsTarget(state, decision, scope, target) && CConditions.Holds(state, decision.Allow, scope);
+		}
 		return CConditions.Holds(state, decision.Potential, scope) && CConditions.Holds(state, decision.Allow, scope);
 	}
 

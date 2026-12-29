@@ -41,6 +41,7 @@ public static class CEffectText
 		{
 			text.Append(indent).Append(own);
 		}
+		children = Decided(words, children, scope);
 		string gathered = "";
 		for (int i = 0; i < children.Count; i++)
 		{
@@ -87,6 +88,9 @@ public static class CEffectText
 				return OneOf(words, effect, scope, depth);
 			case "random":
 				return Random(words, effect, scope, depth);
+			case "if":
+				// Told as written only: the game's texts have it decided already (Decided).
+				return Indents(depth) + CEffectScript.Written(effect) + "\n";
 			case "random_list":
 				return Indents(depth) + RandomList(words, effect, scope);
 			default:
@@ -110,9 +114,10 @@ public static class CEffectText
 		string head = named?.Country is { } country && country != words.Player ? "(" + words.Country(country) + "): " : "";
 		string indent = Indents(depth);
 		var children = new StringBuilder();
-		foreach (CEffect child in effect.Children)
+		CEventScope inside = named ?? scope.With(null, 0);
+		foreach (CEffect child in Decided(words, effect.Children, inside))
 		{
-			children.Append(indent).Append(Block(words, child, named ?? scope.With(null, 0), depth + 1, ""));
+			children.Append(indent).Append(Block(words, child, inside, depth + 1, ""));
 		}
 		string inner = children.ToString();
 		if (inner.Trim().Length == 0)
@@ -215,6 +220,34 @@ public static class CEffectText
 		int picked = provinces[scope.Draw(provinces.Count)];
 		return Base(words, "", effect.Children, scope.With(scope.Country, picked), depth, "");
 	}
+
+	/// <summary>
+	/// A block's effects with each enhanced game's <c>if</c> given up for the effects it would do as the game stands, those
+	/// of its limit or its <c>else</c>'s - so a tooltip says what will happen, as deep as if they stood there themselves. A
+	/// list with none is handed back as it is, and told as written an <c>if</c> stays itself.
+	/// </summary>
+	private static IReadOnlyList<CEffect> Decided(CScriptWords words, IReadOnlyList<CEffect> effects, CEventScope scope)
+	{
+		if (words.AsWritten || !effects.Any(IsIf))
+		{
+			return effects;
+		}
+		var decided = new List<CEffect>();
+		foreach (CEffect effect in effects)
+		{
+			if (!IsIf(effect))
+			{
+				decided.Add(effect);
+			}
+			else if ((CEffects.Passes(words.State, effect, scope, null) ? effect.Children : effect.Otherwise) is { } done)
+			{
+				decided.AddRange(Decided(words, done, scope));
+			}
+		}
+		return decided;
+	}
+
+	private static bool IsIf(CEffect effect) => effect.Kind == EEffectKind.Keyword && effect.Keyword == "if";
 
 	/// <summary>"30% chance of" and its effects at depth 0, in brackets where there is more than one.</summary>
 	private static string Random(CScriptWords words, CEffect effect, CEventScope scope, int depth)

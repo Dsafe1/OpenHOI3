@@ -252,7 +252,10 @@ public static class CAlertPass
 			&& controller.Overlord != player.Tag && player.Overlord != tag;
 	}
 
-	/// <summary>Alert 4: for a faction's leader, the countries it could ask in, in the database's order.</summary>
+	/// <summary>
+	/// Alert 4: for a faction's leader, the countries it could ask in, in the database's order. The original does not ask
+	/// whether one is a puppet, which the invitation refuses; an enhanced game's fix <c>invite_alert_puppets</c> does.
+	/// </summary>
 	private static CAlertShown? Invite(Func<string, string> localise, CGameState state, CCountry player)
 	{
 		if (!CFactionOffers.Leads(state, player) || CFactions.Group(state, player.Faction) is not { } group)
@@ -260,9 +263,10 @@ public static class CAlertPass
 			return null;
 		}
 		CFixedPoint limit = COfferRules.Define(state, "INVITE_FACTION_NEUTRALITY");
+		bool noPuppets = state.Rules.Has(OpenHOI3.Sim.Rules.EFix.InviteAlertPuppets);
 		CCountryFacts facts = CCountryFacts.Of(state);
 		List<CCountry> candidates = state.Countries.Where(country => country != player && country.Tag.Value != "REB"
-			&& facts.OwnedCount(country.Tag) > 0 && !COfferRules.RealFaction(country)
+			&& !(noPuppets && COfferRules.IsPuppet(country)) && facts.OwnedCount(country.Tag) > 0 && !COfferRules.RealFaction(country)
 			&& CFactions.Within(state, country, group, CFactionOffers.JoinDistance)
 			&& !COfferRules.AtWarWithFaction(state, country, player.Faction) && country.EffectiveNeutrality <= limit).ToList();
 		if (candidates.Count == 0)
@@ -286,7 +290,7 @@ public static class CAlertPass
 		{
 			return null;
 		}
-		CPlayerAutomation automation = state.Automation;
+		CPlayerAutomation automation = state.AutomationOf(player.Tag);
 		var list = new StringBuilder();
 		foreach (EGoods goods in GoodsInOrder)
 		{
@@ -316,7 +320,7 @@ public static class CAlertPass
 	/// </summary>
 	private static CAlertShown? PossibleLaw(Func<string, string> localise, CGameState state, CCountry player)
 	{
-		if (state.Automation.Has(EAutomation.Politics))
+		if (state.AutomationOf(player.Tag).Has(EAutomation.Politics))
 		{
 			return null;
 		}
@@ -341,7 +345,7 @@ public static class CAlertPass
 	/// <summary>Alert 7: research given more than a point of leadership for each thing it is researching.</summary>
 	private static CAlertShown? FreeTechSlots(Func<string, string> localise, CGameState state, CCountry player)
 	{
-		if (state.Automation.Has(EAutomation.Technology))
+		if (state.AutomationOf(player.Tag).Has(EAutomation.Technology))
 		{
 			return null;
 		}
@@ -353,7 +357,7 @@ public static class CAlertPass
 	/// <summary>Alert 8: IC given to a slider that does not need it, a whole IC of it in all.</summary>
 	private static CAlertShown? WastedIc(Func<string, string> localise, CGameState state, CCountry player)
 	{
-		if (state.Automation.Has(EAutomation.Production) || state.Automation.Sliders != 0 || CProduction.AvailableIc(state, player) <= 0)
+		if (state.AutomationOf(player.Tag).Has(EAutomation.Production) || state.AutomationOf(player.Tag).Sliders != 0 || CProduction.AvailableIc(state, player) <= 0)
 		{
 			return null;
 		}
@@ -372,7 +376,7 @@ public static class CAlertPass
 	/// <summary>Alert 9: something under research more than a year before its time.</summary>
 	private static CAlertShown? TechFarAhead(Func<string, string> localise, CGameState state, CCountry player)
 	{
-		if (state.Automation.Has(EAutomation.Technology))
+		if (state.AutomationOf(player.Tag).Has(EAutomation.Technology))
 		{
 			return null;
 		}
@@ -499,11 +503,11 @@ public static class CAlertPass
 	private static CAlertShown? Decisions(Func<string, string> localise, CGameState state, CCountry player)
 	{
 		var list = new StringBuilder();
-		foreach ((var decision, bool mayTake) in CDecisions.Offered(state, player.Tag))
+		foreach (CDecisionOffer offer in CDecisions.Offered(state, player.Tag))
 		{
-			if (mayTake && !player.QuietDecisions.Contains(decision.Name))
+			if (offer.MayTake && !player.QuietDecisions.Contains(offer.Decision.Name))
 			{
-				list.Append(CEventText.Localise(localise, state, decision.Name + "_title", CDecisions.ScopeOf(player.Tag)).Trim()).Append('\n');
+				list.Append(CEventText.Localise(localise, state, offer.Decision.Name + "_title", offer.ScopeFor(player.Tag)).Trim()).Append('\n');
 			}
 		}
 		return list.Length == 0 ? null : Listing(localise, EAlert.NationalDecisions, "alert_national_decisions", list.ToString());

@@ -238,6 +238,14 @@ public static class CWarEffects
 		return value.IsFrom ? scope.FromCountry : CEventScope.Known(value.Tag);
 	}
 
+	/// <summary>The goal <c>add_wargoal</c> writes, the scope's country's against another, for its line; null where there is none.</summary>
+	public static CWarGoal? WrittenGoal(CGameState state, CEffect effect, CEventScope scope, CCountryTag against)
+	{
+		return state.Country(scope.Country) is { } actor && state.Country(against) is { } recipient
+			? Goal(state, effect, "war_goal", actor, recipient)
+			: null;
+	}
+
 	/// <summary>The goal a block of the effect gives, its actor and recipient stamped; none where the effect has no such block.</summary>
 	private static CWarGoal? Goal(CGameState state, CEffect effect, string key, CCountry actor, CCountry recipient)
 	{

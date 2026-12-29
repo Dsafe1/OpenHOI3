@@ -1722,6 +1722,7 @@ public sealed class CWikiRecord
 		ELossCause.Attrition => Words.Text("WIKI_CAUSE_ATTRITION", "to attrition"),
 		ELossCause.Rotation => Words.Text("WIKI_CAUSE_ROTATION", "to rotation home"),
 		ELossCause.Shattered => Words.Text("WIKI_CAUSE_SHATTERED", "when shattered"),
+		ELossCause.Script => Words.Text("WIKI_CAUSE_SCRIPT", "to an event"),
 		_ => Words.Text("WIKI_CAUSE_OTHER", "otherwise"),
 	};
 

@@ -52,6 +52,7 @@ public static class CFixes
 		(EFix.GarrisonRating, "garrison_rating"),
 		(EFix.PlanePassengerMarch, "plane_passenger_march"),
 		(EFix.AiOddsFreshDefence, "ai_odds_fresh_defence"),
+		(EFix.AiOddsAsBattle, "ai_odds_as_battle"),
 		(EFix.AlliedObjectiveWithdraw, "allied_objective_withdraw"),
 		(EFix.TagsSpelledLikeWords, "tags_spelled_like_words"),
 		(EFix.BuildingContributions, "building_contributions"),
@@ -68,6 +69,9 @@ public static class CFixes
 		(EFix.BuildingEffectFloor, "building_effect_floor"),
 		(EFix.DistanceInKm, "distance_in_km"),
 		(EFix.StuckFronts, "stuck_fronts"),
+		(EFix.AlliedAccessAttacks, "allied_access_attacks"),
+		(EFix.UnbuildableShipsTransfer, "unbuildable_ships_transfer"),
+		(EFix.InviteAlertPuppets, "invite_alert_puppets"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

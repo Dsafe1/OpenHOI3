@@ -412,6 +412,8 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
 - ✅ **The weather's figures as custom map modes** (`mechanics/custommapmodes.md`, section 9): temperature, mud,
   frost, precipitation, cloud, humidity, wind and pressure on the Weather button's list, shaded over the terrain or, by the
   legend's button, in full colours as the others.
+- ✅ **The factions as a custom map mode** (`mechanics/custommapmodes.md`, section 10): on the Political button's list,
+  each province in its controller's faction's colour, striped with its owner's faction's, with a legend.
 - ✅ **Custom map modes** (`mechanics/custommapmodes.md`): a right click on the Infrastructure, Resources
   or Supply map mode button lists what else the mode can shade the land by - a building's level, a resource's
   amount, one of eleven supply figures - in ten shades of one of two palettes, with a legend. Display only. With it
@@ -512,6 +514,9 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   **Kept dead, by the same word**: `call_ally` in a `war` effect - "a leftover from EU3" - and the casus belli the
   two effects make, which neither the base game nor BlackICE uses. Each fix's arm is tested but the raid's, the
   fort's and the dissent's, which were only run; a game of 45 days on BlackICE went through.
+- ✅ **A country's own names for the units the game names by counting** (`mechanics/builders.md`, section 13), on the
+  user's word: a pattern for each kind of unit and country, and names for single numbers, in the mod's
+  `localisation/openhoi/`. Switched on by the texts being there, so neither a fix nor a choice; the save holds plain names.
 - ✅ **How many units a command holds** (`mechanics/attaching.md`, section 8), the first of BiceLib's
   rules taken in - "Start with the command limits". A mod's choice written as data, and no fix: a base for a
   corps, an army and an army group in `defines.lua` (`OPENHOI_CORPS_UNIT_LIMIT` and its like, five with none),
@@ -579,6 +584,11 @@ balance not tuned. **Two more**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0`, the choi
   does not come to. Each has its tests; `OpenHOI3.SaveCheck scripttext` and `enhancedstart` look at BlackICE
   under them, and forty-five days of it went through. Not reviewed in play.
 
+- ✅ **`unbuildable_ships_transfer`**, by the user's word: a ship whose type is not buildable may be moved between fleets, by the
+  AI and by a player, and the AI makes no new fleet for a ship of a fleet on loan (*AI*, below; `mechanics/agents.md`,
+  section 11). Land and air types that are not buildable stay where they are: headquarters, partisans, and brigades a
+  mod's events give. On in every enhanced game, a saved one too. Tested both ways.
+
 - ✅ **`air_regroup_agrees`**: the AI joins a small air group to another only where no wing of the two
   together breaks the mix its own split goes by (*AI*, below; `mechanics/agents.md`, section 5.3). Found profiling a
   BlackICE save of July 1939 the user sent for its speed, where the engine's profiler had the transfers of wings at
@@ -627,9 +637,9 @@ balance not tuned. **Two more**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0`, the choi
   - ✅ `fresh_screens`: added to it - the air map's green and red are made again each midnight and when one of the
     player's intercept or air superiority units changes its base, and a count of battles stops at 127, where 128 hid
     the icon (`mechanics/airmap.md`, oddities 1 and 2). Display only.
-  - ✅ `fresh_screens`: added to it - the diplomacy screen's decision list is made again each hour of the game where
-    the decisions offered are others or one may now be taken that might not, where the original's rows only ever
-    grey until the screen is opened again (`mechanics/events.md`, section 12). Display only.
+  - ✅ `fresh_screens`: added to it - the diplomacy screen's decision list is made again each hour of the game, and
+    two seconds after the last decision taken or another order, in a paused game too, where the decisions offered are others or one may now be taken
+    that might not; the original's rows only ever grey until the screen is opened again (`mechanics/events.md`, section 12). Display only.
   - ✅ `interdiction_target`: interdiction flies at the province of its list where the most of the enemy is on the
     move, and with no enemy in any of them at one of them by a draw of the game's generator - the user's rule, "fly
     to a random province" (`mechanics/bombing.md`, section 2).
@@ -686,6 +696,29 @@ balance not tuned. **Two more**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0`, the choi
     with the crowd as the AI counts it (`CCombatModifiers.DefenceProduct`, `CAiCombatModel.Setting`; `moving.md`,
     section 11.4). A unit in a battle keeps the battle's. The battle's own pass was made to work out a unit's terms
     without touching it for this, a faithful game playing the same hash for hash before and after.
+
+- ✅ **`ai_odds_as_battle`**, by the user's word: the AI's odds of an attack count hits by the battle's two chances to avoid
+  one, and by its terms multiplied, each a hundredth at the least, where the original adds them up (`CAttackOdds`, `mechanics/moving.md`, section 11.4). The first piece of a
+  "Phony War" for BlackICE, whose AI stormed the Maginot Line and the Westwall on odds of 50 to 1 that the formula made of
+  figures past a hundred. A name a mod may go without; both arms tested.
+
+- ✅ **Quiet fronts**, by the user's word: the second piece of it. A mod names provinces the AI does not attack into while a
+  condition holds, in a file of its own, `common/openhoi_quiet_fronts.txt` (`mechanics/moving.md`, section 11.7;
+  `CQuietFronts`). A file and not a choice, since where and until when is the mod's. BlackICE's: the Allies keep out of
+  the Westwall until Germany goes for the Low Countries, Germany out of the Maginot Line until Verdun or Paris falls,
+  neither past 1 September 1940. And the third piece, `max_divisions`: both sides line up so many divisions a province there and
+  no more, and keep the rest behind the line as a reserve.
+
+- ✅ **Prepared fronts**, by the user's word: BlackICE's Germany stood with almost nothing on the Danish and the Low
+  Countries' borders when the decisions for them came, and France with its army on the Italian one. A mod says in
+  `common/openhoi_prepared_fronts.txt` how many divisions a border has at least or at most, and for how long
+  (`mechanics/moving.md`, section 11.8; `CPreparedFronts`).
+
+- ✅ **`allied_access_attacks`**, by the user's word: a land unit attacks out of the land of a friend that is not in the
+  war whether or not it has military access there, where the original refuses the step for the access alone
+  (`mechanics/movement.md`, section 3; `CMovementRules.MayLandUnitStep`). BlackICE works round it for the original by
+  ending the access between members of a faction (the decision `end_intra_faction_military_access`), and may keep that.
+  A name a mod may go without; both arms tested.
 
 - ✅ **`allied_objective_withdraw`**, by the user's word: taking back an allied objective strikes the asked
   country's record once no one is left in it, as the asker's own side does, where the original strikes it while
@@ -1033,6 +1066,10 @@ balance not tuned. **Two more**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0`, the choi
   none where it has no such text, since the original's says the units are damaged; the colours are the original's, so
   a ship at its most is green (`mechanics/unitpanel.md`, section 10.1). A choice, nothing of the original's being
   wrong. Display only. Both arms tested.
+- ✅ **The choice `outliner_hierarchy`**, on the user's word: the outliner's fleets and air units stand in the order of
+  battle as its land units do, each section showing the top-level units that have one somewhere under them and no
+  others, where the original lists every fleet and air unit by itself. A headquarters counts the ships or wings under it
+  (`mechanics/outliner.md`, section 2.1). Display only. Both arms tested.
 
 - ✅ **`building_effect_floor`**, on the user's word ("cap the provinces at 0"), after BlackICE's
   atomic bomb events, which take twenty levels off every building of the province hit: a script's
@@ -1254,7 +1291,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ❌ **The weather's zones**: their cooldowns and headings (`weather.md`); and **each province's front marker**, so the first hour's new fronts are not held back by a front over their home, and **the picture each province shows**, chosen at the first hour - which the AI's choice of leaders reads for a winter trait (`reversing/findings/FINDINGS-weathersim.md`, A.6).
 - ❌ **A trade route's inactive state** and the hour it was last found so, which its sticky days count from.
 - 🟡 ~~**What each unit has been given to know of it** by spies (`espionage.md`, 7)~~ - kept, the save's `country_intel` read and written as the original's (`savegame.md`, section 5); and **a patrol's place on its round and its hours to its next try at a convoy**, and a raider's place on its round - a raider's hours are its `attack`, kept - and **an air unit's hours to its next try at raiding convoys**, which the original's air order neither writes nor reads, so a load starts them at nought and it tries the convoys the first hour it is in its province (`navalmissions.md`, 8.1).
-- ❌ **The units queued for removal at the hour's end** - a unit whose last brigade `remove_brigade` named: the queue is not saved, in the original too, so a unit queued by a command run between two hours - a player's answer to an event - is still in the game, brigade and all, after a load (`effects.md`, section 9).
+- ❌ **The units queued for removal at the hour's end** - a unit whose last brigade `remove_brigade` named: the queue is not saved, in the original too, so a unit queued by a command run between two hours - a player's answer to an event - is still in the game, brigade and all, after a load (`effects.md`, section 9). An enhanced game's save keeps the queue, with the effect `remove_unit` (`savegame.md`, section 34).
 - ❌ **A country's level of each strategic resource**, which only ever rises in play: a load works it out again from the provinces as they stand, so a resource lost before the save is gone after it (`modifiers.md`, 6).
 - ❌ **Each port's blockade and each country's share of home ports cut off**: neither is saved, the share is worked out again on entering, and every port comes back unblockaded until its controller is next set - in the original too (`modifiers.md`, 3, step 8).
 - ❌ **Each country's radar provinces and each province's last radar level applied**: neither is saved, and entering puts every owned province with radar on its controller's list - so a radar left with an old holder by a plain change of hands moves to the holder of the hour, and one taken off by a fall below a whole level comes back on (`modifiers.md`, 3, step 13; `intelligence.md`, 4). The original's too.
@@ -1280,6 +1317,13 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## Script
 
+- ✅ **Effects of the mode's own**: `if` with an `else`, events ordered for a later day, arithmetic on variables and a count of
+  buildings, damage to buildings, stockpiles and units, a unit removed, a brigade converted or upgraded with a new name,
+  technologies, laws, leaders' traits and skill, nuclear bombs and convoys; a fixed price for a line of the build queue in an
+  order of battle file; and how fast one province or a country repairs. *Asked for by the user*, on a branch of its own until
+  told otherwise. The original cannot read them, so a file that uses them works here alone. **Built**: `effects.md`, 10;
+  `events.md`, 14; `buildqueue.md`, 2.1; `bombing.md`, 11. **A known gap, decided so**: a unit or a brigade a player has renamed
+  is not found by its name.
 - ✅ **`PHI` and `PAN` are never scopes.** **Mended by the fix `tags_spelled_like_words`.** The two tags are spelled like the original's own words `phi` and `pan`, which it takes no tag from, so `PHI = { ... }` as an effect never runs and as a trigger is dropped. `script.md`, 7. *Bug.* Risk: small - BlackICE's Philippines events then do what they say.
 - ✅ **A building effect takes a level below nought.** **Mended by the fix `building_effect_floor`.** `<building> = N` adds N to what is built with no floor: twenty off three levels is seventeen below nought, built and working, and saved so. The original's own events hardly reach it - a save of the base game holds one `land_fort` at -2 - but BlackICE's atomic bomb takes twenty off every building. `effects.md`, 5. *Oversight.* Risk: small - a province's figures where a mod's event overshoots.
 - ❌ **`create_alliance` checks nothing.** A second one makes a second alliance on the list. `agreements.md`. *Oversight.* Risk: small.
@@ -1299,6 +1343,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 - ❌ **A pact's second party cannot break it when the first has nothing on the border.** The balance is nought, and turned round for the second party it is -1 rather than very large, so in the three windows it reads as too few troops. `agreements.md`, 6. *Bug.* Risk: small; AI wars.
 - ❌ **The partisans alert is never shown.** Alert 3 is complete, list and all, and nothing puts it up. `alerts.md`. *Dead.* Risk: none.
+- ✅ **The invitation alert names puppets.** **Mended by the fix `invite_alert_puppets`**, on the user's report. The alert asks what the invitation asks but whether the country is a puppet, so it stays up for one whose row is greyed. `alerts.md`. *Oversight.* Risk: none.
 - ~~❌ **"More efficient laws" means only earlier in the file.** Any law before the current one whose `allow` holds is offered, better or not. `alerts.md`. *Oversight.* Risk: none.~~ Not a fault: a misreading of the flag in the original's walk, since corrected - it offers the last allowed law later in the file (`alerts.md`, section 2).
 - ❌ **A pact is listed before it can be broken.** The alert comes up three months before the pact may be broken at all and says so as "may be broken on". `alerts.md`. *Display.* Risk: none.
 - ❌ **Icons have no blink or banner.** The banner sits off the screen in the file and its 30-second timer is written and read by nothing. `alerts.md`. *Dead.* Risk: none.
@@ -1597,6 +1642,10 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ❌ **The foreign minister's targets never come off.** `foreignminister.md`, 11. *Oversight.* Risk: AI diplomacy.
 - ❌ **An agent with no unit ends the stance pass** for the hour. `agents.md`, 11. *Bug.* Risk: AI land.
 - ❌ **A submarine in a mixed fleet always ends alone.** `agents.md`, 11. *Bug.* Risk: AI fleets.
+- ✅ **The AI makes an empty fleet for a ship that may not be moved.** **Mended by the fix `unbuildable_ships_transfer`.** Its
+  split does not ask what the move will refuse, a type that is not buildable or a fleet on loan, so the new fleet stays
+  empty, is disbanded and is made again at the next pass. `agents.md`, 11.
+  *Oversight.* Risk: small; ships that are not buildable are moved, and unit numbers and names after differ.
 - ✅ **A division over 1000 from a theatre's fronts can never be sent there.** **Mended by the fix `balance_any_distance`.** The distance's first best is set against a square, so it caps at 1000, and a capped candidate scores nothing; a theatre with no fronts gets no one. `agents.md`, 10.2. *Bug.* Risk: AI land, where every overseas garrison stays short.
 - ✅ **A rising is answered only at the moment it takes a province.** **Mended by the fix `rebels_answered_daily`.** Units busy then are never sent again and an empty rebel province wants nobody, so a rising can stand for good beside idle divisions. `moving.md`, 7.7. *Oversight.* Risk: AI land, revolts.
 - ✅ **A unit no transport could lift is listed for the sea for good, and keeps its theatre's transports from every other.** **Mended by the fix `sealift_liftable`.** BlackICE's garrison detachment weighs 9020 against a transport ship's 120. `moving.md`, 15. *Oversight.* Risk: AI land and fleets, overseas theatres.
@@ -1629,6 +1678,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
   it - the draws and numbers alone cost up to a fifth of the gain, the reads more - and a missed read would make the game come apart only now and then.
   `docs/performance.md`, section 2.
 - ✅ **The AI odds read a unit last battle figures.** **Mended by the fix `ai_odds_fresh_defence`.** The defence in `CAttackOdds` is the product its last battle left, nought for a unit that has never fought, so a fresh unit counts no toughness at all and a veteran is judged by a battle long over. `moving.md`, 11.4 and 18. *Oversight.* Risk: AI attacks.
+- ✅ **The AI odds have no floor.** **Mended by the fix `ai_odds_as_battle`.** Mean toughness is taken as a per cent off the damage and a unit's penalties are added up, neither held above nought, so a mod with figures of a hundred and more has an AI that sees no danger. `moving.md`, 11.4 and 18. *Oversight.* Risk: AI attacks, everywhere.
 - ✅ **The terrain figure's neighbour term re-reads the province's own terrain.** **Mended by the fix `ai_terrain_neighbour`.** `moving.md`, 18. *Bug.* Risk: AI attacks.
 - ✅ **The AI's air sunset ignores longitude.** **Mended by the fix `ai_air_local_sunset`.** `moving.md`, 17.4 and 18. *Oversight.* Risk: small.
 - ✅ **Multi-role wings alone fly nothing.** **Mended by the fix `multi_role_intercepts`**: such a group

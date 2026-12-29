@@ -177,6 +177,15 @@ public sealed class CGameState
 	/// <summary>The triggered modifiers of <c>common/triggered_modifiers.txt</c>, in its order (<c>modifiers.md</c>, section 5).</summary>
 	public List<CTriggeredModifier> TriggeredModifiers { get; } = new();
 
+	/// <summary>
+	/// The quiet fronts of a mod's <c>common/openhoi_quiet_fronts.txt</c>, in its order; none in a faithful game
+	/// (<c>moving.md</c>, section 11.7). Read from the mod's files with the game and never saved.
+	/// </summary>
+	public List<Agents.CQuietFront> QuietFronts { get; } = new();
+
+	/// <summary>A mod's prepared fronts, in the file's order (<see cref="Agents.CPreparedFronts"/>); none in a faithful game.</summary>
+	public List<Agents.CPreparedFront> PreparedFronts { get; } = new();
+
 	public long TotalHours => _hours;
 
 	public CDate Date => CDate.FromDayNumber((int)(_hours / HoursPerDay));
@@ -314,6 +323,24 @@ public sealed class CGameState
 	/// </summary>
 	public IReadOnlyList<CEvent> Events { get; set; } = Array.Empty<CEvent>();
 
+	private Dictionary<int, CEvent>? _eventsById;
+	private IReadOnlyList<CEvent>? _eventsIndexed;
+
+	/// <summary>The event of an id - the later of two that share one, as the original finds it - or null.</summary>
+	public CEvent? EventOf(int id)
+	{
+		if (_eventsById is null || !ReferenceEquals(_eventsIndexed, Events))
+		{
+			var byId = new Dictionary<int, CEvent>();
+			foreach (CEvent each in Events)
+			{
+				byId[each.Id] = each;
+			}
+			(_eventsById, _eventsIndexed) = (byId, Events);
+		}
+		return _eventsById.GetValueOrDefault(id);
+	}
+
 	/// <summary>Every decision, both groups, in the order their files are read.</summary>
 	public IReadOnlyList<CDecision> Decisions { get; set; } = Array.Empty<CDecision>();
 
@@ -322,6 +349,17 @@ public sealed class CGameState
 	/// </summary>
 	public IReadOnlyDictionary<string, IReadOnlyList<int>> OnActions { get; set; } =
 		new Dictionary<string, IReadOnlyList<int>>();
+
+	/// <summary>
+	/// What this hour has lost and taken, for an enhanced game's <c>on_unit_lost</c> and <c>on_province_captured</c>: empty
+	/// between hours, so no save holds it (<see cref="OpenHOI3.Sim.Events.COwnOnActions"/>).
+	/// </summary>
+	public List<Events.CUnitLoss> LostThisHour { get; } = new();
+
+	public List<Events.CProvinceCapture> CapturedThisHour { get; } = new();
+
+	/// <summary>The name of what was lost while <c>on_unit_lost</c>'s events are asked and fired, for <c>lost_unit</c>; else null.</summary>
+	public string? UnitLost { get; set; }
 
 	/// <summary>The last pride of the fleet sunk, anyone's, and the ship that sank it - for an event's text.</summary>
 	public Units.CSubUnit? LastPrideSunk { get; set; }
@@ -755,7 +793,7 @@ public sealed class CGameState
 	/// <summary>
 	/// The numbers of the units to be taken out of the game at the very end of the hour, in the order they were queued -
 	/// the original's <c>pending_unit_removals</c>. Empty between hours but where a command run between them queued one.
-	/// Not saved, as the original's is not. See <see cref="CPendingUnitRemovals"/>.
+	/// Saved in an enhanced game alone, the original's not being. See <see cref="CPendingUnitRemovals"/>.
 	/// </summary>
 	public List<int> PendingUnitRemovals { get; } = new();
 
@@ -834,8 +872,24 @@ public sealed class CGameState
 	/// <summary>The difficulty and the game mode (<c>docs/mechanics/frontend.md</c>, section 4).</summary>
 	public Settings.CGamePlaySettings GamePlay { get; } = new();
 
-	/// <summary>What the player has handed to the AI, which every played country goes by (frontend.md, section 4).</summary>
+	/// <summary>
+	/// What the player has handed to the AI (frontend.md, section 4): the one player's of a game of one, the host's of a
+	/// game between machines. Which record a country goes by is <see cref="AutomationOf"/>'s to say.
+	/// </summary>
 	public Settings.CPlayerAutomation Automation { get; } = new();
+
+	/// <summary>
+	/// The records of the other players of a game between machines, by their countries: each hands over his own country's
+	/// areas and nobody else's (<c>docs/multiplayer.md</c>, section 16). Made as a country is taken up
+	/// (<see cref="Commands.CSetPlayedCommand.Take"/>); empty in a game of one.
+	/// </summary>
+	public Dictionary<CCountryTag, Settings.CPlayerAutomation> OtherAutomation { get; } = new();
+
+	/// <summary>The record a played country goes by: its own player's.</summary>
+	public Settings.CPlayerAutomation AutomationOf(CCountryTag country)
+	{
+		return OtherAutomation.TryGetValue(country, out Settings.CPlayerAutomation? own) ? own : Automation;
+	}
 
 	/// <summary>The wars nobody declared (<c>docs/mechanics/war.md</c>, section 15).</summary>
 	public List<Wars.CUndeclaredWar> UndeclaredWars { get; } = new();
@@ -889,6 +943,12 @@ public sealed class CGameState
 	/// <c>docs/mechanics/events.md</c>, section 7.
 	/// </summary>
 	public List<Events.COpenEvent> OpenEvents { get; } = new();
+
+	/// <summary>
+	/// An enhanced game's events ordered for a later day, in the order they were ordered; saved with the game:
+	/// <c>docs/mechanics/events.md</c>, section 14.
+	/// </summary>
+	public List<Events.CDelayedEvent> DelayedEvents { get; } = new();
 
 	/// <summary>
 	/// What the game itself posts while a command runs - an AI's answer to an event, an event that

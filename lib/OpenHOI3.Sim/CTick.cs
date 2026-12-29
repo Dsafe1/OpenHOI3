@@ -57,6 +57,9 @@ public static class CTick
 		// middle of a pass - remove_brigade's among them (effects.md, section 9).
 		Step(state, CPendingUnitRemovals.Drain);
 
+		// An enhanced game's events for what the hour lost and took, now that it is gone (events.md, section 8.1).
+		Step(state, COwnOnActions.RunHourly);
+
 		// The hour as it ends, read into an enhanced game's playthrough record: read by nothing in the game (playthrough.md) -
 		// where it was not read beside the AI's phase already; where it was and that is checked, what it read is set beside
 		// what it would read here.
@@ -618,6 +621,11 @@ public static class CTick
 		Step(state, CEventPass.RebuildCandidates);
 		// Last, each rebel faction's month: its independence (rebels.md, section 12).
 		Step(state, Revolts.CRebelFactionMonth.RunMonthly);
+		// An enhanced game's on_monthly after everything the original's month does (events.md, section 8.1).
+		if (!state.IsBeingMade)
+		{
+			Step(state, COwnOnActions.RunMonthly);
+		}
 	}
 
 	/// <summary>

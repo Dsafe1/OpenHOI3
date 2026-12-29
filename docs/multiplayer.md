@@ -234,6 +234,10 @@ one process. What they do:
   back in the recording - while the clock stands too, at the host's next frame.
 - **A client starts no hour before the host has said it is whole.** An hour's entries are sent one by one as the
   host runs it, and one begun on some of them would stop for want of the rest.
+- **Nor a drain between two hours before all it called has come.** The AI's steps such a drain calls (`replay.md`,
+  section 3) are sent one by one too, the drain's own entry last, and the client runs them in one drain of its own: one
+  begun on the first of them passed over the next, which then fitted nothing. So a client keeps back the steps that came
+  last until what ends them comes (`CClientSession.TakeSteps`).
 - **The host waits**: it starts no hour that would put a client more than the window behind, so no client is ever
   further behind than that, and it tells every client who is waited for. A client behind catches up by running more
   hours a frame.
@@ -259,7 +263,7 @@ one process. What they do:
 | `o` | its player's order, as a recording writes a command |
 | `c` | the hour it has run the game to |
 | `p` | its player pauses or resumes |
-| `x` | the hour at which its hash was not the host's |
+| `x` | the hour at which its hash was not the host's, with its hash of each part - or, alone, the hour at which what came did not fit its game (section 9) |
 
 **Checked.** `MultiplayerSessionTests` on a game of two provinces, each rule above with the lines held in lists
 between the two. And `OpenHOI3.SaveCheck twomachines <install> [date] [window]`: two new games with nobody playing
@@ -312,7 +316,9 @@ each - what a join and a parted machine both come down to (section 2). Tried wit
 
 **Who plays a country, changed in play** (built the same day): `CSetPlayedCommand`, *ours* - the original changes
 it in its lobby alone. A country taken up is played, the AI runs its units no longer, and every headquarters the AI
-ran is let go, its plan switched off; one left is the AI's again, its ministers starting at their next hour. The
+ran is let go, its plan switched off **at once** and not by an order posted for later - the AI's pass came between the two,
+found the plan on with no agent, and took the headquarters up again, so a player's armies stayed the AI's after every
+load; one left is the AI's again, its ministers starting at their next hour. The
 host posts it: `CHostSession.Drop` for a client gone, with the pause; `Assign` for a player given a country nobody
 plays - any that owns land (`Unplayed`), so one who comes back chooses among them all, the one he had or another -
 the country he held going to the AI, and the client told which is his (`a`).
@@ -395,9 +401,17 @@ than the host's at the next midnight and said so; **the host sent the game again
 the clock running as before, 88 midnights the same after it**, to 7 June.
 
 **What a load between machines loses**, the save being in the original's keys: the production screen's slider
-locks and the automation of every player but the host, which a save keeps for one player; and a headquarters a
-player other than the host had handed to the AI, whose plan `Take` switches off. To be said in `enhanced.md` with
-the snapshot. **The allied objectives** were lost at every such load until the save began keeping
+locks. To be said in `enhanced.md` with the snapshot. ~~And the automation of every player but the host~~ - kept, in a
+key of ours (section 16). **A headquarters a player handed to the AI stays with it**: the save says `human=yes` of every
+country a person plays, and `Take` leaves the plans of such a country on, at the hour of the save alone
+(`CUnitAi.PlayersPlansHour`) - so at every join and after a game has parted, and for whoever takes the country up as a
+save is loaded in the lobby. The save sent from the lobby says it too of a country whose player still waits to join. Of
+a country the AI ran, `Take` switches every plan off as before. *A save of a game between machines made before the
+countries' plans were let go in time* says `human` of a country whose headquarters the AI took up unasked; those stay
+with the AI after a load until the player takes each back. Checked by three
+processes, the base game on 1 February 1936, a save saying a person plays Britain with one of its seven theatres on the
+AI: hosted from the lobby as Germany, joined as Britain, then joined in play as France - Britain with that one theatre
+on the AI on every machine after both loads, France with none of the seven the AI ran. **The allied objectives** were lost at every such load until the save began keeping
 them (`savegame.md`, section 25); since, a load gives each asker's list back in the save's order and drops a record
 the original's slip left empty - alike on every machine, all loading the same save.
 
@@ -430,7 +444,12 @@ Decided with the network (section 4.1). The menu before it is `mechanics/fronten
   player's case, NOT_SELECT or NOT_EXIST, as a client's greyed Play's does (`CLobbyText.WhyNotPlayers`;
   the original's CanStart). Pressed, it makes the game as a game of one's is
   made, the host's country played; the machines in the lobby wait to join with what they chose, and **at the game's
-  first frame it is saved, sent and loaded by every machine** - section 6's join, nothing new. So a game from the
+  first frame it is saved, sent and loaded by every machine** - section 6's join, nothing new. **The countries they
+  chose are run by no AI as the host enters the game** (`CNetHost.Arriving`, `CSimulation`): entering runs the AI's
+  passes, whose orders would else be in the save each player is sent. **Nor as a new game is made**
+  (`CGameStateLoader.StartNewGame`, `arriving`): its first two days ran with the host's country alone played, so every
+  other player's shares of IC were the AI's when he first saw them. They are played while the game is made and left again
+  until they are joined. Held by `SaveCheck lobbystart`. So a game from the
   lobby is loaded twice on the host.
 - A client's Back leaves the lobby and the connection; the host's closes the lobby for every machine, each of which
   is back at its connect log with CONNECTION_FAILED.
@@ -483,8 +502,8 @@ country is refused, and a human is marked primary where no other human of that c
 - **Only the primary is shown the country's events** (`CEventWindows.Shows`, by `CNetGame.Primary`). Everything
   else is every player's alike: each may give the country's orders - the host lets an order through that is its
   sender's country's, however many machines play it - and each sees the same screens. *Ours, beyond the events*:
-  what else the original keeps for the primary was not read - messages, the offers put to a player, the
-  automation, which a save keeps for one player.
+  what else the original keeps for the primary was not read - messages, the offers put to a player. The automation is
+  the country's here (section 16): players who share one share what is handed over.
 - **A machine gone takes its country to the AI only where no other player has it**, the host's own among them
   (`CHostSession.Drop`, `HostCountry`); the game pauses either way.
 
@@ -511,6 +530,19 @@ first months with nothing to say why. **What differed is now written down by bot
 each, and the tool named the one that differed, `ENG manpower`.
 
 **What made that game part - found the same evening, with the files.** A second game, nothing done in it but an event answered, parted at the same hour, 21 January 1936, in one figure of 44,391: `FRA neutrality`. Germany had reoccupied the Rhineland; France is told by event 1002, whose one option takes 3 off its neutrality. **A player's answer to an event never ran on a client**: the answer holds the event, a recording wrote the event out field by field and read it back as an event of its own, and the answer runs only for one of the game's own events (`CSelectEventOptionCommand.MayExecute`) - so it was dropped wherever it had been read. The host took the 3 off and the client did not. An event is now written as its id and read back as the game's own (`CCommandCodec`), with a test. The AI's answers never showed it: every machine makes those itself, and no check had a player answering an event. No other command holds a thing of the script's by reference. **Not tried between machines since** - it wants an event answered in a game of two.
+
+**A game may be found to have parted before any midnight**: the next entry of the host's does not fit it, a step it does
+not come to or a drain it has already passed. The client says so with the hour alone, there being no hash of a game that
+stands within an hour, and is sent the game again as for a hash that differs (`CClientSession.PartedBecause`, which its
+log gives; the host's log says the rest is there). Before, the client took it for the end of a replay: it said "The
+replay no longer fits this engine and stops here" and told the host nothing, and the host waited for it for good.
+**One thing that brought it about**: a drain between hours begun on a part of what it called (section 5). Players told of
+the message after a stretch at high speed; that this was the cause in their games is likely and not proven, no log of
+theirs having been seen.
+
+**Checked** by `MultiplayerSessionTests` and by `SaveCheck twomachines ... frames` (`savecheck.md`): BlackICE's new game
+parted at the second hour with the steps not kept back, and with them kept back every midnight to 20 January 1936 was
+the same.
 
 **A game being loaded to bring machines into step says so**: "Syncing games..." over the loading screen, where a game was already being played (asked for; *ours*).
 
@@ -635,16 +667,29 @@ Four things asked for together, each checked by processes and screenshots.
   SAVE_LOADED once, when every machine in the lobby has said it holds it (`v`) - at once with nobody there
   (`frontend.md`, section 9). **In play**, where the
   game on screen is to be replaced, "Syncing games... N%" stands over it while the game comes, and gives way to
-  the loading screen's own "Syncing games..." (`Main`); the line under the top bar says the same figure. *Ours*:
+  the loading screen's own "Syncing games..." (`Main`); the line under the top bar is empty meanwhile. *Ours*:
   the original writes the figure on each player's row (`save_progress`), which stays unbuilt. Checked in a
-  joiner's lobby on a screenshot; **the figure in play was not seen**, a game between two processes of one machine
-  coming whole within a frame.
+  joiner's lobby on a screenshot.
+- **The machines that are sent nothing say it too** (asked for): the host, and a client that holds the game (section
+  14), load it at once while it still goes to another. Their "Syncing games..." over the loading screen has the figure
+  after it, the machine furthest behind where the game goes to several, and none once all of it has gone
+  (`CNetGame.OthersProgress`). The host tells the clients with `S`, as it changes and while it loads. Under the top bar
+  the host's line names each machine with its figure (section 14), and the other clients are told "Waiting for First
+  (45%)" in the same way. While a joiner is still being sent the game it chooses its country on, both say "Waiting for
+  First to receive the game (45%)", and "to choose a country" only after.
+- **The line under the top bar is shown once there has been something to say for a second**, and a figure that moves
+  does not begin that second again (`CNetStatusLine`): it did, so a sending whose figure changed more often than that
+  was never said.
+- **Checked** by three processes of an export, a second client joining a base game of January 1936 through a link held to
+  60 KB a second, and put out of step after it with `--netpart`: the figure pictured on the host's and the first client's
+  loading screens and under their top bars, and over the game of the client being sent it, both times; and all
+  three 36 midnights the same after it. A joiner choosing its country on its lobby was not tried.
 - **A client's lobby shows the host's Options panel, every arrow faint and doing nothing.** The host says its
   seven choices whenever one changes (`O`: the difficulty, the game mode, the five areas), and a client writes
   them into its panel; a save or a running game shown to it gives the panel that game's own choices first.
-  **The five areas' arrows are greyed too**, where the original leaves them to each player: here the areas are
-  the game's one record and the AI is the host's, so a client's choice would be lost with the game sent
-  (`compatibility.md`, entry 31). The arrows' picture has no greyed frame, so an arrow that does nothing is drawn
+  **The five areas' arrows are greyed too**, where the original leaves them to each player (`compatibility.md`, entry
+  31): **they show this machine's player's own areas** - Player Control, or in a save what the player of the country chosen
+  had handed over - and not the host's, which are his country's alone (section 16). A client hands an area over in play. The arrows' picture has no greyed frame, so an arrow that does nothing is drawn
   faint, the game mode's with them. Checked: the host's change to Hard on the client's panel, and the client's
   own presses changing nothing.
 
@@ -653,6 +698,7 @@ Four things asked for together, each checked by processes and screenshots.
 | `n banned`, to a client | it is banned from this host's games |
 | `O`, to a client in the lobby | the host's options: seven numbers |
 | `v`, from a client | the game it was sent to look at is here whole |
+| `S`, to a client in play that is not being sent the game | how far the sending to the others has come, in percent; nothing after it once it has gone |
 
 ## 14. A game not sent where it is held, and sent without waiting
 
@@ -781,3 +827,40 @@ script/ai_license.lua"; on BlackICE, an enhanced game, the client's copy of the 
 host's log saying so, and loaded the game sent. The lobby's window was looked at with `--click`
 in BlackICE, the tick turned and the chat's line read. **Not reviewed in play**: a lobby between two machines with the rule turned there,
 the tooltip, and a game of differing files run to a midnight.
+
+## 16. What each player hands to the AI is his own
+
+Reported by players: production switched to the AI in the middle of a game, lines of theirs already in the queue. **The
+game held one record of what is handed over** - the five areas, automatic deployment, the sliders' level - and every
+played country went by it, as the original's do on each machine (`mechanics/frontend.md`, section 4). So one player's
+press of an arrow, or the host's choice in his lobby or his save, handed the same area over in every player's country.
+
+- **Every player has a record of his own** (`CGameState.AutomationOf`): the host's, and a game of one's, is
+  `CGameState.Automation` as before; another player's stands under his country in `OtherAutomation`, made as the country
+  is taken up (`CSetPlayedCommand.Take`), everything his. The commands name the country they are for, so the host drops
+  one for another's (`COrderCheck`).
+- **The lobby's five areas are the host's own country's.**
+- **It outlives the game sent again**: a country's block says it in one line of ours, `openhoi_automation`
+  (`mechanics/savegame.md`, section 17), with Automate Trade, which was lost for every player but the host.
+- **A country left takes it away**: whoever takes the country up after, the same player come back among them, starts with
+  everything his.
+- **A save another of its players hosts leaves each country its own** (`CSetPlayedCommand.TakeUpLoaded`): where the save
+  says several people played, the record at its top goes to its host's country and the new host's comes from his country's
+  line, his lobby's panel showing that of the country he chooses; a country nobody played has nothing handed over. A
+  save of one player's keeps to him, whatever country he chooses, as the original's does.
+- A trade made for a player whose diplomacy is the AI's is told to the other side's player, where that is one.
+
+**Checked** by `PlayersAutomationTests` and `SaveCheck lobbystart`: Germany's production and deployment handed over by the
+host for ten days, the United Kingdom's queue and shares of IC not touched, in the base game and in BlackICE; before, five
+lines of the AI's stood in its queue in the base game and its shares had moved in both.
+And between two windows of an export: Germany's production handed over on the host's own screen, the United Kingdom joined
+after, 35 midnights the host's hash, and the host's autosave of 1 March 1936 with 17 lines of units in Germany's queue and
+nothing handed over in the United Kingdom's block, whose queue held only what was left of its own. And the lobby of an
+export over a save of the two, Germany's production handed over: the panel shows it for Germany, nothing for the United
+Kingdom once that is chosen, and Germany's again on going back. A second session hosted by the other player was not played
+between two windows.
+
+**Theatre headquarters made as by the AI** were reported with it and are **not found to come from it**: over the lobby's
+start, a game sent again and 150 days of production handed over, the second player's headquarters are those of a game of
+one. The game makes a headquarters for each theatre that has none in any country, a player's too, as the original does
+(`mechanics/theatres.md`, section 9).

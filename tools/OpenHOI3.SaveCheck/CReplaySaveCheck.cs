@@ -78,26 +78,25 @@ internal static class CReplaySaveCheck
 						OpenHOI3.Sim.Commands.CSetPlayedCommand.Take(state, country);
 					}
 				}
-				if (segment.Header.Options is { } options)
+				void ApplyOptions()
 				{
-					CLobbyOptionValues.Apply(options, state.GamePlay, state.Automation);
+					if (segment.Header.Options is { } options)
+					{
+						CLobbyOptionValues.Apply(options, state.GamePlay, state.Automation);
+					}
 				}
 				if (!first && player is { } chosen)
 				{
-					bool automated = state.Played.Any(played => state.AutomateTrade.Remove(played));
-					state.Played.Clear();
-					state.Played.Add(chosen);
-					if (automated)
-					{
-						state.AutomateTrade.Add(chosen);
-					}
-					OpenHOI3.Sim.Settings.CAutomation.SetMinisters(state);
-					OpenHOI3.Sim.Modifiers.CCountryModifiers.Rebuild(state);
+					OpenHOI3.Sim.Commands.CSetPlayedCommand.TakeUpLoaded(state, chosen, ApplyOptions);
 				}
-				else if (segment.Header.Net && segment.Header.Options is not null)
+				else
 				{
-					OpenHOI3.Sim.Settings.CAutomation.SetMinisters(state);
-					OpenHOI3.Sim.Modifiers.CCountryModifiers.Rebuild(state);
+					ApplyOptions();
+					if (segment.Header.Net && segment.Header.Options is not null)
+					{
+						OpenHOI3.Sim.Settings.CAutomation.SetMinisters(state);
+						OpenHOI3.Sim.Modifiers.CCountryModifiers.Rebuild(state);
+					}
 				}
 				using CReplayFile file = CReplayFile.Open(segment.Path, state);
 				state.Replay = CReplay.Replaying(file, segment.Until);

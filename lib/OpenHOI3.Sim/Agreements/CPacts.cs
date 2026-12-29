@@ -89,6 +89,12 @@ public static class CPacts
 		}
 	}
 
+	/// <summary>Whether a trade made by the country is told to a player of its: one plays it and keeps its diplomacy.</summary>
+	private static bool Tells(CGameState state, CCountryTag country)
+	{
+		return state.Played.Contains(country) && !Settings.CAutomation.HandedOver(state, country, Settings.EAutomation.Diplomacy);
+	}
+
 	/// <summary>
 	/// Buying a licence - the actor buys, the recipient sells - and its answer. An acceptance the buyer can
 	/// pay neither in cash nor on debt becomes a decline; otherwise the buyer's runs are ordered at the
@@ -291,8 +297,8 @@ public static class CPacts
 				}
 				Relation(state, actor, recipient, "TRADE_RELATION_CHANGES");
 				// A trade the player's country makes while its diplomacy is handed to the AI tells nobody (agreements.md,
-				// section 11).
-				if (!Settings.CAutomation.HandedOver(state, Settings.EAutomation.Diplomacy)
+				// section 11); one with another player's country, whose diplomacy is his, tells that player.
+				if (Tells(state, actor.Tag) || Tells(state, recipient.Tag)
 					|| (!state.Played.Contains(actor.Tag) && !state.Played.Contains(recipient.Tag)))
 				{
 					state.RaisePactMessage(new CPactMessage("ACTRAWITHUS", "WETRADEAG", "OTHERTRADEAG", actor.Tag, recipient.Tag)

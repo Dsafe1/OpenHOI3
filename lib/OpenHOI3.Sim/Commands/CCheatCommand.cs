@@ -157,6 +157,12 @@ public sealed class CCheatCommand : CCommand
 	{
 		state.Played.Remove(left.Tag);
 		state.Played.Add(taken.Tag);
+		// What a player of a game between machines has handed over goes with him; the host's and a single player's is his anyway.
+		state.OtherAutomation.Remove(taken.Tag);
+		if (state.OtherAutomation.Remove(left.Tag, out Settings.CPlayerAutomation? own))
+		{
+			state.OtherAutomation[taken.Tag] = own;
+		}
 		left.UnitAi.RunsUnits = true;
 		taken.UnitAi.RunsUnits = false;
 		left.PoliticsCountdown = Math.Max(left.PoliticsCountdown, 1);

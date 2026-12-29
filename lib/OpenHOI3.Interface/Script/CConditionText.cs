@@ -172,6 +172,10 @@ public static class CConditionText
 	{
 		CScriptArgument named = trigger.Argument;
 		string key = named.Text.ToLowerInvariant();
+		if (key == "from" && words.Target is { } target)
+		{
+			return words.Country(target);
+		}
 		string? word = key switch
 		{
 			"owner" => "TRIGGER_OWNER",

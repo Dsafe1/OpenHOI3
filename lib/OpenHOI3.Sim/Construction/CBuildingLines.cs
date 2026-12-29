@@ -182,6 +182,7 @@ public static class CBuildingLines
 			return;
 		}
 		(line.Cost, line.Duration) = PriceOf(country, building);
+		line.KeepFixed();
 	}
 
 	/// <summary>

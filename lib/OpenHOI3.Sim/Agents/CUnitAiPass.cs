@@ -68,18 +68,31 @@ public static class CUnitAiPass
 		_ = state.ControlledCount(default);
 		// Who is at war with whom, worked out again where a war's side changed since the last ask (Wars.CWarPairs).
 		Wars.CWarPairs.Of(state);
+		// The provinces each country is kept out of by a mod's quiet fronts (moving.md, section 11.7).
+		CQuietFronts.Refresh(state);
+		// And those a mod's prepared fronts have each country line up against (moving.md, section 11.8).
+		CPreparedFronts.Refresh(state);
 		Action<CGameState, CCountry> pass = (s, c) => Run(s, c, hour);
 		foreach (Ai.CAiRun run in others)
 		{
 			run.ReadsAsGiven = firsts;
 		}
-		if (state.AiInTurn || state.AiTrace is not null || state.SharedAiRandom.Feed is not null || firsts.Count + others.Count == 1)
+		// The land of faction members at peace that a prepared front is lined up in, open for the length of the passes.
+		Dictionary<Supply.CSupplyArea, Supply.CSupplyGroup?>? opened = CHostLands.Open(state);
+		try
 		{
-			RunInTurn(firsts, others, pass, firstsLate: state.AiFirstLate);
+			if (state.AiInTurn || state.AiTrace is not null || state.SharedAiRandom.Feed is not null || firsts.Count + others.Count == 1)
+			{
+				RunInTurn(firsts, others, pass, firstsLate: state.AiFirstLate);
+			}
+			else
+			{
+				RunSideBySide(firsts, others, pass);
+			}
 		}
-		else
+		finally
 		{
-			RunSideBySide(firsts, others, pass);
+			CHostLands.Close(state, opened);
 		}
 		// What each posted, and the numbers each took, in the countries' order.
 		if (finishLater is not null)
@@ -361,6 +374,8 @@ public static class CUnitAiPass
 		{
 			unit.AiBound = -1;
 		}
+		CQuietFronts.CallBack(state, country);
+		CPreparedFronts.LeadOut(state, country);
 		int number = country.Index + 1;
 		if (hour == number % CGameState.HoursPerDay)
 		{

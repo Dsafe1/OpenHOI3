@@ -2069,7 +2069,170 @@ shows where that stands: 45 allocations of 64 MB, 2.9 GB of the process's own 4.
 0.4 GB. Whether those are the engine's own blocks or the driver's was not read, and nothing was changed for it:
 `project.godot` asks for Direct3D 12 on Windows as before.
 
-## 34. An enhanced game's climates worked out once a day
+## 34. What the AI's odds and the quiet fronts cost
+
+The fix `ai_odds_as_battle` and the quiet fronts with their limit (`mechanics/moving.md`, 11.4 and 11.7), the build before the
+first of them beside the build with all of it. Measured 2026-12-22, headless, `OpenHOI3.SaveCheck profile <install> 3 warm=1
+save=FILE hash` in Release (.NET 8), BlackICE, one run at a time and the two builds in turn; the median of four runs, of five
+in the winter and the last line, in ms:
+
+| the game | a day, before | after | an ordinary hour | the unit AI, three days | its attack step, three days |
+| --- | --- | --- | --- | --- | --- |
+| January 1940, both lines quiet | 1,776 | 1,621 | 59.9; 52.1 | 735; 882 | 323; 358 |
+| July 1940, the campaign in France | 2,038 | 1,894 | 70.3; 63.7 | 1,239; 1,196 | 467; 527 |
+| January 1945 | 2,697 | 2,557 | 95.8; 89.9 | 1,865; 1,896 | 383; 501 |
+| January 1940, all of it switched off, the same game by the hash | 1,863 | 1,886 | 62.9; 63.1 | 847; 922 | 289; 314 |
+
+A day is no slower. It is quicker in the first three because another game is played, not because the code is: the last line is
+the code's own cost, 1 per cent, within the spread of the runs.
+
+**One thing was mended for it.** The odds asked for a unit's terms twice, once for its attack by day and once for its defence.
+The night is against the attack alone, so one working out gives both (`CCombatModifiers.DayProducts`). Before that the attack
+step of the three games took 527, 753 and 680 ms, against 373, 502 and 451 of the build before beside it. The hash is
+the same with and without the mend.
+
+**What spoiled runs on the way**: a mod's file edited between two of them, and the install's copy of the mod written to while one
+loaded, whose AI then ran without its scripts. A mod's Lua is read from the install, so a run is
+compared only where nothing writes to either, and a hash that differs is explained before a figure is used.
+
+## 35. What the prepared fronts cost
+
+The prepared fronts (`mechanics/moving.md`, 11.8), the build before them beside the build with them, BlackICE with its file of
+six entries. Measured as in section 34, the median of four runs, in ms:
+
+| the game | a day, before | after | an ordinary hour | the unit AI, three days |
+| --- | --- | --- | --- | --- |
+| April 1940, five entries at work | 1,564 | 1,679 | 49.7; 54.0 | 927; 1,057 |
+| February 1941, Yugoslavia's at work | 1,662 | 1,651 | 54.6; 54.3 | 1,214; 1,341 |
+| January 1945, none at work, the same game by the hash | 2,486 | 2,518 | 87.4; 88.8 | 1,806; 1,848 |
+
+The last line is the code's own cost, 1 per cent, within the spread. April 1940 is another game, with more marching and
+fighting in it; of its 115 ms a day the working out of the entries is about 27.
+
+**One thing was mended for it.** Every country was asked for every entry's border, province by province: 3.0 ms an hour in April 1940.
+Who borders an entry is now looked up once an hour for all of them (`CPreparedFronts.Borders`): 1.1 ms, the hash the same. The
+February line was measured before that.
+
+**The land of allies at peace opened for them** (`CHostLands`), three runs of each build: March 1941 with 33 divisions lined up in
+Hungary and Romania, 1,700 ms a day before and 1,813 after, an ordinary hour 55.5 and 60.0 - another game, with more divisions on
+the line and at the attack; the opening and closing itself is 0.04 ms an hour. January 1945, none open, the same game by the hash:
+2,890 and 2,654, the runs of both spread over 2,531 to 3,491.
+
+## 36. What attacking out of an ally's land costs
+
+The fix `allied_access_attacks` (`mechanics/movement.md`, section 3), the build before it beside the build with it, three runs of
+each, BlackICE. Both games are the same by the hash, with the fix, without it and before it: March 1941, 1,800 ms a day before and
+1,899 after, the runs 1,757 to 1,850 and 1,691 to 1,921; January 1945, 2,629 and 2,594. The friend test is asked last, only of a
+step the original refuses.
+
+## 37. What the allies' part of a prepared front costs
+
+The areas of allies given to the theatre that takes a prepared front (`mechanics/moving.md`, 11.8), the build before it beside the
+build with it, three runs of each in turn, BlackICE, the median in ms: June 1941 with 80 divisions asked for against the Soviet Union,
+2,086 a day before and 2,010 after, an ordinary hour 71.5 and 68.2, the hour that turns a day 417 and 436; January 1945 with no entry at
+work, the same game by the hash, 2,639 and 2,642, an ordinary hour 93.1 and 93.5. Within the spread of the runs.
+
+Own divisions alone along such a front (`count_allies`), the same way with a game of the user's running beside both builds: June 1941 with 120 asked
+for, 2,458 a day before (2,453 to 2,580) and 2,351 after (2,257 to 2,458); January 1945 with no entry at work 3,031 (2,797 to 3,260) and
+3,179 (2,881 to 3,226). The hash the same in both, and within the spread of the runs.
+
+## 38. What the battle plans' own view costs
+
+The plans are drawn into a 3D view of their own, laid over the counters (`battleplans.md`, section 11). Exports of the
+build before and the build with it, in turn, two runs each, a base game at the start of 1936 paused in a window of
+1760 by 990, standing still; the middle frame's length:
+
+| | before | with it |
+| --- | --- | --- |
+| 551 icons and 23 arrows on the map | 8.13 and 7.59 ms | 7.92 and 8.03 ms |
+| no plan | 3.15 and 3.31 ms | 3.04 and 3.04 ms |
+
+Nothing beyond the spread of the runs, and the view is not drawn while there is no plan. The plans themselves cost about
+5 ms at that many icons, before and after alike: each icon is two meshes with a material of its own.
+
+## 39. What moving a stuck ship costs
+
+The fix `unbuildable_ships_transfer` (`mechanics/agents.md`, section 11), the build before it beside the build with it, three runs of each
+in turn, BlackICE, July 1944: 2,905, 3,081 and 2,917 ms a day before, 2,826, 2,969 and 2,890 with it, and 3,029, 2,945 and
+3,012 with it switched off - which is the same game as before by the hash, its list of rules aside. An ordinary hour's median 91
+to 98 ms before and 90 to 97 with it, the hour that turns a day 542 to 675 and 559 to 582. Within the spread of the runs.
+
+## 40. What a record of automation for each player costs
+
+`multiplayer.md`, section 16, the build before it beside the build with it, three runs of each in turn, the base game,
+23 June 1941: 1,239, 1,287 and 1,323 ms a day before, 1,263, 1,240 and 1,255 with it, the hash the same. Within the spread
+of the runs.
+
+## 41. The message log and the outliner in a war
+
+A player on an i7-6700K found the game slower than the original once at war, and worse with many bombings. A bombing that
+ends is a line in the log and one that starts or ends is a row of the outliner, and **both lists made every row again
+for any one that changed**: the log a hundred rows a message once it is full, where the original adds the message's rows
+at the end and takes one off the front (`mechanics/messages.md`, section 5). The original does make all the outliner's
+again (`mechanics/outliner.md`, section 4), but a row costs far more to make here. Whoever hides the log's combat
+lines never sees it.
+
+**Now a row that is still there is kept** (`CMessageLogView.Refill`, `COutliner.Rebuild`, by `CGuiListBox.Arrange`), and an
+entry a list moves is drawn again, so that its text stands on whole pixels where it is shown.
+
+Measured in an export with its window, 25 s at the top speed, held to four cores and eight threads of an i9-13900KF and
+the young collections' budget to 5 MB (`DOTNET_GCgen0size`), as that processor's cache is expected to give: BlackICE, 21 June
+1941, Germany, every category of the log shown, every section of the outliner but the allied objectives. Two runs each:
+
+| | before | after |
+| --- | --- | --- |
+| frames over 50 ms | 19, 20 | 1, 1 |
+| frames over 33 ms | 30, 33 | 4, 4 |
+| the outliner in all | 306, 288 ms | 83, 83 ms |
+| the log in all | not timed | 86, 82 ms |
+| game days a minute | 28.4, 28.6 | 31.0, 32.1 |
+
+With the log's combat lines hidden and shown, 40 s each before the change: 1 and 42 frames over 50 ms, 32.9 and 28.2 days a
+minute. The midnight hashes are the same, and so is the picture after four days, pixel for pixel.
+
+**What was not the cause**: the collector - a budget of 64 MB in place of 5 took the young collections from 82 a day to 7
+and the day from 1,459 ms to 1,439, the mean of three runs each, headless, BlackICE in September 1940 - and the texts
+messages write on the map, with and without which the run is the same.
+
+**Not done**: popups nobody closes stand on top of one another and are all drawn; 40 s of that war left unattended took the
+frame rate from 356 to 160 a second.
+
+## 42. What the effects of the enhanced mode's own cost a game that uses none
+
+`mechanics/effects.md`, section 10, the build before it beside the build with it, three runs of each in turn, headless, three
+days after one played first. The base game, June 1944: 1,487, 1,479 and 1,272 ms a day before, 1,302, 1,417 and 1,383 with it.
+BlackICE, December 1942: 4,096, 3,912 and 3,327 before, 3,947, 4,400 and 3,767 with it, where the difference lies evenly over
+steps the change does not touch - the machine's, not the code's. The hash is the same in every run of a game, and so is what is
+allocated a day, 224 and 1,147 MB. Within the spread of the runs.
+
+### 42.1 The leader effects on a country of many leaders
+
+BlackICE's start, the effects of `effects.md`, section 10.5, run 800 times over, in a Release build. The Soviet Union has the
+most leaders of any country, 4,715, of whom 736 are in service; Germany has 2,013 and 687.
+
+| One effect run (median) | Soviet Union | Germany |
+| --- | --- | --- |
+| one leader by his number | 0.02 - 0.04 ms | 0.01 - 0.02 ms |
+| `leader = all` | 0.09 - 0.13 ms | 0.03 - 0.06 ms |
+| `leader = all include_inactive = yes` | 0.36 - 0.46 ms | 0.11 - 0.19 ms |
+
+The first run of all is some milliseconds, the code being compiled. **An option's tooltip is made again each frame**, and it
+went through every leader to learn whether any would change: three such lines were 0.4 to 0.55 ms and 690 KB made a frame for
+the Soviet Union. It stops at the first now: under 0.03 ms and 4 KB. Where nobody in service would change it still goes on
+through the rest.
+
+In a save, the 3,979 Soviet leaders not in service, once changed, are 0.9 MB more of 26.7 plain and 0.04 of 2.2 packed; every
+country's together 3.2 and 0.2. The time to write or parse it did not differ beyond the spread of the runs.
+
+### 42.2 The conditions, decisions and modifiers of its own
+
+`triggers.md`, section 9; `events.md`, sections 8.1 and 9.1; `modifiers.md`, section 5.1: the build before them beside the
+build with them, in games that use none, measured as above. The base game: 1,582, 1,788 and 1,215 ms a day before, 1,219, 1,453
+and 1,207 with them. BlackICE, four runs of each strictly in turn on a machine a third to a half busy with other programs:
+4,870, 5,900, 4,668 and 5,363 before, 5,999, 5,809, 4,643 and 4,743 with them. The hash is the same in every run of a game, and
+so is what is allocated a day. Within the spread of the runs, which is wide here.
+
+## 43. An enhanced game's climates worked out once a day
 
 A mod's climates and weather regions (`mechanics/weather.md`, section 1a) made the weather's hour three to four times
 as long. Every figure of a climate - its humidity, cloud, wind and rain bar, its temperature by day and by night, the

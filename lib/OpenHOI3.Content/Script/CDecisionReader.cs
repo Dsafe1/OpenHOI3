@@ -7,12 +7,16 @@ namespace OpenHOI3.Content.Script;
 /// <summary>
 /// Reads the decisions of every file in <c>decisions/</c>, layered: <c>docs/mechanics/script.md</c>,
 /// section 8. An enhanced game also reads <see cref="CategoryKey"/> in a decision's block, the category of the
-/// decision list it is filed under; a faithful game reports it as any key a decision does not have.
+/// decision list it is filed under, and <see cref="TargetKey"/>, the countries it is offered against; a faithful game
+/// reports either as any key a decision does not have.
 /// </summary>
 public static class CDecisionReader
 {
 	/// <summary>The key of ours naming a decision's category, read in an enhanced game only.</summary>
 	public const string CategoryKey = "openhoi_category";
+
+	/// <summary>The block of ours saying which countries a decision may be taken against, read in an enhanced game only.</summary>
+	public const string TargetKey = "target";
 
 	public static List<CDecision> ReadAll(CDirectorySettings directories, CScriptContext context, bool enhanced = false)
 	{
@@ -84,6 +88,11 @@ public static class CDecisionReader
 				}
 				continue;
 			}
+			if (enhanced && !entry.KeyQuoted && entry.KeyIs(TargetKey))
+			{
+				ReadTarget(read, entry, context);
+				continue;
+			}
 			switch (entry.KeyQuoted ? "" : entry.Key.ToLowerInvariant())
 			{
 				case "potential":
@@ -117,5 +126,34 @@ public static class CDecisionReader
 			}
 		}
 		return read;
+	}
+
+	/// <summary><c>target = { limit = { conditions } }</c>, asked of each other country (<see cref="CDecision.Target"/>).</summary>
+	private static void ReadTarget(CDecision read, CScriptNode node, CScriptContext context)
+	{
+		if (!CEventReader.Block(node, context))
+		{
+			return;
+		}
+		read.Target ??= CTrigger.All();
+		bool limited = false;
+		foreach (CScriptNode entry in node.Children)
+		{
+			if (entry.KeyQuoted || !entry.KeyIs("limit"))
+			{
+				context.Problems.Add(EScriptProblem.UnknownKey, entry.Line,
+					$"'{entry.Key}' is not a key of '{TargetKey}', whose conditions go in its limit = {{ }}; it was dropped");
+			}
+			else if (CEventReader.Block(entry, context))
+			{
+				limited = true;
+				CTriggerReader.ReadInto(read.Target, entry, context);
+			}
+		}
+		if (!limited)
+		{
+			context.Problems.Add(EScriptProblem.WrongShape, node.Line,
+				$"'{TargetKey}' has no 'limit', so {read.Name} is offered against every other country");
+		}
 	}
 }

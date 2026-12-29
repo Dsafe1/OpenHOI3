@@ -33,6 +33,9 @@ public partial class CDeployMenu : Control
 	private readonly List<CUnit> _listed = new();
 	private readonly List<CBuildingDeployment> _listedBuildings = new();
 
+	/// <summary>What has been ordered placed and still waits, which the list leaves out.</summary>
+	private CSentDeployments _sent = null!;
+
 	private CUnit? _placing;
 	private CBuildingDeployment? _placingBuilding;
 
@@ -73,7 +76,26 @@ public partial class CDeployMenu : Control
 		_context = context;
 		_simulation = simulation;
 		_player = player;
+		_sent = new CSentDeployments(player);
+		// Told as the orders run, beside the frame it may be; the list is looked at again in the next frame.
+		simulation.CommandRan += OrderAsked;
 	}
+
+	public override void _ExitTree()
+	{
+		_simulation.CommandRan -= OrderAsked;
+	}
+
+	private void OrderAsked(CCommand command, bool ran)
+	{
+		if (_sent.Concerns(command))
+		{
+			_simulation.OnMain(() => _sent.Asked(command));
+		}
+	}
+
+	/// <summary>An order to place this unit has been posted: its line goes now, and comes back if the order is refused.</summary>
+	public void Sent(CUnit unit) => _sent.Send(unit);
 
 	/// <summary>The unit the map is waiting for a place for, or null.</summary>
 	public CUnit? Placing => _placing;
@@ -143,9 +165,13 @@ public partial class CDeployMenu : Control
 		{
 			return false;
 		}
-		_simulation.Post(new CDeployBuildingCommand(_player.Tag, deployment.Id, province));
+		if (_simulation.Post(new CDeployBuildingCommand(_player.Tag, deployment.Id, province)))
+		{
+			_sent.Send(deployment);
+		}
 		SetPlacingBuilding(null);
 		_listStale = true;
+		Refresh();
 		return true;
 	}
 
@@ -164,8 +190,14 @@ public partial class CDeployMenu : Control
 		{
 			return;
 		}
-		_simulation.Post(command);
+		if (_simulation.Post(command))
+		{
+			Sent(unit);
+		}
+		// Now and not in the menu's next frame: the clicks held while an hour ran are given out together, and the next one
+		// is for the list as it is after this one.
 		Placed();
+		Refresh();
 	}
 
 	public override void _Process(double delta)
@@ -200,7 +232,7 @@ public partial class CDeployMenu : Control
 		if (_pressed is { } unit && OverBrowser?.Invoke(_mouse) == true)
 		{
 			_pressed = null;
-			if (_player.Deployments.Contains(unit))
+			if (_sent.Units.Contains(unit))
 			{
 				DraggedIntoBrowser?.Invoke(unit);
 			}
@@ -215,24 +247,26 @@ public partial class CDeployMenu : Control
 			return;
 		}
 		WatchDrag();
-		if (_placing is not null && !_player.Deployments.Contains(_placing))
+		IReadOnlyList<CUnit> units = _sent.Units;
+		IReadOnlyList<CBuildingDeployment> buildings = _sent.Buildings;
+		if (_placing is not null && !units.Contains(_placing))
 		{
 			Placed();                                        // it went somewhere, or is no longer waiting
 		}
-		if (_placingBuilding is not null && !_player.BuildingDeployments.Contains(_placingBuilding))
+		if (_placingBuilding is not null && !buildings.Contains(_placingBuilding))
 		{
 			SetPlacingBuilding(null);
 		}
 
 		if (!_choosingTarget)
 		{
-			if (_listStale || !_listed.SequenceEqual(_player.Deployments) || !_listedBuildings.SequenceEqual(_player.BuildingDeployments))
+			if (_listStale || !_listed.SequenceEqual(units) || !_listedBuildings.SequenceEqual(buildings))
 			{
-				BuildList();
+				BuildList(units, buildings);
 			}
 			if (_player.Deployments.Count == 0 && _player.BuildingDeployments.Count == 0)
 			{
-				Close();                                     // an empty list closes itself
+				Close();                                     // an empty list closes itself, once nothing sent may come back
 			}
 			return;
 		}
@@ -249,14 +283,14 @@ public partial class CDeployMenu : Control
 		}
 	}
 
-	private void BuildList()
+	private void BuildList(IReadOnlyList<CUnit> units, IReadOnlyList<CBuildingDeployment> buildings)
 	{
 		_listStale = false;
 		Set(_title, CDeployMenuText.Title(_context.Localisation.Localise, choosingTarget: false));
 		// The original puts the menu's scrollbar back where it was (docs/mechanics/interface.md, section 2).
 		_list!.ClearKeepingPlace();
 		_listed.Clear();
-		foreach (CUnit unit in _player.Deployments)
+		foreach (CUnit unit in units)
 		{
 			_listed.Add(unit);
 			if (CDeploymentEntry.Create(_context, unit) is { } line)
@@ -273,7 +307,7 @@ public partial class CDeployMenu : Control
 		}
 		// The buildings after the units, each in the order it was finished (ours: the original keeps one list of both).
 		_listedBuildings.Clear();
-		foreach (CBuildingDeployment deployment in _player.BuildingDeployments)
+		foreach (CBuildingDeployment deployment in buildings)
 		{
 			_listedBuildings.Add(deployment);
 			if (CDeploymentEntry.Create(_context, deployment) is { } line)
@@ -335,11 +369,12 @@ public partial class CDeployMenu : Control
 	private void Join(CUnit unit, CUnit target)
 	{
 		var command = new CDeployUnitCommand(_player.Tag, unit.Id, 0, target.Id);
-		if (command.MayExecute(_simulation.State))
+		if (command.MayExecute(_simulation.State) && _simulation.Post(command))
 		{
-			_simulation.Post(command);
+			Sent(unit);
 		}
 		Placed();
+		Refresh();
 	}
 
 	/// <summary>The unit being placed has its place, or lost it: back to the list of those waiting.</summary>

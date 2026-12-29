@@ -33,8 +33,13 @@ Carried out (`CUpgradeRegimentCommand`), in order, **the brigade ceasing to exis
 4. The men: that share of the old brigade's manpower given back, and the new brigade's taken; the pool stops at nought, and **a
    shortage refuses nothing**.
 5. Priced (section 3) and added to the end of the queue. The unit notes the line.
-6. **The brigade is taken out of the unit and is gone.** A unit left with none is an empty unit like any other, and the hour
-   clears it (`attaching.md`).
+6. **The brigade is taken out of the unit and is gone.** A unit left with none **stands empty while a line is changing a
+   brigade of it** - a fleet with every ship on upgrade, for the ships to come back to - and is cleared by the hour like any
+   other empty unit once no such line is left, all of them cancelled say (`reorganise.md`, section 5;
+   `CEmptyUnits.IsToGo`).
+7. **A carrier's air groups are let go as a sunk one's are** (`transport.md`, section 13.1): off the ship, given the nearest
+   air base of their country, still under the fleet in the order of battle. Nothing puts them back aboard the new ship:
+   the player rebases them.
 
 No message is raised. The AI never does this: the only way it could, a Lua binding, is called by no script of the base game's or
 BlackICE's (a grep of those files).
@@ -48,6 +53,10 @@ Worked out every time a line is priced, from the new brigade at the item's level
     teaches  = cost x 1000 / the new brigade's IC, x UNIT_UPGRADE_PRACTICAL_MOD / 1000; 1 where it costs nothing to begin with
     days     = the new brigade's days - the old type's days x UNIT_UPGRADE_TIME; under 1 thousandth, nought
 
+*Ours, an enhanced game's*: the effect `upgrade_brigade` begins the same change without the order's checks, and may give the
+brigade a new name and say how much of the work is done (`effects.md`, section 10.4; `CBrigadeUpgrades.Start`, which both go
+through).
+
 All divisions truncate. The three defines are **mod-able** (`military`): 0.4, 0.7 and 0.9 in Their Finest Hour.
 
 **In the queue** its counter is the new type's, its name the old brigade's, and under it `=> ` and the unit it is for - which
@@ -56,7 +65,7 @@ experience it will keep. Cancelling it gives back its men, **and not the brigade
 
 ## 4. A finished line
 
-Delivered as any brigade: at the full strength of its type (a reserve's factor apart), its own new organisation, its experience the
+Delivered as any brigade: at the full strength of its type (a reserve's factor apart), whatever strength the old one had, its experience the
 order's or what it gathered if that is more, what it teaches scaled by section 3. **A pride is not a pride any more**: only its
 experience came across.
 
@@ -64,6 +73,9 @@ A line ordered for a unit then joins it (`CDeployment.JoinOrdered`), if that uni
 theatre that may take the unit; at that unit's province, or else the nearest place in the home area. **A unit that is gone, fighting,
 full or otherwise unable leaves the new brigade waiting to be placed**, as any finished one. A brigade joining is told as
 `TRANSFEREDSUBUNIT`.
+
+**It joins with no organisation.** It is made with its type's own, but joining puts it on the map, and every brigade put on the map
+starts at none (`buildqueue.md`, section 7); one left waiting starts at none when it is placed. The rest of the unit keeps its own.
 
 ## 5. The single panel
 
@@ -98,6 +110,10 @@ A line's item is saved with `upgrading_from_subunit` and `upgrading_from_subunit
 lines is not saved: it is made again from the queues on a load.
 
 ## Not settled
+
+**The original puts an upgraded ship on its list of sunk ships**, disposing of it by the routine every ship that leaves the
+game goes through (`reversing/findings/FINDINGS-savedbattle.md`; `reversing/findings/FINDINGS-upgrades.md`, section 2).
+Here it is not put there, by the user's word (`docs/compatibility.md`, entry 59).
 
 `UNIT_UPGRADE_PRACTICAL_MOD`'s value for a mod without it (here nought); a row's other
 mouse handler; the exact order of a chain longer than two, which follows from the loader.

@@ -110,4 +110,23 @@ public class ReorganiseTests
 		second.Path.Add(Potsdam);
 		Assert.False(CSubUnitTransfer.MayReorganise(new[] { first, second }));          // on its way
 	}
+
+	/// <summary>With the fix unbuildable_ships_transfer a ship goes whatever its type says; a headquarters brigade still stays.</summary>
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void A_ship_that_is_not_buildable_may_be_moved_with_the_fix_alone(bool fix)
+	{
+		CGameState state = State(out CCountry germany);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(
+			fix ? new OpenHOI3.Sim.Rules.EFix[0] : new[] { OpenHOI3.Sim.Rules.EFix.UnbuildableShipsTransfer }));
+		var raider = new CSubUnitType("convoy_raider", EUnitBranch.Naval);
+		raider.Flags[CUnitAvailability.IsBuildable] = false;
+		CUnit mixed = Unit(state, germany, EUnitKind.Navy, Berlin, Destroyer, raider);
+		CUnit other = Unit(state, germany, EUnitKind.Navy, Berlin, Destroyer);
+		CUnit staff = Unit(state, germany, EUnitKind.Division, Berlin, Infantry, Headquarters);
+		CUnit division = Unit(state, germany, EUnitKind.Division, Berlin, Infantry);
+		Assert.Equal(fix, CSubUnitTransfer.MayTake(state, germany, other, mixed.SubUnits[1], sameProvince: true));
+		Assert.False(CSubUnitTransfer.MayTake(state, germany, division, staff.SubUnits[1], sameProvince: true));
+	}
 }

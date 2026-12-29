@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using OpenHOI3.Sim.Events;
 using OpenHOI3.Sim.Script;
 
 namespace OpenHOI3.Content.Script;
 
 /// <summary>
-/// Reads <c>common/on_actions.txt</c>: for each of the thirteen on_actions, its events' ids in file
-/// order. The weight written before each is never read, by the original either. An on_action no
+/// Reads <c>common/on_actions.txt</c>: for each of the thirteen on_actions - and in an enhanced game the
+/// three of its own (<see cref="COwnOnActions"/>) - its events' ids in file order. The weight written before each is never read, by the original either. An on_action no
 /// place in the game fires and an entry that is no number are reported, and so - once for each
 /// on_action, with how many - are ids no event has, which the original passes over in silence. See
 /// <c>docs/mechanics/events.md</c>, section 8.
@@ -49,10 +50,12 @@ public static class COnActionReader
 		var onActions = new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal);
 		foreach (CScriptNode block in root.Children)
 		{
-			if (!block.IsBlock || Array.IndexOf(Known, block.Key) < 0)
+			if (!block.IsBlock || Array.IndexOf(Known, block.Key) < 0
+				&& !(context.Enhanced && Array.IndexOf(COwnOnActions.All, block.Key) >= 0))
 			{
 				context.Problems.Add(EScriptProblem.UnknownKey, block.Line,
-					$"'{block.Key}' is no on_action; the original asks for {Known.Length} by name and never for this one");
+					$"'{block.Key}' is no on_action; the original asks for {Known.Length} by name and never for this one"
+					+ (Array.IndexOf(COwnOnActions.All, block.Key) >= 0 ? ", and an enhanced game alone has it" : ""));
 				continue;
 			}
 			var ids = new List<int>();

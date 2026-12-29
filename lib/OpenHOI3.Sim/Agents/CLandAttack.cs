@@ -133,6 +133,11 @@ public static class CLandAttack
 			{
 				journal?.Write(new CJournalTarget(state.TotalHours, headquarters.Id, id, weight, 0, stance, parts!, why));
 			}
+			if (CQuietFronts.IsBarred(country, id))
+			{
+				Dropped(EJournalDrop.QuietFront);
+				continue;
+			}
 			if (network.AreaOf(id) is { } area && area.Provinces.Count < 3)
 			{
 				weight *= 2;

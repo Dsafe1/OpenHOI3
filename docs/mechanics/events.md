@@ -189,6 +189,31 @@ coups (`espionage.md`, section 11), though only the intelligence screen posts on
 A battle's `last_*_losses` are kept, set before its on_actions (`triggers.md`, section 5.2).
 `on_surrender` is `war.md`'s and `on_nuke_dropped` `nukes.md`'s.
 
+### 8.1 Three on_actions of an enhanced game's own - ours
+
+Written in the same file and form. In any other game each is reported and never fired. **Unlike the original's thirteen,
+each fires every event of its list whose trigger holds**, in file order, not the first alone; a `fire_only_once` event that
+has fired is dropped as it fires and hides nothing after it.
+
+| on_action | when | THIS | province | FROM |
+| --- | --- | --- | --- | --- |
+| `on_unit_lost` | for each brigade, ship or air wing destroyed | its owner; the lender, for a unit on loan | where it was | none |
+| `on_province_captured` | a province taken by force, a country's own won back too | who controls it now | the province | who controlled it |
+| `on_monthly` | the first hour of a month, after all else the month does, for each country that owns a province, in the countries' order | the country | none | none |
+
+- **Lost** is: beaten with no retreat, shattered, sunk, aboard something that was, cut off, left without land or a base, or
+  stranded. Merged, disbanded, upgraded, removed by a script's effect, and gone with a country annexed or in exile or with a
+  rising put down, is not lost.
+- **What the hour took and lost is told at the hour's end**, the provinces first, in the order it happened: nothing changes in
+  the middle of a battle, and what was lost is gone, so `brigade_exist` no longer finds it.
+- **`lost_unit = "Bismarck"`** (`triggers.md`, section 9) tells which was lost.
+- Each scope draws its seed from the game's generator. A game whose files name none of the three keeps nothing and draws
+  nothing.
+- **A save holds none of it**, being made between hours, when both lists are empty - but for one case: a unit an order leaves
+  without a base while the clock stands, saved before the clock runs again, goes without `on_unit_lost`.
+- A capture fires for every province of an advance. **An `on_province_captured` event without a trigger that narrows it down
+  fires some thousands of times in a war.**
+
 ## 9. Decisions
 
 **Offered**: a country's decisions are its **diplomatic** ones - the `diplomatic_decisions` blocks -
@@ -219,6 +244,37 @@ posted when the war is ready. Built: `foreignminister.md`.
 is by the start; every one in the base game's and Their Finest Hour's history is dated after
 1 January 1936, so none runs here, and none is read.
 
+### 9.1 A decision against a country - ours, an enhanced game's
+
+    buy_metal = {
+        potential = { ... }
+        target = { limit = { NOT = { war_with = THIS } metal = 500 } }
+        allow = { money = 50  FROM = { metal = 1000 } }
+        effect = { metal = 100  FROM = { metal = -100  money = 50 } }
+    }
+
+With a `target` block a diplomatic decision is **offered once for each country it may be taken against**, in place of a copy
+of the decision for each:
+
+- **`potential`** is asked first, once, of the country alone: there is no FROM in it yet. Where it fails nothing more is asked.
+- **`target`'s `limit`** is then asked of every other country that owns a province, in that country's own scope, with **THIS who
+  takes the decision** and FROM the country asked about. A block without one is reported and takes every other country.
+- **`allow`, the effects and the texts have the target as FROM**: `$FROMCOUNTRY$` and `$FROMCOUNTRY_ADJ$` name it in
+  `_title` and `_desc`.
+- **In the list** its rows stand together, in the order the countries are declared: those that may be taken where the decision
+  would stand among those that may, the rest among the rest. One tick takes the decision out of the alert, or puts it
+  back, for every target (section 12).
+- **Taking it** posts the command with the target in its scope, and `potential`, the `limit` and `allow` are all asked again as it
+  runs. Without a target, or against a country that is none, it is dropped.
+- **The AI** is asked `ForeignMinister_EvaluateDecision` once for each target; `scope:GetTarget()` is its tag
+  (`foreignminister.md`, section 3).
+- **A history's `decision =` and a headless game's list cannot name a target**; each says so and takes nothing.
+- The playthrough record keeps who took a decision and not against whom, so the Wiki writes "another country" where a title
+  names the target.
+
+**The limit is asked of a hundred countries each time the list is made and each day the AI looks**, so a cheap condition in
+`potential` that keeps the decision from most countries is worth writing.
+
 ## 10. The event window
 
 The window is **`EventWindow`** - or **`Event_Province_Window`** where the event's scope has a
@@ -235,7 +291,8 @@ afterwards; what changes is what is raised over it: a country screen as it opens
 and with either the offers' icons and the top bar; and the offers' icons and the top bar alone as a
 screen is shut. Built so, in three places of the HUD (`CEventWindows`): a window comes up over the
 top bar, goes under it once a screen has been shut, and under the screens once one has been opened.
-A message's popup goes the other way, under everything (`messages.md`, section 4). *Ours*: the
+A message's popup comes up the other way, under everything, and stands where a new event's window does
+once it is pressed (`messages.md`, section 4). *Ours*: the
 offers' icons, the menu and what else the session keeps on top stay over a new window, where the
 original has it over the icons too until the next screen is opened or shut; and a window a screen
 has been opened over is under the panels here from then on, where the original leaves it over
@@ -302,9 +359,15 @@ file order, then those that may not, in file order**. Each row is a `diplomatic_
 **While the screen is up**, each row asks again `allow` and then `potential`, and disables its button
 where either fails - **and never enables it again** until the screen is opened again; a row whose
 `potential` fails stays listed until then. **An enhanced game's fix `fresh_screens`**: each hour of
-the game the list is made again where the decisions offered are others, or one may now be taken that might not
-or the other way round - so a row comes, goes, lights and moves as the list of a newly opened screen would have
-it. Pressing the button takes the decision (section 9) - the
+the game, and two seconds after an order has run, the list is made again where the decisions offered are others, or one
+may now be taken that might not or the other way round - so a row comes, goes, lights and moves as the list of a
+newly opened screen would have it, and the list stays scrolled where it was. An order runs while the clock stands
+too, so a decision taken or an event answered in a paused game brings the list up to date. **Every decision taken
+begins the two seconds again** (asked for), so that no row moves under the pointer of a player taking several in a row:
+until they are over the list stands as it is, its rows greying as ever, and an hour that turns meanwhile waits with it.
+The two seconds are the machine's own time and the engine's own figure, no define (`DecisionsDelayMs`) (*checked* in the client on BlackICE's
+start as Germany, paused: "BlackICE 1936 Start" taken and its difficulty chosen each bring the new decisions in, where
+the build before left the old list). Pressing the button takes the decision (section 9) - the
 button does not ask `allow` itself; the command does when it runs. The rest of the diplomacy screen is
 `diplomacyscreen.md`.
 
@@ -416,9 +479,9 @@ run since **and two seconds are over**, so that a fellow player's order for the 
 in one batch, does not leave the tick standing against the game for good. While nothing comes from the host the
 asked state stands.
 
-**When the list is made again.** With the fix `fresh_screens` a grouped list asks what is offered not only each
-hour but as soon as an order has run, so a decision taken while the clock stands leaves its group and the counts
-follow at once. **Without the fix the list is the one the screen opened with**, as the original's: a row only ever
+**When the list is made again.** With the fix `fresh_screens` a grouped list, as a flat one, asks what is offered
+each hour and two seconds after an order has run (above), so a decision taken while the clock stands leaves its group
+and the counts follow. **Without the fix the list is the one the screen opened with**, as the original's: a row only ever
 greys, and a group's count and its light are those of the list as it was made, a greyed row beside them or not.
 
 **The words are the mod's.** A group's title is `OPENHOI_DECISION_CAT_<ID>`, the id in capitals and then as
@@ -459,6 +522,19 @@ histories dated by the start: the start save holds its flag `nd` and the modifie
 manpower, 254.936, is the most that modifier's 40% less gives. Built (`CDecisions.TakeHistoryAtNewGame`): a
 new game's manpower is the save's for 78 of 78 countries (`OpenHOI3.SaveCheck firstdays`). *Exe-hardcoded*: when, and
 the order of the two tables; *mod-able*: the lines and the decisions.
+
+## 14. An event ordered for a later day
+
+*Ours*, an enhanced game's: `country_event = { id = N days = D }`, and `province_event` written so (`effects.md`, section
+10.1; `CDelayedEvents`). The effect puts the event on the game's list with the hour it is due - D x 24 hours on - and
+the scope it would have fired in: the country, the province, FROM, and its state of chance.
+
+At the start of the hour's pass of events every one that is due comes off the list and fires, in the order they were
+ordered. **Its own `trigger` is asked then, on the day it is due**, and not when it is ordered; one that does not hold is
+gone and is not asked again. Days of nought or fewer fire it at once, as `country_event = N` does.
+
+The list is in the save (`savegame.md`, section 34) and in the state's hash. An event that a mod's new version no longer
+has is reported as the save is read, and dropped.
 
 ## Not established
 

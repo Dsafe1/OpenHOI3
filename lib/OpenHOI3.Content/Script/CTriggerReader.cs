@@ -41,6 +41,10 @@ public static class CTriggerReader
 	/// <summary>One entry; null where it is left out, the problem reported.</summary>
 	public static CTrigger? Read(CScriptNode node, CScriptContext context)
 	{
+		if (!node.KeyQuoted && context.Enhanced && COwnTriggerKeywords.Find(node.Key) is { } ownRule)
+		{
+			return ReadKeyword(node, ownRule, context);
+		}
 		if (!node.KeyQuoted && CTriggerKeywords.Find(node.Key) is { } rule)
 		{
 			return ReadKeyword(node, rule, context);
@@ -67,6 +71,14 @@ public static class CTriggerReader
 			}
 			var block = new CTrigger(ETriggerKind.Keyword, node.Key, CScriptArgument.None);
 			ReadBlock(block, node, rule.Block!, context);
+			foreach (string[] oneOf in rule.Block!.Needed)
+			{
+				if (!block.Fields.Exists(field => Array.IndexOf(oneOf, field.Key) >= 0))
+				{
+					problems.Add(EScriptProblem.WrongShape, node.Line,
+						$"'{node.Key}' has no '{string.Join("' or '", oneOf)}', so it asks nothing of use");
+				}
+			}
 			return block;
 		}
 		if ((node.KeyIs("unit_has_leader") || node.KeyIs("unit_in_battle")) && !node.IsBlock && !node.ValueQuoted

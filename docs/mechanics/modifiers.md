@@ -61,8 +61,12 @@ it but a building's, a building being no modifier. `confirmed`
 ### The kinds a block may name
 
 **A closed list, every kind made before the first file of modifiers is read**: `confirmed`. *Ours, for an enhanced
-game's files alone* (`CModifierKeys.Enhanced`): three more, `corps_unit_limit`, `army_unit_limit` and
-`army_group_unit_limit`, how many units a command holds (`attaching.md`, section 8).
+game's files alone* (`CModifierKeys.Enhanced`): eight more, `corps_unit_limit`, `army_unit_limit` and
+`army_group_unit_limit`, how many units a command holds (`attaching.md`, section 8), `torpedo_hit_chance`,
+`torpedo_critical_chance` and `torpedo_critical_damage`, how sharp the country's torpedoes are (`navalcombat.md`,
+section 5.1), and `repair_rate` for a country - which
+the original knows in a technology alone - and `local_repair_speed_modifier` for a province, how fast what is damaged is
+repaired (`bombing.md`, section 11).
 
 1. **The engine's 108**, 107 keys - `naval_intel_boost` is made twice, and the first is the one
    found. They are `CModifierKeys.Engine` in `lib/OpenHOI3.Sim/Modifiers`, in the original's
@@ -403,6 +407,36 @@ and `trigger`, and an `icon`. Every other key of a block is a modifier, as in se
 France's manpower only with `population_crisis` (`manpower.md`, section 6).
 
 What the player sees of them is the Strategic Effects window, `strategiceffects.md`.
+
+### 5.1 Values that go with a variable - ours, an enhanced game's
+
+In place of a ladder of entries, each for a range of one variable, an enhanced game's entry may say what its values go by
+[mod: `common/triggered_modifiers.txt`]:
+
+    research_labs = {
+        potential = { ... }
+        trigger = { ... }
+        scale_by = research_lab_count
+        research_efficiency = { 1 = 0.02  10 = 0.20  50 = 0.65 }
+        ic = 0.05
+    }
+
+- **`scale_by`** names a variable of the country's. One never set is 0.
+- **A kind given a block of points** has at each figure of the variable the value written, and **between two points the value
+  on the straight line between them**, cut to the thousandth. At 5 labs the entry above gives 0.10.
+- **0 is worth nothing** unless the block gives it a value; below the least point and above the greatest the value is that
+  point's. A point may be below 0.
+- **A kind given a number** stands beside, as in any entry.
+- **Whether the country has it stays the affair of `potential` and `trigger`**, asked once a day (section 5). What it is worth
+  is read from the variable each time the country's modifier is made, so a decision that changes the variable is felt at once
+  where the taking makes the modifier again, and an event's by the next day. A value that comes to 0 is left out.
+- **Nothing of it is kept**: the save holds the variable and no more.
+- The Strategic Effects window and the messages show the values the country has of it now - in `TRIGMODLOST` those at the
+  variable's figure at the time the modifier goes.
+
+Reported as the file is read: points with no `scale_by`, a `scale_by` nothing goes with, a point that is not two numbers,
+a figure given twice, and a kind given twice of which one goes with the variable - the first stands. In any other game
+`scale_by` and a kind's block are unknown and dropped, as the original drops them.
 
 ## 6. Strategic resources
 

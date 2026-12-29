@@ -71,9 +71,13 @@ public static class CEventPass
 		}
 	}
 
-	/// <summary>An event a person has left unanswered past its time answers itself with its first option.</summary>
+	/// <summary>
+	/// An enhanced game's events ordered for a later day that are due now fire (section 14), and an event a person has left
+	/// unanswered past its time answers itself with its first option.
+	/// </summary>
 	public static void RunHourly(CGameState state)
 	{
+		CDelayedEvents.RunHourly(state);
 		foreach (COpenEvent open in state.OpenEvents.ToArray())
 		{
 			if (state.TotalHours > open.DeadlineHour)

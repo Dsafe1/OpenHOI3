@@ -100,6 +100,9 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 		if (sprite.Length != 0)
 		{
 			window.FindIcon("counter_type")?.SetSprite(sprite);
+			// The counter, given its picture, lies over what is beside it, and the original puts the activity's mark in front
+			// of it again: else the mark's tooltip is the counter's (unitpanel.md, section 2).
+			_activity?.BringToFront();
 		}
 		if (window.FindIcon("exp_force") is { } lent)
 		{

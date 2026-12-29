@@ -11,7 +11,7 @@ using OpenHOI3.Sim.Rules;
 /// <c>without=NAME</c>, as often as wanted, plays an enhanced game without that fix, whatever its folders or its save
 /// say - to set a game with a fix beside the same game without it (<c>docs/enhanced.md</c>). A fix that acts as the
 /// files are read is the folders' either way. <c>with=NAME</c> does the same the other way round for a mod's choice,
-/// which is off unless named.
+/// which is off unless named; <c>without=NAME</c> takes one of those off too.
 /// </summary>
 internal static class CToolRules
 {
@@ -55,10 +55,12 @@ internal static class CToolRules
 		}
 		List<EFix> off = args.Where(a => a.StartsWith(WithoutSwitch, StringComparison.Ordinal))
 			.Select(a => CFixes.Named(a[WithoutSwitch.Length..])).Where(fix => fix is not null).Select(fix => fix!.Value).ToList();
+		List<EChoice> dropped = args.Where(a => a.StartsWith(WithoutSwitch, StringComparison.Ordinal))
+			.Select(a => CChoices.Named(a[WithoutSwitch.Length..])).Where(choice => choice is not null).Select(choice => choice!.Value).ToList();
 		foreach (string unknown in args.Where(a => a.StartsWith(WithoutSwitch, StringComparison.Ordinal)
-			&& CFixes.Named(a[WithoutSwitch.Length..]) is null))
+			&& CFixes.Named(a[WithoutSwitch.Length..]) is null && CChoices.Named(a[WithoutSwitch.Length..]) is null))
 		{
-			Console.WriteLine($"'{unknown}' names no fix and is left aside");
+			Console.WriteLine($"'{unknown}' names no fix and no choice and is left aside");
 		}
 		List<EChoice> chosen = args.Where(a => a.StartsWith(WithSwitch, StringComparison.Ordinal))
 			.Select(a => CChoices.Named(a[WithSwitch.Length..])).Where(choice => choice is not null).Select(choice => choice!.Value).ToList();
@@ -67,9 +69,9 @@ internal static class CToolRules
 		{
 			Console.WriteLine($"'{unknown}' names no choice and is left aside");
 		}
-		if (state.Rules.Enhanced && (off.Count > 0 || chosen.Count > 0))
+		if (state.Rules.Enhanced && (off.Count > 0 || chosen.Count > 0 || dropped.Count > 0))
 		{
-			state.Rules.CopyFrom(new CRules(state.Rules.Without.Concat(off), state.Rules.With.Concat(chosen)));
+			state.Rules.CopyFrom(new CRules(state.Rules.Without.Concat(off), state.Rules.With.Concat(chosen).Except(dropped)));
 			changed = true;
 		}
 		if (changed)

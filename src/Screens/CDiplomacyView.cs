@@ -53,6 +53,12 @@ public sealed partial class CDiplomacyView : CCountryView
 	private CCountryTag? _decisionsPlayer;
 	private long _decisionsExecuted = long.MinValue;
 
+	/// <summary>How long the decision list stands still after a decision taken or another order, before it is made again.</summary>
+	private const long DecisionsDelayMs = 2000;
+
+	/// <summary>When the list next asks what is offered, on the machine's own clock; null where nothing waits.</summary>
+	private long? _decisionsDueMs;
+
 	/// <summary>
 	/// How long, at the least, a tick asked of a game this one follows stands before it is given up for what the game
 	/// has (<see cref="EffectiveQuiet"/>): there the order comes back from the host among everybody's, and nothing says
@@ -61,7 +67,7 @@ public sealed partial class CDiplomacyView : CCountryView
 	private const long RemoteQuietExpiryMs = 2000;
 
 	/// <summary>The decisions the list was last made from, each taken or not as it then was.</summary>
-	private List<(CDecision Decision, bool MayTake)> _offered = new();
+	private List<CDecisionOffer> _offered = new();
 	private CGuiListBox? _decisionList;
 
 	// The actions towards the chosen country, and the request dialog one of them opened.
@@ -433,8 +439,9 @@ public sealed partial class CDiplomacyView : CCountryView
 		{
 			row.Refresh();
 		}
-		// An enhanced game's fix fresh_screens: each hour the list is made again where the decisions offered are others,
-		// or one may now be taken that might not - the original's rows only ever grey, until the screen is opened again.
+		// An enhanced game's fix fresh_screens: each hour, and a moment after an order has run, the list is made again where
+		// the decisions offered are others, or one may now be taken that might not - the original's rows only ever grey,
+		// until the screen is opened again.
 		bool grouped = DecisionGroupingEnabled;
 		if (grouped && _decisionsPlayer != Player.Tag)
 		{
@@ -447,13 +454,28 @@ public sealed partial class CDiplomacyView : CCountryView
 			{
 				_decisionsExecuted = Simulation.Executed;
 			}
-			// A folded list asks as soon as an order has run as well - a decision taken while the clock stands changes its
-			// group's counts - but only with that fix: without it the list is the one the screen opened with, as the
-			// original's, whatever is folded or ticked in it.
-			bool checkOffer = again || (grouped && commandsRan && State.Rules.Has(Sim.Rules.EFix.FreshScreens));
+			// An order runs while the clock stands too: a decision taken, or an event answered, changes what is offered.
+			// The list then stands still for DecisionsDelayMs, begun again by every decision taken, so that no row moves
+			// under the pointer of a player taking several; an hour that turns meanwhile waits with it. Only with that
+			// fix: without it the list is the one the screen opened with, as the original's, whatever is folded or
+			// ticked in it.
+			bool checkOffer = false;
+			if (State.Rules.Has(Sim.Rules.EFix.FreshScreens))
+			{
+				long nowMs = System.Environment.TickCount64;
+				if (commandsRan && !again)
+				{
+					_decisionsDueMs ??= nowMs + DecisionsDelayMs;
+				}
+				checkOffer = _decisionsDueMs is { } due ? nowMs >= due : again;
+				if (checkOffer)
+				{
+					_decisionsDueMs = null;
+				}
+			}
 			if (checkOffer && !CDecisions.SameOffer(_offered, CDecisions.Offered(State, Player.Tag)))
 			{
-				FillDecisions(keepScroll: grouped);
+				FillDecisions(keepScroll: true);
 			}
 			else if (grouped && !CDecisionGrouping.SameQuietState(_offered, _offeredQuiet, EffectiveQuiet()))
 			{
@@ -926,6 +948,7 @@ public sealed partial class CDiplomacyView : CCountryView
 		{
 			// The orders run so far are those this offer has seen; a list made of the old offer has seen no more of them.
 			_decisionsExecuted = Simulation.Executed;
+			_decisionsDueMs = null;
 		}
 		if (_decisionList is not { } list)
 		{
@@ -1040,14 +1063,15 @@ public sealed partial class CDiplomacyView : CCountryView
 		return effective;
 	}
 
-	private void AddDecisionRows(CGuiListBox list, IReadOnlyList<(CDecision Decision, bool MayTake)> items)
+	private void AddDecisionRows(CGuiListBox list, IReadOnlyList<CDecisionOffer> items)
 	{
-		foreach ((CDecision decision, bool mayTake) in items)
+		foreach (CDecisionOffer offer in items)
 		{
-			bool? askedCounts = _askedQuiet.TryGetValue(decision.Name, out var asked) ? !asked.Quiet : null;
-			if (CDecisionEntry.Create(Context, Simulation, decision, Player.Tag, mayTake, askedCounts) is { } row)
+			bool? askedCounts = _askedQuiet.TryGetValue(offer.Decision.Name, out var asked) ? !asked.Quiet : null;
+			if (CDecisionEntry.Create(Context, Simulation, offer, Player.Tag, askedCounts) is { } row)
 			{
 				row.AlertPressed += SetDecisionAlert;
+				row.Taken += () => _decisionsDueMs = System.Environment.TickCount64 + DecisionsDelayMs;
 				_decisions.Add(row);
 				list.Add(row.Window);
 			}
@@ -1060,10 +1084,11 @@ public sealed partial class CDiplomacyView : CCountryView
 	/// </summary>
 	private void SetDecisionAlert(CDecisionEntry pressed, bool counts, bool all)
 	{
-		IEnumerable<CDecisionEntry> rows = all ? _decisions : new[] { pressed };
+		// A decision with a target has a row for each, and one tick speaks for them all.
+		List<CDecisionEntry> rows = all ? _decisions : _decisions.FindAll(row => row.DecisionName == pressed.DecisionName);
 		List<string> names = (all && DecisionGroupingEnabled
 			? _offered.Select(item => item.Decision.Name)
-			: rows.Select(row => row.DecisionName)).ToList();
+			: rows.Select(row => row.DecisionName)).Distinct().ToList();
 		if (names.Count == 0)
 		{
 			return;
@@ -1092,16 +1117,16 @@ public sealed partial class CDiplomacyView : CCountryView
 
 	private void SetGroupDecisionAlert(CDecisionGroupEntry entry, bool counts, bool all)
 	{
-		IReadOnlyList<(CDecision Decision, bool MayTake)> items = all ? _offered : entry.Group.Items;
+		IReadOnlyList<CDecisionOffer> items = all ? _offered : entry.Group.Items;
 		if (items.Count == 0)
 		{
 			return;
 		}
 		bool quiet = !counts;
 		var names = new List<string>(items.Count);
-		foreach ((CDecision decision, _) in items)
+		foreach (string name in items.Select(item => item.Decision.Name).Distinct())
 		{
-			names.Add(decision.Name);
+			names.Add(name);
 		}
 		long executedAtPost = Simulation.Executed;
 		if (!Simulation.Post(new CQuietDecisionsCommand(Player.Tag, names, quiet)))

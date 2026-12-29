@@ -221,6 +221,47 @@ public class CustomMapModeTests
 		Assert.Equal("OPENHOI_MAPMODE_PALETTE_HEAT", CCustomMapLegend.PaletteKey("heat"));
 	}
 
+	private static (int, int, int) Rgb(CColor colour) => ((int)System.MathF.Round(colour.R * 255), (int)System.MathF.Round(colour.G * 255),
+		(int)System.MathF.Round(colour.B * 255));
+
+	[Fact]
+	public void TheFactionsColourTheLandByItsControllersAndStripeItByItsOwners()
+	{
+		CGameState state = State();
+		CCustomMapSource source = Source(state, ECustomMapKind.Political, "factions");
+		CProvince warszawa = state.Province(Warszawa);
+		CCountry germany = state.Country(Ger)!, poland = state.Country(Pol)!;
+
+		// In no faction, and nobody's: the one pale colour.
+		Assert.Equal((CFactionMapColours.Neutral, CFactionMapColours.Neutral), source.Factions!(state).Of(warszawa));
+		Assert.Equal(CFactionMapColours.Neutral, source.Factions(state).Of(new CProvince(3, "Nobody", isSea: false)).Ground);
+
+		germany.Faction = "axis";
+		poland.Faction = "allies";
+		warszawa.Controller = Ger;
+		(CColor ground, CColor stripes) = source.Factions(state).Of(warszawa);
+		Assert.Equal(((132, 132, 138), (32, 82, 200)), (Rgb(ground), Rgb(stripes)));
+
+		// Occupied from a country of no faction, the stripes are the pale colour's.
+		poland.Faction = "";
+		Assert.Equal(CFactionMapColours.Neutral, source.Factions(state).Of(warszawa).Stripes);
+	}
+
+	[Fact]
+	public void TheFactionLegendNamesEachFactionAndLastNoFaction()
+	{
+		CGameState state = State();
+		state.Country(Ger)!.Faction = "co_prosperity";
+		state.Country(Pol)!.Faction = "comintern";
+		var legend = new CFactionMapColours(state).Legend;
+		// No ideology group of this game names a faction: they are listed as the countries come.
+		Assert.Equal(new[] { "co_prosperity", "comintern", "OPENHOI_MAPMODE_NO_FACTION" }, legend.Select(entry => entry.Label));
+		Assert.Equal(((46, 140, 80), (196, 32, 32)), (Rgb(legend[0].Colour), Rgb(legend[1].Colour)));
+
+		CCustomMapSource source = Source(state, ECustomMapKind.Political, "factions");
+		Assert.Equal("[OPENHOI_MAPMODE_FACTIONS_DESC]", CCustomMapLegend.Notes(Localise, source, CCustomMapScale.Of(state, source)));
+	}
+
 	/// <summary>The weather's defines as BlackICE has them: the cold tells under 5 degrees and the heat over 27.</summary>
 	private static CGameState WeatherState()
 	{

@@ -42,7 +42,15 @@ public static class CWikiDecisionPage
 
 	/// <summary>Its title as a heading, without a closing full stop; its name as it is, never made into words, where nothing localises it.</summary>
 	public static string Name(CWikiRecord r, string name) =>
-		Titled(r.Words, name) ? CWikiRecord.Clean(r.Words.Game(name + "_title")).TrimEnd('.') : name;
+		Titled(r.Words, name) ? Targetless(r.Words, CWikiRecord.Clean(r.Words.Game(name + "_title"))).TrimEnd('.') : name;
+
+	/// <summary>
+	/// The words of an enhanced game's decision with a target, whose country the record does not keep: told of "another
+	/// country" where the game names it.
+	/// </summary>
+	private static string Targetless(CWikiWords w, string text) => text
+		.Replace("$FROMCOUNTRY_ADJ$", w.Text("WIKI_DECISION_TARGET_ADJ", "foreign"))
+		.Replace("$FROMCOUNTRY$", w.Text("WIKI_DECISION_TARGET", "another country"));
 
 	/// <summary>A decision named, a link where it has a page.</summary>
 	public static List<CWikiRun> Link(CWikiRecord r, string name) => new() { new CWikiRun(Name(r, name), HasPage(r, name) ? Address(name) : null) };
@@ -177,7 +185,7 @@ public static class CWikiDecisionPage
 	/// <summary>The decision: its text as the diplomacy screen's tooltip shows it, a paragraph a line; a key nothing localises as it is.</summary>
 	private static void AddText(CWikiRecord r, CWikiPage page, string name)
 	{
-		string text = CWikiRecord.Clean(r.Words.Game(name + "_desc"));
+		string text = Targetless(r.Words, CWikiRecord.Clean(r.Words.Game(name + "_desc")));
 		if (text.Length == 0)
 		{
 			return;

@@ -420,4 +420,38 @@ public enum EFix
 	/// (docs/mechanics/weather.md, section 3).
 	/// </summary>
 	StuckFronts,
+
+	/// The AI's odds of an attack count hits as a battle does: the shots the other side's defence meets land at
+	/// <c>BASE_CHANCE_TO_AVOID_HIT</c>, those past it at <c>CHANCE_TO_AVOID_HIT_AT_NO_DEF</c>, and what a unit's
+	/// attack is worth is the battle's own terms multiplied, each leaving a hundredth at the least, where the original adds
+	/// them up and a tank division's bonuses outweigh a fort. The original takes the mean toughness as a per cent off the damage
+	/// with nothing holding it: at a hundred the AI reads no damage at all and odds of 50, and over it, with a fort that takes
+	/// the attack below nought, two minuses make a plus and every unit more reads better. BlackICE's figures, some nine
+	/// times the base game's, are past a hundred: a million men lost at the Maginot Line in seven months
+	/// (docs/mechanics/moving.md, section 11.4).
+	/// </summary>
+	AiOddsAsBattle,
+
+	/// <summary>
+	/// A land unit may attack out of the land of a friend that is not in the war - a member of its faction, an ally, its
+	/// overlord or its puppet - whether or not it has military access there too. The original refuses the step to a
+	/// country with access through such a friend and allows it to one without, so an agreement that adds nothing between
+	/// members of a faction closes a border to them. A country that merely gives access, and is no friend, is still not
+	/// attacked out of (docs/mechanics/movement.md, section 3).
+	/// </summary>
+	AlliedAccessAttacks,
+
+	/// <summary>
+	/// A ship may be moved between fleets though its type is not buildable, and the AI does not split a fleet on loan. The
+	/// original refuses both moves but has the AI make the new fleet first, which stays empty, is disbanded and is made
+	/// again at the next pass (docs/mechanics/agents.md, section 5.2; reorganise.md, section 4).
+	/// </summary>
+	UnbuildableShipsTransfer,
+
+	/// <summary>
+	/// The alert that countries may be invited to the player's faction passes over a puppet, which the diplomacy screen
+	/// refuses to invite. The original's alert asks every other test of the invitation and not that one, so it names a
+	/// country whose row is greyed. Display only (docs/mechanics/alerts.md, section 2).
+	/// </summary>
+	InviteAlertPuppets,
 }

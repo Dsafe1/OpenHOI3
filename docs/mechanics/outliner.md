@@ -60,6 +60,27 @@ tooltip, no collapse.
 The file's `outliner_province_entry` (with `occupied` and `siege`), `outliner_standard_entry` and `outliner_unit_entry` are
 never used: no code names them.
 
+### 2.1 Fleets and air units by the order of battle
+
+*Ours: an enhanced game's choice `outliner_hierarchy`* [mod: `common/openhoi_enhanced.txt`, named under `with`]. Sections
+5 and 6 are trees as section 4 is, in place of a flat list of roots:
+
+- **The roots are the units with no superior** that are a fleet - in section 6 an air unit - or have one anywhere under
+  them, in the order of the country's list. A theatre with none is not in the section.
+- **Expanded, a headquarters shows only the subordinates that are or lead to one**, depth first in their order. A fleet's
+  own subordinates, the air groups its carriers hold, are all shown; such a group is not an air unit of section 6, as in
+  the original, and brings no fleet into it.
+- **A headquarters' figure there is the ships or the wings of every unit under it that the section lists**, a whole
+  number, and its tooltip is the row's whatever is under the mouse, its strength being on its row of section 4. Its name
+  is written as there, the AI's green and the aggression's star with it.
+- **Every row is indented** by `outliner_browser_offset`, a land headquarters' or not.
+- **A unit is expanded in one section by itself**: a theatre can stand in all three, and opening it in one leaves it shut
+  in the others. Without the choice the state is the unit's, as the original's is.
+- Section 4 is as it was, a fleet under a headquarters in it too.
+- **What it costs**: nothing more. On an export, BlackICE's start as Germany paused with every unit collapsed, three runs
+  of each in turn: 0.08 to 0.09 ms a frame with the choice, 0.14 to 0.15 without, for fewer rows stand. With every
+  theatre opened it lists more rows than the flat list and costs more; not measured.
+
 ## 3. The switches and `settings.txt`
 
 `outliner = { 1 2 3 ... 10 }` in the player's `settings.txt`: 1 to 9 a section switched on, 10 the outliner open, in no
@@ -81,6 +102,8 @@ Each frame while it is open the outliner gathers what each switched-on section w
 where that differs** from what is shown - a section's count, or the thing behind a row, in order (allied objectives by
 count alone) - **or a country's control has changed hands**; otherwise every row brings its figures up to date. A unit
 expanded or collapsed changes what the land section holds, so it is made again. The list keeps its scroll.
+*Ours*: a row that is still there is kept and not made anew, its figure written as a new row's is; an allied
+objective's is made each time (`docs/performance.md`, section 41).
 
 ## 5. A unit's row
 
@@ -99,7 +122,9 @@ Two windows: `outliner_unit_entry_bg`, whose button `outliner_standard` is the w
   `100.0%`, `99.9%` - **red when the row is made** where its strength, against the most its brigades have had, is under
   its shatter threshold (`landcombat.md`), and written plainly once the strength changes; a fleet's ships and an air
   unit's wings as whole numbers.
-- **`movment`** shown exactly while the unit has a way; a fleet's or air unit's only when its row is made.
+- **`movment`** shown exactly while the unit has a way, asked every frame for every row. A fleet's or air unit's row
+  sets it only as it is shown, but the outliner's pass sizes the list each frame, which shows every row in view again
+  (`reversing/findings/FINDINGS-outliner.md`, B.4; the user saw it so in play).
 - **`expand_button`**: frame 1 collapsed, 2 expanded, set when the row is made; disabled where the unit has no
   subordinates. A click turns the unit's expanded state over, and nothing else. **The state is the unit's and is never
   saved**: every unit starts collapsed. *Ours*: kept by the client, not in the game.
@@ -143,7 +168,7 @@ map on it.
 ## 8. Kept as the original does it
 
 The bombing switches' names; the land row's minus where the player defends and the tooltip's figure without it; the
-shatter red only until the strength changes; a fleet's arrow only when its row is made; the expand frame only when the
+shatter red only until the strength changes; the expand frame only when the
 row is made; the doubled space in " and "; the name cut at 21 with no regard to the box's width; a fleet or air unit
 listed twice when a land headquarters commands it; `NONE` for an enemy with nobody left; **an outliner shut by a country screen written as shut** when the game is left
 with the screen up. *Not kept*: the ten title rows

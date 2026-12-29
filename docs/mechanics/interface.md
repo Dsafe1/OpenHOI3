@@ -333,9 +333,18 @@ does neither.
   display-object slot, which destroys the old picture and puts the new one where the old one stood
   (`reversing/findings/FINDINGS-guistatic.md`, section 6.4). So BlackICE's `owner_flag`, declared after `terrain` and
   laid over its left edge, stays on top (`CGuiIcon.SetPictureSprite`; at first the picture was
-  raised over it and the flag was gone). A window code makes by name with no
-  parent is a window of its own over every window made before it. `click_to_front`, which no file of the base game, Their
-  Finest Hour or BlackICE sets, only gives the background button a handler. **Nothing is cut at a window's edge**
+  raised over it and the flag was gone). The new picture takes the old one's place **even where its sprite is the one
+  the icon has already**: a plains province with no picture of its own, chosen after one that has, shows the plains.
+  A window code makes by name with no
+  parent is a window of its own over every window made before it. **A press on the background of a window declared with
+  `eu3dialogtype` raises it over all of them** [exe], whatever the file says; a `windowType` would be raised so by
+  `click_to_front`, which no file of the base game, Their Finest Hour or BlackICE sets
+  (`reversing/findings/FINDINGS-guistatic.md`, section 6.5). Built so for every such dialog (`CGuiWindow`,
+  `CRaisedDialogs`): as it opens it leaves the panel, screen or menu that asks it for a place in front of everything, but is
+  still that one's - hidden and gone with it - and a press brings it in front again. A message's popup alone comes up behind
+  (`messages.md`, section 4). A country screen or the menu opened later, and a new event's window, go over the dialogs, but
+  never over a dialog of their own. *Ours*: a panel opened later, and a dialog that names no background, come up under them,
+  where the original has the newest in front. **Nothing is cut at a window's edge**
   (`reversing/findings/FINDINGS-listbox.md`, section 4), so BlackICE's diplomacy picture, 1280 wide at -85 in a window
   of 1120, is drawn whole. *Ours:* Godot draws a control's children in order, so a window built from its file and then
   given children by a screen is already the original's. At first this said the original kept one list of
@@ -1061,6 +1070,11 @@ escape. It is seen on the screen and is nowhere in the game.
   a character it lacks - at its bold weight behind a bold or a heavy one - so a font the translation left as it was,
   a mod's own typeface and a large font's own glyphs draw Chinese too. In any other game no typeface falls back on
   anything, as before.
+- **A typeface is sized by its own cell, never by its fallback's** (`CGuiFonts.OwnHeight`, `OwnAscent`): the engine
+  answers a typeface's height with the tallest of it and all it falls back on, and sized by that a font came out about
+  a fifth smaller in a Chinese game than in any other - `Loading_Font` at 22 for 28, `Micro` at 9 for 12. Every font
+  that is not itself Chinese now has the size, and the narrowing, it has in the base game. **A Chinese character in a
+  narrowed font is narrowed with the letters** (`CNarrowedFace`): the line sets it as close to the next.
 - **It is drawn at its ordinary weight, 400, and its bold at 700, each asked by number** (`CShippedTypeface.RegularByNumber`):
   the file holds every weight, and its own is its thinnest, 100 - which every Chinese character that was not bold was
   drawn in at first, at two fifths of the ink of 400 (a character of 32 pixels measured 96 against 236, and
@@ -1094,7 +1108,7 @@ escape. It is seen on the screen and is nowhere in the game.
   How a patched original breaks them was not read.
 - *Not built*: any other character set - Big5, Shift-JIS, a Cyrillic or Central European code page; typing Chinese
   into the interface; a different typeface for each Chinese one named - a Song, a Kai and a clerical hand are all the
-  one sans; the loading screen's text.
+  one sans.
 
 **The Dear ImGui windows - the Wiki, a mod's pages, the AI debugger** (built after GitHub issue #10: a
 Chinese translation's labels and articles came out in the Wiki as `Ê×Ò³` for 首页). The library draws their text in
@@ -1283,13 +1297,14 @@ keeps its room and advance and nothing is drawn into it, and a fault in either h
   At first a letter was its key whatever the case, punctuation was no key, and `TAB`, `RETURN` and `F9` to
   `F12` were keys beyond the original's. *Ours*, by decision: **a
   held key presses its button again and again**, at the keyboard's own repeat, all but Escape - which would close a
-  window and then open the in-game menu and close it again - and **the number pad's Enter is Enter**. The clock's speed
+  window and then open the in-game menu and close it again - and a checkbox, which a held key ticks or clears once - and
+  **the number pad's Enter is Enter**. The clock's speed
   keys repeat too; Space, Escape, H, the console's key and the debug menu's do not. **The arrow keys go no further
   than the game's own nodes** (`Main._Input`): Godot answers an arrow, as its `ui_` actions, by searching the whole tree
   for a control to focus when none has it - 26 ms an event with the tree at some 21,000 nodes - and a held arrow's
   repeats took the map from 90 frames a second to 26 (2026-11-12). Nothing here uses Godot's focus; the map scrolls by
   asking whether a key is down.
-- **A checkbox is a button that a click ticks or clears**, showing the second frame of
+- **A checkbox is a button that a click or its shortcut ticks or clears**, showing the second frame of
   its sprite while ticked and the first while not - **and its fourth, ticked or not, while
   it is switched off**, where its sheet has four (`reversing/findings/FINDINGS-landorders.md`,
   section C; `confirmed`, read for the land orders window's greyed rows, whose

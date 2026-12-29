@@ -103,6 +103,28 @@ public class MultiplayerSessionTests
 		Assert.Equal(!before, table.Clients[a].Run.State.FogOfWar);
 	}
 
+	/// <summary>What the deploy menu waits on: a client is told of its order once it has come back, a refused one too.</summary>
+	[Fact]
+	public void AClientIsToldOfItsOrderAskedThoughItWasRefused()
+	{
+		var table = new CTable();
+		int a = table.Join("A");
+		table.Clients[a].Peer.Country = new CCountryTag("GER");                    // or the host drops its orders
+		var asked = new List<(CCommand Command, bool Ran)>();
+		table.Clients[a].Run.CommandRan += (command, ran) => asked.Add((command, ran));
+
+		Assert.True(table.Clients[a].Run.Post(new CDeployUnitCommand(new CCountryTag("GER"), 7, 1)));      // no such unit
+		table.Clients[a].Session.Step(mostHours: 100);
+		Assert.Empty(asked);
+		table.Deliver();
+		table.HostHour();
+		table.ClientsCatchUp();
+
+		(CCommand command, bool ran) = Assert.Single(asked, each => each.Command is CDeployUnitCommand);
+		Assert.False(ran);
+		Assert.Equal(7, ((CDeployUnitCommand)command).Unit);
+	}
+
 	[Fact]
 	public void AnHourIsNotBegunBeforeTheHostSaysItIsWhole()
 	{
@@ -222,6 +244,81 @@ public class MultiplayerSessionTests
 		table.HostHour();
 		table.ClientsCatchUp();
 		Assert.Equal(stoppedAt, table.Clients[a].Run.State.TotalHours);
+	}
+
+	/// <summary>An order whose running calls two decisions of the AI's, as one that takes two provinces does.</summary>
+	private sealed class CCallsTwoSteps : CCommand
+	{
+		public override void Execute(CGameState state)
+		{
+			state.Replay!.RunCalledStep(state, "first", game => game.LastUnitId++);
+			state.Replay!.RunCalledStep(state, "second", game => game.LastUnitId++);
+		}
+	}
+
+	/// <summary>
+	/// The host sends what a drain between two hours calls as the drain runs, so a client's frame may find a part of it: it
+	/// waits for the rest, where it would run the drain with the first decision and pass over the second.
+	/// </summary>
+	[Theory]
+	[InlineData(1)]
+	[InlineData(2)]
+	public void ADrainBetweenHoursIsNotBegunBeforeAllItCalledHasCome(int come)
+	{
+		var table = new CTable();
+		int a = table.Join("A");
+		var client = table.Clients[a];
+		table.HostRun.State.Outbox.Add(new CCallsTwoSteps());
+		client.Run.State.Outbox.Add(new CCallsTwoSteps());
+		table.HostHour();
+		table.ClientsCatchUp();
+		int units = client.Run.State.LastUnitId;
+
+		table.HostRun.Advance(0);
+		Assert.Equal(3, client.ToClient.Count);                                    // the two decisions and the drain
+		for (int i = 0; i < come; i++)
+		{
+			client.Session.Receive(client.ToClient.Dequeue());
+		}
+		Assert.False(client.Session.OrdersHaveCome);
+		client.Session.Step(mostHours: 100);
+		Assert.Equal(units, client.Run.State.LastUnitId);
+
+		table.ClientsCatchUp();
+		Assert.Equal(units + 2, client.Run.State.LastUnitId);
+		table.HostHour();
+		table.ClientsCatchUp();
+		Assert.False(client.Session.Parted);
+		Assert.Equal(CStateHash.Of(table.HostRun.State), CStateHash.Of(client.Run.State));
+	}
+
+	/// <summary>
+	/// A game that has gone another way may find it before any midnight, what came next not fitting it: the host is told, or
+	/// it would wait for this machine for good and never send the game again.
+	/// </summary>
+	[Fact]
+	public void AClientWhoseGameNoLongerFitsWhatComesSaysSoAndIsNoLongerWaitedFor()
+	{
+		var table = new CTable(window: 2);
+		int a = table.Join("A");
+		CHostPeer? told = null;
+		table.Host.Parted += peer => told = peer;
+
+		// An order the host's game has and this machine's has not.
+		table.HostRun.State.Outbox.Add(new CCallsTwoSteps());
+		table.HostHour();
+		table.HostRun.Advance(0);
+		table.ClientsCatchUp();
+
+		Assert.True(table.Clients[a].Session.Parted);
+		Assert.NotNull(table.Clients[a].Session.PartedBecause);
+		Assert.Same(table.Clients[a].Peer, told);
+		Assert.Empty(told!.PartedParts);
+		for (int hour = 0; hour < 5; hour++)
+		{
+			table.HostHour();
+		}
+		Assert.Empty(table.Host.WaitingFor());
 	}
 
 	[Fact]

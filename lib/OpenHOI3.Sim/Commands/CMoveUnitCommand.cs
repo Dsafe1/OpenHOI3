@@ -29,12 +29,15 @@ public sealed class CMoveUnitCommand : CCommand
 	private readonly bool _append;
 	private readonly ERouteSafety _landSafety;
 	private readonly bool _ai;
+	private readonly CCountryTag[]? _avoid;
 
 	/// <param name="landSafety">How a land unit's way keeps clear of the enemy: the original command's two flags, which the
 	/// AI sets and a player's click does not.</param>
 	/// <param name="ai">The AI's own move, the original's <c>CEU3AI::MoveUnit</c>: a fleet's range is not asked.</param>
+	/// <param name="avoid">Ours: the countries its way keeps out of, which every machine is told so that all work out the same
+	/// way (<c>docs/mechanics/moving.md</c>, section 11.8).</param>
 	public CMoveUnitCommand(CCountryTag country, int unit, int province, bool append = false,
-		ERouteSafety landSafety = ERouteSafety.Plain, bool ai = false)
+		ERouteSafety landSafety = ERouteSafety.Plain, bool ai = false, CCountryTag[]? avoid = null)
 	{
 		_country = country;
 		_unit = unit;
@@ -42,6 +45,7 @@ public sealed class CMoveUnitCommand : CCommand
 		_append = append;
 		_landSafety = landSafety;
 		_ai = ai;
+		_avoid = avoid;
 	}
 
 	public override string ToString() => $"move unit {_unit} to {_province}";
@@ -84,7 +88,7 @@ public sealed class CMoveUnitCommand : CCommand
 		}
 		bool append = _append && unit.IsMoving;
 		int from = append ? unit.Path[^1] : unit.Location;
-		List<int>? route = CRouteFinder.Find(state, country, unit, from, _province, landSafety: _landSafety);
+		List<int>? route = CRouteFinder.Find(state, country, unit, from, _province, landSafety: _landSafety, avoid: _avoid);
 		if (route is not null)
 		{
 			// A unit ordered away from a battle leaves it, and falls back if it was holding ground.

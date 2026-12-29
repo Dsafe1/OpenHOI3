@@ -123,12 +123,14 @@ public static class CBuildQueue
 		if (construction.Brigades.Count != 0 && construction.Brigades[0].Upgrade is { } upgrade)
 		{
 			PriceUpgrade(country, construction, upgrade);
+			construction.KeepFixed();
 			return;
 		}
 		(CFixedPoint cost, CFixedPoint duration) = PriceUnit(country, construction);
 		construction.Duration = duration;
 		construction.Cost = cost;
 		construction.PracticalFactor = CFixedPoint.One;
+		construction.KeepFixed();
 	}
 
 	/// <summary>
@@ -339,7 +341,12 @@ public static class CBuildQueue
 
 				long left = construction.Duration.Raw;
 				Recalculate(For(state, country, construction), construction);
-				construction.Progress = new CFixedPoint(Math.Max(0, construction.Duration.Raw - left));
+				// A line whose file fixes its days and names none still to go keeps the file's own progress (section 2.1):
+				// taken as nought to go, it would be finished on the first day.
+				if (construction.FixedDuration is null || left > 0)
+				{
+					construction.Progress = new CFixedPoint(Math.Max(0, construction.Duration.Raw - left));
+				}
 			}
 			UpdateCost(country);
 		}

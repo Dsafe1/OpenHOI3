@@ -138,7 +138,7 @@ public static class CCountryModifiers
 		// Its triggered modifiers, in the order they came on (step 14; modifiers.md, section 5).
 		foreach (CTriggeredModifier triggered in country.TriggeredModifiers)
 		{
-			AddSource(country, triggered.Modifier);
+			AddSource(country, triggered.For(country));
 		}
 
 		// A puppet in no faction whose master is in one: that faction's influence modifier, unless an influence or an

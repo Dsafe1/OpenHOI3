@@ -90,9 +90,9 @@ internal static class CEventsTrial
 			}
 		}
 		Console.WriteLine($"decisions offered to {tag}:");
-		foreach ((CDecision decision, bool mayTake) in CDecisions.Offered(state, tag))
+		foreach (CDecisionOffer offer in CDecisions.Offered(state, tag))
 		{
-			Console.WriteLine($"   {(mayTake ? "may take " : "may not  ")} {decision.Name}");
+			Console.WriteLine($"   {(offer.MayTake ? "may take " : "may not  ")} {offer.Decision.Name}{(offer.Target is { } target ? $" against {target}" : "")}");
 		}
 		return 0;
 	}

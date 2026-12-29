@@ -84,6 +84,10 @@ internal static class CScriptCheck
 		foreach (CDecision read in state.Decisions)
 		{
 			CountTrigger(read.Potential);
+			if (read.Target is { } target)
+			{
+				CountTrigger(target);
+			}
 			CountTrigger(read.Allow);
 			read.Effects.ForEach(CountEffect);
 			read.AiWillDo.Modifiers.ForEach(m => CountTrigger(m.Condition));

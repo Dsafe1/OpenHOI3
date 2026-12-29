@@ -38,6 +38,7 @@ public static class CLauncherSettingsFile
 		string? install = null;
 		var mods = new List<string>();
 		bool ownEngine = false;
+		EGraphicsDriver driver = EGraphicsDriver.Automatic;
 		foreach (ClausewitzNode entry in root.Children)
 		{
 			if (entry.Key == "install" && entry.Value is { Length: > 0 } value)
@@ -52,8 +53,12 @@ public static class CLauncherSettingsFile
 			{
 				ownEngine = string.Equals(entry.Value, "yes", StringComparison.OrdinalIgnoreCase);
 			}
+			else if (entry.Key == DriverKey)
+			{
+				driver = CGraphicsDrivers.Of(entry.Value);
+			}
 		}
-		return new CLauncherSettings(install, mods, ownEngine);
+		return new CLauncherSettings(install, mods, ownEngine, driver);
 	}
 
 	/// <summary>Writes what is to be remembered, making the folder where needed.</summary>
@@ -81,11 +86,18 @@ public static class CLauncherSettingsFile
 		{
 			text.Append($"{OwnEngineKey} = yes\n");
 		}
+		if (CGraphicsDrivers.Key(settings.Driver) is { } driver)
+		{
+			text.Append($"{DriverKey} = {driver}\n");
+		}
 		return text.ToString();
 	}
 
 	/// <summary>The key of <see cref="CLauncherSettings.OwnEngine"/>: written only when it is yes.</summary>
 	public const string OwnEngineKey = "own_engine";
+
+	/// <summary>The key of <see cref="CLauncherSettings.Driver"/>: written only when it is not automatic.</summary>
+	public const string DriverKey = "graphics_driver";
 
 	private static string Quoted(string value) => value.Replace("\\", "\\\\");
 }

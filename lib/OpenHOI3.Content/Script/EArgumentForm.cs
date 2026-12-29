@@ -38,6 +38,12 @@ public enum EArgumentForm
 	/// <summary>An event's id.</summary>
 	Event,
 
+	/// <summary>An enhanced game's: a number, or else the name of a variable of the scope's country.</summary>
+	NumberOrVariable,
+
+	/// <summary>An enhanced game's: one of the rule's words and nothing else.</summary>
+	Word,
+
 	/// <summary>Anything: the original does not read it.</summary>
 	Ignored,
 

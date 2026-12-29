@@ -580,7 +580,7 @@ public partial class CBattlePlanWindow : Control
 				texts.Add(preview);
 			}
 		}
-		_map.Surface3D?.DrawBattlePlans(strokes, icons, _types, Editor.Colour, _time);
+		_map.DrawBattlePlans(strokes, icons, _types, Editor.Colour, _time);
 		(float r, float g, float b) = Editor.Colour(0);
 		_map.PlanSigns?.Show(texts, arrows, new Color(r, g, b), _time);
 	}

@@ -104,6 +104,21 @@ public sealed class LuaForeignMinisterTests : IDisposable
 	}
 
 	[Fact]
+	public void The_scope_tells_the_target_of_a_decision_that_has_one()
+	{
+		CGameState state = World();
+		using CAiScripts scripts = Load(
+			"function ForeignMinister_EvaluateDecision(minister, decision, scope)\n" +
+			"  if tostring(scope:GetTarget():GetTag()) == 'POL' then return 100 end\n" +
+			"  return 1\n" +
+			"end\n");
+		CCountry germany = state.Country(Ger)!;
+
+		Assert.Equal(100, scripts.EvaluateDecision(state, germany, Decision("trade"), CEventScope.Start(Ger, fromCountry: Pol), out _));
+		Assert.Equal(1, scripts.EvaluateDecision(state, germany, Decision("trade"), CEventScope.Start(Ger), out _));
+	}
+
+	[Fact]
 	public void The_script_is_handed_the_minister_the_decision_and_the_scope_its_conditions_are_asked_in()
 	{
 		CGameState state = World();

@@ -159,7 +159,7 @@ each 0 the player's or 1 the AI's, but the sixth, which holds the Armies level, 
 Army Groups, 0 Theatres - then `automate_trade`, `automate_sliders` 0 to 3 and `automate_tech_sliders`, the Technology
 setting, 0 to 3 [exe]. A fresh record is all nought with the Armies level 7 (*inferred* in the reading). A loaded flag
 other than 0 or 1 is refused [exe]. Every played country goes by the one record [exe: the local player's, asked for every
-human's country] (`savegame.md`, section 17).
+human's country]; **here, between machines, by its own player's** (`multiplayer.md`, section 16; `compatibility.md`, entry 60) (`savegame.md`, section 17).
 
 ### 4.3 What they do in play
 
@@ -429,6 +429,7 @@ not read); and where the boxes' text stands across is the runtime's rule for a b
   lose it; nothing reads it in play.
 - **A loaded save played as another country**, or with other options, has its ministers made or dropped by who now does
   each country's work, and its modifiers made again, at Play.
+  The headquarters its AI ran stay the AI's until the player takes each back, as in the original (the user's word).
 - **A loaded save's rule to collect statistics** (the mod's `openhoi_lobby_rules` window, `statisticsrecord.md`, section
   6) **takes the Wiki's record with it at Play**: turned off, the save's playthrough record is dropped and
   the game has no Wiki; turned on for a save with none, the record begins then (`CPlaythrough.FollowRule`;

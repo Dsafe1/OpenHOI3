@@ -253,6 +253,9 @@ public static class CConditionLines
 			case "total_sunk_by_us": return Figure("TOTAL_SUNK_BY_US_MORE", "TOTAL_SUNK_BY_US_LESS", Whole());
 			case "total_we_bomb": return Figure("TOTAL_BOMBINGS_MORE", "TOTAL_BOMBINGS_LESS", Whole());
 			case "war_exhaustion": return Figure("WAR_EXHAUSTION_MORE_THAN", "WAR_EXHAUSTION_LESS_THAN", CScriptWords.Cut(value.Amount, 1));
+			case "lost_unit":
+			case "check_variable" when COwnConditionLines.IsOwn(trigger):
+				return COwnConditionLines.For(words, trigger, scope, redWhen);
 			case "check_variable":
 				return words.Localise("VARIABLE") + FieldText(trigger, "which") + Pick("IS_GREATER_THAN", "IS_EQUAL_OR_LESS_THAN", redWhen)
 					+ Y + CScriptWords.Cut(Field(trigger, "value"), 2) + W + "\n";
@@ -377,10 +380,12 @@ public static class CConditionLines
 		return words.Localise(key);
 	}
 
-	/// <summary>The ruling party's name; there is none to name here, as in the original with none.</summary>
-	private static string RulingIdeology(CScriptWords words, CCountry? country)
+	/// <summary>The ruling party's name for its country; with none ruling, the original's own red words, which no table is asked for.</summary>
+	internal static string RulingIdeology(CScriptWords words, CCountry? country)
 	{
-		return CScriptWords.Red + "NO_SUCH_IDEOLOGY" + W;
+		return country is not null && words.State.Ideology(country.RulingIdeology) is { } ruling
+			? NameFor(words, ruling.Name, country.Tag)
+			: CScriptWords.Red + "NO_SUCH_IDEOLOGY" + W;
 	}
 
 	internal static string? MinisterName(CScriptWords words, int id)

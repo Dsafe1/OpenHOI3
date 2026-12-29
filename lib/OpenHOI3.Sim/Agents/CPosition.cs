@@ -25,4 +25,7 @@ public sealed class CPosition
 	public int Standing { get; set; }
 
 	public int Cap { get; set; }
+
+	/// <summary>Whether <see cref="Cap"/> is a quiet front's limit, which the line never goes over (section 11.7).</summary>
+	public bool IsLimited { get; set; }
 }

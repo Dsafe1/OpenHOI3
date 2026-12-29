@@ -28,7 +28,11 @@ public static class CMarkConditions
 				answer = here.Flags.IsSet(name);
 				return true;
 			case "check_variable":
-				answer = country is not null && CheckVariable(state, country, trigger);
+				answer = country is not null && CheckVariable(state, country, trigger, scope);
+				return true;
+			case "lost_unit":
+				// An enhanced game's: the brigade, ship or wing an on_unit_lost is being asked about; none at any other time.
+				answer = name.Length > 0 && name.Equals(state.UnitLost, System.StringComparison.Ordinal);
 				return true;
 			case "has_country_modifier":
 				// Its time is not looked at.
@@ -44,11 +48,16 @@ public static class CMarkConditions
 		}
 	}
 
-	/// <summary>The variable is at least the value; one that is not there is made, at nought, by asking.</summary>
-	private static bool CheckVariable(CGameState state, CCountry country, CTrigger trigger)
+	/// <summary>
+	/// The variable is at least the value; one that is not there is made, at nought, by asking. An enhanced game's block may
+	/// give a <c>min</c> and a <c>max</c> too, both of them included, and any of the three as another variable of the
+	/// country's, or of FROM's or THIS's - which asking does not make.
+	/// </summary>
+	private static bool CheckVariable(CGameState state, CCountry country, CTrigger trigger, CEventScope scope)
 	{
 		string which = "";
-		CFixedPoint wanted = CFixedPoint.Zero;
+		CFixedPoint? least = null;
+		CFixedPoint? most = null;
 		foreach (CScriptField field in trigger.Fields)
 		{
 			if (field.Key == "which")
@@ -57,7 +66,15 @@ public static class CMarkConditions
 			}
 			else if (field.Key == "value")
 			{
-				wanted = field.Argument.Amount;
+				least = Higher(least, CScriptValue.Of(state, field.Argument, scope));
+			}
+			else if (field.Key == "min")
+			{
+				least = Higher(least, CScriptValue.Of(state, field.Argument, scope));
+			}
+			else if (field.Key == "max")
+			{
+				most = CScriptValue.Of(state, field.Argument, scope);
 			}
 		}
 		if (!country.Variables.TryGetValue(which, out CFixedPoint held))
@@ -76,6 +93,9 @@ public static class CMarkConditions
 				country.Variables[which] = held;
 			}
 		}
-		return held >= wanted;
+		// Only a max is asked for nothing else; with neither it is at least nought, as the original's without a value is.
+		return (least is { } from ? held >= from : most is not null || held >= CFixedPoint.Zero) && (most is not { } to || held <= to);
 	}
+
+	private static CFixedPoint Higher(CFixedPoint? one, CFixedPoint other) => one is { } first && first > other ? first : other;
 }

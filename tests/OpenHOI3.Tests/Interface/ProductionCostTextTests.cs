@@ -41,6 +41,7 @@ public class ProductionCostTextTests
 		"OPENHOI_PRODUCTION_COST_SEVERAL" => "Slowest brigade's days.",
 		"OPENHOI_PRODUCTION_COST_TOTAL" => "$IC$ IC in all",
 		"OPENHOI_PRODUCTION_COST_STALE" => "Line holds $IC$ IC, $DAYS$ days",
+		"OPENHOI_PRODUCTION_COST_FIXED" => "Fixed at $IC$ IC, $DAYS$ days",
 		"OPENHOI_PRODUCTION_COST_ONCE" => "Ordered at $IC$ IC, $DAYS$ days",
 		"OPENHOI_PRODUCTION_COST_CREDIT" => "Less the old ($COST$, $TIME$)",
 		"OPENHOI_PRODUCTION_COST_CHANGE" => "The change",
@@ -336,5 +337,20 @@ public class ProductionCostTextTests
 		Assert.StartsWith("This production is going ahead at full speed.\n\nHow it is priced\n", text);
 		// The buttons say what they did.
 		Assert.Equal("PEN_PRIO", CProductionTooltips.QueueLine(Localise, line, "prio", state: state, queue: germany).Text);
+	}
+
+	[Fact]
+	public void A_price_the_file_fixed_is_said_under_the_table_and_the_total_is_of_it()
+	{
+		(CGameState state, CCountry germany) = Game();
+		CConstruction line = Line(germany, false, Type("infantry_brigade", EUnitBranch.Land, "2", "100"));
+		line.FixedCost = CFixedPoint.Parse("0.5");
+		line.FixedDuration = CFixedPoint.FromInt(300);
+		CBuildQueue.Recalculate(germany, line);
+
+		string block = Block(state, germany, line);
+
+		Assert.EndsWith("Fixed at §Y0.5§W IC, §Y300§W days\n§Y150§W IC in all", block);
+		Assert.DoesNotContain("Line holds", block);
 	}
 }

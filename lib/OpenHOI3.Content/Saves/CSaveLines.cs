@@ -22,7 +22,12 @@ public static class CSaveLines
 	private static readonly HashSet<string> Shared = new(System.StringComparer.Ordinal)
 	{
 		"id", "size", "cost", "duration", "progress", "status", "location", "country", "builder",
+		FixedCostKey, FixedTimeKey,
 	};
+
+	/// <summary>An enhanced game's: the price a file fixed for the line (<c>savegame.md</c>, section 34).</summary>
+	public const string FixedCostKey = "openhoi_fixed_build_cost";
+	public const string FixedTimeKey = "openhoi_fixed_build_time";
 
 	public static void ReadMilitary(CGameState state, CCountry country, ClausewitzNode block, CSaveIds ids, CSaveReport report)
 	{
@@ -204,6 +209,14 @@ public static class CSaveLines
 			writer.Fixed("duration", line.Duration);
 			writer.Fixed("progress", line.Progress);
 			writer.Fixed("status", line.Status);
+			if (line.FixedCost is { } cost)
+			{
+				writer.Fixed(FixedCostKey, cost);
+			}
+			if (line.FixedDuration is { } days)
+			{
+				writer.Fixed(FixedTimeKey, days);
+			}
 			if (line.Location > 0)
 			{
 				writer.Int("location", line.Location);
@@ -361,6 +374,12 @@ public static class CSaveLines
 				break;
 			case "status":
 				line.Status = CSaveValues.Fixed(entry.Value);
+				break;
+			case FixedCostKey:
+				line.FixedCost = CSaveValues.Fixed(entry.Value);
+				break;
+			case FixedTimeKey:
+				line.FixedDuration = CSaveValues.Fixed(entry.Value);
 				break;
 			case "location":
 				line.Location = (int)CSaveValues.Whole(entry.Value);

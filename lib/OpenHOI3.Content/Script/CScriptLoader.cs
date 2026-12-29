@@ -7,15 +7,15 @@ namespace OpenHOI3.Content.Script;
 
 /// <summary>
 /// Reads a game's events and decisions into it, and the rest of its script - casus belli, war goals, on_actions,
-/// victory conditions, the laws', occupation policies' and technologies' allow blocks, the unit types' available triggers, the rebel types, covert operations and triggered modifiers - after everything they name has been loaded, and
+/// victory conditions, the laws', occupation policies' and technologies' allow blocks, the unit types' available triggers, the rebel types, covert operations, triggered modifiers and an enhanced game's quiet fronts - after everything they name has been loaded, and
 /// returns the problems found: <c>docs/mechanics/script.md</c>.
 /// </summary>
 public static class CScriptLoader
 {
 	public static CScriptProblems Load(CDirectorySettings directories, CGameState state, Action<string> warn)
 	{
-		var context = new CScriptContext(CScriptNamesReader.Read(directories, state, warn));
 		bool enhanced = Rules.CRulesReader.IsEnhanced(directories);
+		var context = new CScriptContext(CScriptNamesReader.Read(directories, state, warn), enhanced);
 		state.CasusBelliTypes = CCasusBelliTypeReader.Read(directories, context);
 		History.CWarReader.ReadGoals(directories, state);
 		state.Events = CEventReader.ReadAll(directories, context);
@@ -35,13 +35,19 @@ public static class CScriptLoader
 		}
 		state.TriggeredModifiers.AddRange(CTriggeredModifierReader.Read(directories, context,
 			new Sim.Modifiers.CModifierKeys(factions, enhanced)));
+		if (enhanced)
+		{
+			state.QuietFronts.AddRange(CQuietFrontReader.Read(directories, state, context));
+			state.PreparedFronts.AddRange(CPreparedFrontReader.Read(directories, state, context));
+		}
 		CheckAcrossFiles(state.Events, state.Decisions, context);
 		return context.Problems;
 	}
 
 	/// <summary>
 	/// What only the whole set can say: two events of one id or two decisions of one name, of
-	/// which the later is the one found, and an event's id that no event has.
+	/// which the later is the one found, an event's id that no event has, and a figure an enhanced game's effect takes from
+	/// a variable that no effect sets.
 	/// </summary>
 	public static void CheckAcrossFiles(IReadOnlyList<CEvent> events, IReadOnlyList<CDecision> decisions,
 		CScriptContext context)
@@ -77,6 +83,15 @@ public static class CScriptLoader
 			{
 				problems.File = file;
 				problems.Add(EScriptProblem.UnknownName, line, $"no event has the id {id}");
+			}
+		}
+
+		foreach ((string file, int line, string name) in context.VariablesRead)
+		{
+			if (!context.VariablesSet.Contains(name))
+			{
+				problems.File = file;
+				problems.Add(EScriptProblem.UnknownName, line, $"'{name}' is neither a number nor a variable any effect sets, so it is 0 unless the mod's Lua sets it");
 			}
 		}
 	}

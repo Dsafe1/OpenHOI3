@@ -59,13 +59,14 @@ public static class CNavalLosses
 	/// laid on what it carries as a battle's are and nothing told to a side; and each ship with next to no strength left
 	/// sunk, the fleet going with the last.
 	/// </summary>
-	public static void SettleOutOfBattle(CGameState state, CUnit fleet)
+	/// <param name="cause">What <see cref="Units.CStrengthTrace"/> is told of the strength lost.</param>
+	public static void SettleOutOfBattle(CGameState state, CUnit fleet, Units.ELossCause cause = Units.ELossCause.Nuke)
 	{
 		Transport.CTransport.LayCarriedDamage(state, fleet);
 		for (int i = fleet.SubUnits.Count - 1; i >= 0; i--)
 		{
 			CSubUnit ship = fleet.SubUnits[i];
-			Units.CStrengthTrace.Lost(state, ship, Math.Min(ship.PendingStrengthDamage, ship.Strength.Raw), Units.ELossCause.Nuke);
+			Units.CStrengthTrace.Lost(state, ship, Math.Min(ship.PendingStrengthDamage, ship.Strength.Raw), cause);
 			ship.Strength = new CFixedPoint(ship.Strength.Raw - Math.Min(ship.PendingStrengthDamage, ship.Strength.Raw));
 			ship.Organisation = new CFixedPoint(ship.Organisation.Raw - Math.Min(ship.PendingOrganisationDamage, ship.Organisation.Raw));
 			ship.PendingStrengthDamage = 0;
@@ -76,6 +77,7 @@ public static class CNavalLosses
 				Transport.CCarriers.LetGo(state, ship);
 				ship.Unit = null;
 				CSunkShips.Add(state, fleet.Owner, ship);
+				Events.COwnOnActions.NoteLost(state, fleet, ship);
 			}
 		}
 		if (fleet.SubUnits.Count == 0)
@@ -105,6 +107,7 @@ public static class CNavalLosses
 				ship.Unit = null;
 				side.Sunk.Add(ship);
 				CSunkShips.Add(state, fleet.Owner, ship);
+				Events.COwnOnActions.NoteLost(state, fleet, ship);
 				side.Targets.Remove(ship);
 				side.Combat.Other(side).Targets.Remove(ship);
 			}

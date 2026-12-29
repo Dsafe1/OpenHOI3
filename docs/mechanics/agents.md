@@ -160,8 +160,11 @@ corps to armies, armies to army groups, each unit U with parent P in order:
 ### 4.3 What attaching does
 
 U leaves its parent and goes last under the new one - the same owner, the new one ranking above it - with no cap on how
-many a command holds. A unit that changes parent removes its own agent, if it has one, and marks its old and new agents'
-**replan subordinates**.
+many a command holds. It removes its own agent, if it has one, and marks its old and new agents' **replan subordinates**;
+an air unit asks the new one to regroup its air as well.
+
+**Nothing is tested about the parent it has** [exe]: put under the commander it is under already, U goes last among his
+subordinates and the agent is told all the same. That is how a player reorders an army group (`oobbrowser.md`, section 4).
 
 ### 4.4 A new command
 
@@ -764,6 +767,16 @@ country's units (`expeditions.md`, section 6), are not touched.
 - **A war stance is never below 2**; the AI never withdraws; a peaceful agent with no area keeps stance 2.
 - **The second chance takes whole fronts**; an empty area is set and clears the old.
 - **A sub in a mixed fleet always ends alone**, the count of other ships never going down.
+- **A ship that may not be moved is split off all the same** (5.2, steps 2 and 4): the split asks neither whether its
+  type is buildable [mod: `units/`, `is_buildable`] nor whether its fleet is on loan, and the move is refused for both
+  [exe] (`reorganise.md`, section 4). The new fleet stays empty, is disbanded within the hour or two, and is made again
+  at the next pass (`reversing/findings/FINDINGS-agents.md`, section C.3; read on the listing, not watched live). The
+  base game's ships are all buildable, so there it takes a fleet on loan; BlackICE's `convoy_raider` and `destroyer`
+  are not. A BlackICE game's Germany, its theatre given to the AI, shows it with one convoy raider in a fleet of four
+  destroyers and torpedo boats: the raider counts as a sub and has to go.
+  **An enhanced game's fix `unbuildable_ships_transfer`** lets a ship of any type be moved (`CSubUnitTransfer.MayTake`), so the
+  raider gets its fleet once and keeps it, and makes no new fleet for a ship of a fleet on loan
+  (`CFleetRegroup.MaySplit`), whose counts for joining stay as they are.
 - **Objectives include provinces of front-worthy neighbours not at war.**
 
 ## 12. Ours

@@ -8,10 +8,14 @@ namespace OpenHOI3.Content.Script;
 /// </summary>
 public sealed class CScriptContext
 {
-	public CScriptContext(CScriptNames names)
+	public CScriptContext(CScriptNames names, bool enhanced = false)
 	{
 		Names = names;
+		Enhanced = enhanced;
 	}
+
+	/// <summary>Whether the files are an enhanced game's, which has effects of its own (<see cref="COwnEffectKeywords"/>).</summary>
+	public bool Enhanced { get; }
 
 	public CScriptNames Names { get; }
 
@@ -19,4 +23,10 @@ public sealed class CScriptContext
 
 	/// <summary>Each <c>country_event</c> and <c>province_event</c> effect's id, where it was written.</summary>
 	public List<(string File, int Line, int Id)> EventReferences { get; } = new();
+
+	/// <summary>Each variable an enhanced game's effect takes a figure from, where it was written.</summary>
+	public List<(string File, int Line, string Name)> VariablesRead { get; } = new();
+
+	/// <summary>Every variable an effect gives a value to.</summary>
+	public HashSet<string> VariablesSet { get; } = new(System.StringComparer.OrdinalIgnoreCase);
 }

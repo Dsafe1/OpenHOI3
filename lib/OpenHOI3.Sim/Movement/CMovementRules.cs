@@ -491,7 +491,8 @@ public static class CMovementRules
 	/// over the most its brigades have had - nor one given no supplies on its last day that uses some, nor one given no
 	/// fuel that burns some. And not into a country it is at war with out of a province held by a country it has
 	/// military access through that is not itself at war with that country: nobody attacks out of a neutral that merely
-	/// lets it through.
+	/// lets it through. The original refuses it out of an ally's land too, once there is access; an enhanced game's fix
+	/// <c>allied_access_attacks</c> lets a friend's land be attacked out of, access or none.
 	/// </summary>
 	public static bool MayLandUnitStep(CGameState state, CUnit unit, CProvince from, CProvince to)
 	{
@@ -519,7 +520,9 @@ public static class CMovementRules
 		return from.Controller is not { } through || state.Country(through) is not { } passage
 			|| !CGameState.Status(owner, passage).HasMilitaryAccess
 			|| IsEnemy(state, through, to.Controller)
-			|| to.Controller is not { } holder || !CCountryLists.AtWar(state, unit.Owner, holder);
+			|| to.Controller is not { } holder || !CCountryLists.AtWar(state, unit.Owner, holder)
+			|| (state.Rules.Has(Rules.EFix.AlliedAccessAttacks)
+				&& CCountryLists.IsFriend(state, owner, through, withAccess: false));
 	}
 
 	/// <summary>

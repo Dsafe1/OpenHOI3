@@ -5,6 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -41,6 +42,10 @@ public sealed class CLauncherWindow : Window
 	/// <summary>The player's choice to play on the launcher's own engine whatever the mods name (<see cref="CEngineChoice"/>), remembered.</summary>
 	private readonly CheckBox _ownOverMods = new() { Content = "Play on the launcher's own engine, even where a mod names another" };
 
+	/// <summary>What the player has the engine draw through, remembered (<c>docs/launcher.md</c>, section 5).</summary>
+	private readonly ComboBox _driver = new() { MinWidth = 230, VerticalAlignment = VerticalAlignment.Center };
+	private readonly IReadOnlyList<EGraphicsDriver> _drivers = CGraphicsDrivers.Offered(OperatingSystem.IsWindows());
+
 	private string? _gameRoot;
 	private List<CModEntry> _entries = new();
 	private List<CMod> _mods = new();
@@ -68,6 +73,9 @@ public sealed class CLauncherWindow : Window
 		CLauncherSettings remembered = given.Over(CLauncherSettingsFile.Read(_settingsFile));
 		_ownOverMods.IsChecked = remembered.OwnEngine && _own is not null;
 		_ownOverMods.IsEnabled = _own is not null;
+		// One this system has not is not in the list, and is automatic.
+		_driver.SelectedIndex = Math.Max(0, _drivers.ToList().IndexOf(remembered.Driver));
+		_driver.SelectionChanged += (_, _) => Remember();
 		string? found = CInstallSearch.Find(CInstallSearch.Candidates(remembered.Install, AppContext.BaseDirectory,
 			CInstallSearch.SteamLibraries(CSteamFolder.Find())));
 		UseInstall(found, remembered.Mods);
@@ -85,6 +93,16 @@ public sealed class CLauncherWindow : Window
 		{
 			Refresh();
 			Remember();
+		};
+
+		_driver.ItemsSource = _drivers.Select(CGraphicsDrivers.Name).ToList();
+		AutomationProperties.SetName(_driver, "Graphics driver");
+		ToolTip.SetTip(_driver, "What the game draws with. If it freezes or crashes while loading or playing, try another: Vulkan first, then the compatibility ones.");
+		var driverRow = new StackPanel
+		{
+			Orientation = Orientation.Horizontal,
+			Spacing = 10,
+			Children = { new TextBlock { Text = "Graphics driver", VerticalAlignment = VerticalAlignment.Center }, _driver },
 		};
 
 		var installRow = new DockPanel { LastChildFill = true };
@@ -116,7 +134,7 @@ public sealed class CLauncherWindow : Window
 		DockPanel.SetDock(buttons, Dock.Right);
 		playRow.Children.Add(buttons);
 		playRow.Children.Add(new Border { Padding = new Thickness(0, 0, 12, 0), Child = _status });
-		var bottom = new StackPanel { Spacing = 10, Margin = new Thickness(0, 10, 0, 0), Children = { _ownOverMods, playRow } };
+		var bottom = new StackPanel { Spacing = 10, Margin = new Thickness(0, 10, 0, 0), Children = { _ownOverMods, driverRow, playRow } };
 
 		var page = new DockPanel { LastChildFill = true, Margin = new Thickness(20) };
 		DockPanel.SetDock(top, Dock.Top);
@@ -236,6 +254,8 @@ public sealed class CLauncherWindow : Window
 		_status.Foreground = Quiet;
 	}
 
+	private EGraphicsDriver Driver => _drivers[Math.Max(0, _driver.SelectedIndex)];
+
 	private bool OwnOverMods => _ownOverMods.IsChecked == true && _own is not null;
 
 	private CEngineChoiceResult Choice()
@@ -275,7 +295,8 @@ public sealed class CLauncherWindow : Window
 		}
 		List<CMod> chosen = CModPicks.Chosen(_mods, _picks);
 		var start = new ProcessStartInfo(engine.Executable) { WorkingDirectory = engine.Folder, UseShellExecute = false };
-		foreach (string argument in CLaunchContract.Arguments(_gameRoot, chosen.Select(mod => mod.VirtualPath), mapInspector))
+		foreach (string argument in CLaunchContract.Arguments(_gameRoot, chosen.Select(mod => mod.VirtualPath), mapInspector,
+			Driver))
 		{
 			start.ArgumentList.Add(argument);
 		}
@@ -298,7 +319,7 @@ public sealed class CLauncherWindow : Window
 		try
 		{
 			CLauncherSettingsFile.Write(_settingsFile, new CLauncherSettings(_gameRoot,
-				CModPicks.Chosen(_mods, _picks).Select(mod => mod.VirtualPath).ToList(), _ownOverMods.IsChecked == true));
+				CModPicks.Chosen(_mods, _picks).Select(mod => mod.VirtualPath).ToList(), _ownOverMods.IsChecked == true, Driver));
 		}
 		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 		{

@@ -100,7 +100,7 @@ public sealed class CGameApi
 		War = CWarClass.Define(this);
 		ForeignMinister = CForeignMinisterClass.Define(this);
 		Decision = CDecisionClass.DefineDecision(this);
-		EventScope = CDecisionClass.DefineScope();
+		EventScope = CDecisionClass.DefineScope(this);
 		Flags = CFlagsClass.Define();
 		DiplomaticActions = CDiplomaticActionClass.Kinds.Select(kind => CDiplomaticActionClass.Define(this, kind.Name, kind.Kind)).ToArray();
 		TechMinister = CTechMinisterClass.Define(this);
@@ -310,6 +310,12 @@ public sealed class CGameApi
 	/// country whose pass runs on the thread - or null outside one. Set by <see cref="CAiScripts"/>.
 	/// </summary>
 	public Sim.Countries.CCountryTag? Drawer { get; set; }
+
+	/// <summary>
+	/// The country played on this machine, while a mod's page or article is asked for it - what <c>GetPlayer</c> then
+	/// answers - or null, as it always is for a script of the game's own: those have to say the same on every machine.
+	/// </summary>
+	public Sim.Countries.CCountryTag? LocalPlayer { get; set; }
 
 	/// <summary>One draw a script makes: on the worker's generator, else on the AI's, made for <see cref="Drawer"/>.</summary>
 	public int Draw()

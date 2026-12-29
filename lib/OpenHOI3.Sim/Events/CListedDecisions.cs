@@ -36,6 +36,11 @@ public static class CListedDecisions
 				report($"{name}: a political decision, which no person is offered; not taken");
 				continue;
 			}
+			if (decision.Target is not null)
+			{
+				report($"{name}: it takes a target, which a list does not name; not taken");
+				continue;
+			}
 			CEventScope scope = CDecisions.ScopeOf(country);
 			scope.ResetToSeed();
 			if (!CConditions.Holds(state, decision.Potential, scope))

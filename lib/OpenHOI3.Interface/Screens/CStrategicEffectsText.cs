@@ -37,7 +37,7 @@ public static class CStrategicEffectsText
 				continue;
 			}
 			(int met, int counted) = CConditionTally.Of(state, entry.Trigger, scope);
-			rows.Add(new CStrategicEffectRow(entry, country.TriggeredModifiers.Contains(entry), met, counted));
+			rows.Add(new CStrategicEffectRow(entry, country.TriggeredModifiers.Contains(entry), met, counted, entry.ScaleOf(country)));
 		}
 		return rows;
 	}
@@ -45,9 +45,12 @@ public static class CStrategicEffectsText
 	/// <summary><c>modifier_name</c>: its key, localised.</summary>
 	public static string Name(Func<string, string> localise, CTriggeredModifier entry) => localise(entry.Name);
 
-	/// <summary><c>modifier_effect</c>: every value of its modifier, a line a kind.</summary>
-	public static string Effect(Func<string, string> localise, CTriggeredModifier entry) =>
-		CModifierText.AllValues(localise, entry.Modifier);
+	/// <summary>
+	/// <c>modifier_effect</c>: every value of its modifier, a line a kind - what the country would have of it now, where an
+	/// enhanced game's entry goes with a variable.
+	/// </summary>
+	public static string Effect(Func<string, string> localise, CTriggeredModifier entry, CCountry country) =>
+		CModifierText.AllValues(localise, entry.For(country));
 
 	/// <summary><c>modifier_status</c>: met, a space, a slash, a space, counted.</summary>
 	public static string Status(CStrategicEffectRow row) =>

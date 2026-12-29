@@ -131,7 +131,8 @@ public static class CModifierKinds
 
 	/// <summary>
 	/// The kinds of an enhanced game's own, after the original's: how many units a corps, an army and an army group may
-	/// command, and what sharpens the country's torpedoes - figures that are better for more. Their names are the mod's to give, under these keys.
+	/// command, what sharpens the country's torpedoes, and how fast damage is mended - figures that are better for more.
+	/// Their names are the mod's to give, under these keys.
 	/// </summary>
 	public static IReadOnlyList<CModifierKind> Enhanced { get; } = new CModifierKind[]
 	{
@@ -141,6 +142,8 @@ public static class CModifierKinds
 		new(Sim.Combat.CNavalWeapons.HitChanceKind, "OPENHOI_MODIFIER_TORPEDO_HIT_CHANCE", false, true),
 		new(Sim.Combat.CNavalWeapons.CriticalChanceKind, "OPENHOI_MODIFIER_TORPEDO_CRITICAL_CHANCE", false, true),
 		new(Sim.Combat.CNavalWeapons.CriticalDamageKind, "OPENHOI_MODIFIER_TORPEDO_CRITICAL_DAMAGE", false, true),
+		new(Sim.Provinces.CProvinceRepair.RepairRate, "OPENHOI_MODIFIER_REPAIR_RATE", true, true),
+		new(Sim.Provinces.CProvinceRepair.LocalRepairSpeed, "OPENHOI_MODIFIER_LOCAL_REPAIR_SPEED", true, true),
 	};
 
 	private static readonly Dictionary<string, CModifierKind> ByKey = Index();
