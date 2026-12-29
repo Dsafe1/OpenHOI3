@@ -61,6 +61,7 @@ nothing.
 | **A country's own conversions**: energy into crude oil, crude oil into fuel, set by the player | A page of the mod's windows | A page that gives the order | [`ic.md`](mechanics/ic.md), section 4.1 |
 | **Five more rows on the options' Game tab**: a save some days before the month ends, a save by time played, scrolling at the screen's edge, where an event's window comes up, where a message's popup comes up | Options, Game | The window `openhoi_game_options` with, for each of the rows `premonth`, `timed`, `edge`, `event` and `popup`, `openhoi_<row>_label`, `openhoi_<row>_value` and the two arrows - the `popup` row may be left out; `OPENHOI_OPT_...` | [`gameoptions.md`](mechanics/gameoptions.md), section 5 |
 | **The mod's own windows**: pages a mod's Lua draws | The Insert key, until the player chooses another | Pages in `script/openhoi/windows/`; `OPENHOI_WINDOWS_MENU`, `OPENHOI_WINDOWS_UNGROUPED` | [`modwindows.md`](mechanics/modwindows.md) |
+| **How loud each sound effect is**, one by one, kept for the next game | A page of the mod's windows: BlackICE's Options, Sound Volumes | A page that sets it by `OpenHOI3.Sounds` | [`sound.md`](mechanics/sound.md), section 9 |
 | **Pages of a mod's inside the game's own screens** | A button the mod puts on a screen | A page that names a window, a screen and an opener | [`nativepages.md`](mechanics/nativepages.md) |
 
 ### In tooltips
@@ -256,6 +257,7 @@ the mod names it under `with`.**
 | `simplified_terrain_sea` | The Simplified Terrain map mode colours the sea by its terrain, as it colours the land. Display only. | [`mapmodes.md`](mechanics/mapmodes.md), section 6 |
 | `strength_lists_all` | A fleet's or an air unit's strength tooltip lists every ship or wing, those at full strength too, under the mod's `OPENHOI_UW_FOLLOWING_UNITS`. The original lists only the damaged. Display only. | [`unitpanel.md`](mechanics/unitpanel.md), section 10 |
 | `outliner_hierarchy` | The outliner's fleets and air units stand in the order of battle, as its land units do, under those top-level units alone that have one. The original lists each by itself. Display only. | [`outliner.md`](mechanics/outliner.md), section 2.1 |
+| `battle_sound_stops` | The sound of a battle stops as its window is closed. The original plays the one begun to its end. Heard only. | [`sound.md`](mechanics/sound.md), section 8 |
 | `weighted_songs` | The next song is drawn among those that may play, each as likely as its chance. In the original a song of twice the chance beats every other outright. | [`music.md`](mechanics/music.md), section 2.2 |
 
 ## Figures and keys
@@ -327,6 +329,7 @@ A game made from files that still give one is told the choice that took its plac
 | Articles in the Wiki and additions to its pages | `script/openhoi/wiki/` | [`wiki.md`](mechanics/wiki.md), section 6 |
 | What Lua may read and order: the rules, the statistics, the playthrough record, the Wiki, the interface on screen, the map's camera, the program's memory | The global `OpenHOI3` | [`modwindows.md`](mechanics/modwindows.md), section 6 |
 | A page of the program's memory, its most numerous and its largest objects, with a button that writes a memory report | `OpenHOI3.Memory.Read()`, `OpenHOI3.Memory.Objects()` and `OpenHOI3.Memory.Report()`, called as a page draws; BlackICE's page is Memory, under its Debug tab | [`modwindows.md`](mechanics/modwindows.md), section 6.11 |
+| The sound effects: each one's volume read and set, a sound tried and stopped | `OpenHOI3.Sounds.List()`, `Volume(name)`, `SetVolume(name, percent)`, `Play(name)`, `Stop(name)`, `Playing(name)`, called as a page draws; kept as `sound_volumes` in the player's `openhoi_settings.txt` | [`modwindows.md`](mechanics/modwindows.md), section 6.12 |
 | A condition only an enhanced game answers true | `has_global_flag = openhoi_enhanced` | [`effects.md`](mechanics/effects.md), section 3.1 |
 
 What a file meant for both engines may hold is in [`enhanced.md`](enhanced.md), *The shape*.

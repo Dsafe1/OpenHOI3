@@ -40,6 +40,7 @@ public static class CChoices
 		(EChoice.StrengthListsAll, "strength_lists_all"),
 		(EChoice.OutlinerHierarchy, "outliner_hierarchy"),
 		(EChoice.FrontSectors, "front_sectors"),
+		(EChoice.BattleSoundStops, "battle_sound_stops"),
 	};
 
 	/// <summary>

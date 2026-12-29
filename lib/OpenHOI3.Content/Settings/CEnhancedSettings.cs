@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace OpenHOI3.Content.Settings;
 
@@ -49,14 +50,23 @@ namespace OpenHOI3.Content.Settings;
 /// opens (so decided). The player's choice holds in any game; set by the game options' Game tab where a mod
 /// declares its box (gameoptions.md, section 3; savegame.md, section 30; <c>docs/compatibility.md</c>, entry 49).
 /// </param>
+/// <param name="SoundVolumes">
+/// How loud the player has set single sound effects, 0 to 99 by the sound's name in <c>interface/sound.sfx</c>, without
+/// case; one at its full volume is not among them, and null where none is set. Set from a page of a mod's windows and
+/// heard in an enhanced game alone (sound.md, section 9).
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
 	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true,
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
 	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
-	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled)
+	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled,
+	IReadOnlyDictionary<string, int>? SoundVolumes = null)
 {
+	/// <summary>A sound effect's volume where the player has set none: as loud as the game plays it.</summary>
+	public const int FullSoundVolume = 100;
+
 	/// <summary>
 	/// Whether a save of a game is written compressed: as the player chose, and where nothing is chosen an enhanced
 	/// game's is and a faithful game's is not - that one is written into the original's own folder of saves, where a

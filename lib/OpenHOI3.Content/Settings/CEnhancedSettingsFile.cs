@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
 using OpenHOI3.Content.Clausewitz;
 
@@ -39,7 +41,10 @@ namespace OpenHOI3.Content.Settings;
 /// wiki_explanations = no
 /// wiki_window = { 320 180 1280 720 }
 /// compress_saves = yes
+/// sound_volumes = { land_combat_1 = 40 click = 0 }
 /// </code>
+/// <c>sound_volumes</c> is an enhanced game's, set from a page of a mod's windows and written only where a sound is not
+/// at its full volume (sound.md, section 9).
 /// </summary>
 public static class CEnhancedSettingsFile
 {
@@ -63,6 +68,7 @@ public static class CEnhancedSettingsFile
 	private const string WikiExplanationsKey = "wiki_explanations";
 	private const string WikiWindowKey = "wiki_window";
 	private const string CompressSavesKey = "compress_saves";
+	private const string SoundVolumesKey = "sound_volumes";
 
 	/// <summary>The file for what is played: in the player's folder, a mod's own where it has one.</summary>
 	public static string DefaultPath(CDirectorySettings directories)
@@ -157,6 +163,9 @@ public static class CEnhancedSettingsFile
 				case CompressSavesKey when value is "yes" or "no":
 					settings = settings with { CompressSaves = value == "yes" };
 					break;
+				case SoundVolumesKey when entry.IsBlock:
+					settings = settings with { SoundVolumes = Volumes(entry, source, warn) };
+					break;
 				// The Wiki's switch between galleries and tables, a setting for a day: read quietly and
 				// dropped, not written back - the file is read each time a Wiki window is made, and a key the game itself
 				// once wrote is no fault of the player's to be told of each time.
@@ -212,6 +221,16 @@ public static class CEnhancedSettingsFile
 		{
 			text.Append(CultureInfo.InvariantCulture, $"{CompressSavesKey} = {(compress ? "yes" : "no")}\n");
 		}
+		// The sound effects the player has turned down, by name so that the file reads the same however they were set.
+		if (held.SoundVolumes is { Count: > 0 } volumes)
+		{
+			text.Append(CultureInfo.InvariantCulture, $"{SoundVolumesKey} = {{");
+			foreach ((string name, int percent) in volumes.OrderBy(volume => volume.Key, StringComparer.OrdinalIgnoreCase))
+			{
+				text.Append(CultureInfo.InvariantCulture, $" {name} = {percent}");
+			}
+			text.Append(" }\n");
+		}
 		return text.ToString();
 	}
 
@@ -232,6 +251,27 @@ public static class CEnhancedSettingsFile
 			(warn ?? CDiagnostics.Warn)($"Could not write '{path}': {e.Message}");
 			return false;
 		}
+	}
+
+	/// <summary>
+	/// The volumes of single sounds, each a whole number; one at its full volume or above says nothing, and one that is no
+	/// number is reported and left out. Null where none is left.
+	/// </summary>
+	private static Dictionary<string, int>? Volumes(ClausewitzNode entry, string source, Action<string> warn)
+	{
+		var volumes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+		foreach (ClausewitzNode sound in entry.Children)
+		{
+			if (sound.Key is not { Length: > 0 } name || Whole(sound.Value ?? "") is not { } percent)
+			{
+				warn(CDiagnostics.Located(source, sound.Line, $"'{sound.Key ?? sound.Value}' in {SoundVolumesKey} is no sound with its volume; ignored"));
+			}
+			else if (percent < CEnhancedSettings.FullSoundVolume)
+			{
+				volumes[name] = percent;
+			}
+		}
+		return volumes.Count > 0 ? volumes : null;
 	}
 
 	private static int? Whole(string value)

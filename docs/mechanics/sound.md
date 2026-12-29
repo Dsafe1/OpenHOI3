@@ -167,6 +167,35 @@ So a battle's window is a continuous chain of its kind's sounds, the first start
 game is paused** - no pause was seen asked [exe, *likely*]. The roll is the window's own generator, which the original seeds
 from the clock: nothing of the game's state. (`CBattleSounds`, `CCombatWindow`)
 
+**A window closed does not stop its sound**: the one begun plays to its end, in the original (the user's word, from play)
+as here. With the choice `battle_sound_stops` [mod: `common/openhoi_enhanced.txt`, named under `with`] an enhanced
+game's stops as the window closes, as another battle's window takes its place and as the game is left: *ours*, asked for
+because BlackICE's battle sounds run to 48 seconds where the base game's are over in 8.
+
+## 9. The player's own volume of a sound
+
+*Ours, an enhanced game's.* A player may turn single sounds down, 0 to 100, on a page of a mod's windows
+(`modwindows.md`, section 6.12); a faithful game plays every sound as section 4 has it.
+
+- **It comes on top of section 4**: 40·log10(percent / 100) decibels are added to the sound's own - none at 100, 12 off
+  at 50, 24 off at 25 - and at nought the sound is not played at all. Not on section 4's scale, where half is 50 dB and
+  all but silence: half the slider is to be heard as about half as loud. Never under -80 dB. (`CSoundVolume.OwnDecibels`)
+- **A sound that is playing follows it at once**, where the settings of section 4 are asked as a sound starts.
+- **A battle whose sound is at nought** goes on to the next variant, as nothing is playing: one variant muted is passed
+  over and all of them muted are silence.
+- **Kept in `openhoi_settings.txt`** as `sound_volumes = { click = 0 land_combat_1 = 40 }`, by name without case, half a
+  second after the last change (`CSoundEffects.VolumesChanged`); only sounds under 100 are written, and no line with
+  none. Read as the program starts, so the main menu's click follows it too. A name the mod's `sound.sfx` has not got is
+  kept as it is.
+- Nothing of the game: not in a save, the hash or a recording, and not sent to other machines.
+
+Checked in the client on BlackICE, a game of July 1941 as Germany, by a page made for the run that wrote down each sound's
+start and end: the volumes read from the file, a sound at nought not played, one turned down as it played, and the file
+written with the change. A battle opened from the outliner, another in its place and Escape: with `battle_sound_stops` the
+first sound ended as the second battle came up and the second with its window, and without it the first played on through
+both. The sliders and buttons of BlackICE's page were seen and **pressed by nobody**: a scripted click does not reach the
+library's window (`modwindows.md`, section 8).
+
 ## Ours
 
 - **A checkbox sounds when it is let go**, as a button does; the original's sounds as it is pressed, which is when the

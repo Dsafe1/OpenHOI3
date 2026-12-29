@@ -29,4 +29,17 @@ public static class CSoundVolume
 		int hundredths = (int)(effective * 10000f) - 10000;
 		return Math.Min(hundredths, 0) / 100f;
 	}
+
+	/// <summary>What a sound the player has put at nought plays at: silence, -80 dB being what the engine mixes nothing under.</summary>
+	public const float Silence = -80f;
+
+	/// <summary>
+	/// Ours: the decibels the player's own volume of one sound takes off it, none at 100 and 12 for each halving, so that
+	/// half the slider is heard as about half as loud - not the original's scale above, where half is 50 dB and next to
+	/// nothing. <see cref="Silence"/> at nought (sound.md, section 9).
+	/// </summary>
+	public static float OwnDecibels(int percent)
+	{
+		return percent <= 0 ? Silence : Math.Max(40f * MathF.Log10(Math.Min(percent, 100) / 100f), Silence);
+	}
 }

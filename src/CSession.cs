@@ -2436,6 +2436,7 @@ public partial class CSession : Node
 					// Between machines only the host changes the game's rules (docs/multiplayer.md, section 4.1).
 					MayGiveHostOrders = () => Net is null or { IsHost: true },
 					Inspector = _interfaceInspector,
+					SoundVolumes = Sounds,
 				};
 			}
 			else
@@ -2452,6 +2453,13 @@ public partial class CSession : Node
 
 	/// <summary>An enhanced game's own settings, from <c>openhoi_settings.txt</c>; the defaults, which change nothing, in a faithful game.</summary>
 	public Content.Settings.CEnhancedSettings EnhancedSettings { get; private set; } = Content.Settings.CEnhancedSettings.Default;
+
+	/// <summary>
+	/// The player's volumes of single sounds, already written, in the copy held here: a later write of that file - a
+	/// window's key, a palette - does not put the old ones back.
+	/// </summary>
+	public void TakeSoundVolumes(IReadOnlyDictionary<string, int> volumes) =>
+		EnhancedSettings = EnhancedSettings with { SoundVolumes = volumes };
 
 	/// <summary>What the extra autosaves remember between days: this session's, and no part of the game.</summary>
 	private readonly Content.Saves.CExtraAutosaves _extraAutosaves = new();

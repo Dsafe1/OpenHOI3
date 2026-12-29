@@ -206,4 +206,11 @@ public enum EChoice
 	/// gives division by division (<c>docs/mechanics/sectors.md</c>, section 6).
 	/// </summary>
 	FrontSectors,
+
+	/// <summary>
+	/// The sound of a battle ends as the battle's window is closed; the original plays the one it has begun to its end,
+	/// which in a mod with long sounds is most of a minute (<c>docs/mechanics/sound.md</c>, section 8). Heard only: it
+	/// moves no figure of a game.
+	/// </summary>
+	BattleSoundStops,
 }

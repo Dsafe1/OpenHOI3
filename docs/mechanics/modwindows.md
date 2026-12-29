@@ -235,6 +235,7 @@ list fails there. In the code each group is a part of its own in `lib/OpenHOI3.L
 - `OpenHOI3.Interface` - the interface on screen: what is under the mouse, and an element's font changed, section 6.9;
 - `OpenHOI3.Map` - the map's camera moved over a province, section 6.10;
 - `OpenHOI3.Memory` - what the program holds, and a memory report written, section 6.11;
+- `OpenHOI3.Sounds` - the sound effects: each one's volume read and set, and a sound tried, section 6.12;
 - `OpenHOI3.Statistics` - an enhanced game's statistics record (`statisticsrecord.md`, section 7);
 - `OpenHOI3.Playthrough` - an enhanced game's playthrough record (`playthrough.md`, section 6).
 
@@ -582,6 +583,23 @@ where no screen gives it - and in the client: BlackICE's page on a new game as G
 two lists shown. **Neither button was pressed on screen**: a scripted click does not reach a Dear ImGui window
 (section 8). What the report's button calls is what `--memory-report` calls, which wrote its file, and what the
 other calls is what the page calls as it is first shown.
+
+### 6.12 The sound effects: `OpenHOI3.Sounds`
+
+For a page that lets the player set how loud each sound effect is - asked for by a player whose battles were too loud late at
+night. BlackICE's is Sound Volumes, under its Options tab. Nothing like it is in the original. What a volume does is in
+`sound.md`, section 9.
+
+- **`List()`** - every sound's name, in the order of `interface/sound.sfx`; empty in a tool, which has no sounds.
+- **`Volume(name)`** - 0 to 100; 100 where the player has set none.
+- **`SetVolume(name, percent)`** - from now on, held between 0 and 100 and heard at once by a sound that is playing. The
+  engine keeps it with the player's settings, half a second after the last change, so a page calls it on every frame a slider
+  is dragged. A name the file has not got is passed over.
+- **`Play(name)`** - the sound, to hear it, answering whether it plays: not where its volume, the master volume or the
+  effects volume is nought. **`Stop(name)`**, and **`Playing(name)`** - whatever started it.
+
+**None of them asks a game** and none is an order (section 6.1), so a page calls them as it draws. A page made for an engine
+from before this asks `OpenHOI3.Sounds ~= nil` first.
 
 ## 7. How it is drawn
 

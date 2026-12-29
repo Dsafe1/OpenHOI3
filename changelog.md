@@ -25,6 +25,8 @@ ones for testing and have no section of their own.
 - The debug menu can hide the command lines of garrisons.
 - The debug menu can show the battle markers of every country's land battles.
 - A game watched with nobody playing has the minimap and the map mode buttons.
+- In enhanced games, a mod's page can set the volume of each sound effect.
+- In enhanced games, a mod can stop a battle's sound when its window is closed.
 
 ### Fixed
 

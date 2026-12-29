@@ -1065,6 +1065,11 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   battle as its land units do, each section showing the top-level units that have one somewhere under them and no
   others, where the original lists every fleet and air unit by itself. A headquarters counts the ships or wings under it
   (`mechanics/outliner.md`, section 2.1). Display only. Both arms tested.
+- ✅ **The choice `battle_sound_stops`**, on the user's word: the sound of a battle stops as its window is closed, where
+  the original plays the one begun to its end (`mechanics/sound.md`, section 8). A choice, nothing of the original's being
+  wrong: its own sounds are over in seconds, and BlackICE's run to 48. Heard only.
+- ✅ **A volume for each sound effect**, asked for by a player: set on a page of the mod's windows by `OpenHOI3.Sounds` and
+  kept with the player's settings (`mechanics/sound.md`, section 9; `mechanics/modwindows.md`, section 6.12).
 
 - ✅ **`building_effect_floor`**, on the user's word ("cap the provinces at 0"), after BlackICE's
   atomic bomb events, which take twenty levels off every building of the province hit: a script's
