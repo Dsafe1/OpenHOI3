@@ -274,6 +274,32 @@ public class EventTests
 		Assert.Equal(0, answer.Option);
 	}
 
+	[Theory]
+	[InlineData(true, true, false)]
+	[InlineData(true, false, true)]
+	[InlineData(false, false, false)]
+	public void An_event_open_for_a_country_nobody_plays_any_more_is_answered_by_the_AI(bool fix, bool stays, bool answered)
+	{
+		CGameState state = ScriptWorld.State();
+		state.Played.Add(Ger);
+		if (fix)
+		{
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		}
+		CEvent fired = Event(1, options: new[] { "set_country_flag = first", "set_country_flag = second" });
+		state.Events = new[] { fired };
+		CEventFiring.Fire(state, fired, CEventScope.Start(Ger));
+		if (!stays)
+		{
+			state.Played.Clear();
+		}
+
+		CEventPass.RunHourly(state);
+
+		Assert.Equal(answered ? 0 : 1, state.OpenEvents.Count);
+		Assert.Equal(answered ? 1 : 0, state.Outbox.Count);
+	}
+
 	[Fact]
 	public void A_fire_only_once_event_fires_once_a_game_for_whoever_gets_it_first()
 	{

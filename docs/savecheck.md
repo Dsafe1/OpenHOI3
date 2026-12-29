@@ -1647,7 +1647,7 @@ the base game in a stand-in install of links, `replayload <stand-in> 1936.1.10 1
 31 of 31 days the same across 2 loads, 2 of 2 crossings the start kept, 22 of 22 and 12 of 12 - each save a
 character a byte as ever, its Chinese names the bytes of GBK the tables gave them. And
 `reload <stand-in> 1936.2.1 3 "mod=BlackICE CN" between` beside the same without the mod: 260 paths as loaded and 451
-as entered in both, the same rows. **`reload` is the one that sees a text a load changes**: while a save's names
+as entered in both, the same rows. **`reload` also lists the events waiting for an answer** in both games (`events.md`, section 7): `reload <install> 1936.1.10 2 player=GER "mod=BlackICE GitHub"` gives Germany's, the same list after the load. **`reload` is the one that sees a text a load changes**: while a save's names
 were still put into bytes as it was written and read out of them as it was loaded, it gave 261 and 452, Brazil's
 `Aviação Militar` another text in the loaded game, where `replayload`, both of whose games load, said 31 of 31.
 **Over BlackICE 12.0.3**, the mod it translates:

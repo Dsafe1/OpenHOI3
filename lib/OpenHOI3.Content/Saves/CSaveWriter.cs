@@ -91,6 +91,7 @@ public static class CSaveWriter
 		CSaveRebelFactions.Write(writer, state);
 		CSaveTop.WriteFiredEvents(writer, state);
 		CSaveDelayedEvents.Write(writer, state);
+		CSaveOpenEvents.Write(writer, state);
 		CSaveUnitsToGo.Write(writer, state);
 		CSaveHourEvents.Write(writer, state);
 		foreach (CProvince province in state.Provinces)

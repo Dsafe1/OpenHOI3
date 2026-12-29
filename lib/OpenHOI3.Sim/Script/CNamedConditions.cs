@@ -20,7 +20,10 @@ public static class CNamedConditions
 		{
 			case ETriggerKind.GovernmentPosition:
 				return state.Country(scope.Country) is { } governed
-					&& governed.Government.TryGetValue(trigger.Key, out CMinister? holder) && holder.Id == wanted;
+					&& governed.Government.TryGetValue(trigger.Key, out CMinister? holder)
+					&& (trigger.Argument.IsMinisterType
+						? holder.TypeIn(trigger.Key)?.Name.Equals(trigger.Argument.Text, StringComparison.Ordinal) == true
+						: holder.Id == wanted);
 			case ETriggerKind.Building:
 				return Built(state, CConditions.Here(state, scope), trigger.Key) >= wanted;
 			case ETriggerKind.Technology:

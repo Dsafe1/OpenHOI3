@@ -219,6 +219,10 @@ public static class CSaveLoader
 				case CSaveDelayedEvents.Key when node.IsBlock:
 					CSaveDelayedEvents.Read(state, node, report);
 					break;
+				// An enhanced save's events waiting for a person's answer (CSaveOpenEvents).
+				case CSaveOpenEvents.Key when node.IsBlock:
+					CSaveOpenEvents.Read(state, node, report);
+					break;
 				// An enhanced save's air reserves still owing a change of base's cost, read once the units' orders are (CSaveReserveRebase).
 				case CSaveReserveRebase.Key when node.IsBlock:
 					reserveRebase = node;

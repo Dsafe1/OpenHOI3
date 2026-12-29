@@ -24,6 +24,7 @@ internal static class ScriptFixture
 		names.Add(EScriptName.TechnologyCategory, "infantry_folder");
 		names.Add(EScriptName.UnitType, "infantry_brigade");
 		names.Add(EScriptName.GovernmentPosition, "head_of_state");
+		names.Add(EScriptName.MinisterType, "prince_of_terror");
 		names.AddLaw("conscription_law", "service_by_requirement");
 		names.AddLaw("press_laws", "free_press");
 		names.Add(EScriptName.CombinedArms, "armor_unit_type");

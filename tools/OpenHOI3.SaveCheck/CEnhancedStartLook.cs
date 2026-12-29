@@ -46,7 +46,7 @@ internal static class CEnhancedStartLook
 		foreach (EFix fix in new[]
 		{
 			EFix.HistoricalModelChoice, EFix.QueuedHistoricalModel, EFix.OobLeaderRanks,
-			EFix.HistoryLeaderRanks, EFix.SavedEventCandidates,
+			EFix.HistoryLeaderRanks, EFix.SavedEventCandidates, EFix.SavedOpenEvents,
 		})
 		{
 			Console.WriteLine($"  {CFixes.Name(fix)}: {(state.Rules.Has(fix) ? "on" : "off")}");

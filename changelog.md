@@ -28,9 +28,11 @@ ones for testing and have no section of their own.
 - In enhanced games, the lobby can start and record an observer game, watched without fog.
 - In enhanced games, a mod's page can set the volume of each sound effect.
 - In enhanced games, a mod can stop a battle's sound when its window is closed.
+- In enhanced games, events and decisions can ask for a minister's type.
 
 ### Fixed
 
+- In enhanced games, events left open come back after a load or a multiplayer sync.
 - In enhanced games, the decision list updates shortly after a decision, also while paused.
 - In a game watched with nobody playing, units can be selected and the cursor is no longer stuck on busy.
 - A save of a game no longer recorded offers no replay that ends earlier.

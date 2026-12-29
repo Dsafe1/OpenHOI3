@@ -73,7 +73,9 @@ public static class CEventPass
 
 	/// <summary>
 	/// An enhanced game's events ordered for a later day that are due now fire (section 14), and an event a person has left
-	/// unanswered past its time answers itself with its first option.
+	/// unanswered past its time answers itself with its first option. Under <see cref="Rules.EFix.SavedOpenEvents"/> one open
+	/// for a country no person plays any more - a save taken up as another country, a player gone - is answered as the AI
+	/// answers its own.
 	/// </summary>
 	public static void RunHourly(CGameState state)
 	{
@@ -84,6 +86,13 @@ public static class CEventPass
 			{
 				state.OpenEvents.Remove(open);
 				state.Outbox.Add(new CSelectEventOptionCommand(open.Event, open.Scope, 0));
+			}
+			else if (!state.Played.Contains(open.Country) && !state.StandIns.Contains(open.Country)
+				&& state.Rules.Has(Rules.EFix.SavedOpenEvents))
+			{
+				state.OpenEvents.Remove(open);
+				state.Outbox.Add(new CSelectEventOptionCommand(open.Event, open.Scope,
+					CEventFiring.ChooseOption(state, open.Event, open.Scope)));
 			}
 		}
 	}

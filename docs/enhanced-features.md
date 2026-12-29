@@ -192,6 +192,7 @@ A fix mends a fault of the original. **Every fix is on in an enhanced game unles
 | `building_effect_floor` | A building effect never leaves a level below nought. In the original `industry = -20` on three levels leaves seventeen below nought, built and working. | [`effects.md`](mechanics/effects.md), section 5 |
 | `oob_block_numbers` | Each `unit_deployment` block of a `load_oob` file takes numbers of its own, where a file writes one block many times over. Otherwise every copy holds one number, and nothing can tell the units apart. | [`units.md`](mechanics/units.md) |
 | `saved_event_candidates` | A save keeps each country's candidate events, so a loaded game asks them from its first day. The original's fires none until its month turns. | [`events.md`](mechanics/events.md), section 1 |
+| `saved_open_events` | A save keeps the events you have not answered yet, so their windows come up again after a load or a multiplayer sync. The original's are gone and never answered. One of a country nobody plays any more is answered by the AI. | [`events.md`](mechanics/events.md), section 7 |
 
 ### The interface
 
@@ -311,6 +312,7 @@ for it, under the keys `OPENHOI_EFFECT_...` ([`scripttext.md`](mechanics/scriptt
 | What | How it is written | Spec |
 | --- | --- | --- |
 | A variable asked for a range, a most, or against another variable. Its line in a tooltip: `OPENHOI_CONDITION_VARIABLE_RANGE`, `OPENHOI_CONDITION_VARIABLE_MOST`, and each with `_NOT` | `check_variable = { which = x min = 5 max = 10 }`; each figure a number or a variable, `FROM.name` and `THIS.name` being another country's | [`triggers.md`](mechanics/triggers.md), section 9 |
+| Which type of minister holds a post | `minister_of_security = prince_of_terror`, for any post, in any condition; a number is still a minister's id | [`triggers.md`](mechanics/triggers.md), section 9 |
 | One decision offered against each country a condition holds for, a row of the list for each | `target = { limit = { ... } }` in the decision; the target is FROM in `allow`, the effects and the texts. In the AI's Lua, `scope:GetTarget()` | [`events.md`](mechanics/events.md), section 9.1 |
 | A triggered modifier whose values go with a variable, in place of a ladder of them | `scale_by = x` and `research_efficiency = { 1 = 0.02 10 = 0.2 }` in `common/triggered_modifiers.txt` | [`modifiers.md`](mechanics/modifiers.md), section 5.1 |
 | Events for a unit lost, a province captured and a month begun, every one whose trigger holds | `on_unit_lost`, `on_province_captured` and `on_monthly` in `common/on_actions.txt`; the condition `lost_unit = "name"`, worded by `OPENHOI_CONDITION_LOST_UNIT` and with `_NOT` | [`events.md`](mechanics/events.md), section 8.1 |
@@ -338,7 +340,7 @@ What a file meant for both engines may hold is in [`enhanced.md`](enhanced.md), 
 ## What an enhanced save holds
 
 A faithful game's save is the original's, key for key. An enhanced game's has keys of this engine's beside them
-([`savegame.md`](mechanics/savegame.md), sections 21 to 35).
+([`savegame.md`](mechanics/savegame.md), sections 21 to 36).
 
 | Key | What it holds |
 | --- | --- |
@@ -355,6 +357,7 @@ A faithful game's save is the original's, key for key. An enhanced game's has ke
 | `openhoi_battle_damage` | The damage of the units in the land battles being fought |
 | `openhoi_manpower_record` | A country's manpower over thirty days |
 | `openhoi_event_candidates` | A country's candidate events (the fix `saved_event_candidates`) |
+| `openhoi_open_events` | The events waiting for a player's answer (the fix `saved_open_events`) |
 | `openhoi_automation` | What a player other than the host has handed to the AI, in a multiplayer game; in any game, not the mode's alone |
 | `openhoi_delayed_events` | The events an effect ordered for a later day |
 | `openhoi_units_to_go` | The units on their way out of the game and why, until the hour ends |

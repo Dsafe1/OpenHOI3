@@ -389,6 +389,10 @@ reads `which` and `value` and drops the rest, so a file that has a `min` asks so
 | `check_variable = { which = x max = 10 }` | it is at most 10 |
 | `check_variable = { which = x value = other }` | it is at least another variable of the same country's; `min` and `max` take one too, and each may be `FROM.other` or `THIS.other`, that variable of another country's (`effects.md`, section 10.2) |
 | `lost_unit = "Bismarck"` | the brigade, ship or wing an `on_unit_lost` is being fired for has this name, its case and all (`events.md`, section 8.1); at any other time it is false |
+| `minister_of_security = prince_of_terror` | the minister in that post is of this type **in that post**, by its name in `common/minister_types.txt`, its case and all; false for an empty post. Any post of `common/government_positions.txt`; a number is still a minister's id (section 5) |
+
+The original reads a type's name there as the number 0, which is no minister's, so the condition never holds. A name no
+type has is reported as the files are read. Its tooltip line is the original's for a minister, with the type's name.
 
 `value` and `min` mean the same, and with both the higher counts. A variable named in place of a number is 0 where it was
 never set, and the asking does not make it, as it does the one named by `which` (`effects.md`, section 3). One no effect sets

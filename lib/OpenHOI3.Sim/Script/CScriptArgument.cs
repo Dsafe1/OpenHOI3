@@ -40,6 +40,12 @@ public sealed class CScriptArgument
 	/// </summary>
 	public string Variable { get; init; } = "";
 
+	/// <summary>
+	/// Whether the text names a minister type, which an enhanced game's condition on a government position takes in place
+	/// of a minister's number.
+	/// </summary>
+	public bool IsMinisterType { get; init; }
+
 	/// <summary>Whether the value is the language's word, which is matched without case.</summary>
 	public bool IsWord(string word)
 	{

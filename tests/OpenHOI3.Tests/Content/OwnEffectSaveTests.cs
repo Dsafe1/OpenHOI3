@@ -59,6 +59,27 @@ public class OwnEffectSaveTests
 	}
 
 	[Fact]
+	public void Events_waiting_for_an_answer_come_back_open_and_a_game_without_the_fix_loses_them()
+	{
+		CGameState state = State(out _);
+		state.Played.Add(Ger);
+		CEventFiring.Fire(state, state.Events[0], CEventScope.Start(Ger, 0, Pol, 1, randomState: 4_000_000_001));
+		CEventFiring.Fire(state, state.Events[1], CEventScope.Start(null, 1));
+		Assert.DoesNotContain(CSaveOpenEvents.Key, CSaveWriter.Write(state));
+
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		ClausewitzNode save = ClausewitzParser.Parse(CSaveWriter.Write(state));
+		CGameState loaded = State(out _);
+		CSaveOpenEvents.Read(loaded, save.Get(CSaveOpenEvents.Key)!, new CSaveReport());
+
+		Assert.Equal(state.OpenEvents.Select(open => (open.Event.Id, open.Country, open.OpenedHour, open.DeadlineHour)),
+			loaded.OpenEvents.Select(open => (open.Event.Id, open.Country, open.OpenedHour, open.DeadlineHour)));
+		CEventScope first = loaded.OpenEvents[0].Scope, second = loaded.OpenEvents[1].Scope;
+		Assert.Equal((Ger, 0, Pol, 1, 4_000_000_001), (first.Country, first.Province, first.FromCountry, first.FromProvince, first.Seed));
+		Assert.Equal((null, 1), (second.Country, second.Province));
+	}
+
+	[Fact]
 	public void An_event_the_files_no_longer_have_is_reported_and_left_out()
 	{
 		CGameState state = State(out _);
@@ -234,7 +255,7 @@ public class OwnEffectSaveTests
 		germany.ActiveLeaders.Add(new CLeader(8) { Rank = 1 });
 		germany.Constructions.Add(new CConstruction(Ger) { Building = state.Buildings[0], Location = 1 });
 		string text = CSaveWriter.Write(state);
-		foreach (string key in new[] { CSaveDelayedEvents.Key, CSaveUnitsToGo.Key, CSaveHourEvents.Key, CSaveLeaders.TraitsTakenKey, CSaveLeaders.InactiveKey, CSaveLines.FixedCostKey, CSaveLines.FixedTimeKey })
+		foreach (string key in new[] { CSaveDelayedEvents.Key, CSaveOpenEvents.Key, CSaveUnitsToGo.Key, CSaveHourEvents.Key, CSaveLeaders.TraitsTakenKey, CSaveLeaders.InactiveKey, CSaveLines.FixedCostKey, CSaveLines.FixedTimeKey })
 		{
 			Assert.DoesNotContain(key, text);
 		}

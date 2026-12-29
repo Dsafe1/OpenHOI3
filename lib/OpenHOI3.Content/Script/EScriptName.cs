@@ -5,6 +5,7 @@ public enum EScriptName
 {
 	None,
 	GovernmentPosition,
+	MinisterType,
 	Building,
 	Technology,
 	TechnologyCategory,

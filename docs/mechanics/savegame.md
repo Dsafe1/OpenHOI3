@@ -1550,3 +1550,27 @@ plays in a person's place and the options its events are answered with, by event
 
 `standin` and `answers` are left out where there are none; the block itself marks the game. A load by a country chosen to
 play drops all of it.
+
+## 36. An enhanced save's open events
+
+*Ours*. The events waiting for a person's answer (`events.md`, section 7; `CSaveOpenEvents`), at the top after the events
+ordered for later, in the order they were opened, while the game has the fix `saved_open_events` and any is open:
+
+    openhoi_open_events=
+    {
+    	event=
+    	{
+    		id=7
+    		answers="GER"
+    		opened="1936.1.7.0"
+    		deadline="1936.5.7.0"
+    		country="GER"
+    		from="POL"
+    		from_province=1
+    		seed=4000000001
+    	}
+    }
+
+`answers` is the country whose player is asked, which a province event's scope does not name. `country`, `province`,
+`from` and `from_province` are left out where there is none, as is `rebels`, the number of the rebel faction a siege's
+event was fired with. An event whose number the files no longer have is reported and left out.
