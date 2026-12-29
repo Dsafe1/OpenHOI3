@@ -328,6 +328,21 @@ public sealed class CProvince
 	/// </summary>
 	public CFixedPoint BaseTemperature { get; set; }
 
+	/// <summary>
+	/// <c>climate.bmp</c>'s palette index under its unit point, which <see cref="BaseTemperature"/> is made from and which
+	/// names its climate in an enhanced game's <c>map/openhoi_climates.txt</c> (<c>weather.md</c>, section 1a).
+	/// </summary>
+	public int ClimateIndex { get; set; }
+
+	/// <summary>
+	/// In an enhanced game whose mod blends its climates, the temperatures it is pulled toward, blended from the climates
+	/// about it; made at load and never saved (<see cref="Weather.CClimateBlend"/>). None for its own climate's.
+	/// </summary>
+	public Weather.CClimateTemperatures? ClimateTemperatures { get; set; }
+
+	/// <summary>Its climate's figures of the day, kept by <see cref="Weather.CClimateDays"/>; never saved.</summary>
+	internal Weather.CClimateDayKept? ClimateDay { get; set; }
+
 	/// <summary>Whether its unit point is in the northern half of the map, which decides its seasons and which way its fronts curve.</summary>
 	public bool IsNorthern { get; init; }
 

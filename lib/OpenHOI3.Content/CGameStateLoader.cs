@@ -142,6 +142,7 @@ public static class CGameStateLoader
 				// The weather's start: climate.bmp's index at the unit point, 0.150 of a degree a step from 100, and the
 				// map terrain's own temperature (weather.md, section 1).
 				BaseTemperature = CProvinceWeather.MapBase(id < map.ClimateIndex.Count ? map.ClimateIndex[id] : 0, map.Terrain[id]),
+				ClimateIndex = id < map.ClimateIndex.Count ? map.ClimateIndex[id] : 0,
 				IsNorthern = map.Positions[id].Y >= map.Height / 2,
 			};
 		}
@@ -202,6 +203,10 @@ public static class CGameStateLoader
 			ideologyNames.AddRange(group.IdeologyOrder);
 		}
 		CUnitUpgradeReader.Read(directories, unitTypes, warn);
+		// An enhanced game's climates, by climate.bmp's index, where the mod gives the file (weather.md, section 1a).
+		IReadOnlyList<Sim.Weather.CClimateSeason?> climateSeasons = Rules.CRulesReader.IsEnhanced(directories)
+			? Map.CClimateSeasonReader.Read(directories, warn)
+			: System.Array.Empty<Sim.Weather.CClimateSeason?>();
 		var state = new CGameState(at, provinces, countries.Declared, buildings, declarations, staticModifiers,
 			defines, wars, strategicResources, categories)
 		{
@@ -211,6 +216,10 @@ public static class CGameStateLoader
 			CombinedArmsGroups = CCombinedArmsReader.Read(directories, warn),
 			Terrains = map.Terrains,
 			Tactics = CCombatTacticReader.Read(directories, warn),
+			ClimateSeasons = climateSeasons,
+			// And its weather regions, laid over those climates province by province.
+			RegionalClimates = Map.CWeatherRegionReader.Read(directories, climateSeasons,
+				provinces.Select(province => province.ClimateIndex).ToList(), warn),
 			Traits = traits,
 			GainableTraits = CGainableTraitReader.Read(directories, traits, warn),
 			NameTexts = ReadNameTexts(localisation, unitTypes.Values),
@@ -263,6 +272,8 @@ public static class CGameStateLoader
 		}
 		state.Weather.LowPressureZones = map.LowPressureZones;
 		state.Weather.HighPressureZones = map.HighPressureZones;
+		// An enhanced game's climates blended across their borders, where the mod's define asks (weather.md, section 1a).
+		Sim.Weather.CClimateBlend.Apply(state);
 		state.Alliances.AddRange(diplomacy.Alliances);
 		state.Guarantees.AddRange(diplomacy.Guarantees);
 		state.Naps.AddRange(diplomacy.Naps);

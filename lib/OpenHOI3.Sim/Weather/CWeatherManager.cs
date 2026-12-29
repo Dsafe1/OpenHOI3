@@ -27,4 +27,25 @@ public sealed class CWeatherManager
 
 	/// <summary>One a zone, the direction its last front set off in, or nought for "draw one". Filled with the cooldowns.</summary>
 	public List<int> Headings { get; } = new();
+
+	/// <summary>What of the provinces' weather is the same all day, kept for the day: ours, and no part of the game.</summary>
+	public CClimateDays Climates { get; } = new();
+
+	private CFrozenGround? _frozenGround;
+
+	/// <summary>
+	/// <see cref="CWeatherEffects.FrozenGroundAt"/> as the defines have it, read again only when a define is set: supply
+	/// and every march ask it of a province at a time. Asked from several threads at once, each may read it for itself.
+	/// </summary>
+	internal CFixedPoint? FrozenGroundAt(CDefines defines)
+	{
+		CFrozenGround? kept = _frozenGround;
+		if (kept is null || kept.Version != defines.Version)
+		{
+			kept = new CFrozenGround(defines.Version, defines.Has(CWeatherEffects.WeatherSection, CWeatherEffects.FrozenGroundAt)
+				? defines[CWeatherEffects.WeatherSection, CWeatherEffects.FrozenGroundAt] : null);
+			_frozenGround = kept;
+		}
+		return kept.At;
+	}
 }

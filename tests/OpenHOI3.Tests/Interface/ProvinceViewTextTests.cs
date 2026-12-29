@@ -179,9 +179,9 @@ public class ProvinceViewTextTests
 		weather.WindSpeed = CFixedPoint.FromInt(45);
 		Assert.Equal(100, CProvinceViewText.WindPercent(weather));
 		weather.Muddyness = CFixedPoint.Parse("0.2");
-		Assert.Equal(3, CProvinceViewText.GroundFrame(weather));
+		Assert.Equal(3, CProvinceViewText.GroundFrame(state, weather));
 		weather.Frozen = CFixedPoint.Parse("0.1");
-		Assert.Equal(2, CProvinceViewText.GroundFrame(weather));
+		Assert.Equal(2, CProvinceViewText.GroundFrame(state, weather));
 	}
 
 	[Fact]

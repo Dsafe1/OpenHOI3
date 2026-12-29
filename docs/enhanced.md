@@ -661,6 +661,11 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   - ✅ `southern_seasons`: a province's latitude is its distance from the map's middle either way, so the south takes
     the season table's own southern column, the cold of its high latitudes and days that lengthen and shorten
     (`mechanics/weather.md`, section 1). Large for the southern theatres; BlackICE starts with it under `without`.
+  - ✅ `smooth_seasons`, and a mod's own climates in `map/openhoi_climates.txt` (the user's word): the seasons turn
+    along a curve, coldest on 15 January and warmest on 15 July, instead of the original's five steps; a climate the
+    file names has its own summer and winter, by day and by night, so the swing a season and a night give is the place's own and not the fixed 9 to 15
+    degrees the original's terms allow - which in Russia or Canada is under half the real one
+    (`mechanics/weather.md`, section 1a). BlackICE takes both, its climates grouped from real January and July means.
   - ✅ `air_defence_counts`: a wing meets as many of an hour's shots as its `air_defence`, by what the hour makes of
     it, is whole, each avoided at `OPENHOI_AIR_CHANCE_TO_AVOID_HIT` - the land's `BASE_CHANCE_TO_AVOID_HIT` where a
     mod gives none - and no draw is added (`mechanics/aircombat.md`, section 8). Changes every air battle; BlackICE
@@ -1842,6 +1847,7 @@ All of these are risk-free but for what the entry says.
 - ❌ **`lost_IC` is the share held, weighed by a modifier.** It keeps the owned provinces the country **holds** where `lost_national` beside it counts those it does not, and weighs each by its `local_ic` modifier, not its IC; with Their Finest Hour's local modifiers all penalties the figure is never above nought, so `lost_IC = 0.1` never holds. `triggers.md`, 5.1. *Bug.* Risk: script results; nothing in either tree asks it.
 - ❌ **A battle side's "lost outright" byte is never set.** A side's defeat test and a decided battle's losses figures each read a byte that only the side's constructor writes, zeroing it, so the immediate loss and the figure's standing-strength, ships and wings terms never apply. `triggers.md`, 5.2. *Dead.* Risk: battles end and figures change.
 - ✅ **The south has no season.** **Mended by the choice `southern_seasons`.** Latitude is nought everywhere south of the equator. `weather.md`. *Oversight.* Risk: large for southern theatres.
+- ✅ **Small fronts circle near home for good and starve their zone.** **Mended by the fix `stuck_fronts`**, on the user's word ("look for solutions. Anything is fine"). A front of under four provinces dies only far from home, so on BlackICE's map the North Atlantic's zones fill with eight of them in the first months and bear no more fronts, and western Europe's rain falls by half after the first year. `weather.md`, "What looks wrong", 12. *Bug.* Risk: more fronts over the oceans and the lands downwind of them; nothing to the save, which keeps the fronts in their order.
 - ❌ **Season 5's doubling is dead** while `TEMPERATURECHANGESPEED` is positive. `weather.md`, "What looks wrong", 3. *Dead.* Risk: small.
 - ✅ **A loaded game fires no event until its month turns.** Each country's candidate events are made only by the month's pass, the save keeps none and a load does not make them, so after a load nothing with a mean time to happen fires until the 2nd of the next month, when every candidate has its first roll at once. BlackICE's DLL has the month's making run once after a load with `rebuildCandidates`. `events.md`, 1; `reversing/findings/FINDINGS-events.md`. *Oversight.* Risk: events fire sooner after a load, and the generator moves a draw. **Mended**, `saved_event_candidates`: the enhanced save keeps the lists.
 - ✅ **Decision rows are never re-enabled** **Mended by the fix `fresh_screens`.** until the screen is reopened. `events.md`, 12. *Oversight.* Risk: none.

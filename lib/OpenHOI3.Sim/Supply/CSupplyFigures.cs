@@ -178,7 +178,7 @@ public static class CSupplyFigures
 		}
 
 		long times = CFixedPoint.Scale;
-		if (province.Weather.Frozen == CFixedPoint.Zero)
+		if (!Weather.CWeatherEffects.MudFrozen(state, province.Weather))
 		{
 			times += province.Weather.Muddyness.Raw * state.Defines[WeatherSection, MudTax].Raw / CFixedPoint.Scale;
 		}

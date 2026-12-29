@@ -60,7 +60,7 @@ public static class CProvinceViewTooltips
 			case "weather_icon":
 				return new CTooltip { Text = localise(CProvinceViewText.WeatherKey(CProvinceViewText.WeatherFrame(state, province.Weather))) };
 			case "ground_status_icon":
-				return new CTooltip { Text = localise(CProvinceViewText.GroundKey(province.Weather)) };
+				return new CTooltip { Text = localise(CProvinceViewText.GroundKey(state, province.Weather)) };
 			case "wind_icon":
 			case "wind_status":
 				return new CTooltip

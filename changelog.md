@@ -35,6 +35,23 @@ ones for testing and have no section of their own.
 - In enhanced games, a mod can have battle plan texts take the chosen colour.
 - In enhanced games, a mod can set the army a released country starts with.
 - The battle plans' icon tool shows the icon under the mouse before you place it.
+- The enhanced mode lets a mod give each climate its own summer and winter, day and night.
+- The enhanced mode can turn the seasons gradually instead of in steps.
+- The enhanced mode lets a mod give each climate its own humidity, cloud and wind.
+- The enhanced mode can let frozen land snow, blend climate borders, dry mud and fronts, and hold frost.
+- The enhanced mode can make each year's weather differ, region by region.
+- The enhanced mode can give regions their own weather, and climates a spring and autumn.
+- The enhanced mode can add weeks-long cold snaps and wet spells to each year.
+- The enhanced mode lets a climate's weather be given month by month.
+- The enhanced mode lets each climate set how much its years differ, warmth and rain apart.
+- The enhanced mode lets each climate set how cloudy its land gets before it rains.
+- The enhanced mode lets a climate's temperatures be given for spring, autumn and each month.
+- The enhanced mode shows no mud on ground frozen hard enough to ignore it.
+- The enhanced mode can make winters differ more from year to year than summers.
+- The enhanced mode can bring a winter or summer of the century now and then.
+- The enhanced mode lets a mod set how fast mud dries in warm weather.
+- The enhanced mode lets a mod set how hard it rains, region by region.
+- The enhanced mode lets a mod keep a sea overcast without more rain.
 
 ### Fixed
 

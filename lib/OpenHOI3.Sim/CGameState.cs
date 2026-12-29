@@ -14,6 +14,8 @@ using OpenHOI3.Sim.Supply;
 using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
 
+using OpenHOI3.Sim.Weather;
+
 namespace OpenHOI3.Sim;
 
 /// <summary>
@@ -271,6 +273,20 @@ public sealed class CGameState
 	/// them: the first is number 1.
 	/// </summary>
 	public IReadOnlyList<CCombatTactic> Tactics { get; init; } = Array.Empty<CCombatTactic>();
+
+	/// <summary>
+	/// An enhanced game's climates from a mod's <c>map/openhoi_climates.txt</c>, by the palette index of <c>climate.bmp</c>
+	/// each is painted with - 256 places, null where the file names none - or none at all in a faithful game and where the
+	/// mod gives no file. <c>docs/mechanics/weather.md</c>, section 1a.
+	/// </summary>
+	public IReadOnlyList<CClimateSeason?> ClimateSeasons { get; init; } = Array.Empty<CClimateSeason?>();
+
+	/// <summary>
+	/// An enhanced game's weather regions from a mod's <c>map/openhoi_weather_regions.txt</c>: by province id, the
+	/// province's climate with its region's weather figures in the place of the climate's own - null for a province in no
+	/// region, and empty where the mod gives no file. <c>docs/mechanics/weather.md</c>, section 1a.
+	/// </summary>
+	public IReadOnlyList<CClimateSeason?> RegionalClimates { get; init; } = Array.Empty<CClimateSeason?>();
 
 	/// <summary>The words a new unit's name is made of once its country's lists run out.</summary>
 	public CUnitNameTexts NameTexts { get; init; } = new();

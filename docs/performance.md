@@ -2340,3 +2340,37 @@ and 0.91 to 0.95 with; the garbage is 1,140 MB a day in both, and no such land c
 the build before beside the build with it, in turn, one run at a time: 14.0, 10.8 and 10.8 s before, 16.2, 11.4 and 10.4 with, the first
 of each on a cold disk - no slower beyond the spread of the runs. The recording is 275 KB where it was 267, and the hash is the same at 5 of 5
 midnights. A game that is not recorded does none of it.
+## 43. An enhanced game's climates worked out once a day
+
+A mod's climates and weather regions (`mechanics/weather.md`, section 1a) made the weather's hour three to four times
+as long. Every figure of a climate - its humidity, cloud, wind and rain bar, its temperature by day and by night, the
+year's and the spell's warmth and wetness - was worked out again for every province every hour: up to 48 draws of the
+anomalies' lattice, the months' figures searched, and the defines looked up by name. None of them changes within a day.
+
+- **They are kept for the day** (`CClimateDay`, `CClimateDays`), worked out in the first hour that asks and let go of
+  when the day, a define, a rule or the seed changes. They are made from the map, the files and the date alone, so
+  nothing is saved or hashed. The front's shares of moisture and wind are kept with them. `checkkept` works each out
+  again at every asking.
+- **The weather's defines are read when one is set**, not for every front that moves; and `OPENHOI_FROZEN_GROUND_AT`,
+  which supply asks for every province, likewise.
+- **The blend at load** works out each climate's twelve months once, not once for every neighbour of every province.
+
+Measured with BlackICE's climates, before and after. The weather alone, over BlackICE's map with nothing else run:
+
+| | before | after |
+| --- | --- | --- |
+| an hour of fronts and provinces, 4 threads | 3.13 ms | 0.65 ms |
+| the same, 32 threads | 2.21 ms | 0.94 ms |
+| the blend at load, 4 threads | 2.3 s | 0.14 s |
+| a new game's 96 hours, 4 threads | 1.13 s | 0.24 s |
+
+In the whole game (`profile <install> 5 GER warm=5 hash`, 32 threads, three runs of each in turn): the provinces' hour
+1.84 to 1.97 ms before and 0.48 to 0.50 after, the fronts' 0.58 to 0.65 and 0.41 to 0.48, the day 708, 710 and 810 ms and
+664, 654 and 724. Without the climates the two were 0.45 to 0.57 and 0.45 to 0.49.
+
+**The weather is the same**: every province's eight figures, its picture, its night and its front, every day of 370 with
+the climates, 200 of BlackICE without them and 60 of the base game. The state's hash is the same after a new game's ten
+days and after three from a save of July 1944, its record too.
+
+**Left**: the day's first hour works every province out, about 2 ms on 32 threads. In the first days after the engine
+starts it can take 15 to 20 ms, until the runtime has compiled it in full; with tiered compilation off it never did.
