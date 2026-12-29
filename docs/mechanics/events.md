@@ -146,7 +146,9 @@ never comes again. The same in a game between machines each time it is synced, w
 *An enhanced game's* (the fix `saved_open_events`): **the save keeps the open events** with their scope, their seed and
 their deadline (`savegame.md`, section 36), and their windows come up again. One open for a country no person plays any
 more - the save taken up as another country, a player gone - is answered in the next hour as the AI answers its own
-(section 5).
+(section 5). In an observer game the country the AI plays in a person's place has its answer posted as the event opens, and
+a save made before that ran holds the event without it: one still open in the second hour is answered again, by the option
+the lobby set or the AI's.
 
 **An answer raises a message before its option runs** - `EVENTHAPPENUS` for the player's own,
 `EVENTHAPPENOTHER` and the rest for another's - `messages.md`, section 2.

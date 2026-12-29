@@ -75,7 +75,8 @@ public static class CEventPass
 	/// An enhanced game's events ordered for a later day that are due now fire (section 14), and an event a person has left
 	/// unanswered past its time answers itself with its first option. Under <see cref="Rules.EFix.SavedOpenEvents"/> one open
 	/// for a country no person plays any more - a save taken up as another country, a player gone - is answered as the AI
-	/// answers its own.
+	/// answers its own, and so is a stand-in's whose answer was lost: it is posted as the event opens, but a save made
+	/// before it ran holds the event alone.
 	/// </summary>
 	public static void RunHourly(CGameState state)
 	{
@@ -87,14 +88,24 @@ public static class CEventPass
 				state.OpenEvents.Remove(open);
 				state.Outbox.Add(new CSelectEventOptionCommand(open.Event, open.Scope, 0));
 			}
-			else if (!state.Played.Contains(open.Country) && !state.StandIns.Contains(open.Country)
+			else if (!state.Played.Contains(open.Country) && (!state.StandIns.Contains(open.Country) || AnswerLost(state, open))
 				&& state.Rules.Has(Rules.EFix.SavedOpenEvents))
 			{
 				state.OpenEvents.Remove(open);
 				state.Outbox.Add(new CSelectEventOptionCommand(open.Event, open.Scope,
-					CEventFiring.ChooseOption(state, open.Event, open.Scope)));
+					CEventFiring.StandInOption(state, open.Event, open.Country)
+						?? CEventFiring.ChooseOption(state, open.Event, open.Scope)));
 			}
 		}
+	}
+
+	/// <summary>
+	/// Whether a stand-in's open event has no answer coming. Its answer runs before the next hour, or, where the event was
+	/// fired by an order run just before that hour, right after it: one still open in the second hour has none.
+	/// </summary>
+	private static bool AnswerLost(CGameState state, COpenEvent open)
+	{
+		return state.TotalHours > open.OpenedHour + 1;
 	}
 
 	/// <summary>The countries that own a province, in the order they were declared.</summary>
