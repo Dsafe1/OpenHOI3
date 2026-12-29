@@ -49,6 +49,33 @@ public sealed class LauncherSettingsTests : IDisposable
 		Assert.False(CLauncherSettingsFile.Read(file).OwnEngine);
 	}
 
+	[Theory]
+	[InlineData(EGraphicsDriver.Direct3D12, "graphics_driver = d3d12")]
+	[InlineData(EGraphicsDriver.Vulkan, "graphics_driver = vulkan")]
+	[InlineData(EGraphicsDriver.Direct3D11, "graphics_driver = opengl3_angle")]
+	[InlineData(EGraphicsDriver.OpenGl, "graphics_driver = opengl3")]
+	public void TheGraphicsDriverIsRememberedAndNoCommandLineChangesIt(EGraphicsDriver driver, string line)
+	{
+		string file = Path.Combine(_fixture.Root, "appdata", "OpenHOI3", "launcher.txt");
+		CLauncherSettingsFile.Write(file, new CLauncherSettings(@"C:\Game", new[] { "mod/A.mod" }, Driver: driver));
+		CLauncherSettings read = CLauncherSettingsFile.Read(file);
+		Assert.Equal(driver, read.Driver);
+		Assert.Contains(line + "\n", File.ReadAllText(file));
+		Assert.Equal(driver, CLauncherArguments.Read(new[] { "--mod=mod/Other.mod" }).Over(read).Driver);
+
+		CLauncherSettingsFile.Write(file, read with { Driver = EGraphicsDriver.Automatic });
+		Assert.DoesNotContain("graphics_driver", File.ReadAllText(file));
+		Assert.Equal(EGraphicsDriver.Automatic, CLauncherSettingsFile.Read(file).Driver);
+	}
+
+	[Fact]
+	public void AGraphicsDriverNotKnownIsAutomatic()
+	{
+		string file = Path.Combine(_fixture.Root, "launcher.txt");
+		File.WriteAllText(file, "graphics_driver = metal\n");
+		Assert.Equal(EGraphicsDriver.Automatic, CLauncherSettingsFile.Read(file).Driver);
+	}
+
 	[Fact]
 	public void SteamsLibrariesAreItsPathLines()
 	{

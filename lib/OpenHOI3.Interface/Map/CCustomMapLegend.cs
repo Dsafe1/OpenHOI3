@@ -95,8 +95,8 @@ public static class CCustomMapLegend
 		{
 			Line(localise(LevelNote));
 		}
-		// The weather is shown of every province: no grey says what is not seen.
-		if (source.Ramp is null)
+		// The weather and the factions are shown of every province: no grey says what is not seen.
+		if (source.Ramp is null && source.Factions is null)
 		{
 			Line(localise(source.HiddenUnseen ? GreySupplyNote : GreyNote));
 		}

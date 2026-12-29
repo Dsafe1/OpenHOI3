@@ -328,7 +328,7 @@ public partial class CGuiListBox : CGuiObject
 			entry.Visible = tops[index] is not null;
 			if (tops[index] is { } top)
 			{
-				entry.Position = new Vector2(border, top);
+				Put(entry, new Vector2(border, top));
 			}
 		}
 	}
@@ -370,6 +370,32 @@ public partial class CGuiListBox : CGuiObject
 	}
 
 	/// <summary>
+	/// Puts an entry at its row, and where that moves it has it drawn again: a text stands on whole pixels of the screen
+	/// only where it was when it was drawn (<see cref="Gfx.CGuiFont.Draw"/>), so one only moved is blurred.
+	/// </summary>
+	private static void Put(Control entry, Vector2 place)
+	{
+		if (entry.Position == place)
+		{
+			return;
+		}
+		entry.Position = place;
+		DrawAgain(entry);
+	}
+
+	private static void DrawAgain(Node node)
+	{
+		if (node is CanvasItem item)
+		{
+			item.QueueRedraw();
+		}
+		foreach (Node child in node.GetChildren())
+		{
+			DrawAgain(child);
+		}
+	}
+
+	/// <summary>
 	/// Shows a row's worth of entries from one of them on, each a first entry's height
 	/// under the one before, and hides the rest.
 	/// </summary>
@@ -386,7 +412,7 @@ public partial class CGuiListBox : CGuiObject
 			entry.Visible = shown;
 			if (shown)
 			{
-				entry.Position = place;
+				Put(entry, place);
 				place.Y += pitch;
 			}
 		}

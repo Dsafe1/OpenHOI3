@@ -34,6 +34,13 @@ public static class CModReader
 	/// </summary>
 	public const string SaveCompatKey = "openhoi_save_compat";
 
+	/// <summary>
+	/// A third key of ours, written as <see cref="SaveCompatKey"/> is: the <c>user_dir</c> of an earlier version of the mod
+	/// whose settings the first start of this one takes over. A key apart from the saves', because a version that no
+	/// longer loads an earlier one's saves can still take its settings.
+	/// </summary>
+	public const string SettingsFromKey = "openhoi_settings_from";
+
 	/// <summary>The words of the report of a key no <c>.mod</c> file has, by which the launcher leaves it to the log.</summary>
 	public const string UnknownKeyNote = "is not a key of a .mod file";
 
@@ -173,6 +180,7 @@ public static class CModReader
 		string? userDir = null;
 		string? engine = null;
 		var compatible = new List<string>();
+		var settingsFrom = new List<string>();
 		var replaced = new List<string>();
 		var dependencies = new List<string>();
 		// The lines of the path and archive that stand, the last given, for what is said of them.
@@ -222,14 +230,17 @@ public static class CModReader
 					engine = entry.Value.Length > 0 ? entry.Value : null;
 					break;
 				case SaveCompatKey:
-					// Ours too: an earlier version's player folder, whose saves this version says it loads.
+				case SettingsFromKey:
+					// Ours too: an earlier version's player folder, whose saves this version says it loads or whose settings it
+					// takes over.
+					List<string> earlier = entry.Key == SaveCompatKey ? compatible : settingsFrom;
 					if (entry.Value.Trim().Length == 0)
 					{
-						warn(CDiagnostics.Located(virtualPath, entry.Line, $"'{SaveCompatKey}' names no folder; ignored"));
+						warn(CDiagnostics.Located(virtualPath, entry.Line, $"'{entry.Key}' names no folder; ignored"));
 					}
-					else if (!compatible.Contains(entry.Value, StringComparer.OrdinalIgnoreCase))
+					else if (!earlier.Contains(entry.Value, StringComparer.OrdinalIgnoreCase))
 					{
-						compatible.Add(entry.Value);
+						earlier.Add(entry.Value);
 					}
 					break;
 				case "checksum":
@@ -271,6 +282,7 @@ public static class CModReader
 				$"its path is written with a backslash, so its {replaced.Count} replace_path lines do nothing, as in the original"));
 		}
 		return new CMod(name, Path.GetFullPath(file), virtualPath, folder, path.Length > 0 ? path : null, archive.Length > 0 ? archive : null,
-			userDir, replaced, dependencies, engine, compatible.Count > 0 ? compatible : null);
+			userDir, replaced, dependencies, engine, compatible.Count > 0 ? compatible : null,
+			settingsFrom.Count > 0 ? settingsFrom : null);
 	}
 }

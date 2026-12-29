@@ -35,7 +35,8 @@ public static class CNavalTargets
 	{
 		state.CombatTrace?.Invoke($"PICK ship={ship.Id} draws={state.Random.Draws}");
 		CCountry? owner = ship.Unit is { } fleet0 ? state.Country(fleet0.FiguresOwner) : null;
-		long placed = (ship.Stats[CNavalBattle.Positioning].Raw + side.Positioning.Raw) * 100000 / CFixedPoint.Scale;
+		long placed = (ship.Stats[CNavalBattle.Positioning].Raw + side.Positioning.Raw + side.SpeedPositioning.Raw)
+			* 100000 / CFixedPoint.Scale;
 		placed = placed * (CFixedPoint.Scale + (owner?.Technology[TargetingChance].Raw ?? 0)) / CFixedPoint.Scale;
 		int p = (int)(placed / CFixedPoint.Scale);
 		bool isNight = CDaylight.IsNight(state, state.Province(combat.Province));
@@ -200,7 +201,9 @@ public static class CNavalTargets
 			foreach (CSubUnit candidate in unit.SubUnits)
 			{
 				long apart = candidate.Distance.Raw + ship.Distance.Raw;
-				if (apart > reach && (apart > torpedoReach || CShipCensus.IsSubmarine(candidate)))
+				// An enhanced game's submarine in its ambush counts its own distance alone for its torpedoes.
+				long torpedoApart = CNavalManoeuvre.TorpedoApart(state, side, ship, candidate);
+				if (apart > reach && (torpedoApart > torpedoReach || CShipCensus.IsSubmarine(candidate)))
 				{
 					continue;
 				}

@@ -168,6 +168,8 @@ public static class CGameStateLoader
 		// Every declaration goes to the game state, which lists a name declared twice by its later; the history names the later.
 		List<CTechnology> declarations = CTechnologyReader.Read(directories, warn, categories, unitTypes, terrainNames);
 		List<CTechnology> technologies = declarations.Where(technology => !technology.IsShadowed).ToList();
+		// An enhanced game's unit effects that hang on a condition, which their types then hold (research.md, section 12).
+		CTechnologyConditionReader.ReadEffects(directories, technologies, unitTypes, terrainNames, warn);
 		// What technology does to one type's cost, men and time, by the type's place (upkeep.md, section 6).
 		CTechnologyReader.SetBuildTerms(technologies, unitTypes.Values);
 		Dictionary<string, Dictionary<string, CLaw>> lawBook = CModifierReader.ReadLaws(directories, warn);
@@ -351,15 +353,33 @@ public static class CGameStateLoader
 	/// which chooses none (<c>docs/mechanics/bookmarks.md</c>, section 4).
 	/// </param>
 	/// <param name="seed">The game's seed, set before anything of the new game is drawn; the world's own where none is given.</param>
+	/// <param name="arriving">
+	/// On a host, the countries of the players waiting in its lobby: played while the game is made, so that its first two
+	/// days are not the AI's for them, and left again until they are joined (<c>docs/multiplayer.md</c>, section 7).
+	/// </param>
 	public static CGameState StartNewGame(CDirectorySettings directories, CGameState world, CCountries countries,
-		IEnumerable<CCountryTag> played, Action<string>? warn = null, bool chooseVictoryConditions = true, uint? seed = null)
+		IEnumerable<CCountryTag> played, Action<string>? warn = null, bool chooseVictoryConditions = true, uint? seed = null,
+		IEnumerable<CCountryTag>? arriving = null)
 	{
 		if (seed is { } given)
 		{
 			world.Seed = given;
 		}
-		return SetUpNewGame(directories, world, countries, world.SubUnitTypes, warn ?? CDiagnostics.Problem, fill: true,
-			firstDays: true, played, beforeFirstDays: null, chooseVictoryConditions);
+		List<CCountryTag> own = played.ToList();
+		List<CCountryTag> waiting = (arriving ?? Array.Empty<CCountryTag>()).Where(tag => !own.Contains(tag) && world.Country(tag) is not null)
+			.Distinct().ToList();
+		foreach (CCountryTag tag in waiting)
+		{
+			// Nothing of theirs is handed over: the lobby's areas are the host's own.
+			world.OtherAutomation[tag] = new Sim.Settings.CPlayerAutomation();
+		}
+		CGameState state = SetUpNewGame(directories, world, countries, world.SubUnitTypes, warn ?? CDiagnostics.Problem, fill: true,
+			firstDays: true, own.Concat(waiting), beforeFirstDays: null, chooseVictoryConditions);
+		foreach (CCountryTag tag in waiting)
+		{
+			Sim.Commands.CSetPlayedCommand.Leave(state, state.Country(tag)!, waitedFor: true);
+		}
+		return state;
 	}
 
 	/// <summary>A new game from the world: the start's victory conditions, laws, technology, units, politics, AI and two days.</summary>

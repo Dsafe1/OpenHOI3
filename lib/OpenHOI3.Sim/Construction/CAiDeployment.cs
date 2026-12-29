@@ -52,7 +52,7 @@ public static class CAiDeployment
 			// are placed in its minister's hour (frontend.md, section 4).
 			bool played = state.Played.Contains(country.Tag);
 			bool due = played
-				? state.Automation.Has(Settings.EAutomation.Deployment)
+				? state.AutomationOf(country.Tag).Has(Settings.EAutomation.Deployment)
 				: CResearchAi.Hour(country, HourOffset) == hour;
 			if (!country.AiPaused && country.Deployments.Count > 0 && due
 				&& (COwnedCounts.Of(state).Count(country.Tag) > 0 || country.InExile))

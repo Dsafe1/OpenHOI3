@@ -4,6 +4,7 @@ using OpenHOI3.Sim;
 using OpenHOI3.Sim.Ai;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Rules;
 using OpenHOI3.Sim.Transport;
 using OpenHOI3.Sim.Units;
 
@@ -17,11 +18,11 @@ namespace OpenHOI3.Interface.Screens;
 public static class COutlinerContents
 {
 	/// <summary>
-	/// The rows, in order. <paramref name="expanded"/> answers whether a unit's subordinates are shown under it: the
-	/// client's, every unit collapsed to begin with.
+	/// The rows, in order. <paramref name="expanded"/> answers whether a unit's row has its subordinates shown under
+	/// it: the client's, every unit collapsed to begin with.
 	/// </summary>
 	public static List<COutlinerRow> Gather(CGameState state, CCountryTag player, ICollection<EOutlinerSection> wanted,
-		Func<CUnit, bool> expanded)
+		Func<COutlinerRow, bool> expanded)
 	{
 		var rows = new List<COutlinerRow>();
 		if (state.Country(player) is not { } country)
@@ -34,7 +35,14 @@ public static class COutlinerContents
 			bySection[section] = new List<COutlinerRow>();
 		}
 		GatherCombats(country, bySection);
-		GatherUnits(country, bySection, expanded);
+		if (InHierarchy(state))
+		{
+			GatherHierarchy(country, bySection, expanded);
+		}
+		else
+		{
+			GatherUnits(country, bySection, expanded);
+		}
 		GatherObjectives(state, player, bySection[EOutlinerSection.AlliedObjectives]);
 		foreach (EOutlinerSection section in Enum.GetValues<EOutlinerSection>())
 		{
@@ -48,6 +56,9 @@ public static class COutlinerContents
 		}
 		return rows;
 	}
+
+	/// <summary>Whether the fleets' and the air units' sections go by the order of battle: an enhanced game's choice.</summary>
+	public static bool InHierarchy(CGameState state) => state.Rules.Chooses(EChoice.OutlinerHierarchy);
 
 	/// <summary>Every battle and bombing a unit of the player's is in, once each, in the order met.</summary>
 	private static void GatherCombats(CCountry country, Dictionary<EOutlinerSection, List<COutlinerRow>> bySection)
@@ -83,7 +94,7 @@ public static class COutlinerContents
 	/// fleet or an air unit under a land unit - which is so listed twice.
 	/// </summary>
 	private static void GatherUnits(CCountry country, Dictionary<EOutlinerSection, List<COutlinerRow>> bySection,
-		Func<CUnit, bool> expanded)
+		Func<COutlinerRow, bool> expanded)
 	{
 		foreach (CUnit unit in country.AllUnits())
 		{
@@ -91,25 +102,64 @@ public static class COutlinerContents
 			{
 				continue;
 			}
-			EOutlinerSection section;
-			if (unit.Kind == EUnitKind.Navy)
+			if (SectionOf(unit) is { } section)
 			{
-				section = EOutlinerSection.NavalUnits;
+				AddTree(bySection[section], section, unit, 0, expanded, null);
 			}
-			else if (unit.Kind == EUnitKind.Air)
+		}
+	}
+
+	/// <summary>
+	/// The section a unit is itself an entry of, its commander aside; none for an air unit whose base is a carrier, which is
+	/// the carrier's and not listed on its own.
+	/// </summary>
+	private static EOutlinerSection? SectionOf(CUnit unit) => unit.Kind switch
+	{
+		EUnitKind.Navy => EOutlinerSection.NavalUnits,
+		EUnitKind.Air when unit.CarriedBy is not null && CCarriers.IsCarrierAirGroup(unit) => null,
+		EUnitKind.Air => EOutlinerSection.AirUnits,
+		_ => EOutlinerSection.LandUnits,
+	};
+
+	/// <summary>
+	/// The units' sections by the order of battle, all three: the land section as ever, and the other two each the
+	/// top-level units that have a fleet, or an air unit, somewhere under them or are one (outliner.md, section 2.1).
+	/// </summary>
+	private static void GatherHierarchy(CCountry country, Dictionary<EOutlinerSection, List<COutlinerRow>> bySection,
+		Func<COutlinerRow, bool> expanded)
+	{
+		var naval = new HashSet<CUnit>();
+		var air = new HashSet<CUnit>();
+		foreach (CUnit unit in country.AllUnits())
+		{
+			if (unit.IsRemoved || unit.Kind is not (EUnitKind.Navy or EUnitKind.Air) || SectionOf(unit) is not { } section)
 			{
-				// An air unit whose base is a carrier is the carrier's, and not listed on its own.
-				if (unit.CarriedBy is not null && CCarriers.IsCarrierAirGroup(unit))
-				{
-					continue;
-				}
-				section = EOutlinerSection.AirUnits;
+				continue;
 			}
-			else
+			// Up the chain until a unit is met that another below it has brought in already.
+			HashSet<CUnit> leading = section == EOutlinerSection.NavalUnits ? naval : air;
+			for (CUnit? at = unit; at is not null && leading.Add(at); at = at.Parent)
 			{
-				section = EOutlinerSection.LandUnits;
 			}
-			AddTree(bySection[section], section, unit, 0, expanded);
+		}
+		foreach (CUnit unit in country.Units)
+		{
+			if (unit.IsRemoved)
+			{
+				continue;
+			}
+			if (SectionOf(unit) == EOutlinerSection.LandUnits)
+			{
+				AddTree(bySection[EOutlinerSection.LandUnits], EOutlinerSection.LandUnits, unit, 0, expanded, null);
+			}
+			if (naval.Contains(unit))
+			{
+				AddTree(bySection[EOutlinerSection.NavalUnits], EOutlinerSection.NavalUnits, unit, 0, expanded, naval);
+			}
+			if (air.Contains(unit))
+			{
+				AddTree(bySection[EOutlinerSection.AirUnits], EOutlinerSection.AirUnits, unit, 0, expanded, air);
+			}
 		}
 	}
 
@@ -122,21 +172,44 @@ public static class COutlinerContents
 		return unit.Kind is EUnitKind.Navy or EUnitKind.Air && parent.Kind is not (EUnitKind.Navy or EUnitKind.Air);
 	}
 
+	/// <summary>
+	/// A unit and, where it is expanded, those under it, depth first. With <paramref name="leading"/> a headquarters shows
+	/// only those of its subordinates that are in it; what a fleet carries is always the fleet's to show.
+	/// </summary>
 	private static void AddTree(List<COutlinerRow> rows, EOutlinerSection section, CUnit unit, int depth,
-		Func<CUnit, bool> expanded)
+		Func<COutlinerRow, bool> expanded, HashSet<CUnit>? leading)
 	{
-		rows.Add(new COutlinerRow(section, Unit: unit, Depth: depth));
-		if (!expanded(unit))
+		var row = new COutlinerRow(section, Unit: unit, Depth: depth);
+		rows.Add(row);
+		if (!expanded(row))
 		{
 			return;
 		}
+		HashSet<CUnit>? shown = unit.Kind is EUnitKind.Navy or EUnitKind.Air ? null : leading;
+		foreach (CUnit child in unit.Children)
+		{
+			if (!child.IsRemoved && (shown is null || shown.Contains(child)))
+			{
+				AddTree(rows, section, child, depth + 1, expanded, leading);
+			}
+		}
+	}
+
+	/// <summary>
+	/// How many ships, or wings, a headquarters' row counts in the fleets' or the air units' section: those of every unit
+	/// under it that the section lists.
+	/// </summary>
+	public static int CountUnder(CUnit unit, EOutlinerSection section)
+	{
+		int count = unit.Kind is EUnitKind.Navy or EUnitKind.Air && SectionOf(unit) == section ? unit.SubUnits.Count : 0;
 		foreach (CUnit child in unit.Children)
 		{
 			if (!child.IsRemoved)
 			{
-				AddTree(rows, section, child, depth + 1, expanded);
+				count += CountUnder(child, section);
 			}
 		}
+		return count;
 	}
 
 	/// <summary>

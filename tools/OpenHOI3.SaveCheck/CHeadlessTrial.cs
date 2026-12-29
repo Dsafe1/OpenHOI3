@@ -38,7 +38,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [arcade] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [arcade] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [savedates=DATE,DATE,...] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -305,14 +305,27 @@ internal static class CHeadlessTrial
 		// quarterly=PREFIX, with saves=: a save at the start and on the first day of each quarter instead,
 		// <prefix>_<year>_<month>.hoi3, so that a run's saves have names of their own in a folder of other saves.
 		string? quarterly = args.FirstOrDefault(a => a.StartsWith("quarterly=", StringComparison.Ordinal))?["quarterly=".Length..];
-		void SaveYear()
+		// savedates=DATE,DATE,..., with saves=: a save on the first hour of each of those days besides,
+		// <prefix>_<year>_<month>_<day>.hoi3, the prefix quarterly='s or "day": the days a later run is to start from.
+		var saveDates = new HashSet<CDate>();
+		foreach (string text in args.FirstOrDefault(a => a.StartsWith("savedates=", StringComparison.Ordinal))?["savedates=".Length..].Split(',')
+			?? Array.Empty<string>())
+		{
+			if (savesTo is null || !CDate.TryParse(text, out CDate day) || day <= state.Date || day >= end)
+			{
+				Console.Error.WriteLine($"savedates= wants saves= and days within the run, after {state.Date} and before {end}: '{text}'");
+				return 2;
+			}
+			saveDates.Add(day);
+		}
+		void SaveYear(bool byDay = false)
 		{
 			if (savesTo is null)
 			{
 				return;
 			}
 			Directory.CreateDirectory(savesTo);
-			string path = Path.Combine(savesTo, quarterly is null ? $"{state.Date.Year}.hoi3" : $"{quarterly}_{state.Date.Year}_{state.Date.Month:00}.hoi3");
+			string path = Path.Combine(savesTo, byDay ? $"{quarterly ?? "day"}_{state.Date.Year}_{state.Date.Month:00}_{state.Date.Day:00}.hoi3" : quarterly is null ? $"{state.Date.Year}.hoi3" : $"{quarterly}_{state.Date.Year}_{state.Date.Month:00}.hoi3");
 			var writing = Stopwatch.StartNew();
 			if (besideFile is not null)
 			{
@@ -470,6 +483,12 @@ internal static class CHeadlessTrial
 				{
 					yearClock.Stop();
 					SaveYear();
+					yearClock.Start();
+				}
+				if (saveDates.Contains(state.Date))
+				{
+					yearClock.Stop();
+					SaveYear(byDay: true);
 					yearClock.Start();
 				}
 			}

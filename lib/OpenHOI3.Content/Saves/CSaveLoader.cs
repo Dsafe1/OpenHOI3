@@ -28,7 +28,7 @@ public static class CSaveLoader
 	/// <summary>The keys of a country block this reads, besides the law groups, the posts, the categories and the tags.</summary>
 	private static readonly HashSet<string> CountryKeys = new(StringComparer.Ordinal)
 	{
-		"capital", "acting_capital", "technology", "distribution", "leadership", "manpower", "officers", "diplo_influence",
+		"human", CSaveAutomation.Key, "capital", "acting_capital", "technology", "distribution", "leadership", "manpower", "officers", "diplo_influence",
 		"national_unity", "dissent", "war_exhaustion", "neutrality", "effective_neutrality", "highest_threat", "ideology", "flags", "variables",
 		"auto_assign_leaders", "auto_maintain_convoy", "auto_supply_convoy", "auto_resource_convoy", "modifier",
 		"government_in_exile", "strategic_warfare", "land_battles_fought", "air_battles_fought", "naval_battles_fought",
@@ -272,6 +272,8 @@ public static class CSaveLoader
 		if (player is { } who)
 		{
 			state.Played.Add(who);
+			// The save's own player's record is the one at its top.
+			state.OtherAutomation.Remove(who);
 			if (automateTrade)
 			{
 				state.AutomateTrade.Add(who);
@@ -376,6 +378,7 @@ public static class CSaveLoader
 			province.TheatreId = 0;
 		}
 		state.AutomateTrade.Clear();
+		state.OtherAutomation.Clear();
 		state.ClearFiredOnce();
 		state.Weather.Fronts.Clear();
 		state.GameFinished = false;
@@ -509,6 +512,13 @@ public static class CSaveLoader
 		else
 		{
 			country.FollowCapital();
+		}
+
+		// A person played it: the headquarters its save has on the AI are those that player gave it (CSetPlayedCommand.Take).
+		if (node.GetBool("human"))
+		{
+			country.UnitAi.PlayersPlansHour = state.TotalHours;
+			CSaveAutomation.Read(state, country.Tag, node);
 		}
 
 		var laws = new HashSet<string>(StringComparer.Ordinal);

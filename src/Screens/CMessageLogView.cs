@@ -302,13 +302,20 @@ public sealed partial class CMessageLogView : Control
 
 	private bool _stale;
 
+	private static readonly int FrameSection = Debug.CFrameSections.Register("message log");
+
 	public override void _Process(double delta)
 	{
 		if (_stale)
 		{
+			var started = Debug.CFrameSections.Start();
 			Refill();
+			Debug.CFrameSections.Stop(FrameSection, started);
 		}
 	}
+
+	/// <summary>The rows in the list, oldest first, each with the message and the text it was made for.</summary>
+	private List<(CMessage Message, string Text, CGuiWindow Window)> _made = new();
 
 	/// <summary>Ours: the open button shows only while the log is shut, which was not read.</summary>
 	private void SetOpen(bool open)
@@ -323,6 +330,11 @@ public sealed partial class CMessageLogView : Control
 		}
 	}
 
+	/// <summary>
+	/// The list made as the log's rows now are. A row that is still there is kept and only moved, as the original adds a
+	/// message's rows at the end and takes one off the front: made again whole, a full log cost its hundred rows a message
+	/// (<c>docs/performance.md</c>, section 41).
+	/// </summary>
 	private void Refill()
 	{
 		_stale = false;
@@ -330,13 +342,21 @@ public sealed partial class CMessageLogView : Control
 		{
 			return;
 		}
-		// The original puts the log's scrollbar back where it was (docs/mechanics/interface.md, section 2).
-		_list.ClearKeepingPlace();
+		var made = new List<(CMessage Message, string Text, CGuiWindow Window)>(Log.Rows.Count);
+		int from = 0;
 		foreach ((CMessage message, string text) in Log.Rows)
 		{
+			// The rows keep their order, so what is still there is found further on in the old list or not at all.
+			int kept = _made.FindIndex(from, row => ReferenceEquals(row.Message, message) && row.Text == text);
+			if (kept >= 0)
+			{
+				made.Add(_made[kept]);
+				from = kept + 1;
+				continue;
+			}
 			if (CGuiWindow.CreateEntry(_context, RowName) is not { } row)
 			{
-				return;
+				break;
 			}
 			if (row.TryFindButton("messagelogbutton") is { } button)
 			{
@@ -346,8 +366,10 @@ public sealed partial class CMessageLogView : Control
 				button.RightPressed += () => RowRightPressed?.Invoke(pressed);
 			}
 			CWikiClicks.Mark(row, () => WikiPage?.Invoke(message));
-			_list.Add(row);
+			made.Add((message, text, row));
 		}
+		_made = made;
+		_list.Arrange(made.ConvertAll(row => (Control)row.Window));
 		_list.ShowLast();
 	}
 }

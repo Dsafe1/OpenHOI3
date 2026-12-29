@@ -429,6 +429,14 @@ being placed.
 click on a province the unit may be placed in** puts it there by itself. Either way the
 list goes back to the units waiting.
 
+*Ours:* **what has been ordered placed is left out of the list at once**, a unit dropped into the browser and a building
+too (`CSentDeployments`). The order runs only after the frame, beside the next ones - behind an hour that is running, and
+on a client of a game between machines once it has come back from the host - and until then the country still holds the
+unit as waiting. Listed so long, it took the next quick click for itself, which was lost as the unit went. When the order
+has been asked the unit is forgotten here, so that a refused one is listed again. The list is made again as the order is posted
+and not in the next frame, because the clicks held while an hour runs are given out together: the one after the placing
+would fall on the list of targets still standing. The menu closes by what the country holds, not by its list. Tried with `--click`; how long the original's list keeps such a line is not established.
+
 **While a unit is being placed the map is in the deploy menu's own mode, 14**, painted as for a building: every province
 grey, 0.5, and those the unit may be placed in green, (0.5, 0.9, 0.5), in style 11 (`minimap.md`, section 4;
 `buildinglines.md`, section 6). `confirmed` (`reversing/findings/FINDINGS-buildingqueue.md`, B: the one routine paints a

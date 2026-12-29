@@ -92,10 +92,22 @@ window's place across the screen is set so first, nought or half of what the scr
 behind all the others as it builds it - so a new popup stands **under the older popups**, the cascade
 running down and right underneath; **under an event's window**; under the panels and the bottom bar where
 it is dragged onto them; and, where a country screen is up, under the screen and the picture behind it,
-unseen until the screen is shut - a `pausepopup` among them, which stops the clock all the same. Nothing
-raises it afterwards. Built so: the popups are the lowest thing in the HUD, each new one the lowest of
-them (`CMessagePopups.Open`). The four types left from EU3 that are raised instead are in no file of the
+unseen until the screen is shut - a `pausepopup` among them, which stops the clock all the same. Built so:
+the popups are the lowest thing in the HUD, each new one the lowest of them (`CMessagePopups.Open`). The four types left from EU3 that are raised instead are in no file of the
 game's. At first a popup stood over the panels and the older popups, by our choice.
+
+**A press on a popup brings it in front of every window** [exe] (`reversing/findings/FINDINGS-guistatic.md`, section 6.5;
+`confirmed`, and seen by the user in the original: two laws changed leave two popups, and each comes in front as it is
+clicked). It is the left button going **down on the popup's background**, a drag's among them, and not on one of its buttons;
+and the popup is then over the other popups, the panels, an event's window, an open country screen and the top bar, until
+something is made or raised after it. It is so of every window declared with `eu3dialogtype` that names a background,
+whatever its file says, and of no other window (`interface.md`, section 3). Built so for all of them alike
+(`CRaisedDialogs`), a country screen opened later going over the popup as over an event's window (`events.md`, section 10). Enter and Escape are the front popup's.
+
+**What looks wrong and is built so: the soft shadow around a popup takes the press too.** A cornered tile is see-through to
+the mouse nowhere, whatever its picture's alpha. The popups stand 10 apart and the shadow is some 13 wide, so the one
+underneath is reached only on the 10 pixels at its right and its bottom that the upper one's rectangle leaves free - its own
+shadow, mostly - or once the two have been dragged apart.
 
 **What looks wrong and is built so: a popup taller than the screen cannot be seen, and still takes the keys.**
 The window crosses the bottom edge, so its corner is put ten above the bottom and all of it but that strip is off
@@ -183,7 +195,7 @@ box, `messagelog`, a close button and the button that opens it again, and six ca
 - *Ours*: the list's rows are made once a frame, however many messages the frame brought. Each
   message made every row again before, and fifty units detached together stalled the game on fifty lists of a
   hundred rows - **measured**: 46 detached in BlackICE, 0.9 s in the making of rows with the log nearly empty. What
-  the list ends as is the same.
+  the list ends as is the same. A row that is still there is kept and only moved (`docs/performance.md`, section 41).
 
 ### 5.1 The filters and the player's settings
 

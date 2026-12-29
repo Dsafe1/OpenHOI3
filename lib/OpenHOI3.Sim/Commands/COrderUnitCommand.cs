@@ -16,7 +16,9 @@ namespace OpenHOI3.Sim.Commands;
 /// own to use, not unlocked, or past its ration - or is not of the same branch as the
 /// others; if there are more land brigades than the country may put in a division; if
 /// the equipment asked for is better than the country has; and if the country has not
-/// the men.
+/// the men. A licence's order, which names the seller as its builder, is refused only for a
+/// type that does not exist: the refusals stand in for the builder windows' own, and a
+/// licence passes through none of them.
 /// </summary>
 public sealed class COrderUnitCommand : CCommand
 {
@@ -68,6 +70,11 @@ public sealed class COrderUnitCommand : CCommand
 		if (state.Country(_country) is not { } country || _size < 1 || _brigades.Length == 0)
 		{
 			return false;
+		}
+		if (_builder is not null)
+		{
+			// The fee is paid as this is posted, and the type is often one the buyer cannot build (aid.md, section 4).
+			return Array.TrueForAll(_brigades, brigade => state.SubUnitTypes.ContainsKey(brigade.Type));
 		}
 		CCountry levels = Builder(state, country);
 		var types = new List<CSubUnitType>();

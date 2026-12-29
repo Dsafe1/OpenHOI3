@@ -215,7 +215,7 @@ public partial class CSession : Node
 		State.EngineVersion = Content.Launch.CEngineFile.VersionBeside(OS.GetExecutablePath());
 		// A session made again around a playback goes on with its simulation: a new one would enter the game again and
 		// lose what waits in its queue, and the playback would no longer be the game recorded.
-		_simulation = _carried?.Simulation ?? new CSimulation(State);
+		_simulation = _carried?.Simulation ?? new CSimulation(State, arriving: Arriving);
 		// From here on screens look at the game between its commands, and a look keeps nothing in it: who stands where and
 		// the supply network are made by a running command alone (docs/multiplayer.md, section 3).
 		State.ScreensLook = true;
@@ -395,15 +395,20 @@ public partial class CSession : Node
 	/// </summary>
 	public Multiplayer.CNetGame? Net { get; init; }
 
+	/// <summary>
+	/// On a host whose lobby's game begins, the countries of the players waiting to join it, which no AI runs as it is
+	/// entered; empty for any other game, one sent to every machine among them, which each has to enter alike.
+	/// </summary>
+	public IReadOnlyList<CCountryTag> Arriving { get; init; } = System.Array.Empty<CCountryTag>();
+
 	/// <summary>What shows what the game between machines is waiting for; made when there is first something to say.</summary>
 	private Label? _netStatus;
 
 	/// <summary>What was last said of it in the log.</summary>
 	private string? _netStatusSaid;
 
-	/// <summary>What there is to say of it this frame, and since when, in milliseconds.</summary>
-	private string _netStatusNow = "";
-	private ulong _netStatusSince;
+	/// <summary>When it is shown: once there has been something to say for a second.</summary>
+	private readonly Interface.Multiplayer.CNetStatusLine _netStatusLine = new();
 
 	/// <summary>
 	/// The game written to go between machines: as a save, but without its place in the host's recording, which only
@@ -540,19 +545,9 @@ public partial class CSession : Node
 	/// <summary>The line under the top bar that says who is waited for or that a game is being sent. *Ours.*</summary>
 	private void ShowNetStatus(string text)
 	{
-		// Said only once it has stood a second: at the top speed the host waits a frame or two for a client all the time,
-		// which is the window at work and nothing a player need be told.
-		ulong now = Time.GetTicksMsec();
-		if (text != _netStatusNow)
-		{
-			_netStatusNow = text;
-			_netStatusSince = now;
-		}
-		if (text.Length > 0 && now - _netStatusSince < 1000)
-		{
-			text = "";
-		}
-		if (text != _netStatusSaid)
+		text = _netStatusLine.Take(text, Time.GetTicksMsec());
+		// A figure that moves is one message: the log has it once, not at every percent.
+		if (!Interface.Multiplayer.CNetStatusLine.SameWords(text, _netStatusSaid))
 		{
 			_netStatusSaid = text;
 			GD.Print(text.Length > 0 ? $"Multiplayer: {text} ({State.Date}, {State.Hour}:00)." : $"Multiplayer: playing on ({State.Date}, {State.Hour}:00).");
@@ -1018,6 +1013,8 @@ public partial class CSession : Node
 			_deployMenu.Toggled += ShowSelectedUnit;
 		}
 
+		// The windows a unit's panel and a right click bring up, put over the order of battle browser below.
+		var overBrowser = new List<Node>();
 		if (Player is not null)
 		{
 			// The window of orders a right click with a fleet or an air unit brings up.
@@ -1044,6 +1041,7 @@ public partial class CSession : Node
 			restructure.DestinationMarked += (unit, province) => _mapView.ShowOrderMark(unit, province, legal: true);
 			layer.AddChild(restructure);
 			_unitPanel.RestructureWanted += restructure.Open;
+			overBrowser.AddRange(new Node[] { _orders, reorganise, restructure });
 		}
 
 		// The window of a battle, which a click on the battle's marker or on its row
@@ -1090,6 +1088,12 @@ public partial class CSession : Node
 			// The leader window over the browser: with its two lists side by side the second stands where the window
 			// does, and the original's window, made anew at each press, is in front of it (leaders.md, section 12).
 			layer.AddChild(_unitPanel.Over);
+			// And so are the windows of orders, reorganising and restructuring, each made anew as it opens: the browser hid
+			// the orders' checkboxes, which stand where its one list ends (fleetsandair.md, section 4).
+			foreach (Node window in overBrowser)
+			{
+				layer.MoveChild(window, -1);
+			}
 			layer.AddChild(cards);
 		}
 		else
@@ -1153,6 +1157,7 @@ public partial class CSession : Node
 					deploy.BrowserOpen = () => dropTarget.IsOpen;
 					deploy.OverBrowser = dropTarget.Holds;
 					deploy.DraggedIntoBrowser += dropTarget.BeginDragDeployment;
+					dropTarget.DeploymentPosted += deploy.Sent;
 				}
 			}
 			outliner.CombatChosen += combat =>
@@ -1236,7 +1241,7 @@ public partial class CSession : Node
 			var messageLog = new CMessageLogView
 			{
 				ModeButtonsTakeRightClicks = _enhancedGame,
-				// An enhanced game's: the four buttons with a list say so (custommapmodes.md, section 2).
+				// An enhanced game's: the five buttons with a list say so (custommapmodes.md, section 2).
 				ModeButtonHint = button => _enhancedGame && ModeOfButton(button) is { } listed && CCustomMapModes.KindOf(listed) is not null
 					? gui.Localisation.Localise(Interface.Map.CCustomMapLegend.ListHint)
 					: null,
@@ -1582,6 +1587,16 @@ public partial class CSession : Node
 		_menu = new CInGameMenu();
 		_menu.Setup(gui, _directories, _simulation, Player, options, WantSave);
 		layer.AddChild(_menu);
+		// The dialogs opened or brought in front by a press, over the menu too - which goes over them as it opens, but for its own
+		// (docs/mechanics/interface.md, section 3).
+		var raised = new CRaisedDialogs();
+		raised.Setup(gui);
+		layer.AddChild(raised);
+		if (_events is { } eventWindows)
+		{
+			eventWindows.Raised = raised;
+			_menu.Opening += () => raised.Lower(eventWindows.OverBar);
+		}
 		// The arrow keys scroll the map only where nothing before it takes them (interface.md, section 8; ingamemenu.md,
 		// section 1). The console goes through its history on Up and Down. The Statistics is a main window too: its
 		// Left and Right turn its pages, and the map under it stays where it is (statistics.md, section 1).
@@ -3286,6 +3301,13 @@ public partial class CSession : Node
 					Sounds?.PlayUnlessPlaying("click");
 				}
 				break;
+			case Key.Home:
+				// The map to the player's acting capital, at the height it stands at (selection.md, section 7).
+				if (Player is { ActingCapital: > 0 } home)
+				{
+					_mapView.CentreOn(home.ActingCapital);
+				}
+				break;
 			case Key.H:
 				// The original's key for its render_hierarchy setting.
 				if (_mapView.Counters is { } counters)
@@ -4243,7 +4265,7 @@ public partial class CSession : Node
 			{
 				// An enhanced game's custom map source by its kind and key, as its list would choose it:
 				// --custommap=supply:days_of_supplies, --custommap=buildings:industry, --custommap=resources:energy,
-				// --custommap=weather:temperature - with :full or :shaded after a weather figure, drawn so for the run.
+				// --custommap=political:factions, --custommap=weather:temperature - with :full or :shaded after a weather figure, drawn so for the run.
 				string[] parts = argument["--custommap=".Length..].Split(':');
 				if (parts.Length == 3 && parts[2] is "full" or "shaded")
 				{
@@ -4255,6 +4277,7 @@ public partial class CSession : Node
 					"resources" => CMapView.MapMode.Resources,
 					"supply" => CMapView.MapMode.Supply,
 					"weather" => CMapView.MapMode.Weather,
+					"political" => CMapView.MapMode.Political,
 					_ => null,
 				};
 				if (_customMapModes is not null && customHost is { } mode && parts.Length >= 2 && CCustomMapModes.KindOf(mode) is { } kind

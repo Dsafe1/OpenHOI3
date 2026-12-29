@@ -270,13 +270,14 @@ public class TechnologyTextTests
 		technology.EffectPerLevel.Set(OpenHOI3.Sim.Units.CCommandLimit.CorpsKind, CFixedPoint.One);
 		technology.EffectPerLevel.Set(OpenHOI3.Sim.Combat.CNavalWeapons.CriticalChanceKind, CFixedPoint.FromInt(20));
 		technology.EffectPerLevel.Set(OpenHOI3.Sim.Combat.CNavalWeapons.CriticalDamageKind, CFixedPoint.Parse("0.2"));
+		technology.EffectPerLevel.Set(OpenHOI3.Sim.Combat.CNavalWeapons.GunCriticalRiskKind, CFixedPoint.FromInt(4));
 		(CGameState state, CCountry germany) = State(new[] { technology }, null, new[] { destroyer });
 		string faithful = CTechnologyEffectsText.For(Localise, state, germany, technology, 1);
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		string enhanced = CTechnologyEffectsText.For(Localise, state, germany, technology, 1);
 
 		Assert.DoesNotContain("OPENHOI_", faithful);
-		Assert.StartsWith("OPENHOI_TORPEDO_CRITICAL_CHANCE_TECH: §G+20§W\nOPENHOI_TORPEDO_CRITICAL_DAMAGE_TECH: §G+0.20§W\ndestroyer_short:\n", enhanced);
+		Assert.StartsWith("OPENHOI_TORPEDO_CRITICAL_CHANCE_TECH: §G+20§W\nOPENHOI_TORPEDO_CRITICAL_DAMAGE_TECH: §G+0.20§W\nOPENHOI_GUN_CRITICAL_RISK_TECH: §R+4§W\ndestroyer_short:\n", enhanced);
 		Assert.EndsWith("OPENHOI_CORPS_UNIT_LIMIT_TECH: §G+1§W\n", enhanced);
 	}
 

@@ -722,11 +722,16 @@ public partial class CGuiButton : CGuiObject
 	{
 		if (_shortcut.IsNone || Off || !IsVisibleInTree()
 			|| @event is not InputEventKey { Pressed: true } key || !IsShortcut(key, _shortcut)
-			|| (key.Echo && !_shortcut.Repeats))
+			|| (key.Echo && (IsCheckbox || !_shortcut.Repeats)))
 		{
 			return;
 		}
 		GetViewport().SetInputAsHandled();
+		// Ticked or cleared before it is told, as by a click: who listens reads the tick. A held key does it once.
+		if (IsCheckbox)
+		{
+			Checked = !Checked;
+		}
 		LastPressCtrl = key.CtrlPressed;
 		Pressed?.Invoke();
 	}

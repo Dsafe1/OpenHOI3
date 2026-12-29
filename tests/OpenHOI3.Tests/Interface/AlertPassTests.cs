@@ -201,6 +201,28 @@ public class AlertPassTests
 		Assert.Equal(expected.ToInt() > 0, Up(state, england).Contains(EAlert.WastedIc));
 	}
 
+	[Theory]
+	[InlineData(false, false, true)]
+	[InlineData(false, true, true)]
+	[InlineData(true, false, true)]
+	[InlineData(true, true, false)]
+	public void A_puppet_is_named_as_one_to_invite_but_with_invite_alert_puppets(bool enhanced, bool puppet, bool named)
+	{
+		CGameState state = Sim.FactionTests.World();
+		state.Defines.Set("diplomacy", "NAP_EXPIRY_ALERT_MONTHS_AHEAD", CFixedPoint.Zero);
+		if (enhanced)
+		{
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		}
+		// Poland, by the axis's corner and in no faction, may be asked in by Germany; as France's puppet it may not.
+		CCountry germany = state.Country(new CCountryTag("GER"))!;
+		CCountry poland = state.Country(new CCountryTag("POL"))!;
+		poland.Overlord = puppet ? Fra : null;
+		string List(string key) => key == "alert_can_invite_to_faction_delayed" ? "$LIST$" : key;
+		string? list = CAlertPass.Run(List, state, germany).SingleOrDefault(shown => shown.Alert == EAlert.CanInviteToFaction)?.Tooltip.Delayed;
+		Assert.Equal(named, list?.Contains("(@POL)") ?? false);
+	}
+
 	[Fact]
 	public void Supplies_are_never_spare()
 	{

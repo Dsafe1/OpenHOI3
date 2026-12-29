@@ -7,7 +7,7 @@ namespace OpenHOI3.Content.Script;
 
 /// <summary>
 /// Reads a game's events and decisions into it, and the rest of its script - casus belli, war goals, on_actions,
-/// victory conditions, the laws', occupation policies' and technologies' allow blocks, the unit types' available triggers, the rebel types, covert operations and triggered modifiers - after everything they name has been loaded, and
+/// victory conditions, the laws', occupation policies' and technologies' allow blocks, the unit types' available triggers, the rebel types, covert operations, triggered modifiers and an enhanced game's quiet fronts - after everything they name has been loaded, and
 /// returns the problems found: <c>docs/mechanics/script.md</c>.
 /// </summary>
 public static class CScriptLoader
@@ -26,6 +26,7 @@ public static class CScriptLoader
 		COccupationPolicyAllowReader.Read(directories, state, context);
 		CUnitAvailableTriggerReader.Read(directories, state, context);
 		CTechnologyAllowReader.Read(directories, state, context);
+		CTechnologyConditionTriggerReader.Read(directories, state, context);
 		state.RebelTypes = CRebelTypeReader.Read(directories, state, context);
 		state.CovertOperations.AddRange(CCovertOpsReader.Read(directories, context));
 		var factions = new List<string>();
@@ -35,6 +36,11 @@ public static class CScriptLoader
 		}
 		state.TriggeredModifiers.AddRange(CTriggeredModifierReader.Read(directories, context,
 			new Sim.Modifiers.CModifierKeys(factions, enhanced)));
+		if (enhanced)
+		{
+			state.QuietFronts.AddRange(CQuietFrontReader.Read(directories, state, context));
+			state.PreparedFronts.AddRange(CPreparedFrontReader.Read(directories, state, context));
+		}
 		CheckAcrossFiles(state.Events, state.Decisions, context);
 		return context.Problems;
 	}

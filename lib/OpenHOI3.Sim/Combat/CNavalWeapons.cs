@@ -20,9 +20,18 @@ public static class CNavalWeapons
 	public const string TorpedoDistance = "openhoi_torpedo_distance";
 	public const string Piercing = "naval_ap_attack";
 	public const string Armour = "naval_armor_value";
+	/// <summary>
+	/// A ship's own percentage points off the chance its target avoids its guns, and its torpedoes - the type's with
+	/// what its technologies add, beside what its fleet's commander gives under the traits' keys of the same names.
+	/// </summary>
+	public const string GunHitChance = "openhoi_gun_hit_chance";
+	public const string TorpedoHitChance = "openhoi_torpedo_hit_chance";
 
 	/// <summary>The figures of this engine's own a unit type and a technology may give.</summary>
-	public static IReadOnlyCollection<string> Statistics { get; } = new[] { TorpedoAttack, TorpedoDefence, TorpedoDistance, Piercing, Armour };
+	public static IReadOnlyCollection<string> Statistics { get; } = new[]
+	{
+		TorpedoAttack, TorpedoDefence, TorpedoDistance, Piercing, Armour, GunHitChance, TorpedoHitChance,
+	};
 
 	/// <summary>The defines, each in the section <c>military</c>, nought where a mod gives none.</summary>
 	public const string Rounds = "OPENHOI_TORPEDO_ROUNDS";
@@ -63,8 +72,21 @@ public static class CNavalWeapons
 	/// <summary>The kind of modifier that adds to <see cref="CriticalDamage"/>, the multiplier, for the firing country.</summary>
 	public const string CriticalDamageKind = "torpedo_critical_damage";
 
-	/// <summary>The three kinds of modifier a country's torpedoes are sharpened by.</summary>
-	public static IReadOnlyList<string> Kinds { get; } = new[] { HitChanceKind, CriticalChanceKind, CriticalDamageKind };
+	/// <summary>
+	/// The kind of modifier whose percentage points add to the guns' <c>NAVAL_COMBAT_CRITICAL_HIT_DAMAGE_CHANCE</c> on a
+	/// shot at one of the country's ships that carries torpedoes - the risk its own torpedoes put it at.
+	/// </summary>
+	public const string GunCriticalRiskKind = "gun_critical_risk";
+
+	/// <summary>
+	/// The kind of modifier whose percentage points add to a bomb's critical chance, ten in a hundred, on a hit on one of
+	/// the country's ships that carries torpedoes.
+	/// </summary>
+	public const string AirCriticalRiskKind = "air_critical_risk";
+
+	/// <summary>The kinds of modifier a country's torpedoes are sharpened by, and the risk they bring.</summary>
+	public static IReadOnlyList<string> Kinds { get; } =
+		new[] { HitChanceKind, CriticalChanceKind, CriticalDamageKind, GunCriticalRiskKind, AirCriticalRiskKind };
 
 	/// <summary>
 	/// What a country has of one of <see cref="Kinds"/>, in thousandths, from its modifiers and its technologies.
@@ -96,6 +118,12 @@ public static class CNavalWeapons
 			&& (state.NavalTactics.Count == 0 || CShipCensus.IsSubmarine(ship) || side.Tactic is { Torpedoes: true });
 	}
 
+	/// <summary>A ship's own figure of this engine's, nought in a faithful game.</summary>
+	public static long ShipFigure(CGameState state, CSubUnit ship, string statistic)
+	{
+		return state.Rules.Enhanced ? ship.Stats[statistic].Raw : 0;
+	}
+
 	/// <summary>Whether a ship carries torpedoes at all: an enhanced game's ship with a torpedo attack.</summary>
 	public static bool IsTorpedoShip(CGameState state, CSubUnit ship)
 	{
@@ -121,10 +149,13 @@ public static class CNavalWeapons
 		return CNavalTargets.InWeather(state, ship, ship.Stats[TorpedoDistance].Raw * 100);
 	}
 
-	/// <summary>Whether the target is in the ship's torpedo range: their two distances together no more than it.</summary>
-	public static bool InTorpedoRange(CGameState state, CSubUnit ship, CSubUnit target)
+	/// <summary>
+	/// Whether the target is in the ship's torpedo range: their two distances together no more than it - or the ship's own
+	/// alone, for an enhanced game's submarine in its ambush (<see cref="CNavalManoeuvre.TorpedoApart"/>).
+	/// </summary>
+	public static bool InTorpedoRange(CGameState state, CCombatSide side, CSubUnit ship, CSubUnit target)
 	{
-		return ship.Distance.Raw + target.Distance.Raw <= TorpedoReachNow(state, ship);
+		return CNavalManoeuvre.TorpedoApart(state, side, ship, target) <= TorpedoReachNow(state, ship);
 	}
 
 	/// <summary>

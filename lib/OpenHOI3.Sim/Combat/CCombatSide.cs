@@ -54,6 +54,12 @@ public sealed class CCombatSide
 	/// </summary>
 	public CFixedPoint Positioning { get; set; }
 
+	/// <summary>
+	/// An enhanced game's choice <c>speed_positioning</c>: what the side's speed adds to its positioning this hour, worked
+	/// out as the side fires (<see cref="CNavalManoeuvre.SpeedPositioning"/>) and kept nowhere.
+	/// </summary>
+	public CFixedPoint SpeedPositioning { get; set; }
+
 	/// <summary>The roll that went into <see cref="Positioning"/>, kept for when a fleet joins.</summary>
 	public CFixedPoint PositioningRoll { get; set; }
 

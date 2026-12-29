@@ -208,4 +208,49 @@ public enum EChoice
 	/// 10). Display only: it moves no figure of a game.
 	/// </summary>
 	StrengthListsAll,
+
+	/// <summary>
+	/// The outliner's fleets and air units stand in the order of battle as its land units do: each section begins at the
+	/// top-level units and shows only those with a fleet, or an air unit, somewhere under them, and under those only the
+	/// commands that lead to one. The original lists every fleet and air unit by itself, whoever commands it
+	/// (<c>docs/mechanics/outliner.md</c>, section 2.1). Display only: it moves no figure of a game.
+	/// </summary>
+	OutlinerHierarchy,
+
+	/// <summary>
+	/// A fleet with a carrier keeps its distance in a battle at sea: it opens the range by what its slowest ship is faster
+	/// than the enemy, and is caught by what it is slower. The original's stands where it is
+	/// (<c>docs/mechanics/navalcombat.md</c>, section 5.2). A rule of ours.
+	/// </summary>
+	CarriersKeepDistance,
+
+	/// <summary>
+	/// The side whose surface ships are faster on average has a positioning bonus at sea, submarines left out
+	/// (<c>docs/mechanics/navalcombat.md</c>, section 5.2). A rule of ours.
+	/// </summary>
+	SpeedPositioning,
+
+	/// <summary>
+	/// Ships fight by their kind at sea: a screen whose torpedoes are spent pulls back, a capital ship holds its own share
+	/// of its reach, and enough screens keep a carrier from the enemy's guns and torpedoes
+	/// (<c>docs/mechanics/navalcombat.md</c>, section 5.2). A rule of ours.
+	/// </summary>
+	NavalRoles,
+
+	/// <summary>
+	/// A ship loses speed with the strength it has lost (<c>docs/mechanics/navalcombat.md</c>, section 5.2). A rule of ours.
+	/// </summary>
+	DamageSlowsShips,
+
+	/// <summary>
+	/// A battle at sea starts nearer at night, unless radar sees, and in the rain (<c>docs/mechanics/navalcombat.md</c>,
+	/// section 5.2). A rule of ours.
+	/// </summary>
+	SightingSetsDistance,
+
+	/// <summary>
+	/// A submarine that won its surprise torpedoes any ship within their range of itself, the target's distance not
+	/// counted, while the surprise holds (<c>docs/mechanics/navalcombat.md</c>, section 5.2). A rule of ours.
+	/// </summary>
+	SubAmbush,
 }

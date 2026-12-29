@@ -3,7 +3,8 @@ namespace OpenHOI3.Sim.Settings;
 /// <summary>
 /// What the player has handed to the AI - the original's local player's record: the seven flags, each 0 the player's or 1
 /// the AI's, the technology setting, which is what makes the tech minister, the Armies level, which nothing reads in play,
-/// and the production sliders' level. Every played country goes by it. See <c>docs/mechanics/frontend.md</c>,
+/// and the production sliders' level. In a game between machines every player has one of
+/// his own (<see cref="CGameState.AutomationOf"/>). See <c>docs/mechanics/frontend.md</c>,
 /// section 4; <c>reversing/findings/FINDINGS-frontend.md</c>, C.3 and D.3.
 /// </summary>
 public sealed class CPlayerAutomation
@@ -36,6 +37,10 @@ public sealed class CPlayerAutomation
 
 	/// <summary>The Technology setting's four values.</summary>
 	public const int TechnologySettings = 4;
+
+	/// <summary>Whether nothing is handed over and nothing set: a fresh record.</summary>
+	public bool IsFresh => System.Array.TrueForAll(Flags, flag => flag == 0) && Technology == 0
+		&& ArmiesLevel == ArmiesPlayerControl && Sliders == 0;
 
 	/// <summary>Every flag and setting set to another record's.</summary>
 	public void CopyFrom(CPlayerAutomation other)

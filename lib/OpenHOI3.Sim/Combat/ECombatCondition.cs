@@ -51,6 +51,15 @@ public enum ECombatCondition
 	/// <summary>An enhanced game's tactic at sea: a surface ship of the side carries torpedoes, or none does.</summary>
 	HasTorpedoes,
 
+	/// <summary>An enhanced game's tactic at sea: every ship of the side is a submarine, or one is not.</summary>
+	OnlySubmarines,
+
+	/// <summary>An enhanced game's tactic at sea: every ship of the other side is a submarine, or one is not.</summary>
+	EnemyOnlySubmarines,
+
+	/// <summary>An enhanced game's tactic at sea: a ship of the side is of the type by its name, matched without case.</summary>
+	HasShipType,
+
 	/// <summary>
 	/// An enhanced game's <c>openhoi_has_carrier</c>: a fleet of the side - the leader's own, where a gainable trait asks for
 	/// one - has a carrier. Never in a faithful game.

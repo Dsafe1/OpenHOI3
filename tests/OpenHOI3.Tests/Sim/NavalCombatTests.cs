@@ -1042,6 +1042,44 @@ public class NavalCombatTests
 	}
 
 	[Fact]
+	public void AShipsOwnHitChancesTakePointsOffItsTargetsChancesOfAvoidingItsGunsAndTorpedoes()
+	{
+		long Guns(string avoid, string sharper, bool enhanced = true)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced);
+			state.Defines.Set(CManpower.MilitarySection, CNavalFire.AvoidChance, CFixedPoint.Parse(avoid));
+			ours.SubUnits[0].Stats.Values.Set(CNavalWeapons.GunHitChance, CFixedPoint.Parse(sharper));
+			state.Random.Seed(11);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		long Torpedoes(string avoid, string sharper)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced: true);
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.AvoidChance, CFixedPoint.Parse(avoid));
+			state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.AvoidChanceAtNoDefence, CFixedPoint.Parse(avoid));
+			CSubUnit ship = ours.SubUnits[0];
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(20));
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoDistance, CFixedPoint.Parse("0.1"));
+			ship.Stats.Values.Set(CNavalWeapons.TorpedoHitChance, CFixedPoint.Parse(sharper));
+			state.Random.Seed(11);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		// Ninety points off a ninety: every gun hit lands, as at no chance at all; some points, some more.
+		Assert.True(Guns("90", "0") < Guns("0", "0"));
+		Assert.Equal(Guns("0", "0"), Guns("90", "90"));
+		Assert.InRange(Guns("90", "40"), Guns("90", "0") + 1, Guns("0", "0") - 1);
+		// A faithful game asks nothing of the figure.
+		Assert.Equal(Guns("90", "0", enhanced: false), Guns("90", "90", enhanced: false));
+		// The same for the torpedoes.
+		Assert.True(Torpedoes("90", "0") < Torpedoes("0", "0"));
+		Assert.Equal(Torpedoes("0", "0"), Torpedoes("90", "90"));
+	}
+
+	[Fact]
 	public void TheFiringCountrysTorpedoCriticalModifiersAddToTheTwoDefines()
 	{
 		long Hour(string chance, string damage, string moreChance, string moreDamage)
@@ -1069,6 +1107,32 @@ public class NavalCombatTests
 		Assert.Equal(byDefines, Hour("60", "1.5", "40", "0.5"));
 		// More damage on a critical hit than without the modifier.
 		Assert.True(Hour("100", "2", "0", "1") > byDefines);
+	}
+
+	[Fact]
+	public void TheTargetsCountrysGunCriticalRiskAddsToTheGunsCriticalChanceOnItsTorpedoShips()
+	{
+		long Hour(string chance, string risk, bool torpedoes)
+		{
+			CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced: true);
+			state.Defines.Set(CManpower.MilitarySection, CNavalFire.CriticalChance, CFixedPoint.Parse(chance));
+			state.Defines.Set(CManpower.MilitarySection, CNavalFire.CriticalDamage, CFixedPoint.FromInt(3));
+			state.Country(theirs.Owner)!.Technology.Set(CNavalWeapons.GunCriticalRiskKind, CFixedPoint.Parse(risk));
+			if (torpedoes)
+			{
+				theirs.SubUnits[0].Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(5));
+			}
+			state.Random.Seed(11);
+			CNavalFire.Attack(state, combat, combat.Attacker);
+			return theirs.SubUnits[0].PendingStrengthDamage;
+		}
+
+		// Every gun hit a critical one, by the define or by the target's risk - on a ship that carries torpedoes alone.
+		long allCritical = Hour("100", "0", true);
+		Assert.Equal(allCritical, Hour("0", "100", true));
+		Assert.Equal(allCritical, Hour("60", "40", true));
+		Assert.Equal(Hour("0", "0", false), Hour("0", "100", false));
+		Assert.True(allCritical > Hour("0", "0", true));
 	}
 
 	[Fact]
@@ -1156,6 +1220,148 @@ public class NavalCombatTests
 		Assert.False(enemyRadar.Holds(state, combat, combat.Attacker));
 	}
 
+	// --- an enhanced game's manoeuvre at sea ---
+
+	private static void Choose(CGameState state, params OpenHOI3.Sim.Rules.EChoice[] choices)
+	{
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), choices));
+	}
+
+	private static void SetSpeed(CUnit fleet, string speed)
+	{
+		foreach (CSubUnit ship in fleet.SubUnits)
+		{
+			ship.Stats.Values.Set(CMovementSpeed.MaximumSpeed, CFixedPoint.Parse(speed));
+		}
+	}
+
+	[Fact]
+	public void UnderDamageSlowsShipsAShipAtHalfItsStrengthSailsAtThreeQuartersOfItsSpeed()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out _, enhanced: true);
+		CSubUnit ship = ours.SubUnits[0];
+		ship.Strength = CFixedPoint.FromInt(50);
+		Assert.Equal(20000, CNavalManoeuvre.Speed(state, ship));
+		Choose(state, OpenHOI3.Sim.Rules.EChoice.DamageSlowsShips);
+		Assert.Equal(15000, CNavalManoeuvre.Speed(state, ship));
+		state.Defines.Set(CManpower.MilitarySection, CNavalManoeuvre.DamageSlowdown, CFixedPoint.One);
+		Assert.Equal(10000, CNavalManoeuvre.Speed(state, ship));
+	}
+
+	[Fact]
+	public void UnderSpeedPositioningTheFasterSurfaceSideGainsAHundredthAKnotToATenth()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out CUnit theirs, enhanced: true);
+		SetSpeed(ours, "27");
+		SetSpeed(theirs, "22");
+		Assert.Equal(0, CNavalManoeuvre.SpeedPositioning(state, combat.Attacker, combat.Defender));
+		Choose(state, OpenHOI3.Sim.Rules.EChoice.SpeedPositioning);
+		Assert.Equal(50, CNavalManoeuvre.SpeedPositioning(state, combat.Attacker, combat.Defender));
+		Assert.Equal(0, CNavalManoeuvre.SpeedPositioning(state, combat.Defender, combat.Attacker));
+		SetSpeed(ours, "40");
+		Assert.Equal(100, CNavalManoeuvre.SpeedPositioning(state, combat.Attacker, combat.Defender));
+		// A submarine counts for neither side: a side of submarines alone has no bonus and gives none.
+		CUnit pack = Fleet(state, state.Country(Pol)!, Bight, Submarine);
+		combat.Defender.Units.Clear();
+		combat.Defender.Units.Add(pack);
+		Assert.Equal(0, CNavalManoeuvre.SpeedPositioning(state, combat.Attacker, combat.Defender));
+	}
+
+	[Fact]
+	public void UnderCarriersKeepDistanceACarriersFleetOpensOnASlowerEnemyAndIsCaughtByAFasterOne()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out _, out CUnit theirs, enhanced: true);
+		CUnit flattops = Fleet(state, state.Country(Ger)!, Bight, Carrier, Destroyer);
+		SetSpeed(flattops, "26");
+		flattops.SubUnits[1].Stats.Values.Set(CMovementSpeed.MaximumSpeed, CFixedPoint.Parse("30"));
+		CSubUnit carrier = flattops.SubUnits[0];
+		carrier.Distance = CFixedPoint.FromInt(30);
+		Assert.Null(CNavalManoeuvre.CarrierFleetStep(state, flattops, carrier, 10000));
+		Choose(state, OpenHOI3.Sim.Rules.EChoice.CarriersKeepDistance);
+		// Each ship by its own speed: the carrier at 26 against submarines at 10 opens by a quarter of 16, to its reach of 100.
+		Assert.Equal(4000, CNavalManoeuvre.CarrierFleetStep(state, flattops, carrier, 10000));
+		carrier.Distance = CFixedPoint.FromInt(99);
+		Assert.Equal(1000, CNavalManoeuvre.CarrierFleetStep(state, flattops, carrier, 10000));
+		// Against destroyers at 35 it is caught by a quarter of 9; its own destroyer at 30, by a quarter of 5.
+		Assert.Equal(-2250, CNavalManoeuvre.CarrierFleetStep(state, flattops, carrier, 35000));
+		Assert.Equal(-1250, CNavalManoeuvre.CarrierFleetStep(state, flattops, flattops.SubUnits[1], 35000));
+	}
+
+	[Fact]
+	public void UnderCarriersKeepDistanceAScreenOpensNoFurtherThanItsCarrier()
+	{
+		CloseDuel(out CGameState state, out _, out _, enhanced: true);
+		Choose(state, OpenHOI3.Sim.Rules.EChoice.CarriersKeepDistance);
+		CUnit flattops = Fleet(state, state.Country(Ger)!, Bight, Carrier, Destroyer);
+		CSubUnit carrier = flattops.SubUnits[0];
+		CSubUnit screen = flattops.SubUnits[1];
+		carrier.Stats.Values.Set(CMovementSpeed.MaximumSpeed, CFixedPoint.FromInt(26));
+		screen.Stats.Values.Set(CMovementSpeed.MaximumSpeed, CFixedPoint.FromInt(35));
+		carrier.Distance = new CFixedPoint(3000);
+		screen.Distance = new CFixedPoint(2500);
+		// Against 10 knots the destroyer would open by a quarter of 25, but stops level with its carrier.
+		Assert.Equal(500, CNavalManoeuvre.CarrierFleetStep(state, flattops, screen, 10000));
+		screen.Distance = new CFixedPoint(3200);
+		Assert.Equal(0, CNavalManoeuvre.CarrierFleetStep(state, flattops, screen, 10000));
+	}
+
+	[Fact]
+	public void UnderNavalRolesACapitalShipHoldsAtItsShareAndASpentTorpedoScreenPullsBack()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out _, enhanced: true);
+		CSubUnit battleship = Fleet(state, state.Country(Ger)!, Bight, Battleship).SubUnits[0];
+		CSubUnit destroyer = ours.SubUnits[0];
+		destroyer.Stats.Values.Set(CNavalWeapons.TorpedoAttack, CFixedPoint.FromInt(20));
+		state.Defines.Set(CManpower.MilitarySection, CNavalWeapons.Rounds, CFixedPoint.FromInt(3));
+		combat.Attacker.TorpedoRounds[destroyer] = 3;
+		// The original's half of the reach of 32, and no screen that pulls back.
+		Assert.Equal(16000, CNavalManoeuvre.HoldAt(state, battleship));
+		Assert.False(CNavalManoeuvre.IsSpentScreen(state, combat.Attacker, destroyer));
+		Choose(state, OpenHOI3.Sim.Rules.EChoice.NavalRoles);
+		state.Defines.Set(CManpower.MilitarySection, CNavalManoeuvre.CapitalHoldShare, CFixedPoint.Parse("0.75"));
+		Assert.Equal(24000, CNavalManoeuvre.HoldAt(state, battleship));
+		Assert.True(CNavalManoeuvre.IsSpentScreen(state, combat.Attacker, destroyer));
+		Assert.Equal(15000, CNavalManoeuvre.WithdrawTo(state, destroyer));      // three quarters of its reach of 20
+		combat.Attacker.TorpedoRounds[destroyer] = 2;
+		Assert.False(CNavalManoeuvre.IsSpentScreen(state, combat.Attacker, destroyer));
+	}
+
+	[Fact]
+	public void UnderSightingSetsDistanceRainDrawsTheShipsUpNearerToAQuarterAtLeast()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out _, enhanced: true);
+		state.Province(combat.Province).Weather.Precipitation = CFixedPoint.FromInt(50);
+		state.Defines.Set(CManpower.MilitarySection, CNavalManoeuvre.RainStartDistance, CFixedPoint.Parse("-0.01"));
+		Assert.Equal(1000, CNavalManoeuvre.StartShare(state, combat, ours));
+		Choose(state, OpenHOI3.Sim.Rules.EChoice.SightingSetsDistance);
+		bool night = OpenHOI3.Sim.Weather.CDaylight.IsNight(state, state.Province(combat.Province));
+		Assert.Equal(night ? 250 : 500, CNavalManoeuvre.StartShare(state, combat, ours));
+		state.Province(combat.Province).Weather.Precipitation = CFixedPoint.FromInt(100);
+		Assert.Equal(250, CNavalManoeuvre.StartShare(state, combat, ours));
+	}
+
+	[Fact]
+	public void UnderSubAmbushASurprisedSubmarinesTorpedoesCountItsOwnDistanceAlone()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out _, out CUnit theirs, enhanced: true);
+		CSubUnit submarine = Fleet(state, state.Country(Ger)!, Bight, Submarine).SubUnits[0];
+		submarine.Distance = CFixedPoint.FromInt(2);
+		CSubUnit target = theirs.SubUnits[0];
+		target.Distance = CFixedPoint.FromInt(30);
+		combat.Attacker.SurprisedShips.Add(submarine);
+		Choose(state, OpenHOI3.Sim.Rules.EChoice.SubSurprisePerShip);
+		Assert.Equal(32000, CNavalManoeuvre.TorpedoApart(state, combat.Attacker, submarine, target));
+		Choose(state, OpenHOI3.Sim.Rules.EChoice.SubSurprisePerShip, OpenHOI3.Sim.Rules.EChoice.SubAmbush);
+		Assert.Equal(2000, CNavalManoeuvre.TorpedoApart(state, combat.Attacker, submarine, target));
+		// The surprise over, the ambush is.
+		combat.Attacker.SurprisedShips.Clear();
+		Assert.Equal(32000, CNavalManoeuvre.TorpedoApart(state, combat.Attacker, submarine, target));
+		// Under the side's surprise, the side's.
+		Choose(state, OpenHOI3.Sim.Rules.EChoice.SubAmbush);
+		combat.Attacker.HadSurprise = true;
+		Assert.Equal(2000, CNavalManoeuvre.TorpedoApart(state, combat.Attacker, submarine, target));
+	}
+
 	[Fact]
 	public void AnEnhancedAdmiralsDamageControlTakesItsShareOffEachHitsStrength()
 	{
@@ -1207,6 +1413,56 @@ public class NavalCombatTests
 		Assert.False(capital.Holds(state, combat, combat.Attacker, admiral));
 		Assert.False(carrier.Holds(state, combat, combat.Attacker));
 		Assert.False(noCarrier.Holds(state, combat, combat.Attacker));
+	}
+
+	[Fact]
+	public void UnderCarriersKeepDistanceACarriersFleetSailsOnIntoSubmarinesAlone()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out _, out CUnit theirs, enhanced: true);
+		CUnit flattops = Fleet(state, state.Country(Ger)!, Bight, Carrier, Destroyer);
+		CUnit wolfpack = Fleet(state, state.Country(Pol)!, Bight, Submarine, Submarine);
+		combat.Defender.Units.Clear();
+		combat.Defender.Units.Add(wolfpack);
+		// The original's carrier fleet stands, whatever it meets.
+		Assert.True(CNavalManoeuvre.HoldsAsCarrierFleet(state, flattops, combat.Defender));
+		Choose(state, OpenHOI3.Sim.Rules.EChoice.CarriersKeepDistance);
+		Assert.False(CNavalManoeuvre.HoldsAsCarrierFleet(state, flattops, combat.Defender));
+		// One surface ship among them, and it keeps its distance again.
+		combat.Defender.Units.Add(theirs);
+		Assert.True(CNavalManoeuvre.HoldsAsCarrierFleet(state, flattops, combat.Defender));
+	}
+
+	[Fact]
+	public void OnlySubmarinesHoldsForASideOfSubmarinesAlone()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out CUnit ours, out _, enhanced: true);
+		var only = new CCombatCondition(ECombatCondition.OnlySubmarines);
+		var notOnly = new CCombatCondition(ECombatCondition.OnlySubmarines, wanted: false);
+		Assert.False(only.Holds(state, combat, combat.Attacker));
+		Assert.True(notOnly.Holds(state, combat, combat.Attacker));
+		combat.Attacker.Units.Clear();
+		Assert.False(only.Holds(state, combat, combat.Attacker));     // no ships, no submarines
+		combat.Attacker.Units.Add(Fleet(state, state.Country(Ger)!, Bight, Submarine, Submarine));
+		Assert.True(only.Holds(state, combat, combat.Attacker));
+		Assert.False(notOnly.Holds(state, combat, combat.Attacker));
+		combat.Attacker.Units.Add(ours);
+		Assert.False(only.Holds(state, combat, combat.Attacker));
+	}
+
+	[Fact]
+	public void EnemyOnlySubmarinesAndHasShipTypeAskTheOtherSideAndTheSidesOwnShips()
+	{
+		CCombat combat = CloseDuel(out CGameState state, out _, out _, enhanced: true);
+		var enemySubs = new CCombatCondition(ECombatCondition.EnemyOnlySubmarines);
+		var destroyers = new CCombatCondition(ECombatCondition.HasShipType, name: "Destroyer");
+		var carriers = new CCombatCondition(ECombatCondition.HasShipType, name: "carrier");
+		Assert.False(enemySubs.Holds(state, combat, combat.Attacker));
+		Assert.True(destroyers.Holds(state, combat, combat.Attacker));     // matched without case
+		Assert.False(carriers.Holds(state, combat, combat.Attacker));
+		combat.Defender.Units.Clear();
+		combat.Defender.Units.Add(Fleet(state, state.Country(Pol)!, Bight, Submarine));
+		Assert.True(enemySubs.Holds(state, combat, combat.Attacker));
+		Assert.False(enemySubs.Holds(state, combat, combat.Defender));
 	}
 
 	[Fact]

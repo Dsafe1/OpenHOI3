@@ -142,7 +142,8 @@ public static class CFleetRegroup
 			}
 			if ((damaged.Count > 0 || resting) && fleet.Order == EUnitOrder.None && !fleet.IsMoving && atBase)
 			{
-				if (mayReorganise && damaged.Count > 0 && damaged.Count < fleet.SubUnits.Count && !fleet.IsFighting)
+				if (mayReorganise && damaged.Count > 0 && damaged.Count < fleet.SubUnits.Count && !fleet.IsFighting
+					&& MaySplit(state, fleet))
 				{
 					int id = NewId(state);
 					state.Outbox.Add(new CCreateUnitCommand(country.Tag, id, EUnitKind.Navy, fleet.Location, fleet.Base,
@@ -223,6 +224,15 @@ public static class CFleetRegroup
 		return state.TakeUnitIds(1);
 	}
 
+	/// <summary>
+	/// Whether a new fleet is made for a ship of this one: always, as the original asks nothing - but in an enhanced game
+	/// with the fix <c>unbuildable_ships_transfer</c> not for a fleet on loan, whose ships may not be moved.
+	/// </summary>
+	private static bool MaySplit(CGameState state, CUnit fleet)
+	{
+		return fleet.Lender is null || !state.Rules.Has(Rules.EFix.UnbuildableShipsTransfer);
+	}
+
 	private static void SplitAndMerge(CGameState state, CCountry country, CUnit headquarters, List<CUnit> ready,
 		List<CUnit> handled)
 	{
@@ -289,6 +299,8 @@ public static class CFleetRegroup
 		int carriers = counts.Carriers, screens = counts.Screens;
 		int others = capitals + transports + carriers + screens;
 		bool byScreens = headquarters.Plan.Embark != 0;
+		// Where it may not, its ships are counted off all the same, so it joins and is joined as it was.
+		bool maySplit = MaySplit(state, fleet);
 		foreach (CSubUnit ship in fleet.SubUnits)
 		{
 			bool goes;
@@ -331,7 +343,7 @@ public static class CFleetRegroup
 					}
 				}
 			}
-			if (!goes)
+			if (!goes || !maySplit)
 			{
 				continue;
 			}

@@ -20,6 +20,9 @@ public partial class CCustomMapModes : Control
 	public const string ListEntryName = "openhoi_mapmode_entry";
 	public const string LegendWindowName = "openhoi_mapmode_legend";
 
+	/// <summary>The legend of the factions, in place of the shades'.</summary>
+	public const string FactionLegendWindowName = "openhoi_mapmode_faction_legend";
+
 	private CGuiContext _context = null!;
 	private CSimulation _simulation = null!;
 	private CMapView _mapView = null!;
@@ -27,6 +30,7 @@ public partial class CCustomMapModes : Control
 
 	private CGuiWindow? _list;
 	private CGuiWindow? _legend;
+	private string _legendName = "";
 	private CCustomMapSource? _shown;
 	private CCustomMapScale? _shownScale;
 	private string _shownPalette = "";
@@ -68,6 +72,7 @@ public partial class CCustomMapModes : Control
 		CMapView.MapMode.Resources => ECustomMapKind.Resources,
 		CMapView.MapMode.Supply => ECustomMapKind.Supply,
 		CMapView.MapMode.Weather => ECustomMapKind.Weather,
+		CMapView.MapMode.Political => ECustomMapKind.Political,
 		_ => null,
 	};
 
@@ -172,24 +177,26 @@ public partial class CCustomMapModes : Control
 			return;
 		}
 		CCustomMapSource? source = _mapView.CustomSource is { } custom && _mapView.Mode == _mapView.CustomHost ? custom : null;
+		string wanted = source?.Factions is null ? LegendWindowName : FactionLegendWindowName;
+		if (_legend is not null && (source is null || _legendName != wanted))
+		{
+			_legend.QueueFree();
+			_legend = null;
+			_shown = null;
+			_shownScale = null;
+		}
 		if (source is null)
 		{
-			if (_legend is not null)
-			{
-				_legend.QueueFree();
-				_legend = null;
-				_shown = null;
-				_shownScale = null;
-			}
 			return;
 		}
 		if (_legend is null)
 		{
-			if (CGuiWindow.Create(_context, LegendWindowName) is not { } window)
+			if (CGuiWindow.Create(_context, wanted) is not { } window)
 			{
 				return;
 			}
 			_legend = window;
+			_legendName = wanted;
 			AddChild(window);
 			if (window.TryFindButton("palette") is { } palette)
 			{
@@ -223,7 +230,11 @@ public partial class CCustomMapModes : Control
 		{
 			title.Text = localise(source.Label);
 		}
-		for (int shade = 1; shade <= CCustomMapScale.Shades; shade++)
+		if (source.Factions is { } factions)
+		{
+			WriteFactions(window, factions(_simulation.State).Legend, localise);
+		}
+		for (int shade = 1; source.Factions is null && shade <= CCustomMapScale.Shades; shade++)
 		{
 			// A swatch is a white built-in picture, given its shade's colour here.
 			if (window.TryFindIcon("swatch_" + shade) is { } swatch)
@@ -253,6 +264,33 @@ public partial class CCustomMapModes : Control
 			if (window.TryFindIcon(name) is { } icon)
 			{
 				icon.Tooltip = () => new CTooltip { Text = notes };
+			}
+		}
+	}
+
+	/// <summary>
+	/// The factions' swatches, as many as the window declares, those past the last put away. The last is always the land of
+	/// no faction: where there are more factions than swatches, factions are left out and not it.
+	/// </summary>
+	private static void WriteFactions(CGuiWindow window, IReadOnlyList<(CColor Colour, string Label)> legend, Func<string, string> localise)
+	{
+		int declared = 0;
+		while (window.TryFindIcon("swatch_" + (declared + 1)) is not null)
+		{
+			declared++;
+		}
+		int shown = Math.Min(declared, legend.Count);
+		for (int place = 1; place <= declared; place++)
+		{
+			(CColor colour, string label) = place < shown ? legend[place - 1] : legend[^1];
+			if (window.TryFindIcon("swatch_" + place) is { } swatch)
+			{
+				swatch.Visible = place <= shown;
+				swatch.Modulate = new Color(colour.R, colour.G, colour.B);
+			}
+			if (window.FindTextBox("under_" + place) is { } under)
+			{
+				under.Text = place <= shown ? localise(label) : "";
 			}
 		}
 	}

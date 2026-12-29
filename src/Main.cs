@@ -85,8 +85,18 @@ public partial class Main : Control
 		// A game being sent to take the place of the one on screen: how far it has come, said over it. Ours.
 		if (net is Multiplayer.CNetClient { Progress: { } percent } && _session is not null && percent != _progressSaid)
 		{
+			// It stands until the game is here, however long a slow connection takes over one percent.
+			ShowNotice(SyncingText(Syncing, percent), seconds: double.PositiveInfinity);
 			_progressSaid = percent;
-			ShowNotice($"Syncing games... {percent}%", seconds: 3);
+		}
+		// The game being sent to another machine while this one, which has it, loads it: the same over the loading screen.
+		if (_syncing is { } label && IsInstanceValid(label))
+		{
+			string text = SyncingText(_syncingOver, net.OthersProgress);
+			if (label.Text != text)
+			{
+				label.Text = text;
+			}
 		}
 		if (net.Ended is { } why && _session is not null && !net.Loading)
 		{
@@ -110,8 +120,10 @@ public partial class Main : Control
 	/// A few words over everything for a while - the loading screen and the main menu that follows among it: what a
 	/// player has to be told as a game between machines ends under him. Ours; one at a time, a new one in the old's place.
 	/// </summary>
+	/// <param name="seconds">How long it stands; without end, until another takes its place or the game is loaded or left.</param>
 	private void ShowNotice(string text, double seconds)
 	{
+		_progressSaid = -1;
 		_notice?.QueueFree();
 		var layer = new CanvasLayer { Name = "Notice", Layer = 200 };
 		var label = new Label
@@ -129,6 +141,10 @@ public partial class Main : Control
 		layer.AddChild(label);
 		AddChild(layer);
 		_notice = layer;
+		if (double.IsPositiveInfinity(seconds))
+		{
+			return;
+		}
 		GetTree().CreateTimer(seconds).Timeout += () =>
 		{
 			if (_notice == layer)
@@ -144,12 +160,30 @@ public partial class Main : Control
 
 	private CanvasLayer? _notice;
 
-	/// <summary>The percentage last said of a game being sent.</summary>
+	/// <summary>The percentage of a game being sent that the notice on screen says; -1 where it says none.</summary>
 	private int _progressSaid = -1;
+
+	/// <summary>What stands over a game being played that is to be loaded again to bring the machines into step.</summary>
+	private const string Syncing = "Syncing games...";
+
+	/// <summary>That line over the loading screen, freed with it, and its words without the figure.</summary>
+	private Label? _syncing;
+
+	private string _syncingOver = "";
+
+	/// <summary>The line with how far the sending has come, where one is under way.</summary>
+	private static string SyncingText(string over, int? percent) => percent is { } figure ? $"{over} {figure}%" : over;
 
 	/// <summary>The game between machines left: its connections closed.</summary>
 	private void LeaveNet()
 	{
+		// Left while a game was coming: what said how far goes with it.
+		if (_progressSaid >= 0)
+		{
+			_progressSaid = -1;
+			_notice?.QueueFree();
+			_notice = null;
+		}
 		_net?.Dispose();
 		_net = null;
 	}
@@ -288,6 +322,12 @@ public partial class Main : Control
 		// written against it (docs/mechanics/mods.md, section 6). A path switch is kept against the folder started in.
 		CSession.LaunchFolder = System.IO.Directory.GetCurrentDirectory();
 		System.IO.Directory.SetCurrentDirectory(directories.GameRoot);
+		// The first start of a new version of a mod: the settings of the version before it, ahead of their first reading
+		// (docs/mechanics/settings.md, section 3).
+		if (Content.Settings.CSettingsCarry.Carry(directories) is { } carried)
+		{
+			GD.Print($"Settings: the first start of this version, so {string.Join(", ", carried.Files)} taken over from {carried.Folder}");
+		}
 		// The title theme from the load's first moment, as the original starts it before its first loading frame
 		// (docs/mechanics/music.md, section 3). The settings it is played by are the screen's that has them, else the file's.
 		// A player with no file has the primary display's size, as the original's (settings.md, section 1).
@@ -769,7 +809,7 @@ public partial class Main : Control
 				hosted.ReplayOptions = FrontEnd.CLobbyOptions.Values(game.State.GamePlay, game.State.Automation);
 			}
 		}
-		await StartSession(screen, game, replayFile: recording);
+		await StartSession(screen, game, replayFile: recording, arriving: (_net as Multiplayer.CNetHost)?.Arriving);
 	}
 
 	/// <summary>The lobby's Watch replay: the game that led to the save played back in the front end's place.</summary>
@@ -867,10 +907,14 @@ public partial class Main : Control
 		{
 			System.IO.File.Delete(path);
 		}
-		FrontEnd.CLobbyOptions.Apply(options, state.GamePlay, state.Automation);
 		if (parent is not null)
 		{
-			FrontEnd.CFrontEnd.TakeUpLoaded(state, chosen);
+			Sim.Commands.CSetPlayedCommand.TakeUpLoaded(state, chosen,
+				() => FrontEnd.CLobbyOptions.Apply(options, state.GamePlay, state.Automation));
+		}
+		else
+		{
+			FrontEnd.CLobbyOptions.Apply(options, state.GamePlay, state.Automation);
 		}
 		// The save read again carries the rule it was written with: the record follows the lobby's, as Play made it.
 		state.Playthrough.FollowRule(state);
@@ -1151,19 +1195,26 @@ public partial class Main : Control
 			key => texts?.Localise(key) ?? key, Interface.Screens.CReplayText.LoadingKey,
 			Interface.Screens.CReplayText.Loading), taken: state =>
 		{
-			if (segment.Header.Options is { } options)
+			void ApplyOptions()
 			{
-				FrontEnd.CLobbyOptions.Apply(options, state.GamePlay, state.Automation);
+				if (segment.Header.Options is { } options)
+				{
+					FrontEnd.CLobbyOptions.Apply(options, state.GamePlay, state.Automation);
+				}
 			}
 			if (!first && segment.Header.Played.Count > 0)
 			{
-				FrontEnd.CFrontEnd.TakeUpLoaded(state, segment.Header.Played[0]);
+				Sim.Commands.CSetPlayedCommand.TakeUpLoaded(state, segment.Header.Played[0], ApplyOptions);
 			}
-			else if (segment.Header.Net && segment.Header.Options is not null)
+			else
 			{
-				// The lobby's choices change who does a country's work and what it is played at.
-				Sim.Settings.CAutomation.SetMinisters(state);
-				Sim.Modifiers.CCountryModifiers.Rebuild(state);
+				ApplyOptions();
+				if (segment.Header.Net && segment.Header.Options is not null)
+				{
+					// The lobby's choices change who does a country's work and what it is played at.
+					Sim.Settings.CAutomation.SetMinisters(state);
+					Sim.Modifiers.CCountryModifiers.Rebuild(state);
+				}
 			}
 			// The record as the lobby's rule to collect statistics had it, as the game recorded did (playthrough.md, section 1).
 			state.Playthrough.FollowRule(state);
@@ -1508,7 +1559,7 @@ public partial class Main : Control
 	/// <param name="asSaved">Whether the save is loaded with its own player, the countries given taken up by <paramref name="taken"/>.</param>
 	/// <param name="recorded">The recording about to be played back, whose headless game's stand-ins the game is loaded with.</param>
 	private async Task LoadNetGame(byte[] bytes, IReadOnlyList<CCountryTag> played, CLoadingScreen? screen = null,
-		string? over = "Syncing games...", System.Func<Sim.CGameState, CReplayFile?>? taken = null, bool switched = false,
+		string? over = Syncing, System.Func<Sim.CGameState, CReplayFile?>? taken = null, bool switched = false,
 		bool asSaved = false, CReplayHeader? recorded = null)
 	{
 		CSession? old = _session;
@@ -1530,7 +1581,7 @@ public partial class Main : Control
 			var syncing = new Label
 			{
 				Name = "Syncing",
-				Text = over,
+				Text = SyncingText(over, _net?.OthersProgress),
 				HorizontalAlignment = HorizontalAlignment.Center,
 				AnchorRight = 1f,
 				OffsetTop = 140f,
@@ -1542,6 +1593,8 @@ public partial class Main : Control
 			syncing.AddThemeColorOverride("font_outline_color", Colors.Black);
 			syncing.AddThemeConstantOverride("outline_size", 10);
 			screen.AddChild(syncing);
+			_syncing = syncing;
+			_syncingOver = over;
 		}
 		GD.Print(taken is null
 			? $"Multiplayer: loading the game sent, {bytes.Length / 1024} KiB, played by {string.Join(", ", played)}."
@@ -1625,8 +1678,9 @@ public partial class Main : Control
 	/// </summary>
 	/// <param name="switched">Whether the developer switches made the game, rather than the front end: the switches' clicks
 	/// are then the game's to play, where the front end played them itself.</param>
+	/// <param name="arriving">The countries of players waiting to join a game its host has just begun.</param>
 	private async Task StartSession(CLoadingScreen screen, FrontEnd.CPreparedGame game, Debug.CSessionCarry? carried = null,
-		CReplayFile? replayFile = null, bool switched = false)
+		CReplayFile? replayFile = null, bool switched = false, IReadOnlyList<CCountryTag>? arriving = null)
 	{
 		// The songs, read against the game's own names; a session made again around the same game keeps the music as it is.
 		IReadOnlyList<CSong>? songs = null;
@@ -1647,7 +1701,7 @@ public partial class Main : Control
 		{
 			Name = "Session", Music = _music, PlaysClicks = switched, Surfaces = _surfaces, Net = _net,
 			SwitchesAgain = switched && _replayChain is not null && _replayAt > 0 || switchesAgain,
-			LookThrough = _replayLook,
+			LookThrough = _replayLook, Arriving = arriving ?? System.Array.Empty<CCountryTag>(),
 		};
 		session.Setup(_directories, game, carried, replayFile);
 		session.LookChosen += tag => _replayLook = tag;

@@ -105,6 +105,47 @@ public class CountryMapNameTests
 	}
 
 	[Fact]
+	public void The_trim_crosses_pixels_of_no_province()
+	{
+		// Land of 7 from 40 to 360, with a speck of a colour no province has at 200.
+		CMapNameWorld land = World(400, 200, (x, y) => y >= 80 && y < 100 && x >= 40 && x < 360);
+		var world = new CMapNameWorld
+		{
+			Width = land.Width, Height = land.Height, IsLand = land.IsLand, Controller = land.Controller, Shape = land.Shape,
+			Neighbours = land.Neighbours, ProvinceAt = (x, y) => x is >= 200 and < 205 ? 0 : land.ProvinceAt(x, y),
+		};
+		HashSet<int> piece = CCountryMapNameLayout.Piece(world, land.ProvinceAt(60, 90), 7);
+		List<(int X, int Y)> points = CMapLine.Rasterise(0, 90, 399, 90);
+
+		(int First, int Last) run = CMapLine.Trim(points, world, piece, seaAllowed: false)!.Value;
+
+		Assert.Equal((40, 359), (points[run.First].X, points[run.Last].X));
+	}
+
+	[Fact]
+	public void The_trim_of_a_line_beside_the_piece_keeps_its_longest_free_run_or_all_of_it()
+	{
+		// Foreign land of 8 from 100 to 200, the rest sea; the piece named is elsewhere.
+		CMapNameWorld world = World(400, 200, (x, y) => x >= 100 && x < 200, (_, _) => 8);
+		var piece = new HashSet<int> { 99999 };
+		List<(int X, int Y)> points = CMapLine.Rasterise(0, 90, 399, 90);
+
+		Assert.Equal((200, 399), CMapLine.Trim(points, world, piece, seaAllowed: true));
+		Assert.Equal((0, 399), CMapLine.Trim(points, world, piece, seaAllowed: false));
+		Assert.Null(CMapLine.Trim(CMapLine.Rasterise(-5, 90, 399, 90), world, piece, seaAllowed: true));
+	}
+
+	[Fact]
+	public void A_line_runs_in_rising_order_of_its_longer_axis_whichever_end_is_given_first()
+	{
+		Assert.Equal(CMapLine.Rasterise(0, 9, 30, 0), CMapLine.Rasterise(30, 0, 0, 9));
+		List<(int X, int Y)> steep = CMapLine.Rasterise(5, 40, 9, 0);
+		Assert.Equal((9, 0), steep[0]);
+		Assert.Equal((5, 40), steep[^1]);
+		Assert.Equal(41, steep.Count);
+	}
+
+	[Fact]
 	public void A_slanting_land_gets_its_name_bent_through_its_middle_and_read_from_the_left()
 	{
 		// A band from the south west to the north east.

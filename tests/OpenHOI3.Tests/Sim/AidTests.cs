@@ -5,6 +5,7 @@ using OpenHOI3.Sim.Aid;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
+using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Tests.Sim;
 
@@ -392,6 +393,34 @@ public class AidTests
 		Assert.Equal("LICBUYACCEPT", told[^1].We);
 		Assert.Equal(CFixedPoint.FromInt(1), state.Stockpile(germany)![EGoods.Money]);
 		Assert.Equal(CFixedPoint.FromInt(9), state.Stockpile(poland)![EGoods.Money]);
+	}
+
+	[Theory]
+	[InlineData(100, 94)]
+	// The original's order does not ask for the men, and the pool stops at nothing.
+	[InlineData(1, 0)]
+	public void A_licence_for_a_type_the_buyer_cannot_build_is_queued_at_the_sellers_levels(int men, int left)
+	{
+		var type = new CSubUnitType("infantry_brigade", EUnitBranch.Land);
+		type.Flags[CUnitAvailability.Active] = false;
+		type.Stats.Values.Set("build_cost_manpower", CFixedPoint.FromInt(1));
+		CGameState state = ScriptWorld.State(types: new Dictionary<string, CSubUnitType> { [type.Key] = type });
+		CCountry germany = C(state, Ger);
+		germany.Manpower = CFixedPoint.FromInt(men);
+		state.Stockpile(germany)![EGoods.Money] = CFixedPoint.FromInt(10);
+		Assert.False(new COrderUnitCommand(Ger, new[] { (type.Key, "") }).MayExecute(state));
+
+		Run(state, Licence(state, EOfferStage.Accepted));
+		foreach (CCommand order in state.Outbox.ToArray())
+		{
+			Assert.True(order.MayExecute(state));
+			order.Execute(state);
+		}
+
+		Assert.Equal(CFixedPoint.FromInt(1), state.Stockpile(germany)![EGoods.Money]);
+		Assert.Equal(2, germany.Constructions.Count);
+		Assert.All(germany.Constructions, line => Assert.Equal((3, (CCountryTag?)Pol), (line.Size, line.Builder)));
+		Assert.Equal(CFixedPoint.FromInt(left), germany.Manpower);
 	}
 
 	[Fact]

@@ -91,6 +91,10 @@ public sealed class CNetHost : CNetGame
 		_options = null;
 	}
 
+	/// <summary>The countries chosen by the machines waiting to join the host's game, none of them in it yet.</summary>
+	public IReadOnlyList<CCountryTag> Arriving => _peers.Where(peer => peer.WaitsToJoin && peer.Wanted is not null)
+		.Select(peer => peer.Wanted!.Value).Distinct().ToList();
+
 	/// <summary>Counts the choices of a country as they are made, the host's and the others'.</summary>
 	private long _choices;
 
@@ -235,7 +239,7 @@ public sealed class CNetHost : CNetGame
 				return "Sending the game to " + string.Join(", ", loading);
 			}
 			string[] waiting = _session?.WaitingFor().Select(peer => peer.Name)
-				.Concat(Choosing().Select(peer => peer.Name + " to choose a country")).ToArray() ?? System.Array.Empty<string>();
+				.Concat(Choosing().Select(ChoosingText)).ToArray() ?? System.Array.Empty<string>();
 			return waiting.Length > 0 ? "Waiting for " + string.Join(", ", waiting) : "";
 		}
 	}
@@ -386,6 +390,7 @@ public sealed class CNetHost : CNetGame
 				Remove(peer);
 			}
 		}
+		TellProgress();
 		_viewSentRound = _viewStartSaid;
 		// And that every machine in the lobby has the save, once they all have said so - at once with none - and that it is
 		// loaded, the original's host loading it only then (docs/multiplayer.md, section 14).
@@ -415,7 +420,11 @@ public sealed class CNetHost : CNetGame
 		{
 			_parted = true;
 			// Which parts of the state differed, and the host's own figures of that midnight written beside the client's.
-			if (session.MidnightAt(peer.PartedHour) is { } kept)
+			if (peer.PartedParts.Length == 0)
+			{
+				Note($"{peer.Name} is out of step at hour {peer.PartedHour}, what came next not fitting its game; its own log says what");
+			}
+			else if (session.MidnightAt(peer.PartedHour) is { } kept)
 			{
 				string[] differing = Sim.Replay.CStateHash.Parts.Where((_, i) => i < peer.PartedParts.Length && peer.PartedParts[i] != kept.Parts[i]).ToArray();
 				string? path = Dump($"openhoi3_parted_{peer.PartedHour}_host.txt", kept.Fields);
@@ -436,7 +445,9 @@ public sealed class CNetHost : CNetGame
 		// And none while a machine chooses its country to join: the game it is shown stays the game that is played, and
 		// the others are told who is waited for (section 10).
 		simulation.HourGate = () => !_peers.Any(peer => peer.Loading) && !Choosing().Any() && waits?.Invoke() != false;
-		session.AlsoWaitingFor = () => Choosing().Select(peer => peer.Name + " to choose a country");
+		// Nor while one is still being sent the game or loading it, which the others are told the same way.
+		session.AlsoWaitingFor = () => _peers.Where(peer => peer.Loading).Select(peer => peer.Name + SendingText(peer))
+			.Concat(Choosing().Select(ChoosingText));
 		_session = session;
 		Loaded();
 	}
@@ -596,6 +607,51 @@ public sealed class CNetHost : CNetGame
 			>= 100 => " (loading)",
 			int percent => $" ({percent}%)",
 		};
+	}
+
+	/// <summary>
+	/// What is said of a machine that would join the running game: how far the game it is to be shown has gone to it,
+	/// and once it has gone, that its player is choosing a country.
+	/// </summary>
+	private static string ChoosingText(CNetPeer peer)
+	{
+		return peer.Name + (SendingPercent(peer) is { } percent and < 100 ? $" to receive the game ({percent}%)" : " to choose a country");
+	}
+
+	public override int? OthersProgress
+	{
+		get
+		{
+			int? least = null;
+			foreach (CNetPeer peer in _peers)
+			{
+				if ((peer.Loading || peer.Country is null) && SendingPercent(peer) is { } percent and < 100
+					&& (least is null || percent < least))
+				{
+					least = percent;
+				}
+			}
+			return least;
+		}
+	}
+
+	/// <summary>
+	/// Every machine in play that is not itself being sent the game told how far the sending to the others has come,
+	/// whenever that changes - from <see cref="Pump"/>, as it goes on while this machine loads the game.
+	/// </summary>
+	private void TellProgress()
+	{
+		int? progress = _lobby is null ? OthersProgress : null;
+		foreach (CNetPeer peer in InPlay)
+		{
+			// One that is being sent the game says how far its own has come.
+			int? told = peer.Loading && SendingPercent(peer) is < 100 ? null : progress;
+			if (told != peer.ProgressSent)
+			{
+				peer.ProgressSent = told;
+				peer.Link.Send(CWire.Line(CWire.Sending, told?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? ""));
+			}
+		}
 	}
 
 	/// <summary>The host's own player's name in the chat: the lobby's, or "Host" where the game was hosted by a switch.</summary>

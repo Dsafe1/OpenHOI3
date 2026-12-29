@@ -230,7 +230,7 @@ public static class CApproaches
 		{
 			return false;
 		}
-		return CSupplyRelations.IsSameSide(country, other)
+		return CSupplyRelations.IsSameSide(country, other) || CHostLands.IsHost(country, holder)
 			|| (CCountryLists.FightingTogether(state, country.Tag, holder) && !CCountryLists.IsEnemy(state, country, holder));
 	}
 

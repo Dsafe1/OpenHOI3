@@ -1,3 +1,4 @@
+using System.Linq;
 using OpenHOI3.Sim.Countries;
 
 namespace OpenHOI3.Sim.Settings;
@@ -12,13 +13,33 @@ public static class CAutomation
 	/// <summary>Whether the AI does the country's work in the area.</summary>
 	public static bool AiRuns(CGameState state, CCountry country, EAutomation area)
 	{
-		return !state.Played.Contains(country.Tag) || HandedOver(state, area);
+		return !state.Played.Contains(country.Tag) || HandedOver(state, country.Tag, area);
 	}
 
-	/// <summary>Whether the player has handed the area to the AI; the tech minister by the Technology setting.</summary>
-	public static bool HandedOver(CGameState state, EAutomation area)
+	/// <summary>Whether the country's own player has handed the area to the AI; the tech minister by the Technology setting.</summary>
+	public static bool HandedOver(CGameState state, CCountryTag country, EAutomation area)
 	{
-		return area == EAutomation.Technology ? state.Automation.Technology != 0 : state.Automation.Has(area);
+		CPlayerAutomation automation = state.AutomationOf(country);
+		return area == EAutomation.Technology ? automation.Technology != 0 : automation.Has(area);
+	}
+
+	/// <summary>
+	/// Whether the save just loaded is of a game several people played, another country than its own player's saying a person
+	/// played it: what each had handed over then stays with his country (<c>docs/multiplayer.md</c>, section 16).
+	/// </summary>
+	public static bool SeveralPlayedSave(CGameState state)
+	{
+		return state.Countries.Any(country => !state.Played.Contains(country.Tag) && country.UnitAi.PlayersPlansHour == state.TotalHours);
+	}
+
+	/// <summary>
+	/// What the save just loaded, of a game several people played, has the country's player handing over: its own player's
+	/// record at its top, another's in his country's block, and nothing for a country nobody played.
+	/// </summary>
+	public static CPlayerAutomation OfSave(CGameState state, CCountryTag country)
+	{
+		return state.Played.Contains(country) ? state.Automation
+			: state.OtherAutomation.TryGetValue(country, out CPlayerAutomation? own) ? own : new CPlayerAutomation();
 	}
 
 	/// <summary>
@@ -100,7 +121,7 @@ public static class CAutomation
 		{
 			return (true, true);
 		}
-		return state.Automation.Technology switch
+		return state.AutomationOf(country.Tag).Technology switch
 		{
 			1 => (true, true),
 			2 => (false, true),

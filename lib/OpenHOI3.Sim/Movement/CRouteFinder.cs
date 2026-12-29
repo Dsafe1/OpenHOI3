@@ -20,6 +20,9 @@ public static class CRouteFinder
 	/// <summary>What the straight line still to go is multiplied by, in thousandths.</summary>
 	private const long StraightLineWeight = 1250;
 
+	/// <summary>Ours: a step inside a country the way is to keep out of costs this many times as much, so one that starts there leaves it soon.</summary>
+	private const long AvoidedWeight = 10;
+
 	/// <summary>
 	/// The provinces to go through, the first step first and the goal last, or null
 	/// when there is no way. Empty when the unit is to go where it starts.
@@ -29,8 +32,9 @@ public static class CRouteFinder
 	/// enemy's naval base or airfield costs three times as much, and nine beside both.
 	/// </param>
 	/// <param name="landSafety">How the way keeps clear of the enemy short of the goal: a land unit by its units, a fleet or an air unit by enemy ships (<see cref="IsSafeStep"/>).</param>
+	/// <param name="avoid">Ours: countries whose land the way does not enter from outside (<c>docs/mechanics/moving.md</c>, section 11.8).</param>
 	public static List<int>? Find(CGameState state, CCountry country, CUnit unit, int from, int to, bool safe = false,
-		ERouteSafety landSafety = ERouteSafety.Plain)
+		ERouteSafety landSafety = ERouteSafety.Plain, IReadOnlyList<CCountryTag>? avoid = null)
 	{
 		int count = state.Provinces.Count;
 		if (from <= 0 || to <= 0 || from >= count || to >= count)
@@ -87,12 +91,21 @@ public static class CRouteFinder
 					{
 						continue;
 					}
+					bool avoided = IsAvoided(avoid, there);
+					if (avoided && !IsAvoided(avoid, here))
+					{
+						continue;
+					}
 					settled[edge.To] = stamp;
 
 					long step = StepCost(state, country, there, edge);
 					if (safe)
 					{
 						step = SafeStepCost(state, country, there, step);
+					}
+					if (avoided)
+					{
+						step *= AvoidedWeight;
 					}
 					cost[edge.To] = cost[current] + step;
 					estimate[edge.To] = cost[edge.To] + StraightLine(state, there, goal) * StraightLineWeight;
@@ -123,6 +136,22 @@ public static class CRouteFinder
 		{
 			scratch.Release();
 		}
+	}
+
+	private static bool IsAvoided(IReadOnlyList<CCountryTag>? avoid, CProvince province)
+	{
+		if (avoid is null || province.Controller is not { } holder)
+		{
+			return false;
+		}
+		foreach (CCountryTag tag in avoid)
+		{
+			if (tag == holder)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/// <summary>

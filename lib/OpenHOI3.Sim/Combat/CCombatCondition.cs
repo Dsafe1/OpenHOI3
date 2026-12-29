@@ -80,6 +80,12 @@ public sealed class CCombatCondition
 				return Weather.CDaylight.IsNight(state, state.Province(combat.Province)) == Wanted;
 			case ECombatCondition.HasTorpedoes:
 				return HasTorpedoShip(state, side) == Wanted;
+			case ECombatCondition.OnlySubmarines:
+				return CNavalManoeuvre.OnlySubmarines(side) == Wanted;
+			case ECombatCondition.EnemyOnlySubmarines:
+				return CNavalManoeuvre.OnlySubmarines(combat.Other(side)) == Wanted;
+			case ECombatCondition.HasShipType:
+				return HasShipType(side, Name);
 			case ECombatCondition.HasCarrier:
 				return state.Rules.Enhanced && HasShip(side, leader, CShipCensus.IsCarrier) == Wanted;
 			case ECombatCondition.HasCapital:
@@ -119,6 +125,22 @@ public sealed class CCombatCondition
 				}
 				return true;
 		}
+	}
+
+	/// <summary>Whether a ship of the side is of the type, by its key without case.</summary>
+	private static bool HasShipType(CCombatSide side, string type)
+	{
+		foreach (CUnit unit in side.Units)
+		{
+			foreach (CSubUnit ship in unit.SubUnits)
+			{
+				if (ship.Type.Key.Equals(type, System.StringComparison.OrdinalIgnoreCase))
+				{
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/// <summary>Whether a surface ship of the side carries torpedoes, whether or not its tactic lets it fire them.</summary>

@@ -67,6 +67,22 @@ public sealed class CTechnology
 	public CTrigger? Allow { get; set; }
 
 	/// <summary>
+	/// An enhanced game's unit types whose <see cref="UnitEffects"/> a mod's <c>common/openhoi/technology_conditions.txt</c>
+	/// gave it, by key: they count only while <see cref="UnitCondition"/> holds for the country
+	/// (<see cref="CTechnologyConditions"/>). Empty in a faithful game and for every technology no such file names.
+	/// </summary>
+	public HashSet<string> ConditionalTypes { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>The <c>trigger</c> of that file's block, asked of the country alone; null for one that has none, which always holds.</summary>
+	public CTrigger? UnitCondition { get; set; }
+
+	/// <summary>The localisation key the block's <c>text</c> names, said in the tooltip above those types; empty for none.</summary>
+	public string UnitConditionText { get; set; } = "";
+
+	/// <summary>The name of that file's block the condition is read from: the technology's own, or a block shared by several.</summary>
+	public string UnitConditionBlock { get; set; } = "";
+
+	/// <summary>
 	/// Whether its <c>allow</c> block holds anything at all, understood here or not.
 	/// A default historical model leaves out a one-level technology that has one.
 	/// </summary>

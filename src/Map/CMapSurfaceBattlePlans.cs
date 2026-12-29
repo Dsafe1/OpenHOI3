@@ -12,7 +12,10 @@ namespace OpenHOI3.Map;
 
 /// <summary>
 /// Battle plans on the surface, through the install's <c>battlearrow.fx</c> and <c>mapinfo.fx</c>: each arrow, border and
-/// icon a mesh of its own, drawn where it is and a map's width east. See <c>docs/mechanics/battleplans.md</c>, section 11.
+/// icon a mesh of its own, drawn where it is and a map's width east. The original draws them after the units' counters,
+/// which are 2D here and over everything of the surface: so the plans are drawn into a view of their own, see-through where
+/// there is none, whose picture the map lays over the counters (<see cref="CBattlePlanPicture"/>). See
+/// <c>docs/mechanics/battleplans.md</c>, section 11.
 /// </summary>
 public partial class CMapSurface
 {
@@ -48,6 +51,72 @@ public partial class CMapSurface
 	}
 
 	private readonly Dictionary<object, CPlanDrawn> _planDrawn = new();
+
+	/// <summary>The view the plans are drawn into, drawn only while there is a plan to see.</summary>
+	private SubViewport _planView = null!;
+
+	/// <summary>The plans' meshes, under <see cref="_planView"/>.</summary>
+	private readonly Node3D _plans = new() { Name = "Plans" };
+
+	/// <summary>The plans' picture, the size of the window, in linear light and multiplied by its alpha.</summary>
+	public Texture2D PlanPicture => _planView.GetTexture();
+
+	private void AddPlanView()
+	{
+		_planView = new SubViewport
+		{
+			Name = "PlanView",
+			OwnWorld3D = true,
+			TransparentBg = true,
+			// Kept in linear light, so that a faint edge loses nothing before it is laid over the map.
+			UseHdr2D = true,
+			RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
+			RenderTargetClearMode = SubViewport.ClearMode.Always,
+			Size = new Vector2I(1, 1),
+		};
+		_planView.AddChild(new Camera3D { Name = "Camera", Current = true });
+		_planView.AddChild(_plans);
+		AddChild(_planView);
+	}
+
+	/// <summary>The plan view as large and as fine as the window's own drawing, and drawn only where there is a plan.</summary>
+	private void ApplyPlanViewSize()
+	{
+		if (_planDrawn.Count == 0)
+		{
+			if (_planView.RenderTargetUpdateMode != SubViewport.UpdateMode.Disabled)
+			{
+				_planView.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+				_planView.Size = new Vector2I(1, 1);
+			}
+			return;
+		}
+		Window root = GetTree().Root;
+		if (_planView.Size != root.Size)
+		{
+			_planView.Size = root.Size;
+		}
+		if (_planView.Scaling3DScale != root.Scaling3DScale)
+		{
+			_planView.Scaling3DMode = root.Scaling3DMode;
+			_planView.Scaling3DScale = root.Scaling3DScale;
+		}
+		_planView.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
+	}
+
+	/// <summary>Every plan's meshes let go: the surface given to another game, or freed.</summary>
+	private void ClearBattlePlans()
+	{
+		foreach (CPlanDrawn drawn in _planDrawn.Values)
+		{
+			Discard(drawn);
+		}
+		_planDrawn.Clear();
+		if (IsInstanceValid(_planView))
+		{
+			_planView.RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled;
+		}
+	}
 	/// <summary>The arrow's two passes for each colour's stencil layer.</summary>
 	private readonly Dictionary<int, (Shader? Shader, CGodotShader? Translation)[]> _arrowEffects = new();
 	private (Shader? Shader, CGodotShader? Translation)? _iconEffect;
@@ -64,8 +133,11 @@ public partial class CMapSurface
 
 	private static float Pulse(double time, bool selected) => selected ? 0.25f * ((float)Math.Sin(time) + 1f) + 0.5f : 1f;
 
-	/// <summary>What is to be seen now; a thing no longer in it goes, and one whose shape has changed is made again.</summary>
-	public void DrawBattlePlans(IReadOnlyList<CPlanStroke> strokes, IReadOnlyList<CPlanIcon> icons, CPlanObjectTypes types, Func<int, (float R, float G, float B)> palette, double time)
+	/// <summary>
+	/// What is to be seen now; a thing no longer in it goes, and one whose shape has changed is made again. Answers whether
+	/// there is anything in the picture.
+	/// </summary>
+	public bool DrawBattlePlans(IReadOnlyList<CPlanStroke> strokes, IReadOnlyList<CPlanIcon> icons, CPlanObjectTypes types, Func<int, (float R, float G, float B)> palette, double time)
 	{
 		var seen = new HashSet<object>();
 		// Within each pass a colour's arrows go in the original's sorted order, the first taking a crossing.
@@ -95,6 +167,8 @@ public partial class CMapSurface
 		{
 			ApplyPlanView(camera);
 		}
+		ApplyPlanViewSize();
+		return _planDrawn.Count > 0;
 	}
 
 	/// <summary>
@@ -117,7 +191,7 @@ public partial class CMapSurface
 		foreach (MeshInstance3D instance in drawn.Instances)
 		{
 			instance.Mesh = null;
-			_overlays.RemoveChild(instance);
+			_plans.RemoveChild(instance);
 			instance.QueueFree();
 		}
 		drawn.Instances.Clear();
@@ -177,7 +251,7 @@ public partial class CMapSurface
 				drawn.Materials.Add((first, effect[0].Translation));
 				drawn.Materials.Add((second, effect[1].Translation));
 				MeshInstance3D instance = Instance("BattleArrow", drawn.Mesh, first);
-				_overlays.AddChild(instance);
+				_plans.AddChild(instance);
 				drawn.Instances.Add(instance);
 			}
 		}
@@ -236,7 +310,7 @@ public partial class CMapSurface
 				_copyMaterials.Add(material);
 				drawn.Materials.Add((material, _iconEffect.Value.Translation));
 				MeshInstance3D instance = Instance("BattlePlanIcon", drawn.Mesh, material);
-				_overlays.AddChild(instance);
+				_plans.AddChild(instance);
 				drawn.Instances.Add(instance);
 			}
 		}

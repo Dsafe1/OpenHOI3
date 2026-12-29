@@ -95,6 +95,12 @@ public static class CAiExpeditions
 		{
 			return;
 		}
+		// One that stands in a host's land or is bound for it is there for the front it prepares, and a host at peace would keep
+		// it out of the war (moving.md, section 11.8).
+		if (CHostLands.IsHost(country, holder.Tag) || CHostLands.IsHost(country, state.Province(CAgentUnits.DestinationOrPlace(unit)).Controller))
+		{
+			return;
+		}
 		if (state.Played.Contains(area.Controller) && !HoldsPriorityProvince(state, country, area))
 		{
 			return;

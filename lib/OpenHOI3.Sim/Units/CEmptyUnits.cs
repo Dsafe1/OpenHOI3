@@ -10,10 +10,13 @@ namespace OpenHOI3.Sim.Units;
 /// </summary>
 public static class CEmptyUnits
 {
-	/// <summary>Whether a unit is to go: it has no brigades and was not made to stand so. Nothing here upgrades a brigade out of its unit, which also keeps one in the original.</summary>
+	/// <summary>
+	/// Whether a unit is to go: it has no brigades, was not made to stand so, and no line of the queue is changing a brigade
+	/// of it - which comes back to it when the line is done (<c>docs/mechanics/upgrades.md</c>, section 4).
+	/// </summary>
 	public static bool IsToGo(CUnit unit)
 	{
-		return unit.SubUnits.Count == 0 && !unit.IsAllowedEmpty && !unit.IsRemoved;
+		return unit.SubUnits.Count == 0 && !unit.IsAllowedEmpty && !unit.IsRemoved && unit.UpgradeLines.Count == 0;
 	}
 
 	/// <summary>

@@ -2873,14 +2873,13 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   original draws every window in the order it was last raised; here the rest of the HUD keeps a fixed order. Two
   places where that shows: a new event's window stands under the offers' icons and the menu, where the original
   has it over the icons until a screen is next opened or shut; and a window a screen has been opened over is under
-  the panels afterwards. Not read: where the panels stand among each other, and whether showing one raises it. And
-  **not seen on screen**: two popups at once, the newer under the older - one popup under an event's window was.
-- **BlackICE's assaults on the Maginot Line cost some 660 to 820 men for each one of the defenders'** (found 2026-12-04,
-  `playthrough.md`, section 8, *A battle's men lost against the units' strength*): in BlackICE master's game to 1945,
-  Cattenom 274,886 German, Hungarian and Italian men against 414 French over 115 days, Haguenau 487,407 against 596 -
-  the AI sending divisions in again once refitted. The record and the Wiki count it right; whether the original's land
-  combat at a fortress line of BlackICE's and its AI's choice to keep attacking give the same is not checked - a run of
-  the original over September 1939 in BlackICE, or a save of one, would say.
+  the panels afterwards. Not read: where the panels stand among each other, and whether showing one raises it. And a
+  panel, or a dialog with no background, opened after a dialog was raised comes up under it (`mechanics/interface.md`, section 3).
+- **What is left of the "Phony War"** (BlackICE; `moving.md`, 11.4 and 11.7): the odds, the quiet fronts and
+  their limit with its reserve are built, and no battle is fought on the Rhine before the campaign in the west. Not tried by hand: France or Germany played by a person, the line stripped.
+- **The storming of the Maginot Line and the Westwall in BlackICE** came of the AI's odds, mended by the fix
+  `ai_odds_as_battle` (`moving.md`, 11.4). Whether the original's BlackICE storms them alike was not watched: a run of the
+  original over September 1939 in BlackICE, or a save of one, would say.
 - **A record begun at a load before 4 December 2026 reads as begun with its game** (`playthrough.md`, section 5): the
   mark `began_at_load` came with the rule to collect statistics gating the record, so such a record's pages still say
   "when the game began" of its first day. Nothing in a save tells the game's own first day; a mark for those could only
@@ -3090,8 +3089,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   again. On the BlackICE master game's record to 1 January 1944: **99,076 empty fleets**, at 51 (owner, port) places
   hour after hour - Germany's Stavanger 20,794 from 19 December 1940 to 8 June 1943, Bergen 9,594, Japan's Hiroshima
   7,000 - in 29,595 hours, at most 10 in one; Germany 61,639, Japan 16,466, Britain 12,733, Italy 4,650, the United
-  States 3,594; 79% of the record's `unit_created`. **Whether the original's regroup checks these before it makes the
-  fleet is not established** - a reading for the fact base. The Wiki leaves such units out of its search and Random
+  States 3,594; 79% of the record's `unit_created`. **The original's regroup checks neither before it makes the fleet**
+  (`reversing/findings/FINDINGS-agents.md`, section C.3), so it is the original's fault and kept; a played country with a
+  theatre on the AI shows it too, as a fleet of 0 in the outliner. **Mended in an enhanced game** by the fix
+  `unbuildable_ships_transfer`; not reviewed in play. The air groups' split asks as little, for a mod's wing that is not buildable
+  (BlackICE's aces), and is left. The Wiki leaves such units out of its search and Random
   article (`wiki.md`, section 5); the churn itself, and the record's size it costs, are untouched.
 - **France's transport fleet under Beirut by April** (2026-11-29, `agents.md`, section 10.4): with the transports'
   gathering as the original's, the agents check to `Germany1936_04_20_03` puts the *Flotte générale de transport* under

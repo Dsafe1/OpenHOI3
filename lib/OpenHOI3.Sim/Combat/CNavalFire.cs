@@ -62,7 +62,9 @@ public static class CNavalFire
 		CCombatPractical.Naval(state, side);
 		Creep(state, side);
 		long theirPenalty = CNavalBattle.StackingPenalty(state, other);
-		long ourSpeed = AverageSpeed(side);
+		long ourSpeed = AverageSpeed(state, side);
+		// An enhanced game's speed_positioning, worked out for this hour's picks.
+		side.SpeedPositioning = new CFixedPoint(CNavalManoeuvre.SpeedPositioning(state, side, other));
 		// An enhanced game's fix sea_defence_counts: a ship meets as many of the hour's shots as its defence is whole, as a
 		// unit does on land, each of those avoided at the better chance. The shots it has met are counted here and kept
 		// nowhere: this side fires once an hour.
@@ -97,7 +99,7 @@ public static class CNavalFire
 							Fire(state, combat, side, fleet, ship, target, theirPenalty, met);
 						}
 						if (CNavalWeapons.WantsTorpedoes(state, side, ship, target)
-							&& CNavalWeapons.InTorpedoRange(state, ship, target))
+							&& CNavalWeapons.InTorpedoRange(state, side, ship, target))
 						{
 							FireTorpedoes(state, combat, side, fleet, ship, target, theirPenalty, torpedoesMet);
 						}
@@ -105,8 +107,8 @@ public static class CNavalFire
 				}
 				// One with torpedoes left closes on a target out of their range, where a gun alone would hold.
 				bool closing = target is not null && CNavalWeapons.WantsTorpedoes(state, side, ship, target)
-					&& !CNavalWeapons.InTorpedoRange(state, ship, target);
-				Move(state, fleet, ship, target is not null, ourSpeed, other, closing);
+					&& !CNavalWeapons.InTorpedoRange(state, side, ship, target);
+				Move(state, side, fleet, ship, target is not null, ourSpeed, other, closing);
 			}
 		}
 		CNavalDisengage.CountHour(state, combat, side);
@@ -143,7 +145,7 @@ public static class CNavalFire
 	/// The average speed of the ships of a side's fleets that are not breaking away:
 	/// what a ship closes faster by, where the enemy's is the greater.
 	/// </summary>
-	public static long AverageSpeed(CCombatSide side)
+	public static long AverageSpeed(CGameState state, CCombatSide side)
 	{
 		long speed = 0;
 		long ships = 0;
@@ -153,7 +155,7 @@ public static class CNavalFire
 			{
 				foreach (CSubUnit ship in fleet.SubUnits)
 				{
-					speed += ship.Stats[MaximumSpeed].Raw;
+					speed += CNavalManoeuvre.Speed(state, ship);
 				}
 				ships += fleet.SubUnits.Count * (long)CFixedPoint.Scale;
 			}
@@ -206,7 +208,14 @@ public static class CNavalFire
 		{
 			shots++;
 		}
-		long gunnery = CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiGunHitChance);
+		// The fleet's openhoi_gun_hit_chance and the ship's own.
+		long gunnery = CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiGunHitChance)
+			+ CNavalWeapons.ShipFigure(state, ship, CNavalWeapons.GunHitChance);
+		// An enhanced game's gun_critical_risk: the target's country's points on the critical chance, for a ship of its
+		// carrying torpedoes.
+		long risk = CNavalWeapons.IsTorpedoShip(state, target) && target.Unit is { } targetFleet
+			? CNavalWeapons.CountryFigure(state, targetFleet.FiguresOwner, CNavalWeapons.GunCriticalRiskKind)
+			: 0;
 
 		for (; shots > 0; shots--)
 		{
@@ -231,7 +240,7 @@ public static class CNavalFire
 			}
 			long organisation = (state.Random.Next(organisationDie) + 1) * (long)CFixedPoint.Scale;
 			long strength = (state.Random.Next(strengthDie) + 1) * (long)CFixedPoint.Scale;
-			if (state.Random.Next(100) < defines[CManpower.MilitarySection, CriticalChance].Raw / CFixedPoint.Scale)
+			if (state.Random.Next(100) < (defines[CManpower.MilitarySection, CriticalChance].Raw + risk) / CFixedPoint.Scale)
 			{
 				strength = defines[CManpower.MilitarySection, CriticalDamage].Raw * strength / CFixedPoint.Scale;
 			}
@@ -311,9 +320,11 @@ public static class CNavalFire
 			CNavalWeapons.Define(state, torpedo) is > 0 and var own ? own : defines[military, gun].Raw;
 		long organisationDefine = Either(CNavalWeapons.OrganisationDice, OrganisationDice);
 		long strengthDefine = Either(CNavalWeapons.StrengthDice, StrengthDice);
-		// The firing country's torpedo_hit_chance, and its fleet's openhoi_torpedo_hit_chance, take points off both, never below nought.
+		// The firing country's torpedo_hit_chance, and its fleet's and its own openhoi_torpedo_hit_chance, take points off
+		// both, never below nought.
 		long sharper = CNavalWeapons.CountryFigure(state, fleet.FiguresOwner, CNavalWeapons.HitChanceKind)
-			+ CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiTorpedoHitChance);
+			+ CCommandReach.EnhancedEffect(state, fleet, ETraitEffect.OpenhoiTorpedoHitChance)
+			+ CNavalWeapons.ShipFigure(state, ship, CNavalWeapons.TorpedoHitChance);
 		// The target's fleet's openhoi_torpedo_avoid_chance gives points back, to the most a chance may be.
 		long screened = target.Unit is { } screen ? CCommandReach.EnhancedEffect(state, screen, ETraitEffect.OpenhoiTorpedoAvoidChance) : 0;
 		long better = Math.Clamp(Math.Min(CNavalWeapons.DefineOr(state, CNavalWeapons.AvoidChance, CLandFire.ChanceToAvoid), MostAvoidChance) - sharper + screened,
@@ -395,24 +406,38 @@ public static class CNavalFire
 	/// speed; one whose fleet has a carrier holds off; and a ship that is spent, or whose
 	/// fleet is breaking away, opens the distance by half its speed over its hull.
 	/// </summary>
-	private static void Move(CGameState state, CUnit fleet, CSubUnit ship, bool hasTarget, long ourSpeed,
+	private static void Move(CGameState state, CCombatSide side, CUnit fleet, CSubUnit ship, bool hasTarget, long ourSpeed,
 		CCombatSide other, bool closingForTorpedoes = false)
 	{
-		long speed = ship.Stats[MaximumSpeed].Raw * CFixedPoint.Scale / 2000;
+		long speed = CNavalManoeuvre.Speed(state, ship) * CFixedPoint.Scale / 2000;
 		long distance;
 		if (fleet.Disengage < 1 && ship.Organisation.Raw > 0)
 		{
-			foreach (CSubUnit mate in fleet.SubUnits)
+			if (CNavalManoeuvre.HoldsAsCarrierFleet(state, fleet, other))
 			{
-				if (CShipCensus.IsCarrier(mate))
+				// An enhanced game's carriers_keep_distance moves the fleet by its speed against the enemy's; the
+				// original's stands where it is.
+				if (CNavalManoeuvre.CarrierFleetStep(state, fleet, ship, AverageSpeed(state, other)) is { } step)
 				{
-					speed = 0;
-					break;
+					ship.Distance = new CFixedPoint(Math.Max(ship.Distance.Raw + step, CNavalBattle.NearestDistance));
+					return;
 				}
+				speed = 0;
+			}
+			// An enhanced game's naval_roles: a screen whose torpedoes are spent pulls back by a quarter of its speed to its
+			// share of its reach, and holds there.
+			if (hasTarget && CNavalManoeuvre.IsSpentScreen(state, side, ship))
+			{
+				long withdraw = CNavalManoeuvre.WithdrawTo(state, ship);
+				if (ship.Distance.Raw < withdraw)
+				{
+					ship.Distance = new CFixedPoint(Math.Min(withdraw, ship.Distance.Raw + speed * CFixedPoint.Scale / 2000));
+				}
+				return;
 			}
 			if (hasTarget)
 			{
-				if (!closingForTorpedoes && ship.Distance.Raw <= CNavalTargets.ReachNow(state, ship) * CFixedPoint.Scale / 2000)
+				if (!closingForTorpedoes && ship.Distance.Raw <= CNavalManoeuvre.HoldAt(state, ship))
 				{
 					speed = 0;
 				}
@@ -422,7 +447,7 @@ public static class CNavalFire
 			{
 				speed = speed * 2000 / CFixedPoint.Scale;
 			}
-			long theirSpeed = AverageSpeed(other);
+			long theirSpeed = AverageSpeed(state, other);
 			if (theirSpeed > ourSpeed)
 			{
 				speed += theirSpeed - ourSpeed;

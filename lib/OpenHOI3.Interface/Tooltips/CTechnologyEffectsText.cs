@@ -122,7 +122,12 @@ public static class CTechnologyEffectsText
 		(Sim.Combat.CNavalWeapons.HitChanceKind, "OPENHOI_TORPEDO_HIT_CHANCE_TECH"),
 		(Sim.Combat.CNavalWeapons.CriticalChanceKind, "OPENHOI_TORPEDO_CRITICAL_CHANCE_TECH"),
 		(Sim.Combat.CNavalWeapons.CriticalDamageKind, "OPENHOI_TORPEDO_CRITICAL_DAMAGE_TECH"),
+		(Sim.Combat.CNavalWeapons.GunCriticalRiskKind, "OPENHOI_GUN_CRITICAL_RISK_TECH"),
+		(Sim.Combat.CNavalWeapons.AirCriticalRiskKind, "OPENHOI_AIR_CRITICAL_RISK_TECH"),
 	};
+
+	/// <summary>The figures of <see cref="TorpedoFigures"/> where more is worse, drawn red with a plus.</summary>
+	private static readonly HashSet<string> WorseWhenMore = new() { Sim.Combat.CNavalWeapons.GunCriticalRiskKind, Sim.Combat.CNavalWeapons.AirCriticalRiskKind };
 
 	/// <summary>The missions in the original's order of them, each by its name in the files and its label.</summary>
 	private static readonly (string Mission, string Label)[] Missions =
@@ -176,6 +181,9 @@ public static class CTechnologyEffectsText
 		("OPENHOI_TORPEDO_DISTANCE", Sim.Combat.CNavalWeapons.TorpedoDistance, 1, true, "KM"),
 		("AP_ATTACK", Sim.Combat.CNavalWeapons.Piercing, 2, true, ""),
 		("ARMOR_VALUE", Sim.Combat.CNavalWeapons.Armour, 2, true, ""),
+		// A ship's own accuracy, in percentage points as they are written.
+		("OPENHOI_GUN_HIT_CHANCE", Sim.Combat.CNavalWeapons.GunHitChance, 1, true, "%"),
+		("OPENHOI_TORPEDO_HIT_CHANCE", Sim.Combat.CNavalWeapons.TorpedoHitChance, 1, true, "%"),
 	};
 
 	/// <summary>The four circumstances a unit type's adjusters are written for before the terrains, with their labels.</summary>
@@ -213,12 +221,20 @@ public static class CTechnologyEffectsText
 			}
 		}
 		text.Append(EnhancedLines(localise, state, technology, levels, TorpedoFigures));
+		bool conditionSaid = false;
 		foreach ((string key, CSubUnitStats stats) in technology.UnitEffects)
 		{
 			if (!state.SubUnitTypes.TryGetValue(key, out CSubUnitType? type) || !CUnitAvailability.IsUsableBy(country, type)
 				|| (only is not null && type != only))
 			{
 				continue;
+			}
+			// An enhanced game's types whose figures hang on a condition: the mod's words for it, once, above the first.
+			if (!conditionSaid && only is null && technology.UnitConditionText.Length > 0
+				&& Sim.Research.CTechnologyConditions.IsConditional(technology, key))
+			{
+				text.Append("§Y").Append(localise(technology.UnitConditionText)).Append(Line);
+				conditionSaid = true;
 			}
 			string figures = UnitFigures(localise, state, stats, levels).Trim('\n', '\t', '\r', ' ');
 			if (only is not null)
@@ -247,7 +263,7 @@ public static class CTechnologyEffectsText
 		foreach ((string label, string key, int places, bool better, string unit) in Statistics)
 		{
 			long value = stats[key].Raw * levels;
-			if (unit == "%")
+			if (unit == "%" && key is not (Sim.Combat.CNavalWeapons.GunHitChance or Sim.Combat.CNavalWeapons.TorpedoHitChance))
 			{
 				value *= 100;
 			}
@@ -315,7 +331,7 @@ public static class CTechnologyEffectsText
 			long value = state.Rules.Enhanced ? technology.EffectPerLevel[key].Raw * levels : 0;
 			if (value != 0)
 			{
-				text.Append(localise(label)).Append(Colour(EColour.More, value))
+				text.Append(localise(label)).Append(Colour(WorseWhenMore.Contains(key) ? EColour.Less : EColour.More, value))
 					.Append(CNumberText.Format(new CFixedPoint(value), value % CFixedPoint.Scale == 0 ? 0 : 2)).Append(Line);
 			}
 		}

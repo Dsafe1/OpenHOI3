@@ -143,7 +143,7 @@ public static class CProductionAi
 	/// </summary>
 	private static void BalancePlayer(CGameState state, CCountry country)
 	{
-		int level = state.Automation.Sliders;
+		int level = state.AutomationOf(country.Tag).Sliders;
 		if (level <= 0 || state.AiScripts is not { } scripts
 			|| Settings.CAutomation.AiRuns(state, country, Settings.EAutomation.Production))
 		{
@@ -154,33 +154,22 @@ public static class CProductionAi
 	}
 
 	/// <summary>
-	/// The sliders of each played country set by the player's slider automation now, between hours: what the production
+	/// The sliders of a played country set by its player's slider automation now, between hours: what the production
 	/// screen's arrow does the moment it sets a level above nought (<see cref="CSetSliderAutomationCommand"/>). The
 	/// script posts the shares, which run at the next drain of the queue - the frame after, in play - so they are set
 	/// with the clock stopped too. It is a decision of the AI's called from the game's own pass, so it is kept
 	/// as one for a replay and for a machine that follows another's game (<c>docs/replay.md</c>, section 3).
 	/// </summary>
-	public static void BalancePlayers(CGameState state)
+	public static void BalancePlayerNow(CGameState state, CCountry country)
 	{
 		Replay.CAiEntry.Prepare(state);
 		if (state.Replay is { } replay)
 		{
-			replay.RunCalledStep(state, "CProductionAi.BalancePlayers", BalancePlayersNow);
+			replay.RunCalledStep(state, "CProductionAi.BalancePlayers", game => BalancePlayer(game, country));
 		}
 		else
 		{
-			BalancePlayersNow(state);
-		}
-	}
-
-	private static void BalancePlayersNow(CGameState state)
-	{
-		foreach (CCountry country in state.Countries)
-		{
-			if (state.Played.Contains(country.Tag))
-			{
-				BalancePlayer(state, country);
-			}
+			BalancePlayer(state, country);
 		}
 	}
 

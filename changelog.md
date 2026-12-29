@@ -32,6 +32,65 @@ ones for testing and have no section of their own.
 - The enhanced mode lets a mod set how fast mud dries in warm weather.
 - The enhanced mode lets a mod set how hard it rains, region by region.
 - The enhanced mode lets a mod keep a sea overcast without more rain.
+- The enhanced mode can make carriers, speed, damage and ambushing submarines matter at sea.
+- In enhanced games, a mod can keep the AI from attacking or massing on stretches of front.
+- In enhanced games, a mod can have the AI line up along a border before a war.
+- In enhanced games, a mod can group the outliner's fleets and air units by command.
+- In enhanced games, a technology can change some unit types only under a condition.
+- In enhanced games, a ship type can have gun and torpedo accuracy of its own.
+
+## [1.1.3] - 2026-12-28
+
+### Added
+
+- In multiplayer, every player sees how far a game being synced has been sent.
+
+### Fixed
+
+- A production licence for a unit you cannot build yourself now adds it to your queue.
+- Event and decision tooltips name the country a war is declared on.
+- In enhanced games, the AI no longer storms fortress lines at hopeless odds.
+- In enhanced games, ships of a type that cannot be built can be moved between fleets.
+- In enhanced games, the faction invitation alert no longer names puppets, which cannot be invited.
+- The orders window comes up over the order of battle browser, its checkboxes in reach.
+- A unit's red cross says again when its attack or redeployment delay ends.
+- A click on a message or a dialog brings it in front of the other windows.
+- Loading several units onto a fleet or planes selects the fleet or planes.
+- A unit placed from the deploy menu leaves its list at once, and quick clicks are no longer lost.
+- In multiplayer, a player handing production to the AI no longer hands over everyone's.
+- In multiplayer, what you handed to the AI stays so when the game syncs.
+- In multiplayer, a new game no longer starts with your production sliders set by the AI.
+- Country names lie across the map as in the original, most visibly Canada's.
+- In multiplayer, one cause of players falling out of step at high speed is gone.
+- In multiplayer, a player out of step is synced again instead of stopping the game.
+- The interface updates its lists faster, with less stutter.
+
+## [1.1.2] - 2026-12-25
+
+### Added
+
+- The launcher has a choice of graphics driver: Direct3D 12, Vulkan, Direct3D 11 or OpenGL.
+- In enhanced games, a mod can offer a map mode that colours the land by faction.
+- A mod's new version can take over your settings from the version you played last.
+
+### Fixed
+
+- A click on a column's icon in the Statistics screen sorts by it.
+- Checkbox buttons now flip when their hotkey is pressed.
+- The Home key centres the map on your capital.
+- Event and decision tooltips name the ruling party whose organisation or popularity changes.
+- Dropping a unit on its own commander in the order of battle moves it last.
+- The outliner's arrows for moving fleets and air units follow their orders.
+- A plains province without its own picture no longer shows the last province's.
+- A fleet with every ship on upgrade no longer disappears; the ships rejoin it.
+- Upgrading a carrier sends its air groups to the nearest air base.
+- In multiplayer, the AI no longer runs players' armies after a load.
+- In multiplayer, headquarters a player gave to the AI stay with it after a load.
+- In multiplayer, a mod's pages show each player their own country.
+- Battle plans are drawn over the units' counters, as in the original.
+- In enhanced games, military access no longer stops attacks out of an ally's land.
+- Loading screens show Chinese text correctly and centre lines that end in an ellipsis.
+- In a Chinese translation, text in Western fonts is no longer drawn too small.
 
 ## [1.1.1] - 2026-12-21
 

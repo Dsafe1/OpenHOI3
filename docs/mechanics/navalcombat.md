@@ -287,6 +287,9 @@ holds.
 | --- | --- |
 | `is_night = yes` / `no` | it is night in the battle's sea zone, by the hour and the light, as a ship's night penalty asks (section 3) |
 | `has_torpedoes = yes` / `no` | a surface ship of the side carries torpedoes - an `openhoi_torpedo_attack` above nought - whether or not it may fire them |
+| `only_submarines = yes` / `no` | the side has ships and every one of them is a submarine - a wolfpack, which a mod gives a tactic of its own |
+| `enemy_only_submarines = yes` / `no` | the same of the other side - a hunt for submarines, which a mod gives tactics of its own |
+| `has_ship_type = <type>` | a ship of the side is of the unit type by its key, matched without case - an unknown key is never matched |
 | `openhoi_has_capital = yes` / `no` | a fleet of the side has a capital ship that is not a carrier; the same for a gainable trait |
 | `openhoi_has_carrier = yes` / `no` | a fleet of the side has a carrier; also a condition of a gainable trait, where it asks the leader's own fleet (`leaders.md`, section 11) |
 | `technology = { <name> = <level> ... }` | a country whose ships fight on the side - a lender's for a fleet lent - holds any one of the technologies at its level or higher |
@@ -489,6 +492,10 @@ every define is in the section `military` (`[defines]`), and a define not given 
 | torpedo range | `openhoi_torpedo_distance` | worked out as the guns' reach is (section 4): a hundred times over, x `1 + rain x FIRINGRANGEMODIFIER`, whatever the ship's own `distance` (`CNavalTargets.InWeather`; until 2026-12-14 it was the guns' reach scaled by the two figures, nothing for a ship with no gun range) |
 | armour piercing | `naval_ap_attack` | the user's name, kept apart from the land's `ap_attack` |
 | armour | `naval_armor_value` | the same, apart from the land's `armor_value` |
+| gun accuracy | `openhoi_gun_hit_chance` | percentage points off the chance its target avoids a gun hit, added to its fleet's commander's trait of the same key, never below nought (`CNavalWeapons.ShipFigure`) |
+| torpedo accuracy | `openhoi_torpedo_hit_chance` | percentage points off both chances its target avoids a torpedo, added to its country's `torpedo_hit_chance` and its commander's trait of the same key |
+
+The two accuracies are a ship's own, so a technology raises them for the types it names and no others (the user's word: a fire control technology for small ships affecting only those ships).
 
 The three torpedo keys carry the prefix of this engine's keys and the two of armour the prefix `naval_` (the user's word,
 2026-12-14); the original passes over a key it does not know written as one scalar line.
@@ -537,12 +544,17 @@ its lender's where it is lent - takes off both of a target's chances of avoiding
 defence or not, each left at nought where it would go below. **And their critical hits made likelier and worse**
 (the user's ask): `torpedo_critical_chance`, `[mod]`, is percentage points added to
 `OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_CHANCE`, and `torpedo_critical_damage`, `[mod]`, is added to
-`OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_MUL`, each the firing country's in the same way. A mod that gives the chance a
+`OPENHOI_TORPEDO_CRITICAL_HIT_DAMAGE_MUL`, each the firing country's in the same way. **What a country's torpedoes
+put its own ships at** (the user's ask: oxygen torpedoes that go off aboard): `gun_critical_risk`, `[mod]`, is
+percentage points added to the guns' `NAVAL_COMBAT_CRITICAL_HIT_DAMAGE_CHANCE` on a shot at a ship of the country's -
+its lender's where it is lent - that carries torpedoes, an `openhoi_torpedo_attack` above nought; and `air_critical_risk`, `[mod]`, is points added
+to a bomb's critical chance on such a ship, the ten in a hundred compiled into the original's bombing, `[exe]`
+(`bombing.md`). Any other of its ships is critically hit as before. A mod that gives the chance a
 figure should give the multiplier one too: with neither the define nor the modifier, a critical hit's multiplier is
 nought. Their names in a modifier's list are the mod's `OPENHOI_MODIFIER_TORPEDO_HIT_CHANCE`,
-`OPENHOI_MODIFIER_TORPEDO_CRITICAL_CHANCE` and `OPENHOI_MODIFIER_TORPEDO_CRITICAL_DAMAGE`, and in a technology's
+`OPENHOI_MODIFIER_TORPEDO_CRITICAL_CHANCE`, `OPENHOI_MODIFIER_TORPEDO_CRITICAL_DAMAGE`, `OPENHOI_MODIFIER_GUN_CRITICAL_RISK` and `OPENHOI_MODIFIER_AIR_CRITICAL_RISK`, and in a technology's
 tooltip the same with `_TECH` for `MODIFIER_`'s place: `OPENHOI_TORPEDO_HIT_CHANCE_TECH`,
-`OPENHOI_TORPEDO_CRITICAL_CHANCE_TECH` and `OPENHOI_TORPEDO_CRITICAL_DAMAGE_TECH`, written at the top of the
+`OPENHOI_TORPEDO_CRITICAL_CHANCE_TECH`, `OPENHOI_TORPEDO_CRITICAL_DAMAGE_TECH`, `OPENHOI_GUN_CRITICAL_RISK_TECH` and `OPENHOI_AIR_CRITICAL_RISK_TECH` (the last two red, more being worse), written at the top of the
 tooltip, before the unit types' figures (the user's word). Read in an enhanced game alone;
 the original drops the keys as it does any it does not know.
 
@@ -551,6 +563,28 @@ its strength damage is cut by `OPENHOI_SEA_ARMOR_DEFLECTION_STR` and its organis
 `OPENHOI_SEA_ARMOR_DEFLECTION_ORG`, each a share of it - the land's two `ARMOR_DEFLECTION_FACTOR`s are what is
 kept, and these what is taken away, so that nought takes nothing. Ships with neither figure, every ship today, are
 never deflected.
+
+### 5.2 Manoeuvre - an enhanced game's
+
+*Ours*, on the user's word, each rule a mod's choice in `common/openhoi_enhanced.txt`; every figure a define of
+`military` in `common/defines.lua` `[defines]`, with the figure in brackets where the mod gives none. The original's
+battle has none of it (sections 2 and 5). `CNavalManoeuvre`.
+
+| choice | what it does |
+| --- | --- |
+| `carriers_keep_distance` | a fleet with a carrier, not breaking away and its ship with organisation, moves each hour where the original's stands: each ship by its own speed - a quarter of what it is faster than the enemy's average speed further out, to its own reach at most, and a screen (no capital ship, transport or submarine) no further out than the fleet's nearest carrier, so that it stays between the enemy and the carrier - or a quarter of what it is slower nearer, the enemy catching it. Against a side of submarines alone a carrier's fleet neither keeps its distance nor stands, as the original's does: nothing on the surface shows it what to stand off from, so it sails on as any fleet does - closing at its speed while it has no target - into the submarines waiting in its path |
+| `speed_positioning` | the side whose surface ships - no submarine on either side - are faster on average adds `OPENHOI_NAVAL_SPEED_POSITIONING_PER_KNOT` (0.01) a knot to its positioning where a ship picks and keeps a target (section 4), to `OPENHOI_NAVAL_SPEED_POSITIONING_MAX` (0.1) at most; worked out as the side fires each hour |
+| `naval_roles` | a surface ship that is no capital ship, with a torpedo attack, whose torpedoes are spent (`OPENHOI_TORPEDO_ROUNDS` above nought, every round fired) pulls back by a quarter of its speed to `OPENHOI_NAVAL_SCREEN_WITHDRAW_SHARE` (0.75) of its reach and holds there; a capital ship that is no carrier closes only to `OPENHOI_NAVAL_CAPITAL_HOLD_SHARE` (0.5, the original's half) of its reach. What a fleet's screens give its capital ships is the original's poor screens, which counts where `sea_defence_counts` reads a ship's defence |
+| `damage_slows_ships` | a ship's speed, wherever this section and section 5 move it, is its `maximum_speed` less `OPENHOI_NAVAL_DAMAGE_SLOWDOWN` (0.5) of it for each share of its strength lost: at half its strength, three quarters |
+| `sighting_sets_distance` | a fleet joining a battle draws up its ships at a share of their half reach (section 2): `OPENHOI_NAVAL_NIGHT_START_DISTANCE` (0.5) at night, unless one of its ships has a `surface_detection` of `OPENHOI_NAVAL_RADAR_START_DETECTION` or more where that define is above nought; times 1 + the province's rain x `OPENHOI_NAVAL_RAIN_START_DISTANCE` (0), as `FIRINGRANGEMODIFIER` works on a reach; between `OPENHOI_NAVAL_LEAST_START_DISTANCE` (0.25) and the whole |
+| `sub_ambush` | a submarine that won its surprise - its own under `sub_surprise_per_ship`, its side's otherwise - and while the surprise holds (`NAVAL_COMBAT_SUB_SURPRISE_ROUNDS`) counts only its own distance for its torpedoes, so it reaches any ship within their range of itself. The surprise over, the target's distance counts again |
+
+**Submarines are slow already**: a mod's `maximum_speed` gives them their speed, and nothing of the battle reads a
+speed under water apart from it.
+
+**Save and load.** A ship's distance is in the save, so a carrier's fleet that has moved is where it was. The speed
+bonus is worked out again each hour. The ambush rides on the surprise, which the save does not keep: a submarine in its
+ambush has neither after a load, as the surprise is lost now (section 3).
 
 ## 6. The end
 

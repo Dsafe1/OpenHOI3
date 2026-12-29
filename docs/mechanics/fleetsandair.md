@@ -230,6 +230,11 @@ The window is headed with **the province's name** and lists orders, one to a row
 order to the selected unit and closes the window, `cancel` and Escape only close it, and
 `accept` cannot be pressed while nothing is ticked.
 
+**It stands over the order of battle browser**, whose one list ends where the window's boxes stand: a window made by
+name comes up in front of those made before it [exe], and this one is made anew each time
+(`reversing/findings/FINDINGS-guistatic.md`, section 6.5). The land window and the windows of reorganising and
+restructuring stand so too. *Ours*: their one place, over the browser and the leader window and under the brigade cards.
+
 **A fleet's list is every naval order there is**, always, in this order - and a row whose
 order cannot be given has its box greyed:
 

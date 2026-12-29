@@ -68,7 +68,8 @@ A press posts the move of the brigade to the other unit, and **the move decides*
 of these, in this order (the original's `CUnit_CanTakeSubUnit`):
 
 1. the receiving unit is in a battle;
-2. the brigade's type is not buildable (`is_buildable = no`: in the base game the headquarters brigade and the partisans);
+2. the brigade's type is not buildable (`is_buildable = no`: in the base game the headquarters brigade and the partisans) - **in an enhanced game** the fix `unbuildable_ships_transfer` lets a ship go whatever
+   its type says, since a merge takes it in and nothing else would let it out;
 3. the kinds differ - a brigade into a land unit, a ship into a fleet, a wing into an air unit;
 4. the receiving unit is all carrier aircraft and the wing is not;
 5. a carrier group's wing into a unit based on a carrier: **refused unless the ship's `carrier_size` is above the wings

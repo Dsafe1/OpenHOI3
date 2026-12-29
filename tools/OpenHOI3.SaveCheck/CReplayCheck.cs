@@ -29,14 +29,20 @@ internal static class CReplayCheck
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck twomachines <install folder> [until date] [window]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck twomachines <install folder> [until date] [window] [tcp] [load=SAVE] [frames]");
 			return 2;
 		}
 		CDate end = args.Length > 2 && CDate.TryParse(args[2], out CDate given) ? given : new CDate(1936, 2, 1);
 		int window = args.Length > 3 && int.TryParse(args[3], out int asked) ? asked : OpenHOI3.Sim.Multiplayer.CHostSession.DefaultWindow;
 
-		(CGameState hostState, CSimulation hostRun, IDisposable hostScripts) = Load(args[1]);
-		(CGameState clientState, CSimulation clientRun, IDisposable clientScripts) = Load(args[1]);
+		// load=SAVE: both load that save, as machines sent a game do, in place of a new game.
+		string? save = args.FirstOrDefault(a => a.StartsWith("load=", StringComparison.Ordinal))?["load=".Length..];
+		(CGameState hostState, CSimulation hostRun, IDisposable hostScripts) = save is null ? Load(args[1]) : LoadSave(args[1], save);
+		(CGameState clientState, CSimulation clientRun, IDisposable clientScripts) = save is null ? Load(args[1]) : LoadSave(args[1], save);
+		// frames: as in play, a frame with no hour between any two, which drains the queue - and the client's frame after
+		// every line that comes, so that whatever is begun on a part of what is under way shows.
+		bool byFrames = args.Contains("frames");
+		int stepsBetween = 0;
 		var toClient = new Queue<string>();
 		var toHost = new Queue<string>();
 		long sentToClient = 0;
@@ -121,6 +127,13 @@ internal static class CReplayCheck
 			long hoursBefore = hostState.TotalHours;
 			hostClock.Start();
 			hostRun.Advance(1.0);
+			if (byFrames)
+			{
+				int hours = toClient.Count;
+				hostRun.Advance(0);
+				// All but the drain's own entry.
+				stepsBetween += Math.Max(toClient.Count - hours - 1, 0);
+			}
 			host.Tell();
 			hostClock.Stop();
 			if (hostState.TotalHours == hoursBefore)
@@ -135,7 +148,20 @@ internal static class CReplayCheck
 			}
 			// The client's frame comes every third of the host's: it falls behind, the host waits, it catches up.
 			Carry();
-			if (frames % 3 == 0)
+			if (byFrames)
+			{
+				clientClock.Start();
+				while (toClient.Count > 0)
+				{
+					client.Receive(toClient.Dequeue());
+					if (client.HourReady || client.OrdersHaveCome)
+					{
+						client.Step(mostHours: 8);
+					}
+				}
+				clientClock.Stop();
+			}
+			else if (frames % 3 == 0)
 			{
 				clientClock.Start();
 				while (toClient.Count > 0)
@@ -172,6 +198,10 @@ internal static class CReplayCheck
 		listener?.Dispose();
 		Console.WriteLine(tcp ? "over a TCP connection on the loopback, compressed" : "the lines handed across in lists");
 
+		if (byFrames)
+		{
+			Console.WriteLine($"a frame between any two hours, the client's after every line: {stepsBetween} of the AI's steps called between hours");
+		}
 		ulong[] hostHash = CStateHash.Of(hostState);
 		ulong[] clientHash = CStateHash.Of(clientState);
 		string[] differing = CStateHash.Parts.Where((_, i) => hostHash[i] != clientHash[i]).ToArray();
@@ -184,7 +214,7 @@ internal static class CReplayCheck
 			$"Brotli {brotlied.Length / 1024} KiB ({100.0 * brotlied.Length / Math.Max(sentToClient, 1):0.0}%, " +
 			$"{brotliClock.ElapsedMilliseconds} ms)");
 		Console.WriteLine(client.Parted || parted
-			? $"the client's game parted from the host's at hour {clientState.TotalHours}"
+			? $"the client's game parted from the host's at hour {clientState.TotalHours}: {client.PartedBecause ?? "another hash"}"
 			: hostState.TotalHours != clientState.TotalHours
 				? $"the client stands at hour {clientState.TotalHours}, the host at {hostState.TotalHours}"
 				: differing.Length > 0

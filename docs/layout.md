@@ -152,7 +152,9 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
                         played as, its decisions at the start, its answers
     Script/             events and decisions: their words, the keyword tables, the names
                         a key may be, the readers of triggers, effects, events and
-                        decisions and the on_actions, and the problems found
+                        decisions and the on_actions, ours of the quiet and the
+                        prepared fronts (common/openhoi_quiet_fronts.txt and
+                        openhoi_prepared_fronts.txt), and the problems found
     Launch/             the launcher's side of an install: its mods listed and ticked, the engine a choice is
                         played on, engine.txt, the command line to an engine, where an install is looked for
                         and what the launcher remembers (docs/launcher.md)
@@ -185,6 +187,7 @@ lib/OpenHOI3.Interface/ what the screens show, with no engine: sliders and place
     Screens/            the text of each screen's figures
     Alerts/             the sixteen alerts: which are up and what each says
     Chat/               the chat in play: its channels, lines, unread marks and what a typed line comes to
+    Multiplayer/        when the line that says what a game between machines waits for is shown
     Ledger/             the Statistics screen's pages, tables and pies
     Wiki/               the Wiki: the encyclopedia of the playthrough, its pages, words and
                         addresses (docs/mechanics/wiki.md)

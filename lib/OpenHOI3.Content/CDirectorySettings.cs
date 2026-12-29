@@ -107,7 +107,7 @@ public sealed class CDirectorySettings
 
 	/// <summary>
 	/// The player's folder the selected mods would have were one of them's <c>user_dir</c> another: an earlier version's,
-	/// which its <c>openhoi_save_compat</c> names (<c>docs/mechanics/mods.md</c>, section 1) - joined as
+	/// which its <c>openhoi_save_compat</c> or <c>openhoi_settings_from</c> names (<c>docs/mechanics/mods.md</c>, section 1) - joined as
 	/// <see cref="UserFolder"/> is, that mod's place taken by it.
 	/// </summary>
 	public string UserFolderWith(CMod mod, string userDir)
