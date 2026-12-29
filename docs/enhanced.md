@@ -1231,6 +1231,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 **The game's own state that the save leaves out**
 - ✅ **The event candidates**: a load leaves every country with none until its month turns, as the original's does (`events.md`, section 1; below, *Script, events and weather*), so no event with a mean time to happen fires where the saved game's would have. **Kept in an enhanced save** (the fix `saved_event_candidates`; `savegame.md`, section 21); a faithful game's are still lost.
+- ✅ **A province's new name**: one `change_province_name` renamed has its old name again after a load, as the original's has (`effects.md`, section 5). **Kept in an enhanced save**, on the user's word (the fix `saved_province_names`; `savegame.md`, section 33); a faithful game's is still lost.
 - ❌ **A relation's fraction**: `value` is written as a whole number.
 - ❌ **The allied objectives' askers' lists**: the save keeps the asked countries' records alone, so a load makes each
   asker's list again in the asked countries' order and not the order it asked in - the order the AI's priority

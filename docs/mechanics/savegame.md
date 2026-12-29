@@ -1453,3 +1453,24 @@ is each player's own arrangement. Checked by tests and by `OpenHOI3.SaveCheck wr
 the two blocks came back byte for byte, the top level 31 of 31 blocks the same, and the save as it is gave 29 of 29
 with no block written. **No save of the original's that holds the key has been seen**: the layout is the writer's as
 read, not set beside a file.
+
+## 33. The name a script gave a province
+
+The original's loader takes a `name` in a province's block and renames the province by it, but its writer writes no such
+key [exe], so a province `change_province_name` renamed (`effects.md`, section 5) has the localisation's name again after
+a load (`reversing/findings/FINDINGS-effectrun.md`).
+
+**An enhanced save keeps it** (the fix `saved_province_names`; `CSaveProvinceName`), under that same key, after the
+province's `flags`:
+
+    1141=
+    {
+        flags=
+        {
+        }
+        name="Pytalovo"
+        owner="SOV"
+
+Written for a province a script has renamed alone: every other's name is the localisation's, in the language the save is
+loaded in. A quotation mark or a backslash in it stands behind a backslash. The key is read in any save, as the original
+reads it. A save written before the fix has lost the name already, and the event that gave it does not fire again.

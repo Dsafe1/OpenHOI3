@@ -160,7 +160,7 @@ what the original's removal does then was not read.
 | `leadership` | **the province's** leadership | += v, never below nought |
 | `<building> = N` | the level built | += N, and **all of it working** - a bombed building is repaired. No cap at the building's most, no floor: twenty off three levels is seventeen below nought, built and working, held and saved so (*seen*: the original's saves hold a `land_fort` at `-2.000 -2.000` and BlackICE's a `weather_fort` at `-6.000 -6.000`). Nothing happens where nothing is built and N is nought or less. **An enhanced game's fix `building_effect_floor`**: what comes out below nought is nought (`docs/enhanced.md`). A naval base where the province has no port is refused |
 | `strategic_resource = R` | the province's resource | `none` takes it away |
-| `change_province_name = "X"` | the province's name, written exactly | - |
+| `change_province_name = "X"` | the province's name, written exactly | **Gone after a load** [exe]: the original's loader takes a province's `name` and its save writes none, so the localisation's is back. **An enhanced game's fix `saved_province_names`**: the save keeps it (`savegame.md`, section 33) |
 | `add_core = X` | a core | **a number: that province becomes a core of the scope's country**; a tag or `this` (by owner): the scope's province becomes a core of that country; `from`: **FROM's province** becomes a core of the scope's country. Nothing for a country that is none or a core already there; added at the end of the province's list |
 | `remove_core = X` | the same, taken away | nothing where the core is not there |
 | `change_controller = X` | X controls the province | nothing where X already does, or **where the province has no owner** |
@@ -328,6 +328,5 @@ They do nothing in the original too, and nothing here; they are the mod's.
 
 ## Not established
 
-- Whether a province's new name survives a save.
 - What the original's war does when `end_war` leaves a side empty.
 - Where a province's modifiers expire.

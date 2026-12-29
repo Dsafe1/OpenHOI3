@@ -52,7 +52,7 @@ public static class CProvinceEffects
 				}
 				return true;
 			case "change_province_name":
-				here.Name = argument.Text;
+				here.Rename(argument.Text);
 				return true;
 			case "add_core":
 			case "remove_core":

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
+using OpenHOI3.Sim.Rules;
 using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Sim.Replay;
@@ -298,6 +299,11 @@ public static class CStateHash
 				h.Add(province.Owner?.Value ?? "");
 				h.Add(province.Controller?.Value ?? "");
 			});
+			// A name a script gave, where a save keeps it: a game loaded without the fix has lost it and is no other game.
+			if (province.IsRenamed && state.Rules.Has(EFix.SavedProvinceNames))
+			{
+				yield return Field(key, "name", h => h.Add(province.Name));
+			}
 			yield return Field(key, "pool", h =>
 			{
 				for (int goods = 0; goods < CGoodsPool.Count; goods++)

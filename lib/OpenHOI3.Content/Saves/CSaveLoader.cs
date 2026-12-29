@@ -50,6 +50,8 @@ public static class CSaveLoader
 		"last_throughput", "modifier", "underground_owner", "underground_action", "last_convoy_attack", "out_of_supply_days",
 		// Whether it is its controller's capital or beside it, which the writer works out again (supply.md, section 7).
 		"capital", "history",
+		// The name a script gave it (savegame.md, section 33).
+		CSaveProvinceName.Key,
 	};
 
 	/// <param name="played">The country played; null, the one the save says was.</param>
