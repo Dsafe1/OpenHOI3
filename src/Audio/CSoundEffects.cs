@@ -4,6 +4,7 @@ using Godot;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Settings;
 using OpenHOI3.Content.Sound;
+using OpenHOI3.Content.Windows;
 using OpenHOI3.Interface.Sound;
 
 namespace OpenHOI3.Audio;
@@ -13,7 +14,7 @@ namespace OpenHOI3.Audio;
 /// settings give - linear in decibels - and most of them only when not already sounding. See <c>docs/mechanics/sound.md</c>
 /// and <c>reversing/findings/FINDINGS-soundeffects.md</c>.
 /// </summary>
-public partial class CSoundEffects : Node
+public partial class CSoundEffects : Node, ISoundVolumes
 {
 	private CDirectorySettings _directories = null!;
 	private Func<CUserSettings> _settings = () => CUserSettings.Default;
@@ -24,6 +25,18 @@ public partial class CSoundEffects : Node
 
 	/// <summary>The names asked for that sound.sfx has not got, each reported once, as the original logs them.</summary>
 	private readonly HashSet<string> _missing = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>Every sound's name, in the file's order.</summary>
+	private IReadOnlyList<string> _names = Array.Empty<string>();
+
+	/// <summary>The player's own volume of each sound other than 100.</summary>
+	private readonly Dictionary<string, int> _volumes = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>How long after the last change the volumes are kept, in seconds: a slider changes them every frame it is dragged.</summary>
+	private const double KeptAfter = 0.5;
+
+	/// <summary>The seconds until changed volumes are kept; nought where nothing waits.</summary>
+	private double _untilKept;
 
 	/// <summary>
 	/// Whether a sound may start: the original's is switched off while a game's screen is being built, and nothing is heard
@@ -37,6 +50,7 @@ public partial class CSoundEffects : Node
 		_directories = directories;
 		_settings = settings;
 		_effects = CSoundEffectReader.Load(directories, CDiagnostics.Problem);
+		_names = new List<string>(_effects.Keys);
 	}
 
 	public override void _Ready()
@@ -66,14 +80,105 @@ public partial class CSoundEffects : Node
 		{
 			return;
 		}
-		CUserSettings settings = _settings();
-		float scale = CSoundVolume.Scale(settings.MasterVolume, settings.SoundFxVolume);
-		if (scale <= 0f || Player(name) is not { } player || !_effects.TryGetValue(name, out CSoundEffect? effect))
+		float scale = Scale();
+		if (scale <= 0f || Volume(name) <= 0 || Player(name) is not { } player
+			|| !_effects.TryGetValue(name, out CSoundEffect? effect))
 		{
 			return;
 		}
-		player.VolumeDb = CSoundVolume.Decibels(effect.Volume, scale);
+		player.VolumeDb = Decibels(effect, scale);
 		player.Play();
+	}
+
+	private float Scale()
+	{
+		CUserSettings settings = _settings();
+		return CSoundVolume.Scale(settings.MasterVolume, settings.SoundFxVolume);
+	}
+
+	/// <summary>The decibels a sound plays at: the original's, and what the player's own volume of it takes off.</summary>
+	private float Decibels(CSoundEffect effect, float scale)
+	{
+		return Math.Max(CSoundVolume.Decibels(effect.Volume, scale) + CSoundVolume.OwnDecibels(Volume(effect.Name)), CSoundVolume.Silence);
+	}
+
+	/// <summary>
+	/// The volumes the player has given single sounds, taken over at the start: an enhanced game's alone (sound.md, section 9).
+	/// </summary>
+	public void SetVolumes(IReadOnlyDictionary<string, int>? volumes)
+	{
+		_volumes.Clear();
+		foreach ((string name, int percent) in volumes ?? new Dictionary<string, int>())
+		{
+			_volumes[name] = percent;
+		}
+	}
+
+	/// <summary>Raised with the volumes other than 100 once the player has left them alone for a moment, to be kept.</summary>
+	public event Action<IReadOnlyDictionary<string, int>>? VolumesChanged;
+
+	public IReadOnlyList<string> Names => _names;
+
+	public int Volume(string name) => _volumes.TryGetValue(name, out int percent) ? percent : CEnhancedSettings.FullSoundVolume;
+
+	public void SetVolume(string name, int percent)
+	{
+		percent = Math.Clamp(percent, 0, CEnhancedSettings.FullSoundVolume);
+		if (!_effects.TryGetValue(name, out CSoundEffect? effect) || percent == Volume(name))
+		{
+			return;
+		}
+		if (percent == CEnhancedSettings.FullSoundVolume)
+		{
+			_volumes.Remove(name);
+		}
+		else
+		{
+			_volumes[effect.Name] = percent;
+		}
+		// One playing is heard at it at once: a battle's sounds are long.
+		if (_players.TryGetValue(name, out AudioStreamPlayer? player) && player is not null)
+		{
+			player.VolumeDb = Decibels(effect, Scale());
+		}
+		_untilKept = KeptAfter;
+	}
+
+	public bool Try(string name)
+	{
+		Play(name);
+		return IsPlaying(name);
+	}
+
+	public void Stop(string name)
+	{
+		if (_players.TryGetValue(name, out AudioStreamPlayer? player) && player is not null)
+		{
+			player.Stop();
+		}
+	}
+
+	public override void _Process(double delta)
+	{
+		if (_untilKept > 0 && (_untilKept -= delta) <= 0)
+		{
+			KeepVolumes();
+		}
+	}
+
+	public override void _ExitTree()
+	{
+		// The program closed within the moment after a change.
+		if (_untilKept > 0)
+		{
+			KeepVolumes();
+		}
+	}
+
+	private void KeepVolumes()
+	{
+		_untilKept = 0;
+		VolumesChanged?.Invoke(new Dictionary<string, int>(_volumes, StringComparer.OrdinalIgnoreCase));
 	}
 
 	private AudioStreamPlayer? Player(string name)

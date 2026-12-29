@@ -40,7 +40,12 @@ public static class COnActionReader
 	}
 
 	/// <summary>The on_actions of a file already parsed.</summary>
-	public static Dictionary<string, IReadOnlyList<int>> Read(CScriptNode root, CScriptContext context, IReadOnlyList<CEvent> events)
+	public static Dictionary<string, IReadOnlyList<int>> Read(CScriptNode root, CScriptContext context, IReadOnlyList<CEvent> events) =>
+		Read(root, context, events, Known);
+
+	/// <summary>The on_actions of a file already parsed, of those named: the original's, or this engine's own.</summary>
+	internal static Dictionary<string, IReadOnlyList<int>> Read(CScriptNode root, CScriptContext context, IReadOnlyList<CEvent> events,
+		string[] names)
 	{
 		var known = new HashSet<int>();
 		foreach (CEvent read in events)
@@ -50,12 +55,14 @@ public static class COnActionReader
 		var onActions = new Dictionary<string, IReadOnlyList<int>>(StringComparer.Ordinal);
 		foreach (CScriptNode block in root.Children)
 		{
-			if (!block.IsBlock || Array.IndexOf(Known, block.Key) < 0
-				&& !(context.Enhanced && Array.IndexOf(COwnOnActions.All, block.Key) >= 0))
+			bool ours = Array.IndexOf(COwnOnActions.All, block.Key) >= 0;
+			if (!block.IsBlock || Array.IndexOf(names, block.Key) < 0 && !(names == Known && context.Enhanced && ours))
 			{
 				context.Problems.Add(EScriptProblem.UnknownKey, block.Line,
-					$"'{block.Key}' is no on_action; the original asks for {Known.Length} by name and never for this one"
-					+ (Array.IndexOf(COwnOnActions.All, block.Key) >= 0 ? ", and an enhanced game alone has it" : ""));
+					names == Known
+						? $"'{block.Key}' is no on_action; the original asks for {Known.Length} by name and never for this one"
+							+ (ours ? ", and an enhanced game alone has it" : "")
+						: $"'{block.Key}' is no on_action of this file's, which are {string.Join(", ", names)}");
 				continue;
 			}
 			var ids = new List<int>();
@@ -79,7 +86,7 @@ public static class COnActionReader
 				string some = string.Join(", ", missing.GetRange(0, Math.Min(5, missing.Count)));
 				context.Problems.Add(EScriptProblem.UnknownName, block.Line,
 					$"{missing.Count} of {block.Key}'s {ids.Count} ids are no event ({some}{(missing.Count > 5 ? ", ..." : "")}); "
-					+ "the original passes them over");
+					+ (names == Known ? "the original passes them over" : "they are passed over"));
 			}
 			// Ours: a second block of one name is passed over; which one the original finds was not read. Said.
 			if (!onActions.TryAdd(block.Key, ids))

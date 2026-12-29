@@ -740,6 +740,70 @@ public class OrderOfBattleTests : IDisposable
 	}
 
 	[Fact]
+	public void AFileReadWithPlacesPutsItsUnitsThereButNotAFleetWhatIsAboardOrALanding()
+	{
+		Dictionary<string, CSubUnitType> types = Types();
+		Dictionary<string, CTechnology> technologies = Technologies(types);
+		CCountries countries = CCountries.Load(Directories, CLocalisation.Load(Directories), _warnings.Add);
+		CCountry a = countries.Find("AAA")!;
+		var airBase = new OpenHOI3.Sim.Provinces.CBuilding(0, "air_base", 10, "", CFixedPoint.Zero);
+		var provinces = new List<OpenHOI3.Sim.Provinces.CProvince>();
+		for (int id = 0; id < 10; id++)
+		{
+			provinces.Add(new OpenHOI3.Sim.Provinces.CProvince(id, $"p{id}", isSea: id == 6) { Owner = a.Tag, Controller = a.Tag });
+		}
+		provinces[4].SetBuildingLevel(airBase, CFixedPoint.One);
+		var state = new CGameState(new CDate(1943, 2, 1), provinces, countries.Declared, new[] { airBase }, technologies: technologies.Values)
+		{
+			SubUnitTypes = types,
+		};
+		Write("history/units/moved.txt", """
+			corps = {
+				name = "Corps" location = 3 regiment = { type = staff_brigade historical_model = 0 }
+				division = { name = "With it" location = 3 regiment = { type = foot_brigade historical_model = 0 } }
+				division = { name = "Elsewhere" location = 5 regiment = { type = foot_brigade historical_model = 0 } }
+			}
+			air = { name = "Planes" location = 3 base = 3 wing = { type = deck_wing historical_model = 0 } }
+			air = {
+				name = "Transports" location = 3 base = 3 wing = { type = deck_wing historical_model = 0 }
+				division = { name = "Aboard" location = 3 regiment = { type = foot_brigade historical_model = 0 } }
+			}
+			navy = {
+				name = "Fleet" location = 3 base = 3
+				ship = {
+					type = flat_top historical_model = 0
+					air = { name = "On deck" location = 3 wing = { type = deck_wing historical_model = 0 } }
+				}
+			}
+			division = { name = "Landing" location = 3 path = { 5 } regiment = { type = foot_brigade historical_model = 0 } }
+			""");
+		var context = new OpenHOI3.Content.Script.CScriptContext(new OpenHOI3.Content.Script.CScriptNames { ProvinceCount = 10 });
+		OpenHOI3.Sim.Script.CEffect effect = OpenHOI3.Content.Script.CEffectReader.Read(
+			ScriptFixture.Parse("load_oob_openhoi = { file = moved.txt relocate = { from = 3 to = 2 to = 4 } }", context).Children[0], context)!;
+		var places = new COobPlaces(state, a, effect, OpenHOI3.Sim.Script.CEventScope.Start(a.Tag));
+
+		COrderOfBattleReader.ReadInto(Directories, state, a, "moved.txt", _warnings.Add, places);
+
+		Dictionary<string, int> stands = a.AllUnits().ToDictionary(unit => unit.Name, unit => unit.Location);
+		Assert.Equal(2, stands["Corps"]);
+		Assert.Equal(2, stands["With it"]);
+		Assert.Equal(5, stands["Elsewhere"]);
+		Assert.Equal(4, stands["Planes"]);
+		Assert.Equal(4, a.AllUnits().Single(unit => unit.Name == "Planes").Base);
+		foreach (string stays in new[] { "Transports", "Aboard", "Fleet", "On deck", "Landing" })
+		{
+			Assert.Equal(3, stands[stays]);
+		}
+		Assert.Equal(3, a.AllUnits().Single(unit => unit.Name == "On deck").Base);
+		// What the effect's text counts by: the same units, and the same ones left where they are.
+		COrderOfBattleSummary summary = COrderOfBattleReader.Summarise(Directories, "moved.txt");
+		Assert.Equal(summary.Units, summary.Stands.Sum(stand => stand.Units));
+		Assert.Equal(new[] { (3, EUnitKind.Air), (3, EUnitKind.Corps), (3, EUnitKind.Division), (5, EUnitKind.Division) },
+			summary.Stands.Where(stand => stand.MayMove).Select(stand => (stand.Province, stand.Kind)).OrderBy(one => (one.Province, one.Kind.ToString())));
+		Assert.Equal(4, summary.Stands.Where(stand => !stand.MayMove).Sum(stand => stand.Units));
+	}
+
+	[Fact]
 	public void AShipNobodyNamedInAFileReadAsAGameRunsTakesTheNextFreeNameOfItsCountrysList()
 	{
 		Dictionary<string, CSubUnitType> types = Types();

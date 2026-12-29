@@ -126,6 +126,24 @@ public class HierarchyLinesTests
 	}
 
 	[Fact]
+	public void AUnitLeftOutHasNoLineUnlessItIsTheOneSelected()
+	{
+		(CUnit army, CUnit corps, CUnit far, _, CUnit direct) = Hierarchy();
+
+		List<CHierarchyLine> lines = CHierarchyLines.Build(army, PointOf, mapWidth: 1000,
+			isLeftOut: unit => ReferenceEquals(unit, direct));
+
+		// The corps' and its far division's stay; the division straight under the army has none.
+		Assert.Equal(2, lines.Count);
+		Assert.DoesNotContain(lines, line => line.From == PointOf(direct.Location));
+		Assert.Single(CHierarchyLines.Build(direct, PointOf, mapWidth: 1000, isLeftOut: _ => true));
+
+		// What stands under a unit left out keeps its own.
+		lines = CHierarchyLines.Build(army, PointOf, mapWidth: 1000, isLeftOut: unit => ReferenceEquals(unit, corps));
+		Assert.Contains(lines, line => line.From == PointOf(far.Location));
+	}
+
+	[Fact]
 	public void AFleetHasNoLineAndNeitherHasAUnitOfNoPlace()
 	{
 		CUnit army = Unit(EUnitKind.Army, 1, null);

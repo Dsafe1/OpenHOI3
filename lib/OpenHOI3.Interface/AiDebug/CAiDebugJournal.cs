@@ -69,6 +69,8 @@ public sealed class CAiDebugJournal
 		CJournalPull pull => pull.Pulled == unit || pull.Reserves.Contains(unit),
 		CJournalGarrisonTarget target => target.Sent.Contains(unit),
 		CJournalReservePlace place => place.Unit == unit,
+		CJournalRelief relief => relief.First == unit || relief.Second == unit,
+		CJournalSectorCut cut => cut.Command == unit || cut.Shares.Any(share => share.Command == unit),
 		CJournalFallBack fallBack => fallBack.Sent.Any(send => send.Unit == unit),
 		CJournalMarch march => march.Unit == unit,
 		CJournalParadrop paradrop => paradrop.Unit == unit || paradrop.Plane == unit,

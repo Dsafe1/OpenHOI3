@@ -68,7 +68,9 @@ a click, for each selected province the player holds where the building may go (
 - **valid** where the building is real, and with a province, where the building may go there (section 6); **with none,
   always** - a production-screen order is never checked;
 - **with a province**, it joins the **last** line of that building in that province, its size raised to at most what
-  `max_level` leaves - **not priced again**;
+  `max_level` leaves - **not priced again**. *Ours*: a line whose price a mod's file fixed (`buildqueue.md`, section 2.1) is
+  not joined, or what is ordered would cost the file's figure too. It counts towards `max_level`, and where it is the only one
+  there the new line is held to what `max_level` leaves, as a joined one is;
 - otherwise a **new line at the end of the queue**, of the size asked, **with no cap**, priced;
 - nothing is paid and nobody is told.
 

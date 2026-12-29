@@ -386,6 +386,22 @@ public partial class Main : Control
 		// The sound effects, by the same settings (docs/mechanics/sound.md); every screen's files are given them.
 		_sounds = new Audio.CSoundEffects { Name = "SoundEffects" };
 		_sounds.Setup(directories, () => _session?.Settings ?? _frontEnd?.Settings ?? _startSettings);
+		// How loud the player set single sounds, an enhanced game's: laid over the file as it stands when they are kept,
+		// and over the copy a running game holds of it (sound.md, section 9).
+		if (Content.Rules.CRulesReader.IsEnhanced(directories))
+		{
+			_sounds.SetVolumes(ownSettings.SoundVolumes);
+			_sounds.VolumesChanged += volumes =>
+			{
+				string path = Content.Settings.CEnhancedSettingsFile.DefaultPath(directories);
+				Content.Settings.CEnhancedSettingsFile.WriteFile(
+					Content.Settings.CEnhancedSettingsFile.Read(path, _ => { }) with { SoundVolumes = volumes }, path);
+				if (_session is { } session && IsInstanceValid(session))
+				{
+					session.TakeSoundVolumes(volumes);
+				}
+			};
+		}
 		AddChild(_sounds);
 		// The original's cursors, read once as its start reads them, or the system's arrow by the player's own setting
 		// (docs/mechanics/cursors.md); every screen's files are given them.

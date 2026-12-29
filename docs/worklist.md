@@ -36,6 +36,10 @@ Four choices sit under all of it:
 
 ## Next up
 
+**The AI's commands kept together on the front**, the choice `front_sectors` (`mechanics/sectors.md`): built and measured
+with `SaveCheck cohesion` and `headless attaches=` (its section 10). BlackICE plays it. **Left**: the attack still picks
+single divisions (section 9); the theatre's own headquarters stands where the original puts it.
+
 **The Arcade game mode** (`mechanics/supply.md`, section 19): built, every place the original asks the mode at, the
 lobby's row no longer greyed (`docs/compatibility.md`, entry 18, struck). Tested, played without a screen through the
 first year of the war, recorded and played back across two loads, and tried with `--click` in the lobby and in play.
@@ -2741,8 +2745,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   (`mechanics/triggers.md`, section 9; `events.md`, sections 8.1 and 9.1;
   `modifiers.md`, section 5.1): tested, recorded and played back across loads, and tried in an export with a small mod: a row for each target, its tooltips,
   one taken, and the modifier in the Strategic Effects window. BlackICE uses scaling
-  modifiers, decisions against a country and `on_unit_lost`. **Known gap**: a unit left without a base by an order given while the clock stands, in a game saved before it runs
-  again, goes without its `on_unit_lost`.
+  modifiers, decisions against a country and `on_unit_lost`.
 - **The fix `bombers_settle` is built and not watched in play** (branch `french-air`; `enhanced.md`,
   *What is built*; `mechanics/agents.md`, section 10.3), for French planes the user saw changing bases every day while
   rebels held land in France: measured with the savegame tool's `rebels` trial, headless BlackICE and the July 1941

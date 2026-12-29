@@ -165,17 +165,17 @@ public sealed class CClickScript
 			// Shift held - K4 opens the debug menu. The press types its character as a keyboard's does - kn an n, Kn an N,
 			// a digit only unshifted, nothing with Ctrl - which a button's shortcut of one character answers to.
 			// ck1 the same with Ctrl held: Ctrl and a digit keeps a selection group.
-			// esc the same with Escape, which opens the in-game menu.
+			// esc the same with Escape, which opens the in-game menu, and space with the space bar, which stops and starts the clock.
 			bool withCtrl = entry.Length == 3 && entry[0] == 'c';
 			string keyEntry = withCtrl ? entry[1..] : entry;
 			// f11 and f12 the same with those keys, the two pictures' - and F12 with Shift held, the players' map.
 			bool pictureKey = entry is "f11" or "f12" or "F12";
-			if (entry == "esc" || pictureKey || keyEntry.Length == 2 && keyEntry[0] is 'k' or 'K' && char.IsLetterOrDigit(keyEntry[1]))
+			if (entry is "esc" or "space" || pictureKey || keyEntry.Length == 2 && keyEntry[0] is 'k' or 'K' && char.IsLetterOrDigit(keyEntry[1]))
 			{
-				Key key = entry == "esc" ? Key.Escape : entry == "f11" ? Key.F11 : pictureKey ? Key.F12
+				Key key = entry == "esc" ? Key.Escape : entry == "space" ? Key.Space : entry == "f11" ? Key.F11 : pictureKey ? Key.F12
 					: (Key)char.ToUpperInvariant(keyEntry[1]);
 				bool shifted = keyEntry[0] == 'K' || entry == "F12";
-				char typed = entry == "esc" || pictureKey || withCtrl ? '\0' : keyEntry[1];
+				char typed = entry is "esc" or "space" || pictureKey || withCtrl ? '\0' : keyEntry[1];
 				long unicode = char.IsLetter(typed) ? (shifted ? char.ToUpperInvariant(typed) : char.ToLowerInvariant(typed))
 					: char.IsDigit(typed) && !shifted ? typed : 0;
 				await Frames(2);

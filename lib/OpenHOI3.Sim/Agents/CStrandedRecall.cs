@@ -127,7 +127,7 @@ public static class CStrandedRecall
 	}
 
 	/// <summary>An area the country may widen its fronts into (<see cref="CFrontSearch"/>).</summary>
-	private static bool MayStay(CGameState state, CCountry country, CSupplyArea? area)
+	internal static bool MayStay(CGameState state, CCountry country, CSupplyArea? area)
 	{
 		return area is not null && CFrontSearch.Allows(state, country, area, anyUnplayed: false, out _);
 	}

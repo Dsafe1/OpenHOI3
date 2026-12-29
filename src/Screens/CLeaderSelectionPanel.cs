@@ -233,11 +233,12 @@ public sealed class CLeaderSelectionPanel
 		}
 	}
 
-	private bool LooksOn => !_simulation.TakesCommands;
+	/// <summary>A replay, or a game watched with nobody played: the window is only read (docs/replay.md, section 6).</summary>
+	private bool LooksOn => _player is null || !_simulation.TakesCommands;
 
 	private void Post(CCommand command)
 	{
-		if (command.MayExecute(_simulation.State))
+		if (!LooksOn && command.MayExecute(_simulation.State))
 		{
 			_simulation.Post(command);
 		}

@@ -256,6 +256,8 @@ public static class CAiDebugJournalText
 		CJournalMove move => Move(move, province),
 		CJournalGarrisonTarget target => "sent to garrison " + province(target.Province),
 		CJournalReservePlace place => ReservePlace(place, province),
+		CJournalRelief relief => Relief(relief, province, id => id == unit ? "it" : "another"),
+		CJournalSectorCut cut => SectorCut(cut, province, id => id == unit ? "it" : "another"),
 		CJournalFallBack fallBack => "falls back from the battle at " + province(fallBack.Province) + " to "
 			+ province(fallBack.Sent.First(send => send.Unit == unit).To)
 			+ (fallBack.Sent.First(send => send.Unit == unit).Taken ? "" : " - the move not taken"),
@@ -302,6 +304,27 @@ public static class CAiDebugJournalText
 		EJournalReserve.NoPlace => "reserve: nowhere to send it",
 		_ => entry.Outcome.ToString(),
 	};
+
+	/// <summary>Two divisions that change places, and what it brings.</summary>
+	public static string Relief(CJournalRelief entry, Func<int, string> province, Func<int, string> unit)
+	{
+		if (entry.SecondTo <= 0)
+		{
+			return string.Create(CultureInfo.InvariantCulture,
+				$"relief: {unit(entry.First)} into {province(entry.FirstTo)} of its own sector, {entry.More} km to march; {unit(entry.Second)} may leave once it is there");
+		}
+		return string.Create(CultureInfo.InvariantCulture,
+			$"relief: {unit(entry.First)} to {province(entry.FirstTo)} and {unit(entry.Second)} to {province(entry.SecondTo)}, {entry.Gain} km nearer home, {entry.More} km more to march");
+	}
+
+	/// <summary>A sector cut: whose, why, and what each command under it got.</summary>
+	public static string SectorCut(CJournalSectorCut entry, Func<int, string> province, Func<int, string> unit)
+	{
+		return "sector of " + unit(entry.Command) + " cut, "
+			+ (entry.Misfit < 0 ? "a command without one" : "misfit " + CAiDebugText.Thousandths(entry.Misfit)) + ": "
+			+ string.Join("; ", entry.Shares.Select(share => unit(share.Command) + " (" + share.Divisions.ToString(CultureInfo.InvariantCulture)
+				+ ") " + (share.Provinces.Count == 0 ? "none" : string.Join(", ", share.Provinces.Select(province)))));
+	}
 
 	/// <summary>A battle the fallback looked at, and what came of it.</summary>
 	public static string FallBack(CJournalFallBack entry, Func<int, string> province, Func<int, string> unit)

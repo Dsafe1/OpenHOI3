@@ -309,6 +309,9 @@ is cleared - on every pass that runs the dispatcher, full or every third hour, a
 
 ### 7.3 The line
 
+**An enhanced game's choice `front_sectors`** gives each command a stretch of the line and weighs a division's distance from it in
+steps 6 and 7, and after the land block has divisions change places (`sectors.md`, section 5). The wants below stay as they are.
+
 1. **Small fronts**: front provinces whose area has at most 3 provinces and fewer than 5 enemy land units, which a
    committed division stands in or is bound for.
 2. **Share**: for each position in friendly land (others keep their old want), have = 0; one whose only front neighbour
@@ -473,7 +476,8 @@ idle divisions there or fewer than half of those - **the half in whole numbers**
 idle divisions are enough against five (`reversing/findings/FINDINGS-liveread.md`, section 144; ours had kept it while
 twice the idle were fewer, and held the German 206. Infanterie-Division in 1808 against five Soviet units where the
 original sent it to the ring); otherwise goes to the ring province, never the one it is bound for, with the lowest distance + 20 x those there
-- 30 x (its depot's distance in steps - that province's).
+- 30 x (its depot's distance in steps - that province's). With the choice `front_sectors` twice its distance from its corps' sector is
+added (`sectors.md`, section 5.5).
 
 ### 7.6 May it leave (`CAIUnit_UnitMayLeave`, `FINDINGS-moving.md` A.4e)
 

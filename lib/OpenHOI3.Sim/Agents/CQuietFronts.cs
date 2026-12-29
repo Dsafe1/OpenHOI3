@@ -174,7 +174,8 @@ public static class CQuietFronts
 
 	/// <summary>
 	/// The committed division to hold back next for the limits: of the limited province with the most over its limit, the
-	/// first of equals, the one most worn. Null where none is over.
+	/// first of equals, the one most worn - with the choice <c>front_sectors</c> the one furthest from its corps' sector
+	/// before that. Null where none is over.
 	/// </summary>
 	public static CUnit? NextOverLimit(CGameState state, CCountry country, CAgent agent)
 	{
@@ -201,11 +202,15 @@ public static class CQuietFronts
 		}
 		CUnit? worn = null;
 		long least = long.MaxValue;
+		long furthest = 0;
+		CSectorHomes? homes = CStickyCorps.IsOn(state) && agent.Unit is { } top ? new CSectorHomes(state, top) : null;
 		foreach (CUnit unit in fullest ?? new List<CUnit>())
 		{
 			CUnitShares.Of(state, unit, out long strength, out long organisation);
-			if (strength + organisation < least)
+			long away = homes?.Distance(unit, CAgentUnits.MovementDestinationOrPlace(unit)) ?? 0;
+			if (away > furthest || (away == furthest && strength + organisation < least))
 			{
+				furthest = away;
 				least = strength + organisation;
 				worn = unit;
 			}

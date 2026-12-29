@@ -50,6 +50,7 @@ something to be set beside; they are not what it gives today.
 | `trade` | its own |
 | `declare` | its own |
 | `commandlimits` | its own |
+| `cohesion` | its own |
 | `pages` | its own |
 | `enhancedstart` | its own |
 | `faction` | its own |
@@ -755,6 +756,44 @@ its commands hold more than they may; `tech=` gives it a technology's level firs
 section 8). On 2026-11-26, BlackICE: four at each level and none over; with the technologies of the mod's table, a
 corps 8, an army 7, an army group 6. The base game: five. Run it after touching `CCommandLimit` or the kinds of modifier.
 
+## `cohesion`
+
+`OpenHOI3.SaveCheck cohesion <install> <savegame> [savegame ...] [tags=GER,SOV] [countries=N]` is a look: how close together
+the order of battle stands in saved games, as loaded and with no hour run - the divisions of a corps, all and those beside
+an enemy; the corps of an army and the armies of an army group, each where the middle of its divisions is. Garrison
+brigades and units at sea are left out. For each, the distance to its sisters in the game's kilometres - the middle one,
+and the one nine in ten do better than - and, of as many nearest units as it has sisters, the share that are sisters. Every
+figure stands beside two controls on the same places: the units dealt to their commands at random within their theatre,
+and exchanged within it for as long as that brings sisters closer, which is a figure that can be reached and not the
+best. Then how many corps stand in one piece, their divisions in one province or in ones that touch, and how many corps
+a province with several divisions holds. From the second save on, given in the order of one game, also how many of the
+divisions both saves have under a corps are under another one now: with another theatre, their corps gone, or within the
+theatre. Without `tags=`, the countries with the most divisions, six or `countries=`.
+
+It counts the provinces beside an enemy's land that have no division at rest and names those left since the save before, with where who stood there went - saves a day
+apart tell the most - and the places of more than one corps. Of a game with the choice `front_sectors` it also counts the divisions by how far they stand from their corps' sector, and the
+headquarters by how many provinces they stand from their command's, corps, armies and army groups apart. `corps=TEXT` lists each corps
+whose name holds the text - `corps=` every one - with its headquarters' place, its sector with who stands in or is bound for each place, and where each of its divisions is and on what duty. `table=FILE`, a full path, adds a line to that file for each place of a sector,
+each division and each headquarters, tab by tab: the day, the kind, the number, the name, the theatre, the army group, the army, the corps, the province, its place on the map, whether it borders
+foreign land, and where it is bound - to draw a front from.
+
+BlackICE played with nobody at it, divisions of a corps, the share of the nearest that are sisters:
+
+| | as it is | at random | sorted |
+| --- | --- | --- | --- |
+| 1 January 1936, Germany, France, the Soviet Union | 91%, 73%, 46% | 25%, 23%, 16% | 97%, 82%, 72% |
+| 1 April 1936, the same | 20%, 25%, 20% | 17%, 16%, 9% | 63%, 65%, 65% |
+| 1 July 1939, the same | 7%, 23%, 10% | 4%, 14%, 5% | 63%, 63%, 54% |
+| 1 July 1942, Germany, the Soviet Union | 4%, 5% | 2%, 1% | 55%, 59% |
+
+So the history's order is gone within three months, and from then on commands stand little better than dealt at random.
+On 1 July 1942 one of Germany's 104 corps stood in one piece, the middle division was 498 km from its sisters where 36
+can be reached, and a province of 3.0 divisions held 2.8 corps; 6 divisions of 390 were out of their corps' radio, so the
+ladder's own test (`mechanics/agents.md`, section 4.2) mends nothing. **At peace the placing does it alone**: none of
+Germany's 22 divisions was under another corps after those three months. In a war corps are taken apart as well: 282 of the
+Soviet Union's 625 divisions from April to July 1942, 87 of them with another theatre. Run it before and after a change to where the AI
+places divisions or whom it puts them under.
+
 ## `pages`
 
 `OpenHOI3.SaveCheck pages <install> [page] [hours] [tag] [sort=COLUMN] [mod=NAME]` looks at the windows a mod defines with no screen:
@@ -1060,6 +1099,48 @@ same output as main's, every brigade's strength 3620 of 3620 and 172 of 172. On 
 1936 (Ireland), ten days: Japan's ships in port repaired or better 58 of 58 where none had been, Italy's 29 of 33,
 England's 22 of 25, the Netherlands' 16 of 16; Spain's 0 of 8, its slider nought while BlackICE's script puts consumer
 goods first against its dissent.
+
+**The provinces cut off** (`mechanics/events.md`, section 8.2): a scratch program, not kept in the tree, gave an event to
+each of the two on_actions in a BlackICE game of nobody's from the 1936 start, on 1 December 1942 with the Soviet
+government gone from Moscow, and ran nine days. Moscow, 16 divisions, fired both on 2 and 9 December; Batumi, a port
+with a depot of its own and `out_of_supply_days` at 0, fired as sieged alone on the same two days. Written and
+loaded again, all 22 provinces with a count had it unchanged.
+
+Then two wars with a mod's own files: a small mod over BlackICE whose `common/openhoi_on_actions.txt` lists an event for
+the encircled and three for the sieged, by `openhoi_days_sieged`, the later two lowering the forts; nobody playing,
+every country's Lua running, 45 days each, from BlackICE games of nobody's from the 1936 start (a scratch program, not kept in
+the tree, which also worked out each province's siege for itself from who held the land beside it).
+
+| | 1 July to 15 August 1941 | 1 November to 16 December 1942 |
+| --- | --- | --- |
+| encircled, fired | 171 times in 49 provinces | 169 times in 34 |
+| sieged, fired | 15 times, the longest siege 9 days | 29 times, the longest 45 days |
+| on another day than 1, 8, 15 and so on | 0 | 0 |
+| the wrong event, THIS or FROM | 0 | 0 |
+| days a province's count differed from the program's own | 0 | 1 |
+| errors of the Lua | 0 | 0 |
+
+The one difference is Al Jufra, which changed hands within the hour: its new holder's count begins the next day, as it is
+meant to. Moscow, sieged on 10 November 1942, began again at day 1 on the 13th, because the Soviets held Noginsk beside it
+from the 10th to the 12th; by 16 December its land fort was down from 10 to 3 by the events, and it had not fallen.
+
+**`load_oob_openhoi`** (`mechanics/units.md`, *load_oob_openhoi*): three BlackICE games of nobody's from the 1936 start, played on
+from 1 November 1942 to 15 January 1943 (a scratch program, not kept in the tree, that lists each day's new divisions). Two
+had BlackICE's `events/Soviet_Events.txt` with the effect in the events that form Soviet units in Moscow in those months, the
+third had it with `load_oob`. "Forts gone" sets Moscow's two kinds of fort to nought on 14 November; "forts lowered" lowers them by
+weekly events of `openhoi_on_province_sieged`.
+
+| | the effect, forts gone | the effect, forts lowered | `load_oob`, forts gone |
+| --- | --- | --- | --- |
+| divisions made in Moscow while it was sieged | 1, on the siege's first day | 0 | 39 |
+| 27 November, three mechanised brigades | Kuybyshev | Kuybyshev | Moscow |
+| 2 or 3 December, eleven artillery divisions | Kuybyshev | Kuybyshev | Moscow |
+| Moscow falls | 28 November | 26 December | not by 15 January, 23 divisions in it |
+| errors of the Lua | 0 | 0 | 0 |
+
+The one on the first day is the count's: a province's siege is counted once a day, so an event of that day may still find it
+at nought. In the two games in which Moscow fell, the 11th Guards Tank Brigade (the first alone), January's seven rocket artillery
+and two cavalry divisions are not formed at all: BlackICE's decisions for them ask that the country holds Moscow.
 
 **The fix `hostile_threat`** (2026-12-06, `mechanics/agents.md`, section 8.2): `headless <install> 1940.1.1 "mod=BlackICE
 GitHub"`, and again with `without=hostile_threat`, each about 31 minutes, with a scratch log of every area made (not
@@ -1480,6 +1561,12 @@ but the rules'. The Lua with no error and 165 warnings while loading in all, the
 `EffectTests`: twenty off three levels is seventeen below nought in a faithful game and without the fix, and nought
 with it. BlackICE's bomb events were not run with it.
 
+`attaches=TAG,TAG` on `headless` tells at the end how often each of the AI's passes took a division from its corps, and moved a
+corps whole, for those countries and the world; how often the balance of the theatres moved the same unit; and what each of
+the countries' theatres has of the divisions it needs (`mechanics/sectors.md`, sections 6 and 10, with what it gave); for each month, the share of the divisions on the march at midnight and of the
+line's positions beside an enemy where nobody stands; and at the end, by what the AI has each division for - the line, a garrison, held back -
+how far it stands from its corps' sector, or without the choice `front_sectors` from the middle of its corps. It changes nothing.
+
 ## `replaycheck`
 
 `OpenHOI3.SaveCheck replaycheck <install> [date]` runs two new games hour by hour side by side to the date (1 February
@@ -1558,6 +1645,14 @@ as Germany from 1936.1.20 to 2.12: 42 of 42 days the same across 2 loads, 2 of 2
 starts; as Italy, over two turns of a month, to 1936.3.8: 66 of 66, 2 of 2, 35 of 35 and 4 of 4. In the saves: the month's
 event fired once for each of 78 countries by February and twice for 77 by March; the AI's countries had taken the decision
 against 49 and 51 others; and both events of each list had fired alike, 3 units lost and 7 provinces taken by one country.
+
+**With a seed for each event of a list and what is not told yet in the save** (`events.md`, section 8.1): the base game with a mod
+whose lists hold two or three events, each rolling `random = { chance = 50 ... }`. `replayload` as Italy, saves on 1936.1.20, 2.5 and
+2.12: 42 of 42 days the same across 2 loads, 2 of 2 crossings, 23 of 23 and 7 of 7 from the later starts; the month's three events hit
+44, 32 and 33 countries, where one seed gave all three the same. The save of 2.5 with an `openhoi_hour_events` of one ship lost and one
+province taken put in by hand, played on by `headless ... load=`: both events of each list fired by the next midnight, and none of them on
+the build before, which does not read the key. A BlackICE save of July 1944, `profile ... 3 warm=1 hash`: the hash and the record's
+digest the same as the build before's.
 
 `OpenHOI3.SaveCheck replayclear <save folder> [delete]` lists the recordings beside a folder of saves that no save
 leads to, which the client deletes at its main menu, with what each holds and what stays - and deletes them only

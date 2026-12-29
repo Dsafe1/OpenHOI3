@@ -748,6 +748,12 @@ public sealed class CPlaythrough : IDisposable
 		return _queued.Remove(unit, out EUnitRemoval reason) ? reason : EUnitRemoval.Unknown;
 	}
 
+	/// <summary>The same, the unit left on the queue: what a save made before the hour's end writes beside its number.</summary>
+	public EUnitRemoval WaitingReason(int unit)
+	{
+		return _queued.GetValueOrDefault(unit, EUnitRemoval.Unknown);
+	}
+
 	/// <summary>
 	/// Whether the game's telling is recorded: the record has begun and the game records. Every telling from the game asks
 	/// it first, which is where one from beside the look read aside is thrown (<see cref="Told"/>).

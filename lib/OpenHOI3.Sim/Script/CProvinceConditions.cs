@@ -51,6 +51,13 @@ public static class CProvinceConditions
 				// Strictly more days than the figure, of the scope's province alone (supply.md, section 18).
 				answer = !none && here.OutOfSupplyDays > CConditions.WholeOf(value.Amount);
 				return true;
+			case CCutOffProvinces.DaysEncircled:
+				// An enhanced game's: at least so many days (events.md, section 8.2).
+				answer = !none && here.DaysEncircled >= CConditions.WholeOf(value.Amount);
+				return true;
+			case CCutOffProvinces.DaysSieged:
+				answer = !none && here.DaysSieged >= CConditions.WholeOf(value.Amount);
+				return true;
 			case "continent":
 				answer = here.Continent.Equals(Continent(state, trigger, scope), StringComparison.Ordinal);
 				return true;

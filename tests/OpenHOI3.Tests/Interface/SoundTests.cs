@@ -106,6 +106,18 @@ public class SoundTests
 	}
 
 	[Theory]
+	[InlineData(100, 0f)]
+	[InlineData(250, 0f)]
+	[InlineData(50, -12.041f)]
+	[InlineData(25, -24.082f)]
+	[InlineData(1, -80f)]
+	[InlineData(0, -80f)]
+	public void ThePlayersOwnVolumeOfASoundTakesTwelveDecibelsForEachHalving(int percent, float decibels)
+	{
+		Assert.Equal(decibels, CSoundVolume.OwnDecibels(percent), 3);
+	}
+
+	[Theory]
 	[InlineData("own", "sprite", "own")]
 	[InlineData("", "sprite", "sprite")]
 	[InlineData("", "", "click")]

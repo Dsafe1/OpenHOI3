@@ -92,7 +92,7 @@ public static class CGarrisonFill
 					// An enhanced game's fix garrisons_by_sea: one on its way by sea to another block is that block's, and the sealift's.
 					if (Combat.CCombats.IsHoldingGround(unit) || unit.IsRetreating || unit.Location <= 0
 						|| CGarrisonsBySea.IsShipped(state, network.AreaOfDelegate, unit)
-						|| !CUnitMayLeave.Allows(state, country, unit, null, strict: true, notDefending: false))
+						|| !CUnitMayLeave.Allows(state, country, unit, null, strict: !IsLetGo(state, agent, unit), notDefending: false))
 					{
 						continue;
 					}
@@ -152,6 +152,13 @@ public static class CGarrisonFill
 				System.Math.Max(0, want[at] - have[at])));
 		}
 		return moved;
+	}
+
+	/// <summary>The choice <c>front_sectors</c>: a garrison that still holds a place of the line whose corps has come (sectors.md, 5.8).</summary>
+	private static bool IsLetGo(CGameState state, CAgent agent, CUnit unit)
+	{
+		return CStickyCorps.IsOn(state) && agent.LinePositions.Find(position => position.Province == unit.Location) is { } place
+			&& CSectorTakeover.IsLetGo(state, agent, unit, place);
 	}
 
 	/// <summary>Whether a unit or any unit above it has an agent of its own: a unit agent or an invasion.</summary>

@@ -100,8 +100,9 @@ public static class CSaveLeaders
 					leader.TraitsTaken.Add(trait);
 				}
 			}
-			// Then his skill and experience are raised to their floors, as after any reading of him.
-			CLeaders.SettleSkill(leader);
+			// Then his skill and experience are raised to their floors, as after any reading of him - but in an enhanced game an
+			// experience of nothing is what an effect left him, not one still to come from his file.
+			CLeaders.SettleSkill(leader, fromFile: !state.Rules.Enhanced);
 			read.Add(leader);
 		}
 		return read;

@@ -105,6 +105,24 @@ public class OnActionTests
 	}
 
 	[Fact]
+	public void Each_event_of_a_list_rolls_for_itself_and_a_list_that_fires_one_draws_one_seed()
+	{
+		CGameState state = ScriptWorld.State();
+		state.Events = new[] { Event(1, "tag = GER"), Event(2, "tag = GER"), Event(3, "tag = POL") };
+		state.OnActions = new Dictionary<string, IReadOnlyList<int>> { [COwnOnActions.Monthly] = new[] { 1, 2, 3 } };
+		var seeds = new List<(int Id, uint Seed)>();
+		state.EventFired += (shown, scope) => seeds.Add((shown.Id, scope.Seed));
+		long before = state.Random.Draws;
+
+		COwnOnActions.RunMonthly(state);
+
+		Assert.Equal(new[] { 1, 2, 3 }, seeds.ConvertAll(each => each.Id));
+		Assert.NotEqual(seeds[0].Seed, seeds[1].Seed);
+		// One seed for each of the three countries that own land and one for Germany's second event, beside the rolls of the AI's three answers.
+		Assert.Equal(before + 4 + 3, state.Random.Draws);
+	}
+
+	[Fact]
 	public void Nothing_is_kept_or_drawn_where_no_file_names_one()
 	{
 		CGameState state = ScriptWorld.State(atWar: true);

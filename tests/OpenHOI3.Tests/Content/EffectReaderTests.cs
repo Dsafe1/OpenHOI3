@@ -18,9 +18,43 @@ public class EffectReaderTests
 	}
 
 	[Fact]
-	public void There_are_91_keywords()
+	public void There_are_the_originals_91_keywords_and_one_of_ours()
 	{
-		Assert.Equal(91, CEffectKeywords.All.Count);
+		Assert.Equal(92, CEffectKeywords.All.Count);
+	}
+
+	[Fact]
+	public void Load_oob_openhoi_takes_a_file_and_blocks_that_move_its_units()
+	{
+		CScriptContext context = ScriptFixture.Context();
+		CEffect effect = Assert.Single(Read(@"load_oob_openhoi = { file = AnschlussOOB.txt
+			relocate = { from = any trigger = { openhoi_days_sieged = 1 } to = 6 to = { province = 7 trigger = { controller = { tag = GER } } } } }", context));
+
+		Assert.Equal(0, context.Problems.Count);
+		Assert.Equal(new[] { "file", "relocate" }, effect.Fields.ConvertAll(field => field.Key));
+		CScriptField relocate = effect.Fields[1];
+		Assert.Equal(new[] { "from", "trigger", "to", "to" }, relocate.Fields.ConvertAll(field => field.Key));
+		Assert.True(relocate.Fields[0].Argument.IsWord("any"));
+		Assert.Single(relocate.Fields[1].Trigger!.Children);
+		Assert.Equal(6, relocate.Fields[2].Argument.Province);
+		Assert.Equal(7, relocate.Fields[3].Fields[0].Argument.Province);
+		Assert.NotNull(relocate.Fields[3].Fields[1].Trigger);
+	}
+
+	[Theory]
+	[InlineData("load_oob_openhoi = { relocate = { from = any to = 6 } }", "no 'file'")]
+	[InlineData("load_oob_openhoi = { file = AnschlussOOB.txt relocate = { to = 6 } }", "no 'from'")]
+	[InlineData("load_oob_openhoi = { file = AnschlussOOB.txt relocate = { from = any } }", "no 'to'")]
+	[InlineData("load_oob_openhoi = { file = AnschlussOOB.txt relocate = { from = any to = { trigger = { ai = yes } } } }", "no 'province'")]
+	[InlineData("load_oob_openhoi = { file = none.txt }", "there is no order of battle")]
+	[InlineData("load_oob_openhoi = { file = AnschlussOOB.txt relocate = { from = any to = 500 } }", "there is no province 500")]
+	[InlineData("load_oob_openhoi = { file = AnschlussOOB.txt relocate = { from = any to = 6 limit = { ai = yes } } }", "'limit' is not a key")]
+	[InlineData("load_oob_openhoi = AnschlussOOB.txt", "takes a block")]
+	public void What_load_oob_openhoi_lacks_or_does_not_take_is_reported(string text, string problem)
+	{
+		CScriptContext context = ScriptFixture.Context();
+		Read(text, context);
+		Assert.Contains(context.Problems.All, one => one.Message.Contains(problem));
 	}
 
 	[Fact]

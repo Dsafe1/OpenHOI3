@@ -103,13 +103,21 @@ public static class COwnOnActions
 	private static CEventScope Scope(CGameState state, CCountryTag country, int province, CCountryTag? from) =>
 		CEventScope.Start(country, province, fromCountry: from, randomState: (uint)state.Random.Next());
 
+	/// <summary>
+	/// Every event of the list whose trigger holds. The first fires with the seed of the scope given, and each after it with
+	/// one of its own: an event's answer sets its chance back to its seed, so one seed for all would roll them all alike.
+	/// </summary>
 	private static void FireEach(CGameState state, string onAction, CEventScope scope)
 	{
+		bool fired = false;
 		foreach (int id in state.OnActions.GetValueOrDefault(onAction) ?? System.Array.Empty<int>())
 		{
 			if (state.EventOf(id) is { } picked && CConditions.Holds(state, picked.Trigger, scope))
 			{
-				CEventFiring.Fire(state, picked, scope);
+				CEventFiring.Fire(state, picked, fired
+					? CEventScope.Start(scope.Country, scope.Province, scope.FromCountry, randomState: (uint)state.Random.Next())
+					: scope);
+				fired = true;
 			}
 		}
 	}

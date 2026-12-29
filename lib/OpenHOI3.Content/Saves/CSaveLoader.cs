@@ -50,6 +50,8 @@ public static class CSaveLoader
 		"last_throughput", "modifier", "underground_owner", "underground_action", "last_convoy_attack", "out_of_supply_days",
 		// Whether it is its controller's capital or beside it, which the writer works out again (supply.md, section 7).
 		"capital", "history",
+		// An enhanced game's days cut off (savegame.md, section 33).
+		CCutOffProvinces.DaysEncircled, CCutOffProvinces.DaysSieged,
 	};
 
 	/// <param name="played">The country played; null, the one the save says was.</param>
@@ -69,7 +71,7 @@ public static class CSaveLoader
 		// A key of ours the save leaves out says what a save made before it played by (the Wiki's fog of war off).
 		CSaveTop.BeforeRead(state);
 		// What `load_oob` reads a file with, as a new game is given it: without it the effect did nothing in a loaded game.
-		state.LoadOrderOfBattle = (country, file) => History.COrderOfBattleReader.ReadInto(directories, state, country, file);
+		state.LoadOrderOfBattle = (country, file, places) => History.COrderOfBattleReader.ReadInto(directories, state, country, file, places: places);
 
 		foreach (ClausewitzNode node in root.All("battle_plan"))
 		{
@@ -97,6 +99,7 @@ public static class CSaveLoader
 		ClausewitzNode? battleDamage = null;
 		ClausewitzNode? reserveRebase = null;
 		ClausewitzNode? unitsToGo = null;
+		ClausewitzNode? sectors = null;
 		var selectionGroups = new List<ClausewitzNode>();
 		bool automateTrade = false;
 		// The form of the rules line, found before the loop lets the entries go (CSaveTop.RulesFormKey).
@@ -208,6 +211,10 @@ public static class CSaveLoader
 				case CSaveUnitsToGo.Key when node.IsBlock:
 					unitsToGo = node;
 					break;
+				// An enhanced save's losses and captures not told yet (CSaveHourEvents).
+				case CSaveHourEvents.Key when node.IsBlock:
+					CSaveHourEvents.Read(state, node, report);
+					break;
 				// An enhanced save's events ordered for a later day (CSaveDelayedEvents).
 				case CSaveDelayedEvents.Key when node.IsBlock:
 					CSaveDelayedEvents.Read(state, node, report);
@@ -215,6 +222,10 @@ public static class CSaveLoader
 				// An enhanced save's air reserves still owing a change of base's cost, read once the units' orders are (CSaveReserveRebase).
 				case CSaveReserveRebase.Key when node.IsBlock:
 					reserveRebase = node;
+					break;
+				// An enhanced save's front sectors, read once every unit has its number (CSaveSectors).
+				case CSaveSectors.Key when node.IsBlock:
+					sectors = node;
 					break;
 				// The digits' selection groups, read once every unit has its number (CSaveSelectionGroups).
 				case CSaveSelectionGroups.Key when node.IsBlock:
@@ -270,6 +281,10 @@ public static class CSaveLoader
 		if (reserveRebase is not null)
 		{
 			CSaveReserveRebase.Read(reserveRebase, units.ById);
+		}
+		if (sectors is not null)
+		{
+			CSaveSectors.Read(state, sectors, units.ById);
 		}
 		// Entering the game, a unit in a battle starts its count towards breaking off again from nought.
 		foreach (Sim.Combat.CCombat combat in state.Combats)
@@ -468,6 +483,8 @@ public static class CSaveLoader
 		ReadPool(province.LastSupplyThroughput, node.Get("last_throughput"));
 		ReadWeather(state, province.Weather, node.Get("weather"));
 		province.OutOfSupplyDays = (int)CSaveValues.Whole(node, "out_of_supply_days");
+		province.DaysEncircled = (int)CSaveValues.Whole(node, CCutOffProvinces.DaysEncircled);
+		province.DaysSieged = (int)CSaveValues.Whole(node, CCutOffProvinces.DaysSieged);
 		// The changes made to it in play, a dated block each - a country quoted, a figure not (savegame.md, section 4).
 		province.History.Clear();
 		foreach (ClausewitzNode dated in node.Get("history")?.Children ?? new List<ClausewitzNode>())

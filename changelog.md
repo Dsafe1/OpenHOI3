@@ -34,24 +34,31 @@ ones for testing and have no section of their own.
 - The enhanced mode lets a mod set how hard it rains, region by region.
 - The enhanced mode lets a mod keep a sea overcast without more rain.
 - The enhanced mode can make carriers, speed, damage and ambushing submarines matter at sea.
-- In enhanced games, a mod can keep the AI from attacking or massing on stretches of front.
-- In enhanced games, a mod can have the AI line up along a border before a war.
-- In enhanced games, a mod can group the outliner's fleets and air units by command.
 - In enhanced games, a technology can change some unit types only under a condition.
 - In enhanced games, a ship type can have gun and torpedo accuracy of its own.
+- A mod's new version can take over the battle plans you saved in an earlier one.
 - In enhanced games, a mod can keep the AI from attacking or massing on stretches of front.
 - In enhanced games, a mod can have the AI line up along a border before a war.
 - In enhanced games, a mod can group the outliner's fleets and air units by command.
-- A mod's new version can take over the battle plans you saved in an earlier one.
 - In enhanced games, a mod can name each country's new corps, armies and fleets its own way.
 - In enhanced games, events and decisions have new effects, such as `if`, delayed events and damage.
 - In enhanced games, a mod's decision can be taken against a chosen country.
-- In enhanced games, a mod's modifier can grow with a variable.
+- In enhanced games, a mod's modifier can be scaled with a variable.
 - In enhanced games, a mod can fix the price of a unit already being built.
+- In enhanced games, events can fire weekly for encircled or sieged provinces.
+- In enhanced games, an event's units can appear elsewhere when their province is surrounded.
+- In enhanced games, a mod can have the AI keep each corps together on the front.
+- The debug menu can hide the command lines of garrisons.
+- The debug menu can show the battle markers of every country's land battles.
+- A game watched with nobody playing has the minimap and the map mode buttons.
+- In enhanced games, a mod's page can set the volume of each sound effect.
+- In enhanced games, a mod can stop a battle's sound when its window is closed.
 
 ### Fixed
 
 - In enhanced games, the decision list updates shortly after a decision, also while paused.
+- In a game watched with nobody playing, units can be selected and the cursor is no longer stuck on busy.
+- Space no longer turns the debug menu's last clicked switch instead of pausing the game.
 
 ## [1.1.3] - 2026-12-28
 

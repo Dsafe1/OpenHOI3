@@ -763,6 +763,32 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void APageListsTheSoundsSetsAVolumeAndTriesASoundAsItDraws()
+	{
+		Page("sounds", "local ImGui = OpenHOI3.ImGui local S = OpenHOI3.Sounds return { Draw = function() "
+			+ "ImGui.Text(table.concat(S.List(), ',')) "
+			+ "S.SetVolume('click', 40) ImGui.Text('click ' .. S.Volume('click') .. ', ding ' .. S.Volume('ding')) "
+			+ "ImGui.Text('play ' .. tostring(S.Play('ding')) .. ' ' .. tostring(S.Playing('ding'))) "
+			+ "S.Stop('ding') ImGui.Text('stopped ' .. tostring(S.Playing('ding'))) end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			// A tool has no sounds: an empty list, every volume full and nothing played.
+			var canvas = new CRecordingCanvas();
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[] { "Text ", "Text click 100, ding 100", "Text play false false", "Text stopped false" }, canvas.Calls);
+
+			var sounds = new CFakeSoundVolumes();
+			windows.SoundVolumes = sounds;
+			canvas = new CRecordingCanvas();
+			windows.Draw(windows.Pages[0], Ger, canvas);
+			Assert.Equal(new[] { "Text click,ding", "Text click 40, ding 100", "Text play true true", "Text stopped false" }, canvas.Calls);
+			Assert.Equal(40, sounds.Volume("click"));
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
 	public void APageDrawsOnlyTheRowsOfALongListInViewAndALoopLeftEarlyIsEnded()
 	{
 		Page("clipped", "local ImGui = OpenHOI3.ImGui return { Draw = function() "

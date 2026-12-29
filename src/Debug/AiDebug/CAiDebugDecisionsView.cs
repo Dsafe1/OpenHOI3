@@ -258,6 +258,21 @@ public sealed class CAiDebugDecisionsView
 			}
 			ImGui.TreePop();
 		}
+		List<CJournalSectorCut> cuts = entries.OfType<CJournalSectorCut>().ToList();
+		List<CJournalRelief> reliefs = entries.OfType<CJournalRelief>().ToList();
+		if (cuts.Count + reliefs.Count > 0 && ImGui.TreeNode("Sectors - " + cuts.Count.ToString(CultureInfo.InvariantCulture) + " cut, "
+			+ reliefs.Count.ToString(CultureInfo.InvariantCulture) + " reliefs###sectors"))
+		{
+			foreach (CJournalSectorCut cut in cuts)
+			{
+				CImGuiText.TextWrapped(CAiDebugJournalText.SectorCut(cut, _province, _unit));
+			}
+			foreach (CJournalRelief relief in reliefs)
+			{
+				UnitLine(relief.First, CAiDebugJournalText.Relief(relief, _province, _unit), "relief");
+			}
+			ImGui.TreePop();
+		}
 		List<CJournalFallBack> fallBacks = entries.OfType<CJournalFallBack>().ToList();
 		if (fallBacks.Count > 0 && ImGui.TreeNode("Fallback - " + fallBacks.Count.ToString(CultureInfo.InvariantCulture) + " battles, "
 			+ fallBacks.Count(fallBack => fallBack.Outcome == EJournalFallBack.FellBack).ToString(CultureInfo.InvariantCulture) + " fell back###fallback"))

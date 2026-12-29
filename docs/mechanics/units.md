@@ -839,3 +839,45 @@ of those numbers cannot be shared out among the units again (`playthrough.md`, s
 A block such a file holds that nothing reads is listed in the validation log with the file's name (`logs.md`, section 4),
 where the original drops it.
 
+### load_oob_openhoi
+
+**An enhanced game's own effect, by the user's word: `load_oob` with a say in where the units stand.** BlackICE's events
+form Soviet divisions in Moscow by the date, a Moscow surrounded by the enemy too, which then holds for good. The effect
+that loads the file says where its units go instead [mod]:
+
+```
+load_oob_openhoi = {
+	file = SOV/Artillery_Divisions_2-13_1942_Dec.txt
+	relocate = {
+		from = any
+		trigger = { OR = { openhoi_days_sieged = 1 openhoi_days_encircled = 1 controller = { not = { tag = this } } } }
+		to = 6708
+		to = { province = 8211 trigger = { controller = { faction = comintern } } }
+	}
+}
+```
+
+`file` is `load_oob`'s. `relocate` may be left out, and then the effect does what `load_oob` does, or be given several
+times (`COobPlaces`):
+
+- **`from`** is a province's number, or `any`, every province the file puts units in; several may be given. Either takes a
+  province whoever holds it.
+- **`trigger`** is asked of the province, so `controller = { ... }` asks its holder; THIS and FROM are the effect's own, so
+  `controller = { not = { tag = this } }` is a province somebody else holds. A file that means to put units in an enemy's
+  province leaves that line out. Without a trigger the block always holds.
+- **The first block that takes a province settles it**, whether or not one of its places can be used.
+- **`to`** is where the units go, the first that can be used in the order written. As a number it has to be the
+  country's own to hold, and neither sieged nor encircled (`events.md`, section 8.2). As a block with a `trigger`, that
+  trigger is asked of it in place of this. An air unit needs an air base there either way. **With none to be used the units
+  stand where the file puts them.**
+
+A province is asked once a file, for land units and for air units apart, so that units of one province stay together;
+a headquarters and the units under it are each asked for the province they stand in. **Not moved**: a fleet, a unit aboard
+one or aboard aeroplanes, those aeroplanes, a unit with a `path` - an invasion on its way ashore - and the lines a file adds
+to the build queue. The effect's tooltip names the provinces the units would come to stand in at that moment
+(`scripttext.md`). A block without its `file`, `from` or `to`, a file that is not there and a province that does not exist are
+each reported in the validation log. Outside the enhanced mode the effect does nothing.
+
+**The original misreads a file that holds it**: it does not step over a block it does not know, so a mod that uses the
+effect in its events is for this engine alone.
+

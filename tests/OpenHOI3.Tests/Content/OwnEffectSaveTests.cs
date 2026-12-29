@@ -162,13 +162,79 @@ public class OwnEffectSaveTests
 	}
 
 	[Fact]
+	public void A_unit_queued_to_go_goes_for_its_reason_after_a_load_and_one_with_none_said_by_a_script()
+	{
+		CGameState state = State(out _);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		var fleet = new CUnit(EUnitKind.Navy, Ger) { Id = 40, Location = 1 };
+		var taken = new CUnit(EUnitKind.Division, Ger) { Id = 41, Location = 1 };
+		var units = new Dictionary<int, CUnit> { [40] = fleet, [41] = taken };
+		CPendingUnitRemovals.Queue(state, fleet, EUnitRemoval.BaseLost);
+		CPendingUnitRemovals.Queue(state, taken, EUnitRemoval.Script);
+
+		ClausewitzNode save = ClausewitzParser.Parse(Written(writer => CSaveUnitsToGo.Write(writer, state)));
+		CGameState loaded = State(out _);
+		CSaveUnitsToGo.Read(loaded, save.Get(CSaveUnitsToGo.Key)!, units);
+		Assert.Equal(new[] { 40, 41 }, loaded.PendingUnitRemovals);
+		Assert.Equal((EUnitRemoval.BaseLost, EUnitRemoval.Script), (loaded.Playthrough.QueuedReason(40), loaded.Playthrough.QueuedReason(41)));
+		// Writing it took nothing off the game's own queue.
+		Assert.Equal(EUnitRemoval.BaseLost, state.Playthrough.QueuedReason(40));
+
+		CGameState older = State(out _);
+		CSaveUnitsToGo.Read(older, ClausewitzParser.Parse("openhoi_units_to_go={ 40 41 }").Get(CSaveUnitsToGo.Key)!, units);
+		Assert.Equal(new[] { 40, 41 }, older.PendingUnitRemovals);
+		Assert.Equal(EUnitRemoval.Script, older.Playthrough.QueuedReason(40));
+	}
+
+	[Fact]
+	public void What_was_lost_and_taken_while_the_clock_stood_is_still_to_be_told_after_a_load()
+	{
+		CGameState state = State(out _);
+		state.LostThisHour.Add(new CUnitLoss("Bismarck (BB)", Ger, 1));
+		state.LostThisHour.Add(new CUnitLoss("Tirpitz (BB)", Ger, 1));
+		state.CapturedThisHour.Add(new CProvinceCapture(1, Ger, Pol));
+		state.CapturedThisHour.Add(new CProvinceCapture(1, Pol, null));
+
+		ClausewitzNode save = ClausewitzParser.Parse(CSaveWriter.Write(state));
+		CGameState loaded = State(out _);
+		CSaveHourEvents.Read(loaded, save.Get(CSaveHourEvents.Key)!, new CSaveReport());
+
+		Assert.Equal(state.LostThisHour, loaded.LostThisHour);
+		Assert.Equal(state.CapturedThisHour, loaded.CapturedThisHour);
+	}
+
+	[Fact]
+	public void A_leader_brought_down_to_no_skill_stays_there_over_an_enhanced_load_alone()
+	{
+		CLeader Loaded(bool enhanced)
+		{
+			CGameState state = State(out CCountry germany);
+			germany.ActiveLeaders.Add(new CLeader(8) { Skill = 0, StartingSkill = 1 });
+			ClausewitzNode save = ClausewitzParser.Parse(Written(writer => CSaveLeaders.Write(writer, germany)));
+			CGameState loaded = State(out CCountry again);
+			if (enhanced)
+			{
+				loaded.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+			}
+			var fresh = new CLeader(8) { Skill = 1, StartingSkill = 1, StartingExperience = 1500000, Experience = CLeaders.Floor(1) };
+			loaded.Leaders[8] = fresh;
+			CSaveLeaders.Read(loaded, again, save.Get("active_leaders")!, new CSaveReport());
+			return fresh;
+		}
+
+		Assert.Equal((0, CFixed15.Zero), (Loaded(enhanced: true).Skill, Loaded(enhanced: true).Experience));
+		// The original settles him as from his file after a load too.
+		Assert.Equal(1, Loaded(enhanced: false).Skill);
+	}
+
+	[Fact]
 	public void A_game_with_none_of_it_writes_none_of_it()
 	{
 		CGameState state = State(out CCountry germany);
 		germany.ActiveLeaders.Add(new CLeader(8) { Rank = 1 });
 		germany.Constructions.Add(new CConstruction(Ger) { Building = state.Buildings[0], Location = 1 });
 		string text = CSaveWriter.Write(state);
-		foreach (string key in new[] { CSaveDelayedEvents.Key, CSaveLeaders.TraitsTakenKey, CSaveLeaders.InactiveKey, CSaveLines.FixedCostKey, CSaveLines.FixedTimeKey })
+		foreach (string key in new[] { CSaveDelayedEvents.Key, CSaveUnitsToGo.Key, CSaveHourEvents.Key, CSaveLeaders.TraitsTakenKey, CSaveLeaders.InactiveKey, CSaveLines.FixedCostKey, CSaveLines.FixedTimeKey })
 		{
 			Assert.DoesNotContain(key, text);
 		}

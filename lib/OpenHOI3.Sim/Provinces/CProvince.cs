@@ -363,6 +363,16 @@ public sealed class CProvince
 	public int OutOfSupplyDays { get; set; }
 
 	/// <summary>
+	/// The days in a row its holder has had it encircled, on no supply depot and with no working port in its area, in an enhanced game:
+	/// see <see cref="CCutOffProvinces"/>. Unlike <see cref="OutOfSupplyDays"/> it begins again with every new holder, and a
+	/// load leaves it as it was.
+	/// </summary>
+	public int DaysEncircled { get; set; }
+
+	/// <summary>The days in a row its holder has had it sieged, in an enhanced game: see <see cref="CCutOffProvinces"/>.</summary>
+	public int DaysSieged { get; set; }
+
+	/// <summary>
 	/// How much of a building there is here that is in working order: its current level,
 	/// which is under its maximum only while it is damaged. It is what the province's
 	/// modifier is made from. See <c>docs/mechanics/bombing.md</c>, sections 7 and 11.

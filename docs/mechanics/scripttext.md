@@ -255,6 +255,9 @@ None is mended. The plainest:
     where the game has the fix `oob_leader_ranks` and he is a land leader, and otherwise that it does not fit.
   - **With Alt held both lists are whole**, and a line says so where one was cut.
 
+  `load_oob_openhoi` says the same, with the provinces its `relocate` blocks would put the units in as things stand
+  (`units.md`, *load_oob_openhoi*).
+
   The file is counted off its parse by the engine's own reader of unit files and not loaded
   (`COrderOfBattleReader.Summarise`): a unit is a block of one of the seven kinds with a place - its own or, under
   another, that one's - and a unit at the top with no place is left out with all under it, as a load leaves it

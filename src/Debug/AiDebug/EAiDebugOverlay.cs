@@ -28,7 +28,11 @@ public enum EAiDebugOverlay
 	Attacks = 128,
 	/// <summary>With the attack, faint lines from the units beside a target that were no candidates, with the reason.</summary>
 	NotCandidates = 256,
-	All = Colours | Positions | Roles | Objectives | HoldProvinces | CommandProvince | ChosenUnit | Attacks,
+	/// <summary>Each command's sector, a colour to each, and a line home from its divisions that are outside it.</summary>
+	Sectors = 512,
+	/// <summary>Of the sectors, only those of the units selected on the map and of what is under them.</summary>
+	SectorsOfSelected = 1024,
+	All = Colours | Positions | Roles | Objectives | HoldProvinces | CommandProvince | ChosenUnit | Attacks | Sectors,
 	/// <summary>What the window opens with: those that do not lie on each other along a front.</summary>
 	Default = Colours | CommandProvince | ChosenUnit | Attacks,
 }

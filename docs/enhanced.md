@@ -273,9 +273,9 @@ is `blackice.md`.
 - **Where their description comes from.** `docs/bicelib/features.md` in the mod's repository, written on BiceLib's
   side as behaviour - formulas, order, caps, edge cases, what a mod gives each - and the fact base's findings for what
   the original does at each place. Never BiceLib's source or headers.
-- **BlackICE stays playable in the original for a version or two.** So one tree serves both engines, a third switch in
-  the mod's Lua beside the two it has, and what a rule needs declared twice for that time - once for the DLL, once
-  here - is declared twice.
+- **BlackICE stayed playable in the original through version 16, and is made for this engine alone since.** Until
+  then one tree served both engines, a third switch in the mod's Lua beside the two it had, and what a rule needed
+  declared twice for that time - once for the DLL, once here - was declared twice.
 - **What a file meant for both engines may hold**, by the reading
   (`reversing/findings/FINDINGS-unknownkeys.md`): the original passes over a key it does not know written as
   `key = value`, in every kind of file read for it, and does **not** step over one written as a block - the block's
@@ -709,6 +709,18 @@ balance not tuned. **Two more**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0`, the choi
   neither past 1 September 1940. And the third piece, `max_divisions`: both sides line up so many divisions a province there and
   no more, and keep the rest behind the line as a reserve.
 
+- ✅ **Two on_actions for a province cut off**, by the user's word: with `ai_odds_as_battle` the AI no longer storms a fort
+  at hopeless odds, and could surround one and never attack it. `openhoi_on_province_encircled` mirrors
+  `on_encirclement` under a clearer name, `openhoi_on_province_sieged` asks for the land around alone, ports and
+  capitals with it; both fire on the first day and weekly, with the days as conditions (`mechanics/events.md`, section
+  8.2; `CCutOffProvinces`). What a siege does is the mod's to script.
+
+- ✅ **The effect `load_oob_openhoi`**, by the user's word: `load_oob` that can put the units in another province than the
+  file names. BlackICE's events formed some forty Soviet divisions inside a surrounded Moscow in the winter of 1942, which
+  kept it from ever falling. Everything is said in the effect itself, and nothing in a file beside it; units meant for a
+  province the enemy holds stay possible (`mechanics/units.md`, *load_oob_openhoi*; `COobPlaces`). It is a block, which the
+  original cannot step over: the user gave up BlackICE's place on the original for it.
+
 - ✅ **Prepared fronts**, by the user's word: BlackICE's Germany stood with almost nothing on the Danish and the Low
   Countries' borders when the decisions for them came, and France with its army on the Italian one. A mod says in
   `common/openhoi_prepared_fronts.txt` how many divisions a border has at least or at most, and for how long
@@ -1070,6 +1082,11 @@ balance not tuned. **Two more**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0`, the choi
   battle as its land units do, each section showing the top-level units that have one somewhere under them and no
   others, where the original lists every fleet and air unit by itself. A headquarters counts the ships or wings under it
   (`mechanics/outliner.md`, section 2.1). Display only. Both arms tested.
+- ✅ **The choice `battle_sound_stops`**, on the user's word: the sound of a battle stops as its window is closed, where
+  the original plays the one begun to its end (`mechanics/sound.md`, section 8). A choice, nothing of the original's being
+  wrong: its own sounds are over in seconds, and BlackICE's run to 48. Heard only.
+- ✅ **A volume for each sound effect**, asked for by a player: set on a page of the mod's windows by `OpenHOI3.Sounds` and
+  kept with the player's settings (`mechanics/sound.md`, section 9; `mechanics/modwindows.md`, section 6.12).
 
 - ✅ **`building_effect_floor`**, on the user's word ("cap the provinces at 0"), after BlackICE's
   atomic bomb events, which take twenty levels off every building of the province hit: a script's
@@ -1653,6 +1670,12 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ❌ **Any AI unit on the land of a country with no faction is lent to it, where its own country has none either.** The test is one shared "no faction". `agents.md`, 10.5. *Oversight.* Risk: AI land; the USA's division in the Philippines goes this way on the first day.
 - ✅ **A garrison is rated higher the weaker it is.** **Mended by the fix `garrison_rating`.** `moving.md`, 18. *Bug.* Risk: AI land.
 - ❌ **The line's pull can pick the same division twice and leave a position short.** It counts its picks on a count of its own, and nothing refuses a division it has already sent to the position, so a second pick of it books it off the position and back on, orders the move again and uses up the pick: Smolensk HQ's 2390 wanted four on 16 July 1941 and got three. `moving.md`, 7.3, step 7; `reversing/findings/FINDINGS-liveread.md`, section 110. *Bug.* Risk: AI land; the fix is to pass over a division already bound for the position.
+- ✅ **The order of battle is no matter to where the AI places divisions.** The line, the reserve and the transfers between
+  theatres each pick single divisions and never ask who commands them, so a corps' divisions stand hundreds of kilometres
+  apart within months of a new game (`savecheck.md`, `cohesion`, has the figures). **Mended by the choice `front_sectors`** (`mechanics/sectors.md`): each army group,
+  army and corps is given a stretch of its theatre's front, and its divisions go to the places near it first; how many
+  divisions a province wants stays as it is. **Decided by the user**: divisions are
+  brought to their corps rather than put under a nearer one, a corps being sticky and not locked. `moving.md`, 7.3 and 7.5; `agents.md`, 4.2 and 10.2.
 - ✅ **An area across the sea is shipped its own need, not what its line wants.** **Mended by the choice `sealift_line_need`** (*What is built*, above): the line ships what it cannot walk, and an area's sealift need is at least what its positions want. From 1 September 1939 Germany's AI pulled ten divisions to East Prussia by sea on the 4th, where the harbours' 60 supplies a day were then spoken for - seventeen before the cap - none released as surplus, and the area held 17, 14 and 16 on the 4th, 6th and 8th, against 9, 5 and 7 without the fix, until the corridor fell on the 9th; without it none was sent. On the user's Ireland saves the first build's faults were seen and mended the same day: divisions given their positions' own provinces held a handful of targets and stood at Kiel beside the transports, the plan carrying only those bound for its one debark; the sealift released the line's divisions as surplus and the line sent others; a division landed in Konigsberg was shipped back west. Since, on the save of 1 November 1936, every division bound for East Prussia shares Braunsberg as its target, marches to Stettin and is carried: seven landed in thirty days, three more aboard waiting for four on the march as the original's sailing rule has it, and none released. The sealift fills each area of a theatre up to that area's division need (`agents.md`, 7.5 - its objectives and its fronts' score, with floors and caps), while the line shares the theatre's line divisions over every position of the area of operations by score, and sends or pulls only a division that can reach a position by land. So the positions of an area cut off by land want more than the sealift will ship, and stay short. Germany's East Prussia behind the Polish corridor: in a BlackICE game the area of Cranz needed 10 and had 10 while its fronts were short more than 20, and the user's test game in the original with BlackICE showed the same; seen in the AI debugger (`aidebug.md`). `moving.md`, sections 7.3 and 15. *Oversight.* Risk: AI land wherever a theatre's area is cut off by land; a fix would let an area's sealift need be no less than what its positions want.
 - ✅ **What one country's AI sees of an ally's orders depends on thread timing.** The countries' passes run side by side and a unit's destination is written the moment it is sent, so a line counting an ally's divisions sees that hour's orders or not as the threads fall; two runs of one save can differ by it. Ours reads an ally as the hour began, which both July 1941 recordings agree with, but Germany - first on the main thread - as its orders stand, which the recordings agree with too. `moving.md`, 7.3, step 3; `reversing/findings/FINDINGS-liveread.md`, sections 111 and 143. *Bug.* Risk: none for the normal engine, which is already deterministic; an enhanced engine could keep ours on purpose.
 - ✅ **The countries' unit AI passes could run side by side, as the original's do, and stay deterministic.** **Built, for every game** (`agents.md`, section 12). Chosen

@@ -25,5 +25,5 @@ public static class CEffectScript
 	}
 
 	private static string Fields(IEnumerable<CScriptField> fields) =>
-		string.Join(" ", fields.Select(f => f.Fields.Count > 0 ? f.Key + " = { " + Fields(f.Fields) + " }" : f.Key + " = " + f.Argument));
+		string.Join(" ", fields.Select(f => f.Trigger is not null ? f.Key + " = { … }" : f.Fields.Count > 0 ? f.Key + " = { " + Fields(f.Fields) + " }" : f.Key + " = " + f.Argument));
 }

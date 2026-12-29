@@ -2069,40 +2069,6 @@ shows where that stands: 45 allocations of 64 MB, 2.9 GB of the process's own 4.
 0.4 GB. Whether those are the engine's own blocks or the driver's was not read, and nothing was changed for it:
 `project.godot` asks for Direct3D 12 on Windows as before.
 
-## 34. An enhanced game's climates worked out once a day
-
-A mod's climates and weather regions (`mechanics/weather.md`, section 1a) made the weather's hour three to four times
-as long. Every figure of a climate - its humidity, cloud, wind and rain bar, its temperature by day and by night, the
-year's and the spell's warmth and wetness - was worked out again for every province every hour: up to 48 draws of the
-anomalies' lattice, the months' figures searched, and the defines looked up by name. None of them changes within a day.
-
-- **They are kept for the day** (`CClimateDay`, `CClimateDays`), worked out in the first hour that asks and let go of
-  when the day, a define, a rule or the seed changes. They are made from the map, the files and the date alone, so
-  nothing is saved or hashed. The front's shares of moisture and wind are kept with them. `checkkept` works each out
-  again at every asking.
-- **The weather's defines are read when one is set**, not for every front that moves; and `OPENHOI_FROZEN_GROUND_AT`,
-  which supply asks for every province, likewise.
-- **The blend at load** works out each climate's twelve months once, not once for every neighbour of every province.
-
-Measured with BlackICE's climates, before and after. The weather alone, over BlackICE's map with nothing else run:
-
-| | before | after |
-| --- | --- | --- |
-| an hour of fronts and provinces, 4 threads | 3.13 ms | 0.65 ms |
-| the same, 32 threads | 2.21 ms | 0.94 ms |
-| the blend at load, 4 threads | 2.3 s | 0.14 s |
-| a new game's 96 hours, 4 threads | 1.13 s | 0.24 s |
-
-In the whole game (`profile <install> 5 GER warm=5 hash`, 32 threads, three runs of each in turn): the provinces' hour
-1.84 to 1.97 ms before and 0.48 to 0.50 after, the fronts' 0.58 to 0.65 and 0.41 to 0.48, the day 708, 710 and 810 ms and
-664, 654 and 724. Without the climates the two were 0.45 to 0.57 and 0.45 to 0.49.
-
-**The weather is the same**: every province's eight figures, its picture, its night and its front, every day of 370 with
-the climates, 200 of BlackICE without them and 60 of the base game. The state's hash is the same after a new game's ten
-days and after three from a save of July 1944, its record too.
-
-**Left**: the day's first hour works every province out, about 2 ms on 32 threads. In the first days after the engine
-starts it can take 15 to 20 ms, until the runtime has compiled it in full; with tiered compilation off it never did.
 ## 34. What the AI's odds and the quiet fronts cost
 
 The fix `ai_odds_as_battle` and the quiet fronts with their limit (`mechanics/moving.md`, 11.4 and 11.7), the build before the
@@ -2266,7 +2232,51 @@ and 1,207 with them. BlackICE, four runs of each strictly in turn on a machine a
 4,870, 5,900, 4,668 and 5,363 before, 5,999, 5,809, 4,643 and 4,743 with them. The hash is the same in every run of a game, and
 so is what is allocated a day. Within the spread of the runs, which is wide here.
 
-## 43. An enhanced game's climates worked out once a day
+## 43. What counting the provinces cut off costs
+
+The day's step over every province (`mechanics/events.md`, section 8.2), the build before it beside the build with it, three
+runs of each in turn, BlackICE, December 1942: 3,573, 3,361 and 3,598 ms a day before, 3,220, 3,255 and 3,113 with it - the
+game the same by the hash at every midnight, no mod naming events yet. The step itself is 0.64 to 0.79 ms a day; the rest is
+the spread of the runs. Measured again over the main branch it landed on, from 15 December 1942: 5,073 to 5,131 ms
+a day before, 5,128 to 5,186 with it.
+
+With military access asked of the holder and the check for a province handed over in the same pass, three days of the same
+date, three runs of each in turn on a machine busy with other programs: the step 0.65 to 1.27 ms a day before, 0.87 to 1.32
+after, the hash the same in all six.
+
+## 44. What keeping corps whole costs
+
+The choice `front_sectors` (`mechanics/sectors.md`, section 6), BlackICE, 1 April 1942, three days, one build with the choice left out and
+named in turn, three runs of each: 3,064, 3,073 and 2,981 ms a day without, 2,959, 3,060 and 3,075 with it. Within the
+spread of the runs. Left out, the hash is that of the build before.
+
+## 45. What the front sectors cost
+
+The whole choice `front_sectors`, the sectors with it, BlackICE, `profile` over three days, one build with the choice left out and named in turn, three runs of each.
+From a save whose corps it had gathered, 1 July 1942: 2,704, 2,591 and 2,736 ms a day without, 2,568, 2,456 and 2,652 with it - no slower.
+From one played without it, 1 April 1942: 2,438, 2,494 and 2,473 without, 2,645, 2,804 and 2,759 with it, a tenth more in the first days, while everybody is on the way to his corps. Its own
+work is little: the sectors 56 ms and the relief 24 ms of a worker's time a day, over all countries.
+
+The garrison posts, the blocks and the headquarters behind their stretch, the build before them and with them in turn, a day in the mean. From 1 July 1942, played so far without them: 2,654 ms before (seven
+runs, 2,541 to 2,857) and 2,758 with (four, 2,708 to 2,832), a twenty-fifth more while every headquarters is on its way to its new place; no pass of the AI's takes longer.
+From 1 November 1939, played with them: 1,426, 1,468 and 1,446 before, 1,496, 1,420 and 1,411 with - no slower.
+
+The order along the front and where a spare division waits, from the same day of November 1939 played with the choice: 1,400, 1,440 and 1,483 before, 1,371, 1,362 and 1,376 with - no slower.
+
+No shared places, the corps of what sails and the open front, the same day, the two in turn, on a machine in other use: 1,490, 1,448 and 1,646 before, 1,634, 1,482 and 1,506 with - no slower
+beyond the spread.
+
+A corps taking over its sector and the headquarters amid their divisions, Germany at war in the west, the two in turn: 1,679, 1,829 and 1,544 before, 1,786, 1,479 and 1,515 with - no slower.
+
+No step sending a division where another would send it away, the same day, the two in turn: 1,666, 2,243 and 1,564 before, 1,686, 1,793 and 1,712 with - no slower beyond the spread.
+
+Every corps, army and army group in one piece, 1 July 1942, the two in turn: 2,867 and 3,050 before (a first run of 4,982 left out), 3,059, 3,050 and 2,881 with - no slower beyond
+the spread. The sectors' own step takes 190 ms of a worker's time a day against 124, nearly all of it looking for corps to exchange. From December 1939: 1,706, 1,743 and 1,815 before, 1,679, 1,799 and 1,830 with.
+
+The rules of a campaign (`mechanics/sectors.md`, 4.1), Germany and the Soviet Union at war on 9 October 1941, the two in turn: 2,333, 2,380 and 2,468 ms a day before, 2,355, 2,248 and 2,435 with, within
+the spread. The sectors' own step takes 241 ms of a worker's time a day against 141.
+
+## 46. An enhanced game's climates worked out once a day
 
 A mod's climates and weather regions (`mechanics/weather.md`, section 1a) made the weather's hour three to four times
 as long. Every figure of a climate - its humidity, cloud, wind and rain bar, its temperature by day and by night, the

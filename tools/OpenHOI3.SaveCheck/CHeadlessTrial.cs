@@ -38,7 +38,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [arcade] [inspect=TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [savedates=DATE,DATE,...] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [arcade] [inspect=TAG] [attaches=TAG,TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [savedates=DATE,DATE,...] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -157,13 +157,22 @@ internal static class CHeadlessTrial
 			state.Seed = uint.Parse(seedArgument["seed=".Length..]);
 		}
 		string[] watched = args.FirstOrDefault(a => a.StartsWith("watch=", StringComparison.Ordinal))?["watch=".Length..].Split(',') ?? Array.Empty<string>();
+		// attaches=TAG,TAG: at the end, how often each of the AI's passes took a division from its corps, those countries' and the
+		// world's (sectors.md, section 6). It changes nothing: the run with it ends on the same hash.
+		CAttachCount? attaches = args.FirstOrDefault(a => a.StartsWith("attaches=", StringComparison.Ordinal)) is { } attachesArgument
+			? new CAttachCount(attachesArgument["attaches=".Length..].Split(',')) : null;
+		if (attaches is not null)
+		{
+			state.AttachTrace = attaches.Count;
+		}
 		if (inspect is not null)
 		{
 			state.UnitRemovedTrace = unit => TellRemoved(state, unit, inspect);
-			// Of the AI's own trace, only the moves it posts for a unit in a battle, and which step posted each.
+			// Of the AI's own trace, only the moves it posts for a unit in a battle, and which step posted each, and each cut of a sector with its cause.
 			state.AiTrace = (new CCountryTag(inspect), line =>
 			{
-				if (line.Contains("    move ", StringComparison.Ordinal) && line.Contains("(fighting)", StringComparison.Ordinal))
+				if (line.StartsWith("  sector of ", StringComparison.Ordinal)
+					|| (line.Contains("    move ", StringComparison.Ordinal) && line.Contains("(fighting)", StringComparison.Ordinal)))
 				{
 					Console.WriteLine($"  {state.Date} {state.Hour}h ai{line}");
 				}
@@ -367,6 +376,10 @@ internal static class CHeadlessTrial
 			{
 				CDate before = state.Date;
 				simulation.RunHours(1);
+				if (state.Hour == 0)
+				{
+					attaches?.Midnight(state);
+				}
 				if (state.AiJournal is { } journal)
 				{
 					foreach (OpenHOI3.Sim.Agents.Journal.CJournalEntry entry in journal.Take())
@@ -405,6 +418,8 @@ internal static class CHeadlessTrial
 							OpenHOI3.Sim.Agents.Journal.CJournalSail sail => "sail " + sail.Outcome,
 							OpenHOI3.Sim.Agents.Journal.CJournalArrivalBoard => "boarded on arrival",
 							OpenHOI3.Sim.Agents.Journal.CJournalInvasion invasion => "invasion " + invasion.Step,
+							OpenHOI3.Sim.Agents.Journal.CJournalSectorCut => "sector cut",
+							OpenHOI3.Sim.Agents.Journal.CJournalRelief => "relief",
 							OpenHOI3.Sim.Agents.Journal.CJournalNote note => "note " + note.Topic,
 							_ => entry.GetType().Name,
 						};
@@ -519,6 +534,7 @@ internal static class CHeadlessTrial
 		{
 			CCombatReportsSize.Report(state);
 		}
+		attaches?.Print(state);
 		return 0;
 	}
 

@@ -360,6 +360,9 @@ least the figure (`modifiers.md`, section 3, step 8).
 **`out_of_supply_days`** answers: strictly more days out of supply than its figure, of the scope's
 province, false with none (`supply.md`, section 18).
 
+**`openhoi_days_encircled` and `openhoi_days_sieged`** - ours, an enhanced game's - hold from the day written on,
+of the scope's province, false with none (`events.md`, section 8.2).
+
 **`num_of_ports` and `total_num_of_ports`** count the provinces the country owns with a port and a naval base built, whoever holds them and however damaged; the first only those in the same block of land as its acting capital [exe; `reversing/findings/FINDINGS-scriptgaps.md`, section 1].
 
 **Unread - the original's answer is not known:** `has_hostile_spy_mission`, whose answer is a byte nothing

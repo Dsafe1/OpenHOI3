@@ -570,6 +570,10 @@ lines and highlight" and that "they can be toggled with h":
   among them - or the unit, the setting, whether the layer is seen or the surface changed; at first
   each frame, which for a theatre's headquarters was a walk of hundreds of units a frame
   (`docs/performance.md`, section 19).
+- *Ours:* **a switch of the debug menu (Shift and 4), "Hide the lines of garrisons"**, leaves out the line of every unit
+  under the selected one whose first brigade is a garrison brigade. The AI puts those straight under the theatre, and
+  their lines covered the rest of its hierarchy. A garrison selected itself keeps its own line; off when a game starts,
+  and kept nowhere.
 
 **The rings.** Apart from the lines, and whether or not they are switched on: `confirmed`
 

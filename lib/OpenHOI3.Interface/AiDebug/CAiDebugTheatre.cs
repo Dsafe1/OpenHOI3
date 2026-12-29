@@ -99,6 +99,9 @@ public sealed class CAiDebugTheatre
 	/// <summary>Each front province's nearness to the objectives, 0 to 100.</summary>
 	public IReadOnlyDictionary<int, long> Nearness { get; init; } = new Dictionary<int, long>();
 
+	/// <summary>The sectors of the commands under it, in number's order; empty without the choice <c>front_sectors</c>.</summary>
+	public IReadOnlyList<CAiDebugSector> Sectors { get; init; } = new List<CAiDebugSector>();
+
 	/// <summary>Its divisions committed and held back, by unit, in its order.</summary>
 	public IReadOnlyList<int> Committed { get; init; } = new List<int>();
 

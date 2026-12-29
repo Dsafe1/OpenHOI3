@@ -36,6 +36,8 @@ public static class CReservePlacing
 		// Counted as a position's units are: a division standing in one and bound for another goes unseen in both.
 		CPositionCount.Count(state, country, agent.HeldBack, agent.SecondRing, province => have[province] = have.GetValueOrDefault(province) + 1,
 			_ => { }, divisionsOnly: false);
+		// The choice front_sectors: behind its own command's sector rather than nearest to where it stands (sectors.md, 5.5).
+		CSectorHomes? homes = CStickyCorps.IsOn(state) && agent.Unit is { } top ? new CSectorHomes(state, top) : null;
 		bool moved = false;
 		var trace = state.AiTrace is { } t && t.Country == country.Tag ? t.Write : null;
 		// The AI debugger's journal (docs/aidebug.md, section 5): what became of each held-back division and why.
@@ -64,8 +66,15 @@ public static class CReservePlacing
 				Note(Journal.EJournalReserve.HasRoom, bound);
 				continue;
 			}
+			if (CUnitMayLeave.LeavesOpen(state, country, unit, null))
+			{
+				Note(Journal.EJournalReserve.StrongPlace);
+				continue;
+			}
 			if ((HoldsStrongPlace(state, country, unit) || Outnumbered(state, country, unit))
-				&& !CQuietFronts.IsHeldWithout(state, country, unit))
+				&& !CQuietFronts.IsHeldWithout(state, country, unit)
+				&& !(homes is not null && agent.LinePositions.Find(position => position.Province == unit.Location) is { } place
+					&& CSectorTakeover.IsLetGo(state, agent, unit, place)))
 			{
 				trace?.Invoke($"    held {unit.Name} at {unit.Location}: strong place {HoldsStrongPlace(state, country, unit)}, " +
 					$"outnumbered {Outnumbered(state, country, unit, out int theirs, out int ours)} ({ours} of ours against {theirs})");
@@ -86,6 +95,7 @@ public static class CReservePlacing
 					continue;
 				}
 				long key = CMapDistance.Between(state.Province(unit.Location), state.Province(id), state.MapWidth)
+					+ (homes is null ? 0 : 2 * homes.Distance(unit, id))
 					+ 20 * have.GetValueOrDefault(id) - 30 * (hops - network.HopsOf(id));
 				if (key < least)
 				{

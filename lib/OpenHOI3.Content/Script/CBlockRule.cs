@@ -24,6 +24,9 @@ public sealed class CBlockRule
 	/// <summary><c>limit = { conditions }</c>, as often as it is written, all ANDed.</summary>
 	public bool TakesLimit { get; init; }
 
+	/// <summary><c>trigger = { conditions }</c>, as often as it is written, all ANDed: in a block of a key's own block.</summary>
+	public bool TakesTrigger { get; init; }
+
 	/// <summary>Every key is a whole number, a weight, with a block of effects: <c>random_list</c>.</summary>
 	public bool TakesWeights { get; init; }
 

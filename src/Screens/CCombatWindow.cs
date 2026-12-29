@@ -187,7 +187,31 @@ public partial class CCombatWindow : Control
 		_combat = null;
 		_attacker = null;
 		_defender = null;
+		StopBattleSound();
 		Toggled?.Invoke();
+	}
+
+	public override void _ExitTree()
+	{
+		// The game left with a battle's window up.
+		StopBattleSound();
+	}
+
+	/// <summary>
+	/// The battle's sound ended with its window, where the mod chose so: the original plays it to its end
+	/// (docs/mechanics/sound.md, section 8).
+	/// </summary>
+	private void StopBattleSound()
+	{
+		if (_battleSound is not { } playing || !_simulation.State.Rules.Chooses(Sim.Rules.EChoice.BattleSoundStops))
+		{
+			return;
+		}
+		if (_context.Sounds is { } sounds && IsInstanceValid(sounds))
+		{
+			sounds.Stop(playing);
+		}
+		_battleSound = null;
 	}
 
 	public override void _Process(double delta)

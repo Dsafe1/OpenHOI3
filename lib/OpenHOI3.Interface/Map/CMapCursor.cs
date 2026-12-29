@@ -17,7 +17,13 @@ namespace OpenHOI3.Interface.Map;
 /// </summary>
 public static class CMapCursor
 {
-	public static ECursor? Choose(CGameState state, CCountry player, CMapCursorScene scene)
+	/// <param name="state">The game.</param>
+	/// <param name="player">
+	/// The country played, or null in a game looked on at with nobody played: nothing can be ordered there, so a selected
+	/// unit shows the selected cursor wherever the pointer is, and no order's.
+	/// </param>
+	/// <param name="scene">What the map shows this frame.</param>
+	public static ECursor? Choose(CGameState state, CCountry? player, CMapCursorScene scene)
 	{
 		// 1. A drag under way.
 		if (scene.Dragging)
@@ -42,8 +48,8 @@ public static class CMapCursor
 		{
 			return ECursor.Normal;
 		}
-		// 4. Over the interface.
-		if (scene.OverInterface)
+		// 4. Over the interface - and anywhere with nobody played, who can order nothing.
+		if (scene.OverInterface || player is null)
 		{
 			return ECursor.Selected;
 		}

@@ -118,7 +118,8 @@ another type: built (`upgrades.md`, section 3).
 
 and the line then costs that and takes that **for the whole of its build**, whatever the country's laws, practicals and
 technology come to: at every pricing the fixed figure is put in place of the worked-out one (`CConstruction.KeepFixed`).
-Either may stand alone, the other then being priced as usual. A line of several is a fixed price each. What it needs in men
+Either may stand alone, the other then being priced as usual. A line of several is a fixed price each, and a building ordered in the same province does not
+join it (`buildinglines.md`, section 2). What it needs in men
 and what it teaches are untouched.
 
 **A new game's set-up** (section 5) otherwise drops a file's `cost` and reads its `duration` as the days still to go. With

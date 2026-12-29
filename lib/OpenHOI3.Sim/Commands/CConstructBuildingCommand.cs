@@ -9,7 +9,7 @@ namespace OpenHOI3.Sim.Commands;
 /// A building ordered: the original's <c>CConstructBuildingCommand</c>. Valid for a real building, and with a province
 /// where the building may go there; with none - the production screen's order - always. In a province it joins the
 /// last line of the building there, up to what <c>max_level</c> leaves; otherwise it makes a new line of the size asked
-/// at the end of the queue. Nothing is paid and nothing is said. See <c>docs/mechanics/buildinglines.md</c>, section 2.
+/// at the end of the queue. A line whose price a file fixed is not joined, though it counts. Nothing is paid and nothing is said. See <c>docs/mechanics/buildinglines.md</c>, section 2.
 /// </summary>
 public sealed class CConstructBuildingCommand : CCommand
 {
@@ -48,6 +48,7 @@ public sealed class CConstructBuildingCommand : CCommand
 			return;
 		}
 		CConstruction? found = null;
+		bool besideFixed = false;
 		long level = 0;
 		if (Province != 0)
 		{
@@ -57,19 +58,27 @@ public sealed class CConstructBuildingCommand : CCommand
 				if (line.Building == building && line.Location == Province)
 				{
 					level += line.Size;
-					found = line;
+					// What a mod's file fixed the price of is the file's alone: what is ordered beside it costs what any does.
+					if (line.FixedCost is null && line.FixedDuration is null)
+					{
+						found = line;
+					}
+					else
+					{
+						besideFixed = true;
+					}
 				}
 			}
 		}
+		// Joined to the last line there, as far as max_level leaves room, and not priced again.
+		long add = Amount + level > building.MaxLevel ? building.MaxLevel - level : Amount;
 		if (found is not null)
 		{
-			// Joined to the last line there, as far as max_level leaves room, and not priced again.
-			long add = Amount + level > building.MaxLevel ? building.MaxLevel - level : Amount;
 			found.Size += (int)add;
 		}
-		else
+		else if (!besideFixed || add > 0)
 		{
-			found = new CConstruction(country.Tag) { Id = ++state.LastUnitId, Building = building, Size = Amount, Location = Province };
+			found = new CConstruction(country.Tag) { Id = ++state.LastUnitId, Building = building, Size = besideFixed ? (int)add : Amount, Location = Province };
 			country.Constructions.Add(found);
 			CBuildQueue.Recalculate(country, found);
 		}

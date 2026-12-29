@@ -28,7 +28,7 @@ public sealed class LuaGlobalTests : IDisposable
 		"GlobalFlags", "Gui", "ImGui", "Interface", "LastCombats", "LeaderDetails", "Localise", "Logs", "Map", "Memory",
 		"OffmapIc",
 		"OrderOfBattle", "Playthrough", "Profile", "ProvinceDetails", "Refresh", "Reseed", "Rules", "Seed", "SetChoice",
-		"SetConversion", "SetFix", "Statistics", "Today", "Trickleback", "Wiki", "Window",
+		"SetConversion", "SetFix", "Sounds", "Statistics", "Today", "Trickleback", "Wiki", "Window",
 	};
 
 	/// <summary>The names under the global, sorted and joined.</summary>

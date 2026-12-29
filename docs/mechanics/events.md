@@ -207,12 +207,78 @@ has fired is dropped as it fires and hides nothing after it.
 - **What the hour took and lost is told at the hour's end**, the provinces first, in the order it happened: nothing changes in
   the middle of a battle, and what was lost is gone, so `brigade_exist` no longer finds it.
 - **`lost_unit = "Bismarck"`** (`triggers.md`, section 9) tells which was lost.
-- Each scope draws its seed from the game's generator. A game whose files name none of the three keeps nothing and draws
-  nothing.
-- **A save holds none of it**, being made between hours, when both lists are empty - but for one case: a unit an order leaves
-  without a base while the clock stands, saved before the clock runs again, goes without `on_unit_lost`.
+- Each scope draws its seed from the game's generator, and **each event of a list after the first that fires draws one of its
+  own**: an answer sets its chance back to its seed (section 7), so with one seed for all, two events of a list that each
+  roll `random = { chance = 50 ... }` would always roll alike. A game whose files name none of the three keeps nothing and
+  draws nothing.
+- **A save keeps what is not told yet**: between hours there is only what an order did while the clock stood - an event's answer
+  with `damage_units`, say - and it is told at the end of the first hour after the load, as it would have been without one
+  (`savegame.md`, section 34).
 - A capture fires for every province of an advance. **An `on_province_captured` event without a trigger that narrows it down
   fires some thousands of times in a war.**
+
+### 8.2 Two on_actions of our own: a province encircled, a province sieged
+
+*Ours*, an enhanced game's alone (`CCutOffProvinces`, `COwnOnActionReader`), on the user's word. `on_encirclement` cannot
+carry a siege: it fires once, on the first day without a depot, and never for a pocket with a working port, which is a
+depot itself, nor for a capital with industry, which is one too, nor for land taken into a pocket (`supply.md`, section
+18). So there are two more, each named for what it asks:
+
+| on_action [mod] | a province counts while |
+| --- | --- |
+| `openhoi_on_province_encircled` | it draws on no depot and its area has no working port - `on_encirclement`'s own test, asked every day. At peace too, as the original's: islands with no port and land beyond a neighbour count from the start |
+| `openhoi_on_province_sieged` | an enemy holds land that touches it, and no land beside it is its holder's or a friend's |
+
+- **Each fires on the first day and every seven days after** [exe] - days 1, 8, 15 - in the day's pass, right after every
+  province's own day. All provinces are counted before the first event runs, and one that an event of the same pass
+  hands over fires none: its new holder's count begins the next day.
+- **What has to happen every time goes in the event's `immediate`**, not in an option. An event opens for a person only
+  while that same event is not open already (section 4), whatever the province: of two provinces sieged on one day he
+  gets one window, and a window left unanswered keeps the weeks after it from opening. `immediate` runs at every firing,
+  for a person as for the AI; an option is for what may be missed.
+- **They are written in `common/openhoi_on_actions.txt`** [mod], a file of ours in the form of the original's, which the
+  original never opens. The events are `province_event`s in the mod's own event files. The first whose trigger holds
+  fires, and the weights are not read, as above.
+- **THIS is the country that holds the province**, and answers - not its owner, as with `on_encirclement`: a pocket on
+  enemy soil is its garrison's. `FROM` is the enemy that holds most of the land beside it, the first met of equals; none
+  where no enemy's land touches it. The seed is a draw of the game's generator, made only where the file names events, so
+  that a mod without it plays as it did.
+- **The days are asked by `openhoi_days_encircled = N` and `openhoi_days_sieged = N`** [mod]: **at least** N days
+  so, today counted, of the scope's province; false with none. So `NOT = { openhoi_days_sieged = 2 }` is the first
+  day. They answer in every trigger, a decision's too, whether or not the file names events.
+- **Sieged, closely**: the sea is not asked, so a port can be sieged, and `port`, `is_blockaded` and `is_capital`
+  tell those apart; an island with no land beside it cannot be. An impassable border is neither a way out nor an
+  enemy's. A strait to friendly land is a way out, and one to an enemy alone makes no siege. A friend is who
+  `CCountryLists.IsFriend` says, the holder's military access through the other's land counted and not the other's
+  through his; a neutral's land and nobody's are no way out. Rebels are an enemy, and land they hold counts for neither.
+  **It is asked province by province**: in a pocket of two or more, each still touches friendly land and none is sieged.
+- **Whether anybody stands there is not asked**: `units_in_province` or `country_units_in_province` does.
+- **A new holder starts both counts again**, and land that changed hands since the last hour's end is counted from the
+  next day. They are saved (`savegame.md`, section 33) and a load leaves them as they were, where `out_of_supply_days`
+  comes back one higher. A save from before them starts at nought.
+
+    # common/openhoi_on_actions.txt
+    openhoi_on_province_sieged = {
+    	10 = 49100
+    }
+
+    # events/...
+    province_event = {
+    	id = 49100
+    	is_triggered_only = yes
+    	trigger = {
+    		openhoi_days_sieged = 22
+    		has_building = land_fort
+    	}
+    	immediate = {
+    		land_fort = -1
+    	}
+    	option = {
+    		name = "..."
+    	}
+    }
+
+which takes a level of fort every week from the 22nd day on.
 
 ## 9. Decisions
 

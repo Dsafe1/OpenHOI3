@@ -218,6 +218,21 @@ public enum EChoice
 	OutlinerHierarchy,
 
 	/// <summary>
+	/// The AI keeps the divisions of a corps together. So far the half that keeps them under one corps: the ladder of
+	/// commands takes a division from its corps only where it has plainly lost it, and a theatre gives another whole corps
+	/// before single divisions; the sectors of the front are not built. The original asks a commander's radio alone and
+	/// gives division by division (<c>docs/mechanics/sectors.md</c>, section 6).
+	/// </summary>
+	FrontSectors,
+
+	/// <summary>
+	/// The sound of a battle ends as the battle's window is closed; the original plays the one it has begun to its end,
+	/// which in a mod with long sounds is most of a minute (<c>docs/mechanics/sound.md</c>, section 8). Heard only: it
+	/// moves no figure of a game.
+	/// </summary>
+	BattleSoundStops,
+
+	/// <summary>
 	/// A fleet with a carrier keeps its distance in a battle at sea: it opens the range by what its slowest ship is faster
 	/// than the enemy, and is caught by what it is slower. The original's stands where it is
 	/// (<c>docs/mechanics/navalcombat.md</c>, section 5.2). A rule of ours.

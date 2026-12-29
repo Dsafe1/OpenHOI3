@@ -78,6 +78,10 @@ nothing, at the experience his file gives (in thousandths of a point); and then 
 up for as long as his experience is **strictly above** the next floor. Neither is ever
 lowered, so the file's skill is the least he has. `confirmed`
 
+*Ours*, an enhanced game's: a leader read from its **save** with no experience is not given his file's again. He had it as the
+game began, so nothing is what `change_leader_skill` left him (`effects.md`, section 10.5), and his file's would give the
+old skill back.
+
 `max_skill` is not a cap: it sets how fast he learns (`reversing/findings/FINDINGS-leaders.md`,
 section 1). Nothing during play changes it. He learns only in battle, built with the third piece
 (section 11).

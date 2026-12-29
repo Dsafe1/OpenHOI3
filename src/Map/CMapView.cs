@@ -214,8 +214,8 @@ public partial class CMapView : Node2D
 		AddChild(_planMarkers);
 		_counters.Markers.Player = _player;
 		_counters.Player = _player;
-		_counters.AirMap.Player = _player;
-		_counters.NavalMap.Player = _player;
+		_counters.AirMap.Player = Subject;
+		_counters.NavalMap.Player = Subject;
 		_textures = gui.Textures;
 	}
 
@@ -435,8 +435,8 @@ public partial class CMapView : Node2D
 			{
 				_counters.Markers.Player = value;
 				_counters.Player = value;
-				_counters.AirMap.Player = value;
-				_counters.NavalMap.Player = value;
+				_counters.AirMap.Player = Subject;
+				_counters.NavalMap.Player = Subject;
 			}
 		}
 	}
@@ -444,15 +444,53 @@ public partial class CMapView : Node2D
 	private CCountryTag? _player;
 
 	/// <summary>
-	/// A replay, which looks on: any country's unit is selected by a click, and a right click orders nothing
-	/// (docs/replay.md, section 6).
+	/// Where nobody is played, the country the map modes about one country are of - the diplomatic, intel, theatre, air and naval
+	/// modes and the convoys (docs/replay.md, section 6).
+	/// </summary>
+	public CCountryTag? Watched
+	{
+		get => _watched;
+		set
+		{
+			if (_watched == value)
+			{
+				return;
+			}
+			_watched = value;
+			if (_counters is not null)
+			{
+				_counters.AirMap.Player = Subject;
+				_counters.NavalMap.Player = Subject;
+			}
+			if (IsInsideTree() && Player is null && _mode is MapMode.Diplomatic or MapMode.Intel or MapMode.Theatre or MapMode.Air or MapMode.Naval)
+			{
+				RefreshColours();
+				RefreshModeIcons();
+			}
+		}
+	}
+
+	private CCountryTag? _watched;
+
+	/// <summary>The country a map mode about one country is of: the player's, or the one watched.</summary>
+	public CCountryTag? Subject => _player ?? _watched;
+
+	/// <summary>
+	/// Through whose eyes a map mode shows a province: the player's, or where the game is looked on at with nobody played its
+	/// controller's, else its owner's, as the province view does.
+	/// </summary>
+	public CCountryTag? ViewerOf(CProvince province) => _player ?? (LooksOn ? province.Controller ?? province.Owner : null);
+
+	/// <summary>
+	/// A replay, or a game watched with nobody played, which looks on: any country's unit is selected by a click, and a
+	/// right click orders nothing (docs/replay.md, section 6).
 	/// </summary>
 	public bool LooksOn { get; set; }
 
-	/// <summary>Whose units a click on a port or an airfield picks: the player's, or anybody's in a replay.</summary>
+	/// <summary>Whose units a click on a port or an airfield picks: the player's, or anybody's where the game is looked on at.</summary>
 	private CCountryTag? Picker => LooksOn ? null : Player;
 
-	/// <summary>Who a unit clicked is selected for: the player, or in a replay its own owner, so that any may be.</summary>
+	/// <summary>Who a unit clicked is selected for: the player, or where the game is looked on at its own owner, so that any may be.</summary>
 	private CCountryTag? Selector(CUnit unit) => LooksOn ? unit.Owner : Player;
 
 	/// <summary>Raised when the marker of a battle is clicked.</summary>
@@ -1084,13 +1122,13 @@ public partial class CMapView : Node2D
 	private void RefreshColoursCore()
 	{
 		Dictionary<int, (CColor Ground, CColor Stripes)>? air = _mode == MapMode.Air && _airArea is null
-			? CAirMapColours.Build(_state, Player)
+			? CAirMapColours.Build(_state, Subject)
 			: null;
 		// The naval mode colours the sea as the air mode does (mapmodes.md, section 11), the theatre mode by the player's theatres.
 		Dictionary<int, (CColor Ground, CColor Stripes)>? naval = _mode == MapMode.Naval && _airArea is null
-			? CNavalMapColours.Build(_state, Player)
+			? CNavalMapColours.Build(_state, Subject)
 			: null;
-		Dictionary<int, CColor>? theatres = _mode == MapMode.Theatre ? CTheatreMapColours.Build(_state, Player, RegionColours) : null;
+		Dictionary<int, CColor>? theatres = _mode == MapMode.Theatre ? CTheatreMapColours.Build(_state, Subject, RegionColours) : null;
 		Dictionary<int, List<CUnit>>? landUnits = null;
 		// An enhanced game's custom source, in its host mode: its scale made again with every colouring.
 		// One with colours of its own has fixed bands, kept while it is up, so that the legend is not written again by the hour.
@@ -1106,6 +1144,7 @@ public partial class CMapView : Node2D
 		for (int id = 0; id < _map.ProvinceCount; id++)
 		{
 			CProvince province = _state.Provinces[id];
+			CCountryTag? viewer = ViewerOf(province);
 			Color colour;
 			Color? stripe = null;
 			if (id == 0)
@@ -1153,12 +1192,12 @@ public partial class CMapView : Node2D
 			else if (province.IsSea && _mode == MapMode.SimplifiedTerrain && CSimplifiedTerrainColours.ColoursSea(_state))
 			{
 				// An enhanced game's: the sea in its terrain's colour, handed on as the air mode's colours are.
-				colour = AirOver(province, CSimplifiedTerrainColours.Of(_state, province, Player));
+				colour = AirOver(province, CSimplifiedTerrainColours.Of(_state, province, viewer));
 			}
 			else if (province.IsSea && custom is { Sea: true } && customScale is not null && CustomInFull)
 			{
 				// A weather figure in full, over the water as the air mode's colours are.
-				colour = AirOver(province, Interface.Map.CCustomMapColours.Of(_state, province, Player, custom, customScale, CustomPalette));
+				colour = AirOver(province, Interface.Map.CCustomMapColours.Of(_state, province, viewer, custom, customScale, CustomPalette));
 			}
 			else if (province.IsSea)
 			{
@@ -1172,7 +1211,7 @@ public partial class CMapView : Node2D
 			}
 			else if (custom is not null && customScale is not null && (custom.Ramp is null || CustomInFull))
 			{
-				colour = Interface.Map.CCustomMapColours.Of(_state, province, Player, custom, customScale, CustomPalette).ToGodot();
+				colour = Interface.Map.CCustomMapColours.Of(_state, province, viewer, custom, customScale, CustomPalette).ToGodot();
 			}
 			else if (_mode == MapMode.Terrain)
 			{
@@ -1180,60 +1219,60 @@ public partial class CMapView : Node2D
 			}
 			else if (_mode == MapMode.Supply)
 			{
-				(CColor ground, CColor stripes) = CSupplyMapColours.Of(_state, province, Player);
+				(CColor ground, CColor stripes) = CSupplyMapColours.Of(_state, province, viewer);
 				colour = ground.ToGodot();
 				stripe = stripes.ToGodot();
 			}
 			else if (_mode == MapMode.Revolt)
 			{
-				colour = CRevoltMapColours.Of(_state, province, Player).ToGodot();
+				colour = CRevoltMapColours.Of(_state, province, viewer).ToGodot();
 			}
 			else if (_mode == MapMode.Weather)
 			{
-				colour = Shaded(province, CWeatherMapColours.Of(_state, province, Player).ToGodot());
+				colour = Shaded(province, CWeatherMapColours.Of(_state, province, viewer).ToGodot());
 			}
 			else if (_mode == MapMode.Infrastructure)
 			{
-				colour = CInfrastructureMapColours.Of(_state, province, Player).ToGodot();
+				colour = CInfrastructureMapColours.Of(_state, province, viewer).ToGodot();
 			}
 			else if (_mode == MapMode.VictoryPoints)
 			{
-				colour = CVictoryPointMapColours.Of(_state, province, Player).ToGodot();
+				colour = CVictoryPointMapColours.Of(_state, province, viewer).ToGodot();
 			}
 			else if (_mode == MapMode.Strength)
 			{
 				landUnits ??= CStrengthMapColours.LandUnits(_state);
-				colour = CStrengthMapColours.Of(_state, province, Player, landUnits).ToGodot();
+				colour = CStrengthMapColours.Of(_state, province, viewer, landUnits).ToGodot();
 			}
 			else if (_mode == MapMode.Resources)
 			{
-				(CColor ground, CColor stripes) = CResourceMapColours.Of(_state, province, Player);
+				(CColor ground, CColor stripes) = CResourceMapColours.Of(_state, province, viewer);
 				colour = ground.ToGodot();
 				stripe = stripes.ToGodot();
 			}
 			else if (_mode == MapMode.SimplifiedTerrain)
 			{
-				colour = CSimplifiedTerrainColours.Of(_state, province, Player).ToGodot();
+				colour = CSimplifiedTerrainColours.Of(_state, province, viewer).ToGodot();
 			}
 			else if (_mode == MapMode.Region)
 			{
 				colour = (_continentPainting
-					? CRegionMapColours.OfContinent(_state, province, Player, ContinentColours)
-					: CRegionMapColours.Of(_state, province, Player, RegionColours)).ToGodot();
+					? CRegionMapColours.OfContinent(_state, province, viewer, ContinentColours)
+					: CRegionMapColours.Of(_state, province, viewer, RegionColours)).ToGodot();
 			}
 			else if (_mode == MapMode.Diplomatic)
 			{
-				(CColor ground, CColor stripes) = CDiplomaticMapColours.Of(_state, province, Player);
+				(CColor ground, CColor stripes) = CDiplomaticMapColours.Of(_state, province, Subject);
 				colour = ground.ToGodot();
 				stripe = stripes.ToGodot();
 			}
 			else if (_mode == MapMode.Intel)
 			{
-				colour = CIntelMapColours.Of(_state, province, Player).ToGodot();
+				colour = CIntelMapColours.Of(_state, province, Subject).ToGodot();
 			}
 			else if (theatres is not null)
 			{
-				float b = CVictoryPointMapColours.Brightness(_state, province, Player);
+				float b = CVictoryPointMapColours.Brightness(_state, province, viewer);
 				colour = (theatres.TryGetValue(id, out CColor painted)
 					? CSimplifiedTerrainColours.Scaled(painted, b)
 					: new CColor(0.5f * b, 0.5f * b, 0.5f * b)).ToGodot();
@@ -1242,7 +1281,7 @@ public partial class CMapView : Node2D
 			{
 				// The controller's colour with the owner's as the thin stripes - the other way round in the lobby
 				// (mapmodes.md, section 1).
-				(CColor ground, CColor stripes) = CPoliticalMapColours.Of(_state, province, Player, IsLobby);
+				(CColor ground, CColor stripes) = CPoliticalMapColours.Of(_state, province, viewer, IsLobby);
 				colour = ground.ToGodot();
 				stripe = stripes.ToGodot();
 			}
@@ -1915,11 +1954,12 @@ public partial class CMapView : Node2D
 
 	/// <summary>
 	/// The cursor as the original's game chooses it each frame (cursors.md, section 3): read from the game, so asked only
-	/// while no hour runs beside the frame - the cursor then keeps what it last was.
+	/// while no hour runs beside the frame - the cursor then keeps what it last was. With nobody played it is chosen too,
+	/// or the loading screen's busy cursor would stand for the whole game.
 	/// </summary>
 	private void ChooseCursor()
 	{
-		if (Cursors is null || _state.Country(_player) is not { } player)
+		if (Cursors is null)
 		{
 			return;
 		}
@@ -1942,7 +1982,7 @@ public partial class CMapView : Node2D
 		var scene = new CMapCursorScene(dragging, armed, _units.Units, _selection.Count > 0,
 			_deployment is not null || _places is not null ? MayPlace : null, overInterface ? 0 : _hovered, overInterface,
 			hoveredUnit, picture);
-		if (CMapCursor.Choose(_state, player, scene) is { } cursor)
+		if (CMapCursor.Choose(_state, _state.Country(_player), scene) is { } cursor)
 		{
 			Cursors.Show(cursor);
 		}
@@ -2533,7 +2573,7 @@ public partial class CMapView : Node2D
 		{
 			return;
 		}
-		if (Mode is not (MapMode.Supply or MapMode.Naval) || _player is not { } played || _state.Country(played) is not { } player)
+		if (Mode is not (MapMode.Supply or MapMode.Naval) || Subject is not { } played || _state.Country(played) is not { } player)
 		{
 			_counters.ConvoyArrows = new List<CConvoyArrow>();
 			return;

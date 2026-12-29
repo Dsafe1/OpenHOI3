@@ -62,8 +62,11 @@ public sealed partial class CProvinceView : Control
 		_viewer = player!;
 	}
 
-	/// <summary>A replay, which takes no order: nothing in the view may be pressed (docs/replay.md, section 6).</summary>
-	private bool LooksOn => !_simulation.TakesCommands;
+	/// <summary>
+	/// A replay, or a game watched with nobody played, which takes no order: nothing in the view may be pressed
+	/// (docs/replay.md, section 6).
+	/// </summary>
+	private bool LooksOn => _player is null || !_simulation.TakesCommands;
 
 	public bool IsOpen => _window is { Visible: true };
 

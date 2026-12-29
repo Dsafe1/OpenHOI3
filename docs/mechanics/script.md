@@ -96,7 +96,8 @@ number to three places.
 A trigger block is a list of `key = value`, all of which must hold. Each key is, in this order
 (`FINDINGS-triggergrammar.md`, section 2):
 
-1. **one of the 153 keywords** (the table below);
+1. **one of the 153 keywords** (the table below) - or one of the two of our own, `openhoi_days_encircled` and
+   `openhoi_days_sieged` (`events.md`, section 8.2);
 2. **a government position** (`head_of_state = 23050`: a minister's id), **a building**
    (`industry = 3`: a level), **a technology** (a level), **a unit type** (a count), **a law
    group** (`conscription_law = service_by_requirement`: the law it has) or **a combined-arms
@@ -194,6 +195,7 @@ the bytes and inferred until then (`reversing/findings/FINDINGS-effectgrammar.md
 | `country_event`, `province_event` | an event's id | one that no event has is a problem |
 | `change_province_name`, `set_country_flag`, `clr_country_flag`, `set_province_flag`, `clr_province_flag`, `set_global_flag`, `clr_global_flag`, `remove_brigade` | text | |
 | `load_oob` | a file in `history/units` | one that is not there is a problem |
+| `load_oob_openhoi` | a block: `file`, and any number of `relocate` with `from`, `trigger` and `to` | ours, the enhanced mode's (`units.md`, *load_oob_openhoi*); the original knows neither the key nor its block |
 | `coup_by` | an ideology, `this` or `from` | |
 | `fixed_ai_strategy`, `form_government_in_exile` | yes | |
 | `government` | a government, `REB`, `this` or `from` | |

@@ -351,8 +351,9 @@ public sealed class CGameState
 		new Dictionary<string, IReadOnlyList<int>>();
 
 	/// <summary>
-	/// What this hour has lost and taken, for an enhanced game's <c>on_unit_lost</c> and <c>on_province_captured</c>: empty
-	/// between hours, so no save holds it (<see cref="OpenHOI3.Sim.Events.COwnOnActions"/>).
+	/// What this hour has lost and taken, for an enhanced game's <c>on_unit_lost</c> and <c>on_province_captured</c>
+	/// (<see cref="OpenHOI3.Sim.Events.COwnOnActions"/>): empty between hours but for what an order did while the clock stood,
+	/// which a save keeps.
 	/// </summary>
 	public List<Events.CUnitLoss> LostThisHour { get; } = new();
 
@@ -896,9 +897,10 @@ public sealed class CGameState
 
 	/// <summary>
 	/// Reads a file of units into a country as a game runs, for <c>load_oob</c>; set by whoever loaded the game, the
-	/// simulation reading no files of its own.
+	/// simulation reading no files of its own. With places given, each unit stands where they say
+	/// (<c>load_oob_openhoi</c>); with none, where the file does.
 	/// </summary>
-	public Action<Countries.CCountry, string>? LoadOrderOfBattle { get; set; }
+	public Action<Countries.CCountry, string, Units.COobPlaces?>? LoadOrderOfBattle { get; set; }
 
 	/// <summary>
 	/// What a file of units holds, counted without loading it, for the text <c>load_oob</c> writes of itself in an
@@ -1040,6 +1042,14 @@ public sealed class CGameState
 	/// Changes nothing.
 	/// </summary>
 	public Action<Units.CUnit>? UnitRemovedTrace { get; set; }
+
+	/// <summary>
+	/// Told of every unit the AI's own passes put under another command, as each is posted - the unit, still under its old
+	/// commander, the new one, and which pass did it - for a tool that counts what takes commands apart
+	/// (<c>docs/mechanics/sectors.md</c>, section 6). Countries' passes run side by side, so it is called from several
+	/// threads. Null in a game. Changes nothing.
+	/// </summary>
+	public Action<Units.CUnit, Units.CUnit, string>? AttachTrace { get; set; }
 
 	/// <summary>
 	/// Told the points of a new game's first days as they are reached - before and after each of the two days - so that a

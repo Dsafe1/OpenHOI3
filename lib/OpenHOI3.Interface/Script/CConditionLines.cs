@@ -3,6 +3,7 @@ using System.Globalization;
 using OpenHOI3.Interface.Events;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Research;
 using OpenHOI3.Sim.Script;
 using OpenHOI3.Sim.Units;
@@ -201,6 +202,10 @@ public static class CConditionLines
 			}
 			case "out_of_supply_days":
 				return Pick("OUT_OF_SUPPLY_DAYS_MORE", "OUT_OF_SUPPLY_DAYS_LESS", redWhen) + Y + Whole() + W + " " + words.Localise("DAYS") + "\n";
+			case CCutOffProvinces.DaysEncircled:
+				return Pick("OPENHOI_DAYS_ENCIRCLED_MORE", "OPENHOI_DAYS_ENCIRCLED_LESS", redWhen) + Y + Whole() + W + " " + words.Localise("DAYS") + "\n";
+			case CCutOffProvinces.DaysSieged:
+				return Pick("OPENHOI_DAYS_SIEGED_MORE", "OPENHOI_DAYS_SIEGED_LESS", redWhen) + Y + Whole() + W + " " + words.Localise("DAYS") + "\n";
 			case "month":
 			{
 				long month = Math.Clamp(CConditions.WholeOf(value.Amount), 0, 11);

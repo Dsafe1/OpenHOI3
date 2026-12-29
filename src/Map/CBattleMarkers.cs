@@ -51,8 +51,23 @@ public partial class CBattleMarkers : Node2D
 	private float _zoom = 1f;
 	private Rect2 _view;
 
-	/// <summary>The country the markers are shown for. A battle it has no part in has none.</summary>
+	/// <summary>The country the markers are shown for. A battle it has no part in has none, but for <see cref="EveryBattle"/>.</summary>
 	public CCountryTag? Player { get; set; }
+
+	/// <summary>
+	/// Whether every country's battles have their markers, coloured from the attacker's side where the player has no part:
+	/// a switch of the debug menu's, ours. Off when a game starts.
+	/// </summary>
+	public bool EveryBattle
+	{
+		get => _everyBattle;
+		set
+		{
+			_everyBattle = value;
+			Refresh();
+		}
+	}
+	private bool _everyBattle;
 
 	/// <param name="placeOf">Where a unit's counter stands, on the middle copy of the map.</param>
 	public void Setup(CMap map, CGameState state, CGuiContext gui, CBillboardTypes billboards, Func<CUnit, Vector2> placeOf)
@@ -96,12 +111,12 @@ public partial class CBattleMarkers : Node2D
 	public void Refresh()
 	{
 		_markers.Clear();
-		if (Player is { } player && _placeOf is not null)
+		if ((Player is not null || _everyBattle) && _placeOf is not null)
 		{
 			foreach (CCombat combat in _state.Combats)
 			{
 				// Only a battle on land has a marker, and not before its fourth hour.
-				if (!CCombatViewText.HasMarker(combat) || !CCombatViewText.TakesPart(combat, player)
+				if (!CCombatViewText.ShowsMarker(combat, Player, _everyBattle)
 					|| combat.Attacker.Units.Count == 0 || combat.Defender.Units.Count == 0)
 				{
 					continue;
@@ -114,7 +129,7 @@ public partial class CBattleMarkers : Node2D
 
 				long share = CCombatViewText.Share(combat);
 				_markers.Add(new Marker(combat, (from + to) / 2f, Turn(attacker, to - from),
-					CCombatViewText.MarkerFrame(share, CCombatViewText.Defends(combat, player)),
+					CCombatViewText.MarkerFrame(share, Player is { } player && CCombatViewText.Defends(combat, player)),
 					CCombatViewText.MarkerText(share)));
 			}
 		}

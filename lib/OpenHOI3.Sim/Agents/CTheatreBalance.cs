@@ -169,14 +169,8 @@ public static class CTheatreBalance
 		bool connected = IsConnected(state, country, donor, taker);
 		if (connected && takerCandidate && !donorCandidate && !keepsPrepared && needA > needB)
 		{
-			var mobile = new List<CUnit>();
-			foreach (CUnit unit in donor.Land)
-			{
-				if (unit.Kind == EUnitKind.Division && !unit.IsRemoved && HasMobile(unit))
-				{
-					mobile.Add(unit);
-				}
-			}
+			List<CUnit> mobile = CStickyCorps.IsOn(state) ? CStickyCorps.Mobile(donor.Land.FindAll(unit => !CStickyCorps.StaysInTheatre(state, unit, taker)), HasMobile)
+				: donor.Land.FindAll(unit => unit.Kind == EUnitKind.Division && !unit.IsRemoved && HasMobile(unit));
 			Post(state, country, donor, taker, RollUp(mobile, Parents(mobile, donor.Unit), donor.Unit));
 		}
 		float ratioA = Ratio(countA, needA);
@@ -221,7 +215,7 @@ public static class CTheatreBalance
 		{
 			scale = (float)(1.0 - Math.Min((float)((double)(float)n / (float)divisor), 1f));
 		}
-		List<CUnit> given = Pick(state, country, donor, (int)n, fastOnly, takerTheatre, taker.Unit, scale);
+		List<CUnit> given = Pick(state, country, donor, (int)n, fastOnly, takerTheatre, taker, scale);
 		if (state.AiTrace is { } trace && trace.Country == country.Tag)
 		{
 			trace.Write($"balance {state.Date} {state.TotalHours % 24} from {CAgents.TheatreOf(state, country, donor)?.Id} need {needB} count {countB}"
@@ -236,7 +230,7 @@ public static class CTheatreBalance
 		return need <= 0 ? 1f : (float)((double)(float)count / (float)need);
 	}
 
-	private static bool HasMobile(CUnit division)
+	public static bool HasMobile(CUnit division)
 	{
 		foreach (CSubUnit brigade in division.SubUnits)
 		{
@@ -253,7 +247,7 @@ public static class CTheatreBalance
 	/// near the taker's fronts they stand, the best taken until there are enough, then rolled up into whole commands.
 	/// </summary>
 	private static List<CUnit> Pick(CGameState state, CCountry country, CAgent donor, int wanted, bool fastOnly,
-		CTheatre takerTheatre, CUnit? takerHeadquarters, float scale)
+		CTheatre takerTheatre, CAgent taker, float scale)
 	{
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		var keep = new Dictionary<CSupplyArea, long>();
@@ -272,7 +266,7 @@ public static class CTheatreBalance
 		var candidates = new List<CUnit>();
 		foreach (CUnit unit in donor.Land)
 		{
-			if (MayGive(state, country, donor, unit, fastOnly, network, keep, have, candidates))
+			if (!CStickyCorps.StaysInTheatre(state, unit, taker) && MayGive(state, country, donor, unit, fastOnly, network, keep, have, candidates))
 			{
 				candidates.Add(unit);
 			}
@@ -280,7 +274,7 @@ public static class CTheatreBalance
 		// An enhanced game's fix balance_any_distance: the distance uncapped, and the farthest scoring half the nearest - and
 		// a division that cannot walk to the taker's headquarters given only where the country's transports can carry it.
 		bool anyDistance = state.Rules.Has(Rules.EFix.BalanceAnyDistance);
-		if (anyDistance && takerHeadquarters is { Location: > 0 } to)
+		if (anyDistance && taker.Unit is { Location: > 0 } to)
 		{
 			long carried = CSealift.SumCapacity(country);
 			candidates.RemoveAll(unit => Transport.CTransport.Weight(unit) > carried
@@ -301,34 +295,49 @@ public static class CTheatreBalance
 		}
 		var picked = new List<CUnit>();
 		var parents = new List<CUnit>();
+		// What a division is worth giving once those given are gone; nought for one that may not go.
+		float Score(CUnit unit, List<CUnit> given)
+		{
+			if (donor.FrontierWarCandidate && !fastOnly && HasMobile(unit))
+			{
+				return 0f;
+			}
+			// Only with an idle division left beside it on a border, and the fewer there the less worth giving.
+			int idle = CUnitMayLeave.IdleBeside(state, country, unit, given);
+			if (idle < 1)
+			{
+				return 0f;
+			}
+			float near = Nearness(distances[unit], most, anyDistance);
+			float score = (float)((double)near * (unit.Parent is { } parent && parents.Contains(parent) ? ParentGave : FirstGiven));
+			if (network.AreaOf(unit.Location) is not null && !TouchesTheatre(network, unit.Location, takerTheatre))
+			{
+				score = (float)((double)score * Unconnected);
+			}
+			if (IsMountaineerAtRest(state, donor, unit))
+			{
+				score = (float)((double)score / MountaineerAtRest);
+			}
+			float share = idle < IdleForWhole ? (float)((double)idle / IdleForWhole) : 1f;
+			return (float)((double)score * share);
+		}
+		// The choice front_sectors: whole corps before single divisions (docs/mechanics/sectors.md, section 6.2).
+		if (CStickyCorps.IsOn(state))
+		{
+			picked = CStickyCorps.Pick(state, candidates, wanted, taker.DivisionCount, taker.DivisionNeed, Score);
+			return RollUp(picked, Parents(picked, donor.Unit), donor.Unit);
+		}
 		while (picked.Count < wanted)
 		{
 			CUnit? best = null;
 			float bestScore = 0f;
 			foreach (CUnit unit in candidates)
 			{
-				if (picked.Contains(unit) || (donor.FrontierWarCandidate && !fastOnly && HasMobile(unit)))
+				if (picked.Contains(unit))
 				{
 					continue;
 				}
-				// Only with an idle division left beside it on a border, and the fewer there the less worth giving.
-				int idle = CUnitMayLeave.IdleBeside(state, country, unit, picked);
-				if (idle < 1)
-				{
-					continue;
-				}
-				float near = Nearness(distances[unit], most, anyDistance);
-				float score = (float)((double)near * (unit.Parent is { } parent && parents.Contains(parent) ? ParentGave : FirstGiven));
-				if (network.AreaOf(unit.Location) is not null && !TouchesTheatre(network, unit.Location, takerTheatre))
-				{
-					score = (float)((double)score * Unconnected);
-				}
-				if (IsMountaineerAtRest(state, donor, unit))
-				{
-					score = (float)((double)score / MountaineerAtRest);
-				}
-				float share = idle < IdleForWhole ? (float)((double)idle / IdleForWhole) : 1f;
-				score = (float)((double)score * share);
+				float score = Score(unit, picked);
 				if (score > bestScore)
 				{
 					bestScore = score;
@@ -569,6 +578,8 @@ public static class CTheatreBalance
 			int divisions = unit.Kind == EUnitKind.Division ? 1 : CountDivisions(unit);
 			taker.DivisionCount += divisions;
 			donor.DivisionCount -= divisions;
+			CStickyCorps.NoteGiven(state, unit);
+			state.AttachTrace?.Invoke(unit, headquarters, "the balance of the theatres");
 			state.Outbox.Add(new CAttachUnitCommand(country.Tag, unit.Id, headquarters.Id));
 		}
 	}

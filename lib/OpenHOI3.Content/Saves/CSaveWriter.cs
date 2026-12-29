@@ -66,6 +66,7 @@ public static class CSaveWriter
 		CSaveCombatReports.Write(writer, state);
 		CSaveBattleDamage.Write(writer, state);
 		CSaveReserveRebase.Write(writer, state);
+		CSaveSectors.Write(writer, state);
 		CSaveStatistics.Write(writer, state);
 		CSavePlaythrough.Write(writer, state);
 		CSaveNotes.Write(writer, state);
@@ -90,6 +91,7 @@ public static class CSaveWriter
 		CSaveTop.WriteFiredEvents(writer, state);
 		CSaveDelayedEvents.Write(writer, state);
 		CSaveUnitsToGo.Write(writer, state);
+		CSaveHourEvents.Write(writer, state);
 		foreach (CProvince province in state.Provinces)
 		{
 			if (province.Id != 0)
@@ -265,6 +267,15 @@ public static class CSaveWriter
 		if (province.OutOfSupplyDays > 0)
 		{
 			writer.Int("out_of_supply_days", province.OutOfSupplyDays);
+		}
+		// An enhanced game's own two counts (savegame.md, section 33).
+		if (state.Rules.Enhanced && province.DaysEncircled > 0)
+		{
+			writer.Int(CCutOffProvinces.DaysEncircled, province.DaysEncircled);
+		}
+		if (state.Rules.Enhanced && province.DaysSieged > 0)
+		{
+			writer.Int(CCutOffProvinces.DaysSieged, province.DaysSieged);
 		}
 		WriteEventModifiers(writer, province.EventModifiers);
 		writer.End();

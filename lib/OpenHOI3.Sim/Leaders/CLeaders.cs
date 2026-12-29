@@ -50,9 +50,11 @@ public static class CLeaders
 	/// What a leader's skill and experience are once he is read: his experience raised to
 	/// the floor of the skill his file gives, or to his file's experience where that left
 	/// it at nothing; then his skill raised while his experience is above the next
-	/// floor. Neither is ever lowered, so the file's skill is the least he has.
+	/// floor. Neither is ever lowered, so the file's skill is the least he has. With
+	/// <paramref name="fromFile"/> off, as an enhanced game's save is read, nothing stays
+	/// nothing: he had his file's experience as his game began, and an effect has taken it.
 	/// </summary>
-	public static void SettleSkill(CLeader leader)
+	public static void SettleSkill(CLeader leader, bool fromFile = true)
 	{
 		int skill = leader.Skill;
 		CFixed15 floor = Floor(skill);
@@ -64,7 +66,7 @@ public static class CLeaders
 		{
 			return;
 		}
-		if (leader.Experience == CFixed15.Zero)
+		if (fromFile && leader.Experience == CFixed15.Zero)
 		{
 			leader.Experience = CFixed15.FromThousandths(new CFixedPoint(leader.StartingExperience));
 		}

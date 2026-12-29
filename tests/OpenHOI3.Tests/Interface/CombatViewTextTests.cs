@@ -173,6 +173,24 @@ public class CombatViewTextTests
 	}
 
 	[Fact]
+	public void A_marker_is_shown_to_those_who_fight_or_with_the_switch_to_anybody()
+	{
+		CGameState state = State(out CCountry italy, out CCountry ethiopia);
+		CCombat combat = Battle(state, Division(state, italy, Dolo), Division(state, ethiopia, Imi));
+		var germany = new CCountryTag("GER");
+		combat.Duration = CCombats.LeastHours;
+
+		Assert.True(CCombatViewText.ShowsMarker(combat, Eth, everyBattle: false));
+		Assert.False(CCombatViewText.ShowsMarker(combat, germany, everyBattle: false));
+		Assert.False(CCombatViewText.ShowsMarker(combat, null, everyBattle: false));
+		Assert.True(CCombatViewText.ShowsMarker(combat, germany, everyBattle: true));
+		Assert.True(CCombatViewText.ShowsMarker(combat, null, everyBattle: true));
+
+		combat.Duration = CCombats.LeastHours - 1;
+		Assert.False(CCombatViewText.ShowsMarker(combat, null, everyBattle: true));
+	}
+
+	[Fact]
 	public void The_labels_count_the_front_its_width_and_the_reserves()
 	{
 		CGameState state = State(out CCountry italy, out CCountry ethiopia);

@@ -79,6 +79,7 @@ end";
 	private readonly CLuaLogs _logs = new();
 	private readonly CLuaMemory _memory = new();
 	private readonly CLuaInterface _interface = new();
+	private readonly CLuaSounds _sounds = new();
 	private readonly CLuaImGui _widgets = new();
 	private readonly CLuaGui _gui = new();
 
@@ -125,11 +126,12 @@ end";
 			global.Add(_fixes);
 			global.Add(_reseed);
 
-			// The program itself and not the game: Profile, Logs, Memory, Interface.
+			// The program itself and not the game: Profile, Logs, Memory, Interface, Sounds.
 			global.Add(_profile);
 			global.Add(_logs);
 			global.Add(_memory);
 			global.Add(_interface);
+			global.Add(_sounds);
 
 			// What a page shows itself with: ImGui and Window for one that draws, Gui for one that fills a window.
 			global.Add(_widgets);
@@ -171,6 +173,16 @@ end";
 	{
 		get => _interface.Inspector;
 		set => _interface.Inspector = value;
+	}
+
+	/// <summary>
+	/// The sound effects and the player's volume of each, for <c>OpenHOI3.Sounds</c> (<c>docs/mechanics/modwindows.md</c>,
+	/// section 6.12): given by the screen, which plays them; none in a tool, where there are no sounds.
+	/// </summary>
+	public ISoundVolumes? SoundVolumes
+	{
+		get => _sounds.Volumes;
+		set => _sounds.Volumes = value;
 	}
 
 	/// <summary>

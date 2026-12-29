@@ -304,6 +304,12 @@ if (args.Length > 0 && args[0] == "commandlimits")
 	return CCommandLimitLook.Run(args);
 }
 
+// How close together the divisions of a corps, the corps of an army and the armies of an army group stand in saved games.
+if (args.Length > 0 && args[0] == "cohesion")
+{
+	return CCohesionLook.Run(args);
+}
+
 // What the fixes and defines taken after BiceLib's make of a new game: leaders' ranks, queued models, saved candidates.
 if (args.Length > 0 && args[0] == "enhancedstart")
 {

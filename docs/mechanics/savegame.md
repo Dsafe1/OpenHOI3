@@ -1118,6 +1118,13 @@ The units' numbers, each an air reserve whose arrival still halves its wings' or
 their orders are; a number that is no unit on an air reserve is passed over. Play hangs on it - a save that lost it
 would land those wings with all their organisation - so it is written whenever there is one.
 
+**And at the save's top, the AI's front sectors** under the choice `front_sectors` (`CSaveSectors`; `sectors.md`, section 7):
+
+    openhoi_sectors = { sector = { 5012 706230 1439 1440 } given = { 6230 706228 } }
+
+For each command its number, the day its sector was last cut and its positions; and each division given to another theatre, with the
+day. Later moves hang on both. A number that is no unit is passed over.
+
 **And a battle's side's `size` by the types it has** (`CSaveCombats.SizeByTypeKey`), in the place of the original's
 list:
 
@@ -1454,6 +1461,17 @@ the two blocks came back byte for byte, the top level 31 of 31 blocks the same, 
 with no block written. **No save of the original's that holds the key has been seen**: the layout is the writer's as
 read, not set beside a file.
 
+## 33. An enhanced save's days of a province cut off
+
+**Ours** (`CSaveWriter`, `CSaveLoader`; `events.md`, section 8.2). In a province's block, after `out_of_supply_days`, each
+where it is above nought:
+
+    openhoi_days_encircled=24
+    openhoi_days_sieged=24
+
+A faithful game writes neither. Read back as written and not counted again on entering, so a game saved and loaded fires
+on the days it would have.
+
 ## 34. An enhanced save's keys for the script's own effects
 
 *Ours*. Each is written only where there is something to say, so a game that uses none of them has none of the keys.
@@ -1488,7 +1506,30 @@ day comes. A load gives him this state and leaves him out of service.
 **In a unit's or a building's line of the queue**, `openhoi_fixed_build_cost` and `openhoi_fixed_build_time`, what its file fixed
 (`buildqueue.md`, section 2.1). `cost` and `duration` are written as ever and hold the same figures.
 
-**At the top, after the events ordered**, `openhoi_units_to_go`: the numbers of the units queued to go at the hour's end
-(`CSaveUnitsToGo`), those of `remove_unit` and of a last brigade's `remove_brigade` alike. The queue is empty after every hour, so
+**At the top, after the events ordered**, `openhoi_units_to_go`: each unit queued to go at the hour's end
+by its number and why it goes, `40=BaseLost` (`CSaveUnitsToGo`), those of `remove_unit` and of a last brigade's `remove_brigade`
+with `Script`. The reason is what tells `on_unit_lost` a loss from a unit a script took (`events.md`, section 8.1); a number
+alone, as a save once held it, is read as a script's. The queue is empty after every hour, so
 the key is met only in a game saved between a player's answer to an event and the end of that hour, where without it the unit
 would still be there after the load. The original saves no such queue, and a faithful game's save has no such key.
+
+**And after those**, `openhoi_hour_events`: what was lost and taken since the last hour ended and is not told yet (`events.md`,
+section 8.1; `CSaveHourEvents`), in the order it happened, met in the same saves alone:
+
+    openhoi_hour_events=
+    {
+    	captured=
+    	{
+    		province=1861
+    		by="GER"
+    		from="POL"
+    	}
+    	lost=
+    	{
+    		name="Bismarck (BB)"
+    		owner="GER"
+    		province=2047
+    	}
+    }
+
+`from` is left out where nobody held the province.

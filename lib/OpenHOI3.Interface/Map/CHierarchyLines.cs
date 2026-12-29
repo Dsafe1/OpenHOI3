@@ -53,19 +53,20 @@ public static class CHierarchyLines
 	/// <param name="pointOf">The unit point of a province, in map pixels.</param>
 	/// <param name="mapWidth">The map's width, for the short way round; 0 for a map with no seam.</param>
 	/// <param name="isOutOfReach">Whether a unit is out of radio range of the chain above it; nobody is where it is not given.</param>
+	/// <param name="isLeftOut">Whether a unit under the selected one has no line of its own; every one has where it is not given.</param>
 	public static List<CHierarchyLine> Build(CUnit selected, Func<int, Vector2> pointOf, float mapWidth,
-		Func<CUnit, bool>? isOutOfReach = null)
+		Func<CUnit, bool>? isOutOfReach = null, Func<CUnit, bool>? isLeftOut = null)
 	{
 		var lines = new List<CHierarchyLine>();
-		Add(selected, selected, pointOf, mapWidth, isOutOfReach ?? (_ => false), lines);
+		Add(selected, selected, pointOf, mapWidth, isOutOfReach ?? (_ => false), isLeftOut ?? (_ => false), lines);
 		return lines;
 	}
 
 	private static void Add(CUnit unit, CUnit selected, Func<int, Vector2> pointOf, float mapWidth,
-		Func<CUnit, bool> isOutOfReach, List<CHierarchyLine> lines)
+		Func<CUnit, bool> isOutOfReach, Func<CUnit, bool> isLeftOut, List<CHierarchyLine> lines)
 	{
 		if (CMovementSpeed.IsLand(unit) && unit.Parent is { } commander && unit.Location > 0 && commander.Location > 0
-			&& unit.Location != commander.Location)
+			&& unit.Location != commander.Location && (ReferenceEquals(unit, selected) || !isLeftOut(unit)))
 		{
 			Vector2 from = pointOf(unit.Location);
 			Vector2 to = pointOf(commander.Location);
@@ -88,7 +89,7 @@ public static class CHierarchyLines
 		}
 		foreach (CUnit child in unit.Children)
 		{
-			Add(child, selected, pointOf, mapWidth, isOutOfReach, lines);
+			Add(child, selected, pointOf, mapWidth, isOutOfReach, isLeftOut, lines);
 		}
 	}
 

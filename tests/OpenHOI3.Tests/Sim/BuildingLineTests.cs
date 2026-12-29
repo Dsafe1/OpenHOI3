@@ -90,6 +90,38 @@ public class BuildingLineTests
 	}
 
 	[Fact]
+	public void An_order_does_not_join_a_line_at_a_fixed_price_but_makes_one_beside_it_up_to_the_most_level()
+	{
+		CGameState state = World();
+		CCountry germany = state.Country(RebelWorld.Ger)!;
+		germany.TechnologyLevels["air_tech"] = 1;
+		state.Province(1).SetBuildingLevel(AirBase, CFixedPoint.FromInt(6));
+		var free = new CConstruction(germany.Tag) { Building = AirBase, Size = 1, Location = 1, FixedCost = CFixedPoint.Zero };
+		CBuildingLines.Price(germany, free);
+		germany.Constructions.Add(free);
+
+		var order = new CConstructBuildingCommand(germany.Tag, AirBase.Key, 1, 2);
+		order.Execute(state);
+		Assert.Equal(new[] { 1, 2 }, germany.Constructions.ConvertAll(line => line.Size));
+		CConstruction ordered = germany.Constructions[1];
+		Assert.Null(ordered.FixedCost);
+		Assert.True(ordered.Cost > CFixedPoint.Zero);
+
+		// Joined to the one beside it, and no further than the ten: six built, one at the file's price, three at the country's.
+		order.Execute(state);
+		Assert.Equal(new[] { 1, 3 }, germany.Constructions.ConvertAll(line => line.Size));
+
+		// With the file's line alone there, a new one is held to the room left, and none is made where there is none.
+		germany.Constructions.Remove(ordered);
+		new CConstructBuildingCommand(germany.Tag, AirBase.Key, 1, 9).Execute(state);
+		Assert.Equal(new[] { 1, 3 }, germany.Constructions.ConvertAll(line => line.Size));
+		germany.Constructions.RemoveAt(1);
+		free.Size = 4;
+		order.Execute(state);
+		Assert.Same(free, Assert.Single(germany.Constructions));
+	}
+
+	[Fact]
 	public void A_day_of_work_moves_a_building_line_on_and_counts_none_of_it_towards_experience()
 	{
 		CGameState state = World();

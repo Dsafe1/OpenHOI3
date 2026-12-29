@@ -597,7 +597,7 @@ public static class CGameStateLoader
 			country.UnitNamesInUse.Clear();
 			country.UnitNameCursors.Clear();
 		}
-		state.LoadOrderOfBattle = (country, file) => COrderOfBattleReader.ReadInto(directories, state, country, file);
+		state.LoadOrderOfBattle = (country, file, places) => COrderOfBattleReader.ReadInto(directories, state, country, file, places: places);
 		// A file's summary for load_oob's own text, read once a game: a file changed as a game runs is seen by the next.
 		var summaries = new Dictionary<string, COrderOfBattleSummary>(StringComparer.OrdinalIgnoreCase);
 		state.SummariseOrderOfBattle = file =>
