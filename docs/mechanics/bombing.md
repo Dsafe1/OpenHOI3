@@ -423,6 +423,12 @@ A province on full roads gets back 1.1 of each good's production a day and 0.11 
 every building; one with no roads a tenth of that. A building is repaired unless its file
 says `repair = no`.
 
+*Ours, in an enhanced game*: the rate is `(0.1 + roads) x (1 + F)`, F being the holder's technologies' `repair_rate`, the
+`repair_rate` of any other of the country's modifiers - a law, a minister, an event's - and the province's own
+`local_repair_speed_modifier`, added up and never below -1, where nothing is repaired. Both are *mod-able*.
+`add_province_modifier` is the way to give a province one. The kinds' names on screen are the mod's, `OPENHOI_MODIFIER_REPAIR_RATE`
+and `OPENHOI_MODIFIER_LOCAL_REPAIR_SPEED`.
+
 ## 12. Worth a look in the original
 
 Built as read, and odd enough that somebody who knows the game should say. None has been raised

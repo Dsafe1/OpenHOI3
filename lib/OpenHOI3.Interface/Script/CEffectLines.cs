@@ -292,7 +292,7 @@ public static class CEffectLines
 				return words.Localise(value.IsYes ? "FORM_GOVERMENT_IN_EXILE" : "REVOKE_GOVERMENT_IN_EXILE");
 			case "country_event":
 			case "province_event":
-				return SpawnEvent(words, effect, scope);
+				return COwnEffectLines.Delayed(words, effect, SpawnEvent(words, effect, scope));
 			case "remove_minister":
 				return CConditionLines.MinisterName(words, (int)CConditions.WholeOf(amount)) is { } removed
 					? words.T("REMOVE_MINISTER_EFFECT", ("NAME", removed))
@@ -462,8 +462,9 @@ public static class CEffectLines
 					? words.T("MODIFIER_REMOVED", ("WHERE", words.Nested(words.Province(scope.Province))), ("WHAT", words.Nested(words.Localise(value.Text))))
 					: "";
 			default:
-				// Flags, variables, the AI's strategies and add_division say nothing.
-				return "";
+				// Flags, variables, the AI's strategies and add_division say nothing; an enhanced game's own effects say what a
+				// mod words.
+				return COwnEffectLines.For(words, effect, scope);
 		}
 	}
 

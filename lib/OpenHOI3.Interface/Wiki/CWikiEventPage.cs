@@ -404,7 +404,8 @@ public static class CWikiEventPage
 
 	/// <summary>Whether effects, at any depth, fire an event by its id.</summary>
 	private static bool Fires(IEnumerable<CEffect> effects, int id) =>
-		effects.Any(x => (x.Keyword is "country_event" or "province_event" && CConditions.WholeOf(x.Argument.Amount) == id) || Fires(x.Children, id));
+		effects.Any(x => (x.Keyword is "country_event" or "province_event" && CConditions.WholeOf(x.Argument.Amount) == id) || Fires(x.Children, id)
+			|| (x.Otherwise is { } otherwise && Fires(otherwise, id)));
 
 	/// <summary>The events effects fire, at any depth, in order, each once.</summary>
 	internal static List<int> Fired(IEnumerable<CEffect> effects)
@@ -419,6 +420,10 @@ public static class CWikiEventPage
 					ids.Add(fired);
 				}
 				Walk(x.Children);
+				if (x.Otherwise is { } otherwise)
+				{
+					Walk(otherwise);
+				}
 			}
 		}
 		Walk(effects);

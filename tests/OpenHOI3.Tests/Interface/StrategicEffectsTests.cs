@@ -32,6 +32,23 @@ public class StrategicEffectsTests
 	}
 
 	[Fact]
+	public void A_modifier_that_goes_with_a_variable_shows_what_the_country_has_of_it_now()
+	{
+		CGameState state = ScriptWorld.State();
+		CCountry germany = state.Country(ScriptWorld.Ger)!;
+		var entry = new CTriggeredModifier("labs") { ScaleBy = "labs" };
+		entry.Curves.Add(new CModifierCurve("research_efficiency", new[] { (CFixedPoint.FromInt(10), CFixedPoint.Parse("0.2")) }));
+		state.TriggeredModifiers.Add(entry);
+		germany.Variables["labs"] = CFixedPoint.FromInt(5);
+
+		Assert.Equal(CFixedPoint.FromInt(5), Assert.Single(CStrategicEffectsText.Rows(state, germany)).Scale);
+		string five = CStrategicEffectsText.Effect(key => key, entry, germany);
+		Assert.Contains("10", five);
+		germany.Variables["labs"] = CFixedPoint.FromInt(10);
+		Assert.Contains("20", CStrategicEffectsText.Effect(key => key, entry, germany));
+	}
+
+	[Fact]
 	public void A_plain_condition_counts_one_and_one_of_counts_one_met_where_any_holds()
 	{
 		CGameState state = ScriptWorld.State();

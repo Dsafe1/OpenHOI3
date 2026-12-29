@@ -377,7 +377,7 @@ public static class CMessages
 			// section 5).
 			if (pact.We is Sim.Modifiers.CTriggeredModifiers.Gained or Sim.Modifiers.CTriggeredModifiers.Lost)
 			{
-				message.Variables.Add((key, Triggered(localise, state, key, value)));
+				message.Variables.Add((key, Triggered(localise, state, pact.Actor, key, value)));
 				continue;
 			}
 			// A level of research finished names its technology and writes what the level does (research.md, section 11);
@@ -554,7 +554,7 @@ public static class CMessages
 		return "";
 	}
 
-	private static string Triggered(Func<string, string> localise, CGameState state, string key, string value)
+	private static string Triggered(Func<string, string> localise, CGameState state, CCountryTag about, string key, string value)
 	{
 		switch (key)
 		{
@@ -562,7 +562,7 @@ public static class CMessages
 				return localise(value);
 			case "EFFECT":
 				return state.TriggeredModifiers.Find(entry => entry.Name == value) is { } triggered
-					? Modifiers.CModifierText.AllValues(localise, triggered.Modifier)
+					? Modifiers.CModifierText.AllValues(localise, state.Country(about) is { } country ? triggered.For(country) : triggered.Modifier)
 					: "";
 			case "EXPLANATION":
 				return localise("desc_" + value);

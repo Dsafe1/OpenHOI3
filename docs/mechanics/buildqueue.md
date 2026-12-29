@@ -109,6 +109,25 @@ file of the base game, Their Finest Hour or BlackICE sets - built (`upkeep.md`, 
 And it has a second way to price a line, for a brigade in the field being turned into
 another type: built (`upgrades.md`, section 3).
 
+### 2.1 A price a file fixes
+
+*Ours*, an enhanced game's, [mod]: a `military_construction` or a `building_construction` in a file of units may say
+
+    fixed_build_cost = N      its IC a day
+    fixed_build_time = N      its days from nothing, all of them
+
+and the line then costs that and takes that **for the whole of its build**, whatever the country's laws, practicals and
+technology come to: at every pricing the fixed figure is put in place of the worked-out one (`CConstruction.KeepFixed`).
+Either may stand alone, the other then being priced as usual. A line of several is a fixed price each. What it needs in men
+and what it teaches are untouched.
+
+**A new game's set-up** (section 5) otherwise drops a file's `cost` and reads its `duration` as the days still to go. With
+`fixed_build_time` the `duration` still means the days to go, taken off the fixed ones; a file that gives no `duration`
+starts at its `progress`. In a file read as a game runs - `load_oob` - `progress` is kept as written and `cost` and `duration`
+are the fixed ones.
+
+A cost below nought and a time that is not above it are reported and passed over. A convoy's line takes neither key.
+
 ## 3. Ordering
 
     for each brigade of the unit:

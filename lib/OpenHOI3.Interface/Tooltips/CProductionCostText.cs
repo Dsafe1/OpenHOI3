@@ -100,6 +100,9 @@ public static class CProductionCostText
 	/// <summary>The same for a convoy's line, which is priced once, when it is ordered.</summary>
 	public const string OnceKey = "OPENHOI_PRODUCTION_COST_ONCE";
 
+	/// <summary><c>$IC$</c> and <c>$DAYS$</c>: what a line costs and takes whose file fixed either (<c>buildqueue.md</c>, section 2.1).</summary>
+	public const string FixedKey = "OPENHOI_PRODUCTION_COST_FIXED";
+
 	/// <summary>
 	/// The one line shown in the block's place while Alt is not held: that holding it shows how the line was priced. A
 	/// localisation without it has the block shown whole, Alt or not.
@@ -141,6 +144,19 @@ public static class CProductionCostText
 			_ when construction.Brigades[0].Upgrade is { } upgrade => Upgrade(table, country, construction, upgrade),
 			_ => Unit(table, country, construction, out note),
 		};
+
+		if (construction.FixedCost is not null || construction.FixedDuration is not null)
+		{
+			// Its file fixed what it costs or how long it takes, so what the country's prices come to is not what it is
+			// built at: said in one line under the table, and the total is the fixed one's.
+			cost = construction.FixedCost ?? cost;
+			duration = construction.FixedDuration ?? duration;
+			if (localise(FixedKey) is var fixedText && fixedText != FixedKey)
+			{
+				string said = CTextTemplate.Fill(fixedText, ("IC", Ic(cost.Raw)), ("DAYS", Days(duration.Raw)));
+				note = note.Length == 0 ? said : note + "\n" + said;
+			}
+		}
 
 		var text = new StringBuilder("\n\n");
 		text.Append(localise(HeadKey)).Append('\n').Append(table.Table.Encode());

@@ -49,6 +49,22 @@ public sealed class CConstruction
 	public CFixedPoint Progress { get; set; }
 
 	/// <summary>
+	/// An enhanced game's: the IC a day the line costs whatever its country's price is, from its file's
+	/// <c>fixed_build_cost</c>; none for a line priced as any is (<c>buildqueue.md</c>, section 2.1).
+	/// </summary>
+	public CFixedPoint? FixedCost { get; set; }
+
+	/// <summary>The same for the days one takes, from <c>fixed_build_time</c>.</summary>
+	public CFixedPoint? FixedDuration { get; set; }
+
+	/// <summary>Puts the figures a file fixed in place of the price just worked out.</summary>
+	public void KeepFixed()
+	{
+		Cost = FixedCost ?? Cost;
+		Duration = FixedDuration ?? Duration;
+	}
+
+	/// <summary>
 	/// How much of a full day's work it was given the last time the queue was worked
 	/// through: 1 for all of it, nothing for none. A line that has never been worked on
 	/// counts as fully paid.

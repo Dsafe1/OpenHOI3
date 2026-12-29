@@ -354,7 +354,8 @@ type are names for divisions.**
 The patterns hold `$NUM$`, the number; `$ORDER$`, the text of `ST`, `ND` or `RD` for a
 number ending in 1, 2 or 3 and of `TH` for any other; and `$TYPE$`, the text of the type's
 key and `_short`. In English `DIVISION_NAME` is `$NUM$$ORDER$ $TYPE$ Division`: `1st Inf
-Division`. **Only 11, 12 and 13 are spared**: the original's 111th is `111st`.
+Division`. **Only 11, 12 and 13 are spared**: the original's 111th is `111st`. An enhanced game's mod may give each
+country patterns of its own (section 13).
 
 "In use" is **one set a country** (`CCountry.UnitNamesInUse`): `RegisterUnitName` adds to the
 country's set, read on the listing (`FINDINGS-theatres.md`, section K), where this
@@ -554,3 +555,44 @@ original's tooltips:
 ## 12. The air builder's description
 
 *From `reversing/findings/FINDINGS-smallbatch.md`, section 4.* `selected_plane_desc_list` has a row for each technology of the type, `air_desc_entry`: its name, ` : §Y`, the name of the country's level of it. The original asks for the level's name with no country, so a country's own name for a level does not come in. Neither the ship builder nor any other has such a list.
+
+## 13. A country's own names: an enhanced game's
+
+*Ours.* The original has one pattern a kind of unit for every country (section 8), so a German and a Chinese corps are
+both `1st Corps`. In an enhanced game a mod gives a country patterns of its own, in a table of `localisation/openhoi/`:
+
+| Key | What it is |
+| --- | --- |
+| `OPENHOI_UNITNAME_<KIND>_<TAG>` | The country's pattern: `OPENHOI_UNITNAME_CORPS_GER;$ROMAN$. A.K.` |
+| `OPENHOI_UNITNAME_<KIND>_<TAG>_<NUMBER>` | The name of the unit with that number, in the pattern's place: `OPENHOI_UNITNAME_ARMY_USA_1;First Army` |
+| `OPENHOI_UNITNAME_<KIND>_<TAG>_RESERVED` | The numbers the count passes over: `OPENHOI_UNITNAME_ARMY_GER_RESERVED;1-10 12` |
+
+`<KIND>` is `CORPS`, `ARMY`, `ARMYGROUP`, `NAVY`, `AIR`, `THEATRE`, `NAMED_THEATRE`, `DIVISION`, `BRIGADE` or `SUBUNIT`,
+each in the place of the general text section 8 and `theatres.md`, section 10, name. All of it is `[mod]`: with no key
+a country's units are named as the original names them.
+
+- **`$ROMAN$` is the number in Roman numerals**, beside `$NUM$`, `$ORDER$` and `$TYPE$`; from 4000 on it is in digits. It
+  is known in the general patterns of an enhanced game too. `$PROV$` is the province in a `NAMED_THEATRE`, which is not
+  counted and takes no number.
+- **The count is the original's**: 1, 2, 3 ... until the name is one the country has not in use. So a pattern written as
+  the mod's orders of battle write their names goes on from them: with `II. A.K.` on the map the first two made are
+  `I. A.K.` and `III. A.K.`.
+- **A reserved number is never given**, nor a name for that number. It is for the units a mod's events bring by
+  `load_oob`: such a unit keeps its file's name whatever is in use, so a unit counted to the same number before it came would
+  leave the country with two. It works with the general pattern too, where the country has none of its own.
+- **Names for numbers with no pattern** go before the general pattern, which goes on with the next number. **With a
+  pattern that holds no number**, they are gone through in order and then the pattern is given as it is.
+- **Only what the game names itself**: a name a player types, an order of battle's or an event's stands, and so do the
+  country's own lists in `unit_names` (section 8), which are asked first as ever. A unit keeps the name it was given: a
+  game going on gets the new names for what is made from then on. **The save holds plain names** and nothing new.
+- **The rule goes by the game's rules, not the files'**: a faithful game's save loaded over such a mod stays with the
+  general patterns.
+- **The text is read in the player's language**, as every table's is; a language whose field is empty has no key, and
+  so the general pattern.
+- **A key that names no kind, no country of `common/countries.txt` or the number 0 is reported** and left out, as is a
+  reserved word that is no number or range from 1 to 9999.
+
+**Checked** on BlackICE's table: a game of three months from the start with nobody playing named the corps, armies and
+fleets of every country by its pattern, none reported and none doubled. Beside the build before, 40 midnights agree in every
+part of the hash but the units', which holds their names; the base game's 31 agree whole. Three days of that game cost
+what they did.

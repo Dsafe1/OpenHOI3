@@ -4,6 +4,7 @@ using System.Linq;
 using OpenHOI3.Content.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
+using OpenHOI3.Sim.Events;
 using OpenHOI3.Sim.Script;
 
 namespace OpenHOI3.Tests.Interface;
@@ -15,10 +16,10 @@ public class DecisionGroupingTests
 {
 	private static readonly Func<string, string> Unlocalised = key => key;
 
-	private static (CDecision Decision, bool MayTake) Offer(string name, string file, bool mayTake = true,
+	private static CDecisionOffer Offer(string name, string file, bool mayTake = true,
 		string? category = null)
 	{
-		return (new CDecision(name, EDecisionGroup.Political, $"decisions/{file}.txt", 1) { Category = category }, mayTake);
+		return new CDecisionOffer(new CDecision(name, EDecisionGroup.Political, $"decisions/{file}.txt", 1) { Category = category }, mayTake);
 	}
 
 	private static CDecisionCategoryConfig Config(bool quietAtBottom, params CDecisionCategoryDefinition[] categories)
@@ -88,7 +89,7 @@ public class DecisionGroupingTests
 		CDecisionGroup group = Assert.Single(groups);
 		Assert.Equal("economy", group.Id);
 		Assert.False(group.NextCountsOnClick);
-		Assert.Empty(CDecisionGrouping.Build(config, Array.Empty<(CDecision, bool)>(), Set()));
+		Assert.Empty(CDecisionGrouping.Build(config, Array.Empty<CDecisionOffer>(), Set()));
 	}
 
 	[Fact]
@@ -126,7 +127,7 @@ public class DecisionGroupingTests
 		Assert.True(CDecisionGrouping.SameQuietState(offered, Set("tax", "elsewhere"), Set("tax")));
 		Assert.False(CDecisionGrouping.SameQuietState(offered, Set("tax"), Set("tax", "bonds")));
 		Assert.False(CDecisionGrouping.SameQuietState(offered, Set("tax"), Set()));
-		Assert.True(CDecisionGrouping.SameQuietState(Array.Empty<(CDecision, bool)>(), Set("a"), Set()));
+		Assert.True(CDecisionGrouping.SameQuietState(Array.Empty<CDecisionOffer>(), Set("a"), Set()));
 	}
 
 	[Fact]

@@ -98,6 +98,7 @@ By the original's names (`lua.md`). New with the foreign minister:
 | `CDecision` | `GetKey` | its name, a `CString` |
 | | `IsPotential(scope)`, `IsAllowed(scope)` | its `potential`, its `allow`, in the scope handed |
 | `CEventScope` | - | the pass's scope, handed on to the two above |
+| | `GetTarget()` | *ours, an enhanced game's*: the tag of the country a decision with a `target` is asked against, `---` for any other decision (`events.md`, section 9.1). Such a decision is put to the script once for each target it may be taken against |
 | the actions | `Name(actor, recipient)`, `Name.Create(actor, recipient)` | an offer, proposed, value yes, dated now |
 | | `SetValue`, `GetValue`, `GetType`, `IsValid`, `IsSelectable`, `GetAIAcceptance`, `GetActor`, `GetRecipient` | its value; 0, proposed; and as its kind answers (`agreements.md`) |
 | `CCallAllyAction` | `(caller, ally, enemy)`, `GetVersus`, `SetVersus` | a call to arms against the enemy |

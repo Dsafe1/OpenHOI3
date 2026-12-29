@@ -299,6 +299,7 @@ public static class CCombatRetreat
 		unit.IsRemoved = true;
 		state.UnitRemovedTrace?.Invoke(unit);
 		state.Playthrough.UnitRemoved(state, unit, reason);
+		Events.COwnOnActions.NoteLost(state, unit, reason);
 		// A unit on loan leaves its lender's list of them, which reinforces and upgrades it (expeditions.md, section 4).
 		if (unit.Lender is { } lender)
 		{

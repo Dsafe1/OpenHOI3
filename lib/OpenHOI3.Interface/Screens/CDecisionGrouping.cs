@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenHOI3.Content.Gui;
+using OpenHOI3.Sim.Events;
 using OpenHOI3.Sim.Script;
 
 namespace OpenHOI3.Interface.Screens;
@@ -14,11 +15,11 @@ namespace OpenHOI3.Interface.Screens;
 public static class CDecisionGrouping
 {
 	public static List<CDecisionGroup> Build(CDecisionCategoryConfig config,
-		IReadOnlyList<(CDecision Decision, bool MayTake)> offered, IReadOnlySet<string> quietSet)
+		IReadOnlyList<CDecisionOffer> offered, IReadOnlySet<string> quietSet)
 	{
-		var byId = new Dictionary<string, List<(CDecision Decision, bool MayTake)>>(StringComparer.OrdinalIgnoreCase);
-		var quiet = new List<(CDecision Decision, bool MayTake)>();
-		foreach ((CDecision Decision, bool MayTake) item in offered)
+		var byId = new Dictionary<string, List<CDecisionOffer>>(StringComparer.OrdinalIgnoreCase);
+		var quiet = new List<CDecisionOffer>();
+		foreach (CDecisionOffer item in offered)
 		{
 			if (config.GroupQuietAtBottom && quietSet.Contains(item.Decision.Name))
 			{
@@ -27,9 +28,9 @@ public static class CDecisionGrouping
 			}
 			string id = config.Resolve(item.Decision);
 			id = config.Find(id)?.Id ?? id;
-			if (!byId.TryGetValue(id, out List<(CDecision Decision, bool MayTake)>? items))
+			if (!byId.TryGetValue(id, out List<CDecisionOffer>? items))
 			{
-				items = new List<(CDecision Decision, bool MayTake)>();
+				items = new List<CDecisionOffer>();
 				byId[id] = items;
 			}
 			items.Add(item);
@@ -39,7 +40,7 @@ public static class CDecisionGrouping
 		var declared = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		foreach (CDecisionCategoryDefinition category in config.Categories)
 		{
-			if (declared.Add(category.Id) && byId.TryGetValue(category.Id, out List<(CDecision Decision, bool MayTake)>? items))
+			if (declared.Add(category.Id) && byId.TryGetValue(category.Id, out List<CDecisionOffer>? items))
 			{
 				groups.Add(Group(category.Id, isQuiet: false, category.DefaultCollapsed, items, quietSet));
 			}
@@ -68,10 +69,10 @@ public static class CDecisionGrouping
 	}
 
 	/// <summary>Whether no decision offered has been quietened or woken between the two sets.</summary>
-	public static bool SameQuietState(IReadOnlyList<(CDecision Decision, bool MayTake)> offered,
+	public static bool SameQuietState(IReadOnlyList<CDecisionOffer> offered,
 		IReadOnlySet<string> previousQuiet, IReadOnlySet<string> currentQuiet)
 	{
-		foreach ((CDecision Decision, bool MayTake) item in offered)
+		foreach (CDecisionOffer item in offered)
 		{
 			if (previousQuiet.Contains(item.Decision.Name) != currentQuiet.Contains(item.Decision.Name))
 			{
@@ -82,12 +83,12 @@ public static class CDecisionGrouping
 	}
 
 	private static CDecisionGroup Group(string id, bool isQuiet, bool defaultCollapsed,
-		List<(CDecision Decision, bool MayTake)> items, IReadOnlySet<string> quietSet)
+		List<CDecisionOffer> items, IReadOnlySet<string> quietSet)
 	{
 		int quiet = 0;
 		int available = 0;
 		int activeAvailable = 0;
-		foreach ((CDecision Decision, bool MayTake) item in items)
+		foreach (CDecisionOffer item in items)
 		{
 			bool isMuted = quietSet.Contains(item.Decision.Name);
 			if (isMuted)
@@ -109,10 +110,10 @@ public static class CDecisionGrouping
 		return new CDecisionGroup(id, isQuiet, defaultCollapsed, items, alert, available, activeAvailable);
 	}
 
-	private static int Available(List<(CDecision Decision, bool MayTake)> items)
+	private static int Available(List<CDecisionOffer> items)
 	{
 		int available = 0;
-		foreach ((CDecision Decision, bool MayTake) item in items)
+		foreach (CDecisionOffer item in items)
 		{
 			if (item.MayTake)
 			{

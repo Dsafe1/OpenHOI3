@@ -12,7 +12,8 @@ using OpenHOI3.Sim.Script;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// One row of the decision list, a <c>diplomatic_decision_entry</c>: the decision's title, the button
+/// One row of the decision list, a <c>diplomatic_decision_entry</c> - for a decision with a target, one for each country it
+/// is offered against: the decision's title, the button
 /// that takes it - disabled where it may not be taken, and never enabled again while the screen is up
 /// - and the icon; and in an enhanced game whose mod declares it, the tick that says whether the decision
 /// counts for the "decisions available" alert. See <c>docs/mechanics/events.md</c>, section 12.
@@ -22,7 +23,7 @@ public sealed class CDecisionEntry
 	public const string WindowName = "diplomatic_decision_entry";
 
 	private readonly CSimulation _simulation;
-	private readonly CDecision _decision;
+	private readonly CDecisionOffer _offer;
 	private readonly CCountryTag _country;
 	private readonly CGuiButton? _select;
 	private readonly CGuiButton? _alert;
@@ -30,41 +31,42 @@ public sealed class CDecisionEntry
 	/// <summary>What the tick was just set to and the game has not yet taken up; null once it has.</summary>
 	private bool? _asked;
 
-	private CDecisionEntry(CGuiWindow window, CGuiContext context, CSimulation simulation, CDecision decision,
-		CCountryTag country, bool mayTake, bool? askedCounts)
+	private CDecisionEntry(CGuiWindow window, CGuiContext context, CSimulation simulation, CDecisionOffer offer,
+		CCountryTag country, bool? askedCounts)
 	{
 		Window = window;
 		_simulation = simulation;
-		_decision = decision;
+		_offer = offer;
 		_country = country;
 		_asked = askedCounts;
 
 		CGameState state = simulation.State;
-		CEventScope scope = CDecisions.ScopeOf(country);
+		CEventScope scope = offer.ScopeFor(country);
 		if (window.FindTextBox("name") is { } name)
 		{
-			name.Text = CEventText.Localise(context.Localisation.Localise, state, decision.Name + "_title", scope).Trim();
+			name.Text = CEventText.Localise(context.Localisation.Localise, state, offer.Decision.Name + "_title", scope).Trim();
 			name.Tooltip = () => new CTooltip
 			{
-				Text = CEventText.Localise(context.Localisation.Localise, state, decision.Name + "_desc", CDecisions.ScopeOf(_country)).Trim(),
+				Text = CEventText.Localise(context.Localisation.Localise, state, offer.Decision.Name + "_desc", _offer.ScopeFor(_country)).Trim(),
 			};
 		}
 		var words = new CScriptWords(context.Localisation.Localise, state, country)
 		{
 			ShowAll = () => Godot.Input.IsKeyPressed(Godot.Key.Alt),
+			Target = offer.Target,
 		};
 		_select = window.FindButton("select_button");
 		if (_select is not null)
 		{
-			_select.Disabled = !mayTake;
+			_select.Disabled = !offer.MayTake;
 			_select.Pressed += Take;
 			// What taking it does, in a scope set back to its seed first.
-			_select.Tooltip = () => new CTooltip { Text = CEffectText.For(words, _decision.Effects, CDecisions.ScopeOf(_country)) };
+			_select.Tooltip = () => new CTooltip { Text = CEffectText.For(words, _offer.Decision.Effects, _offer.ScopeFor(_country)) };
 		}
 		// What it needs: its allow block's account of itself.
 		if (window.FindIcon("info_icon") is { } info)
 		{
-			info.Tooltip = () => new CTooltip { Text = CConditionText.For(words, _decision.Allow, CDecisions.ScopeOf(_country)) };
+			info.Tooltip = () => new CTooltip { Text = CConditionText.For(words, _offer.Decision.Allow, _offer.ScopeFor(_country)) };
 		}
 		// An enhanced game's tick for the alert: a window of the mod's own put into the row where the mod declares one
 		// (CDecisionAlertText) - never in the row's own declaration, which the original reads too.
@@ -85,7 +87,7 @@ public sealed class CDecisionEntry
 	public CGuiWindow Window { get; }
 
 	/// <summary>The decision's name, as the files and a save have it.</summary>
-	public string DecisionName => _decision.Name;
+	public string DecisionName => _offer.Decision.Name;
 
 	/// <summary>
 	/// The tick pressed: the row, whether its decision is now to count for the alert, and whether Ctrl was held - which
@@ -93,8 +95,11 @@ public sealed class CDecisionEntry
 	/// </summary>
 	public event System.Action<CDecisionEntry, bool, bool>? AlertPressed;
 
+	/// <summary>The button that takes the decision pressed, its order posted.</summary>
+	public event System.Action? Taken;
+
 	/// <summary>Whether the decision counts for the alert: as just asked, until the game is seen to have it; else as the country has it.</summary>
-	private bool Counts => _asked ?? !(_simulation.State.Country(_country)?.QuietDecisions.Contains(_decision.Name) ?? false);
+	private bool Counts => _asked ?? !(_simulation.State.Country(_country)?.QuietDecisions.Contains(_offer.Decision.Name) ?? false);
 
 	/// <summary>Shows the tick as asked at once; the order that makes it so runs with the next orders.</summary>
 	public void AskAlert(bool counts)
@@ -124,11 +129,11 @@ public sealed class CDecisionEntry
 	}
 
 	/// <summary>Makes the row, or answers null where no file declares its window.</summary>
-	public static CDecisionEntry? Create(CGuiContext context, CSimulation simulation, CDecision decision, CCountryTag country,
-		bool mayTake, bool? askedCounts = null)
+	public static CDecisionEntry? Create(CGuiContext context, CSimulation simulation, CDecisionOffer offer, CCountryTag country,
+		bool? askedCounts = null)
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, WindowName);
-		return window is null ? null : new CDecisionEntry(window, context, simulation, decision, country, mayTake, askedCounts);
+		return window is null ? null : new CDecisionEntry(window, context, simulation, offer, country, askedCounts);
 	}
 
 	/// <summary>
@@ -140,7 +145,7 @@ public sealed class CDecisionEntry
 		if (_alert is not null)
 		{
 			// What was asked stands until the game has it; then the tick follows the game - a fellow player's change too.
-			bool has = !(_simulation.State.Country(_country)?.QuietDecisions.Contains(_decision.Name) ?? false);
+			bool has = !(_simulation.State.Country(_country)?.QuietDecisions.Contains(_offer.Decision.Name) ?? false);
 			if (_asked == has)
 			{
 				_asked = null;
@@ -158,8 +163,11 @@ public sealed class CDecisionEntry
 			return;
 		}
 		CGameState state = _simulation.State;
-		CEventScope scope = CDecisions.ScopeOf(_country);
-		if (!CConditions.Holds(state, _decision.Allow, scope) || !CConditions.Holds(state, _decision.Potential, scope))
+		CEventScope scope = _offer.ScopeFor(_country);
+		bool holds = _offer.Target is null
+			? CConditions.Holds(state, _offer.Decision.Allow, scope) && CConditions.Holds(state, _offer.Decision.Potential, scope)
+			: CDecisions.MayTake(state, _offer.Decision, scope);
+		if (!holds)
 		{
 			_select.Disabled = true;
 			return;
@@ -173,6 +181,7 @@ public sealed class CDecisionEntry
 	/// <summary>The button does not ask <c>allow</c>; the command does when it runs.</summary>
 	private void Take()
 	{
-		_simulation.Post(new CExecuteDecisionCommand(_decision.Name, CDecisions.ScopeOf(_country)));
+		_simulation.Post(new CExecuteDecisionCommand(_offer.Decision.Name, _offer.ScopeFor(_country)));
+		Taken?.Invoke();
 	}
 }

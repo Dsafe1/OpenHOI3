@@ -55,7 +55,7 @@ enhanced game's folder of saves below it; the original has nothing of it, and a 
 and lists nothing. The engine takes the mod's word: nothing tests that such a save loads, and what it names that the
 version no longer has is reported as the loader reports any such thing. **And a third, `openhoi_settings_from`**,
 written the same way: the `user_dir` of an earlier version whose settings the first start of this one takes over in an
-enhanced game (`settings.md`, section 3) -
+enhanced game (`settings.md`, section 3), and its saved battle plans (`battleplans.md`, section 15) -
 
     openhoi_settings_from = "BlackICE 16.0.1"
 

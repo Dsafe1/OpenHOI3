@@ -375,6 +375,22 @@ there; a tactic's and a trait's conditions are still answered by `landcombat.md`
 has (reported when read), and `manpower_percentage` with no ceiling. `ideology_group`'s fault, on a
 country with no ruling party, is inside the unbuilt.
 
+## 9. An enhanced game's own conditions - ours
+
+In any other game these are unknown, as they are to the original (`COwnTriggerKeywords`). In `check_variable` the original
+reads `which` and `value` and drops the rest, so a file that has a `min` asks something else there.
+
+| Condition | Holds where |
+| --- | --- |
+| `check_variable = { which = x min = 5 max = 10 }` | the variable is from 5 to 10, **both included** |
+| `check_variable = { which = x max = 10 }` | it is at most 10 |
+| `check_variable = { which = x value = other }` | it is at least another variable of the same country's; `min` and `max` take one too, and each may be `FROM.other` or `THIS.other`, that variable of another country's (`effects.md`, section 10.2) |
+| `lost_unit = "Bismarck"` | the brigade, ship or wing an `on_unit_lost` is being fired for has this name, its case and all (`events.md`, section 8.1); at any other time it is false |
+
+`value` and `min` mean the same, and with both the higher counts. A variable named in place of a number is 0 where it was
+never set, and the asking does not make it, as it does the one named by `which` (`effects.md`, section 3). One no effect sets
+is reported as the files are read.
+
 ## Not established
 
 - What the placeholder country holds (section 4).

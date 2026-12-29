@@ -15,12 +15,22 @@ public static class CProvinceRepair
 	public const string RepairSpeed = "BUILDING_REPAIR_SPEED";
 	public const string RepairRate = "repair_rate";
 
+	/// <summary>An enhanced game's: how much faster one province alone is mended.</summary>
+	public const string LocalRepairSpeed = "local_repair_speed_modifier";
+
+	/// <summary>
+	/// The kinds an enhanced game's files may name in a modifier: <see cref="LocalRepairSpeed"/> for a province, and for a
+	/// country <see cref="RepairRate"/>, which the original knows in a technology alone.
+	/// </summary>
+	public static System.Collections.Generic.IReadOnlyList<string> Kinds { get; } = new[] { RepairRate, LocalRepairSpeed };
+
 	public const string Infrastructure = "infrastructure";
 	public const string LocalInfrastructure = "local_infrastructure";
 	public const string GlobalInfrastructure = "global_infrastructure";
 
 	/// <summary>The keys of the four, asked of a province that is being mended (<see cref="Modifiers.CModifierKey"/>).</summary>
 	private static readonly Modifiers.CModifierKey RepairRateKey = Modifiers.CModifierKey.Of(RepairRate);
+	private static readonly Modifiers.CModifierKey LocalRepairSpeedKey = Modifiers.CModifierKey.Of(LocalRepairSpeed);
 	private static readonly Modifiers.CModifierKey InfrastructureKey = Modifiers.CModifierKey.Of(Infrastructure);
 	private static readonly Modifiers.CModifierKey LocalInfrastructureKey = Modifiers.CModifierKey.Of(LocalInfrastructure);
 	private static readonly Modifiers.CModifierKey GlobalInfrastructureKey = Modifiers.CModifierKey.Of(GlobalInfrastructure);
@@ -103,7 +113,9 @@ public static class CProvinceRepair
 	/// <summary>
 	/// What a day brings back to a province, in thousandths: a tenth and its roads - the
 	/// infrastructure it has, bettered by what is said of roads there and in its
-	/// country - times one and its holder's <c>repair_rate</c>.
+	/// country - times one and its holder's <c>repair_rate</c>. In an enhanced game the holder's modifier may have a
+	/// <c>repair_rate</c> as well as its technologies, and the province a <c>local_repair_speed_modifier</c>, all added to
+	/// the one and never below nothing.
 	/// </summary>
 	public static long Rate(CGameState state, CProvince province)
 	{
@@ -111,7 +123,13 @@ public static class CProvinceRepair
 			* (CFixedPoint.Scale + province.Modifier[LocalInfrastructureKey].Raw + province.Modifier[GlobalInfrastructureKey].Raw)
 			/ CFixedPoint.Scale;
 		roads = Math.Clamp(roads, LeastRoads, MostRoads);
-		long technology = state.Country(province.Controller) is { } holder ? holder.Technology[RepairRateKey].Raw : 0;
-		return (BaseRate + roads) * (CFixedPoint.Scale + technology) / CFixedPoint.Scale;
+		Countries.CCountry? holder = state.Country(province.Controller);
+		long faster = holder?.Technology[RepairRateKey].Raw ?? 0;
+		if (state.Rules.Enhanced)
+		{
+			faster += (holder?.Modifier[RepairRateKey].Raw ?? 0) + province.Modifier[LocalRepairSpeedKey].Raw;
+			faster = Math.Max(faster, -CFixedPoint.Scale);
+		}
+		return (BaseRate + roads) * (CFixedPoint.Scale + faster) / CFixedPoint.Scale;
 	}
 }

@@ -14,8 +14,8 @@ public static class CScriptLoader
 {
 	public static CScriptProblems Load(CDirectorySettings directories, CGameState state, Action<string> warn)
 	{
-		var context = new CScriptContext(CScriptNamesReader.Read(directories, state, warn));
 		bool enhanced = Rules.CRulesReader.IsEnhanced(directories);
+		var context = new CScriptContext(CScriptNamesReader.Read(directories, state, warn), enhanced);
 		state.CasusBelliTypes = CCasusBelliTypeReader.Read(directories, context);
 		History.CWarReader.ReadGoals(directories, state);
 		state.Events = CEventReader.ReadAll(directories, context);
@@ -47,7 +47,8 @@ public static class CScriptLoader
 
 	/// <summary>
 	/// What only the whole set can say: two events of one id or two decisions of one name, of
-	/// which the later is the one found, and an event's id that no event has.
+	/// which the later is the one found, an event's id that no event has, and a figure an enhanced game's effect takes from
+	/// a variable that no effect sets.
 	/// </summary>
 	public static void CheckAcrossFiles(IReadOnlyList<CEvent> events, IReadOnlyList<CDecision> decisions,
 		CScriptContext context)
@@ -83,6 +84,15 @@ public static class CScriptLoader
 			{
 				problems.File = file;
 				problems.Add(EScriptProblem.UnknownName, line, $"no event has the id {id}");
+			}
+		}
+
+		foreach ((string file, int line, string name) in context.VariablesRead)
+		{
+			if (!context.VariablesSet.Contains(name))
+			{
+				problems.File = file;
+				problems.Add(EScriptProblem.UnknownName, line, $"'{name}' is neither a number nor a variable any effect sets, so it is 0 unless the mod's Lua sets it");
 			}
 		}
 	}

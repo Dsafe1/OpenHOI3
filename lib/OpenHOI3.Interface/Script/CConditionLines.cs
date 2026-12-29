@@ -253,6 +253,9 @@ public static class CConditionLines
 			case "total_sunk_by_us": return Figure("TOTAL_SUNK_BY_US_MORE", "TOTAL_SUNK_BY_US_LESS", Whole());
 			case "total_we_bomb": return Figure("TOTAL_BOMBINGS_MORE", "TOTAL_BOMBINGS_LESS", Whole());
 			case "war_exhaustion": return Figure("WAR_EXHAUSTION_MORE_THAN", "WAR_EXHAUSTION_LESS_THAN", CScriptWords.Cut(value.Amount, 1));
+			case "lost_unit":
+			case "check_variable" when COwnConditionLines.IsOwn(trigger):
+				return COwnConditionLines.For(words, trigger, scope, redWhen);
 			case "check_variable":
 				return words.Localise("VARIABLE") + FieldText(trigger, "which") + Pick("IS_GREATER_THAN", "IS_EQUAL_OR_LESS_THAN", redWhen)
 					+ Y + CScriptWords.Cut(Field(trigger, "value"), 2) + W + "\n";

@@ -36,7 +36,7 @@ public static class CModReader
 
 	/// <summary>
 	/// A third key of ours, written as <see cref="SaveCompatKey"/> is: the <c>user_dir</c> of an earlier version of the mod
-	/// whose settings the first start of this one takes over. A key apart from the saves', because a version that no
+	/// whose settings and saved battle plans this one takes over. A key apart from the saves', because a version that no
 	/// longer loads an earlier one's saves can still take its settings.
 	/// </summary>
 	public const string SettingsFromKey = "openhoi_settings_from";

@@ -514,6 +514,9 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   **Kept dead, by the same word**: `call_ally` in a `war` effect - "a leftover from EU3" - and the casus belli the
   two effects make, which neither the base game nor BlackICE uses. Each fix's arm is tested but the raid's, the
   fort's and the dissent's, which were only run; a game of 45 days on BlackICE went through.
+- ✅ **A country's own names for the units the game names by counting** (`mechanics/builders.md`, section 13), on the
+  user's word: a pattern for each kind of unit and country, and names for single numbers, in the mod's
+  `localisation/openhoi/`. Switched on by the texts being there, so neither a fix nor a choice; the save holds plain names.
 - ✅ **How many units a command holds** (`mechanics/attaching.md`, section 8), the first of BiceLib's
   rules taken in - "Start with the command limits". A mod's choice written as data, and no fix: a base for a
   corps, an army and an army group in `defines.lua` (`OPENHOI_CORPS_UNIT_LIMIT` and its like, five with none),
@@ -634,9 +637,9 @@ balance not tuned. **Two more**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0`, the choi
   - ✅ `fresh_screens`: added to it - the air map's green and red are made again each midnight and when one of the
     player's intercept or air superiority units changes its base, and a count of battles stops at 127, where 128 hid
     the icon (`mechanics/airmap.md`, oddities 1 and 2). Display only.
-  - ✅ `fresh_screens`: added to it - the diplomacy screen's decision list is made again each hour of the game where
-    the decisions offered are others or one may now be taken that might not, where the original's rows only ever
-    grey until the screen is opened again (`mechanics/events.md`, section 12). Display only.
+  - ✅ `fresh_screens`: added to it - the diplomacy screen's decision list is made again each hour of the game, and
+    two seconds after the last decision taken or another order, in a paused game too, where the decisions offered are others or one may now be taken
+    that might not; the original's rows only ever grey until the screen is opened again (`mechanics/events.md`, section 12). Display only.
   - ✅ `interdiction_target`: interdiction flies at the province of its list where the most of the enemy is on the
     move, and with no enemy in any of them at one of them by a draw of the game's generator - the user's rule, "fly
     to a random province" (`mechanics/bombing.md`, section 2).
@@ -1288,7 +1291,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ❌ **The weather's zones**: their cooldowns and headings (`weather.md`); and **each province's front marker**, so the first hour's new fronts are not held back by a front over their home, and **the picture each province shows**, chosen at the first hour - which the AI's choice of leaders reads for a winter trait (`reversing/findings/FINDINGS-weathersim.md`, A.6).
 - ❌ **A trade route's inactive state** and the hour it was last found so, which its sticky days count from.
 - 🟡 ~~**What each unit has been given to know of it** by spies (`espionage.md`, 7)~~ - kept, the save's `country_intel` read and written as the original's (`savegame.md`, section 5); and **a patrol's place on its round and its hours to its next try at a convoy**, and a raider's place on its round - a raider's hours are its `attack`, kept - and **an air unit's hours to its next try at raiding convoys**, which the original's air order neither writes nor reads, so a load starts them at nought and it tries the convoys the first hour it is in its province (`navalmissions.md`, 8.1).
-- ❌ **The units queued for removal at the hour's end** - a unit whose last brigade `remove_brigade` named: the queue is not saved, in the original too, so a unit queued by a command run between two hours - a player's answer to an event - is still in the game, brigade and all, after a load (`effects.md`, section 9).
+- ❌ **The units queued for removal at the hour's end** - a unit whose last brigade `remove_brigade` named: the queue is not saved, in the original too, so a unit queued by a command run between two hours - a player's answer to an event - is still in the game, brigade and all, after a load (`effects.md`, section 9). An enhanced game's save keeps the queue, with the effect `remove_unit` (`savegame.md`, section 34).
 - ❌ **A country's level of each strategic resource**, which only ever rises in play: a load works it out again from the provinces as they stand, so a resource lost before the save is gone after it (`modifiers.md`, 6).
 - ❌ **Each port's blockade and each country's share of home ports cut off**: neither is saved, the share is worked out again on entering, and every port comes back unblockaded until its controller is next set - in the original too (`modifiers.md`, 3, step 8).
 - ❌ **Each country's radar provinces and each province's last radar level applied**: neither is saved, and entering puts every owned province with radar on its controller's list - so a radar left with an old holder by a plain change of hands moves to the holder of the hour, and one taken off by a fall below a whole level comes back on (`modifiers.md`, 3, step 13; `intelligence.md`, 4). The original's too.
@@ -1314,6 +1317,13 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 ## Script
 
+- ✅ **Effects of the mode's own**: `if` with an `else`, events ordered for a later day, arithmetic on variables and a count of
+  buildings, damage to buildings, stockpiles and units, a unit removed, a brigade converted or upgraded with a new name,
+  technologies, laws, leaders' traits and skill, nuclear bombs and convoys; a fixed price for a line of the build queue in an
+  order of battle file; and how fast one province or a country repairs. *Asked for by the user*, on a branch of its own until
+  told otherwise. The original cannot read them, so a file that uses them works here alone. **Built**: `effects.md`, 10;
+  `events.md`, 14; `buildqueue.md`, 2.1; `bombing.md`, 11. **A known gap, decided so**: a unit or a brigade a player has renamed
+  is not found by its name.
 - ✅ **`PHI` and `PAN` are never scopes.** **Mended by the fix `tags_spelled_like_words`.** The two tags are spelled like the original's own words `phi` and `pan`, which it takes no tag from, so `PHI = { ... }` as an effect never runs and as a trigger is dropped. `script.md`, 7. *Bug.* Risk: small - BlackICE's Philippines events then do what they say.
 - ✅ **A building effect takes a level below nought.** **Mended by the fix `building_effect_floor`.** `<building> = N` adds N to what is built with no floor: twenty off three levels is seventeen below nought, built and working, and saved so. The original's own events hardly reach it - a save of the base game holds one `land_fort` at -2 - but BlackICE's atomic bomb takes twenty off every building. `effects.md`, 5. *Oversight.* Risk: small - a province's figures where a mod's event overshoots.
 - ❌ **`create_alliance` checks nothing.** A second one makes a second alliance on the list. `agreements.md`. *Oversight.* Risk: small.

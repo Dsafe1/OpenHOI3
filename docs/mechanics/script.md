@@ -223,6 +223,9 @@ region = a region }`, all of them optional. Where an effect above has `effects` 
 key that is not its own is an effect; whether the original then does them for `practical`, `war`,
 `undeclared_war` and `add_wargoal` was not read.
 
+**An enhanced game's files have more**: `if`, an event with its days, and effects on variables, buildings, stockpiles, units,
+leaders, technologies and laws. They are in `effects.md`, section 10, and are unknown keys to any other game.
+
 ## 7. A country's tag
 
 **The first three letters of the text are the tag** (`FINDINGS-triggergrammar.md`, section 4):

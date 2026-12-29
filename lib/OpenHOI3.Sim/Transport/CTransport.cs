@@ -168,6 +168,7 @@ public static class CTransport
 				{
 					CSubUnit first = passenger.SubUnits[0];
 					state.Playthrough.BrigadeRemoved(state, passenger, first, EUnitRemoval.PassengerLost);
+					Events.COwnOnActions.NoteLost(state, passenger, first);
 					passenger.SubUnits.RemoveAt(0);
 					first.Unit = null;
 					if (passenger.SubUnits.Count == 0)

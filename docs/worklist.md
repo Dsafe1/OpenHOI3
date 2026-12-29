@@ -2732,6 +2732,17 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   - **Leaning**: way one. Way two if the government should be seen to move after a bomb, and then the stockpile is
     decided first. Either would be a fix of the enhanced mode, and PR #22's four tests (`WarIndustryTests`) and its
     control - a BlackICE save of 1 July 1946, the contributor's - are what to set it beside.
+- **The effects of the enhanced mode's own are built**
+  (`mechanics/effects.md`, section 10): tested, recorded and played back across
+  loads, and tried in an export with a small mod: an option's tooltip, its answer, and the event it ordered twelve days
+  later. Not seen on screen: a line at a fixed price and an upgrade's in the build queue. BlackICE uses `if`, the sums with variables and `set_technology`. **Known gaps**:
+  a unit or a brigade a player has renamed is not found by its name, decided so; a law `change_law` puts in force against its own `allow` can be taken back by the diplomacy step.
+- **The conditions, decisions and modifiers of the enhanced mode's own are built**
+  (`mechanics/triggers.md`, section 9; `events.md`, sections 8.1 and 9.1;
+  `modifiers.md`, section 5.1): tested, recorded and played back across loads, and tried in an export with a small mod: a row for each target, its tooltips,
+  one taken, and the modifier in the Strategic Effects window. BlackICE uses scaling
+  modifiers, decisions against a country and `on_unit_lost`. **Known gap**: a unit left without a base by an order given while the clock stands, in a game saved before it runs
+  again, goes without its `on_unit_lost`.
 - **The fix `bombers_settle` is built and not watched in play** (branch `french-air`; `enhanced.md`,
   *What is built*; `mechanics/agents.md`, section 10.3), for French planes the user saw changing bases every day while
   rebels held land in France: measured with the savegame tool's `rebels` trial, headless BlackICE and the July 1941
@@ -3311,6 +3322,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   lending - with BlackICE's two defines in its working copy. Tried with `OpenHOI3.SaveCheck enhancedstart` and forty
   days of BlackICE. **Left of BiceLib's**: the display items, and what the mod leaves off - the trait's command
   limit, the screen penalty, rank-specific traits.
+- **A country's own unit names are built and not reviewed in play** (`builders.md`, section 13), nor BlackICE's table read
+  by speakers of its languages: `localisation/openhoi/unitnames.csv` there. It gives no patterns for theatres,
+  divisions or brigades, nor for the countries whose orders of battle are in English (Siam, Iraq, Tibet and others).
 - **How many units a command holds is built and not reviewed in play** (`attaching.md`, section 8): the
   bases in `defines.lua`, the three kinds of modifier, and the one-brigade division's define, with BlackICE's data
   for them in its working copy - its twelve steps in its own `common/triggered_modifiers.txt`. Tried with `OpenHOI3.SaveCheck

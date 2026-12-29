@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenHOI3.Sim.Events;
 using OpenHOI3.Sim.Script;
 
 namespace OpenHOI3.Interface.Screens;
@@ -11,7 +12,7 @@ namespace OpenHOI3.Interface.Screens;
 public sealed class CDecisionGroup
 {
 	public CDecisionGroup(string id, bool isQuietGroup, bool defaultCollapsed,
-		IReadOnlyList<(CDecision Decision, bool MayTake)> items, EDecisionGroupAlert alertState, int availableCount,
+		IReadOnlyList<CDecisionOffer> items, EDecisionGroupAlert alertState, int availableCount,
 		int activeAvailableCount = 0)
 	{
 		Id = id;
@@ -33,7 +34,7 @@ public sealed class CDecisionGroup
 	public bool DefaultCollapsed { get; }
 
 	/// <summary>Its decisions, each with whether it may be taken now, in the list's order.</summary>
-	public IReadOnlyList<(CDecision Decision, bool MayTake)> Items { get; }
+	public IReadOnlyList<CDecisionOffer> Items { get; }
 
 	/// <summary>Whether its decisions count for the alert: all, some or none.</summary>
 	public EDecisionGroupAlert AlertState { get; }

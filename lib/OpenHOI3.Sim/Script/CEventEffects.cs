@@ -5,7 +5,8 @@ namespace OpenHOI3.Sim.Script;
 
 /// <summary>
 /// <c>country_event = N</c>: another event fired at once for the scope's country, where its own trigger holds. See
-/// <c>docs/mechanics/effects.md</c>, section 9.
+/// <c>docs/mechanics/effects.md</c>, section 9. An enhanced game's may be written <c>{ id = N days = D }</c>, and then
+/// fires so many days on (<c>events.md</c>, section 14).
 /// </summary>
 public static class CEventEffects
 {
@@ -33,6 +34,12 @@ public static class CEventEffects
 			if (candidate.Id != id)
 			{
 				continue;
+			}
+			// An enhanced game's, ordered for a later day: its trigger is asked on that day (events.md, section 14).
+			if (CConditions.WholeOf(CEffects.Field(effect, "days")?.Amount ?? CFixedPoint.Zero) is > 0 and var days)
+			{
+				CDelayedEvents.Order(state, candidate, fired, days);
+				break;
 			}
 			// Only where the event's own trigger holds; one that does not, or an id no event has, does nothing.
 			if (CConditions.Holds(state, candidate.Trigger, fired))

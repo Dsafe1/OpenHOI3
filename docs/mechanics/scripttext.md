@@ -156,6 +156,50 @@ section 4, *Event*. **Every text the game shows has it null and keeps the origin
 "loses -10 in neutrality", "Gain 5 in dissent" and "ALL" (section 5, item 4; tested by
 `The_game_keeps_the_originals_words_a_loss_with_its_minus_and_the_threat_on_all`).
 
+**An enhanced game's own effects** (`effects.md`, section 10; `COwnEffectLines`, ours): each has a line where the mod's
+localisation has its key, and says nothing where it has not - the engine words nothing. As with the original's, one that
+would change nothing says nothing: a unit or a brigade nobody has, a leader the effect would not find, a level or a law already
+there. Told as written it says it all the same. The variables' arithmetic is never told, as `set_variable` is not.
+
+| Key | What stands in it |
+| --- | --- |
+| `OPENHOI_EFFECT_EVENT_DELAY` | `$DAYS$`; put after the event's own line |
+| `OPENHOI_EFFECT_DAMAGE_BUILDING`, `OPENHOI_EFFECT_DAMAGE_BUILDING_SHARE` | `$BUILDING$`, `$PROVINCE$`, `$VALUE$` - levels, or a percentage with its sign |
+| `OPENHOI_EFFECT_ALL_BUILDINGS`, `OPENHOI_EFFECT_ALL_RESOURCES` | the word for `all` |
+| `OPENHOI_EFFECT_DAMAGE_STOCKPILE` | `$COUNTRY$`, `$RESOURCE$`, `$VALUE$` |
+| `OPENHOI_EFFECT_DAMAGE_UNITS` | `$PROVINCE$`, `$STRENGTH$`, `$ORGANISATION$` |
+| `OPENHOI_EFFECT_REMOVE_UNIT` | `$NAME$` |
+| `OPENHOI_EFFECT_CONVERT_BRIGADE`, `OPENHOI_EFFECT_UPGRADE_BRIGADE`, and each with `_RENAMED` | `$NAME$`, `$TYPE$`, `$NEWNAME$` |
+| `OPENHOI_EFFECT_CONVERT_BRIGADE_STRENGTH` | `$STRENGTH$`, a percentage with its sign; put after a conversion's line where the effect gives a strength |
+| `OPENHOI_EFFECT_CONVERT_BRIGADE_ORGANISATION` | `$ORGANISATION$`, the same for an organisation, after the strength |
+| `OPENHOI_EFFECT_SET_TECHNOLOGY` | `$TECH$`, `$LEVEL$` |
+| `OPENHOI_EFFECT_ADD_LEADER_TRAIT`, `OPENHOI_EFFECT_REMOVE_LEADER_TRAIT` | `$NAME$`, `$TRAIT$` |
+| `OPENHOI_EFFECT_CHANGE_LEADER_SKILL` | `$NAME$`, `$VALUE$` with its plus or minus |
+| the three before with `_ALL`, for `leader = all` | `$TRAIT$` or `$VALUE$`; one line, naming nobody |
+| `OPENHOI_EFFECT_CHANGE_LAW` | `$LAW$`, `$GROUP$` |
+| `OPENHOI_EFFECT_ADD_NUKES`, `OPENHOI_EFFECT_ADD_TRANSPORTS`, `OPENHOI_EFFECT_ADD_ESCORTS` | `$VALUE$` with its plus or minus |
+
+### 4.1 An enhanced game's own conditions
+
+(`triggers.md`, section 9; `COwnConditionLines`.) A `check_variable` that asks for at least a figure is worded as the
+original's is, whether the figure is written or another variable's, which is then shown as it stands. The rest have the
+mod's words, and none where its localisation has no key. Each key has a second with `_NOT` after it, for the
+condition inside a `not`.
+
+| Key | What stands in it |
+| --- | --- |
+| `OPENHOI_CONDITION_VARIABLE_RANGE` | `$VARIABLE$`, `$MIN$`, `$MAX$` |
+| `OPENHOI_CONDITION_VARIABLE_MOST` | `$VARIABLE$`, `$MAX$` |
+| `OPENHOI_CONDITION_LOST_UNIT` | `$NAME$` |
+
+`$VARIABLE$` is the variable's name looked up in the localisation, and as it is written where there is no text for it.
+
+**In the conditions of a decision with a target** (`events.md`, section 9.1) `FROM = { }` is called by the target's name, "Estonia metal is
+at least 1000", where any other has TRIGGER_FROM's word: the list has a row for each country, and the word is the same in all.
+
+**An `if` has no line**: the effects it would do as the game stands are told in its place, its `else`'s where the limit does
+not hold. The limit is asked as the tooltip is made, so it does not see what the effects above it would do first.
+
 ## 5. Kept as the original writes them
 
 None is mended. The plainest:

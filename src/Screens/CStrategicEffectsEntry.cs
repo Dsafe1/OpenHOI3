@@ -33,7 +33,12 @@ public sealed class CStrategicEffectsEntry
 	private readonly CGuiContext _context;
 	private readonly Func<string, string> _localise;
 	private readonly bool _enhanced;
+	private readonly CCountry _player;
 	private CTriggeredModifier? _shown;
+
+	/// <summary>What the shown modifier's values went by when they were written.</summary>
+	private CFixedPoint _shownScale;
+
 	private CTimedModifier? _shownTimed;
 	private bool? _present;
 	private CGuiWindow? _expiry;
@@ -45,6 +50,7 @@ public sealed class CStrategicEffectsEntry
 		bool enhanced)
 	{
 		_context = context;
+		_player = player;
 		Window = window;
 		_localise = context.Localisation.Localise;
 		_enhanced = enhanced;
@@ -130,8 +136,12 @@ public sealed class CStrategicEffectsEntry
 			_shownTimed = null;
 			ShowTriggeredParts(true);
 			ShowName(CStrategicEffectsText.Name(_localise, row.Entry));
-			ShowEffect(CStrategicEffectsText.Effect(_localise, row.Entry));
+			ShowValues(row);
 			Window.TryFindIcon("modifier_strip")?.SetFrame(CStrategicEffectsText.Frame(row.Entry));
+		}
+		else if (_shownScale != row.Scale)
+		{
+			ShowValues(row);
 		}
 		if (_present != row.Present)
 		{
@@ -145,6 +155,12 @@ public sealed class CStrategicEffectsEntry
 			status.Text = CStrategicEffectsText.Status(row);
 		}
 		Window.TryFindIcon("modifier_progress")?.SetProgress(CStrategicEffectsText.Progress(row));
+	}
+
+	private void ShowValues(CStrategicEffectRow row)
+	{
+		_shownScale = row.Scale;
+		ShowEffect(CStrategicEffectsText.Effect(_localise, row.Entry, _player));
 	}
 
 	/// <summary>

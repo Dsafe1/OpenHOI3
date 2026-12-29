@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 namespace OpenHOI3.Content;
@@ -230,6 +231,13 @@ public sealed class CLocalisation
 			return string.Empty;
 		}
 		return _entries.TryGetValue(key, out string? value) ? value : key;
+	}
+
+	/// <summary>Every key that begins with these letters, and its text, in the keys' own order.</summary>
+	public IEnumerable<KeyValuePair<string, string>> StartingWith(string prefix)
+	{
+		return _entries.Where(entry => entry.Key.StartsWith(prefix, StringComparison.Ordinal))
+			.OrderBy(entry => entry.Key, StringComparer.Ordinal);
 	}
 
 	/// <summary>The text of a key, or null when no table has it - for a caller with something else to try.</summary>

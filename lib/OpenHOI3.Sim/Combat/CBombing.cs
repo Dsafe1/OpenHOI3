@@ -457,6 +457,7 @@ public static class CBombing
 				ship.Unit = null;
 				side.Sunk.Add(ship);
 				CSunkShips.Add(state, fleet.Owner, ship);
+				Events.COwnOnActions.NoteLost(state, fleet, ship);
 			}
 		}
 		if (fleet.SubUnits.Count == 0)

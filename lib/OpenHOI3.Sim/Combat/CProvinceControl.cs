@@ -61,6 +61,7 @@ public static class CProvinceControl
 		}
 		CCountryTag? old = province.Controller;
 		CProvinceHands.SetController(state, province, to, consequences: true);
+		Events.COwnOnActions.NoteCaptured(state, province.Id, to, old);
 		// Both countries' neighbours made again on the spot, the old holder's first, as the original's capture does
 		// (landcombat.md, section 7) - what of them is held here as a count.
 		if (state.Country(old) is { } was)

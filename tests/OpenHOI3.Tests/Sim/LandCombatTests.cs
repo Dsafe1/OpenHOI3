@@ -1269,4 +1269,64 @@ public class LandCombatTests
 		long slowed = CMovementSpeed.Modifier(state, germany, home);
 		Assert.Equal(slowed * 10, CMovementSpeed.Modifier(state, germany, abroad));
 	}
+
+	// --- an enhanced game's effects in the middle of a battle (effects.md, sections 10.3 and 10.4)
+
+	[Fact]
+	public void ABrigadeTheScriptUpgradesLeavesItsBattleAndTheUnitFightsOnWithTheRest()
+	{
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		CUnit attacker = Division(state, germany, Berlin);
+		CUnit defender = Division(state, poland, Posen);
+		CCombat combat = Fight(state, attacker, Posen);
+		CSubUnit leaving = defender.SubUnits[0];
+
+		CBrigadeUpgrades.Start(state, leaving, Infantry());
+
+		Assert.Equal(2, defender.SubUnits.Count);
+		Assert.Contains(defender, combat.Defender.Units);
+		Assert.DoesNotContain(leaving, combat.Attacker.Targets);
+		Assert.DoesNotContain(leaving, combat.Defender.Targets);
+		for (int hour = 0; hour < 12; hour++)
+		{
+			Hour(state);
+		}
+	}
+
+	[Fact]
+	public void AUnitWhoseLastBrigadeTheScriptUpgradesIsOutOfItsBattle()
+	{
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		CUnit attacker = Division(state, germany, Berlin);
+		CUnit defender = Division(state, poland, Posen, brigades: 1);
+		Fight(state, attacker, Posen);
+
+		CBrigadeUpgrades.Start(state, defender.SubUnits[0], Infantry());
+
+		Assert.False(defender.IsFighting);
+		for (int hour = 0; hour < 12; hour++)
+		{
+			Hour(state);
+		}
+		Assert.Empty(state.Combats);
+	}
+
+	[Fact]
+	public void ScriptedDamageInABattleBreaksAUnitWornToNothing()
+	{
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		CUnit attacker = Division(state, germany, Berlin);
+		CUnit defender = Division(state, poland, Posen);
+		Fight(state, attacker, Posen);
+
+		CScriptedDamage.Hit(state, Posen, 1000, 1000);
+		for (int hour = 0; hour < 12; hour++)
+		{
+			Hour(state);
+		}
+
+		Assert.Empty(state.Combats);
+		Assert.DoesNotContain(defender, state.Positions.Of(Posen));
+		Assert.Equal(CFixedPoint.FromInt(30), attacker.SubUnits[0].Highest);
+	}
 }

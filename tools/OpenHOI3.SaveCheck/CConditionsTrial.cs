@@ -6,6 +6,7 @@ using OpenHOI3.Content.Definitions;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Events;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Script;
 
@@ -99,7 +100,9 @@ internal static class CConditionsTrial
 				}
 				potentials++;
 				asked++;
-				if (CConditions.Holds(state, read.Allow, scope, report))
+				// One that takes a target is allowed where it is against any it has.
+				if (read.Target is null ? CConditions.Holds(state, read.Allow, scope, report)
+					: CDecisions.Targets(state, read, scope).Exists(target => CConditions.Holds(state, read.Allow, CDecisions.Against(scope, target), report)))
 				{
 					allowed++;
 					who.Add(country.Tag.Value);

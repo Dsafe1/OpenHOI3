@@ -82,7 +82,7 @@ public class ModifierKeysTests : IDisposable
 		Assert.False(keys.Contains("global_lc"));
 		Assert.False(CModifierKeys.WithoutFactions.Contains("suseptibility_axis"));
 
-		// An enhanced game's files may name six more: how many units a command holds, and the torpedoes' hit chance and critical hits.
+		// An enhanced game's files may name eight more: how many units a command holds, the torpedoes' hit chance and critical hits, and how fast is repaired.
 		Assert.False(keys.Contains("corps_unit_limit"));
 		var enhanced = new CModifierKeys(new[] { "axis" }, enhanced: true);
 		Assert.Equal(148, enhanced.Count);
@@ -95,6 +95,9 @@ public class ModifierKeysTests : IDisposable
 		Assert.True(enhanced.Contains("gun_critical_risk"));
 		Assert.True(enhanced.Contains("air_critical_risk"));
 		Assert.False(keys.Contains("torpedo_hit_chance"));
+		Assert.False(keys.Contains("local_repair_speed_modifier"));
+		Assert.True(enhanced.Contains("local_repair_speed_modifier"));
+		Assert.True(enhanced.Contains("repair_rate"));
 	}
 
 	[Fact]

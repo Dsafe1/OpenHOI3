@@ -1303,4 +1303,48 @@ public class OrderOfBattleTests : IDisposable
 		Assert.Equal(6, last);
 		Assert.DoesNotContain(_warnings, warning => warning.Contains("not understood"));
 	}
+
+	[Fact]
+	public void AnEnhancedGamesFileMayFixWhatALineCostsAndTakesAndAFaithfulOnesMayNot()
+	{
+		const string file = """
+			military_construction = { country = AAA flat_top = { name = "Next" historical_model = 0 } fixed_build_cost = 2.5 fixed_build_time = 700 progress = 0 duration = 100 }
+			military_construction = { country = AAA flat_top = { name = "Bad" historical_model = 0 } fixed_build_cost = -1 fixed_build_time = 0 progress = 0 duration = 100 }
+			""";
+		(CCountry faithful, _, _) = Read(file);
+		Assert.All(faithful.Constructions, line => Assert.Null(line.FixedCost));
+		Assert.Equal(4, _warnings.Count(warning => warning.Contains("fixed_build_")));
+
+		_warnings.Clear();
+		Write("common/openhoi_enhanced.txt", "");
+		(CCountry enhanced, _, _) = Read(file);
+		Assert.Equal(CFixedPoint.Parse("2.5"), enhanced.Constructions[0].FixedCost);
+		Assert.Equal(CFixedPoint.FromInt(700), enhanced.Constructions[0].FixedDuration);
+		Assert.Null(enhanced.Constructions[1].FixedCost);
+		Assert.Null(enhanced.Constructions[1].FixedDuration);
+		Assert.Equal(2, _warnings.Count(warning => warning.Contains("priced as any other")));
+	}
+
+	[Fact]
+	public void ALineReadAsAnEnhancedGameRunsStandsAtItsFixedPriceAtOnce()
+	{
+		CCountry a = new() { Tag = new CCountryTag("AAA"), Name = "Aland", DefinitionFile = "" };
+		var state = new CGameState(new CDate(1936, 1, 1),
+			new[] { new OpenHOI3.Sim.Provinces.CProvince(0, "", isSea: false), new OpenHOI3.Sim.Provinces.CProvince(1, "p1", isSea: false) },
+			new[] { a }, buildings: new[] { new OpenHOI3.Sim.Provinces.CBuilding(0, "industry", 10, "industry", CFixedPoint.One) });
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		Write("history/units/late.txt", """
+			building_construction = {
+				country = AAA location = 1 building = 1 cost = 23 duration = 180 progress = 9
+				fixed_build_cost = 1.5 fixed_build_time = 90
+			}
+			""");
+
+		COrderOfBattleReader.ReadInto(Directories, state, a, "late.txt", _warnings.Add);
+
+		Assert.Empty(_warnings);
+		CConstruction line = Assert.Single(a.Constructions);
+		Assert.Equal((CFixedPoint.Parse("1.5"), CFixedPoint.FromInt(90)), (line.Cost, line.Duration));
+		Assert.Equal(CFixedPoint.FromInt(9), line.Progress);
+	}
 }

@@ -36,6 +36,9 @@ public sealed class CEffect
 	/// <summary>The effects of a block of them, in order.</summary>
 	public List<CEffect> Children { get; } = new();
 
+	/// <summary>The effects of an <c>if</c>'s <c>else</c>, in order; null where it has none.</summary>
+	public List<CEffect>? Otherwise { get; set; }
+
 	/// <summary>A block keyword's own keys: <c>relation</c>'s <c>who</c> and <c>value</c>.</summary>
 	public List<CScriptField> Fields { get; } = new();
 

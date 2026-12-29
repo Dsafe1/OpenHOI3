@@ -78,7 +78,13 @@ public static class CEffects
 			|| CEspionageEffects.TryRun(state, effect, scope)
 			|| CDiplomacyEffects.TryRun(state, effect, scope)
 			|| CWarEffects.TryRun(state, effect, scope)
-			|| CProvinceEffects.TryRun(state, effect, scope))
+			|| CProvinceEffects.TryRun(state, effect, scope)
+			// An enhanced game's own, which no other game's files are read with (effects.md, section 10).
+			|| CVariableEffects.TryRun(state, effect, scope, report)
+			|| CDamageEffects.TryRun(state, effect, scope)
+			|| CUnitEffects.TryRun(state, effect, scope)
+			|| CLeaderEffects.TryRun(state, effect, scope)
+			|| CGrantEffects.TryRun(state, effect, scope))
 		{
 			return;
 		}

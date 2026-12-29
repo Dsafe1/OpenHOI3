@@ -96,6 +96,7 @@ public static class CSaveLoader
 		ClausewitzNode? combats = null;
 		ClausewitzNode? battleDamage = null;
 		ClausewitzNode? reserveRebase = null;
+		ClausewitzNode? unitsToGo = null;
 		var selectionGroups = new List<ClausewitzNode>();
 		bool automateTrade = false;
 		// The form of the rules line, found before the loop lets the entries go (CSaveTop.RulesFormKey).
@@ -203,6 +204,14 @@ public static class CSaveLoader
 				case CSaveBattleDamage.Key when node.IsBlock:
 					battleDamage = node;
 					break;
+				// An enhanced save's units queued to go at the hour's end, read once the units are (CSaveUnitsToGo).
+				case CSaveUnitsToGo.Key when node.IsBlock:
+					unitsToGo = node;
+					break;
+				// An enhanced save's events ordered for a later day (CSaveDelayedEvents).
+				case CSaveDelayedEvents.Key when node.IsBlock:
+					CSaveDelayedEvents.Read(state, node, report);
+					break;
 				// An enhanced save's air reserves still owing a change of base's cost, read once the units' orders are (CSaveReserveRebase).
 				case CSaveReserveRebase.Key when node.IsBlock:
 					reserveRebase = node;
@@ -253,6 +262,10 @@ public static class CSaveLoader
 		if (battleDamage is not null)
 		{
 			CSaveBattleDamage.Read(battleDamage, units.ById);
+		}
+		if (unitsToGo is not null)
+		{
+			CSaveUnitsToGo.Read(state, unitsToGo, units.ById);
 		}
 		if (reserveRebase is not null)
 		{
@@ -688,6 +701,9 @@ public static class CSaveLoader
 					continue;
 				case "active_leaders" when child.IsBlock:
 					CSaveLeaders.Read(state, country, child, report);
+					continue;
+				case CSaveLeaders.InactiveKey when child.IsBlock:
+					CSaveLeaders.ReadInactive(state, child, report);
 					continue;
 				case "saved_templates" when child.IsBlock:
 					CSaveLines.ReadTemplates(country, child);

@@ -43,6 +43,84 @@ public class OnActionTests
 	}
 
 	[Fact]
+	public void On_province_captured_fires_every_event_that_holds_at_the_hours_end_for_the_taker_with_the_loser_as_FROM()
+	{
+		CGameState state = ScriptWorld.State(atWar: true);
+		state.Events = new[] { Event(1, "tag = POL"), Event(2), Event(3, "province_id = 4") };
+		state.OnActions = new Dictionary<string, IReadOnlyList<int>> { [COwnOnActions.ProvinceCaptured] = new[] { 1, 2, 3 } };
+		var fired = Listen(state);
+
+		Assert.True(CProvinceControl.Take(state, state.Province(4), Ger));
+		Assert.Empty(fired);
+		COwnOnActions.RunHourly(state);
+		COwnOnActions.RunHourly(state);
+
+		Assert.Equal(new[] { (2, (CCountryTag?)Ger, (CCountryTag?)Pol, 4), (3, Ger, Pol, 4) }, fired);
+	}
+
+	[Fact]
+	public void On_unit_lost_fires_for_each_brigade_lost_and_says_which_and_not_for_one_disbanded()
+	{
+		CGameState state = ScriptWorld.State();
+		var lost = new CEvent(isProvinceEvent: false, "events/test.txt", 1) { Id = 1 };
+		lost.Trigger.Children.AddRange(ScriptWorld.Condition("lost_unit = \"2. Brigade\"", enhanced: true).Children);
+		lost.Options.Add(new CEventOption { Name = "OK" });
+		state.Events = new[] { lost, Event(2) };
+		state.OnActions = new Dictionary<string, IReadOnlyList<int>> { [COwnOnActions.UnitLost] = new[] { 1, 2 } };
+		var fired = Listen(state);
+		var infantry = new CSubUnitType("infantry_brigade", EUnitBranch.Land);
+		CUnit Division(string first, string second)
+		{
+			var unit = new CUnit(EUnitKind.Division, Ger) { Name = "1. Division", Location = 3 };
+			foreach (string name in new[] { first, second })
+			{
+				unit.SubUnits.Add(new CSubUnit(infantry) { Name = name, Unit = unit });
+			}
+			state.Country(Ger)!.Units.Add(unit);
+			return unit;
+		}
+
+		CCombatRetreat.RemoveFromGame(state, Division("a", "b"), EUnitRemoval.Disbanded);
+		COwnOnActions.RunHourly(state);
+		Assert.Empty(fired);
+
+		CCombatRetreat.RemoveFromGame(state, Division("1. Brigade", "2. Brigade"), EUnitRemoval.Shattered);
+		COwnOnActions.RunHourly(state);
+
+		Assert.Equal(new[] { (2, (CCountryTag?)Ger, (CCountryTag?)null, 3), (1, Ger, null, 3), (2, Ger, null, 3) }, fired);
+		Assert.Null(state.UnitLost);
+	}
+
+	[Fact]
+	public void On_monthly_fires_for_every_country_that_owns_a_province()
+	{
+		CGameState state = ScriptWorld.State();
+		state.Events = new[] { Event(1), Event(2, "tag = POL") };
+		state.OnActions = new Dictionary<string, IReadOnlyList<int>> { [COwnOnActions.Monthly] = new[] { 1, 2 } };
+		var fired = Listen(state);
+
+		COwnOnActions.RunMonthly(state);
+
+		Assert.Equal(new[] { (1, (CCountryTag?)Ger), (1, Pol), (2, Pol), (1, Ita) }, fired.ConvertAll(f => (f.Id, f.Country)));
+	}
+
+	[Fact]
+	public void Nothing_is_kept_or_drawn_where_no_file_names_one()
+	{
+		CGameState state = ScriptWorld.State(atWar: true);
+		long before = state.Random.Draws;
+		Assert.True(CProvinceControl.Take(state, state.Province(4), Ger));
+		long taken = state.Random.Draws;
+
+		COwnOnActions.RunHourly(state);
+		COwnOnActions.RunMonthly(state);
+
+		Assert.Empty(state.CapturedThisHour);
+		Assert.Equal(taken, state.Random.Draws);
+		Assert.True(before <= taken);
+	}
+
+	[Fact]
 	public void The_first_event_whose_trigger_holds_fires_and_an_id_that_is_no_event_is_passed_over()
 	{
 		CGameState state = ScriptWorld.State();

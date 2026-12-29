@@ -28,6 +28,13 @@ public sealed class CDecision
 	/// <summary>When it is shown at all; an <c>and</c>.</summary>
 	public CTrigger Potential { get; } = CTrigger.All();
 
+	/// <summary>
+	/// An enhanced game's <c>target = { limit = { ... } }</c>: the decision is offered against each other country these hold
+	/// for, asked of it with THIS and FROM as in the rest of the decision - THIS who takes it, FROM the target. Null for a
+	/// decision without a target. See <c>docs/mechanics/events.md</c>, section 9.1.
+	/// </summary>
+	public CTrigger? Target { get; set; }
+
 	/// <summary>When it may be taken; an <c>and</c>.</summary>
 	public CTrigger Allow { get; } = CTrigger.All();
 

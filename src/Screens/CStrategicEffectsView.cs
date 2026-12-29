@@ -236,7 +236,7 @@ public sealed partial class CStrategicEffectsView : Control
 		if (narrows)
 		{
 			rows.RemoveAll(row => !CModifierSearch.Passes(_search, CStrategicEffectsText.Name(localise, row.Entry),
-				CStrategicEffectsText.Effect(localise, row.Entry)));
+				CStrategicEffectsText.Effect(localise, row.Entry, _player)));
 		}
 		if (MakeRows(rows.Count, false))
 		{

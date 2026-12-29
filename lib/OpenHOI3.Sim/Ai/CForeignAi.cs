@@ -152,23 +152,49 @@ public static class CForeignAi
 		CEventScope scope = CEventScope.Start(country.Tag, randomState: (uint)scripts.Draw(state, country.Tag));
 		foreach (CDecision decision in state.Decisions)
 		{
-			if (decision.Group != EDecisionGroup.Diplomatic
-				|| !CConditions.Holds(state, decision.Potential, scope) || !CConditions.Holds(state, decision.Allow, scope))
+			if (decision.Group != EDecisionGroup.Diplomatic || !CConditions.Holds(state, decision.Potential, scope))
 			{
 				continue;
 			}
-			if (scripts.EvaluateDecision(state, country, decision, scope, out string? error) is not { } score)
+			if (decision.Target is null)
 			{
-				return error ?? $"ForeignMinister_EvaluateDecision failed for {decision.Name}";
+				if (Evaluate(state, country, scripts, decision, scope) is { } failed)
+				{
+					return failed;
+				}
+				continue;
 			}
-			if (state.AiTrace is { } trace && trace.Country == country.Tag)
+			// One that takes a target is put to the script once for each it may be taken against, the target the scope's FROM.
+			foreach (CCountryTag target in Events.CDecisions.Targets(state, decision, scope))
 			{
-				trace.Write($"{state.Date}.{state.Hour} diplomatic decision {decision.Name} put to the Lua: {score}");
+				if (Evaluate(state, country, scripts, decision, Events.CDecisions.Against(scope, target)) is { } failed)
+				{
+					return failed;
+				}
 			}
-			if (score > 0)
-			{
-				scripts.Post(state, new CExecuteDecisionCommand(decision.Name, scope.Detached()));
-			}
+		}
+		return null;
+	}
+
+	/// <summary>One decision whose <c>potential</c> holds: its <c>allow</c> asked, put to the script and posted. Answers what failed.</summary>
+	private static string? Evaluate(CGameState state, CCountry country, IAiScripts scripts, CDecision decision, CEventScope scope)
+	{
+		if (!CConditions.Holds(state, decision.Allow, scope))
+		{
+			return null;
+		}
+		if (scripts.EvaluateDecision(state, country, decision, scope, out string? error) is not { } score)
+		{
+			return error ?? $"ForeignMinister_EvaluateDecision failed for {decision.Name}";
+		}
+		if (state.AiTrace is { } trace && trace.Country == country.Tag)
+		{
+			string against = decision.Target is null ? "" : $" against {scope.FromCountry}";
+			trace.Write($"{state.Date}.{state.Hour} diplomatic decision {decision.Name}{against} put to the Lua: {score}");
+		}
+		if (score > 0)
+		{
+			scripts.Post(state, new CExecuteDecisionCommand(decision.Name, scope.Detached()));
 		}
 		return null;
 	}
@@ -318,8 +344,10 @@ public static class CForeignAi
 			}
 			if (entry.Decision is { } decision)
 			{
-				CEventScope scope = CEventScope.Start(country.Tag, randomState: (uint)state.AiRandom.Next(country.Tag));
-				if (CConditions.Holds(state, decision.Potential, scope) && CConditions.Holds(state, decision.Allow, scope))
+				// One that takes a target is taken against the country the war is prepared on.
+				CEventScope scope = CEventScope.Start(country.Tag, fromCountry: decision.Target is null ? null : entry.Target,
+					randomState: (uint)state.AiRandom.Next(country.Tag));
+				if (Events.CDecisions.MayTake(state, decision, scope))
 				{
 					state.Outbox.Add(new CExecuteDecisionCommand(decision.Name, scope.Detached()));
 				}

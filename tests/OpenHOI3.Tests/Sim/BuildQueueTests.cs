@@ -1092,4 +1092,42 @@ public class BuildQueueTests
 		Assert.Equal(CFixedPoint.Parse("6.719"), country.ProductionCost);
 		Assert.Single(country.Constructions);
 	}
+
+	// ---- a price a file fixes (section 2.1)
+
+	[Fact]
+	public void AFixedPriceStandsThroughEveryRepricingAndANewGamesSettingUp()
+	{
+		CCountry country = Germany();
+		CConstruction construction = GrafSpee(country, HeavyCruiser());
+		construction.FixedCost = CFixedPoint.Parse("2.5");
+		construction.FixedDuration = CFixedPoint.FromInt(500);
+		construction.Duration = CFixedPoint.FromInt(6);                      // the file's: the days still to go
+		CGameState state = State(country, HeavyCruiser());
+
+		CBuildQueue.SetUpAtStart(state);
+
+		Assert.Equal(CFixedPoint.Parse("2.5"), construction.Cost);
+		Assert.Equal(CFixedPoint.FromInt(500), construction.Duration);
+		Assert.Equal(CFixedPoint.FromInt(494), construction.Progress);
+		country.Modifier.Set(CBuildCosts.IndustrialEfficiency, CFixedPoint.Parse("-0.5"));
+		CBuildQueue.Recalculate(country, construction);
+		Assert.Equal(CFixedPoint.Parse("2.5"), construction.Cost);
+		Assert.Equal(CFixedPoint.FromInt(500), construction.Duration);
+	}
+
+	[Fact]
+	public void ALineWithItsDaysFixedAndNoneNamedStillToGoStartsWithTheFilesProgress()
+	{
+		CCountry country = Germany();
+		CConstruction construction = GrafSpee(country, HeavyCruiser());
+		construction.FixedDuration = CFixedPoint.FromInt(500);
+		construction.Duration = CFixedPoint.Zero;
+		construction.Progress = CFixedPoint.FromInt(20);
+
+		CBuildQueue.SetUpAtStart(State(country, HeavyCruiser()));
+
+		Assert.Equal(CFixedPoint.FromInt(500), construction.Duration);
+		Assert.Equal(CFixedPoint.FromInt(20), construction.Progress);
+	}
 }

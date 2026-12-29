@@ -79,6 +79,10 @@ public static class COrderOfBattleReader
 	private const string BuildingConstruction = "building_construction";
 	private const string ConvoyConstruction = "convoy_construction";
 
+	/// <summary>An enhanced game's keys for a unit's or a building's line: its IC a day and its days, whatever the prices are.</summary>
+	public const string FixedCost = "fixed_build_cost";
+	public const string FixedTime = "fixed_build_time";
+
 	/// <summary>What a building's or a convoy's line may also carry, and that is not kept from a file.</summary>
 	private static readonly HashSet<string> OtherLineKeysNotKept = new(StringComparer.OrdinalIgnoreCase)
 	{
@@ -129,7 +133,9 @@ public static class COrderOfBattleReader
 			Leaders = state.Leaders, Buildings = state.Buildings,
 			NameSubUnit = (owner, type) => CUnitNames.ForSubUnit(state, owner, type),
 			IsCountry = tag => state.Country(tag) is not null,
+			Enhanced = state.Rules.Enhanced,
 		};
+		int queued = country.Constructions.Count;
 		reading.StartAfter(state.LastUnitId);
 		reading.File = path;
 		var made = new List<CUnit>();
@@ -181,6 +187,10 @@ public static class COrderOfBattleReader
 				// Said, where the original drops it: a building's line passed over so made an event do nothing unseen.
 				reading.Add(entry.Line, $"'{entry.Key}' is a key that is not understood");
 			}
+		}
+		for (int index = queued; index < country.Constructions.Count; index++)
+		{
+			country.Constructions[index].KeepFixed();
 		}
 		made.AddRange(Embark(reading, country, made));
 		state.LastUnitId = reading.LastId;
@@ -360,6 +370,7 @@ public static class COrderOfBattleReader
 		{
 			NameSubUnit = nameSubUnit, Unnamed = unnamed, Leaders = leaders, Buildings = state?.Buildings,
 			IsCountry = tags.Contains,
+			Enhanced = Rules.CRulesReader.IsEnhanced(directories),
 		};
 
 		bool wordAfterKey = Rules.CRulesReader.Has(directories, Sim.Rules.EFix.KeyWithoutEquals);
@@ -666,6 +677,9 @@ public static class COrderOfBattleReader
 			}
 		}
 
+		/// <summary>Whether the game is an enhanced one, whose files may fix a line's price.</summary>
+		public bool Enhanced { get; init; }
+
 		/// <summary>Numbers what is read after the game's last number, for a file read as a game runs.</summary>
 		public void StartAfter(int last)
 		{
@@ -765,6 +779,10 @@ public static class COrderOfBattleReader
 				{
 					construction.AccumulatedProgress = Number(entry, construction.AccumulatedProgress);
 				}
+				else if (ReadFixed(construction, entry))
+				{
+					// An enhanced game's fixed price (buildqueue.md, section 2.1).
+				}
 				else if (!ConstructionKeysNotKept.Contains(key))
 				{
 					Add(entry.Line, $"'{key}' in a {block.Key} is not understood");
@@ -786,6 +804,34 @@ public static class COrderOfBattleReader
 			}
 			owner.Constructions.Add(construction);
 			return construction;
+		}
+
+		/// <summary>
+		/// <c>fixed_build_cost</c> and <c>fixed_build_time</c>, a line's IC a day and its days whatever its country's prices
+		/// are: an enhanced game's alone (<c>docs/mechanics/buildqueue.md</c>, section 2.1). A cost below nothing and a time
+		/// that is not above it are reported and passed over. Answers whether the key was one of them.
+		/// </summary>
+		private bool ReadFixed(CConstruction line, ClausewitzNode entry)
+		{
+			bool cost = entry.Key!.Equals(FixedCost, StringComparison.OrdinalIgnoreCase);
+			if (!Enhanced || (!cost && !entry.Key.Equals(FixedTime, StringComparison.OrdinalIgnoreCase)))
+			{
+				return false;
+			}
+			CFixedPoint figure = Number(entry, new CFixedPoint(-1));
+			if (figure < CFixedPoint.Zero || (!cost && figure == CFixedPoint.Zero))
+			{
+				Add(entry.Line, $"'{entry.Key} = {entry.Value}' is no {(cost ? "cost" : "time")} a line can have; the line is priced as any other");
+			}
+			else if (cost)
+			{
+				line.FixedCost = figure;
+			}
+			else
+			{
+				line.FixedDuration = figure;
+			}
+			return true;
 		}
 
 		private CBrigadeOrder ReadBrigadeOrder(ClausewitzNode block, CSubUnitType type)
@@ -935,7 +981,7 @@ public static class COrderOfBattleReader
 						}
 						break;
 					default:
-						if (!OtherLineKeysNotKept.Contains(entry.Key!))
+						if (!(building && ReadFixed(line, entry)) && !OtherLineKeysNotKept.Contains(entry.Key!))
 						{
 							Add(entry.Line, $"'{entry.Key}' in a {block.Key} is not understood");
 						}

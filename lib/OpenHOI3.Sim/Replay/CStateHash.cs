@@ -106,6 +106,13 @@ public static class CStateHash
 		hash.Add(state.TotalHours);
 		hash.Add(state.Random.Draws);
 		hash.Add(state.AiRandom.Draws);
+		// An enhanced game's events ordered for later: nothing mixed in where there are none.
+		foreach (Events.CDelayedEvent delayed in state.DelayedEvents)
+		{
+			hash.Add(delayed.Event.Id);
+			hash.Add(delayed.DueHour);
+			hash.Add(delayed.Scope.RandomState);
+		}
 		return hash.Value;
 	}
 
@@ -199,6 +206,15 @@ public static class CStateHash
 					h.Add(construction.Name);
 					h.Add(construction.Progress.Raw);
 					h.Add(construction.Location);
+					// Mixed in only where a file fixed them, so that every other game's hash is what it was.
+					if (construction.FixedCost is { } cost)
+					{
+						h.Add(cost.Raw);
+					}
+					if (construction.FixedDuration is { } days)
+					{
+						h.Add(days.Raw);
+					}
 				}
 			});
 			yield return Field(tag, "stockpile", h =>

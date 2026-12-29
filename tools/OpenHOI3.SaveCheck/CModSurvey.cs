@@ -561,6 +561,10 @@ internal static class CModSurvey
 		foreach (CDecision read in state.Decisions)
 		{
 			Trigger(read.Potential, read.File);
+			if (read.Target is { } target)
+			{
+				Trigger(target, read.File);
+			}
 			Trigger(read.Allow, read.File);
 			read.Effects.ForEach(e => Effect(e, read.File));
 			read.AiWillDo.Modifiers.ForEach(m => Trigger(m.Condition, read.File));

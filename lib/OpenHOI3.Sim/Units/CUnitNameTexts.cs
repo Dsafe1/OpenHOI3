@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenHOI3.Sim.Countries;
 
 namespace OpenHOI3.Sim.Units;
 
@@ -60,6 +61,44 @@ public sealed class CUnitNameTexts
 
 	/// <summary>Each unit type's short name, by its key: <c>Inf</c>.</summary>
 	public Dictionary<string, string> ShortNames { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>What the countries call their units, where an enhanced game's mod says so; empty in any other game.</summary>
+	private readonly Dictionary<(EUnitNameKind Kind, CCountryTag Country), CCountryUnitNames> _countries = new();
+
+	/// <summary>A country's own names for a kind of unit, or null.</summary>
+	public CCountryUnitNames? Of(EUnitNameKind kind, CCountryTag country)
+	{
+		return _countries.GetValueOrDefault((kind, country));
+	}
+
+	/// <summary>A country's own names for a kind of unit, made where it has none, for the reader to fill.</summary>
+	public CCountryUnitNames Declare(EUnitNameKind kind, CCountryTag country)
+	{
+		if (!_countries.TryGetValue((kind, country), out CCountryUnitNames? names))
+		{
+			names = new CCountryUnitNames();
+			_countries[(kind, country)] = names;
+		}
+		return names;
+	}
+
+	/// <summary>Everybody's pattern for a kind of unit, the original's.</summary>
+	public string General(EUnitNameKind kind)
+	{
+		return kind switch
+		{
+			EUnitNameKind.Brigade => Brigade,
+			EUnitNameKind.SubUnit => SubUnit,
+			EUnitNameKind.Theatre => Theatre,
+			EUnitNameKind.NamedTheatre => NamedTheatre,
+			EUnitNameKind.ArmyGroup => ArmyGroup,
+			EUnitNameKind.Army => Army,
+			EUnitNameKind.Corps => Corps,
+			EUnitNameKind.Navy => Navy,
+			EUnitNameKind.Air => Air,
+			_ => Division,
+		};
+	}
 
 	/// <summary>A type's short name, or the key it would have been looked up by.</summary>
 	public string ShortName(CSubUnitType type)

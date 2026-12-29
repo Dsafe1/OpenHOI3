@@ -40,7 +40,7 @@ public static class CMarkEffects
 			case "change_variable":
 				if (country is not null && CEffects.Field(effect, "which") is { } which)
 				{
-					CFixedPoint value = CEffects.Field(effect, "value")?.Amount ?? CFixedPoint.Zero;
+					CFixedPoint value = CScriptValue.Field(state, effect, "value", scope) ?? CFixedPoint.Zero;
 					country.Variables[which.Text] = effect.Keyword == "set_variable"
 						? value
 						: country.Variables.GetValueOrDefault(which.Text) + value;

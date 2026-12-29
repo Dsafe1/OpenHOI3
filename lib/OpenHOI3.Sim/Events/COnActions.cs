@@ -22,7 +22,7 @@ public static class COnActions
 		}
 		foreach (int id in ids)
 		{
-			if (Find(state, id) is { } picked && CConditions.Holds(state, picked.Trigger, scope))
+			if (state.EventOf(id) is { } picked && CConditions.Holds(state, picked.Trigger, scope))
 			{
 				CEventFiring.Fire(state, picked, scope);
 				return;
@@ -112,19 +112,5 @@ public static class COnActions
 	{
 		var scope = CEventScope.Start(null, province, randomState: (uint)state.Random.Next());
 		Fire(state, "on_encirclement", scope);
-	}
-
-	/// <summary>The event of an id - the later of two that share one, as the original finds it.</summary>
-	private static CEvent? Find(CGameState state, int id)
-	{
-		CEvent? found = null;
-		foreach (CEvent each in state.Events)
-		{
-			if (each.Id == id)
-			{
-				found = each;
-			}
-		}
-		return found;
 	}
 }

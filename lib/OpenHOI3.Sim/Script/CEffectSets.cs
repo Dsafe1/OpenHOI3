@@ -7,7 +7,7 @@ namespace OpenHOI3.Sim.Script;
 
 /// <summary>
 /// The effects that pick members - the <c>any_*</c> and <c>random_*</c> blocks and a region - and
-/// <c>random</c> and <c>random_list</c>, each moving the state of chance the way the original's
+/// <c>random</c> and <c>random_list</c>, and an enhanced game's <c>if</c>, each moving the state of chance the way the original's
 /// does: <c>docs/mechanics/effects.md</c>, section 2.
 /// </summary>
 public static class CEffectSets
@@ -75,6 +75,17 @@ public static class CEffectSets
 			}
 			case "random_list":
 				RandomList(state, effect, scope, report);
+				return true;
+			case "if":
+				// An enhanced game's: asked in the scope itself and run in it, so a draw in either goes on (effects.md, section 10.1).
+				if (CEffects.Passes(state, effect, scope, report))
+				{
+					CEffects.Run(state, effect.Children, scope, report);
+				}
+				else if (effect.Otherwise is { } otherwise)
+				{
+					CEffects.Run(state, otherwise, scope, report);
+				}
 				return true;
 			default:
 				return false;

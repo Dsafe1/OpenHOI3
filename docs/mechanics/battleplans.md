@@ -2,7 +2,7 @@
 
 *Spec for `battleplans_window` and drawing on the map: `reversing/findings/FINDINGS-battleplans.md`, `reversing/findings/FINDINGS-battleplandraw.md`. Read out of the original, tried with `--click`, and they have not been reviewed in play. Files: `tfh/interface/battleplansinterface.gui`, `.gfx`, `battlearrow.gfx`, `battleplans/bp_settings.txt`. Figures are exe-hardcoded unless a file is named.*
 
-`CBattlePlan`, `CPlanStroke`, `CPlanIcon`, `CPlanText` (`Sim/Plans`), `CBattlePlanFile`, `CBattlePlanSettings`, `CPlanObjectTypes` (`Content/BattlePlans`), `CBattlePlanBook`, `CPlanEditor`, `CArrowMesh`, `CBattlePlanText` (`Interface/BattlePlans`), `CBattlePlanWindow`, `CBattlePlanRow` (`src/Screens`), `CMapSurfaceBattlePlans.cs`, `CBattlePlanPicture`, `CBattlePlanSigns` (`src/Map`).
+`CBattlePlan`, `CPlanStroke`, `CPlanIcon`, `CPlanText` (`Sim/Plans`), `CBattlePlanFile`, `CBattlePlanSettings`, `CPlanObjectTypes`, `CBattlePlanCarry` (`Content/BattlePlans`), `CBattlePlanBook`, `CPlanEditor`, `CArrowMesh`, `CBattlePlanText` (`Interface/BattlePlans`), `CBattlePlanWindow`, `CBattlePlanRow` (`src/Screens`), `CMapSurfaceBattlePlans.cs`, `CBattlePlanPicture`, `CBattlePlanSigns` (`src/Map`).
 
 A plan is the player's drawing. **Nothing simulated reads it, so it changes without commands**, and the AI knows nothing of it.
 
@@ -91,3 +91,14 @@ The arrows go a colour at a time, the stencil cleared between colours (`reversin
 - The original sends these as game commands. Here they are lines beside the game (`CWire.BattlePlan`, `B`), as the chat is: the host passes each one on to every other machine playing. A plan is none of the simulation's state, so a replay plays back no other machine's plans.
 - Each line is applied when it arrives, where the original's command runs at its place in the game's order. Each machine's lines still arrive in the order it sent them.
 - The original pads a list with empty places when a plan arrives past its end (a gap its own rebuild would crash on). Here the plan is added at the end.
+
+## 15. A new version of a mod
+
+*Ours*, an enhanced game's, at the user's request. The Saved tab's plans are in the player's folder, and each version of a mod with a `user_dir` of its own has a folder of its own, so a new version's tab would be empty. As the program starts (`CBattlePlanCarry`), the saved plans of an earlier version are copied into it, every country's, as they are. The versions are those the `.mod` file's `openhoi_settings_from` lines name `[mod]`, the settings' own key (`mods.md`, section 1).
+
+- **From the version played last of those that have a `battle plans` folder**, by its `settings.txt` as for the settings (`settings.md`, section 3): a version played since in which nothing was saved does not hide the plans of the one before it. Plans of two versions are never mixed.
+- **Only where the new version has no `battle plans` folder**, and not by its `settings.txt`: a version already started, but with no plan saved in it, still takes them. Once it has the folder nothing is copied again, so a plan deleted there does not come back.
+- The copy is made under another name and renamed when whole, so one broken off is made again at the next start. A plan that cannot be copied is reported and the others are taken.
+- The earlier version keeps its own. The log says how many were taken and from where.
+- The plans of a running game are in its save (section 7) and come with it (`openhoi_save_compat`).
+- The points are map pixels: a version that changes the map's size would show the plans out of place. Nothing tests for it.

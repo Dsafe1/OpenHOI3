@@ -503,11 +503,11 @@ public static class CAlertPass
 	private static CAlertShown? Decisions(Func<string, string> localise, CGameState state, CCountry player)
 	{
 		var list = new StringBuilder();
-		foreach ((var decision, bool mayTake) in CDecisions.Offered(state, player.Tag))
+		foreach (CDecisionOffer offer in CDecisions.Offered(state, player.Tag))
 		{
-			if (mayTake && !player.QuietDecisions.Contains(decision.Name))
+			if (offer.MayTake && !player.QuietDecisions.Contains(offer.Decision.Name))
 			{
-				list.Append(CEventText.Localise(localise, state, decision.Name + "_title", CDecisions.ScopeOf(player.Tag)).Trim()).Append('\n');
+				list.Append(CEventText.Localise(localise, state, offer.Decision.Name + "_title", offer.ScopeFor(player.Tag)).Trim()).Append('\n');
 			}
 		}
 		return list.Length == 0 ? null : Listing(localise, EAlert.NationalDecisions, "alert_national_decisions", list.ToString());

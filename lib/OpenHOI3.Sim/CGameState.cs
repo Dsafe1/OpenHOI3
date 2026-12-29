@@ -323,6 +323,24 @@ public sealed class CGameState
 	/// </summary>
 	public IReadOnlyList<CEvent> Events { get; set; } = Array.Empty<CEvent>();
 
+	private Dictionary<int, CEvent>? _eventsById;
+	private IReadOnlyList<CEvent>? _eventsIndexed;
+
+	/// <summary>The event of an id - the later of two that share one, as the original finds it - or null.</summary>
+	public CEvent? EventOf(int id)
+	{
+		if (_eventsById is null || !ReferenceEquals(_eventsIndexed, Events))
+		{
+			var byId = new Dictionary<int, CEvent>();
+			foreach (CEvent each in Events)
+			{
+				byId[each.Id] = each;
+			}
+			(_eventsById, _eventsIndexed) = (byId, Events);
+		}
+		return _eventsById.GetValueOrDefault(id);
+	}
+
 	/// <summary>Every decision, both groups, in the order their files are read.</summary>
 	public IReadOnlyList<CDecision> Decisions { get; set; } = Array.Empty<CDecision>();
 
@@ -331,6 +349,17 @@ public sealed class CGameState
 	/// </summary>
 	public IReadOnlyDictionary<string, IReadOnlyList<int>> OnActions { get; set; } =
 		new Dictionary<string, IReadOnlyList<int>>();
+
+	/// <summary>
+	/// What this hour has lost and taken, for an enhanced game's <c>on_unit_lost</c> and <c>on_province_captured</c>: empty
+	/// between hours, so no save holds it (<see cref="OpenHOI3.Sim.Events.COwnOnActions"/>).
+	/// </summary>
+	public List<Events.CUnitLoss> LostThisHour { get; } = new();
+
+	public List<Events.CProvinceCapture> CapturedThisHour { get; } = new();
+
+	/// <summary>The name of what was lost while <c>on_unit_lost</c>'s events are asked and fired, for <c>lost_unit</c>; else null.</summary>
+	public string? UnitLost { get; set; }
 
 	/// <summary>The last pride of the fleet sunk, anyone's, and the ship that sank it - for an event's text.</summary>
 	public Units.CSubUnit? LastPrideSunk { get; set; }
@@ -764,7 +793,7 @@ public sealed class CGameState
 	/// <summary>
 	/// The numbers of the units to be taken out of the game at the very end of the hour, in the order they were queued -
 	/// the original's <c>pending_unit_removals</c>. Empty between hours but where a command run between them queued one.
-	/// Not saved, as the original's is not. See <see cref="CPendingUnitRemovals"/>.
+	/// Saved in an enhanced game alone, the original's not being. See <see cref="CPendingUnitRemovals"/>.
 	/// </summary>
 	public List<int> PendingUnitRemovals { get; } = new();
 
@@ -914,6 +943,12 @@ public sealed class CGameState
 	/// <c>docs/mechanics/events.md</c>, section 7.
 	/// </summary>
 	public List<Events.COpenEvent> OpenEvents { get; } = new();
+
+	/// <summary>
+	/// An enhanced game's events ordered for a later day, in the order they were ordered; saved with the game:
+	/// <c>docs/mechanics/events.md</c>, section 14.
+	/// </summary>
+	public List<Events.CDelayedEvent> DelayedEvents { get; } = new();
 
 	/// <summary>
 	/// What the game itself posts while a command runs - an AI's answer to an event, an event that

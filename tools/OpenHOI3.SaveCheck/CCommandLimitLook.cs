@@ -102,8 +102,8 @@ internal static class CCommandLimitLook
 		}
 		foreach (CTriggeredModifier triggered in country.TriggeredModifiers)
 		{
-			string gives = string.Join(", ", CCommandLimit.Kinds.Where(kind => triggered.Modifier[kind].Raw != 0)
-				.Select(kind => $"{kind} {triggered.Modifier[kind]}"));
+			string gives = string.Join(", ", CCommandLimit.Kinds.Where(kind => triggered.For(country)[kind].Raw != 0)
+				.Select(kind => $"{kind} {triggered.For(country)[kind]}"));
 			if (gives.Length != 0)
 			{
 				Console.WriteLine($"  has {triggered.Name}: {gives}");

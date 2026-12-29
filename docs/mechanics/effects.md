@@ -318,13 +318,142 @@ second line of the same name the same hour finds it again and queues its unit tw
 a number whose unit is gone. Nothing gives back the men or the officers of a brigade taken from a unit of several
 (*confirmed*: the arm holds no such call). **The queue is not saved**, as the original's is not: a unit queued by a
 command run between two hours - a player's answer to an event - is still in the game after a load
-(`docs/enhanced.md`, *A whole game's replay*).
+(`docs/enhanced.md`, *A whole game's replay*). *Ours*: an enhanced game's save keeps it (`savegame.md`, section 34).
 
 *Measured* on BlackICE (`OpenHOI3.SaveCheck modsurvey`), 6,919 uses before, none unbuilt after. **Fifteen of its
 lines can never match**, differing from a declared name by case alone - fourteen `Kampfgruppe ...` in
 `events/KampfGruppen.txt` for `KampfGruppe ...`, and `Thomas Mcguire` in `events/battlecommanders.txt` - and 963
 names match no declared brigade at all, most in `events/SpanishCivilWar.txt` (`FINDINGS-negatives.md`, section 8).
 They do nothing in the original too, and nothing here; they are the mod's.
+
+## 10. An enhanced game's own effects
+
+*Ours*, all of it (`COwnEffectKeywords` reads them, `docs/enhanced.md`, *Script*): the files of an enhanced game may use
+these beside the original's 91, and in any other game each is an unknown key and reported as one. The original
+does not step over a block it does not know there, so **a file that uses them is for this engine alone**. Every figure is
+*mod-able*, being the effect's own; what each rule below says of limits and rounding is the engine's.
+
+A key an effect does nothing without is asked for as the files are read, and so is a name - a building, a unit type, a
+technology, a law, a trait, a good - that is none. What each says of itself in a tooltip is the mod's to word
+(`scripttext.md`, section 4).
+
+### 10.1 The flow of a script
+
+    if = { limit = { conditions } effects else = { effects } }
+    country_event = { id = N days = D }       province_event the same
+
+`if` asks its `limit` in the scope it stands in and runs its effects there, or its `else`'s. The limit is asked as the
+effect is reached, so it sees what the effects before it did. It draws nothing of its own. An `else` stands inside its
+`if`; an `if` inside an `else` is the way to a third case. An `if` with no `limit` always does its effects, and is
+reported.
+
+An event with `days` comes that many days on, to the hour: `events.md`, section 14. Without them the block is the
+plain `country_event = N`.
+
+### 10.2 Variables
+
+Wherever a figure is marked **v** it may be the name of a variable of the scope's country instead of a number, read as the
+effect runs; one never set is nought. A name that no effect in any file sets is reported, though the mod's Lua may set it.
+
+**`FROM.name` is that variable of FROM's country, `THIS.name` of the country the script started in**, `from.` and `this.`
+too: `set_variable = { which = bought_from value = FROM.country_number }`. Of no country it is nought. Neither is reported
+where no effect sets it, since it may be the mod's Lua that does.
+
+    set_variable       = { which = X value = v }      the original's, its value a variable too
+    change_variable    = { which = X value = v }      the same: X and v added
+    multiply_variable  = { which = X value = v }
+    cap_variable       = { which = X min = v max = v }     either or both; the least first, then the most
+    count_buildings    = { which = X building = B limit = { conditions } }
+
+`count_buildings` sets X to the whole levels **built** of B, damaged or not, in the provinces the country controls that the
+limit lets through, each asked with that province in scope. Products are cut to the thousandth as everywhere
+(`numbers.md`).
+
+### 10.3 Damage
+
+    damage_building  = { building = B or all  damage = N or share = S }       a province's scope
+    damage_units     = { strength = S organisation = S }                      a province's scope
+    damage_stockpile = { resource = R or all  share = S }                     a country's scope
+
+A **building** loses working levels and stays built, so the day's repair brings it back (`bombing.md`, section 11). `damage`
+is levels and `share` a share of what is *built*; it stops at nought. `all` is every building that is repaired; one whose
+file says `repair = no` is hit only by name, and nothing brings it back. The province's modifier is made again at once.
+
+**Units**: everything standing in the province, whoever's it is, loses a share of its *full* strength and of its full
+organisation, settled as a nuclear bomb's damage is (`nukes.md`): a land unit worn too thin shatters, a ship with next to
+nothing left sinks, men and officers are lost by the rules of any loss. An air unit is hit only at its own base - one over
+the province flying from elsewhere is not. A battle goes on with what is left.
+
+**Stockpile**: a share of one good or all seven off the country's own pool, wherever its capital keeps it; one at nothing
+is left alone. `supplies`, `fuel`, `money`, `crude_oil`, `metal`, `energy`, `rare_materials`. In an event of
+`on_nuke_dropped` THIS is the bomber's country and FROM the target's controller, so the country hit is `from = { damage_stockpile = { ... } }`.
+
+### 10.4 Units and brigades, by name
+
+    remove_unit     = "name"
+    convert_brigade = { name = "name" type = T new_name = "name" strength = S organisation = S }
+    upgrade_brigade = { name = "name" type = T new_name = "name" progress = S }
+
+A name is matched whole, case and all, the first of it in the order `remove_brigade` walks (section 9). **A unit or brigade
+a player has renamed is not found, and one moved to another unit goes with the unit it is in now**: a known gap, decided so.
+
+`remove_unit` takes the unit out at the hour's end, by the queue of section 9, with its brigades and whatever it carries.
+What it commanded is left with nobody above it.
+
+`convert_brigade` makes the brigade another type where it stands, at once and for nothing: the same brigade, in the same
+unit, with its experience. Of the new type's technologies it keeps the level it had of each the old type has too, and takes
+its country's level of the rest. Its strength and organisation are the same shares of the new most as they were of the old.
+**`strength` gives it another share of its full strength**, 0 to 1, instead of the one it had; a reserve's full strength is what
+its law leaves it. No men are taken from the pool or given back. **`organisation` likewise**, of the most it
+may have as it stands, with its country's officers and modifiers and its commander counted (`organisation.md`, section 2). One
+already of the type takes both too.
+Its place in the unit follows the new type's `priority`. A ship converted to a type with no room for its air groups lets
+them go to the nearest base. Nothing is asked about whether the type is unlocked.
+
+`upgrade_brigade` begins the change a player orders (`upgrades.md`, section 2) - at its price, with its men - and **asks none
+of its questions**: not whether the old type may become the new one, whether the unit is fighting, or where it is. So a
+brigade can leave the line in the middle of a battle; a unit it was the last of is out of the battle. `progress` is the
+share of the work already done, 0 to 1. The new brigade comes back **at full strength and with no organisation**, whatever the
+old one had (`upgrades.md`, section 4).
+
+Both keep the brigade to its arm: one of land stays of land, a ship a ship, a wing a wing; any other type does nothing.
+`new_name` may be left out.
+
+### 10.5 Leaders
+
+    add_leader_trait    = { leader = number/all trait = T }
+    remove_leader_trait = { leader = number/all trait = T }
+    change_leader_skill = { leader = number/all value = N }
+
+The leader is named by his number, as `kill_leader` names one, and has to be **in the scope country's service**: one not yet
+come into it is not found, and nothing happens. **With `include_inactive = yes`** in the block any leader of the country's is
+found, in service or not - one whose day has not come has the change when it does, and is not put in service by it; one
+`kill_leader` took is changed too, and stays gone. Another country's leader is never found.
+
+**`leader = all`** is every leader of the scope country's in service, and with `include_inactive = yes` every one it has. A
+trait given to all goes only to the kinds of leader its `allowed_leader` in `common/traits.txt` names, so an admiral does not
+become a panzer leader; one named by his number is given it whatever he is, as a file or the original's script gives it.
+
+A trait he has is not given twice. Skill stays between 0 and 12, and his
+experience is put at the new skill's floor where it was below it, or where he lost skill - else the next battle would give the
+old skill back. A trait taken, and whatever was
+changed of a leader not in service, stay so over a load (`savegame.md`, section 34).
+
+### 10.6 Technologies, laws, bombs and convoys
+
+    set_technology = { name = T level = v }
+    change_law     = L
+    add_nukes      = N
+    add_convoys    = { transports = N escorts = N }
+
+`set_technology` puts the level where it says, up or down, between nought and the technology's highest, and asks nothing of
+its year or its requirements. Work done on the next level is lost, and it leaves the research queue where none is left. A
+brigade in the field takes the level as it takes any its country has reached, and never goes back with it.
+
+`change_law` puts the law in force in its group with nothing paid and nothing told; its `allow` is not asked. **A law
+the country may not have can be taken back by the diplomacy step that takes back a war's laws** (`politics.md`).
+
+`add_nukes` and `add_convoys` may take away too, and stop at nought.
 
 ## Not established
 

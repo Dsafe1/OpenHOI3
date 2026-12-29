@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using OpenHOI3.Sim.Countries;
 
 namespace OpenHOI3.Sim.Units;
@@ -15,6 +16,7 @@ public static class CUnitNames
 {
 	private const string Number = "$NUM$";
 	private const string Order = "$ORDER$";
+	private const string Roman = "$ROMAN$";
 	private const string Type = "$TYPE$";
 	private const string Province = "$PROV$";
 
@@ -25,7 +27,7 @@ public static class CUnitNames
 	public static string ForDivision(CGameState state, CCountry country, CSubUnitType first)
 	{
 		return FromList(state, country, first)
-			?? Numbered(state, country, state.NameTexts.Division, first);
+			?? Numbered(state, country, EUnitNameKind.Division, state.NameTexts.ShortName(first));
 	}
 
 	/// <summary>
@@ -37,9 +39,9 @@ public static class CUnitNames
 	{
 		if (type.Branch == EUnitBranch.Land)
 		{
-			return Numbered(state, country, state.NameTexts.Brigade, type);
+			return Numbered(state, country, EUnitNameKind.Brigade, state.NameTexts.ShortName(type));
 		}
-		return FromList(state, country, type) ?? Numbered(state, country, state.NameTexts.SubUnit, type);
+		return FromList(state, country, type) ?? Numbered(state, country, EUnitNameKind.SubUnit, state.NameTexts.ShortName(type));
 	}
 
 	/// <summary>
@@ -52,28 +54,15 @@ public static class CUnitNames
 		int number = 1;
 		if (provinceName is not null)
 		{
-			string named = state.NameTexts.NamedTheatre.Replace(Province, provinceName, StringComparison.Ordinal);
+			string named = (OwnNames(state, country, EUnitNameKind.NamedTheatre)?.Pattern ?? state.NameTexts.NamedTheatre)
+				.Replace(Province, provinceName, StringComparison.Ordinal);
 			if (!country.UnitNamesInUse.Contains(named))
 			{
 				return named;
 			}
 			number = 2;
 		}
-		string pattern = state.NameTexts.Theatre;
-		if (!pattern.Contains(Number, StringComparison.Ordinal))
-		{
-			return pattern;
-		}
-		for (; ; number++)
-		{
-			string name = pattern
-				.Replace(Number, number.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
-				.Replace(Order, Ordinal(state.NameTexts, number, state.Rules.Has(Rules.EFix.UnitOrdinals)), StringComparison.Ordinal);
-			if (!country.UnitNamesInUse.Contains(name))
-			{
-				return name;
-			}
-		}
+		return Numbered(state, country, EUnitNameKind.Theatre, null, number);
 	}
 
 	/// <summary>
@@ -83,31 +72,16 @@ public static class CUnitNames
 	/// </summary>
 	public static string ForKind(CGameState state, CCountry country, EUnitKind kind, CSubUnitType? first)
 	{
-		string pattern = kind switch
+		EUnitNameKind naming = kind switch
 		{
-			EUnitKind.ArmyGroup => state.NameTexts.ArmyGroup,
-			EUnitKind.Army => state.NameTexts.Army,
-			EUnitKind.Corps => state.NameTexts.Corps,
-			EUnitKind.Navy => state.NameTexts.Navy,
-			EUnitKind.Air => state.NameTexts.Air,
-			_ => state.NameTexts.Division,
+			EUnitKind.ArmyGroup => EUnitNameKind.ArmyGroup,
+			EUnitKind.Army => EUnitNameKind.Army,
+			EUnitKind.Corps => EUnitNameKind.Corps,
+			EUnitKind.Navy => EUnitNameKind.Navy,
+			EUnitKind.Air => EUnitNameKind.Air,
+			_ => EUnitNameKind.Division,
 		};
-		if (!pattern.Contains(Number, StringComparison.Ordinal))
-		{
-			return pattern;
-		}
-		string shortName = first is null ? "" : state.NameTexts.ShortName(first);
-		for (int number = 1; ; number++)
-		{
-			string name = pattern
-				.Replace(Number, number.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
-				.Replace(Order, Ordinal(state.NameTexts, number, state.Rules.Has(Rules.EFix.UnitOrdinals)), StringComparison.Ordinal)
-				.Replace(Type, shortName, StringComparison.Ordinal);
-			if (!country.UnitNamesInUse.Contains(name))
-			{
-				return name;
-			}
-		}
+		return Numbered(state, country, naming, first is null ? "" : state.NameTexts.ShortName(first));
 	}
 
 	/// <summary>
@@ -167,25 +141,92 @@ public static class CUnitNames
 		return null;
 	}
 
-	/// <summary>The pattern with 1, 2, 3 ... until the name is free.</summary>
-	private static string Numbered(CGameState state, CCountry country, string pattern, CSubUnitType type)
+	/// <summary>
+	/// The kind's pattern with 1, 2, 3 ... until the name is free: the country's own pattern where an enhanced game's mod
+	/// gives one, and its name for a number in the pattern's place where it gives that (<c>docs/mechanics/builders.md</c>,
+	/// section 13).
+	/// </summary>
+	/// <param name="shortName">What <c>$TYPE$</c> stands for; null leaves it as it is, as the original does for a theatre.</param>
+	private static string Numbered(CGameState state, CCountry country, EUnitNameKind kind, string? shortName, int from = 1)
 	{
+		CUnitNameTexts texts = state.NameTexts;
+		CCountryUnitNames? own = OwnNames(state, country, kind);
+		string pattern = own?.Pattern ?? texts.General(kind);
 		// A pattern with no number in it would never come out any different.
-		if (!pattern.Contains(Number, StringComparison.Ordinal))
+		if (!pattern.Contains(Number, StringComparison.Ordinal)
+			&& !(state.Rules.Enhanced && pattern.Contains(Roman, StringComparison.Ordinal)))
 		{
+			if (own is not null)
+			{
+				foreach ((int number, string given) in own.Numbered)
+				{
+					string name = Expand(state, given, number, shortName);
+					if (number >= from && !own.Reserved.Contains(number) && !country.UnitNamesInUse.Contains(name))
+					{
+						return name;
+					}
+				}
+			}
 			return pattern;
 		}
-		string shortName = state.NameTexts.ShortName(type);
-		for (int number = 1; ; number++)
+		for (int number = from; ; number++)
 		{
-			string name = pattern
-				.Replace(Number, number.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
-				.Replace(Order, Ordinal(state.NameTexts, number, state.Rules.Has(Rules.EFix.UnitOrdinals)), StringComparison.Ordinal)
-				.Replace(Type, shortName, StringComparison.Ordinal);
+			if (own is not null && own.Reserved.Contains(number))
+			{
+				continue;
+			}
+			string name = Expand(state, own is not null && own.Numbered.TryGetValue(number, out string? given) ? given : pattern,
+				number, shortName);
 			if (!country.UnitNamesInUse.Contains(name))
 			{
 				return name;
 			}
 		}
 	}
+
+	/// <summary>
+	/// The country's own names for a kind of unit - in an enhanced game alone, so that a faithful game's save goes on as it
+	/// was with a mod that has them.
+	/// </summary>
+	private static CCountryUnitNames? OwnNames(CGameState state, CCountry country, EUnitNameKind kind)
+	{
+		return state.Rules.Enhanced ? state.NameTexts.Of(kind, country.Tag) : null;
+	}
+
+	private static string Expand(CGameState state, string pattern, int number, string? shortName)
+	{
+		string name = pattern
+			.Replace(Number, number.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
+			.Replace(Order, Ordinal(state.NameTexts, number, state.Rules.Has(Rules.EFix.UnitOrdinals)), StringComparison.Ordinal);
+		// The original does not know this one, and writes it as it stands.
+		if (state.Rules.Enhanced)
+		{
+			name = name.Replace(Roman, RomanOf(number), StringComparison.Ordinal);
+		}
+		return shortName is null ? name : name.Replace(Type, shortName, StringComparison.Ordinal);
+	}
+
+	/// <summary>A number in Roman numerals: 4 is <c>IV</c>, 49 <c>XLIX</c>. From 4000 on, which has none, in digits.</summary>
+	public static string RomanOf(int number)
+	{
+		if (number is < 1 or >= 4000)
+		{
+			return number.ToString(CultureInfo.InvariantCulture);
+		}
+		var text = new StringBuilder();
+		foreach ((int value, string letters) in RomanLetters)
+		{
+			for (; number >= value; number -= value)
+			{
+				text.Append(letters);
+			}
+		}
+		return text.ToString();
+	}
+
+	private static readonly (int Value, string Letters)[] RomanLetters =
+	{
+		(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"),
+		(10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I"),
+	};
 }

@@ -2230,3 +2230,73 @@ messages write on the map, with and without which the run is the same.
 
 **Not done**: popups nobody closes stand on top of one another and are all drawn; 40 s of that war left unattended took the
 frame rate from 356 to 160 a second.
+
+## 42. What the effects of the enhanced mode's own cost a game that uses none
+
+`mechanics/effects.md`, section 10, the build before it beside the build with it, three runs of each in turn, headless, three
+days after one played first. The base game, June 1944: 1,487, 1,479 and 1,272 ms a day before, 1,302, 1,417 and 1,383 with it.
+BlackICE, December 1942: 4,096, 3,912 and 3,327 before, 3,947, 4,400 and 3,767 with it, where the difference lies evenly over
+steps the change does not touch - the machine's, not the code's. The hash is the same in every run of a game, and so is what is
+allocated a day, 224 and 1,147 MB. Within the spread of the runs.
+
+### 42.1 The leader effects on a country of many leaders
+
+BlackICE's start, the effects of `effects.md`, section 10.5, run 800 times over, in a Release build. The Soviet Union has the
+most leaders of any country, 4,715, of whom 736 are in service; Germany has 2,013 and 687.
+
+| One effect run (median) | Soviet Union | Germany |
+| --- | --- | --- |
+| one leader by his number | 0.02 - 0.04 ms | 0.01 - 0.02 ms |
+| `leader = all` | 0.09 - 0.13 ms | 0.03 - 0.06 ms |
+| `leader = all include_inactive = yes` | 0.36 - 0.46 ms | 0.11 - 0.19 ms |
+
+The first run of all is some milliseconds, the code being compiled. **An option's tooltip is made again each frame**, and it
+went through every leader to learn whether any would change: three such lines were 0.4 to 0.55 ms and 690 KB made a frame for
+the Soviet Union. It stops at the first now: under 0.03 ms and 4 KB. Where nobody in service would change it still goes on
+through the rest.
+
+In a save, the 3,979 Soviet leaders not in service, once changed, are 0.9 MB more of 26.7 plain and 0.04 of 2.2 packed; every
+country's together 3.2 and 0.2. The time to write or parse it did not differ beyond the spread of the runs.
+
+### 42.2 The conditions, decisions and modifiers of its own
+
+`triggers.md`, section 9; `events.md`, sections 8.1 and 9.1; `modifiers.md`, section 5.1: the build before them beside the
+build with them, in games that use none, measured as above. The base game: 1,582, 1,788 and 1,215 ms a day before, 1,219, 1,453
+and 1,207 with them. BlackICE, four runs of each strictly in turn on a machine a third to a half busy with other programs:
+4,870, 5,900, 4,668 and 5,363 before, 5,999, 5,809, 4,643 and 4,743 with them. The hash is the same in every run of a game, and
+so is what is allocated a day. Within the spread of the runs, which is wide here.
+
+## 43. An enhanced game's climates worked out once a day
+
+A mod's climates and weather regions (`mechanics/weather.md`, section 1a) made the weather's hour three to four times
+as long. Every figure of a climate - its humidity, cloud, wind and rain bar, its temperature by day and by night, the
+year's and the spell's warmth and wetness - was worked out again for every province every hour: up to 48 draws of the
+anomalies' lattice, the months' figures searched, and the defines looked up by name. None of them changes within a day.
+
+- **They are kept for the day** (`CClimateDay`, `CClimateDays`), worked out in the first hour that asks and let go of
+  when the day, a define, a rule or the seed changes. They are made from the map, the files and the date alone, so
+  nothing is saved or hashed. The front's shares of moisture and wind are kept with them. `checkkept` works each out
+  again at every asking.
+- **The weather's defines are read when one is set**, not for every front that moves; and `OPENHOI_FROZEN_GROUND_AT`,
+  which supply asks for every province, likewise.
+- **The blend at load** works out each climate's twelve months once, not once for every neighbour of every province.
+
+Measured with BlackICE's climates, before and after. The weather alone, over BlackICE's map with nothing else run:
+
+| | before | after |
+| --- | --- | --- |
+| an hour of fronts and provinces, 4 threads | 3.13 ms | 0.65 ms |
+| the same, 32 threads | 2.21 ms | 0.94 ms |
+| the blend at load, 4 threads | 2.3 s | 0.14 s |
+| a new game's 96 hours, 4 threads | 1.13 s | 0.24 s |
+
+In the whole game (`profile <install> 5 GER warm=5 hash`, 32 threads, three runs of each in turn): the provinces' hour
+1.84 to 1.97 ms before and 0.48 to 0.50 after, the fronts' 0.58 to 0.65 and 0.41 to 0.48, the day 708, 710 and 810 ms and
+664, 654 and 724. Without the climates the two were 0.45 to 0.57 and 0.45 to 0.49.
+
+**The weather is the same**: every province's eight figures, its picture, its night and its front, every day of 370 with
+the climates, 200 of BlackICE without them and 60 of the base game. The state's hash is the same after a new game's ten
+days and after three from a save of July 1944, its record too.
+
+**Left**: the day's first hour works every province out, about 2 ms on 32 threads. In the first days after the engine
+starts it can take 15 to 20 ms, until the runtime has compiled it in full; with tiered compilation off it never did.

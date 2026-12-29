@@ -100,7 +100,7 @@ public sealed class CGameApi
 		War = CWarClass.Define(this);
 		ForeignMinister = CForeignMinisterClass.Define(this);
 		Decision = CDecisionClass.DefineDecision(this);
-		EventScope = CDecisionClass.DefineScope();
+		EventScope = CDecisionClass.DefineScope(this);
 		Flags = CFlagsClass.Define();
 		DiplomaticActions = CDiplomaticActionClass.Kinds.Select(kind => CDiplomaticActionClass.Define(this, kind.Name, kind.Kind)).ToArray();
 		TechMinister = CTechMinisterClass.Define(this);

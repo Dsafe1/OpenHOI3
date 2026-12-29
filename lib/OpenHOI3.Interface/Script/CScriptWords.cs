@@ -40,6 +40,12 @@ public sealed class CScriptWords
 	/// </summary>
 	public CDate? Today { get; init; }
 
+	/// <summary>
+	/// The country a decision with a target is offered against (<c>events.md</c>, section 9.1), which a scope of conditions
+	/// on <c>FROM</c> is then called by; null anywhere else, where it has the original's word.
+	/// </summary>
+	public CCountryTag? Target { get; init; }
+
 	public const string Yellow = "§Y";
 	public const string White = "§W";
 	public const string Red = "§R";

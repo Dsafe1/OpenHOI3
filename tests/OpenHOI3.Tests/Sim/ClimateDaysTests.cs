@@ -7,7 +7,7 @@ using OpenHOI3.Sim.Weather;
 namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
-/// A province's climate figures kept for the day (<c>docs/performance.md</c>, section 34): the pass that keeps them gives
+/// A province's climate figures kept for the day (<c>docs/performance.md</c>, section 43): the pass that keeps them gives
 /// the weather that working them out every hour gives, through the days and past everything they are made from changing.
 /// </summary>
 public class ClimateDaysTests

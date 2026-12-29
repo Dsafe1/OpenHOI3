@@ -259,6 +259,26 @@ public class ForeignMinisterTests
 	}
 
 	[Fact]
+	public void A_decision_with_a_target_is_put_to_the_script_once_for_each_and_posted_against_it()
+	{
+		var scripts = new Scripts();
+		CGameState state = World(scripts);
+		CDecision trade = Decision("trade");
+		trade.Target = CTrigger.All();
+		CDecision none = Decision("none");
+		none.Target = CTrigger.All();
+		none.Target.Children.Add(new CTrigger(ETriggerKind.Keyword, "always", new CScriptArgument("no", false)));
+		state.Decisions = new[] { trade, none };
+
+		CForeignAi.ExecuteDiploDecisions(state, state.Country(Ger)!);
+
+		Assert.Equal(new CCountryTag?[] { Pol, Alb, Ita, Slo }.OrderBy(t => t!.Value.Value),
+			state.Outbox.OfType<CExecuteDecisionCommand>().Select(c => c.Scope.FromCountry).OrderBy(t => t!.Value.Value));
+		Assert.All(scripts.Asked, a => Assert.Equal("trade", a.Decision));
+		Assert.Equal(1, state.AiRandom.Draws);
+	}
+
+	[Fact]
 	public void A_failed_answer_ends_the_pass_there()
 	{
 		var scripts = new Scripts();

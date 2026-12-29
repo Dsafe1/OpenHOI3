@@ -90,7 +90,8 @@ left; of two written at once, the one named first. A file the new folder already
 what was taken and from where; a file that cannot be copied is reported and the game starts without it.
 
 - With several mods the earlier folder is the joined one, that mod's `user_dir` the earlier (`mods.md`, section 2).
-- Saves, battle plans, screenshots and the map cache stay where they are.
+- The saved battle plans are taken over too, by a condition of their own (`battleplans.md`, section 15). Saves,
+  screenshots and the map cache stay where they are.
 - It happens once: the version has a `settings.txt` from then on, and the two versions' settings go their own ways.
 - **A version first started in the original has a `settings.txt` by then**, the original writing one as it is left, so
   nothing is taken over after that.

@@ -328,6 +328,11 @@ public partial class Main : Control
 		{
 			GD.Print($"Settings: the first start of this version, so {string.Join(", ", carried.Files)} taken over from {carried.Folder}");
 		}
+		// The battle plans saved in it with them, where this version has none yet (docs/mechanics/battleplans.md, section 15).
+		if (Content.BattlePlans.CBattlePlanCarry.Carry(directories) is { } plans)
+		{
+			GD.Print($"Battle plans: {plans.Plans} saved ones taken over from {plans.Folder}");
+		}
 		// The title theme from the load's first moment, as the original starts it before its first loading frame
 		// (docs/mechanics/music.md, section 3). The settings it is played by are the screen's that has them, else the file's.
 		// A player with no file has the primary display's size, as the original's (settings.md, section 1).

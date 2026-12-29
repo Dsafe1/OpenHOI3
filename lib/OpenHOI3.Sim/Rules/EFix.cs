@@ -420,6 +420,7 @@ public enum EFix
 	/// (docs/mechanics/weather.md, section 3).
 	/// </summary>
 	StuckFronts,
+
 	/// The AI's odds of an attack count hits as a battle does: the shots the other side's defence meets land at
 	/// <c>BASE_CHANCE_TO_AVOID_HIT</c>, those past it at <c>CHANCE_TO_AVOID_HIT_AT_NO_DEF</c>, and what a unit's
 	/// attack is worth is the battle's own terms multiplied, each leaving a hundredth at the least, where the original adds

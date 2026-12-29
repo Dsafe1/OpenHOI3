@@ -38,6 +38,10 @@ public static class CEffectReader
 	/// <summary>One entry; null where it is left out, the problem reported.</summary>
 	public static CEffect? Read(CScriptNode node, CScriptContext context)
 	{
+		if (!node.KeyQuoted && context.Enhanced && COwnEffectKeywords.Find(node.Key, node.IsBlock) is { } own)
+		{
+			return own.Block is not null && FiresEvent(node) ? ReadEventBlock(node, own.Block, context) : ReadKeyword(node, own, context);
+		}
 		if (!node.KeyQuoted && CEffectKeywords.Find(node.Key) is { } rule)
 		{
 			return ReadKeyword(node, rule, context);
@@ -58,6 +62,11 @@ public static class CEffectReader
 			}
 			var block = new CEffect(EEffectKind.Keyword, node.Key, CScriptArgument.None);
 			ReadBlock(block, node, rule.Block!, context);
+			CheckNeeded(block, node, rule.Block!, context);
+			if (COwnEffectKeywords.SetsVariable(block.Keyword) && CEffects.Field(block, "which") is { } which)
+			{
+				context.VariablesSet.Add(which.Text);
+			}
 			return block;
 		}
 		if (node.KeyIs("modify_spies"))
@@ -72,6 +81,44 @@ public static class CEffectReader
 		}
 		CScriptArgument? argument = CArgumentReader.Read(node, rule, context);
 		return argument is null ? null : new CEffect(EEffectKind.Keyword, node.Key, argument);
+	}
+
+	/// <summary>Whether a key fires an event, which an enhanced game's may write as a block (<see cref="ReadEventBlock"/>).</summary>
+	private static bool FiresEvent(CScriptNode node) => node.KeyIs("country_event") || node.KeyIs("province_event");
+
+	/// <summary>
+	/// <c>country_event = { id = N days = D }</c>, an enhanced game's: the effect as <c>country_event = N</c> makes it, its
+	/// value the event's id, and its days beside.
+	/// </summary>
+	private static CEffect? ReadEventBlock(CScriptNode node, CBlockRule rule, CScriptContext context)
+	{
+		var read = new CEffect(EEffectKind.Keyword, node.Key, CScriptArgument.None);
+		ReadBlock(read, node, rule, context);
+		CheckNeeded(read, node, rule, context);
+		if (CEffects.Field(read, "id") is not { } id)
+		{
+			return null;
+		}
+		var effect = new CEffect(EEffectKind.Keyword, node.Key, id);
+		effect.Fields.AddRange(read.Fields);
+		return effect;
+	}
+
+	/// <summary>Reports each key a block does nothing without, and an <c>if</c> that asks nothing.</summary>
+	private static void CheckNeeded(CEffect effect, CScriptNode node, CBlockRule rule, CScriptContext context)
+	{
+		foreach (string[] oneOf in rule.Needed)
+		{
+			if (!System.Array.Exists(oneOf, key => CEffects.Field(effect, key) is not null))
+			{
+				context.Problems.Add(EScriptProblem.WrongShape, node.Line,
+					$"'{node.Key}' has no '{string.Join("' or '", oneOf)}', so it does nothing");
+			}
+		}
+		if (rule.TakesElse && effect.Limit is null)
+		{
+			context.Problems.Add(EScriptProblem.WrongShape, node.Line, $"'{node.Key}' has no 'limit', so its effects are always done");
+		}
 	}
 
 	/// <summary>A block keyword's block: its own keys, and effects, a limit or weights where it takes them.</summary>
@@ -95,6 +142,17 @@ public static class CEffectReader
 			if (rule.TakesLimit && entry.KeyIs("limit"))
 			{
 				ReadLimit(effect, entry, context);
+				continue;
+			}
+			if (rule.TakesElse && entry.KeyIs("else"))
+			{
+				if (!entry.IsBlock)
+				{
+					context.Problems.Add(EScriptProblem.WrongShape, entry.Line, $"'else' takes a block and is given '{entry.Value}'");
+					continue;
+				}
+				effect.Otherwise ??= new List<CEffect>();
+				ReadInto(effect.Otherwise, entry, context);
 				continue;
 			}
 			if (rule.TakesUnitTypes && context.Names.Has(EScriptName.UnitType, entry.Key))

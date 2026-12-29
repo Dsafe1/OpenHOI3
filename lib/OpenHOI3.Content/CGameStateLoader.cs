@@ -247,6 +247,11 @@ public static class CGameStateLoader
 		};
 		// The rules the game is played by: the enhanced mode's where a layer turns it on (enhanced.md, The shape).
 		state.Rules.CopyFrom(Rules.CRulesReader.Read(directories, warn));
+		if (state.Rules.Enhanced)
+		{
+			CCountryUnitNamesReader.Read(localisation, state.NameTexts,
+				state.Countries.Select(country => country.Tag.Value).ToHashSet(StringComparer.Ordinal), warn ?? CDiagnostics.Problem);
+		}
 		// A define that was once a mod's choice is read by nothing now: said, so that a mod's rule is not
 		// lost without a word.
 		if (state.Rules.Enhanced)
