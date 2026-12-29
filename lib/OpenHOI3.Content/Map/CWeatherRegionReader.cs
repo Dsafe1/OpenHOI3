@@ -28,7 +28,7 @@ public static class CWeatherRegionReader
 {
 	public const string FileName = "map/openhoi_weather_regions.txt";
 
-	private const string ProvincesKey = "provinces";
+	public const string ProvincesKey = "provinces";
 
 	/// <summary>
 	/// Each province's climate with its region's figures in the place of its own, by province id - null for a province
@@ -60,8 +60,71 @@ public static class CWeatherRegionReader
 	public static IReadOnlyList<CClimateSeason?> Read(ClausewitzNode root, IReadOnlyList<CClimateSeason?> climates,
 		IReadOnlyList<int> climateIndices, Action<string> warn, string file = FileName)
 	{
+		CWeatherRegion?[] regionOf = ByProvince(root, climates, climateIndices, warn, file);
 		var regional = new CClimateSeason?[climateIndices.Count];
-		var regionOf = new string?[climateIndices.Count];
+		for (int id = 0; id < regional.Length; id++)
+		{
+			regional[id] = regionOf[id] is { } region && ClimateAt(climates, climateIndices[id]) is { } climate ? region.Over(climate) : null;
+		}
+		return regional;
+	}
+
+	/// <summary>Each province's region, by province id, null for a province in none; empty where the mod gives no file: for the map editor.</summary>
+	public static IReadOnlyList<CWeatherRegion?> ByProvince(CDirectorySettings directories, IReadOnlyList<CClimateSeason?> climates,
+		IReadOnlyList<int> climateIndices, Action<string> warn)
+	{
+		string path = directories.Resolve(FileName);
+		if (!File.Exists(path) || climates.Count == 0)
+		{
+			return Array.Empty<CWeatherRegion?>();
+		}
+		try
+		{
+			return ByProvince(ClausewitzParser.ParseFile(path), climates, climateIndices, warn, path);
+		}
+		catch (Exception e)
+		{
+			warn(CDiagnostics.Located(path, 0, $"could not be read: {e.Message}"));
+			return Array.Empty<CWeatherRegion?>();
+		}
+	}
+
+	private static CClimateSeason? ClimateAt(IReadOnlyList<CClimateSeason?> climates, int index) =>
+		index >= 0 && index < climates.Count ? climates[index] : null;
+
+	/// <summary>Each province's region: the first that lists it, also where it is painted with no climate and so takes nothing from it.</summary>
+	private static CWeatherRegion?[] ByProvince(ClausewitzNode root, IReadOnlyList<CClimateSeason?> climates,
+		IReadOnlyList<int> climateIndices, Action<string> warn, string file)
+	{
+		var regionOf = new CWeatherRegion?[climateIndices.Count];
+		foreach (CWeatherRegion region in Regions(root, warn, file))
+		{
+			foreach (int id in region.Provinces)
+			{
+				if (id <= 0 || id >= climateIndices.Count)
+				{
+					warn(CDiagnostics.Located(file, region.Line, $"{region.Name}: province {id} is not on the map"));
+					continue;
+				}
+				if (ClimateAt(climates, climateIndices[id]) is null)
+				{
+					warn(CDiagnostics.Located(file, region.Line, $"{region.Name}: province {id} has no climate of {CClimateSeasonReader.FileName}; it keeps the original's weather"));
+					regionOf[id] ??= region;
+					continue;
+				}
+				if (regionOf[id] is { } first)
+				{
+					warn(CDiagnostics.Located(file, region.Line, $"{region.Name}: province {id} is in {first.Name} already; the first is kept"));
+					continue;
+				}
+				regionOf[id] = region;
+			}
+		}
+		return regionOf;
+	}
+
+	private static IEnumerable<CWeatherRegion> Regions(ClausewitzNode root, Action<string> warn, string file)
+	{
 		foreach (ClausewitzNode entry in root.Children)
 		{
 			if (!entry.IsBlock || string.IsNullOrEmpty(entry.Key))
@@ -123,59 +186,14 @@ public static class CWeatherRegionReader
 			CClimateFigure? seaRainDrying = CClimateSeasonReader.Weather(entry, "sea_rain_drying", figures, file, warn);
 			(CFixedPoint Day, CFixedPoint Night)? summer = Temperatures(entry, "summer", CSeasonCurve.SummerNight, figures, file, warn);
 			(CFixedPoint Day, CFixedPoint Night)? winter = Temperatures(entry, "winter", CSeasonCurve.WinterNight, figures, file, warn);
-			foreach (int id in members)
+			yield return new CWeatherRegion(entry.Key!, entry.Line, members)
 			{
-				if (id <= 0 || id >= climateIndices.Count)
-				{
-					warn(CDiagnostics.Located(file, entry.Line, $"{entry.Key}: province {id} is not on the map"));
-					continue;
-				}
-				int index = climateIndices[id];
-				if (index < 0 || index >= climates.Count || climates[index] is not { } climate)
-				{
-					warn(CDiagnostics.Located(file, entry.Line, $"{entry.Key}: province {id} has no climate of {CClimateSeasonReader.FileName}; it keeps the original's weather"));
-					continue;
-				}
-				if (regionOf[id] is { } first)
-				{
-					warn(CDiagnostics.Located(file, entry.Line, $"{entry.Key}: province {id} is in {first} already; the first is kept"));
-					continue;
-				}
-				regionOf[id] = entry.Key;
-				CFixedPoint summerDay = summer?.Day ?? climate.SummerDay, summerNight = summer?.Night ?? climate.SummerNight;
-				CFixedPoint winterDay = winter?.Day ?? climate.WinterDay, winterNight = winter?.Night ?? climate.WinterNight;
-				// The region's spring, autumn and months, else the climate's, about the region's own summer and winter.
-				CClimateFigure? day = CClimateSeasonReader.YearTemperature("day", summerDay.Raw, winterDay.Raw, figures)
-					?? (climate.Day is { } climateDay ? climateDay with { Summer = summerDay.Raw, Winter = winterDay.Raw } : null);
-				CClimateFigure? night = CClimateSeasonReader.YearTemperature("night", summerNight.Raw, winterNight.Raw, figures)
-					?? (climate.Night is { } climateNight ? climateNight with { Summer = summerNight.Raw, Winter = winterNight.Raw } : null);
-				regional[id] = climate with
-				{
-					Humidity = humidity ?? climate.Humidity,
-					Precipitation = precipitation ?? climate.Precipitation,
-					Wind = wind ?? climate.Wind,
-					SeaWind = seaWind ?? climate.SeaWind,
-					SeaPrecipitation = seaPrecipitation ?? climate.SeaPrecipitation,
-					FrontWind = frontWind ?? climate.FrontWind,
-					FrontHumidity = frontHumidity ?? climate.FrontHumidity,
-					SeaRainBar = seaRainBar ?? climate.SeaRainBar,
-					Swing = swing ?? climate.Swing,
-					// A region's own swing is its warmth's too, whatever its climate gives the warmth alone.
-					WarmthSwing = warmthSwing ?? (swing is null ? climate.WarmthSwing : null),
-					RainBar = rainBar ?? climate.RainBar,
-					RainStrength = rainStrength ?? climate.RainStrength,
-					SeaClearing = seaClearing ?? climate.SeaClearing,
-					SeaRainDrying = seaRainDrying ?? climate.SeaRainDrying,
-					SummerDay = summerDay,
-					SummerNight = summerNight,
-					WinterDay = winterDay,
-					WinterNight = winterNight,
-					Day = day,
-					Night = night,
-				};
-			}
+				Humidity = humidity, Precipitation = precipitation, Wind = wind, SeaWind = seaWind, SeaPrecipitation = seaPrecipitation,
+				FrontWind = frontWind, FrontHumidity = frontHumidity, SeaRainBar = seaRainBar, Swing = swing, WarmthSwing = warmthSwing,
+				RainBar = rainBar, RainStrength = rainStrength, SeaClearing = seaClearing, SeaRainDrying = seaRainDrying,
+				Summer = summer, Winter = winter, Figures = figures,
+			};
 		}
-		return regional;
 	}
 
 	/// <summary>

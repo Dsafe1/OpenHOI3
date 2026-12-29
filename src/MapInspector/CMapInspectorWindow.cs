@@ -157,7 +157,7 @@ public sealed partial class CMapInspector
 		ImGui.SetNextItemWidth(22 * em);
 		if (ImGui.BeginCombo("Colour the map by", CInspectorViews.Title(_view), ImGuiComboFlags.HeightLargest))
 		{
-			foreach (EInspectorView view in Enum.GetValues<EInspectorView>())
+			foreach (EInspectorView view in Enum.GetValues<EInspectorView>().Where(_views.Offers))
 			{
 				if (ImGui.Selectable(CInspectorViews.Title(view), view == _view))
 				{
@@ -525,7 +525,7 @@ public sealed partial class CMapInspector
 				if (Facts.ClimateBitmap is { } climate)
 				{
 					int index = climate.StoredRow(map.Height - 1 - y)[x];
-					text += $"    climate {index}, {CInspectorViews.ClimateDegrees(index).ToString("0.0", CultureInfo.InvariantCulture)}\u00b0";
+					text += $"    climate {index}, {_views.ClimateText(index)}";
 				}
 			}
 		}

@@ -420,6 +420,7 @@ public sealed partial class CMapEditor
 				throw new InvalidOperationException($"{id} is not the next province's number");
 			}
 			_new.Add(split.Province);
+			Facts.Follow(id, from);
 			CProvinceFile? file = Facts.HistoryFile(from);
 			Facts.Call(id, split.Province.Name, file is null ? null : file with
 			{
@@ -443,6 +444,7 @@ public sealed partial class CMapEditor
 			return ToldShapes(new[] { id, from }, false, split.Pixels);
 		}
 		_new.RemoveAll(one => one.Id == id);
+		Facts.Follow(id, null);
 		Facts.Call(id, null, null, Array.Empty<CBuildingPosition>());
 		CMapTouched told = ToldShapes(new[] { id, from }, false, split.Pixels);
 		if (!split.Province.Reused)
@@ -491,6 +493,14 @@ public sealed partial class CMapEditor
 			if (!SHA256.HashData(lists.Now!).AsSpan().SequenceEqual(lists.Read))
 			{
 				yield return lists;
+			}
+		}
+		if (Facts.Directories.Resolve(CWeatherRegionReader.FileName) is var weather && File.Exists(weather))
+		{
+			CPendingFile regions = Changed(weather, bytes => CProvinceLists.WithRegions(bytes, added, gone));
+			if (!SHA256.HashData(regions.Now!).AsSpan().SequenceEqual(regions.Read))
+			{
+				yield return regions;
 			}
 		}
 		foreach (CNewProvince one in _new)
