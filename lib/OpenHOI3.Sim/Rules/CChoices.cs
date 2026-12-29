@@ -33,6 +33,7 @@ public static class CChoices
 		(EChoice.AirDefenceCounts, "air_defence_counts"),
 		(EChoice.AmphibiousDefence, "amphibious_defence"),
 		(EChoice.SouthernSeasons, "southern_seasons"),
+		(EChoice.SmoothSeasons, "smooth_seasons"),
 		(EChoice.NoRebelIndependence, "no_rebel_independence"),
 		(EChoice.AirReserveRebase, "air_reserve_rebase"),
 		(EChoice.SimplifiedTerrainSea, "simplified_terrain_sea"),

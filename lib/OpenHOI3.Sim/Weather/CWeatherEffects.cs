@@ -26,6 +26,22 @@ public static class CWeatherEffects
 	/// <summary>The country modifier that takes the edge off the heat of humid ground.</summary>
 	public const string JungleEffects = "jungle_effects";
 
+	/// <summary>
+	/// An enhanced game's: how frozen ground must be, 0 to 1, before mud stops slowing and taxing what crosses it, in place
+	/// of the original's any frost at all - under which a night's frost ends an autumn's mud
+	/// (<c>docs/mechanics/weather.md</c>, section 1a). No define keeps the original's.
+	/// </summary>
+	public const string FrozenGroundAt = "OPENHOI_FROZEN_GROUND_AT";
+
+	/// <summary>
+	/// Whether the ground is frozen enough that its mud counts for nothing: any frost in the original, and in an enhanced
+	/// game with <see cref="FrozenGroundAt"/> frost of at least that.
+	/// </summary>
+	public static bool MudFrozen(CGameState state, CWeather weather) =>
+		state.Rules.Enhanced && state.Weather.FrozenGroundAt(state.Defines) is { } least
+			? weather.Frozen.Raw > 0 && weather.Frozen >= least
+			: weather.Frozen != CFixedPoint.Zero;
+
 	/// <summary>The most the weather may take off a unit's speed, in thousandths.</summary>
 	public const long MovementFloor = -989;
 
@@ -35,7 +51,8 @@ public static class CWeatherEffects
 	/// What the weather adds to a land unit's speed in the province, in thousandths and
 	/// never above nothing:
 	///
-	///     mud, where the ground is not frozen at all: muddyness times the define;
+	///     mud, where the ground is not frozen at all (in an enhanced game, not frozen
+	///     enough - <see cref="MudFrozen"/>): muddyness times the define;
 	///     cold, below the threshold: the define, less the share the country's
 	///     winter_effects takes off it;
 	///     and no lower than the floor.
@@ -43,7 +60,7 @@ public static class CWeatherEffects
 	public static long Movement(CGameState state, CWeather weather, CCountry country)
 	{
 		long effect = 0;
-		if (weather.Frozen == CFixedPoint.Zero)
+		if (!MudFrozen(state, weather))
 		{
 			effect = weather.Muddyness.Raw * state.Defines[WeatherSection, MuddynessMovementModifier].Raw / Scale;
 		}

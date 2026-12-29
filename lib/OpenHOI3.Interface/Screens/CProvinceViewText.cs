@@ -133,16 +133,19 @@ public static class CProvinceViewText
 		_ => "WEATHER_CLEAR_SKY",
 	};
 
-	/// <summary><c>ground_status_icon</c>'s frame: 2 frozen, 3 mud, 1 dry.</summary>
-	public static int GroundFrame(CWeather weather)
+	/// <summary>
+	/// <c>ground_status_icon</c>'s frame: 2 frozen, 3 mud, 1 dry - frozen where its mud counts for nothing, any frost in the
+	/// original's game (<see cref="CWeatherEffects.MudFrozen"/>).
+	/// </summary>
+	public static int GroundFrame(CGameState state, CWeather weather)
 	{
-		return weather.Frozen > CFixedPoint.Zero ? 2 : weather.Muddyness > CFixedPoint.Zero ? 3 : 1;
+		return CWeatherEffects.MudFrozen(state, weather) ? 2 : weather.Muddyness > CFixedPoint.Zero ? 3 : 1;
 	}
 
 	/// <summary>The ground's key, for its tooltip.</summary>
-	public static string GroundKey(CWeather weather)
+	public static string GroundKey(CGameState state, CWeather weather)
 	{
-		return weather.Frozen > CFixedPoint.Zero ? "WEATHER_FROZEN" : weather.Muddyness > CFixedPoint.Zero ? "WEATHER_MUDDY" : "WEATHER_DRY";
+		return CWeatherEffects.MudFrozen(state, weather) ? "WEATHER_FROZEN" : weather.Muddyness > CFixedPoint.Zero ? "WEATHER_MUDDY" : "WEATHER_DRY";
 	}
 
 	/// <summary><c>day_night</c>'s frame: 2 at night, 1 by day.</summary>

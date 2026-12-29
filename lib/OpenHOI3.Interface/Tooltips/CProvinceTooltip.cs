@@ -91,7 +91,7 @@ public static class CProvinceTooltip
 				break;
 			case EMapTooltipMode.Weather:
 				// Put in place of all of the above, the name and owner with it (weather.md, section 6).
-				text.Clear().Append(CWeatherMapText.Text(localise, province));
+				text.Clear().Append(CWeatherMapText.Text(localise, province, state));
 				break;
 			case EMapTooltipMode.Infrastructure:
 				text.Append(CMapModeText.Infrastructure(state, province, player));

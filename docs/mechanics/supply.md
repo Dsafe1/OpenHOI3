@@ -385,7 +385,8 @@ arrives (section 12). On arriving in a province, a load loses
     tax  = tax + its holder's technology's supply_transfer_cost     negative in the files
     never less than nothing
 
-    mud       = muddyness x MUDDYNESSSUPPLYTAXMODIFIER (0.25)       not on frozen ground
+    mud       = muddyness x MUDDYNESSSUPPLYTAXMODIFIER (0.25)       not on frozen ground (in an enhanced game with
+                                                                    OPENHOI_FROZEN_GROUND_AT, frozen to that share)
     partisans = PARTISAN_EFFECT_ON_SUPPLY_TAX (0.1) x the province's local_partisan_support
                 x (1 - suppression, held between 0 and 1)           only where its holder is
                                                                     at war with its owner

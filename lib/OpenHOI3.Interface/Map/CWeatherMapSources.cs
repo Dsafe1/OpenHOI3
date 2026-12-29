@@ -36,7 +36,9 @@ public static class CWeatherMapSources
 	public static List<CCustomMapSource> Of(CGameState state) => new()
 	{
 		Figure("temperature", ECustomMapUnit.Degrees, TemperatureBands(state), Temperatures, sea: true, weather => weather.Temperature.Raw),
-		Figure("mud", ECustomMapUnit.Percent, Shares, Ramp((205, 165, 105), (70, 35, 5), 0.2f, 0.75f), sea: false, weather => Some(weather.Muddyness.Raw)),
+		Figure("mud", ECustomMapUnit.Percent, Shares, Ramp((205, 165, 105), (70, 35, 5), 0.2f, 0.75f), sea: false,
+			// An enhanced game shows no mud on ground frozen enough that it counts for nothing.
+			weather => state.Rules.Enhanced && CWeatherEffects.MudFrozen(state, weather) ? null : Some(weather.Muddyness.Raw)),
 		Figure("frozen", ECustomMapUnit.Percent, Shares, Ramp((120, 190, 235), (238, 249, 255), 0.25f, 0.8f), sea: false, weather => Some(weather.Frozen.Raw)),
 		Figure("precipitation", ECustomMapUnit.Percent, Shares, Ramp((150, 200, 245), (10, 30, 140), 0.25f, 0.7f), sea: true, weather => Some(weather.Precipitation.Raw)),
 		Figure("overcast", ECustomMapUnit.Percent, Shares, Ramp((220, 220, 225), (70, 75, 85), 0.15f, 0.65f), sea: true, weather => Some(weather.CloudCoverage.Raw)),

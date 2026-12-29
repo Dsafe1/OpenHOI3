@@ -40,6 +40,24 @@ public class WeatherMapTextTests
 	}
 
 	[Fact]
+	public void An_enhanced_game_shows_no_mud_on_ground_frozen_enough_that_it_counts_for_nothing()
+	{
+		var province = new CProvince(1, "Smolensk", isSea: false);
+		province.Weather.Muddyness = CFixedPoint.FromInt(1);
+		province.Weather.Frozen = CFixedPoint.Parse("0.6");
+		var state = new CGameState(new CDate(1936, 1, 15), new[] { province }, System.Array.Empty<OpenHOI3.Sim.Countries.CCountry>());
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(), System.Array.Empty<OpenHOI3.Sim.Rules.EChoice>()));
+		state.Defines.Set(CWeatherEffects.WeatherSection, CWeatherEffects.FrozenGroundAt, CFixedPoint.Parse("0.5"));
+		Assert.Contains("MUDDY: 0.00%", CWeatherMapText.Text(Localise, province, state));
+		// Under half frozen the mud counts again, and shows.
+		province.Weather.Frozen = CFixedPoint.Parse("0.4");
+		Assert.Contains("MUDDY: 100.00%", CWeatherMapText.Text(Localise, province, state));
+		// The original shows both.
+		province.Weather.Frozen = CFixedPoint.Parse("0.6");
+		Assert.Contains("MUDDY: 100.00%", CWeatherMapText.Text(Localise, province));
+	}
+
+	[Fact]
 	public void A_heading_names_its_compass_point_each_bound_taken_in()
 	{
 		Assert.Equal("DIR_WEST", CWeatherMapText.Direction(63));
