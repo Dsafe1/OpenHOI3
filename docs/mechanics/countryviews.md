@@ -152,6 +152,9 @@ a screenshot of the original shows. At first the window was stretched over the s
 and the strip spread across it, which put BlackICE's band below the screen and drew the Statistics' as a stripe at its
 left edge.
 
+A page whose window has a `leave` goes with its haze, which plays its own, and brings it back each time it is opened: until
+2026-12-30 such a page showed it the first time only.
+
 ## What is not established, in one place
 
 1. ~~**What the top bar's buttons do**, and whether opening one screen closes another.~~ Read: one

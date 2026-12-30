@@ -294,6 +294,8 @@ public abstract partial class CCountryView : Control
 			// A window with a leave was left hidden by its going: shown again, it comes in. One
 			// opened again while it goes is hidden first, so that it comes in afresh.
 			Window.EndGoingInPlace();
+			// What stands behind it was hidden by that going too.
+			_topColour?.ShowAgain();
 			Window.Visible = true;
 		}
 		ShowSkin();
@@ -334,10 +336,7 @@ public abstract partial class CCountryView : Control
 			// A declared window with a leave (uilanguage.md, section 14) goes where it
 			// stands, the window still shown, and window and screen hidden once it has gone.
 			float seconds = drawn.GoInPlace();
-			if (_topColour is not null)
-			{
-				_topColour.Visible = false;
-			}
+			_topColour?.HideGoing();
 			int closing = ++_closings;
 			if (seconds <= 0f)
 			{
