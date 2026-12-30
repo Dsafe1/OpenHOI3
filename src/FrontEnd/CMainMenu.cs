@@ -240,23 +240,6 @@ public partial class CMainMenu : Control
 			_scene.Show(scene);
 		}
 		StyleCorners();
-		ShowQuickToggle();
-	}
-
-	/// <summary>The keys between the menu and the Quick Start panel, there only where the panel is offered.</summary>
-	private void ShowQuickToggle()
-	{
-		if (_window is null)
-		{
-			return;
-		}
-		foreach (Node node in _window.FindChildren(QuickToggleName, "", true, false))
-		{
-			if (node is CanvasItem toggle)
-			{
-				toggle.Visible = QuickStartOffered;
-			}
-		}
 	}
 
 	/// <summary>What the mod's look asks of the menu, once its window is made.</summary>
@@ -285,7 +268,13 @@ public partial class CMainMenu : Control
 		}
 		if (!look.QuickStart)
 		{
-			ShowQuickToggle();
+			foreach (Node node in _window.FindChildren(QuickToggleName, "", true, false))
+			{
+				if (node is CanvasItem toggle)
+				{
+					toggle.Visible = false;
+				}
+			}
 		}
 		StyleCorners();
 		if (SceneNow() is { } scene && _directories is not null)
@@ -621,11 +610,8 @@ public partial class CMainMenu : Control
 		QuickShown = simple && QuickStartOffered;
 	}
 
-	/// <summary>
-	/// Whether the Quick Start panel may be shown: always, unless a mod's look keeps it away - and then all the same under a theme whose own
-	/// menu has its key.
-	/// </summary>
-	private bool QuickStartOffered => _look?.QuickStart != false || Panel?.OwnSurface?.PlacesNow(QuickToggleName) == true;
+	/// <summary>Whether the Quick Start panel may be shown: always, unless a mod's look keeps it away.</summary>
+	private bool QuickStartOffered => _look?.QuickStart != false;
 
 	/// <summary>The main menu, not the Quick Start panel, next time a panel is shown: what closing the settings window does.</summary>
 	public void ShowMainMenu()
