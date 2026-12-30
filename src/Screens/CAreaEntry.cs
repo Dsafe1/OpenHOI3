@@ -50,9 +50,11 @@ public sealed class CAreaEntry
 		}
 		foreach (string sprite in CTheatreScreenText.ContinentSprites(state, province, enemy))
 		{
-			if (context.Sprites.Find(sprite) is not null)
+			if (context.Sprites.Find(sprite) is { } picture)
 			{
 				window.TryFindIcon("theatres_continent")?.SetSprite(sprite);
+				// For a row a mod declares: which picture it is by its file's name, so that a theme may have another of that name.
+				window.Publish("picture", System.IO.Path.GetFileNameWithoutExtension(picture.TextureFile.Replace('\\', '/')));
 				break;
 			}
 		}

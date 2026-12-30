@@ -83,7 +83,8 @@ public sealed partial class CTheatreView : CCountryView
 		}
 		_selected.AddChild(forces);
 		_forces = forces.FindListBox(CTheatreScreenText.ForcesListName);
-		if (_forces is not null && _selected.FindTextBox("forces") is { } line)
+		// A declared window says itself which of the two it shows: a theme may have the line, as the original has it (uilanguage.md, section 8.4).
+		if (_forces is not null && !_selected.IsDeclared && _selected.FindTextBox("forces") is { } line)
 		{
 			line.Visible = false;
 		}

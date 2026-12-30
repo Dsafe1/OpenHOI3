@@ -33,7 +33,7 @@ Filled **only when the choice changes or the screen opens**: it is a snapshot, a
 A row for each of the theatre's fronts with two provinces or more whose enemy is no friend of the player's.
 
 - The province that names it: of its provinces, each `4 × (1 − |i − n/2| / (n/2))` plus its infrastructure out of 1000, the highest above nought and the first of equals. With none above nought the row stays blank and answers nothing.
-- `theatres_continent`: the first sprite that exists of `GFX_theatres_<province>`, `GFX_theatres_<region>` for each of its regions, `GFX_theatres_<enemy tag>` where the province is on the enemy's capital's continent, `GFX_theatres_continent_<continent>`.
+- `theatres_continent`: the first sprite that exists of `GFX_theatres_<province>`, `GFX_theatres_<region>` for each of its regions, `GFX_theatres_<enemy tag>` where the province is on the enemy's capital's continent, `GFX_theatres_continent_<continent>`. *Ours*: a row a mod declares hears by the fact `picture` which it is, its file's name without its ending.
 - `title`: `FRONT_TITLE`.
 - `odds_description` and `current_odds`: `ODDS_DEFEND_*` for stances up to Defensive and `ODDS_ATTACK_*` above, with the plan's ratio. **One figure for every row of a theatre**: the front does not enter it.
 - `stance`: starts from the plan's stance and steps round five. **It changes only its own words** and the plan, the needs and the odds stay as they are - the original's, apparently unfinished.
@@ -111,7 +111,7 @@ original cuts it with an ellipsis). A mod may declare, in its `interface/openhoi
 boxes: `counter`, `count` and `name`. With the window declared the screen makes it a part of `selected_theatre` and fills
 the list with a row for each type the line names, in the line's order (`CTheatreScreenText.ForceCounts`): `counter` gets
 the type's mark (`£` and the type, drawing its counter as the line does), `count` the number, `name` the type's
-localisation. The line itself, `forces`, is then hidden. Filled when the rest of the theatre is (section 3). Without the
+localisation. The line itself, `forces`, is then hidden, but in a declared window, which says itself which of the two it places (a theme that has the page as the original has it places the line). Filled when the rest of the theatre is (section 3). Without the
 window nothing changes. Tested in `TheatreScreenTests` (the counts, the line made from them, the counter's text).
 
 The rows are made once and kept: a theatre chosen fills as many as it has types, makes more only past those already
