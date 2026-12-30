@@ -245,6 +245,8 @@ public static class CFrontEndLookReader
 			Alpha = block.Float("alpha", 1f, 0f, 1f),
 			Lit= block.Float("lit", 0f, 0f, 100f),
 			LitTint = block.Triple("lit_tint", Vector3.One, 0f, 1f),
+			CropStart = block.Pair("crop_start", Vector2.Zero, 0f, 0.45f),
+			CropEnd = block.Pair("crop_end", Vector2.One, 0.55f, 1f),
 			Drift = block.Pair("drift", Vector2.Zero, -10f, 10f),
 			Flow = block.Pair("flow", Vector2.Zero, -1f, 1f),
 			FlowCycle = block.Float("flow_cycle", 6f, 0.5f, 600f),

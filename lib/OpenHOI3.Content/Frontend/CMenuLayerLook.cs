@@ -29,6 +29,11 @@ public sealed record CMenuLayerLook
 	/// <summary>The alpha at a full flash; the alpha moves between <see cref="Alpha"/> and this with the flash.</summary>
 	public float LitAlpha { get; init; } = 1f;
 
+	/// <summary>Where, in shares of the picture, what is shown of it begins and ends: a frame drawn round a photograph in its file left out.</summary>
+	public Vector2 CropStart { get; init; }
+
+	public Vector2 CropEnd { get; init; } = Vector2.One;
+
 	/// <summary>The picture's movement, in its own widths and heights a second. It wraps.</summary>
 	public Vector2 Drift { get; init; }
 

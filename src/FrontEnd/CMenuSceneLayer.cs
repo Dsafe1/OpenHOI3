@@ -43,12 +43,15 @@ public partial class CMenuSceneLayer : Control
 	private Texture2D _picture = null!;
 	private ShaderMaterial _material = null!;
 	private bool _byHeight;
+	private System.Numerics.Vector2 _cropStart, _cropShare;
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	public void Setup(CMenuLayerLook look, Texture2D picture, Texture2D? mask, Texture2D? clip, float darken)
 	{
 		_picture = picture;
 		_byHeight = look.ByHeight;
+		_cropStart = look.CropStart;
+		_cropShare = look.CropEnd - look.CropStart;
 		MouseFilter = MouseFilterEnum.Ignore;
 		string code = GD.Load<Shader>(ShaderPath).Code;
 		code = look.Blend switch
@@ -98,11 +101,17 @@ public partial class CMenuSceneLayer : Control
 		_material.SetShaderParameter(ShaderNamesMenuSceneLayer.N_flash, flash);
 	}
 
-	/// <summary>Where its picture lies in a rectangle of a size: covering it, or as high as it and in its middle.</summary>
+	/// <summary>
+	/// Where its picture lies in a rectangle of a size: covering it, or as high as it and in its middle - by the part of it that is
+	/// shown (<c>crop_start</c>, <c>crop_end</c>), what is cut off standing outside.
+	/// </summary>
 	public (System.Numerics.Vector2 At, System.Numerics.Vector2 Size) Lies(Vector2 room)
 	{
 		Vector2 own = _picture.GetSize();
-		return _byHeight ? CLoadingLayout.ByHeight(room.X, room.Y, own.X, own.Y) : CLoadingLayout.Cover(room.X, room.Y, own.X, own.Y);
+		float wide = own.X * _cropShare.X, high = own.Y * _cropShare.Y;
+		(System.Numerics.Vector2 at, System.Numerics.Vector2 size) = _byHeight ? CLoadingLayout.ByHeight(room.X, room.Y, wide, high) : CLoadingLayout.Cover(room.X, room.Y, wide, high);
+		size /= _cropShare;
+		return (at - _cropStart * size, size);
 	}
 
 	public override void _Draw()

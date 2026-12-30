@@ -145,6 +145,19 @@ public class FrontEndLookTests
 	}
 
 	[Fact]
+	public void ALayerMayLeaveOutWhatStandsRoundItsPicture()
+	{
+		var problems = new List<string>();
+		CFrontEndLook look = CFrontEndLookReader.Parse("""
+			main_menu = { scene = { layer = { texture = "sky.png" } layer = { texture = "framed.png" crop_start = { 0.05 0.1 } crop_end = { 0.95 0.9 } } } }
+			""", problems.Add);
+		Assert.Empty(problems);
+		CMenuLayerLook[] layers = look.MainMenu!.Scene!.Layers.ToArray();
+		Assert.Equal((Vector2.Zero, Vector2.One), (layers[0].CropStart, layers[0].CropEnd));
+		Assert.Equal((new Vector2(0.05f, 0.1f), new Vector2(0.95f, 0.9f)), (layers[1].CropStart, layers[1].CropEnd));
+	}
+
+	[Fact]
 	public void ALayerMayBeAsHighAsTheScreenOnAnyWidth()
 	{
 		var problems = new List<string>();
