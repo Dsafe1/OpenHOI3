@@ -874,9 +874,10 @@ public partial class CGuiButton : CGuiObject
 	/// Pressed by something else of the interface's, as a click of it would: a declared window's veil pressing its Cancel
 	/// (<c>docs/mechanics/uilanguage.md</c>, sections 13.5 and 16). Nothing where it is off. Answers whether it was pressed.
 	/// </summary>
-	public bool PressFrom()
+	/// <param name="unseen">Whether it is pressed though its window is not up: by a key of the mod's that stands for it elsewhere.</param>
+	public bool PressFrom(bool unseen = false)
 	{
-		if (Off || !IsVisibleInTree())
+		if (Off || (!unseen && !IsVisibleInTree()))
 		{
 			return false;
 		}

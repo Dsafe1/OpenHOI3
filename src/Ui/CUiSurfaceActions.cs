@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Ui.Values;
@@ -96,7 +97,7 @@ public partial class CUiSurface
 		}
 		else if (PlacedAbout(name) is { } about)
 		{
-			about.PressFrom();
+			about.PressFrom(unseen: true);
 		}
 		else
 		{
@@ -105,8 +106,9 @@ public partial class CUiSurface
 	}
 
 	/// <summary>
-	/// A button of a window beside this one, both put in another: <c>tools/select</c>, looked for in the window this one stands
-	/// in, then in the one that one does. Its Cancel for a prompt that has none of its own.
+	/// A button of a window put in this one, or of one beside it, both put in another: <c>tools/select</c>, looked for in this window,
+	/// in the one it stands in, then in the one that one does. Its Cancel for a prompt that has none of its own; and a key that stands on a page for one of a
+	/// window that is not up: the filters of the nations, which a theme may have beside their list.
 	/// </summary>
 	private CGuiButton? PlacedAbout(string name)
 	{
@@ -115,15 +117,20 @@ public partial class CUiSurface
 		{
 			return null;
 		}
-		for (Node? at = _window.GetParent(); at is not null; at = at.GetParent())
+		for (Node? at = _window; at is not null; at = at.GetParent())
 		{
-			if (at is CGuiWindow holder && holder.FindWindow(name[..slash])?.TryFindButton(name[(slash + 1)..]) is { } button)
+			if (at is CGuiWindow holder && PutIn(holder, name[..slash]) is { } put)
 			{
-				return button;
+				return put.TryFindButton(name[(slash + 1)..]) ?? put.FindChild(name[(slash + 1)..], recursive: true, owned: false) as CGuiButton;
 			}
 		}
 		return null;
 	}
+
+	/// <summary>A window in another by its type's name: one its files put there, or one its screen did; what a screen made at a place in it is known by its node's name.</summary>
+	private static CGuiWindow? PutIn(CGuiWindow holder, string name) =>
+		holder.GetChildren().OfType<CGuiWindow>().FirstOrDefault(put => string.Equals(put.GuiType?.Name, name, System.StringComparison.OrdinalIgnoreCase))
+		?? holder.FindWindow(name);
 
 	private void Problem(string message) => CDiagnostics.Problem(message);
 }
