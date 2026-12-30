@@ -850,9 +850,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_stale = false;
 		KeepViews();
 		KeepLeans();
-		if (!_declared.IsMarker && _client.FindWindow(_type.Name, _within) is { } theirs)
+		if ((_declared.IsMarker ? _client.Set.FindMarker(_type.Name, _client.Look.Themes) : _client.FindWindow(_type.Name, _within)) is { } theirs)
 		{
-			_declared = theirs;                             // a theme may have the window whole for itself (section 8.4)
+			_declared = theirs;                             // a theme may have the window, or the marker, whole for itself (section 8.4)
 		}
 		List<(CUiTreeNode Node, CUiNodeLife? Life)> played = _animated.Select(node => (node, _life.GetValueOrDefault(node.Id))).ToList();
 		CUiTree was = _tree;
