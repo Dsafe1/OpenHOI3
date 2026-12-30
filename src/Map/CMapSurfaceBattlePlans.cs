@@ -195,6 +195,12 @@ public partial class CMapSurface
 			instance.QueueFree();
 		}
 		drawn.Instances.Clear();
+		// A shape being drawn is made again each time it moves: kept on the surface's list, its materials would add up.
+		foreach ((ShaderMaterial material, _) in drawn.Materials)
+		{
+			_copyMaterials.Remove(material);
+			material.Dispose();
+		}
 		drawn.Materials.Clear();
 		drawn.Mesh?.Dispose();
 		drawn.Mesh = null;

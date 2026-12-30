@@ -66,7 +66,7 @@ The arrows go a colour at a time, the stencil cleared between colours (`reversin
 
 ## 12. Text on the map
 
-*Ours*, by the settled decision that bitmap fonts are not drawn: signs and arrow labels are the typeface `allies_country` stands for, on the map's 2D layer, not through `mapinfo.fx`. A sign's size is the font's pixels times 0.05 times its size, centred on its point. A label is bent along its arrow's curve from the arrow's sixth point (after a branch's prefix), the path reversed where it runs west.
+*Ours*, by the settled decision that bitmap fonts are not drawn: signs and arrow labels are the typeface `allies_country` stands for, on the map's 2D layer, not through `mapinfo.fx`. **The colour is the ink of the font's glyph page times the palette's first colour**, as the effect multiplies the two [mod: `gfx/fonts`, `mapinfo.fx`, `bp_settings.txt`] - a sign has no colour of its own. The base game's page is black, so its words are black whatever the palette says; BlackICE's is a dark blue, which the red leaves all but black (`reversing/findings/FINDINGS-battleplandraw.md`, section 5). A sign's size is the font's pixels times 0.05 times its size, centred on its point. A label is bent along its arrow's curve from the arrow's sixth point (after a branch's prefix), the path reversed where it runs west.
 
 ## 13. What is left out
 

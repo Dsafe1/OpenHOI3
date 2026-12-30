@@ -19,6 +19,8 @@ namespace OpenHOI3.Map;
 /// </summary>
 public partial class CBattlePlanSigns : Node2D
 {
+	private const string FontName = "allies_country";
+
 	private const float Pixel = 0.05f;
 
 	/// <summary>A label starts at the arrow's sixth point.</summary>
@@ -29,7 +31,7 @@ public partial class CBattlePlanSigns : Node2D
 	private CPlanObjectTypes _types = null!;
 	private List<CPlanText> _texts = new();
 	private List<CPlanStroke> _arrows = new();
-	private Color _ink = Colors.Red;
+	private Color _ink = Colors.Black;
 	private double _time;
 
 	public void Setup(CMap map, CGuiFonts fonts, CPlanObjectTypes types)
@@ -39,20 +41,34 @@ public partial class CBattlePlanSigns : Node2D
 		_types = types;
 	}
 
-	public void Show(List<CPlanText> texts, List<CPlanStroke> arrows, Color ink, double time)
+	/// <param name="colour">
+	/// The palette's colour the words are drawn with. The effect multiplies the font's glyph page by it, so the page's own
+	/// ink decides what is seen: the base game's page is black, and black in any colour.
+	/// </param>
+	public void Show(List<CPlanText> texts, List<CPlanStroke> arrows, Color colour, double time)
 	{
 		_texts = texts;
 		_arrows = arrows;
-		_ink = ink;
+		_ink = PageInk() * colour;
 		_time = time;
 		QueueRedraw();
+	}
+
+	/// <summary>The ink of the font's glyph page alone: the <c>color</c> of its declaration is not used for the words.</summary>
+	private Color PageInk()
+	{
+		if (_fonts?.Find(FontName) is not { } font)
+		{
+			return Colors.Black;
+		}
+		return font.TrueType ? font.Color : _fonts.Find(font.FontName)?.Color ?? Colors.Black;
 	}
 
 	private float Alpha(bool selected) => selected ? 0.5f * ((float)Math.Sin(_time) + 1f) : 1f;
 
 	public override void _Draw()
 	{
-		if (_fonts?.Find("allies_country") is not { Font: not null } font)
+		if (_fonts?.Find(FontName) is not { Font: not null } font)
 		{
 			DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 			return;
