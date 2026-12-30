@@ -5,8 +5,7 @@ namespace OpenHOI3.Sim.Weather;
 /// each: thousandths, as <c>common/defines.lua</c>'s <c>weather</c> block gives them - the last six the limits of the
 /// pictures - and an enhanced game's share of the way a province of the mod's climates goes toward its target each hour,
 /// the cloud its land may hold away from a front before it rains, which the original has at nought, the least
-/// warmth its land's humidity gathers by, which the original has at nought, and the mud its land dries by for each
-/// degree of warmth, which the original does not, and the temperature its frozen land gathers thaw mud above, which
+/// warmth its land's humidity gathers by, which the original has at nought, and the temperature its frozen land gathers thaw mud above, which
 /// the original has at -5 or warmer, the most mud an hour of rain makes and the mud its cool ground dries by, and its frost: the temperature it thaws
 /// above, the frost lost for each degree over it, the frost dry cold gains for each degree under nought; and how far its years
 /// stray from the climates' means, in warmth and wetness, and over cells how large; and the cloud its sea holds before it
@@ -21,7 +20,7 @@ public readonly record struct CWeatherDefines(
 	long PressureMin, long PressureMax, long PressureDefault, long PressureStep, long MinHumidity, long MaxHumidity,
 	long HourlyFrozenIncrease, long HourlyThaw, long TemperatureChangeSpeed, long CloudTemperatureDrop,
 	long SnowLimit, long SnowStormLimit, long RainLimit, long StormLimit, long CloudLimit, long PartialCloudLimit,
-	long ClimateCatchUp = 0, long LandRainBar = 0, long LandLeastWarmth = 0, long MudDryingPerDegree = 0, long? ThawMudAbove = null, long MudRainGainCap = 0, long MudDryingCool = 0,
+	long ClimateCatchUp = 0, long LandRainBar = 0, long LandLeastWarmth = 0, long? ThawMudAbove = null, long MudRainGainCap = 0, long MudDryingCool = 0,
 	long? ThawAbove = null, long ThawPerDegree = 0, long DryFrostPerDegree = 0,
 	long YearWarmth = 0, long YearWetness = 0, long YearCell = 0, long SeaRainBar = 0, long ColdPrecipitationHalf = 0,
 	long SpellWarmth = 0, long SpellWetness = 0, long SpellDays = 0, long WetnessCloud = 0,
@@ -40,7 +39,6 @@ public readonly record struct CWeatherDefines(
 			Get("GFX_CLOUD_LIMIT"), Get("GFX_PARTIAL_CLOUD_LIMIT"), Get(CProvinceWeather.ClimateCatchUp),
 			state.Rules.Enhanced ? Get(CProvinceWeather.LandRainBar) : 0,
 			state.Rules.Enhanced ? Get(CProvinceWeather.LandLeastWarmth) : 0,
-			state.Rules.Enhanced ? Get(CProvinceWeather.MudDryingPerDegree) : 0,
 			state.Rules.Enhanced && defines.Has(CProvinceWeather.Section, CProvinceWeather.ThawMudAbove)
 				? Get(CProvinceWeather.ThawMudAbove) : null,
 			state.Rules.Enhanced ? Get(CProvinceWeather.MudRainGainCap) : 0,

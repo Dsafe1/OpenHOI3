@@ -2348,3 +2348,16 @@ days and after three from a save of July 1944, its record too.
 
 **Left**: the day's first hour works every province out, about 2 ms on 32 threads. In the first days after the engine
 starts it can take 15 to 20 ms, until the runtime has compiled it in full; with tiered compilation off it never did.
+
+## 50. What the climates cost in a whole game
+
+`profile <install> 3 warm=1 hash` of a BlackICE game nobody played, saved on 1 July 1944, three set-ups in turn, three runs of each:
+
+| | a day | an ordinary hour | the provinces' weather an hour | the fronts' |
+| --- | --- | --- | --- | --- |
+| before, without the climates | 2,847, 2,832, 2,759 ms | 94 to 97 ms | 0.68 to 0.96 ms | 0.38 to 0.40 ms |
+| with the engine's changes alone | 2,789, 2,737, 2,753 ms | 98 to 99 ms | 0.76 to 0.99 ms | 0.54 to 0.58 ms |
+| with BlackICE's climates too | 2,958, 2,936, 2,850 ms | 98 to 103 ms | 1.32 to 1.71 ms | 0.58 to 0.59 ms |
+
+About 4 in a hundred over the day, of which the weather is some 20 ms; the three play out differently, and that is in the rest.
+Files were being searched on the machine during part of the runs.

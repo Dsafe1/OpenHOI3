@@ -261,21 +261,6 @@ and is never in a save, so a loaded game has the same. A climate is a group of p
 without it two climates meet in a step of their whole difference from one province to the next. Humidity, cloud and
 wind are not blended. Nought, or no define, keeps each province to its own climate's.
 
-**Mud that dries by warmth** [defines: `OPENHOI_MUD_DRYING_PER_DEGREE`, `weather`; an enhanced game alone]: in step 5,
-an hour that dries the mud dries it by `this x (temperature - 15)` more where it is over 15 degrees, besides the
-original's `max(infrastructure x 0.005, 0.002)` and its 0.005 over 15. Under the original's alone, land of low
-infrastructure dries at 0.002 an hour - three weeks from full - and gains up to 0.05 in an hour of heavy rain, so in
-the wet tropics and much of China it is muddy most of the year. At 0.002 it dries from full in about two and a half days
-at 20 degrees and a day and a half at 25, and the spring and autumn mud of cooler lands, under 15, is left as it was.
-It is read to the thousandth, so nothing under 0.001 does anything. BlackICE had it at 0.002 and has it at nought since
-the cap below keeps the tropics from being muddy all year: at 0.002 an hour at 28 degrees dries more than an hour of the
-heaviest rain makes, and the monsoon had no mud. Measured over forty-five years against ERA5's top 7 cm of soil of 1940
-to 1950, one day in four - unfrozen and wetter than its soil type's field capacity - in weeks a year at 0.002, at nought
-and in the record: India 1.1, 7.4 and 11.2, Burma and Indochina 1.6, 10.4 and 21.0, South China 6.4, 11.5 and 22.6,
-Indonesia and Malaya 6.9, 31.1 and 22.6, New Guinea 12.1, 33.5 and 28.2, West Africa 0.4, 1.1 and 16.2, European Russia
-6.6, 6.8 and 8.7, central Europe 11.4, 11.6 and 15.1. 0.001 is little better than 0.002: India at 1.6.
-Nought, or no define, keeps the original's.
-
 **Thaw mud only when it thaws** [defines: `OPENHOI_THAW_MUD_ABOVE`, `weather`; an enhanced game alone]: in step 5,
 frozen ground gathers mud, rain or not, where the temperature is above this, in the place of the original's -5 or
 warmer. Measured over BlackICE's map at 0, it takes a quarter off central Europe's March mud and a third off the
@@ -296,7 +281,7 @@ Nought, or no define, keeps the original's.
 **How fast warm ground dries** [defines: `OPENHOI_MUD_DRYING_WARM`, `weather`; an enhanced game alone]: in step 5, an
 hour over 15 degrees takes this off the mud, wet or dry, in the place of the original's 0.005, which with the cap above
 is a quarter of what an hour of the heaviest rain makes: the monsoon's mud dried as it fell. Measured over BlackICE's
-map as it was, twelve years against the soil of 1940 to 1950 above, in weeks a year at 0.005, at 0.003, at 0.002 with
+map as it was, twelve years against ERA5's top 7 cm of soil of 1940 to 1950, one day in four - muddy where unfrozen and wetter than its soil type's field capacity - in weeks a year at 0.005, at 0.003, at 0.002 with
 the cool drying at 0.001, and in the record: Burma and Indochina 10.2, 18.7, 24.5 and 21.0, South China 8.3, 14.9, 21.2
 and 22.6, the Amazon 14.4, 22.6, 28.9 and 26.7, India 6.8, 12.2, 15.7 and 11.2, European Russia 6.6, 6.8, 8.4 and 8.7.
 Indonesia and Malaya, too muddy already at 31, came to 44 against 22.6, from raining too often. BlackICE has 0.002 and
@@ -447,7 +432,7 @@ fronts take away with humidity, and with it the rain.
 
 **Measured**, by running this weather alone over BlackICE's map (the mod's figures and its own start, every hour of
 1936): with its climates' figures, `OPENHOI_LAND_RAIN_BAR = 0.9`, `OPENHOI_LAND_LEAST_WARMTH = 3`,
-`OPENHOI_CLIMATE_BLEND = 100`, `OPENHOI_MUD_DRYING_PER_DEGREE = 0.002`, its low pressure zones bearing fronts in winter
+`OPENHOI_CLIMATE_BLEND = 100`, mud drying 0.002 faster for each degree over 15 (a define since taken out for `OPENHOI_MUD_DRYING_WARM`), its low pressure zones bearing fronts in winter
 too and `CLOUDCOVERAGETEMPERATUREDROP = 0`, land rains in 18, 23, 14 and 21% of hours in January, April, July and
 October - real 1936-1950: 15, 15, 16 and 15% (ERA5 for 1940-1950, with 1936-1939 from the 20th Century Reanalysis) -
 against 8-13% under the original's rules, and its mean cloud is 59, 61, 49 and 60% against a real 63, 57, 51 and 58%,

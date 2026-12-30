@@ -2466,7 +2466,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   and the province sheet of the map inspector, which still shows the original's base and five seasons, are to be
   looked at in a running BlackICE game.
 - **A climate's weather is measured, not played** (`weather.md`, section 1a): its humidity, precipitation and wind,
-  `OPENHOI_LAND_RAIN_BAR`, `OPENHOI_LAND_LEAST_WARMTH`, `OPENHOI_CLIMATE_BLEND` and `OPENHOI_MUD_DRYING_PER_DEGREE`
+  `OPENHOI_LAND_RAIN_BAR`, `OPENHOI_LAND_LEAST_WARMTH`, `OPENHOI_CLIMATE_BLEND` and the mud defines
   were checked by running the weather alone over BlackICE's map, not in a game. **Spring and autumn rain on land is
   about half again the real figure**: a climate gives its summer and winter alone. **Mud builds far faster than cool
   ground dries**: an hour of heavy rain adds up to 0.05 and an hour under 15 degrees takes off as little as 0.002, so
