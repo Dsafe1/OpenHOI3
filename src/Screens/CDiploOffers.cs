@@ -161,12 +161,17 @@ public sealed partial class CDiploOffers : Control
 		}
 		float x = 0f;
 		float width = _bar.Size.X;
+		int shown = 0;
 		foreach (COfferIcon icon in _icons)
 		{
 			icon.Window.Visible = x <= width;
+			shown += icon.Window.Visible ? 1 : 0;
 			icon.Window.MoveTo(new Vector2(x, 0f));
 			x += _step;
 		}
+		// Ours: a mod's look may say that more wait than the bar has room for (agreements.md, section 10).
+		_bar.Publish("shown", shown.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		_bar.Publish("waiting", (_icons.Count - shown).ToString(System.Globalization.CultureInfo.InvariantCulture));
 	}
 
 	/// <summary>Every frame: an icon blinking from its 120th hour, and one declining its offer at its 168th.</summary>

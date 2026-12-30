@@ -335,7 +335,8 @@ ask nothing.
 **The bar**, `diplomessageicons_window` at the position `diplomessageicon_start`, (340, 80) from the
 screen's corner: an icon for each offer, `diplomessageicon_entry_window`, **the oldest on the left and
 each 40 to the right of the one before** - the icon's width and `diplomessageicon_offset`'s x - as many
-as start within the bar's width, ten; one more waits unseen and closes up when one goes. An icon is
+as start within the bar's width, ten; one more waits unseen and closes up when one goes. *Ours*: the bar's window is told
+how many it shows and how many wait (the facts `shown` and `waiting`), so that a mod's declaration may say so. An icon is
 `diplomessageicon_button`, `GFX_diplo_message_icons` at the frame of the kind - 1 peace, 2 alliance, 3
 trade, 4 asked transit rights, 5 offered, 6 a call to arms, 7 NAP, 8 a faction, 9 an expeditionary
 force, 10 a licence, 11 debt, 12 and 13 lend-lease asked and offered - and `flag`, "@" and the
