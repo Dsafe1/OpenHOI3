@@ -1476,7 +1476,7 @@ background image in the production window (and the other windows)". A backdrop i
 interface drawn smaller the canvas is larger than it was made for, and it stops short of the edges.
 
 - **A mod lists them by name** under a top-level key of an interface file, beside `guiTypes`:
-  `openhoi_unscaled = { frontend_backdrop bg_main_menus topcolor_production }` (`CGuiTypes.UnscaledKey`). The
+  `openhoi_unscaled = { frontend_backdrop bg_main_menus topcolor_production }` (`CGuiTypes.UnscaledKey`). A window a mod declares in its interface language (`uilanguage.md`) stands by that alone, listed here or not. The
   original reads `guiTypes` alone of a file's top level (section 1), so the list is nothing to it wherever it
   stands; a mod for an enhanced game keeps it in `interface/openhoi/`. BlackICE's is
   `interface/openhoi/unscaled.gui`: the front end's backdrop, the picture behind the country screens and their

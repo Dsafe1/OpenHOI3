@@ -306,6 +306,13 @@ public partial class CGuiObject : Control
 	/// </summary>
 	private void ShowUiScale()
 	{
+		if (this is CGuiWindow { OwnSurface: not null })
+		{
+			// A declared window stands where its declaration has it, whatever its file's own is listed for: put back here, one that
+			// is as large as the screen lost its place with every change of the canvas (uilanguage.md, section 11.2).
+			Scale = _ownScale;
+			return;
+		}
 		float undone = ScaleUndone;
 		Scale = _ownScale * undone;
 		if (GuiType is not { KeepsSize: true } type)
