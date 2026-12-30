@@ -267,6 +267,29 @@ public class UiThemeTests
 		Assert.Equal(had, look.Density);
 	}
 
+	[Theory]
+	[InlineData("plain", 26)]
+	[InlineData("old", 27.6)]     // its own row, in its own figure
+	[InlineData("older", 27.6)]
+	public void A_rows_height_before_it_is_laid_out_is_that_of_the_looks_own_declaration(string theme, double height)
+	{
+		var files = new UiFiles("""
+			theme = { name = "plain" tokens = { size = { row = 26 } } }
+			theme = { name = "old" parent = "plain" tokens = { size = { u = 1.2 } } }
+			theme = { name = "older" parent = "old" }
+			window = { name = "entry" height = @size.row free = { width = fill } }
+			window = { name = "entry" theme = old height = "23 * @size.u" free = { width = fill } }
+			window = { name = "placed" place = { left = 0 top = 0 } height = 20 free = { width = fill } }
+			window = { name = "filled" height = fill free = { width = fill } }
+			""");
+		CUiLook look = CUiLook.Resolve(files.Set, new Dictionary<string, string> { ["theme"] = theme }, 1920, files.Problems.Add);
+		Assert.Equal(height, look.OwnHeightOf("entry", null)!.Value, 6);
+		Assert.Null(look.OwnHeightOf("placed", null));
+		Assert.Null(look.OwnHeightOf("filled", null));
+		Assert.Null(look.OwnHeightOf("nowhere", null));
+		files.NoProblems();
+	}
+
 	[Fact]
 	public void One_that_is_only_a_nations_is_not_in_the_options_and_one_nobody_declares_is_told()
 	{

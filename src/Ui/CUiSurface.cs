@@ -293,9 +293,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// The height a window with no place of its own declares as a figure of the look alone - a sum of tokens too; null for any
 	/// other, and where one of its <c>when</c>s may give it another.
 	/// </summary>
-	private double? OwnHeight() => _window.LaidBy is null && _givenHeight is null && _declared.Props.Get("place") is null
-		&& _declared.Props.Get("height") is { } height && !_declared.Props.Every("when").Any(when => when.Block?.Has("height") == true)
-		? Look.SettledNumberOf(height) : null;
+	private double? OwnHeight() => _window.LaidBy is not null || _givenHeight is not null ? null
+		: _declared.IsMarker ? Look.OwnHeightOf(_declared) : Look.OwnHeightOf(_type.Name, _within);
 
 	/// <summary>The window as large as it will be laid out, before it is.</summary>
 	private void Size_(double width, double height)

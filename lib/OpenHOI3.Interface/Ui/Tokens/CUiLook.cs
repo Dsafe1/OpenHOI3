@@ -520,6 +520,18 @@ public sealed class CUiLook
 		_ => null,
 	};
 
+	/// <summary>
+	/// The height a window's declaration gives it as a figure of the look alone (<see cref="SettledNumberOf"/>): a row's, before it is laid
+	/// out. The declaration is this look's own, asked for by name: a theme may have the window whole for itself (section 8.4), and one theme's
+	/// `23 * @size.u` in the figures of another, which has no `u`, made a row out of sight 368 high as the theme was switched. Null for a
+	/// window that has a place of its own, or whose height hangs on more than the look.
+	/// </summary>
+	public double? OwnHeightOf(string window, string? within) => Set.FindWindow(window, within, Themes) is { } declared ? OwnHeightOf(declared) : null;
+
+	/// <summary>The same of a declaration at hand: a marker's, which no theme has for itself.</summary>
+	public double? OwnHeightOf(CUiWindow declared) => declared.Props.Get("place") is null && declared.Props.Get("height") is { } height
+		&& !declared.Props.Every("when").Any(when => when.Block?.Has("height") == true) ? SettledNumberOf(height) : null;
+
 	private static bool IsSettled(CUiExpr expr) =>
 		expr.Kind is not (EUiExprKind.Percent or EUiExprKind.Colour or EUiExprKind.Anchor or EUiExprKind.Param) && expr.Operands.All(IsSettled);
 
