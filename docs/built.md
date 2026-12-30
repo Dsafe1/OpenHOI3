@@ -106,6 +106,8 @@ history: `git show 257ed568:CLAUDE.md`.
 - a sound's `pan`, DirectSound's gain on each side applied to its samples (`sound.md`, section 2)
 - the enhanced fix `tags_spelled_like_words`: `PHI` and `PAN` as scopes in an enhanced game (`script.md`, section 7)
 - a button's over, down and up sounds and a window's up and down sounds, as the original plays them (`sound.md`, section 5)
+- battle plans' words in the ink of their font's glyph page, black as in the original, and the icon to be placed shown under the mouse (`battleplans.md`, sections 9 and 12). On an export at 1760 by 990, one run, the mouse sweeping: the plans' own work 0.03 ms a frame at the median with the preview and 0.02 without, the whole frame no slower
+- a battle plan's text signs in the colour chosen, the choice `coloured_plan_texts`, kept in the plan's file, the save and what goes to other machines (`battleplans.md`, section 12)
 - battle plans shared between machines: changed plans sent every two seconds, deletions sent, allies' shared plans shown (`battleplans.md`, section 14)
 - the game options' multiplayer port on the Game tab and mouse cursors on the Video tab, declared by a mod's interface files and shown in any game (`gameoptions.md`, section 3)
 - the game options' display row, the settings' `adapter`: the displays stepped round and the game moved to the one chosen at Apply (`gameoptions.md`, section 3)
@@ -1345,6 +1347,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the dates of the orders windows quicker to set in an enhanced game, on the user's word: the choice `quick_mission_dates` - 5, 10 or 100 at once with Alt, Ctrl or Shift, the mouse wheel over a date, and "continuous" cleared by moving one (`CDateWidget`, `CAirOrdersControls`; `fleetsandair.md`, section 4).
 - the next division's name in the designer and a player's own names for a design's divisions, in an enhanced game, on the user's word: a text kept with the template, a count for each text, its number set by hand (`CDivisionNames`, `CDivisionNaming`, `CSaveDivisionNames`; `builders.md`, section 14).
 - the name `change_province_name` gave a province kept through a save and a load, on the user's word: the enhanced fix `saved_province_names` (`CSaveProvinceName`; `effects.md`, section 5; `savegame.md`, section 38).
+- what a country can refine in a day taken from its refineries and not its IC, on the user's word: the choice `refinery_capacity` and the modifier of that name (`CConversions.CrudeOilCapacity`; `ic.md`, section 4.2).
 - A mod's front end look, ours and an enhanced game's (`Content/Frontend`, `Interface/Frontend`, `src/FrontEnd/CMenuScene`):
   `interface/openhoi/frontend.txt` gives the loading screen a slideshow by the clock, the title music two parts split at its drop,
   and the main menu a scene of layers - drifting, warped, lit by lightning with its thunder - an entrance timed to the drop, no

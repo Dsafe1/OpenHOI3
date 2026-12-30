@@ -19,6 +19,8 @@ namespace OpenHOI3.Map;
 /// </summary>
 public partial class CBattlePlanSigns : Node2D
 {
+	private const string FontName = "allies_country";
+
 	private const float Pixel = 0.05f;
 
 	/// <summary>A label starts at the arrow's sixth point.</summary>
@@ -29,7 +31,8 @@ public partial class CBattlePlanSigns : Node2D
 	private CPlanObjectTypes _types = null!;
 	private List<CPlanText> _texts = new();
 	private List<CPlanStroke> _arrows = new();
-	private Color _ink = Colors.Red;
+	private Color _ink = Colors.Black;
+	private Func<int, (float R, float G, float B)>? _signColours;
 	private double _time;
 
 	public void Setup(CMap map, CGuiFonts fonts, CPlanObjectTypes types)
@@ -39,20 +42,49 @@ public partial class CBattlePlanSigns : Node2D
 		_types = types;
 	}
 
-	public void Show(List<CPlanText> texts, List<CPlanStroke> arrows, Color ink, double time)
+	/// <param name="colour">
+	/// The palette's colour the words are drawn with. The effect multiplies the font's glyph page by it, so the page's own
+	/// ink decides what is seen: the base game's page is black, and black in any colour.
+	/// </param>
+	/// <param name="signColours">
+	/// With the choice <c>coloured_plan_texts</c> the palette, whose colour a sign that holds one is drawn in as it is, the
+	/// page's ink left out; null without.
+	/// </param>
+	public void Show(List<CPlanText> texts, List<CPlanStroke> arrows, Color colour, Func<int, (float R, float G, float B)>? signColours, double time)
 	{
 		_texts = texts;
 		_arrows = arrows;
-		_ink = ink;
+		_ink = PageInk() * colour;
+		_signColours = signColours;
 		_time = time;
 		QueueRedraw();
+	}
+
+	/// <summary>The ink of the font's glyph page alone: the <c>color</c> of its declaration is not used for the words.</summary>
+	private Color PageInk()
+	{
+		if (_fonts?.Find(FontName) is not { } font)
+		{
+			return Colors.Black;
+		}
+		return font.TrueType ? font.Color : _fonts.Find(font.FontName)?.Color ?? Colors.Black;
+	}
+
+	private Color SignInk(CPlanText sign)
+	{
+		if (_signColours is null || sign.Colour is not { } place)
+		{
+			return _ink;
+		}
+		(float r, float g, float b) = _signColours(place);
+		return new Color(r, g, b);
 	}
 
 	private float Alpha(bool selected) => selected && Gui.CInterfaceMotion.Animations ? 0.5f * ((float)Math.Sin(_time) + 1f) : 1f;
 
 	public override void _Draw()
 	{
-		if (_fonts?.Find("allies_country") is not { Font: not null } font)
+		if (_fonts?.Find(FontName) is not { Font: not null } font)
 		{
 			DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 			return;
@@ -83,7 +115,7 @@ public partial class CBattlePlanSigns : Node2D
 		float x = sign.X + sign.OriginX + shift, y = _map.Height - (sign.Y + sign.OriginY);
 		var along = new Vector2(Mathf.Cos(-sign.Rotation), Mathf.Sin(-sign.Rotation));
 		DrawSetTransform(new Vector2(x, y) - along * (width / 2f), -sign.Rotation, new Vector2(k * font.Narrowing, k));
-		DrawString(font.Font!, Vector2.Zero, shown, HorizontalAlignment.Left, -1f, font.Size, _ink with { A = Alpha(sign.IsSelected) });
+		DrawString(font.Font!, Vector2.Zero, shown, HorizontalAlignment.Left, -1f, font.Size, SignInk(sign) with { A = Alpha(sign.IsSelected) });
 	}
 
 	/// <summary>Each letter stands by the middle of its width on the arrow's curve, turned to the way the curve goes there.</summary>

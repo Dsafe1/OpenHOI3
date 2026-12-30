@@ -217,8 +217,8 @@ public partial class CMapSurface
 			instance.QueueFree();
 		}
 		drawn.Instances.Clear();
-		// Its materials taken off the surface's list as well, which otherwise kept every one ever made - one set for each
-		// point a line was drawn again at.
+		// A shape under the mouse is made again each time it moves, a line at each point: kept on the surface's list, its
+		// materials would add up.
 		foreach ((ShaderMaterial material, _) in drawn.Materials)
 		{
 			_copyMaterials.Remove(material);

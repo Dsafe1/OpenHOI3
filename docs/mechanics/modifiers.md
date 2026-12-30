@@ -61,10 +61,11 @@ it but a building's, a building being no modifier. `confirmed`
 ### The kinds a block may name
 
 **A closed list, every kind made before the first file of modifiers is read**: `confirmed`. *Ours, for an enhanced
-game's files alone* (`CModifierKeys.Enhanced`): five more, `corps_unit_limit`, `army_unit_limit` and
-`army_group_unit_limit`, how many units a command holds (`attaching.md`, section 8), and `repair_rate` for a country - which
+game's files alone* (`CModifierKeys.Enhanced`): six more, `corps_unit_limit`, `army_unit_limit` and
+`army_group_unit_limit`, how many units a command holds (`attaching.md`, section 8), `repair_rate` for a country - which
 the original knows in a technology alone - and `local_repair_speed_modifier` for a province, how fast what is damaged is
-repaired (`bombing.md`, section 11).
+repaired (`bombing.md`, section 11), and `refinery_capacity`, the crude oil a country can refine in a day (`ic.md`,
+section 4.2).
 
 1. **The engine's 108**, 107 keys - `naval_intel_boost` is made twice, and the first is the one
    found. They are `CModifierKeys.Engine` in `lib/OpenHOI3.Sim/Modifiers`, in the original's

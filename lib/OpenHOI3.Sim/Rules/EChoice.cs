@@ -221,4 +221,18 @@ public enum EChoice
 	/// (<c>docs/mechanics/fleetsandair.md</c>, section 4). Changes how a date is chosen, not what an order does with it.
 	/// </summary>
 	QuickMissionDates,
+
+	/// <summary>
+	/// The crude oil a country can refine in a day is what its modifier's <c>refinery_capacity</c> comes to - from its
+	/// refineries, a base for everybody or any other source - where the original's is half its IC, whatever it has built
+	/// (<c>docs/mechanics/ic.md</c>, section 4.2).
+	/// </summary>
+	RefineryCapacity,
+
+	/// <summary>
+	/// A text sign of a battle plan takes the colour chosen in the window, as an arrow and an icon do, and is recoloured
+	/// where it is selected. The original gives a sign no colour: all are drawn in its font's own ink, black
+	/// (<c>docs/mechanics/battleplans.md</c>, section 12). Display only: nothing simulated reads a plan.
+	/// </summary>
+	ColouredPlanTexts,
 }

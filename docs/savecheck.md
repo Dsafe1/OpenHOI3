@@ -1035,6 +1035,13 @@ the save's and its supplies 0.010 over - what a load loses of an upgrade under w
 `startfigures` having the original's figure. The other countries' differ as their AI's shares do, `load` running none
 of it.
 
+**`refining=BUILDING`** (`refining=oil_refinery`) prints on each month's first day a line for every country with crude oil
+coming in or a level of that building: the month's daily averages of its IC, the levels, what it can refine, the crude oil
+produced, bought and sold, what it refined, and the fuel made, used, bought and sold; then the crude oil and fuel held and
+the days it had none. For setting a game with the choice `refinery_capacity` beside one without (`mechanics/ic.md`,
+section 4.2). The fuel used is what left the stockpile in the capital
+for the provinces and units, not what was burnt.
+
 **`checkkept`** (2026-12-10) works every answer the hour keeps to save work - a unit-AI pass's lift, war candidates,
 front-worthy enemies and units' figures on a ground, the naval bases kept until the map moves - out again at every ask
 and throws where the kept one differs (`CGameState.CheckKept`; `performance.md`, section 15). That day, `load=` with

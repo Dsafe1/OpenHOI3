@@ -28,6 +28,12 @@ public static class CConversions
 	private const string TechnologyRefining = "refinery_efficiency";
 	private const string FuelConversion = "fuel_conversion";
 
+	/// <summary>
+	/// An enhanced game's kind of modifier: the crude oil a country can refine in a day, in units of it, under the
+	/// choice <see cref="Rules.EChoice.RefineryCapacity"/>.
+	/// </summary>
+	public const string RefineryCapacity = "refinery_capacity";
+
 	/// <summary>The crude oil one unit of energy makes for this country.</summary>
 	public static CFixedPoint OilRate(CCountry country)
 	{
@@ -100,8 +106,21 @@ public static class CConversions
 	/// <summary>The energy industry needs in a day, which is never converted: twice the IC.</summary>
 	public static CFixedPoint EnergyFloor(CCountry country) => CFixedPoint.FromInt(country.TotalIc * 2);
 
-	/// <summary>The most crude oil a country may refine in a day whoever decides: half its IC, in whole units.</summary>
+	/// <summary>The most crude oil a country may refine in a day by the original's rule: half its IC, in whole units.</summary>
 	public static CFixedPoint CrudeOilCapacity(CCountry country) => CFixedPoint.FromInt(country.TotalIc / 2);
+
+	/// <summary>
+	/// The most crude oil a country may refine in a day whoever decides: with the choice
+	/// <see cref="Rules.EChoice.RefineryCapacity"/> what its modifier's <c>refinery_capacity</c> comes to, thousandths
+	/// and all and never below nought - its refineries' as they work today, its IC nothing - and the original's half of
+	/// its IC without. See <c>docs/mechanics/ic.md</c>, section 4.2.
+	/// </summary>
+	public static CFixedPoint CrudeOilCapacity(CGameState state, CCountry country)
+	{
+		return state.Rules.Chooses(Rules.EChoice.RefineryCapacity)
+			? new CFixedPoint(Math.Max(country.Modifier[RefineryCapacity].Raw, 0))
+			: CrudeOilCapacity(country);
+	}
 
 	/// <summary>
 	/// The energy a country that sets the conversion itself turns into crude oil today: what it chose to spend a day,
@@ -132,7 +151,7 @@ public static class CConversions
 	/// the fuel it chose to stop at. The original's second stop - a year of the crude oil coming in and twice the crude
 	/// oil held - is not asked of it.
 	/// </summary>
-	public static CFixedPoint OwnCrudeOilToRefine(CCountry country, CGoodsPool stockpile)
+	public static CFixedPoint OwnCrudeOilToRefine(CGameState state, CCountry country, CGoodsPool stockpile)
 	{
 		CConversionSetting setting = country.CrudeOilConversion;
 		CFixedPoint fuel = stockpile[EGoods.Fuel];
@@ -141,7 +160,7 @@ public static class CConversions
 			return CFixedPoint.Zero;
 		}
 		long held = stockpile[EGoods.CrudeOil].Raw - Math.Max(setting.Keep.Raw, 0);
-		long spend = Math.Min(Math.Max(setting.PerDay.Raw, 0), Math.Min(CrudeOilCapacity(country).Raw, held));
+		long spend = Math.Min(Math.Max(setting.PerDay.Raw, 0), Math.Min(CrudeOilCapacity(state, country).Raw, held));
 		return new CFixedPoint(Math.Max(spend, 0));
 	}
 
@@ -179,11 +198,17 @@ public static class CConversions
 	}
 
 	/// <summary>
-	/// The crude oil a country would refine today: half a unit for each whole IC, or all
+	/// The crude oil a country would refine today by the original's rule: half a unit for each whole IC, or all
 	/// it has. Nothing once it holds fuel enough - 99,000, or both more than a year of
 	/// the crude oil coming in and more than twice its crude oil.
 	/// </summary>
 	public static CFixedPoint CrudeOilToRefine(CCountry country, CGoodsPool stockpile)
+	{
+		return CrudeOilToRefine(country, stockpile, CrudeOilCapacity(country));
+	}
+
+	/// <summary>The same, of a country that can refine so much in a day.</summary>
+	private static CFixedPoint CrudeOilToRefine(CCountry country, CGoodsPool stockpile, CFixedPoint capacity)
 	{
 		CFixedPoint fuel = stockpile[EGoods.Fuel];
 		CFixedPoint crudeOil = stockpile[EGoods.CrudeOil];
@@ -198,11 +223,7 @@ public static class CConversions
 			return CFixedPoint.Zero;
 		}
 
-		CFixedPoint amount = CFixedPoint.FromInt(country.TotalIc / 2);
-		if (amount > crudeOil)
-		{
-			amount = crudeOil;
-		}
+		CFixedPoint amount = capacity > crudeOil ? crudeOil : capacity;
 		return amount > CFixedPoint.Zero ? amount : CFixedPoint.Zero;
 	}
 
@@ -221,8 +242,8 @@ public static class CConversions
 		// How much is the country's own setting's where that decides, and the original's rule's where not; what becomes
 		// of it - the yield, the ledgers, where the fuel is made - is the same either way.
 		CFixedPoint fuel = Refine(country, stockpile, IsOwn(state, country, EConversion.CrudeOilIntoFuel)
-			? OwnCrudeOilToRefine(country, stockpile)
-			: CrudeOilToRefine(country, stockpile));
+			? OwnCrudeOilToRefine(state, country, stockpile)
+			: CrudeOilToRefine(country, stockpile, CrudeOilCapacity(state, country)));
 		if (fuel > CFixedPoint.Zero)
 		{
 			Supply.CSupplyMaking.ShareOut(state, country, stockpile, EGoods.Fuel, fuel);

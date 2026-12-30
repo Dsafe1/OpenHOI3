@@ -216,6 +216,7 @@ A fix mends a fault of the original. **Every fix is on in an enhanced game unles
 | `fresh_screens` | Screens the original writes once and leaves are kept up to date: the province view, the technology panel, a diplomacy row, the list of trades, a fleet's cargo, the air map mode and the list of decisions. Display only. | [`enhanced.md`](enhanced.md), *Interface* |
 | `menu_resumes` | Closing the in-game menu starts the clock again where the menu stopped it, whichever of its windows was opened meanwhile. | [`ingamemenu.md`](mechanics/ingamemenu.md), section 2 |
 | `tooltips_on_screen` | A tooltip is kept off the left and the top of the screen too. Display only. | [`tooltips.md`](mechanics/tooltips.md), section 8 |
+| `placed_text_let_go` | A battle plan's text not placed yet goes from the map when the window is closed. In the original it stays where the mouse was until the window is opened again. Display only. | [`battleplans.md`](mechanics/battleplans.md), section 13 |
 | `tooltip_scroll` | A tooltip with more lines than the screen is high shows as many as fit and is moved through with Alt and the wheel or the arrow keys. Display only. | [`tooltips.md`](mechanics/tooltips.md), section 8 |
 | `popups_on_screen` | A message's popup is kept on the screen, and one taller than the screen shows the lines that fit and says how many it leaves out. Display only. | [`messages.md`](mechanics/messages.md), section 4 |
 | `invite_alert_puppets` | The alert that countries can be invited to your faction passes over puppets, which cannot be invited. In the original it names them, though the invitation is greyed. Display only. | [`alerts.md`](mechanics/alerts.md), section 2 |
@@ -276,6 +277,8 @@ the mod names it under `with`.**
 | `outliner_hierarchy` | The outliner's fleets and air units stand in the order of battle, as its land units do, under those top-level units alone that have one. The original lists each by itself. Display only. | [`outliner.md`](mechanics/outliner.md), section 2.1 |
 | `battle_sound_stops` | The sound of a battle stops as its window is closed. The original plays the one begun to its end. Heard only. | [`sound.md`](mechanics/sound.md), section 8 |
 | `quick_mission_dates` | In the orders windows an arrow of a date moves it by 5 with Alt held, 10 with Ctrl and 100 with Shift; the mouse wheel over a date turns the figure under the pointer, with the same keys; and in the air window moving either date clears "continuous". In the original an arrow moves by one, and does nothing until "continuous" is cleared by hand. | [`fleetsandair.md`](mechanics/fleetsandair.md), section 4 |
+| `refinery_capacity` | The crude oil a country can refine in a day is what the modifier `refinery_capacity` comes to, from its refineries and whatever else gives it. In the original it is half the country's IC, whatever it has built. The modifier's name on screen: `OPENHOI_MODIFIER_REFINERY_CAPACITY` | [`ic.md`](mechanics/ic.md), section 4.2 |
+| `coloured_plan_texts` | A text sign on a battle plan takes the colour chosen in the window, as arrows and icons do, and the colours tool recolours a selected one. Labels on arrows stay as they are. In the original every text is black. Display only. | [`battleplans.md`](mechanics/battleplans.md), section 12 |
 | `weighted_songs` | The next song is drawn among those that may play, each as likely as its chance. In the original a song of twice the chance beats every other outright. | [`music.md`](mechanics/music.md), section 2.2 |
 
 ## Figures and keys
@@ -415,6 +418,7 @@ A faithful game's save is the original's, key for key. An enhanced game's has ke
 | `openhoi_manpower_record` | A country's manpower over thirty days |
 | `openhoi_event_candidates` | A country's candidate events (the fix `saved_event_candidates`) |
 | `openhoi_open_events` | The events waiting for a player's answer (the fix `saved_open_events`) |
+| `openhoi_text_colors` | In a battle plan, the colour of each text sign (the choice `coloured_plan_texts`); in a saved `.pln` file too |
 | `openhoi_automation` | What a player other than the host has handed to the AI, in a multiplayer game; in any game, not the mode's alone |
 | `openhoi_delayed_events` | The events an effect ordered for a later day |
 | `openhoi_units_to_go` | The units on their way out of the game and why, until the hour ends |

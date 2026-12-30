@@ -1021,6 +1021,21 @@ technologies change nearly every unit type, "without indents you can barely see 
 
 `docs/multiplayer.md`, section 16.
 
+## 61. The battle plans' icon tool shows the icon before it is placed
+
+**Decided** 2026-12-30, the user's request: "when placing an icon, it would show a preview of the icon so you can place
+it more accurately". In every game.
+
+| | |
+| --- | --- |
+| the original | shows an icon from the press on, following the mouse until the button is let go; before the press nothing says how large it is or how it is turned |
+| here | with the icon tool up, the icon a press would place stands under the mouse, in the chosen kind, colour and turn, as a text sign does in both. It is drawn only: the plan, the save and what is sent to other machines are as they were |
+| a mod loses | nothing |
+| why | an icon could be set down only by eye, and put right only by erasing it |
+| to undo | take `CPlanEditor.IconPreview` out of `CBattlePlanWindow.DrawOnMap` |
+
+`docs/mechanics/battleplans.md`, section 9.
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they

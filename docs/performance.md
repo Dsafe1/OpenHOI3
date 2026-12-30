@@ -2537,3 +2537,16 @@ Ten to forty of these are the collector's pause, which that save's heap makes lo
 
 **What it was is the rows**: a list of `uneven` rows laid every one of them out in the frame it was given another width in, seen or not. Now those out of sight wait (`CGuiListBox.WidensLater`), each as high meanwhile as it last was in that width, and on the way out
 those that show go by ten milliseconds a frame (`CUiAnimator.RowsEachFrame`).
+
+## 57. What refineries' own capacity costs
+
+`profile <install> 3 warm=1 hash` of a late-war BlackICE game (1 October 1942, nobody played), the build before the choice
+`refinery_capacity` beside the build with it, in turn, one run at a time.
+
+**Without the choice**, a game of the mod as it was before: the game's record and hash the same in every run. 5,094, 5,091 and 5,104 ms a
+day before against 5,056, 5,261 and 5,410 with; the order turned round and the machine quieter, 3,173, 3,286 and 3,127 against 3,308,
+3,298 and 3,165 - no slower beyond the spread of the runs. The garbage is 1,590 MB a day in both.
+
+**With it**, a game begun under the choice: 3,866, 3,859 and 3,862 ms a day, and 4,023, 4,000 and 4,024 on the build before, which
+does not know the choice and so plays another game from the first midnight. The step the refining is in, 203 to 227 ms at each midnight
+against 218 to 235.
