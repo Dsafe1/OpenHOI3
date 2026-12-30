@@ -354,6 +354,32 @@ public class WeatherTests
 		Assert.Equal(8, state.Weather.Fronts.Count);
 	}
 
+	[Theory]
+	[InlineData(false, 500)]
+	[InlineData(true, 500)]
+	[InlineData(true, 0)]
+	public void A_front_crosses_the_date_line_under_the_fix_alone(bool enhanced, int direction)
+	{
+		CGameState state = World();
+		if (enhanced)
+		{
+			state = Enhanced(state);
+		}
+		// The map's last province, its neighbour over the edge to the east: due east, which the original has due west.
+		CProvince last = state.Province(5);
+		last.Edges = new[]
+		{
+			new CProvinceEdge(1, EProvinceEdgeKind.Plain, 0, CFixedPoint.One) { Bearing = 1000, BearingOff = -500 },
+		};
+		last.Weather.Pressure = CFixedPoint.FromInt(900);
+
+		bool lives = CWeatherFronts.Tick(state, new CWeatherFront(5, direction, rotation: 0));
+
+		bool eastward = direction == 500;
+		Assert.Equal(enhanced && eastward, lives);
+		Assert.Equal(enhanced && eastward, state.Province(1).WeatherFront is not null);
+	}
+
 	[Fact]
 	public void High_pressure_sets_its_zone_and_raises_each_province_out_from_it_a_step_an_hour()
 	{

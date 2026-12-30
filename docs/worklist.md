@@ -2477,6 +2477,11 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   as they did, from fronts that reach them nearly saturated and leave half a day of rain behind each pass.
   `OPENHOI_FRONT_ARID_HUMIDITY`, with the dry lands' climates fitted for their rain over their cloud, brings them
   near the record; the land's mean cloud is about five points under it, and Tibet is muddy some 24 weeks a year.
+  **The figures were fitted while fronts stopped at the date line**, which `date_line_fronts` mends, and want fitting
+  again: over a year of BlackICE's weather, two seeds, the seas now rain in the mean a third harder than before, Japan
+  by a third to two thirds, all land by a tenth. And BlackICE's sea regions end at the line with
+  figures that do not meet - 63 of 87 sea borders over it stand more than 10 of `sea_precipitation` apart on
+  1 January - so humidity, cloud and rain still step there about twice as much as over the borders beside it.
   **What the world scan still finds off**, after the equator, the weather regions, the sea's cloud and rain bars,
   `stuck_fronts`, the spring and autumn figures, `front_humidity` and `OPENHOI_COLD_PRECIPITATION_HALF` (fifteen years
   from 1936, against the real): northern Australia's dry season rains in 10 to 14% of hours against 7 or 8, and
