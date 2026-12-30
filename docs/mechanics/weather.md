@@ -528,7 +528,9 @@ brought back into 0 to 1000.
 **An edge's bearing**, worked out with its distance (`movement.md`, section 2) from the same two points - between land
 and sea the land end's naval base: thousandths of a turn from due west, north 250, east 500, south 750, due west
 **1000**, in single precision: `floor((atan2(y1 - y2, x2 - x1) / 2pi + 0.5 + 0.0005) x 1000)`, never wrapped round the
-map. It is every bearing in the base game's own `map/cache/adjacencies.bin`, 83,596 of 83,596.
+map. It is every bearing in the base game's own `map/cache/adjacencies.bin`, 83,596 of 83,596. The fix
+`date_line_fronts` has an enhanced game's fronts go by the bearing worked out the short way round the map
+(`CProvinceEdge.ShortBearing`), which is the same on every edge but those across its left and right edge.
 
 ## 4. When
 
@@ -646,7 +648,9 @@ spread over the provinces beside the start save's - 20 fronts to its 21, and eve
 7. The cooldowns count down without a floor, and a dying front frees the cooldown of its zone's place in the whole list
    where a new front's slot counts only the zones its climate lets through.
 8. Markers are cleared before any front ticks, so an earlier front can take a later front's provinces.
-9. A bearing of 0 and one of 1000 behave differently, and an edge across the map's seam points the long way round.
+9. A bearing of 0 and one of 1000 behave differently, and an edge across the map's seam points the long way round, so
+    next to no front crosses the date line, and humidity, cloud, rain, wind and pressure are cut there. **Mended by the
+    enhanced fix `date_line_fronts`.** Pressure spreading from a high crosses it either way, asking for no bearing.
 10. The weather map's colours lag the weather; its pictures do not.
 11. The tooltip drops the province's name, and the word follows the front's line with no break.
 12. A front of under four provinces dies only far from its home, and its arc - 350 thousandths of a turn either side

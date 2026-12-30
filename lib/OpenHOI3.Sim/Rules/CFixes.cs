@@ -71,6 +71,7 @@ public static class CFixes
 		(EFix.BuildingEffectFloor, "building_effect_floor"),
 		(EFix.DistanceInKm, "distance_in_km"),
 		(EFix.StuckFronts, "stuck_fronts"),
+		(EFix.DateLineFronts, "date_line_fronts"),
 		(EFix.AlliedAccessAttacks, "allied_access_attacks"),
 		(EFix.UnbuildableShipsTransfer, "unbuildable_ships_transfer"),
 		(EFix.InviteAlertPuppets, "invite_alert_puppets"),

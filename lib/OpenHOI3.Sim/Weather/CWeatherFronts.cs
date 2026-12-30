@@ -229,6 +229,8 @@ public static class CWeatherFronts
 		long WindShareOf(CProvince province) => days.Of(state, province).FrontWind;
 		Func<CProvince, long>? shareOf = state.Rules.Enhanced ? ShareOf : null;
 		Func<CProvince, long>? windShareOf = state.Rules.Enhanced ? WindShareOf : null;
+		// An enhanced game's fronts cross the date line (EFix.DateLineFronts).
+		bool overDateLine = state.Rules.Has(Rules.EFix.DateLineFronts);
 		foreach (int id in left)
 		{
 			CProvince from = state.Province(id);
@@ -244,7 +246,7 @@ public static class CWeatherFronts
 				if (to.WeatherFront is not null
 					|| to.Weather.Pressure.Raw - threshold > from.Weather.Pressure.Raw
 					|| (left.Count > 100 && spread)
-					|| !IsWithinArc(front.Direction, edge.Bearing, (int)arc))
+					|| !IsWithinArc(front.Direction, overDateLine ? edge.ShortBearing : edge.Bearing, (int)arc))
 				{
 					continue;
 				}
