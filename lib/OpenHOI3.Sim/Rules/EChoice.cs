@@ -276,4 +276,10 @@ public enum EChoice
 	/// (<c>docs/mechanics/fleetsandair.md</c>, section 4). Changes how a date is chosen, not what an order does with it.
 	/// </summary>
 	QuickMissionDates,
+
+	/// <summary>
+	/// A port strike from carriers the bombed country does not see may take the port by surprise, as a strike on ships at
+	/// sea may (<c>docs/mechanics/bombing.md</c>, section 9). The original never rolls it over a port. A rule of ours.
+	/// </summary>
+	PortStrikeSurprise,
 }

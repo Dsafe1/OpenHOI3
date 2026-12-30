@@ -81,6 +81,21 @@ public static class CBomberModifiers
 				surprise = defines[military, SurpriseBonus].Raw;
 			}
 		}
+		else if (CPortStrikeSurprise.Covers(state, bombing, side))
+		{
+			// An enhanced game's port_strike_surprise: rolled in the first hour only by carriers the port's holder does not see.
+			bool has = bombing.Hour < 1
+				? (CPortStrikeSurprise.Unseen(state, bombing, side)
+					&& state.Random.Next(100) < CPortStrikeSurprise.Figure(defines, CPortStrikeSurprise.Chance, SurpriseChance)
+						/ CFixedPoint.Scale)
+					|| hadSurprise
+				: hadSurprise;
+			if (has && bombing.Hour < CPortStrikeSurprise.Figure(defines, CPortStrikeSurprise.Rounds, SurpriseRounds)
+				/ CFixedPoint.Scale)
+			{
+				surprise = CPortStrikeSurprise.Figure(defines, CPortStrikeSurprise.Bonus, SurpriseBonus);
+			}
+		}
 
 		foreach (CUnit unit in side.Units)
 		{

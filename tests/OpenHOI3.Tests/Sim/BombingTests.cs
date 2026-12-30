@@ -953,6 +953,50 @@ public class BombingTests
 	}
 
 	[Fact]
+	public void AnEnhancedGamesPortStrikeFromUnseenCarriersMayTakeThePortBySurprise()
+	{
+		// What a wing of the port strike's bombers is given for surprise in the first hour.
+		long Surprise(bool choice, bool fromCarrier, int intel, string? chance)
+		{
+			CGameState state = State(out CCountry germany, out CCountry poland);
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+				choice ? new[] { OpenHOI3.Sim.Rules.EChoice.PortStrikeSurprise } : null));
+			if (chance is not null)
+			{
+				state.Defines.Set(CManpower.MilitarySection, CPortStrikeSurprise.Chance, CFixedPoint.Parse(chance));
+			}
+			state.Defines.Set(CManpower.MilitarySection, CPortStrikeSurprise.Bonus, CFixedPoint.Parse("1.5"));
+			var cag = Wing("cag", sea: "7", air: "1");
+			cag.Flags[CAirFire.IsCag] = true;
+			CUnit carriers = Unit(state, germany, EUnitKind.Navy, Bay, Cruiser);
+			CUnit fleet = Unit(state, poland, EUnitKind.Navy, Warsaw, Cruiser);
+			CUnit strike = Air(state, germany, Warsaw, fromCarrier ? cag : Torpedo);
+			if (fromCarrier)
+			{
+				strike.CarriedBy = carriers.SubUnits[0];
+			}
+			strike.Order = EUnitOrder.PortStrike;
+			strike.Mission.Destination = Warsaw;
+			state.Province(Bay).Intel[poland.Index] = (byte)intel;
+			CCombat bombing = Assert.IsType<CCombat>(CBombing.Start(state, state.Province(Warsaw), strike));
+			state.SeedHour();
+			CCombats.ApplyModifiers(state, bombing);
+			return strike.SubUnits[0].CombatModifiers.Where(m => m.Kind == ECombatModifier.Surprise).Sum(m => m.Attack.Raw);
+		}
+
+		// A sure chance and nobody seeing the carriers: the bonus of ours, not the sea's.
+		Assert.Equal(1500, Surprise(true, true, 1, "100"));
+		// Seen at 2, the map's level for a unit, there is no roll.
+		Assert.Equal(0, Surprise(true, true, 2, "100"));
+		// Bombers from an airfield never surprise a port; nor does anybody without the choice.
+		Assert.Equal(0, Surprise(true, false, 0, "100"));
+		Assert.Equal(0, Surprise(false, true, 0, "100"));
+		// With no chance of ours the sea's is taken: 25 in a hundred, which seed's roll may or may not pass.
+		Assert.Contains(Surprise(true, true, 0, null), new long[] { 0, 1500 });
+		Assert.Equal(0, Surprise(true, true, 0, "0"));
+	}
+
+	[Fact]
 	public void EnteringABombingOfShipsSavedBeforeItsFirstRoundDrawsOnceAndOneOfLandNever()
 	{
 		// Entering a game asks every battle's modifiers again, bombings too (savegame.md, section 20).

@@ -50,6 +50,7 @@ public static class CChoices
 		(EChoice.SightingSetsDistance, "sighting_sets_distance"),
 		(EChoice.SubAmbush, "sub_ambush"),
 		(EChoice.QuickMissionDates, "quick_mission_dates"),
+		(EChoice.PortStrikeSurprise, "port_strike_surprise"),
 	};
 
 	/// <summary>
