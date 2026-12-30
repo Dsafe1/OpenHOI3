@@ -101,8 +101,8 @@ public partial class CMainMenu : Control
 	/// <summary>The label the box is placed for: our name and the original's letters, which its file leaves room for.</summary>
 	private string _versionReference = Interface.Screens.CVersionText.Name;
 
-	/// <summary>Where the file puts the box, before it is moved for a longer label.</summary>
-	private Vector2? _versionPlace;
+	/// <summary>How far left of where the file puts it the version's box stands, for a longer label.</summary>
+	private float _versionMoved;
 
 	/// <summary>The version label written again, once the play checksum that ends it is worked out.</summary>
 	public void ShowVersion(string label)
@@ -181,7 +181,6 @@ public partial class CMainMenu : Control
 	/// </summary>
 	private void PlaceVersion(CGuiTextBox version)
 	{
-		_versionPlace ??= version.Position;
 		float longer = 0;
 		if (version.GuiType is OpenHOI3.Content.Gui.CGuiTextBoxType type && version.Font is not null)
 		{
@@ -189,7 +188,9 @@ public partial class CMainMenu : Control
 				: version.Measure(_versionReference);
 			longer = Mathf.Max(0, version.Measure(_versionLabel) - room);
 		}
-		version.Position = _versionPlace.Value - new Vector2(longer, 0);
+		// From where it stands now, for the window may have another size than when it was last placed.
+		version.Position += new Vector2(_versionMoved - longer, 0);
+		_versionMoved = longer;
 	}
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
