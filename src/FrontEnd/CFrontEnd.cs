@@ -1011,6 +1011,7 @@ public partial class CFrontEnd : Node
 	{
 		if (_newest is not { Header.Player: { } player } newest || !File.Exists(newest.Path))
 		{
+			FillContinue();                                 // gone since the menu came up: the next newest offered, or none
 			return;
 		}
 		// Read behind the loading screen, in Prepare: read here, the menu stood still for the whole of the save's load before
