@@ -50,6 +50,7 @@ ones for testing and have no section of their own.
 - The enhanced mode can make winters differ more from year to year than summers.
 - The enhanced mode can bring a winter or summer of the century now and then.
 - The enhanced mode lets a mod set how fast mud dries in warm weather.
+- The enhanced mode can let good roads soften mud's toll instead of preventing mud.
 - The enhanced mode lets a mod set how hard it rains, region by region.
 - The enhanced mode lets a mod keep a sea overcast without more rain.
 

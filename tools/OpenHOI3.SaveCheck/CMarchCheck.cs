@@ -250,8 +250,8 @@ internal static class CMarchCheck
 
 			long gained = then.Progress.Raw - division.Progress.Raw;
 			long first = CMovementSpeed.Speed(state, division.Country, unit, here, next).Raw;
-			long firstWeather = CWeatherEffects.Movement(state, here.Weather, division.Country);
-			long lastWeather = CWeatherEffects.Movement(state, laterWeather[here.Id], division.Country);
+			long firstWeather = CWeatherEffects.Movement(state, here, here.Weather, division.Country);
+			long lastWeather = CWeatherEffects.Movement(state, here, laterWeather[here.Id], division.Country);
 			string types = string.Join('+', unit.SubUnits.Select(subUnit => subUnit.Type.Key).Distinct());
 			string detail = $"{who} [{types}] {here.Id} to {next.Id} ({next.Terrain?.Name}, edge {edge?.Kind}): " +
 				$"the saves {new CFixedPoint(gained)} in {hours} hours, ours {new CFixedPoint(first)} an hour = {new CFixedPoint(first * hours)}  " +
