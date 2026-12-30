@@ -152,7 +152,7 @@ public partial class CUiSurface
 					face.Style(props);
 				}
 			}
-			else if (seat.Bare && props.Text("draw") == "own")
+			else if (seat.Bare && props.Text("draw") is "own" or "both")
 			{
 				seat.Bare = false;                          // a theme's own window may show what the one before it did not
 				control.Modulate = Colors.White;
@@ -186,11 +186,17 @@ public partial class CUiSurface
 				int id = node.Id;
 				Vector2 at = new Vector2(control.OffsetLeft, control.OffsetTop) + origin;
 				CUiTreeNode stands = node;
+				// A flag its type turns by a quarter is seen in the box it is given, not across it.
+				bool turned = !seat.Bare && control is CGuiButton { TurnsAside: true };
+				if (turned && control is CGuiButton banner)
+				{
+					banner.StandTurned(new Rect2(control.OffsetLeft, control.OffsetTop, control.OffsetRight - control.OffsetLeft, control.OffsetBottom - control.OffsetTop));
+				}
 				if (element.Declared is null && (Gives(node, "tooltip") || Gives(node, "off_tooltip")))
 				{
 					element.Declared = () => WordsOn(seat);
 				}
-				element.HitShape = point => HitBy(id, DrawnAt(stands, point * fitted + at));
+				element.HitShape = point => HitBy(id, DrawnAt(stands, turned ? control.GetTransform() * point + origin : point * fitted + at));
 			}
 		}
 		_placing = false;

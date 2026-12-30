@@ -792,7 +792,8 @@ Every node has, on each axis, a **wish** and a **least**.
    plus gaps and pad (across it: the largest child's plus pad); its least the same over their leasts - except that a
    container that clips or scrolls along an axis does not add its children's leasts there: it can hide them. A
    **text's wish is its width on one line and its least its widest word**. Each is held to the node's own
-   `least_width` and `most_width`. A **share** (`40%`) is nought for now. A **`fill`** has a wish of nought and the
+   `least_width` and `most_width`. A child of a `free` pinned at both ends is stretched between them and has no least but those two
+   distances. A **share** (`40%`) is nought for now. A **`fill`** has a wish of nought and the
    least of its content. (*Ours, with flexbox*: Clay starts a growing child from its content's size and has no
    weights; nought is CSS's `flex: <grow>`, and is what makes `grow = 2` twice as wide as `grow = 1`.)
 2. **Widths, root down.** For each parent, with its own width now known:
@@ -1566,6 +1567,9 @@ watched and cost nothing until what they watch changes. The diplomacy screen's f
 triangle's side where its picture's frame says Comintern or Axis is `when = { of = "faction_symbol_button" frame = 1
 from = upper_left at = { 0 20 } }`, and its parts' places with it; its name down it is `|letters` (13.3). Nothing is
 turned, so what is pressed and what is read stay upright.
+
+A button that shows a country's flag turned by a quarter - its type's `rotation`, as the lobby's banners are - and is drawn by itself
+(`draw = own` or `both`) is **seen in the box it is given**: 51 wide and 66 high is a banner 51 wide and 66 high.
 
 ### 13.3 Sources and bindings
 

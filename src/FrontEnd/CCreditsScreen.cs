@@ -7,6 +7,7 @@ using OpenHOI3.Gfx;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Ui.Styles;
+using OpenHOI3.Ui;
 
 namespace OpenHOI3.FrontEnd;
 
@@ -170,34 +171,6 @@ public sealed partial class CCreditsScreen : Control
 		}
 	}
 
-	/// <summary>
-	/// Ours: a line in the letters and the colour a theme of the declared interface gives it, by a style of this name
-	/// (<c>frontend.md</c>, section 10); in its box's own font where no theme has one. Answers whether it is in capitals.
-	/// </summary>
-	private bool TakeStyle(CGuiTextBox box, string name)
-	{
-		if (_context.UiLanguage is not { } look)
-		{
-			return false;
-		}
-		var sheet = new CUiStyleSheet(look.Look);
-		if (sheet.Chain(name).Count == 0)
-		{
-			return false;
-		}
-		CUiTextStyle style = sheet.Compute(name).Text;
-		Font face = look.Faces.For(style.Font);
-		int size = Math.Max(1, (int)Math.Round(style.Size));
-		box.ChangeFont(new CGuiFont
-		{
-			Name = name, Font = face, Size = size, SharedColours = look.Colours,
-			// Its letters stand on the line the box's own stood on, one row over the next.
-			Ascent = box.Font?.Ascent ?? CGuiFonts.OwnAscent(face, size), LineHeight = box.Font?.LineHeight ?? CGuiFonts.OwnHeight(face, size),
-			Color = new Color((float)style.Colour.R, (float)style.Colour.G, (float)style.Colour.B, (float)style.Colour.A),
-		});
-		return style.Upper;
-	}
-
 	private CGuiTextBox? Box(CCreditsLine line)
 	{
 		if (_context.Types.Find(line.Bold ? BoldBox : PlainBox) is not CGuiTextBoxType type)
@@ -206,8 +179,16 @@ public sealed partial class CCreditsScreen : Control
 		}
 		var box = new CGuiTextBox();
 		box.Initialise(type, _context);
-		bool upper = TakeStyle(box, line.Bold ? HeadStyle : LineStyle);
-		box.Text = upper ? line.Text.ToUpperInvariant() : line.Text;
+		// Ours: in the letters and the colour a theme of the declared interface gives it (frontend.md, section 10).
+		CUiTextStyle? style = CUiBoxStyle.Take(box, _context, line.Bold ? HeadStyle : LineStyle);
+		box.Text = style is { Upper: true } ? line.Text.ToUpperInvariant() : line.Text;
+		if (style is { Align: EUiTextAlign.Centre })
+		{
+			// The files begin a line at the screen's middle: here its own middle stands there.
+			float half = box.Measure(box.Text) / 2f;
+			box.OffsetLeft -= half;
+			box.OffsetRight -= half;
+		}
 		box.Visible = false;
 		AddChild(box);
 		return box;

@@ -108,10 +108,48 @@ public partial class CMainMenu : Control
 	public void ShowVersion(string label)
 	{
 		_versionLabel = label;
-		if (_window?.FindTextBox("version_label") is { } version)
+		if (_window?.FindTextBox(VersionName) is { } version)
 		{
 			version.Text = label;
 			PlaceVersion(version);
+		}
+	}
+
+	private const string VersionName = "version_label";
+
+	/// <summary>The style a theme may write the lines in the menu's upper corners in (<c>frontendlook.md</c>, section 4.1).</summary>
+	private const string CornerStyle = "menu_corner";
+
+	/// <summary>The corners' lines - the version, and what a mod says of its own - each with the font its file gives it.</summary>
+	private readonly System.Collections.Generic.Dictionary<CGuiTextBox, Gfx.CGuiFont?> _corners = new();
+
+	/// <summary>The corners' lines in the letters of the theme now in force, or in their files' own where it has none for them.</summary>
+	private void StyleCorners()
+	{
+		if (_window is null)
+		{
+			return;
+		}
+		if (_corners.Count == 0)
+		{
+			foreach (Node node in _window.GetChildren())
+			{
+				if (node is CGuiTextBox line)
+				{
+					_corners[line] = line.Font;
+				}
+			}
+		}
+		foreach ((CGuiTextBox line, Gfx.CGuiFont? own) in _corners)
+		{
+			if (Ui.CUiBoxStyle.Take(line, _context, CornerStyle) is null && own is not null && line.Font != own)
+			{
+				line.ChangeFont(own);
+			}
+			if (line == _window.FindTextBox(VersionName))
+			{
+				PlaceVersion(line);
+			}
 		}
 	}
 
@@ -145,11 +183,11 @@ public partial class CMainMenu : Control
 	{
 		_versionPlace ??= version.Position;
 		float longer = 0;
-		if (version.GuiType is OpenHOI3.Content.Gui.CGuiTextBoxType type && _context.Fonts.Find(type.Font) is { } font)
+		if (version.GuiType is OpenHOI3.Content.Gui.CGuiTextBoxType type && version.Font is not null)
 		{
 			float room = type.Format == OpenHOI3.Content.Gui.EGuiTextFormat.Right ? type.MaxWidth
-				: Interface.Text.CTextIcons.Measure(_versionReference, font.Width);
-			longer = Mathf.Max(0, Interface.Text.CTextIcons.Measure(_versionLabel, font.Width) - room);
+				: version.Measure(_versionReference);
+			longer = Mathf.Max(0, version.Measure(_versionLabel) - room);
 		}
 		version.Position = _versionPlace.Value - new Vector2(longer, 0);
 	}
@@ -200,6 +238,24 @@ public partial class CMainMenu : Control
 		{
 			_scene.Show(scene);
 		}
+		StyleCorners();
+		ShowQuickToggle();
+	}
+
+	/// <summary>The keys between the menu and the Quick Start panel, there only where the panel is offered.</summary>
+	private void ShowQuickToggle()
+	{
+		if (_window is null)
+		{
+			return;
+		}
+		foreach (Node node in _window.FindChildren(QuickToggleName, "", true, false))
+		{
+			if (node is CanvasItem toggle)
+			{
+				toggle.Visible = QuickStartOffered;
+			}
+		}
 	}
 
 	/// <summary>What the mod's look asks of the menu, once its window is made.</summary>
@@ -228,14 +284,9 @@ public partial class CMainMenu : Control
 		}
 		if (!look.QuickStart)
 		{
-			foreach (Node node in _window.FindChildren(QuickToggleName, "", true, false))
-			{
-				if (node is CanvasItem toggle)
-				{
-					toggle.Visible = false;
-				}
-			}
+			ShowQuickToggle();
 		}
+		StyleCorners();
 		if (SceneNow() is { } scene && _directories is not null)
 		{
 			_scene = new CMenuScene();
@@ -569,8 +620,11 @@ public partial class CMainMenu : Control
 		QuickShown = simple && QuickStartOffered;
 	}
 
-	/// <summary>Whether the Quick Start panel may be shown: always, unless a mod's look keeps it away.</summary>
-	private bool QuickStartOffered => _look?.QuickStart != false;
+	/// <summary>
+	/// Whether the Quick Start panel may be shown: always, unless a mod's look keeps it away - and then all the same under a theme whose own
+	/// menu has its key.
+	/// </summary>
+	private bool QuickStartOffered => _look?.QuickStart != false || Panel?.OwnSurface?.PlacesNow(QuickToggleName) == true;
 
 	/// <summary>The main menu, not the Quick Start panel, next time a panel is shown: what closing the settings window does.</summary>
 	public void ShowMainMenu()

@@ -226,7 +226,11 @@ and its searchlights, guns and snow go into the dark with the scene.
 `main_menu`'s keys other than the scene:
 
 - **`quick_start = no`**: the front end never opens on the Quick Start panel, whatever the player's `simple` says, and
-  the panel is never shown (`bookmarks.md`, section 4). `simple` itself is left as the file has it.
+  the panel is never shown (`bookmarks.md`, section 4). `simple` itself is left as the file has it. **A theme of the
+  declared interface whose own `mainmenu_panel` places `toggle_quick_normal` has the panel all the same**, behind that
+  key; the front end does not open on it there either.
+- **The lines in the menu's upper corners** - `version_label` and whatever text boxes a mod adds to
+  `country_selection_panel` itself - are written in a theme's style `menu_corner` where it has one.
 - **`hide = { ... }`**: elements of the front end's windows hidden, found by name in `country_selection_panel`, as
   `frontend.md`'s own hidden buttons are. A name no element has is reported. A button hidden is hidden for good: nothing
   of the front end shows it again.

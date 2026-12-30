@@ -410,7 +410,8 @@ once; not set beside the original.
 - **Only Back leaves**, to the main menu and never to Quick Start. The music plays on.
 
 - **Ours: a theme of the declared interface may write them in its own letters** (`uilanguage.md`, section 8): with a style `credits_head` its
-  headings, with `credits_line` its lines are in that style's typeface, size and colour, in the boxes' places; with neither they are in the boxes' fonts.
+  headings, with `credits_line` its lines are in that style's typeface, size and colour, in the boxes' places; with neither they are in the boxes' fonts. A style whose `align` is `centre` has each line's middle where the
+  files begin it, which is the screen's middle.
 
 **What looks wrong and is built so**: the lines are never emptied, so **a second visit plays the credits twice
 over**, a third three times; and a file not ending in a line feed loses its last character (`docs/enhanced.md`).

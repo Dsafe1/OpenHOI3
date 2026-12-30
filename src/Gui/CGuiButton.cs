@@ -612,6 +612,22 @@ public partial class CGuiButton : CGuiObject
 		Rotation = -type.Rotation;
 	}
 
+	/// <summary>Whether its type turns the flag it shows by a quarter, so that it is seen as high as it is wide.</summary>
+	internal bool TurnsAside => Country is not null && GuiType is CGuiButtonType { Rotation: var turn } && Mathf.Abs(Mathf.Abs(turn) - Mathf.Pi / 2f) < 0.01f;
+
+	/// <summary>A flag turned by a quarter, put so that it is seen in a box a declared window gives it: its own box lies across that one, about its middle.</summary>
+	internal void StandTurned(Rect2 seen)
+	{
+		Vector2 middle = seen.GetCenter();
+		var size = new Vector2(seen.Size.Y, seen.Size.X);
+		OffsetLeft = middle.X - size.X / 2f;
+		OffsetTop = middle.Y - size.Y / 2f;
+		OffsetRight = OffsetLeft + size.X;
+		OffsetBottom = OffsetTop + size.Y;
+		PivotOffset = size / 2f;
+		Rotation = GuiType is CGuiButtonType type ? -type.Rotation : 0f;
+	}
+
 	/// <summary>How far right of its middle a turned shield turns, measured on the battle window's flags.</summary>
 	private const float ShieldPivotShift = 1.5f;
 
