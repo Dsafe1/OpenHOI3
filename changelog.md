@@ -28,6 +28,7 @@ ones for testing and have no section of their own.
 - The map editor paints a mod's own climates by name and shows its weather regions.
 - The enhanced mode shows no mud on ground frozen hard enough to ignore it.
 - Admirals' traits can raise convoy attack, surprise, torpedo and gun accuracy, and more.
+- The enhanced mode lets a mod make port strikes hit ships in harbour harder.
 - The enhanced mode can make winters differ more from year to year than summers.
 - The enhanced mode can bring a winter or summer of the century now and then.
 - The enhanced mode lets a mod set how fast mud dries in warm weather.

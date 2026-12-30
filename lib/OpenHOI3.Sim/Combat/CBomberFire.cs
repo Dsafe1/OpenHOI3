@@ -24,6 +24,12 @@ public static class CBomberFire
 	public const string CagStrengthBonus = "CAG_SHIP_ATTACK_STR_BONUS";
 	public const string CagOrganisationBonus = "CAG_SHIP_ATTACK_ORG_BONUS";
 
+	/// <summary>
+	/// An enhanced game's define of ours: what a port strike's hit on a ship is multiplied by, beside
+	/// <c>BOMB_SHIP_DAMAGE_MODIFIER</c>. One where a mod gives none.
+	/// </summary>
+	public const string PortStrikeShipDamage = "OPENHOI_PORT_STRIKE_SHIP_DAMAGE_MODIFIER";
+
 	public const string FrontlineFocus = "frontline_focus";
 	public const string ReserveFocus = "reserve_focus";
 	public const string NavalTargetChance = "naval_air_target_chance";
@@ -280,6 +286,10 @@ public static class CBomberFire
 					organisation = organisation * defines[military, CagOrganisationBonus].Raw / CFixedPoint.Scale;
 				}
 				long modifier = defines[military, ShipDamage].Raw;
+				if (unit.Order == EUnitOrder.PortStrike && state.Rules.Enhanced && defines.Has(military, PortStrikeShipDamage))
+				{
+					modifier = modifier * defines[military, PortStrikeShipDamage].Raw / CFixedPoint.Scale;
+				}
 				strength = strength * ShipStrengthShare / CFixedPoint.Scale * modifier / CFixedPoint.Scale;
 				organisation = organisation * ShipOrganisationShare / CFixedPoint.Scale * modifier / CFixedPoint.Scale;
 			}

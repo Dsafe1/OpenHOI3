@@ -914,6 +914,45 @@ public class BombingTests
 	}
 
 	[Fact]
+	public void AnEnhancedGamesPortStrikeMultipliesItsHitsOnShipsByItsOwnDefineAndNoOtherMission()
+	{
+		long Damage(EUnitOrder order, bool enhanced, string? multiplier)
+		{
+			CGameState state = State(out CCountry germany, out CCountry poland);
+			if (enhanced)
+			{
+				state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+			}
+			if (multiplier is not null)
+			{
+				state.Defines.Set(CManpower.MilitarySection, CBomberFire.PortStrikeShipDamage, CFixedPoint.Parse(multiplier));
+			}
+			CUnit fleet = Unit(state, poland, EUnitKind.Navy, Bay, Cruiser, Cruiser, Cruiser);
+			CUnit bombers = Air(state, germany, Bay, Torpedo, Torpedo, Torpedo);
+			bombers.Order = order;
+			bombers.Leader = new CLeader(1) { Skill = 10, Rank = 0, Name = "marshal" };   // every ship on its list
+			var bombing = new CCombat(Bay, ECombatKind.NavalBombing);
+			state.Combats.Add(bombing);
+			CBombing.Join(bombing.Attacker, bombers);
+			CBombing.Join(bombing.Defender, fleet);
+			state.SeedHour();
+			state.Random.Seed(5);
+			CCombats.ApplyModifiers(state, bombing);
+			CBomberFire.Attack(state, bombing);
+			return fleet.SubUnits.Sum(ship => ship.PendingStrengthDamage);
+		}
+
+		long plain = Damage(EUnitOrder.PortStrike, true, null);
+		Assert.True(plain > 0);
+		// Twice the define is twice the damage, a thousandth or two of rounding aside; one is none at all.
+		Assert.InRange(Damage(EUnitOrder.PortStrike, true, "2"), plain * 2 - 6, plain * 2);
+		Assert.Equal(plain, Damage(EUnitOrder.PortStrike, true, "1"));
+		// A faithful game and a naval strike take nothing from it.
+		Assert.Equal(Damage(EUnitOrder.PortStrike, false, null), Damage(EUnitOrder.PortStrike, false, "2"));
+		Assert.Equal(Damage(EUnitOrder.NavalStrike, true, null), Damage(EUnitOrder.NavalStrike, true, "2"));
+	}
+
+	[Fact]
 	public void EnteringABombingOfShipsSavedBeforeItsFirstRoundDrawsOnceAndOneOfLandNever()
 	{
 		// Entering a game asks every battle's modifiers again, bombings too (savegame.md, section 20).

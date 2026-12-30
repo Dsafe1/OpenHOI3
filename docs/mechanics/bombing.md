@@ -285,6 +285,13 @@ the type, where the original takes its `sea_attack` for every ship. Never below 
 set to nought on the user's word - and x (1 + `naval_attack`) as `sea_attack` is. A ship at sea already strikes a
 submarine with its own (`navalcombat.md`, section 5).
 
+**Ours, an enhanced game's: a port strike's hit on a ship is multiplied by `OPENHOI_PORT_STRIKE_SHIP_DAMAGE_MODIFIER`**
+(the user's word: port strikes should do more to ships without a change to their mission efficiency), `[defines]`, in
+the section `military`, on top of `BOMB_SHIP_DAMAGE_MODIFIER` - strength and organisation alike. One where a mod gives
+none, and nothing in a faithful game. Which ships go on the list is not touched: the roll on the leader's skill and
+`naval_air_target_chance` stands, and a naval strike, carrier protection and a raid on convoys from the air hit as
+before. Nothing new is saved.
+
 ## 7. What the bombs do to the province
 
 For every wing of the bombers, after its fire, in a bombing of any kind. `confirmed`.
