@@ -55,19 +55,15 @@ public sealed class CModifierKeys
 	/// <summary>
 	/// The kinds an enhanced game's files may name beyond the original's: how many units a corps, an army and an army
 	/// group may command (<see cref="Units.CCommandLimit"/>), what sharpens the country's torpedoes - their hit
-	/// chance and their critical hits (<see cref="Combat.CNavalWeapons.Kinds"/>) - and how fast a country's or a
-	/// province's damage is mended (<see cref="Provinces.CProvinceRepair"/>). The original logs and drops them as it
-	/// does any key it does not know, so a file made for both engines may hold them. <c>docs/enhanced.md</c>.
-	/// </summary>
-	public static IReadOnlyList<string> Enhanced { get; } =
-		Units.CCommandLimit.Kinds.Concat(Combat.CNavalWeapons.Kinds).Concat(Provinces.CProvinceRepair.Kinds).ToArray();
-	/// chance and their critical hits (<see cref="Combat.CNavalWeapons.Kinds"/>) - and the starting experience and the
+	/// chance and their critical hits (<see cref="Combat.CNavalWeapons.Kinds"/>) - how fast a country's or a
+	/// province's damage is mended (<see cref="Provinces.CProvinceRepair"/>), and the starting experience and the
 	/// repair of each service (<see cref="Units.CBranchExperience"/>, <see cref="Units.CBranchRepair"/>). The original
 	/// logs and drops them as it does any key it does not know, so a file made for both engines may hold them.
 	/// <c>docs/enhanced.md</c>.
 	/// </summary>
 	public static IReadOnlyList<string> Enhanced { get; } = Units.CCommandLimit.Kinds.Concat(Combat.CNavalWeapons.Kinds)
-		.Concat(Units.CBranchExperience.Kinds).Concat(Units.CBranchRepair.Kinds).ToArray();
+		.Concat(Provinces.CProvinceRepair.Kinds).Concat(Units.CBranchExperience.Kinds).Concat(Units.CBranchRepair.Kinds)
+		.ToArray();
 
 	/// <summary>The engine's kinds and the missions', with no faction's: what a faction's own modifier may hold before any.</summary>
 	public static CModifierKeys WithoutFactions { get; } = new(Array.Empty<string>());

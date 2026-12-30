@@ -285,6 +285,13 @@ the type, where the original takes its `sea_attack` for every ship. Never below 
 set to nought on the user's word - and x (1 + `naval_attack`) as `sea_attack` is. A ship at sea already strikes a
 submarine with its own (`navalcombat.md`, section 5).
 
+**Ours, an enhanced game's: a port strike's hit on a ship is multiplied by `OPENHOI_PORT_STRIKE_SHIP_DAMAGE_MODIFIER`**
+(the user's word: port strikes should do more to ships without a change to their mission efficiency), `[defines]`, in
+the section `military`, on top of `BOMB_SHIP_DAMAGE_MODIFIER` - strength and organisation alike. One where a mod gives
+none, and nothing in a faithful game. Which ships go on the list is not touched: the roll on the leader's skill and
+`naval_air_target_chance` stands, and a naval strike, carrier protection and a raid on convoys from the air hit as
+before. Nothing new is saved.
+
 ## 7. What the bombs do to the province
 
 For every wing of the bombers, after its fire, in a bombing of any kind. `confirmed`.
@@ -378,6 +385,23 @@ bombers, `AIR_STACKING_PENALTY_MAX` at most; radar - the highest radar level a f
 the province or beside it, times `RADAR_COMBAT_IMPACT` and one plus the country's
 `radar_impact`; the weather and the night on the attack alone; and last the leader's bonus.
 `confirmed`.
+
+**Ours, an enhanced game's choice `port_strike_surprise`: a port strike may take the port by surprise** (the user's
+word: carrier strikes on a harbour, which the target cannot have seen coming). Over an enemy's port a port strike's
+bombing is of the ground, so the original never rolls the naval surprise there. With the choice, a bombing whose
+bombers are all on a port strike rolls in its first hour, as a strike on ships does:
+
+    every unit of the bombers a carrier's air group flown off its carrier, and the port's holder knowing none of
+    their carriers' provinces at intelligence 2 or better (where its map draws a unit)
+        roll(100) < OPENHOI_PORT_STRIKE_SURPRISE_CHANCE      -> surprise
+    surprise: OPENHOI_PORT_STRIKE_SURPRISE_BONUS on every wing's attack while the hour is under
+        OPENHOI_PORT_STRIKE_SURPRISE_ROUNDS
+
+`[defines]`, in the section `military`; where a mod gives one of them none, the naval surprise's own
+`AIR_COMBAT_NAV_SURPRISE_*` is taken. Land-based bombers, or a port nobody holds, roll nothing - the latter rolls as
+unseen. The roll is one more draw of the game's generator, made only where the choice is named and the carriers
+are unseen. **Whether a side has its surprise is not saved**, as the naval surprise's is not: a game loaded in
+the middle of a surprised port strike plays the rest of its hours without it.
 
 - **Every wing crowds the others**, where an air battle counts all but one.
 - No nearness of the base and no fighter's bonus, which an air battle has.
