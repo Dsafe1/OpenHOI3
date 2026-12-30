@@ -75,6 +75,7 @@ public static class CFixes
 		(EFix.InviteAlertPuppets, "invite_alert_puppets"),
 		(EFix.RebelsLeaveStrandedLand, "rebels_leave_stranded_land"),
 		(EFix.StuckFronts, "stuck_fronts"),
+		(EFix.DateLineFronts, "date_line_fronts"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

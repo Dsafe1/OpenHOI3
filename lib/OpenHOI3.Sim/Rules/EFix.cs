@@ -476,4 +476,11 @@ public enum EFix
 	/// (docs/mechanics/weather.md, section 3).
 	/// </summary>
 	StuckFronts,
+
+	/// <summary>
+	/// A weather front crosses the map's left and right edge as it crosses any other border: which way a neighbour lies
+	/// is taken by the short way round the map. The original takes it the long way, so to a front going east every
+	/// neighbour over the date line lies west of it, and next to none crosses (docs/mechanics/weather.md, section 3).
+	/// </summary>
+	DateLineFronts,
 }

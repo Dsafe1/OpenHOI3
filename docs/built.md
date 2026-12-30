@@ -1373,6 +1373,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - an enhanced game's swing by climate, on the user's word: a climate's or a region's `swing`, how many times the defines' warmth and wetness its years and spells take (`CClimateSeason`, `CProvinceWeather`; `weather.md`, section 1a)
 - an enhanced game's `warmth_swing`, on the user's word: the same for a climate's or a region's warmth alone, so that Britain's and France's years differ in rain without differing as much in warmth (`CClimateSeason`, `CProvinceWeather`; `weather.md`, section 1a)
 - an enhanced game's winters and summers of the century, on the user's word: `OPENHOI_EXTREME_SEASON_CHANCE`, `OPENHOI_HARD_WINTER`, `OPENHOI_HOT_SUMMER` and `OPENHOI_EXTREME_SEASON_CELL`, each winter and each summer rolled for over large cells from the game's seed (`CExtremeSeasons`; `weather.md`, section 1a)
+- an enhanced game's fronts over the date line, on the user's word: a border's bearing by the short way round the map kept beside the original's (the fix `date_line_fronts`, `CMapGraph.ShortBearing`, `CWeatherFronts`; `weather.md`, section 3)
 
 ## The diary
 

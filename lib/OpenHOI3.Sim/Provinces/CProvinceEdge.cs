@@ -15,4 +15,13 @@ public readonly record struct CProvinceEdge(int To, EProvinceEdgeKind Kind, int 
 	/// weather front reads it (<c>docs/mechanics/weather.md</c>).
 	/// </summary>
 	public int Bearing { get; init; }
+
+	/// <summary>
+	/// What <see cref="Bearing"/> is off by where the way crosses the map's left and right edge, the original pointing it
+	/// the long way round: nought on every other way.
+	/// </summary>
+	public int BearingOff { get; init; }
+
+	/// <summary>Which way the neighbour lies by the short way round the map, which the enhanced fix <c>date_line_fronts</c> reads.</summary>
+	public int ShortBearing => Bearing + BearingOff;
 }

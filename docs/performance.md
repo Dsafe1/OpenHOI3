@@ -2387,3 +2387,7 @@ starts it can take 15 to 20 ms, until the runtime has compiled it in full; with 
 
 About 4 in a hundred over the day, of which the weather is some 20 ms; the three play out differently, and that is in the rest.
 Files were being searched on the machine during part of the runs.
+
+The fix `date_line_fronts`, the weather of BlackICE's first sixty days alone, in turn: 17.8, 21.3 and 19.3 ms a day without it and
+19.2, 25.0 and 19.0 with it, more fronts being alive over the Pacific - a millisecond or two of the day above. A border's
+record is the 32 bytes it was.
