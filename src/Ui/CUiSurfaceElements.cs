@@ -152,13 +152,13 @@ public partial class CUiSurface
 					face.Style(props);
 				}
 			}
-			else if (seat.Bare && props.Text("draw") is "own" or "both")
+			else if (seat.Bare && Draws(props) is "own" or "both")
 			{
 				seat.Bare = false;                          // a theme's own window may show what the one before it did not
 				control.Modulate = Colors.White;
 				CGuiObject.UnmarkBare(control);
 			}
-			else if (!seat.Bare && props.Text("draw", props.Text("style").Length > 0 || props.Has("as") && props.Text("as") != "flag" ? "face" : "own") == "face"
+			else if (!seat.Bare && Draws(props) == "face"
 				&& control is not CGuiWindow and not CGuiListBox)
 			{
 				seat.Bare = true;
@@ -254,6 +254,13 @@ public partial class CUiSurface
 		icon.Scale = scale;
 		return scale;
 	}
+
+	/// <summary>
+	/// What draws an element: its own picture, the face its declaration gives it, or both - the face where it has a style or is shown as something
+	/// else, its own picture where nothing is said. One theme may draw by a face what the next leaves to the element.
+	/// </summary>
+	private static string Draws(CUiProps props) =>
+		props.Text("draw", props.Text("style").Length > 0 || props.Has("as") && props.Text("as") != "flag" ? "face" : "own");
 
 	/// <summary>
 	/// A button drawn by its own picture, which fills it: with <c>fit = contain</c> as large as fits in the box in the
