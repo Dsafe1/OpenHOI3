@@ -446,6 +446,9 @@ public partial class CGuiWindow : CGuiObject
 	/// <summary>Whether the window's declaration places a window of the files' top level by that name, which its screen may put in it.</summary>
 	public bool PutsIn(string window) => OwnSurface?.PutsIn(window) == true;
 
+	/// <summary>Whether the window, as the theme chosen now has it, holds a window of that name; one no mod declares, whether or not.</summary>
+	public bool HasNow(string window) => OwnSurface?.HasNow(window) != false;
+
 	/// <summary>Whether the window's declaration has a place of that name, for what a screen makes there.</summary>
 	public bool HasPlace(string name) => (OwnSurface ?? LaidBy)?.IsPlace(name) == true;
 

@@ -299,6 +299,11 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
     once. A press, or Enter for the first, chooses the technology, its folder coming up with it. **A line left out by what is typed
     next is hidden and stays so** (`CGuiListBox.Filter`): in a list of `uneven` rows it was shown again where it had last
     lain, a technology not found that no press chose - under the two of "die" stood seven of "di".
+- **A theme may have the original's arrangement though the mod has a home**: where the window as the theme chosen declares it
+  whole for itself (`uilanguage.md`, 8.4) holds no `openhoi_tech_home`, the screen stands as the original's - the folders' own keys
+  shown, one folder always open, the panel for one technology in the skills' place, Escape shutting the screen
+  (`CTechnologyView.TakeArrangement`, asking `CGuiWindow.HasNow`). Taken as the player chooses the theme, with the screen up too; nothing is made
+  again: the trees' technologies stand at the same places' names in either theme's `openhoi_techtree_<folder>`. BlackICE's "Classic".
 - **Each folder's tree is made once and kept**, the folders not open hidden: the original empties the tree
   and makes it again for each folder chosen, which shows the same entries; here every folder's is made where the screen
   is first made - behind the loading screen, where a mod's declaration says so (`prepare = at_load`; `CCountryView.DrawUnseen`, `FilledUnseen`) - so that

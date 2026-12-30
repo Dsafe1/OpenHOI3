@@ -188,6 +188,24 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// <summary>Whether the declaration places an element of a window's by that name, in any variant.</summary>
 	public bool Places(string element) => _tree.Elements.Contains(element);
 
+	/// <summary>
+	/// Whether the window's declaration under the theme chosen now lays that window out in it: a theme's own may be another arrangement
+	/// (section 8.4), which its screen goes by.
+	/// </summary>
+	public bool HasNow(string window)
+	{
+		CUiWindow now = _client.FindWindow(_type.Name, _within) ?? _declared;
+		if (!ReferenceEquals(now, _askedOf))
+		{
+			_askedOf = now;
+			_inIt = now.Nodes().Where(node => node.Kind.Name == "window").Select(node => node.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+		}
+		return _inIt.Contains(window);
+	}
+
+	private CUiWindow? _askedOf;
+	private HashSet<string> _inIt = new();
+
 	/// <summary>Whether the declaration has a <c>place</c> of that name, where its screen puts what it makes (section 11.4).</summary>
 	public bool IsPlace(string name) => _tree.Places.Contains(name);
 

@@ -257,11 +257,8 @@ public partial class CTechnologyView : CCountryView
 		{
 			_finder.Chosen += Select;
 		}
-		// The panel over the screen is what Escape shuts first.
-		if (HasPages && _detailsWindow?.TryFindButton("close") is { } shut)
-		{
-			shut.SetShortcut("ESCAPE");
-		}
+		_panelShortcut = _detailsWindow?.TryFindButton("close")?.ShortcutText ?? "";
+		SetPanelShortcut();
 		_folder = "";
 		window.View?.Show(false, quietly: true);
 	}
@@ -304,7 +301,54 @@ public partial class CTechnologyView : CCountryView
 	}
 
 	/// <summary>Whether the theories and practicals have a page of their own, the panel for one technology lying over the screen.</summary>
-	private bool HasPages => _skillsPage is not null;
+	private bool HasPages => _skillsPage is not null && !_plain;
+
+	/// <summary>
+	/// Whether the screen stands as the original's though the mod has a home for it: the theme chosen has the window whole for itself
+	/// (uilanguage.md, section 8.4) and no home in it. Then its folders' own keys are there, one folder always open, and the panel for
+	/// one technology in the skills' place.
+	/// </summary>
+	private bool _plain;
+
+	/// <summary>The arrangement of the theme chosen taken: at the start, and as the player chooses another.</summary>
+	private void TakeArrangement()
+	{
+		bool plain = _home is not null && Window?.HasNow(HomeWindowName) == false;
+		if (plain != _plain)
+		{
+			Select(null);                                   // its panel stands elsewhere, and over other things, in the other arrangement
+			_plain = plain;
+			_homeShown = null;
+			_onSkills = false;
+			foreach ((string _, CGuiButton? button, CGuiIcon? _) in _folders)
+			{
+				if (button is not null)
+				{
+					button.Visible = plain;
+				}
+			}
+			SetPanelShortcut();
+			if (!plain)
+			{
+				_folder = "";
+			}
+		}
+		if (plain && _folder.Length == 0)
+		{
+			_folder = _folders.FirstOrDefault(folder => folder.Button is not null).Folder ?? "";
+		}
+	}
+
+	private string _panelShortcut = "";
+
+	/// <summary>The panel over the screen is what Escape shuts first; in the skills' place it keeps the key its files give it.</summary>
+	private void SetPanelShortcut()
+	{
+		if (_skillsPage is not null && _detailsWindow?.TryFindButton("close") is { } shut)
+		{
+			shut.SetShortcut(HasPages ? "ESCAPE" : _panelShortcut);
+		}
+	}
 
 	/// <summary>Whether that panel lies over the screen now.</summary>
 	public bool PanelOver => HasPages && _selected is not null;
@@ -324,7 +368,7 @@ public partial class CTechnologyView : CCountryView
 	/// <summary>The branch, the page and the keys as they were last pressed; how the branch's folders stand, counted a folder a frame.</summary>
 	private void ShowBranches()
 	{
-		if (_branches.Count == 0)
+		if (_branches.Count == 0 || _plain)
 		{
 			return;
 		}
@@ -400,7 +444,7 @@ public partial class CTechnologyView : CCountryView
 	/// <summary>The home shown or the open folder's tree, zooming one into the other as the mod's looks say.</summary>
 	private void ShowHome()
 	{
-		if (_home is null)
+		if (_home is null || _plain)
 		{
 			return;
 		}
@@ -629,6 +673,7 @@ public partial class CTechnologyView : CCountryView
 		CCountry country = Player;
 		Func<string, string> localise = Context.Localisation.Localise;
 
+		TakeArrangement();
 		// At a mod's home the last folder's picture stays where the tree was, unseen, for the tree to zoom back into.
 		string shown = _folder.Length > 0 || _home is null ? _folder : _treeFolder;
 		foreach ((string folder, CGuiButton? button, CGuiIcon? picture) in _folders)
