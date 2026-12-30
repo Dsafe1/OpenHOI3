@@ -32,6 +32,27 @@ public class UiLayoutBuilderTests
 	}
 
 	[Fact]
+	public void A_part_pinned_at_both_ends_is_as_wide_as_its_room_and_pushes_nothing_out()
+	{
+		// Two columns of a tab in half the room each, whatever stands in them, pinned from side to side.
+		var files = new UiFiles("""
+			window = { name = "w" row = { width = 200 gap = 10
+				column = { name = "one" width = fill
+					free = { width = fill height = 20 label = { name = "words" text = "aaaaaaaaaaaaaaaaaaaaaaaa" left = 5 right = 5 top = 0 } } }
+				column = { name = "two" width = fill
+					free = { width = fill height = 20 rule = { name = "bar" left = 10 right = 10 top = 0 height = 4 } rule = { name = "out" left = -8 right = -8 top = 6 height = 4 } } } } }
+			""");
+		(CUiTree tree, CUiLayoutBuilder builder, _) = Lay(files, "w");
+		files.NoProblems();
+		CUiRect Of(string name) => builder.Boxes[tree.Find(name)!.Id].Rect;
+		Assert.Equal((0, 95), (Of("one").X, Of("one").W));
+		Assert.Equal((105, 95), (Of("two").X, Of("two").W));
+		Assert.Equal((5, 85), (Of("words").X, Of("words").W));
+		Assert.Equal((115, 75), (Of("bar").X, Of("bar").W));
+		Assert.Equal((97, 111), (Of("out").X, Of("out").W));
+	}
+
+	[Fact]
 	public void A_window_is_laid_out_from_its_tokens_its_styles_pads_and_its_words()
 	{
 		var files = new UiFiles("""

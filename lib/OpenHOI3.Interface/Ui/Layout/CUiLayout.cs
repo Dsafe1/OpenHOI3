@@ -291,7 +291,7 @@ public static class CUiLayout
 						SetSize(child, h, Len(child, h) is { Beside: true } beside ? Math.Max(0, beside.Of(0)) : Wish(child, h));
 					}
 					return (children.Max(c => FreeStart(c, h) + Wish(c, h) + MarginSum(c, h) - PastEnd(c, h)),
-						clips ? 0 : children.Max(c => FreeStart(c, h) + Least(c, h) + MarginSum(c, h) - PastEnd(c, h)));
+						clips ? 0 : children.Max(c => FreeStart(c, h) + FreeLeast(c, h) + MarginSum(c, h) - PastEnd(c, h)));
 				case EUiBoxKind.Grid:
 					return h ? GridColumnsUp(box) : GridRowsUp(box);
 				case EUiBoxKind.Flow:
@@ -324,6 +324,14 @@ public static class CUiLayout
 					return (children.Max(c => Wish(c, h) + MarginSum(c, h)), clips ? 0 : children.Max(c => Least(c, h) + MarginSum(c, h)));
 			}
 		}
+
+		/// <summary>
+		/// The least a child of a <c>free</c> asks of it: pinned at both its ends it is stretched between them, whatever it is itself, and asks
+		/// for no more than where its far end is pinned. It asked for its own width: a name of 206 in the interface files, pinned in a column
+		/// that had 184 for it, pushed the column and the slider beside it out of the options' plate.
+		/// </summary>
+		private static double FreeLeast(CUiBox child, bool h) => (h ? child.Left : child.Top) is null || (h ? child.Right : child.Bottom) is not { } end ? Least(child, h)
+			: end is { Kind: EUiLength.Fixed } pinned ? Math.Abs(pinned.Value) : 0;     // hung out past the edge: PastEnd takes that away again
 
 		/// <summary>How far into a <c>free</c> a child starts along an axis, for what the <c>free</c> must hold.</summary>
 		private static double FreeStart(CUiBox child, bool h)
