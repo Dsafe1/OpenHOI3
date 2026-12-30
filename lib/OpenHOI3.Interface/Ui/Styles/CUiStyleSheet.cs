@@ -85,6 +85,9 @@ public sealed class CUiStyleSheet
 		return found;
 	}
 
+	/// <summary>Whether a style has the name under the theme in force; nothing is reported where none has.</summary>
+	public bool Has(string name) => Candidates(name).Count > 0;
+
 	/// <summary>A style's chain, its root first; empty, and reported once, where no style has the name.</summary>
 	public IReadOnlyList<CUiStyle> Chain(string name)
 	{

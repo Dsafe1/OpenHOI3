@@ -118,7 +118,7 @@ public partial class CMainMenu : Control
 	private const string VersionName = "version_label";
 
 	/// <summary>The style a theme may write the lines in the menu's upper corners in (<c>frontendlook.md</c>, section 4.1).</summary>
-	private const string CornerStyle = "menu_corner";
+	private const string CornerStyle = "version_line";
 
 	/// <summary>The corners' lines - the version, and what a mod says of its own - each with the font its file gives it.</summary>
 	private readonly System.Collections.Generic.Dictionary<CGuiTextBox, Gfx.CGuiFont?> _corners = new();

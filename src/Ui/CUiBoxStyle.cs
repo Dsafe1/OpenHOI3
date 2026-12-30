@@ -20,7 +20,7 @@ public static class CUiBoxStyle
 			return null;
 		}
 		var sheet = new CUiStyleSheet(look.Look);
-		if (sheet.Chain(name).Count == 0)
+		if (!sheet.Has(name))
 		{
 			return null;
 		}
