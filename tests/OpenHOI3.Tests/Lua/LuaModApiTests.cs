@@ -372,6 +372,23 @@ public sealed class LuaModApiTests : IDisposable
 	}
 
 	[Fact]
+	public void Each_services_starting_experience_and_repair_are_read_by_constants_of_ours()
+	{
+		CGameState state = World();
+		state.Country(Ger)!.Modifier.Set("naval_starting_experience", CFixedPoint.FromInt(10));
+		state.Country(Ger)!.Modifier.Set("air_unit_repair", new CFixedPoint(-200));
+		using CAiScripts scripts = Load();
+		string modifier = $"{Germany}:GetGlobalModifier()";
+
+		Assert.Equal(1000.0, scripts.Ask(state, "CModifier._MODIFIER_LAND_STARTING_EXPERIENCE_"));
+		Assert.Equal(1005.0, scripts.Ask(state, "CModifier._MODIFIER_AIR_UNIT_REPAIR_"));
+		Assert.Equal(10.0, scripts.Ask(state, modifier + ":GetValue(CModifier._MODIFIER_NAVAL_STARTING_EXPERIENCE_):Get()"));
+		Assert.Equal((double)(float)-0.2, scripts.Ask(state, modifier + ":GetValue(CModifier._MODIFIER_AIR_UNIT_REPAIR_):Get()"));
+		Assert.Equal(0.0, scripts.Ask(state, modifier + ":GetValue(CModifier._MODIFIER_LAND_UNIT_REPAIR_):Get()"));
+		Assert.Equal(0.0, scripts.Ask(state, modifier + ":GetValue(1006):Get()"));
+	}
+
+	[Fact]
 	public void The_minister_type_database_begins_with_the_null_type()
 	{
 		CGameState state = World();

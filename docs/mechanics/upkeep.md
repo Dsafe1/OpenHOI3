@@ -277,6 +277,20 @@ steps for it with men enough, nought for a unit told not to reinforce or a briga
 nothing. The Statistics screen's pies of what reinforcement needs ask it (`statistics.md`, section 4); a test holds
 its sum to the need the pass works out.
 
+### 4.1 Each service's own, in an enhanced game
+
+Ours, asked for by the user for BlackICE's three training laws (`enhanced.md`). An enhanced game's files may name
+three kinds of modifier beside `unit_repair` `[mod]`: `land_unit_repair`, `naval_unit_repair` and `air_unit_repair`,
+from a law, a triggered modifier or anything else a modifier comes from. Wherever `unit_repair` is asked above, the
+unit's service's kind is added to it (`CBranchRepair`) - a fleet's is naval, an air unit's air, every other's land:
+
+    speed   = (1 + reinforcement_bonus) * (1 + unit_repair + the service's kind) * the unit's supplies received
+
+and so in the price strategic warfare puts on a part of a brigade, by the brigade's type (`strategicwarfare.md`).
+And the experience the new men bring is the brigade's service's, `unit_start_experience` and its own kind together
+(`units.md`, section 6.1). The original logs and drops the six as it does any key it does not know, and a faithful
+game's loaders drop them too, so there each is nought and the rules above are the original's. Nothing new is kept.
+
 ## 5. Upgrades
 
 The sixth share. `confirmed` throughout unless marked.
