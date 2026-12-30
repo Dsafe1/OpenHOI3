@@ -263,6 +263,7 @@ the mod names it under `with`.**
 | `outliner_hierarchy` | The outliner's fleets and air units stand in the order of battle, as its land units do, under those top-level units alone that have one. The original lists each by itself. Display only. | [`outliner.md`](mechanics/outliner.md), section 2.1 |
 | `battle_sound_stops` | The sound of a battle stops as its window is closed. The original plays the one begun to its end. Heard only. | [`sound.md`](mechanics/sound.md), section 8 |
 | `quick_mission_dates` | In the orders windows an arrow of a date moves it by 5 with Alt held, 10 with Ctrl and 100 with Shift; the mouse wheel over a date turns the figure under the pointer, with the same keys; and in the air window moving either date clears "continuous". In the original an arrow moves by one, and does nothing until "continuous" is cleared by hand. | [`fleetsandair.md`](mechanics/fleetsandair.md), section 4 |
+| `refinery_capacity` | The crude oil a country can refine in a day is what the modifier `refinery_capacity` comes to, from its refineries and whatever else gives it. In the original it is half the country's IC, whatever it has built. The modifier's name on screen: `OPENHOI_MODIFIER_REFINERY_CAPACITY` | [`ic.md`](mechanics/ic.md), section 4.2 |
 | `weighted_songs` | The next song is drawn among those that may play, each as likely as its chance. In the original a song of twice the chance beats every other outright. | [`music.md`](mechanics/music.md), section 2.2 |
 
 ## Figures and keys

@@ -221,4 +221,11 @@ public enum EChoice
 	/// (<c>docs/mechanics/fleetsandair.md</c>, section 4). Changes how a date is chosen, not what an order does with it.
 	/// </summary>
 	QuickMissionDates,
+
+	/// <summary>
+	/// The crude oil a country can refine in a day is what its modifier's <c>refinery_capacity</c> comes to - from its
+	/// refineries, a base for everybody or any other source - where the original's is half its IC, whatever it has built
+	/// (<c>docs/mechanics/ic.md</c>, section 4.2).
+	/// </summary>
+	RefineryCapacity,
 }

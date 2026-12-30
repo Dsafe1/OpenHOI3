@@ -1075,6 +1075,9 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   Ctrl or Shift held and take the mouse wheel, and in the air window moving one clears "continuous", where the original
   switches the arrows off while it is ticked (`mechanics/fleetsandair.md`, section 4). A choice, nothing of the original's
   being wrong. It changes how a date is chosen and nothing an order does with it.
+- ✅ **The choice `refinery_capacity`**, on the user's word: a country refines as much crude oil a day as its refineries
+  can, by a modifier of that name, where the original gives it half its IC (`mechanics/ic.md`, section 4.2). A choice,
+  nothing of the original's being wrong.
 - ✅ **A volume for each sound effect**, asked for by a player: set on a page of the mod's windows by `OpenHOI3.Sounds` and
   kept with the player's settings (`mechanics/sound.md`, section 9; `mechanics/modwindows.md`, section 6.12).
 

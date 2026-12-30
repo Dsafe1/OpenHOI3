@@ -131,7 +131,7 @@ public static class CModifierKinds
 
 	/// <summary>
 	/// The kinds of an enhanced game's own, after the original's: how many units a corps, an army and an army group may
-	/// command, whole numbers that are better for more, and how fast damage is mended, shares. Their names are the mod's to give, under these keys.
+	/// command, whole numbers that are better for more, how fast damage is mended, shares, and the crude oil refined in a day, units of it. Their names are the mod's to give, under these keys.
 	/// </summary>
 	public static IReadOnlyList<CModifierKind> Enhanced { get; } = new CModifierKind[]
 	{
@@ -140,6 +140,7 @@ public static class CModifierKinds
 		new(Sim.Units.CCommandLimit.ArmyGroupKind, "OPENHOI_MODIFIER_ARMY_GROUP_UNIT_LIMIT", false, true),
 		new(Sim.Provinces.CProvinceRepair.RepairRate, "OPENHOI_MODIFIER_REPAIR_RATE", true, true),
 		new(Sim.Provinces.CProvinceRepair.LocalRepairSpeed, "OPENHOI_MODIFIER_LOCAL_REPAIR_SPEED", true, true),
+		new(Sim.Economy.CConversions.RefineryCapacity, "OPENHOI_MODIFIER_REFINERY_CAPACITY", false, true),
 	};
 
 	private static readonly Dictionary<string, CModifierKind> ByKey = Index();

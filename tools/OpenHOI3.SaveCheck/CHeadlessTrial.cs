@@ -38,7 +38,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [arcade] [inspect=TAG] [attaches=TAG,TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [savedates=DATE,DATE,...] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [arcade] [inspect=TAG] [refining=BUILDING] [attaches=TAG,TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [savedates=DATE,DATE,...] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -368,6 +368,14 @@ internal static class CHeadlessTrial
 		var clock = Stopwatch.StartNew();
 		var yearClock = Stopwatch.StartNew();
 
+		// refining=BUILDING: each month, what every country refined a day beside what it had to refine and the levels it holds.
+		CRefiningTally? refining = null;
+		if (args.FirstOrDefault(a => a.StartsWith("refining=", StringComparison.Ordinal)) is { } refiningArgument
+			&& (refining = CRefiningTally.Of(state, refiningArgument["refining=".Length..])) is null)
+		{
+			return 2;
+		}
+
 		int saveIndex = 0;
 		var toldStates = new Dictionary<string, string>(StringComparer.Ordinal);
 		try
@@ -477,6 +485,7 @@ internal static class CHeadlessTrial
 					Console.WriteLine($"  {state.Date} hash {OpenHOI3.Sim.Replay.CStateHash.Whole(parts):x16} " +
 						string.Join(" ", parts.Select((part, i) => $"{OpenHOI3.Sim.Replay.CStateHash.Parts[i]} {part:x16}")));
 				}
+				refining?.Midnight(state);
 				Below(state, below);
 				Happenings(state, factions, wars, living, happenings);
 				if (state.Date.Day == 1 && (monthly || state.Date.Month is 1 or 7))

@@ -31,6 +31,7 @@ ones for testing and have no section of their own.
 - In enhanced games, events and decisions can ask for a minister's type.
 - In enhanced games, a mission's dates take the mouse wheel and bigger steps.
 - In enhanced games, the division designer shows and sets how divisions are named.
+- In enhanced games, a mod can have refineries set how much crude oil is refined.
 
 ### Fixed
 

@@ -271,7 +271,7 @@ energy short and tells nobody.
 **Crude oil into fuel, its own** (`OwnCrudeOilToRefine`):
 
     nothing    at 99,000 fuel - the original's stop, kept - or where a stop is set and the fuel held has reached it
-    capacity   = IC / 2, in whole crude oil
+    capacity   = IC / 2, in whole crude oil - or its refineries', with the choice of section 4.2
     spent      = the least of a day's choice, the capacity, and the crude oil held less what it keeps
 
 The original's second stop - a year of the crude oil coming in and twice the crude oil held - is **not** asked of it.
@@ -294,6 +294,27 @@ rule, so the two capacities may differ by a thousandth of an energy a crude oil.
 
 `ConversionTests`: the setting asked only where it decides; each conversion's cuts, floors and stops; a day by the
 setting; the command; the save's two keys.
+
+## 4.2 What a country's refineries can do - an enhanced game's choice
+
+**Ours, built**, on the user's word: the choice `refinery_capacity` [mod: `common/openhoi_enhanced.txt`, named under
+`with`]. In the original a country refines half its IC whatever refineries it has [exe], and a building can only make
+each crude oil yield more, wherever it is refined. With the choice:
+
+    capacity   = the country's modifier `refinery_capacity`, in crude oil a day, thousandths and all, never below nought
+
+- **Its IC counts for nothing.** The capacity stands in the place of `IC / 2` in both rules, the original's of section 4
+  and a country's own of section 4.1; every other cut and stop of theirs stays, and so does the yield.
+- **`refinery_capacity` is a kind of modifier of an enhanced game's own** (`modifiers.md`, section 2) and comes from
+  anywhere one does [mod]: a building's key, once for each level that works; `base_values` in
+  `common/static_modifiers.txt` for every country; a law, an event's or a triggered modifier. A technology's is not
+  asked. A province's modifier goes whole to its controller's (`modifiers.md`, section 4), so a refinery that is damaged
+  refines less and one that is captured refines for its captor, with nothing built for either.
+- Without the choice the modifier does nothing. **A building has one modifier**, so a refinery that gives capacity gives
+  no `fuel_conversion`: a mod chooses between them for all its games, and a game saved before the change, which keeps the
+  rules it was made with, has refineries that do nothing until the choice is switched on in it.
+
+`OpenHOI3.Conversion(tag).crude_cap` in a mod's page is this capacity.
 
 ## What is not established, in one place
 

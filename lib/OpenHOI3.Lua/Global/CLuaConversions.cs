@@ -63,7 +63,7 @@ end";
 			CLuaPageGame.Number(Sim.Economy.CConversions.OilRate(country)),
 			CLuaPageGame.Number(Sim.Economy.CConversions.EnergyCapacity(country)),
 			CLuaPageGame.Number(Sim.Economy.CConversions.EnergyFloor(country)),
-			CLuaPageGame.Number(Sim.Economy.CConversions.CrudeOilCapacity(country)),
+			CLuaPageGame.Number(Sim.Economy.CConversions.CrudeOilCapacity(state, country)),
 			Held(Sim.Economy.EGoods.Energy), Held(Sim.Economy.EGoods.CrudeOil), Held(Sim.Economy.EGoods.Fuel),
 			energy.Own, CLuaPageGame.Number(energy.PerDay), CLuaPageGame.Number(energy.Keep), CLuaPageGame.Number(energy.Target),
 			crude.Own, CLuaPageGame.Number(crude.PerDay), CLuaPageGame.Number(crude.Keep), CLuaPageGame.Number(crude.Target));

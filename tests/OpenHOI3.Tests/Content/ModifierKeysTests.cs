@@ -82,16 +82,18 @@ public class ModifierKeysTests : IDisposable
 		Assert.False(keys.Contains("global_lc"));
 		Assert.False(CModifierKeys.WithoutFactions.Contains("suseptibility_axis"));
 
-		// An enhanced game's files may name five more: how many units a command holds, and how fast is repaired.
+		// An enhanced game's files may name six more: how many units a command holds, how fast is repaired, and what is refined.
 		Assert.False(keys.Contains("corps_unit_limit"));
 		var enhanced = new CModifierKeys(new[] { "axis" }, enhanced: true);
-		Assert.Equal(145, enhanced.Count);
+		Assert.Equal(146, enhanced.Count);
 		Assert.True(enhanced.Contains("corps_unit_limit"));
 		Assert.True(enhanced.Contains("army_unit_limit"));
 		Assert.True(enhanced.Contains("army_group_unit_limit"));
 		Assert.False(keys.Contains("local_repair_speed_modifier"));
 		Assert.True(enhanced.Contains("local_repair_speed_modifier"));
 		Assert.True(enhanced.Contains("repair_rate"));
+		Assert.False(keys.Contains("refinery_capacity"));
+		Assert.True(enhanced.Contains("refinery_capacity"));
 	}
 
 	[Fact]

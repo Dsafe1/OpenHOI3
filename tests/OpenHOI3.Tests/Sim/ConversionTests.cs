@@ -46,7 +46,9 @@ public class ConversionTests
 	}
 
 	/// <summary>No <c>base_values</c>, so a country's IC is what is built and it produces nothing at home.</summary>
-	private static CGameState State(CCountry[] countries, params CProvince[] provinces)
+	private static CGameState State(CCountry[] countries, params CProvince[] provinces) => State(countries, new[] { Industry }, provinces);
+
+	private static CGameState State(CCountry[] countries, CBuilding[] buildings, params CProvince[] provinces)
 	{
 		var all = new List<CProvince> { new(0, "", isSea: false) };
 		all.AddRange(provinces);
@@ -55,7 +57,7 @@ public class ConversionTests
 			new CTechnology("oil_to_coal_conversion", 12, Modifier("oil_to_coal_conversion", ("energy_to_oil_conversion", "0.1"))),
 			new CTechnology("oil_refinning", 12, Modifier("oil_refinning", ("refinery_efficiency", "0.1"))),
 		};
-		return new CGameState(new CDate(1936, 1, 1), all, countries, new[] { Industry }, technologies);
+		return new CGameState(new CDate(1936, 1, 1), all, countries, buildings, technologies);
 	}
 
 	private static void Stock(CGoodsPool pool, string energy, string crudeOil, string fuel = "0")
@@ -325,6 +327,63 @@ public class ConversionTests
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 	}
 
+	private static CGameState Refineries(string levels, string each, CCountry country)
+	{
+		var refinery = new CBuilding(1, "oil_refinery", 10, CConversions.RefineryCapacity, CFixedPoint.Parse(each));
+		CProvince land = Land(1, country.Tag.ToString(), industry: 100);
+		land.SetBuildingLevel(refinery, CFixedPoint.Parse(levels));
+		CGameState state = State(new[] { country }, new[] { Industry, refinery }, land);
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>(),
+			new[] { OpenHOI3.Sim.Rules.EChoice.RefineryCapacity }));
+		return state;
+	}
+
+	[Fact]
+	public void WithTheChoiceACountryRefinesWhatItsRefineriesCanAndItsIcCountsForNothing()
+	{
+		CCountry germany = Country("GER", 1);
+		germany.TechnologyLevels["oil_refinning"] = 2;
+		CGameState state = Refineries("1.5", "20", germany);   // a second level half built or half bombed counts for its half
+		Stock(state.Province(1).Pool, energy: "200", crudeOil: "450");
+
+		RunADay(state);
+
+		// 1.5 x 20, where a hundred IC would have refined 50; the technology's yield is the original's.
+		Assert.Equal(CFixedPoint.FromInt(30), CConversions.CrudeOilCapacity(state, germany));
+		Assert.Equal(CFixedPoint.FromInt(30), germany.ConversionUsed[EGoods.CrudeOil]);
+		Assert.Equal(CFixedPoint.FromInt(36), germany.ConversionMade[EGoods.Fuel]);
+	}
+
+	[Fact]
+	public void WithTheChoiceACountryWithNoRefineryRefinesNothingAndNeverLessThanNothing()
+	{
+		CCountry china = Country("CHI", 1);
+		CGameState state = Refineries("0", "20", china);
+		Stock(state.Province(1).Pool, energy: "200", crudeOil: "450");
+		RunADay(state);
+		Assert.Equal(CFixedPoint.Zero, china.ConversionUsed[EGoods.CrudeOil]);
+
+		CCountry japan = Country("JAP", 1, (CConversions.RefineryCapacity, "-5"));
+		state = Refineries("0", "20", japan);
+		CTick.RunEntryPass(state);
+		Assert.Equal(CFixedPoint.Zero, CConversions.CrudeOilCapacity(state, japan));
+	}
+
+	[Fact]
+	public void TheChoiceCutsACountrysOwnSettingTooAndWithoutItTheModifierDoesNothing()
+	{
+		CCountry germany = Country("GER", 1);
+		CGameState state = Refineries("2", "10", germany);
+		CTick.RunEntryPass(state);
+		CGoodsPool pool = state.Province(1).Pool;
+		Stock(pool, energy: "0", crudeOil: "300");
+		Set(germany.CrudeOilConversion, "500");
+		Assert.Equal(CFixedPoint.FromInt(20), CConversions.OwnCrudeOilToRefine(state, germany, pool));
+
+		MakeEnhanced(state);
+		Assert.Equal(CFixedPoint.FromInt(50), CConversions.CrudeOilCapacity(state, germany));
+	}
+
 	private static void Set(CConversionSetting setting, string perDay, string keep = "0", string target = "0")
 	{
 		setting.Set(true, CFixedPoint.Parse(perDay), CFixedPoint.Parse(keep), CFixedPoint.Parse(target));
@@ -418,20 +477,20 @@ public class ConversionTests
 		// Where the original refines nothing - fuel beyond a year's crude oil and twice what is held - its own choice stands.
 		Stock(pool, energy: "0", crudeOil: "300", fuel: "731");
 		Set(germany.CrudeOilConversion, "20");
-		Assert.Equal(CFixedPoint.FromInt(20), CConversions.OwnCrudeOilToRefine(germany, pool));
+		Assert.Equal(CFixedPoint.FromInt(20), CConversions.OwnCrudeOilToRefine(state, germany, pool));
 		Set(germany.CrudeOilConversion, "500");
-		Assert.Equal(CFixedPoint.FromInt(50), CConversions.OwnCrudeOilToRefine(germany, pool));
+		Assert.Equal(CFixedPoint.FromInt(50), CConversions.OwnCrudeOilToRefine(state, germany, pool));
 		// What it keeps, and the fuel it stops at.
 		Set(germany.CrudeOilConversion, "500", keep: "290");
-		Assert.Equal(CFixedPoint.FromInt(10), CConversions.OwnCrudeOilToRefine(germany, pool));
+		Assert.Equal(CFixedPoint.FromInt(10), CConversions.OwnCrudeOilToRefine(state, germany, pool));
 		Set(germany.CrudeOilConversion, "500", keep: "300");
-		Assert.Equal(CFixedPoint.Zero, CConversions.OwnCrudeOilToRefine(germany, pool));
+		Assert.Equal(CFixedPoint.Zero, CConversions.OwnCrudeOilToRefine(state, germany, pool));
 		Set(germany.CrudeOilConversion, "20", target: "731");
-		Assert.Equal(CFixedPoint.Zero, CConversions.OwnCrudeOilToRefine(germany, pool));
+		Assert.Equal(CFixedPoint.Zero, CConversions.OwnCrudeOilToRefine(state, germany, pool));
 		// The original's stop at 99,000 stays whatever it chose.
 		Stock(pool, energy: "0", crudeOil: "300", fuel: "99000");
 		Set(germany.CrudeOilConversion, "20");
-		Assert.Equal(CFixedPoint.Zero, CConversions.OwnCrudeOilToRefine(germany, pool));
+		Assert.Equal(CFixedPoint.Zero, CConversions.OwnCrudeOilToRefine(state, germany, pool));
 	}
 
 	[Fact]
