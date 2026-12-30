@@ -18,6 +18,12 @@ public static class CBattlePlanFile
 {
 	private const string Line = "\r\n";
 
+	/// <summary>
+	/// The signs' colours, an enhanced game's, in one line after everything of the original's: a palette place for each
+	/// sign in order, -1 for one without. Written only where a sign has one.
+	/// </summary>
+	private const string TextColoursKey = "openhoi_text_colors";
+
 	/// <summary>A plan's title and country, for a row of a list; a file that fails them keeps <see cref="CBattlePlan.HeaderGood"/> false.</summary>
 	public static CBattlePlan ReadHeader(string path)
 	{
@@ -107,6 +113,14 @@ public static class CBattlePlanFile
 
 		plan.IsShared = cursor.Take("is_battle_plan_shared")?.Value == "yes";
 		ReadStrokes(cursor, "borders_count", plan.Borders);
+		string[] textColours = (cursor.Take(TextColoursKey)?.Value ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+		for (int index = 0; index < plan.Texts.Count && index < textColours.Length; index++)
+		{
+			if (int.TryParse(textColours[index], NumberStyles.Integer, CultureInfo.InvariantCulture, out int colour) && colour >= 0)
+			{
+				plan.Texts[index].Colour = colour;
+			}
+		}
 		return plan;
 	}
 
@@ -201,6 +215,10 @@ public static class CBattlePlanFile
 		}
 		Pair(text, "is_battle_plan_shared", plan.IsShared ? "yes" : "no");
 		WriteStrokes(text, "borders_count", plan.Borders);
+		if (plan.Texts.Any(sign => sign.Colour is not null))
+		{
+			Pair(text, TextColoursKey, Quote(string.Join(' ', plan.Texts.Select(sign => (sign.Colour ?? -1).ToString(CultureInfo.InvariantCulture)))));
+		}
 		return text.ToString();
 	}
 

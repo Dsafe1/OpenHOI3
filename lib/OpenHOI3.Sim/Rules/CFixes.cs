@@ -35,6 +35,7 @@ public static class CFixes
 		(EFix.SavedEventCandidates, "saved_event_candidates"),
 		(EFix.SavedOpenEvents, "saved_open_events"),
 		(EFix.SavedProvinceNames, "saved_province_names"),
+		(EFix.PlacedTextLetGo, "placed_text_let_go"),
 		(EFix.TooltipScroll, "tooltip_scroll"),
 		(EFix.AirRegroupAgrees, "air_regroup_agrees"),
 		(EFix.DebtRepaid, "debt_repaid"),

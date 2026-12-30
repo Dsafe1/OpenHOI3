@@ -32,6 +32,7 @@ public sealed class CPlanEditor
 	private readonly int[] _options = new int[7];
 	private CPlanStroke? _stroke;
 	private CPlanIcon? _icon;
+	private CPlanIcon? _iconPreview;
 	private (float X, float Y)? _press;
 
 	public CPlanEditor(CBattlePlanSettings settings, CPlanObjectTypes types)
@@ -41,6 +42,9 @@ public sealed class CPlanEditor
 	}
 
 	public EPlanTool Tool { get; private set; }
+
+	/// <summary>The choice <c>coloured_plan_texts</c>: a text sign takes the chosen colour as an icon does.</summary>
+	public bool ColoursTexts { get; set; }
 
 	/// <summary>The plan drawn on: chosen, live and the player's; null otherwise.</summary>
 	public CBattlePlan? Plan { get; set; }
@@ -56,11 +60,20 @@ public sealed class CPlanEditor
 	/// <summary>The sign under the mouse while placing, drawn and not yet on the plan.</summary>
 	public CPlanText? Preview { get; private set; }
 
+	/// <summary>The sign under the mouse let go; the tool stays, and makes another at the mouse's next place on a plan.</summary>
+	public void DropPreview() => Preview = null;
+
 	/// <summary>The stroke under the mouse, drawn and not yet on the plan.</summary>
 	public CPlanStroke? Drawing => _stroke;
 
 	/// <summary>The icon held, drawn and not yet on the plan.</summary>
 	public CPlanIcon? HeldIcon => _icon;
+
+	/// <summary>
+	/// The icon a press would place, under the mouse while the icon tool is up and none is held, or null; drawn and never
+	/// on the plan. Ours: the original shows an icon only from the press on (<c>docs/compatibility.md</c>, entry 61).
+	/// </summary>
+	public CPlanIcon? IconPreview => Plan is not null && Tool == EPlanTool.Icons && _icon is null ? _iconPreview : null;
 
 	public bool IsDrawing => _stroke is not null || _icon is not null;
 
@@ -103,6 +116,8 @@ public sealed class CPlanEditor
 		}
 		string? box = tool == EPlanTool.Text ? PrepareText() : null;
 		Tool = tool;
+		// Made again at the mouse's next place, not shown for a frame where the tool was last used.
+		_iconPreview = null;
 		if (tool != EPlanTool.Text)
 		{
 			PlacingText = false;
@@ -165,7 +180,7 @@ public sealed class CPlanEditor
 		}
 	}
 
-	/// <summary>An option chosen for the current tool; the colours also recolour what is selected, a text sign excepted.</summary>
+	/// <summary>An option chosen for the current tool; the colours also recolour what is selected, a text sign only by <see cref="ColoursTexts"/>.</summary>
 	public void ChooseOption(int index)
 	{
 		_options[(int)Tool] = index;
@@ -180,6 +195,13 @@ public sealed class CPlanEditor
 		foreach (CPlanIcon icon in plan.Icons.Where(icon => icon.IsSelected))
 		{
 			icon.Colour = index;
+		}
+		if (ColoursTexts)
+		{
+			foreach (CPlanText sign in plan.Texts.Where(sign => sign.IsSelected))
+			{
+				sign.Colour = index;
+			}
 		}
 		plan.IsDirty = true;
 	}
@@ -287,6 +309,15 @@ public sealed class CPlanEditor
 			icon.Y = y - icon.OriginY;
 			icon.Rotation = Rotation;
 		}
+		if (Plan is not null && Tool == EPlanTool.Icons)
+		{
+			_iconPreview ??= new CPlanIcon();
+			_iconPreview.Type = CurrentType(EPlanTool.Icons);
+			_iconPreview.Colour = CurrentColour;
+			_iconPreview.OriginX = x;
+			_iconPreview.OriginY = y;
+			_iconPreview.Rotation = Rotation;
+		}
 		if (Plan is not null && Tool == EPlanTool.Text && PlacingText)
 		{
 			Preview ??= new CPlanText { Text = Text, Size = Size, Rotation = Rotation };
@@ -295,6 +326,7 @@ public sealed class CPlanEditor
 			Preview.OriginY = y;
 			Preview.Size = Size;
 			Preview.Rotation = Rotation;
+			Preview.Colour = ColoursTexts ? CurrentColour : null;
 		}
 	}
 

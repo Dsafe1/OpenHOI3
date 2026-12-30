@@ -451,4 +451,11 @@ public enum EFix
 	/// country whose row is greyed. Display only (docs/mechanics/alerts.md, section 2).
 	/// </summary>
 	InviteAlertPuppets,
+
+	/// <summary>
+	/// A battle plan's text being placed goes from the map when the battle plans window is closed or another tab is shown.
+	/// The original hides the window and leaves the text where the mouse was until its next update. Display only
+	/// (docs/mechanics/battleplans.md, section 13).
+	/// </summary>
+	PlacedTextLetGo,
 }

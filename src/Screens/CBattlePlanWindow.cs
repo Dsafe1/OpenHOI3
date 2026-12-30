@@ -553,6 +553,12 @@ public partial class CBattlePlanWindow : Control
 	private void DrawOnMap(double delta)
 	{
 		_time += delta;
+		// Asked each frame: a mod's page can switch a choice while the game is played.
+		Editor.ColoursTexts = _state.Rules.Chooses(Sim.Rules.EChoice.ColouredPlanTexts);
+		if ((!IsOpen || Editor.Plan is null) && _state.Rules.Has(Sim.Rules.EFix.PlacedTextLetGo))
+		{
+			Editor.DropPreview();
+		}
 		var strokes = new List<CPlanStroke>();
 		var icons = new List<CPlanIcon>();
 		var texts = new List<CPlanText>();
@@ -575,14 +581,19 @@ public partial class CBattlePlanWindow : Control
 			{
 				icons.Add(held);
 			}
+			// Not under the interface, where a press would place nothing.
+			if (IsOpen && Editor.IconPreview is { } next && GetViewport().GuiGetHoveredControl() is null)
+			{
+				icons.Add(next);
+			}
 			if (Editor.Preview is { } preview)
 			{
 				texts.Add(preview);
 			}
 		}
 		_map.DrawBattlePlans(strokes, icons, _types, Editor.Colour, _time);
-		(float r, float g, float b) = Editor.Colour(0);
-		_map.PlanSigns?.Show(texts, arrows, new Color(r, g, b), _time);
+		(float r, float g, float b) = Editor.Colour(CBattlePlanText.SignColour);
+		_map.PlanSigns?.Show(texts, arrows, new Color(r, g, b), Editor.ColoursTexts ? Editor.Colour : null, _time);
 	}
 
 	/// <summary>Raised each frame with whether plans are drawn and whether the window is up, for the bar's buttons.</summary>

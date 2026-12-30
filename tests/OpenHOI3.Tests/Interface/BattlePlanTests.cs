@@ -246,6 +246,90 @@ public class BattlePlanTests
 	}
 
 	[Fact]
+	public void TheIconToolShowsWhatAPressWouldPlaceAndLeavesThePlanAlone()
+	{
+		var plan = new CBattlePlan { IsLive = true };
+		CPlanEditor editor = Editor(plan);
+		editor.PressTool(EPlanTool.Colours);
+		editor.ChooseOption(1);
+		editor.PressTool(EPlanTool.Icons);
+		Assert.Null(editor.IconPreview);
+		plan.IsDirty = false;
+		editor.Wheel(1, false, true);
+		editor.Move(50, 60);
+		CPlanIcon preview = editor.IconPreview!;
+		Assert.Empty(plan.Icons);
+		Assert.False(plan.IsDirty);
+		Assert.Equal(("mi_1", 1, 50f, 60f), (preview.Type, preview.Colour, preview.X + preview.OriginX, preview.Y + preview.OriginY));
+
+		editor.Press(50, 60, false);
+		Assert.Null(editor.IconPreview);
+		editor.Release(50, 60);
+		CPlanIcon placed = Assert.Single(plan.Icons);
+		Assert.NotSame(preview, placed);
+		Assert.Equal((preview.Type, preview.Colour, preview.OriginX, preview.OriginY, preview.Rotation),
+			(placed.Type, placed.Colour, placed.OriginX, placed.OriginY, placed.Rotation));
+
+		editor.Move(70, 80);
+		Assert.Equal(70f, editor.IconPreview!.OriginX);
+		Assert.Equal(50f, placed.OriginX);
+		editor.PressTool(EPlanTool.Select);
+		Assert.Null(editor.IconPreview);
+	}
+
+	[Fact]
+	public void ATextLetGoIsOnNoPlanAndComesBackAtTheMouse()
+	{
+		var plan = new CBattlePlan { IsLive = true };
+		CPlanEditor editor = Editor(plan);
+		editor.PressTool(EPlanTool.Text);
+		editor.Move(50, 60);
+		editor.DropPreview();
+		Assert.Null(editor.Preview);
+		Assert.Empty(plan.Texts);
+		editor.Move(70, 80);
+		Assert.Equal(70f, editor.Preview!.OriginX);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void ATextSignTakesTheChosenColourOnlyWithTheChoice(bool chosen)
+	{
+		var plan = new CBattlePlan { IsLive = true };
+		CPlanEditor editor = Editor(plan);
+		editor.ColoursTexts = chosen;
+		editor.PressTool(EPlanTool.Colours);
+		editor.ChooseOption(1);
+		editor.PressTool(EPlanTool.Text);
+		editor.Move(50, 60);
+		editor.Press(50, 60, false);
+		CPlanText sign = Assert.Single(plan.Texts);
+		Assert.Equal(chosen ? 1 : null, sign.Colour);
+		editor.PressTool(EPlanTool.Colours);
+		editor.ChooseOption(0);
+		Assert.Equal(chosen ? 0 : null, sign.Colour);
+	}
+
+	[Fact]
+	public void SignColoursAreOneLineAfterEverythingAndOnlyWhereThereIsOne()
+	{
+		CBattlePlan plan = Read(Sample);
+		plan.Texts.Clear();
+		plan.Texts.Add(new CPlanText { Text = "plain" });
+		plan.Texts.Add(new CPlanText { Text = "green", Colour = 1 });
+		plan.Texts.Add(new CPlanText { Text = "red", Colour = 0 });
+		string written = CBattlePlanFile.Write(plan);
+		Assert.EndsWith("openhoi_text_colors=\"-1 1 0\"\r\n", written);
+		CBattlePlan again = Read(written);
+		Assert.Equal(new int?[] { null, 1, 0 }, again.Texts.Select(sign => sign.Colour));
+		Assert.Equal(written, CBattlePlanFile.Write(again));
+		Assert.Equal(plan.Borders.Count, again.Borders.Count);
+		plan.Texts.ForEach(sign => sign.Colour = null);
+		Assert.DoesNotContain("openhoi", CBattlePlanFile.Write(plan));
+	}
+
+	[Fact]
 	public void ApplyingNothingToASelectedSignDeletesIt()
 	{
 		var plan = new CBattlePlan { IsLive = true };

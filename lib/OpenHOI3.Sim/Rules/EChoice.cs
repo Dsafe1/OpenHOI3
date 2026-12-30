@@ -228,4 +228,11 @@ public enum EChoice
 	/// (<c>docs/mechanics/ic.md</c>, section 4.2).
 	/// </summary>
 	RefineryCapacity,
+
+	/// <summary>
+	/// A text sign of a battle plan takes the colour chosen in the window, as an arrow and an icon do, and is recoloured
+	/// where it is selected. The original gives a sign no colour: all are drawn in its font's own ink, black
+	/// (<c>docs/mechanics/battleplans.md</c>, section 12). Display only: nothing simulated reads a plan.
+	/// </summary>
+	ColouredPlanTexts,
 }

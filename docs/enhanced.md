@@ -115,6 +115,9 @@ Add to it whenever a spec records something of the original's that looks like a 
   for hash as before with nothing declared, BlackICE's as an enhanced game (`savecheck.md`, `headless`). *Not built*:
   a production script that reads the needs; BlackICE's own declarations are the mod's, begun the day this was built.
   *Oversight*, for a mod. Risk: the AI's whole use of a mod's units once a mod declares them.
+- ✅ **A battle plan's text being placed stays on the map when the window is closed**, where the mouse was, until the
+  window is opened again: hiding the window does not let the preview go. Mended in an enhanced game, on the user's word (the fix
+  `placed_text_let_go`). `battleplans.md`, 13. *Oversight.* Risk: none.
 - ❌ **A building's line in an order of battle could name its building by key.** Asked for: a
   `building_construction` (and a `building_deployment`) names its building by its place in `common/buildings.txt` counted
   from one - BlackICE's Peenemünde file says `building = 24` for `rocket_test` - so a mod that adds, removes or reorders a
@@ -1078,6 +1081,9 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
 - ✅ **The choice `refinery_capacity`**, on the user's word: a country refines as much crude oil a day as its refineries
   can, by a modifier of that name, where the original gives it half its IC (`mechanics/ic.md`, section 4.2). A choice,
   nothing of the original's being wrong.
+- ✅ **The choice `coloured_plan_texts`**, on the user's word: a battle plan's text sign takes the colour chosen in the
+  window, where the original has every text in its font's ink, black (`mechanics/battleplans.md`, section 12). A choice,
+  nothing of the original's being wrong. Display only.
 - ✅ **A volume for each sound effect**, asked for by a player: set on a page of the mod's windows by `OpenHOI3.Sounds` and
   kept with the player's settings (`mechanics/sound.md`, section 9; `mechanics/modwindows.md`, section 6.12).
 

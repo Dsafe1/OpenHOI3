@@ -106,6 +106,8 @@ history: `git show 257ed568:CLAUDE.md`.
 - a sound's `pan`, DirectSound's gain on each side applied to its samples (`sound.md`, section 2)
 - the enhanced fix `tags_spelled_like_words`: `PHI` and `PAN` as scopes in an enhanced game (`script.md`, section 7)
 - a button's over, down and up sounds and a window's up and down sounds, as the original plays them (`sound.md`, section 5)
+- battle plans' words in the ink of their font's glyph page, black as in the original, and the icon to be placed shown under the mouse (`battleplans.md`, sections 9 and 12). On an export at 1760 by 990, one run, the mouse sweeping: the plans' own work 0.03 ms a frame at the median with the preview and 0.02 without, the whole frame no slower
+- a battle plan's text signs in the colour chosen, the choice `coloured_plan_texts`, kept in the plan's file, the save and what goes to other machines (`battleplans.md`, section 12)
 - battle plans shared between machines: changed plans sent every two seconds, deletions sent, allies' shared plans shown (`battleplans.md`, section 14)
 - the game options' multiplayer port on the Game tab and mouse cursors on the Video tab, declared by a mod's interface files and shown in any game (`gameoptions.md`, section 3)
 - the game options' display row, the settings' `adapter`: the displays stepped round and the game moved to the one chosen at Apply (`gameoptions.md`, section 3)

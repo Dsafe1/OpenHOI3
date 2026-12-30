@@ -14,6 +14,9 @@ public static class CBattlePlanText
 	public const string RowName = "battleplan_entry";
 	public const string Extension = ".pln";
 
+	/// <summary>The palette's colour every word on the map is drawn with, a sign holding none of its own.</summary>
+	public const int SignColour = 0;
+
 	public static readonly string[] ToolButtons = { "select", "arrows", "borders", "icons", "colors", "text", "erase" };
 
 	private static readonly string[] ToolTips =

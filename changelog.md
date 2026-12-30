@@ -32,6 +32,8 @@ ones for testing and have no section of their own.
 - In enhanced games, a mission's dates take the mouse wheel and bigger steps.
 - In enhanced games, the division designer shows and sets how divisions are named.
 - In enhanced games, a mod can have refineries set how much crude oil is refined.
+- In enhanced games, a mod can have battle plan texts take the chosen colour.
+- The battle plans' icon tool shows the icon under the mouse before you place it.
 
 ### Fixed
 
@@ -42,7 +44,9 @@ ones for testing and have no section of their own.
 - Space no longer turns the debug menu's last clicked switch instead of pausing the game.
 - Pasting into a text box keeps letters such as Š, ž and œ.
 - In enhanced games, a province renamed by an event keeps its name after a load.
+- In enhanced games, an unplaced battle plan text goes when the window is closed.
 - The message of a bombing of a province with no units in it can be closed again.
+- Texts on battle plans are black, as in the original, not red.
 
 ## [1.1.3] - 2026-12-28
 

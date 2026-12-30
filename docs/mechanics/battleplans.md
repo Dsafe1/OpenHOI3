@@ -48,7 +48,7 @@ The file is taken whole. `tool_color`, `tool_arrow`, `tool_borders`, `tool_icons
 
 Every tool takes the left press; plain select leaves it to the map as well. Right clicks are never taken. Shift and the wheel turn by 0.15 radians, Ctrl and the wheel size in steps of 0.75 between 0.25 and 20, with select, icons and text.
 
-**Select**: a release within 5 of its press clears the selection and tests: icons, signs, then arrows by their points (squared under 31.25, the nearest), then borders. **Arrows and borders**: a press, the mouse, a release; Shift at the press branches off the nearest arrow. **Icons**: press, hold, release. **Text**: a preview follows the mouse and a press drops it; the box `apply`s to a selected arrow's label or sign, an empty one deleting a sign.
+**Select**: a release within 5 of its press clears the selection and tests: icons, signs, then arrows by their points (squared under 31.25, the nearest), then borders. **Arrows and borders**: a press, the mouse, a release; Shift at the press branches off the nearest arrow. **Icons**: press, hold, release; before the press the icon that would be placed is shown under the mouse, in its colour and turn, and not while the mouse is over the interface (*ours*, `docs/compatibility.md`, entry 61). **Text**: a preview follows the mouse and a press drops it; the box `apply`s to a selected arrow's label or sign, an empty one deleting a sign.
 
 ## 10. The stroke
 
@@ -66,9 +66,13 @@ The arrows go a colour at a time, the stencil cleared between colours (`reversin
 
 ## 12. Text on the map
 
-*Ours*, by the settled decision that bitmap fonts are not drawn: signs and arrow labels are the typeface `allies_country` stands for, on the map's 2D layer, not through `mapinfo.fx`. A sign's size is the font's pixels times 0.05 times its size, centred on its point. A label is bent along its arrow's curve from the arrow's sixth point (after a branch's prefix), the path reversed where it runs west.
+*Ours*, by the settled decision that bitmap fonts are not drawn: signs and arrow labels are the typeface `allies_country` stands for, on the map's 2D layer, not through `mapinfo.fx`. **The colour is the ink of the font's glyph page times the palette's first colour**, as the effect multiplies the two [mod: `gfx/fonts`, `mapinfo.fx`, `bp_settings.txt`] - a sign has no colour of its own. The base game's page is black, so its words are black whatever the palette says; BlackICE's is a dark blue, which the red leaves all but black (`reversing/findings/FINDINGS-battleplandraw.md`, section 5). **A sign of its own colour** (*ours, an enhanced game's*, with the choice `coloured_plan_texts` [mod: `common/openhoi_enhanced.txt`, named under `with`]): a new sign takes the colour chosen in the window, as an icon does - the palette's first until another is picked - and the colours tool recolours a selected one. It is drawn in the palette's colour as it is, the page's ink left out. An arrow's label keeps the page's ink, lying on an arrow of its colour, and a sign without a colour, drawn before or read from the original's file, stays as the original's. The colours are one line at the end of the plan, `openhoi_text_colors="0 -1 3"`, a palette place for each sign and -1 for none, in a `.pln`, a save and what is sent to other machines, written only where a sign has one; with the choice off they are kept and not shown.
 
-## 13. What is left out
+A sign's size is the font's pixels times 0.05 times its size, centred on its point. A label is bent along its arrow's curve from the arrow's sixth point (after a branch's prefix), the path reversed where it runs west.
+
+## 13. What is left out, and what looks wrong and is built so
+
+**A text being placed stays on the map when the window is closed**, where the mouse was, until the window is opened again: the original hides the window without letting the preview go, and what follows the mouse and tidies up runs only while the window is up (`reversing/findings/FINDINGS-battleplandraw.md`, section 4). It is on no plan and in no save. The icon preview, ours, goes with the window. **An enhanced game's fix `placed_text_let_go`** lets the text go when the window is closed or another tab is shown; opened again with the text tool up, it is at the mouse.
 
 *Ours:* icons are hit-tested before signs, where the original keeps them in one list.
 

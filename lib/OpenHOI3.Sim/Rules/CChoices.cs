@@ -43,6 +43,7 @@ public static class CChoices
 		(EChoice.BattleSoundStops, "battle_sound_stops"),
 		(EChoice.QuickMissionDates, "quick_mission_dates"),
 		(EChoice.RefineryCapacity, "refinery_capacity"),
+		(EChoice.ColouredPlanTexts, "coloured_plan_texts"),
 	};
 
 	/// <summary>
