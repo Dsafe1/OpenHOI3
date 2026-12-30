@@ -206,11 +206,8 @@ public partial class CUiSurface
 				{
 					control.Reparent(home, false);
 				}
-				else if (child is CUiRail)
-				{
-					child.Reparent(_window, false);         // a list's, which goes with its list
-				}
 			}
+			TakeOut(pane.Content);
 			pane.QueueFree();
 		}
 		_keptLeans.Clear();

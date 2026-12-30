@@ -73,7 +73,11 @@ public partial class CUiSurface
 					seat.Control.Reparent(home, false);     // the variant on screen does not place it
 				}
 			}
-			pane.Hold?.QueueFree();
+			if (pane.Hold is { } empty)
+			{
+				TakeOut(empty.Content);
+				empty.QueueFree();
+			}
 			pane.RailDown?.QueueFree();
 			pane.RailAcross?.QueueFree();
 		}

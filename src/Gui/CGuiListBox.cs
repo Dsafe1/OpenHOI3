@@ -1196,6 +1196,31 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	}
 
 	/// <summary>
+	/// Every row handed to whoever frees them over some frames (<see cref="CFreeBySteps"/>), those a filter leaves out too, and none
+	/// held any more: they stand where they stood until they are freed, but whatever lays the list out meanwhile - a switch of
+	/// density does so to a hidden window - finds it empty, and never a row that is gone. Nothing is laid out or told here: the
+	/// list goes too.
+	/// </summary>
+	public List<Control> HandOver()
+	{
+		var rows = new List<Control>();
+		foreach (Control entry in _unfiltered ?? _entries)
+		{
+			if (entry is CGuiListSlot)
+			{
+				entry.Free();                               // in no tree, and nobody's but the list's
+				continue;
+			}
+			LeaveOff(entry);
+			rows.Add(entry);
+		}
+		_unfiltered = null;
+		_entries.Clear();
+		_slots = 0;
+		return rows;
+	}
+
+	/// <summary>
 	/// Empties the list, **and filled anew it starts at its top**, as the original's: emptying a list sets its scrollbar's
 	/// greatest value to nought, which pulls the value down to it, and filling it again leaves it there
 	/// (<c>docs/mechanics/interface.md</c>, section 2). A screen whose list the original puts back where it was uses

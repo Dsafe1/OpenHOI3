@@ -6,7 +6,9 @@ namespace OpenHOI3.Gui;
 /// <summary>
 /// A window put away for good whose list holds many rows, freed over some frames as such rows are made: a few rows a frame,
 /// then the window and this. Freed whole, the leader window's hundred and fifty rows held the frame it shut in some 35 ms.
-/// The window is hidden already and nothing of a screen's holds it any more. What holds the window going takes it whole.
+/// The window is hidden already and nothing of a screen's holds it any more, and its list lets go of the rows before the first
+/// is freed: the window is in the tree until the last, and is laid out there where the look is switched. What holds the
+/// window going takes it whole.
 /// </summary>
 public sealed partial class CFreeBySteps : Node
 {
@@ -31,7 +33,7 @@ public sealed partial class CFreeBySteps : Node
 			window.QueueFree();
 			return;
 		}
-		window.GetParent().AddChild(new CFreeBySteps(window, new List<Control>(list.Entries)));
+		window.GetParent().AddChild(new CFreeBySteps(window, list.HandOver()));
 	}
 
 	public override void _Process(double delta)

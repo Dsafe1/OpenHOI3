@@ -442,7 +442,8 @@ Stage 1's second proof: BlackICE's `leader_selection_panel`, its rows, its trait
   of 150 made each at least twice. The animator resolves in one frame what the first resolved uncover, and stays processed at rest.
 - **Made ready behind the loading screen** (`CUiClient.ShowUnseen`): one of each declared window drawn once - 11 in 90 ms -
   as a material's shader, the masks' and the typefaces cost the first window opened 25 ms. `prepare` is not built.
-- **Freed by steps** (`CFreeBySteps`): 150 rows freed at once held the frame 36 ms.
+- **Freed by steps** (`CFreeBySteps`): 150 rows freed at once held the frame 36 ms. The list hands them over first
+  (`CGuiListBox.HandOver`): a switch of density lays a hidden window out too, and met rows that were gone.
 - **Measured** on an export, BlackICE 1936 as Italy, paused, some 150 leaders: opening, the first time and again, no frame
   over 25 ms by its own work - the collector's pauses, 33 to 55 ms on a heap of 1 GB, come with any window or none; at rest
   the median allocated a frame is what it is with the unit's panel alone (24 KB); the wheel's worst frame 6.5 ms, closing's

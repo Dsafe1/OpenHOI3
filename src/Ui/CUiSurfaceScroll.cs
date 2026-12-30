@@ -230,13 +230,30 @@ public partial class CUiSurface
 		{
 			if (life.Pane is { Hold: { } hold } pane)
 			{
+				TakeOut(hold.Content);
 				hold.QueueFree();
 				pane.Hold = null;
 			}
 			if (life.View is { Hold: { } held } view)
 			{
+				TakeOut(held.Content);
 				held.QueueFree();
 				view.Hold = null;
+			}
+		}
+	}
+
+	/// <summary>
+	/// What the window keeps by name or by list through a switch of look - a list's rail, a table, a slider - taken out of what is
+	/// let go, which would be freed with it and still be asked for: laid out again, each goes where the new look has it.
+	/// </summary>
+	private void TakeOut(Control content)
+	{
+		foreach (Node child in content.GetChildren())
+		{
+			if (child is CUiRail or CUiTableView or CUiBar)
+			{
+				child.Reparent(_window, false);
 			}
 		}
 	}

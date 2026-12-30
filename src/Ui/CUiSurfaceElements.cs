@@ -335,6 +335,7 @@ public partial class CUiSurface
 					UnderLaterWindows(made, railed);
 				}
 			}
+			StandBeside(made, list);
 			made.Ground = _seatOf.TryGetValue(list, out CUiSeat? on) && NodeOf(on) is { } stood ? GroundOf(stood) : _ground;
 			made.Style(written.Track, written.Thumb);
 			made.Stand(new Rect2(room.End.X - width, room.Position.Y, width, room.Size.Y));
@@ -395,6 +396,21 @@ public partial class CUiSurface
 		}
 	}
 
+	/// <summary>A rail put in what holds its list or its box now: another look may have that in a scroll, on a leaning plane or in neither.</summary>
+	private void StandBeside(CUiRail rail, Control beside)
+	{
+		Node holder = beside.GetParent() ?? _window;
+		if (rail.GetParent() == holder)
+		{
+			return;
+		}
+		rail.Reparent(holder, false);
+		if (_seatOf.TryGetValue(beside, out CUiSeat? seat) && NodeOf(seat) is { } node)
+		{
+			UnderLaterWindows(rail, node);
+		}
+	}
+
 	/// <summary>A rail hidden and shown with what it stands beside: its screen hides a list without a layout after it.</summary>
 	private static void ShownWith(CUiRail rail, Control beside)
 	{
@@ -441,6 +457,7 @@ public partial class CUiSurface
 				UnderLaterWindows(made, railed);
 			}
 		}
+		StandBeside(made, box);
 		made.Ground = _seatOf.TryGetValue(box, out CUiSeat? on) && NodeOf(on) is { } stood ? GroundOf(stood) : _ground;
 		made.Style(rail.Track, rail.Thumb);
 		if (box.Down)
