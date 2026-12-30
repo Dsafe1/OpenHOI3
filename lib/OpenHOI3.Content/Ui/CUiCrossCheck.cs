@@ -352,7 +352,7 @@ public sealed class CUiCrossCheck
 			.Concat(_set.Densities.Values).Concat(AllStyles()).Concat(_set.Columns.Values).Concat(_set.Templates.Values)
 			.Concat(_set.EveryWindow).Concat(_set.Materials.Values).Concat(_set.Effects.Values).Concat(_set.Animations.Values)
 			.Concat(_set.Themes.Values.SelectMany(theme => theme.Materials.Cast<CUiDeclaration>().Concat(theme.Effects).Concat(theme.Animations)))
-			.Concat(_set.Markers.Values).Concat(_set.Patches).Concat(_set.Themes.Values.SelectMany(theme => theme.Densities));
+			.Concat(_set.EveryMarker).Concat(_set.Patches).Concat(_set.Themes.Values.SelectMany(theme => theme.Densities));
 		foreach (CUiDeclaration declaration in declarations)
 		{
 			foreach (CUiValue value in CUiValueWalk.Values(declaration.Props))
@@ -395,7 +395,7 @@ public sealed class CUiCrossCheck
 		{
 			CheckTree(template.Content, template.Faults, ownStates);
 		}
-		foreach (CUiMarker marker in _set.Markers.Values)
+		foreach (CUiMarker marker in _set.EveryMarker)
 		{
 			CheckTree(marker.Content, marker.Faults, ownStates);
 			CheckWindowAnimations(marker.Props, marker.File);

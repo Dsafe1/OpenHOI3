@@ -28,18 +28,13 @@ public static class CUiLayering
 			Take(set.Templates, layerFiles.Where(file => !file.LeftOut).SelectMany(file => file.Templates), problem);
 			List<CUiWindow> windows = layerFiles.Where(file => !file.LeftOut).SelectMany(file => file.Windows).ToList();
 			Take(set.Windows, windows.Where(window => window.Theme.Length == 0), problem);
-			foreach (IGrouping<string, CUiWindow> theme in windows.Where(window => window.Theme.Length > 0).GroupBy(window => window.Theme, StringComparer.OrdinalIgnoreCase))
-			{
-				if (!set.ThemeWindows.TryGetValue(theme.Key, out Dictionary<string, CUiWindow>? own))
-				{
-					set.ThemeWindows[theme.Key] = own = new Dictionary<string, CUiWindow>(StringComparer.OrdinalIgnoreCase);
-				}
-				Take(own, theme, problem);
-			}
+			TakeThemed(set.ThemeWindows, windows, window => window.Theme, problem);
 			Take(set.Materials, layerFiles.SelectMany(file => file.Materials), problem);
 			Take(set.Effects, layerFiles.SelectMany(file => file.Effects), problem);
 			Take(set.Animations, layerFiles.SelectMany(file => file.Animations), problem);
-			Take(set.Markers, layerFiles.Where(file => !file.LeftOut).SelectMany(file => file.Markers), problem);
+			List<CUiMarker> markers = layerFiles.Where(file => !file.LeftOut).SelectMany(file => file.Markers).ToList();
+			Take(set.Markers, markers.Where(marker => marker.Theme.Length == 0), problem);
+			TakeThemed(set.ThemeMarkers, markers, marker => marker.Theme, problem);
 			var canvases = new Dictionary<string, CUiCanvas>(StringComparer.OrdinalIgnoreCase);
 			Take(canvases, layerFiles.SelectMany(file => file.Canvases), problem);
 			set.Canvas ??= canvases.Values.FirstOrDefault();
@@ -57,6 +52,20 @@ public static class CUiLayering
 		}
 		set.DefaultTheme = DefaultTheme(set, ordered, problem);
 		return set;
+	}
+
+	/// <summary>One layer's definitions of a kind that a theme has whole for itself, each under its theme's name.</summary>
+	private static void TakeThemed<T>(Dictionary<string, Dictionary<string, T>> taken, IEnumerable<T> layer, Func<T, string> themeOf, Action<string> problem)
+		where T : CUiDeclaration
+	{
+		foreach (IGrouping<string, T> theme in layer.Where(declaration => themeOf(declaration).Length > 0).GroupBy(themeOf, StringComparer.OrdinalIgnoreCase))
+		{
+			if (!taken.TryGetValue(theme.Key, out Dictionary<string, T>? own))
+			{
+				taken[theme.Key] = own = new Dictionary<string, T>(StringComparer.OrdinalIgnoreCase);
+			}
+			Take(own, theme, problem);
+		}
 	}
 
 	/// <summary>One layer's definitions of a kind: the first of a name taken, unless a layer in front gave one.</summary>

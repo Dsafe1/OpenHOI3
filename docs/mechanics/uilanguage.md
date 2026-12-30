@@ -548,6 +548,8 @@ density, and for a theme that is a look.
 - A theme's window that fails is reported, and the one for all is shown in its place.
 - An element that a theme draws `own` where the theme before drew it by a style shows its own picture and words again.
 - `requires = { theme_window }` names it.
+- **A marker too** (11.7): `marker = { name = "openhoi_battle_marker" theme = restored ... }`, by the same rules; the capability `theme_marker`. The marker must be
+  declared for all as well: that is what has the engine draw one. Where the theme's has no `views` it has the one view.
 
 **An element lives on over a change of theme**: the window is laid out anew, its elements are the same nodes. So whatever one theme's declaration takes
 from an element - its own picture, by `draw = face` - the next gives back where it leaves the drawing to the element, said or not. What a theme leaves

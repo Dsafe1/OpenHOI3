@@ -145,4 +145,21 @@ public class UiMarkerViewTests
 		var without = new UiFiles("""marker = { name = "openhoi_battle_marker" views = { closes = 100 } free = { width = 10 height = 10 } }""");
 		without.Single("need `opens` and `size`");
 	}
+
+	[Fact]
+	public void A_theme_may_have_a_marker_whole_for_itself()
+	{
+		var files = new UiFiles("""
+			theme = { name = plain } theme = { name = old } theme = { name = older parent = old }
+			marker = { name = "openhoi_battle_marker" views = { opens = 100 closes = 120 size = { 4 4 } } free = { width = 10 height = 10 } }
+			marker = { name = "openhoi_battle_marker" theme = old free = { width = 30 height = 30 } }
+			""");
+		CUiWindow all = files.Set.FindMarker("openhoi_battle_marker")!, own = files.Set.FindMarker("openhoi_battle_marker", new[] { "old" })!;
+		Assert.NotSame(all, own);
+		Assert.True(all.Props.Has("views"));
+		Assert.False(own.Props.Has("views"));
+		Assert.Same(own, files.Set.FindMarker("openhoi_battle_marker", new[] { "older", "old" }));
+		Assert.Same(all, files.Set.FindMarker("openhoi_battle_marker", new[] { "plain" }));
+		Assert.Null(files.Set.FindMarker("openhoi_allied_battle_marker", new[] { "old" }));
+	}
 }

@@ -19,6 +19,9 @@ public sealed class CUiMarker : CUiDeclaration
 
 	public override string Keyword => "marker";
 
+	/// <summary>The theme it is the marker's declaration for (section 8.4); empty for the one every theme without one of its own shows.</summary>
+	public string Theme => Props.Text("theme");
+
 	public IReadOnlyList<CUiNode> Content { get; }
 
 	public List<string> Faults { get; }

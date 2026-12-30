@@ -46,7 +46,7 @@ public partial class CUiMarkerSeat : Node2D
 	/// <summary>A marker of a name, or null where no mod declares it, or its declaration failed.</summary>
 	public static CUiMarkerSeat? Make(CGuiContext context, string name)
 	{
-		if (context.UiLanguage?.Set.FindMarker(name) is not { } declared)
+		if (context.UiLanguage is not { } language || language.Set.FindMarker(name, language.Look.Themes) is not { } declared)
 		{
 			return null;
 		}
@@ -88,7 +88,22 @@ public partial class CUiMarkerSeat : Node2D
 	private double _open = 1;
 
 	/// <summary>Its two views, where its declaration has two; null for one that has the one it is laid out as.</summary>
-	public CMarkerViews? Views => _views;
+	public CMarkerViews? Views
+	{
+		get
+		{
+			if (!ReferenceEquals(_client.Look, _look))
+			{
+				// Another theme, with a marker or a pace of its own, or the files read again.
+				TakeKeys(_client.Set.FindMarker(_name, _client.Look.Themes)?.Props ?? _props, _client);
+				if (_views is null && _open != 1 && Window.OwnSurface is { } surface)
+				{
+					_open = surface.Open = 1;                       // one view, which is the near one
+				}
+			}
+			return _views;
+		}
+	}
 
 	/// <summary>Whether it is drawn open now, or on its way: larger than its far view.</summary>
 	public bool IsOpen => _open > 0;
@@ -99,17 +114,9 @@ public partial class CUiMarkerSeat : Node2D
 	/// </summary>
 	public void Look(bool near, double now)
 	{
-		if (_views is null)
+		if (Views is null)
 		{
 			return;
-		}
-		if (!ReferenceEquals(_client.Look, _look))
-		{
-			TakeKeys(_client.Set.FindMarker(_name)?.Props ?? _props, _client);      // another theme, whose motions have another pace, or the files read again
-			if (_views is null)
-			{
-				return;
-			}
 		}
 		if (!Visible)
 		{

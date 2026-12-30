@@ -102,7 +102,8 @@ public static class CUiLoader
 			}
 			foreach (CUiMarker marker in file.Markers.Where(marker => marker.Failed))
 			{
-				Report(marker, marker.Faults, set.Markers.GetValueOrDefault(marker.Name) == marker, ", and is not drawn");
+				Report(marker, marker.Faults, marker.Theme.Length > 0 || set.Markers.GetValueOrDefault(marker.Name) == marker,
+					marker.Theme.Length > 0 ? $" for the theme {marker.Theme}, which shows the one declared for all" : ", and is not drawn");
 			}
 		}
 

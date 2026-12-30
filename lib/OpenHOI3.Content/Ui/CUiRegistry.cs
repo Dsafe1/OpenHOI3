@@ -143,6 +143,7 @@ public sealed class CUiRegistry
 		MarkerSchema = new CUiSchema("a marker", new[]
 		{
 			CUiKeys.Name("name"), CUiKeys.Name("style"),
+			CUiKeys.Name("theme") with { Doc = "the marker as this theme alone has it, whole, in place of the one declared for all", Capability = "theme_marker" },
 			CUiKeys.Length("reach") with { Default = "24", Doc = "how far from its place a click on the map is a click on what it marks" },
 			CUiKeys.Pair("offset") with { Doc = "how far from its place its middle stands: `{ 0 -30 }`, over it" },
 			CUiKeys.Length("lift") with { Default = "0", Doc = "how far above its place it stands once the camera is at `lifts`' second height, so that what is there is seen under it" },

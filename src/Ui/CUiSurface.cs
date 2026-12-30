@@ -981,7 +981,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// </summary>
 	public bool TakeDeclaration(CUiSet set)
 	{
-		CUiWindow? fresh = _declared.IsMarker ? set.FindMarker(_type.Name) : set.FindWindow(_type.Name, _within, _client.Look.Themes);
+		CUiWindow? fresh = _declared.IsMarker ? set.FindMarker(_type.Name, _client.Look.Themes) : set.FindWindow(_type.Name, _within, _client.Look.Themes);
 		if (fresh is null)
 		{
 			CDiagnostics.Problem($"interface language: window {_type.Name} is kept as it was on screen: its declaration read again is not there or fails");

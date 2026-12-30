@@ -43,6 +43,12 @@ public sealed class CUiSet
 	public Dictionary<string, CUiAnimation> Animations { get; } = Table<CUiAnimation>();
 	public Dictionary<string, CUiMarker> Markers { get; } = Table<CUiMarker>();
 
+	/// <summary>The markers a theme declares whole for itself (section 8.4), by the theme's name and then the marker's.</summary>
+	public Dictionary<string, Dictionary<string, CUiMarker>> ThemeMarkers { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>Every marker's declaration: the one for all, and each theme's own.</summary>
+	public IEnumerable<CUiMarker> EveryMarker => Markers.Values.Concat(ThemeMarkers.Values.SelectMany(own => own.Values));
+
 	/// <summary>Every layer's patches, the rearmost layer's first, one layer's in the order read (section 12.2).</summary>
 	public List<CUiPatch> Patches { get; } = new();
 
@@ -106,7 +112,22 @@ public sealed class CUiSet
 		: ThemeWindows.Values.Append(Windows).Select(own => own.GetValueOrDefault(window.Name)).OfType<CUiWindow>().Where(other => !other.Failed);
 
 	/// <summary>The marker of a name, as a window is built from it; null where none is declared, or it failed.</summary>
-	public CUiWindow? FindMarker(string name) => Markers.TryGetValue(name, out CUiMarker? found) && !found.Failed ? found.Window : null;
+	/// <param name="themes">The theme chosen and those behind it, the nearest first: one that declares the marker whole has it so.</param>
+	public CUiWindow? FindMarker(string name, IEnumerable<string>? themes = null)
+	{
+		if (!Markers.TryGetValue(name, out CUiMarker? found))
+		{
+			return null;
+		}
+		foreach (string theme in ThemeMarkers.Count == 0 || themes is null ? Enumerable.Empty<string>() : themes)
+		{
+			if (ThemeMarkers.TryGetValue(theme, out Dictionary<string, CUiMarker>? own) && own.TryGetValue(name, out CUiMarker? whole) && !whole.Failed)
+			{
+				return whole.Window;
+			}
+		}
+		return found.Failed ? null : found.Window;
+	}
 
 	/// <summary>
 	/// A style by its name under a theme's chain, nearest the chosen theme first, before the top level's (section 8.2);
