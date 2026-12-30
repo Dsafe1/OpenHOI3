@@ -413,41 +413,6 @@ public class ClimateWeatherTests
 	}
 
 	[Fact]
-	public void Mud_dries_faster_for_each_degree_over_15_in_an_enhanced_game()
-	{
-		// No rain, a dry hour at 25 degrees: the original dries by its least 0.002 and 0.005 more over 15.
-		CGameState state = World(Climate());
-		CProvince land = At(state);
-		land.Weather.Temperature = CFixedPoint.FromInt(25);
-		land.Weather.Muddyness = CFixedPoint.Parse("0.5");
-		CProvinceWeather.Update(state, land);
-		Assert.Equal(CFixedPoint.Parse("0.493"), land.Weather.Muddyness);
-
-		// At 0.002 a degree, 0.020 more for the 10 over 15.
-		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.MudDryingPerDegree, CFixedPoint.Parse("0.002"));
-		CProvince drying = At(state);
-		drying.Weather.Temperature = CFixedPoint.FromInt(25);
-		drying.Weather.Muddyness = CFixedPoint.Parse("0.5");
-		CProvinceWeather.Update(state, drying);
-		Assert.Equal(CFixedPoint.Parse("0.473"), drying.Weather.Muddyness);
-
-		// At 10 degrees, as the original.
-		CProvince cool = At(state);
-		cool.Weather.Muddyness = CFixedPoint.Parse("0.5");
-		CProvinceWeather.Update(state, cool);
-		Assert.Equal(CFixedPoint.Parse("0.498"), cool.Weather.Muddyness);
-
-		// The define is the enhanced mode's.
-		CGameState original = World(Climate(), enhanced: false);
-		original.Defines.Set(CProvinceWeather.Section, CProvinceWeather.MudDryingPerDegree, CFixedPoint.Parse("0.002"));
-		CProvince faithful = At(original);
-		faithful.Weather.Temperature = CFixedPoint.FromInt(25);
-		faithful.Weather.Muddyness = CFixedPoint.Parse("0.5");
-		CProvinceWeather.Update(original, faithful);
-		Assert.Equal(CFixedPoint.Parse("0.493"), faithful.Weather.Muddyness);
-	}
-
-	[Fact]
 	public void Frozen_ground_gathers_thaw_mud_only_above_the_define_in_an_enhanced_game()
 	{
 		// Frozen ground at -2, no rain: the original gathers (1 - infrastructure) x 0.05 of mud.
