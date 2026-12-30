@@ -498,10 +498,13 @@ public static class CCombatViewText
 	public static int ShipPlace(CSubUnit ship, bool isAttacker, int rowWidth, int pictureWidth)
 	{
 		float travel = rowWidth - pictureWidth;
-		float share = Math.Min(ship.Distance.Raw / (float)Scale / FarthestShown, 1f);
+		float share = ShipShare(ship);
 		int offset = (int)(share * travel);
 		return isAttacker
 			? rowWidth - offset - pictureWidth + TowardsTheMiddle
 			: offset - TowardsTheMiddle;
 	}
+	/// <summary>How far out a ship is of the farthest that is shown, nought to one: the share of its row its picture is put along.</summary>
+	public static float ShipShare(CSubUnit ship) => Math.Min(ship.Distance.Raw / (float)Scale / FarthestShown, 1f);
+
 }

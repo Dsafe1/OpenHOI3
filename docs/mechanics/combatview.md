@@ -353,6 +353,7 @@ defender's:
   So the end of each row nearer the middle of the window is "at the enemy", the far end is forty
   and more away, and the two fleets are seen closing on one another across the gap between the
   two lists - nineteen past the near end at their closest.
+  In a row a mod declares (`uilanguage.md`) the layout puts the picture: the row tells `t` as the fact `far`, in thousandths.
 - **Its frame** is by whether the ship has a target still in the battle: an attacker's the
   second with one and the first with none, **a defender's the first with one and the second
   with none**. The two sides' pictures are different files. What the frames show was not read.

@@ -440,7 +440,9 @@ public class CombatViewTextTests
 		battleship.Distance = CFixedPoint.FromInt(20);
 		Assert.Equal(74, CCombatViewText.ShipPlace(battleship, true, 170, 60));
 		Assert.Equal(36, CCombatViewText.ShipPlace(battleship, false, 170, 60));
+		Assert.Equal(0.5f, CCombatViewText.ShipShare(battleship));
 		battleship.Distance = CFixedPoint.FromInt(132);
+		Assert.Equal(1f, CCombatViewText.ShipShare(battleship));
 		Assert.Equal(19, CCombatViewText.ShipPlace(battleship, true, 170, 60));
 		Assert.Equal(91, CCombatViewText.ShipPlace(battleship, false, 170, 60));
 

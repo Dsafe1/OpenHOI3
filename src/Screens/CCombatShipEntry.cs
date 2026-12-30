@@ -73,6 +73,8 @@ public sealed class CCombatShipEntry
 	{
 		_strength?.SetProgress(CCombatViewText.ShipStrengthBar(_state, Ship));
 		_organisation?.SetProgress(CCombatViewText.ShipOrganisationBar(Ship));
+		// For a declared row, whose layout puts the picture and not the line below: how far out, in thousandths.
+		Window.Publish("far", Mathf.RoundToInt(CCombatViewText.ShipShare(Ship) * 1000f).ToString(System.Globalization.CultureInfo.InvariantCulture));
 		if (_picture is null)
 		{
 			return;
