@@ -19,7 +19,7 @@ public static class CInterfaceMotion
 	public static float Sway => Animations ? ChosenSway : 0f;
 
 	/// <summary>The sway the player has chosen, whether or not anything moves.</summary>
-	public static float ChosenSway { get; private set; } = 1f;
+	public static float ChosenSway { get; private set; } = Content.Settings.CEnhancedSettings.DefaultInterfaceSway;
 
 	/// <summary>Whether the map's camera leans as it comes down, where the mod's map look asks.</summary>
 	public static bool Lean { get; private set; } = true;
@@ -49,7 +49,7 @@ public static class CInterfaceMotion
 		Allies = allies;
 		Battles = battles;
 		Units = units;
-		ChosenSway = float.IsFinite(sway) ? System.Math.Clamp(sway, 0f, 1f) : 1f;
+		ChosenSway = float.IsFinite(sway) ? System.Math.Clamp(sway, 0f, 1f) : Content.Settings.CEnhancedSettings.DefaultInterfaceSway;
 		Lean = lean;
 	}
 }

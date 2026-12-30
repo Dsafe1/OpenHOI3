@@ -57,7 +57,7 @@ namespace OpenHOI3.Content.Settings;
 /// </param>
 /// <param name="InterfaceSway">
 /// How much a mod's interface sways and leans with the map's camera, 0 to 1: its own motion multiplied by it, nought
-/// holding it still (gameoptions.md, section 3).
+/// holding it still; a tenth where the player has set none (gameoptions.md, section 3).
 /// </param>
 /// <param name="CameraLean">
 /// Whether the map's camera leans back as it comes down, where a mod's map look asks it to (mapdraw.md, section 9): off,
@@ -94,7 +94,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true,
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
 	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
-	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled, bool LegacyMap = false, float InterfaceSway = 1f,
+	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled, bool LegacyMap = false, float InterfaceSway = CEnhancedSettings.DefaultInterfaceSway,
 	bool CameraLean = true, string UiTheme = "", string UiDensity = "", bool UnitMotion = true,
 	bool BattleEffects = true, bool AlliedBattles = true, bool InterfaceAnimations = true,
 	IReadOnlyDictionary<string, int>? SoundVolumes = null, IReadOnlyDictionary<int, string>? ObserverChoices = null)
@@ -138,6 +138,9 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	/// colours as every other custom map mode (custommapmodes.md, section 9).
 	/// </summary>
 	public const string DefaultWeatherDisplay = "shaded";
+
+	/// <summary>How much of its motion a mod's interface has where the player has set none: a tenth.</summary>
+	public const float DefaultInterfaceSway = 0.1f;
 
 	public static readonly string[] WeatherDisplays = { "shaded", "full" };
 
@@ -187,7 +190,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 			WindowKey = string.IsNullOrWhiteSpace(WindowKey) ? DefaultWindowKey : WindowKey.Trim(),
 			WindowTheme = Array.IndexOf(WindowThemes, WindowTheme) >= 0 ? WindowTheme : DefaultWindowTheme,
 			UiScale = UiScale is { } scale ? Math.Clamp(scale, LeastUiScale, MostUiScale) : null,
-			InterfaceSway = float.IsFinite(InterfaceSway) ? Math.Clamp(InterfaceSway, 0f, 1f) : 1f,
+			InterfaceSway = float.IsFinite(InterfaceSway) ? Math.Clamp(InterfaceSway, 0f, 1f) : DefaultInterfaceSway,
 			WeatherDisplay = Array.IndexOf(WeatherDisplays, WeatherDisplay) >= 0 ? WeatherDisplay : DefaultWeatherDisplay,
 			WikiTheme = Array.IndexOf(WikiThemes, WikiTheme) >= 0 ? WikiTheme : DefaultWikiTheme,
 			WikiFontSize = Array.IndexOf(WikiFontSizes, WikiFontSize) >= 0 ? WikiFontSize : DefaultWikiFontSize,

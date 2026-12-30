@@ -647,7 +647,7 @@ public sealed partial class CGameOptionsWindow : Control
 	private CGuiButton? _alliesBox;
 
 	/// <summary>The sway as the slider stands, and as the file held it at the last opening: what leaving without Apply puts back.</summary>
-	private float _sway = 1f;
+	private float _sway = CInterfaceMotion.ChosenSway;
 
 	private float _storedSway = CInterfaceMotion.ChosenSway;
 

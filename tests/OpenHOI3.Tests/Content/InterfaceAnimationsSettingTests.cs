@@ -17,4 +17,19 @@ public class InterfaceAnimationsSettingTests
 		Assert.False(CEnhancedSettingsFile.Parse(text, "test", problems.Add).InterfaceAnimations);
 		Assert.Empty(problems);
 	}
+
+	/// <summary>The sway is a tenth where the player has set none, and what he has set where he has (gameoptions.md, section 3).</summary>
+	[Theory]
+	[InlineData("", 0.1f)]
+	[InlineData("interface_animations = no\n", 0.1f)]
+	[InlineData("interface_sway = 1\n", 1f)]
+	[InlineData("interface_sway = 0\n", 0f)]
+	[InlineData("interface_sway = 0.35\ninterface_animations = no\n", 0.35f)]
+	public void The_sway_is_a_tenth_until_the_player_sets_it(string file, float sway)
+	{
+		CEnhancedSettings read = CEnhancedSettingsFile.Parse(file, "test", _ => { });
+		Assert.Equal(sway, read.InterfaceSway);
+		// Kept through a write, with the animations off too.
+		Assert.Equal(sway, CEnhancedSettingsFile.Parse(CEnhancedSettingsFile.Write(read with { InterfaceAnimations = false }), "test", _ => { }).InterfaceSway);
+	}
 }

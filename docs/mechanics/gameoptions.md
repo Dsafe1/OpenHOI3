@@ -268,7 +268,8 @@ move being a matter of looks more than of controls (the user):
 - **The interface's sway**, the slider `openhoi_interface_sway_slider` with `openhoi_interface_sway_label` and
   `openhoi_interface_sway_value` ("75%"), 0 to 1: how much a mod's interface sways and leans with the map's camera
   (`CInterfaceMotion`): its plane's and its groups' motion is multiplied by it, and nought holds the interface still.
-  In force as the slider moves; Back puts the old one back.
+  In force as the slider moves; Back puts the old one back. **A tenth where the file has none** (the user: "By default the interface sway should be
+  set at 10% if not defined by the user"); a file that has one keeps it, and nothing is written before an Apply.
 - **The camera's lean**, the box `openhoi_camera_lean_checkbox`: ticked, the camera leans as it comes down where the
   mod's map look asks (`mapdraw.md`, section 9); unticked, it looks straight down.
 - **The unit counters' motion**, the box `openhoi_unit_motion_checkbox`: ticked, the counters travel, turn and fade
