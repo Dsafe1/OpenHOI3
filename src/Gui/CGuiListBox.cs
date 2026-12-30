@@ -416,7 +416,13 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		: Math.Min(1f, _rows / (float)_entries.Count);
 
 	/// <summary>Whether there are more entries than rows, so the list scrolls.</summary>
-	public bool Scrolls => InPart ? PartMost > 0.5f : Glides && !_byHeights ? GlideMost > 0.5f : Unseen > 0;
+	public bool Scrolls => InPart ? PartMost > Sliver : Glides && !_byHeights ? GlideMost > Sliver : Unseen > 0;
+
+	/// <summary>
+	/// How much may be out of the view and the whole of it still show: half a unit, or a pixel of the screen where that is more, by
+	/// which a declared list's height is rounded in a small window.
+	/// </summary>
+	private float Sliver => IsInsideTree() && GetViewport().GetFinalTransform().Scale.X is > 0f and < 1f and var scale ? 1.01f / scale : 0.5f;
 
 	/// <summary>Whether only a part of the list scrolls, under entries that stay (<see cref="ScrollFrom"/>).</summary>
 	private bool InPart => _scrollFrom is not null && _scrolled is not null;
