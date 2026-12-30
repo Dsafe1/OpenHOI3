@@ -5,15 +5,18 @@ using OpenHOI3.Content.Cursors;
 namespace OpenHOI3.Gui;
 
 /// <summary>
-/// The original's own mouse cursors, shown as it shows them: its thirteen files read once (<see cref="CCursorFiles"/>),
+/// The original's own mouse cursors, shown as it shows them: its thirteen files, or those the theme in force names in their
+/// place, read as it is taken (<see cref="CCursorFiles"/>, <see cref="Take"/>),
 /// one of them chosen by number by whatever screen is up, and an animated one stepped through at its own pace - Windows'
 /// way, a sixtieth of a second a jiffy. Off by the player's own setting <c>game_cursors = no</c>, which leaves the
 /// system's arrow. See <c>docs/mechanics/cursors.md</c>.
 /// </summary>
 public partial class CGameCursors : Node
 {
-	private readonly CCursorImage?[] _images;
-	private readonly Texture2D?[][] _textures;
+	private readonly CDirectorySettings _directories;
+	private CCursorImage?[] _images = System.Array.Empty<CCursorImage?>();
+	private Texture2D?[][] _textures = System.Array.Empty<Texture2D?[]>();
+	private string _themed = "";
 	private ECursor _wanted = ECursor.Normal;
 	private ECursor? _shown;
 	private int _step;
@@ -25,7 +28,35 @@ public partial class CGameCursors : Node
 	{
 		Name = "GameCursors";
 		_enabled = enabled;
-		_images = CCursorFiles.Load(directories);
+		_directories = directories;
+		Read();
+		ProcessMode = ProcessModeEnum.Always;
+	}
+
+	/// <summary>
+	/// The cursors of the theme in force from now on - its folder, <see cref="CCursorFiles.Original"/>, or empty for the mod's
+	/// own (<c>docs/mechanics/cursors.md</c>, section 5): read as a theme is taken, the one shown changed with the next frame.
+	/// </summary>
+	public void Take(string themed)
+	{
+		if (themed == _themed)
+		{
+			return;
+		}
+		_themed = themed;
+		Texture2D?[][] before = _textures;
+		Read();
+		_shown = null;
+		if (_enabled && IsInsideTree())
+		{
+			_Process(0);                                    // shown before the old pictures are freed
+		}
+		Free(before);
+	}
+
+	private void Read()
+	{
+		_images = CCursorFiles.Load(_directories, themed: _themed);
 		_textures = new Texture2D?[_images.Length][];
 		for (int number = 0; number < _images.Length; number++)
 		{
@@ -41,7 +72,17 @@ public partial class CGameCursors : Node
 			}
 			_textures[number] = frames;
 		}
-		ProcessMode = ProcessModeEnum.Always;
+	}
+
+	private static void Free(Texture2D?[][] textures)
+	{
+		foreach (Texture2D?[] frames in textures)
+		{
+			foreach (Texture2D? texture in frames)
+			{
+				texture?.Dispose();
+			}
+		}
 	}
 
 	/// <summary>Whether the game's cursors are shown; with them off the system's arrow is.</summary>
@@ -70,8 +111,20 @@ public partial class CGameCursors : Node
 		_wanted = cursor;
 	}
 
+	/// <summary>Whether the theme has had its say: as the program starts its files are read for a second, and the system's arrow stands meanwhile rather than another theme's cursor.</summary>
+	private bool _knowsTheme;
+
 	public override void _Process(double delta)
 	{
+		if (!_knowsTheme)
+		{
+			if (Ui.CUiEarly.Reading)
+			{
+				return;
+			}
+			_knowsTheme = true;
+			_ = Ui.CUiEarly.Context;                        // made now, if it is not: it hands over its theme's
+		}
 		if (!_enabled)
 		{
 			return;
@@ -119,13 +172,8 @@ public partial class CGameCursors : Node
 	public override void _ExitTree()
 	{
 		Input.SetCustomMouseCursor(null);
-		foreach (Texture2D?[] frames in _textures)
-		{
-			foreach (Texture2D? texture in frames)
-			{
-				texture?.Dispose();
-			}
-		}
+		Free(_textures);
+		_textures = System.Array.Empty<Texture2D?[]>();
 		_enabled = false;
 	}
 

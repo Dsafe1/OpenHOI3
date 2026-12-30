@@ -417,6 +417,7 @@ public partial class Main : Control
 		// The original's cursors, read once as its start reads them, or the system's arrow by the player's own setting
 		// (docs/mechanics/cursors.md); every screen's files are given them.
 		_cursors = new Gui.CGameCursors(directories, ownSettings.GameCursors);
+		Ui.CUiEarly.Cursors = _cursors;
 		// And how the interface and the camera move, by the same file (gameoptions.md, section 3).
 		Gui.CInterfaceMotion.SetAnimations(ownSettings.InterfaceAnimations);
 		Gui.CInterfaceMotion.Set(ownSettings.InterfaceSway, ownSettings.CameraLean, ownSettings.UnitMotion, ownSettings.BattleEffects, ownSettings.AlliedBattles);

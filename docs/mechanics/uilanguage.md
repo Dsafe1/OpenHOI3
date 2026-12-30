@@ -477,6 +477,8 @@ chooses how to draw it - outlines, or distance fields where the text is drawn sc
   (`CUiClient.TakeNation`, `CUiLook.Resolve`); the lobby has the look of the country chosen in it, and the loading screen after Play that of the one it loads (`CUiEarly.Nation`); the main menu, where
   there is none, has the theme chosen itself, and so has a nation it does not name. The map's look follows
   (`mapdraw.md`, section 9: a `map_look` of the child's name is laid over its parent's). The player's choice stays the parent's name: nothing of it is written to his settings.
+- **`cursors = "gfx/openhoi/cursors/x"`**: the folder of its mouse cursors, by the original's names, or `cursors = "original"` for the install's own; a child has its parent's
+  where it names none (`cursors.md`, section 5; `CUiLook.Cursors`; capability `theme_cursors`).
 - **`offered = no`**: the options do not show it - such a child. Its name in the settings or in a script takes it all the same. `look:nation=SOV` in a script shows the look as that nation has it.
 - **`prepare = { "gfx/openhoi/x/room.png" ... }`**: pictures read while a game loads. The windows are drawn once behind the loading screen, but what a style draws only
   under a condition - a page's picture by `screen_open` - is not seen then, and was read as the page first opened: 20 to 40 ms of that frame for one of 1300 by 1080.

@@ -22,6 +22,9 @@ public static class CUiEarly
 	/// <summary>Whose game is being loaded, by tag, so that the loading screen has the look it will be played in (section 8.2); empty for the front end's.</summary>
 	public static string Nation { get; set; } = "";
 
+	/// <summary>The run's mouse cursors, which are the theme's from the first loading screen on.</summary>
+	public static CGameCursors? Cursors { get; set; }
+
 	/// <summary>The reading begun, where it has not been for these layers.</summary>
 	public static void Begin(CDirectorySettings directories)
 	{
@@ -39,6 +42,9 @@ public static class CUiEarly
 		}
 	}
 
+	/// <summary>Whether the files are being read still, so that what the theme says is not known yet.</summary>
+	public static bool Reading => _reading is { IsCompleted: false };
+
 	/// <summary>Whether the files are read, so that <see cref="Context"/> says whether a window is declared.</summary>
 	public static bool Read => _reading is { IsCompleted: true };
 
@@ -55,6 +61,7 @@ public static class CUiEarly
 			{
 				_context = CGuiContext.Early(_of);
 				_context.UiLanguage = CUiClient.Early(_of, _context, _reading.Result);
+				_context.Cursors = Cursors;
 			}
 			else
 			{

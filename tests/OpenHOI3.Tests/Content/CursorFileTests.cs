@@ -189,6 +189,50 @@ public class CursorFileTests
 		return (cursors[0], root);
 	}
 
+	/// <summary>
+	/// A theme's folder stands before the mod's own, which stands for what it lacks, and <c>original</c> passes both by: each set's
+	/// normal and busy cursors told by their hot spots - the install's (1, 0), the mod's (0, 1), the theme's (1, 1).
+	/// </summary>
+	[Theory]
+	[InlineData("", 0, 1, 0, 1, 0)]
+	[InlineData("gfx/openhoi/cursors/brass", 1, 1, 0, 1, 12)]
+	[InlineData("gfx/openhoi/cursors/brass/", 1, 1, 0, 1, 12)]
+	[InlineData("original", 1, 0, 1, 0, 0)]
+	[InlineData("gfx/nowhere", 0, 1, 0, 1, 13)]
+	public void A_themes_cursors_stand_before_the_mods_and_original_is_the_installs(string themed, int normalX, int normalY, int busyX, int busyY, int lacking)
+	{
+		string root = Path.Combine(Path.GetTempPath(), "openhoi3-cursors-" + Guid.NewGuid().ToString("N"));
+		void Write(string relative, byte[] bytes)
+		{
+			string path = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			File.WriteAllBytes(path, bytes);
+		}
+		try
+		{
+			Directory.CreateDirectory(Path.Combine(root, "tfh", "common"));
+			Directory.CreateDirectory(Path.Combine(root, "Documents"));
+			Write("tfh/mod/Look.mod", Encoding.ASCII.GetBytes("name = \"Look\"\npath = \"tfh/mod/Look\"\n"));
+			Write("tfh/mod/Look/common/openhoi_enhanced.txt", Array.Empty<byte>());
+			foreach (string name in new[] { "normal.cur", "busy.ani" })
+			{
+				Write("gfx/cursors/" + name, Cur(2, 2, 32, 1, 0, new byte[16], new byte[8]));
+				Write("tfh/mod/Look/gfx/openhoi/cursors/" + name, Cur(2, 2, 32, 0, 1, new byte[16], new byte[8]));
+			}
+			Write("tfh/mod/Look/gfx/openhoi/cursors/brass/normal.cur", Cur(2, 2, 32, 1, 1, new byte[16], new byte[8]));
+			IReadOnlyList<CMod> mods = CModReader.Select(root, Path.Combine(root, "Documents"), new[] { "mod/Look.mod" }, _ => { });
+			var said = new List<string>();
+			CCursorImage?[] cursors = CCursorFiles.Load(CDirectorySettings.At(root, mods, Path.Combine(root, "Documents")), said.Add, themed);
+			Assert.Equal((normalX, normalY), (cursors[(int)ECursor.Normal]!.Frames[0].HotX, cursors[(int)ECursor.Normal]!.Frames[0].HotY));
+			Assert.Equal((busyX, busyY), (cursors[(int)ECursor.Busy]!.Frames[0].HotX, cursors[(int)ECursor.Busy]!.Frames[0].HotY));
+			Assert.Equal(lacking, said.FindAll(line => line.Contains("of the theme")).Count);
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	}
+
 	[Fact]
 	public void An_enhanced_mods_own_cursor_stands_for_the_installs_and_a_faithful_mods_is_not_read()
 	{

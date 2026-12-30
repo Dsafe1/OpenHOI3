@@ -105,6 +105,7 @@ public sealed class CUiRegistry
 			CUiKeys.Block("animation", r => r.NamedAnimationSchema) with { Repeats = true, Doc = "an animation standing before the top level's", Capability = "theme_animation" },
 			CUiKeys.Block("picture", _ => InPlace) with { Repeats = true, Doc = "a picture drawn, wherever a window names it, in place of another", Capability = "theme_picture" },
 			CUiKeys.Block("sound", _ => InPlace) with { Repeats = true, Doc = "a sound played in place of another", Capability = "theme_sound" },
+			CUiKeys.Text("cursors") with { Doc = "the folder of its mouse cursors, by the original's names, or `original`: the install's own", Capability = "theme_cursors" },
 			CUiKeys.Block("ramp", _ => Ramp) with { Repeats = true, Doc = "a number made a colour: `{ name = threat at = { 0 @colour.dim } }`" },
 		});
 		WindowSchema = CUiSharedKeys.Of("a window", true, CUiSharedKeys.NodeKeys, CUiSharedKeys.ChildKeys, CUiWindowKind.WindowKeys);

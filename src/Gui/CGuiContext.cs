@@ -67,7 +67,31 @@ public sealed class CGuiContext
 	public Audio.CSoundEffects? Sounds { get; set; }
 
 	/// <summary>The original's mouse cursors, one for the whole run, which a screen shows one of by number (cursors.md).</summary>
-	public CGameCursors? Cursors { get; set; }
+	public CGameCursors? Cursors
+	{
+		get => _cursors;
+		set
+		{
+			_cursors = value;
+			if (UiLanguage is { } language)
+			{
+				language.LookChanged -= TakeCursors;
+				language.LookChanged += TakeCursors;
+				TakeCursors();
+			}
+		}
+	}
+
+	private CGameCursors? _cursors;
+
+	/// <summary>The cursors the theme in force names, taken anew with each switch (cursors.md, section 5).</summary>
+	private void TakeCursors()
+	{
+		if (_cursors is { } cursors && GodotObject.IsInstanceValid(cursors) && UiLanguage is { } language)
+		{
+			cursors.Take(language.Look.Cursors);
+		}
+	}
 
 	/// <summary>A country screen opened by its name, for a declared key (<c>open_screen</c>; uilanguage.md, section 13.5); set by the game.</summary>
 	public Func<string, bool>? OpenScreen { get; set; }

@@ -207,6 +207,24 @@ public class UiThemeTests
 		Assert.Equal(21, OpenHOI3.Interface.Ui.Check.CUiContrast.Ratio(CUiRgba.White, CUiRgba.Black), 6);
 	}
 
+	/// <summary>The mouse cursors a theme names, or its nearest parent that names any (<c>docs/mechanics/cursors.md</c>, section 5).</summary>
+	[Theory]
+	[InlineData("plain", "")]
+	[InlineData("field", "gfx/openhoi/cursors/field")]
+	[InlineData("field_dark", "gfx/openhoi/cursors/field")]
+	[InlineData("old", "original")]
+	public void A_theme_has_the_cursors_it_names_or_its_parents(string theme, string cursors)
+	{
+		var files = new UiFiles("""
+			requires = { theme_cursors }
+			theme = { name = "plain" default = yes }
+			theme = { name = "field" parent = "plain" cursors = "gfx/openhoi/cursors/field" }
+			theme = { name = "field_dark" parent = "field" }
+			theme = { name = "old" parent = "field" cursors = "original" }
+			""");
+		Assert.Equal(cursors, CUiLook.Resolve(files.Set, new Dictionary<string, string> { ["theme"] = theme }).Cursors);
+	}
+
 	private static readonly UiFiles Nations = new("""
 		theme = { name = "dark" default = yes tokens = { colour = { ink = "#000001" } } }
 		theme = { name = "poster" parent = "dark" prepare = { "gfx/a.png" "gfx/b.png" } by_nation = { SOV = brick den = brick FRA = nowhere } tokens = { colour = { ink = "#0000FF" } } }

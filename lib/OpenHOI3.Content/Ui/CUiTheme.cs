@@ -66,6 +66,9 @@ public sealed class CUiTheme : CUiDeclaration
 	/// <summary>The theme it inherits from; empty for a root.</summary>
 	public string Parent => Props.Text("parent");
 
+	/// <summary>The folder of its mouse cursors, or <see cref="Cursors.CCursorFiles.Original"/> (<c>docs/mechanics/cursors.md</c>, section 5); empty where it names none.</summary>
+	public string Cursors => Props.Text("cursors");
+
 	/// <summary>Whether it says it is the one taken where the player has chosen none.</summary>
 	public bool IsDefault => Props.Get("default")?.IsTrue == true;
 

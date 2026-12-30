@@ -416,6 +416,9 @@ public sealed class CUiLook
 	/// <summary>The sound played where one is named: what the theme has in its place, or itself.</summary>
 	public string Heard(string name) => name.Length > 0 ? InPlace(ref _sounds, theme => theme.Sounds).GetValueOrDefault(name, name) : name;
 
+	/// <summary>The mouse cursors the theme names, or its nearest parent that names any; empty for the mod's own (<c>docs/mechanics/cursors.md</c>, section 5).</summary>
+	public string Cursors => Chain("theme").Select(context => context.Declaration).OfType<CUiTheme>().LastOrDefault(theme => theme.Cursors.Length > 0)?.Cursors ?? "";
+
 	private Dictionary<string, string>? _pictures, _sounds;
 
 	private Dictionary<string, string> InPlace(ref Dictionary<string, string>? kept, Func<CUiTheme, IReadOnlyDictionary<string, string>> given)
