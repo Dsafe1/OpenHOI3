@@ -31,6 +31,9 @@ public sealed class CUiClient
 	private readonly Dictionary<string, string> _chosen = new(StringComparer.OrdinalIgnoreCase);
 	private double _canvasWidth = 1920;
 
+	/// <summary>How many of the screen's pixels a unit of the canvas is, as last heard with its width.</summary>
+	private double _scale = 1;
+
 	/// <summary>How wide the canvas was last seen to be: what a window not yet put up is built for.</summary>
 	public double CanvasWidth => _canvasWidth;
 
@@ -48,7 +51,7 @@ public sealed class CUiClient
 		Faces = new CUiTypefaces(context.Fonts, directories);
 		Measure = new CUiGodotMeasure(Faces);
 		Pictures = new CUiGodotPictures(context.Sprites, context.Textures, sprite => Set.Masks.Contains(sprite));
-		Look = CUiLook.Resolve(set, _chosen, _canvasWidth, still: Still);
+		Look = CUiLook.Resolve(set, _chosen, _canvasWidth, still: Still, scale: _scale);
 		Materials = new CUiMaterialBank(() => Set, () => Look, directories, Pictures);
 	}
 
@@ -281,7 +284,7 @@ public sealed class CUiClient
 		return _animator;
 	}
 
-	private void RootResized() => CanvasResized(_root!.GetVisibleRect().Size.X);
+	private void RootResized() => CanvasResized(_root!.GetVisibleRect().Size.X, _root.GetFinalTransform().Scale.X);
 
 	/// <summary>
 	/// What it holds of the program let go once its last surface has left the tree: the nodes under the root and the root's
@@ -330,8 +333,10 @@ public sealed class CUiClient
 		_surfaces.Add(surface);
 		KeepWords(surface);
 		double width = surface.CanvasWidth();
-		if (Math.Abs(width - _canvasWidth) > 0.5)
+		double scale = surface.IsInsideTree() ? surface.PixelScale() : _scale;
+		if (Math.Abs(width - _canvasWidth) > 0.5 || (scale != _scale && Look.TurnsAt(_scale, scale)))
 		{
+			_scale = scale;
 			// The canvas is known once a window is in the tree: what was made for another width - this window too, its patches
 			// taken before it was put up - is taken again.
 			_canvasWidth = width;
@@ -418,7 +423,7 @@ public sealed class CUiClient
 			return;
 		}
 		_nation = tag;
-		if (CUiLook.Resolve(Set, _chosen, _canvasWidth, _ => { }, tag).Theme != Look.Theme)
+		if (CUiLook.Resolve(Set, _chosen, _canvasWidth, _ => { }, tag, scale: _scale).Theme != Look.Theme)
 		{
 			Restyle();
 		}
@@ -450,12 +455,14 @@ public sealed class CUiClient
 	}
 
 	/// <summary>The canvas changed its shape: a density chosen by width, or a width condition, may now be another.</summary>
-	public void CanvasResized(double width)
+	public void CanvasResized(double width, double scale)
 	{
-		if (Math.Abs(width - _canvasWidth) <= 0.5)
+		if (Math.Abs(width - _canvasWidth) <= 0.5 && !Look.TurnsAt(_scale, scale))
 		{
+			_scale = scale;
 			return;
 		}
+		_scale = scale;
 		_canvasWidth = width;
 		Restyle();
 	}
@@ -475,7 +482,7 @@ public sealed class CUiClient
 	private void Restyle()
 	{
 		var clock = System.Diagnostics.Stopwatch.StartNew();
-		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth, nation: _nation, still: Still);
+		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth, nation: _nation, still: Still, scale: _scale);
 		Materials.TakeLook();
 		ForgetLook();
 		int seen = 0;
@@ -504,7 +511,7 @@ public sealed class CUiClient
 		_notBuilt.Clear();
 		Materials.Forget();
 		Pictures.Forget();
-		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth, nation: _nation, still: Still);
+		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth, nation: _nation, still: Still, scale: _scale);
 		ForgetLook();
 		int kept = 0;
 		foreach (CUiSurface surface in _surfaces.ToList())

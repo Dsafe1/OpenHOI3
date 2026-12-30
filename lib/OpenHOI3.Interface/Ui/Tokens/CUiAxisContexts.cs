@@ -51,10 +51,11 @@ public sealed class CUiAxisContexts
 	/// was chosen - the least such <c>below</c> where several are; else the one of that name; and the default for none, or a
 	/// name not declared or not offered, which is passed over (section 18).
 	/// </summary>
-	public string Take(string? chosen, double canvasWidth)
+	/// <param name="below">A context's <c>below</c> by its name, where a theme may give it another than its own block's.</param>
+	public string Take(string? chosen, double canvasWidth, Func<string, double?>? below = null)
 	{
-		CUiAxisContext? narrow = Contexts.Values.Where(context => context.Below is { } below && canvasWidth < below.Number)
-			.OrderBy(context => context.Below!.Number).FirstOrDefault();
+		double? Below(CUiAxisContext context) => below is null ? context.Below?.Number : below(context.Name);
+		CUiAxisContext? narrow = Contexts.Values.Where(context => canvasWidth < Below(context)).OrderBy(Below).FirstOrDefault();
 		return narrow?.Name ?? (chosen is not null && Contexts.GetValueOrDefault(chosen) is { Offered: true } wanted ? wanted.Name : Default);
 	}
 

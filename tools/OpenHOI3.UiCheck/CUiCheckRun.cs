@@ -71,7 +71,7 @@ internal sealed class CUiCheckRun
 					// One look a shape, whatever the language: what it reports - when resolved, or when a window first uses a
 					// token it has not - is the look's, said once and under its first language's context.
 					CUiLook look = CUiLook.Resolve(Set, chosen, shape.CanvasWidth,
-						message => _report.Add("report", "", "", 0, message, false, contexts[0]));
+						message => _report.Add("report", "", "", 0, message, false, contexts[0]), scale: shape.PixelScale);
 					if (density.Length > 0 && !look.Density.Equals(density, StringComparison.OrdinalIgnoreCase))
 					{
 						continue;                                 // never seen on a canvas so narrow, which has another by itself

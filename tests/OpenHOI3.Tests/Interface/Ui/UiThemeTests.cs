@@ -227,6 +227,46 @@ public class UiThemeTests
 		Assert.Equal(worn, look.Theme);
 	}
 
+	[Theory]
+	[InlineData("old", "compact", 1.0, "compact")]
+	[InlineData("old", "compact", 0.75, "default")]     // its small words could not be read there
+	[InlineData("older", "compact", 0.75, "default")]   // and its children's
+	[InlineData("plain", "compact", 0.75, "compact")]   // another theme's is as it was
+	[InlineData("old", "default", 0.75, "default")]
+	public void A_theme_may_have_a_density_only_where_a_unit_is_drawn_large_enough(string theme, string density, double scale, string had)
+	{
+		var files = new UiFiles("""
+			density = { name = "compact" tokens = { size = { gap = 8 } } }
+			theme = { name = "plain" tokens = { size = { gap = 16 } } }
+			theme = { name = "old" parent = "plain" density = { name = "compact" least_scale = 0.9 tokens = { size = { gap = 4 } } } }
+			theme = { name = "older" parent = "old" }
+			""");
+		CUiLook look = CUiLook.Resolve(files.Set, new Dictionary<string, string> { ["theme"] = theme, ["density"] = density }, 1920, files.Problems.Add, scale: scale);
+		files.NoProblems();
+		Assert.Equal(had, look.Density);
+		Assert.True(look.TurnsAt(1, 0.75));
+		Assert.False(look.TurnsAt(1, 0.95));
+	}
+
+	[Theory]
+	[InlineData("plain", 1800, "small")]
+	[InlineData("old", 1800, "compact")]     // its pages stand on that canvas as they are
+	[InlineData("older", 1800, "compact")]   // and its children's
+	[InlineData("old", 1500, "small")]
+	public void A_theme_may_have_the_density_of_a_small_canvas_on_a_smaller_one_only(string theme, double canvas, string had)
+	{
+		var files = new UiFiles("""
+			density = { name = "compact" tokens = { size = { gap = 8 } } }
+			density = { name = "small" parent = "compact" offered = no below = 1900 tokens = { size = { gap = 2 } } }
+			theme = { name = "plain" tokens = { size = { gap = 16 } } }
+			theme = { name = "old" parent = "plain" density = { name = "small" below = 1600 tokens = { size = { gap = 1 } } } }
+			theme = { name = "older" parent = "old" }
+			""");
+		CUiLook look = CUiLook.Resolve(files.Set, new Dictionary<string, string> { ["theme"] = theme, ["density"] = "compact" }, canvas, files.Problems.Add);
+		files.NoProblems();
+		Assert.Equal(had, look.Density);
+	}
+
 	[Fact]
 	public void One_that_is_only_a_nations_is_not_in_the_options_and_one_nobody_declares_is_told()
 	{

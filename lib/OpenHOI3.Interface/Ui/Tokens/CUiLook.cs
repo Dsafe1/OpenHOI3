@@ -53,19 +53,24 @@ public sealed class CUiLook
 	/// </summary>
 	/// <param name="nation">The tag of who plays; empty where nobody does, in the front end.</param>
 	/// <param name="still">Whether the player wants nothing to move (<see cref="Still"/>).</param>
+	/// <param name="scale">How many of the screen's pixels a unit is: a density may be only for a scale at which its small words can be read (section 8.3).</param>
 	public static CUiLook Resolve(CUiSet set, IReadOnlyDictionary<string, string>? chosen = null, double canvasWidth = 1920,
-		Action<string>? problem = null, string nation = "", bool still = false)
+		Action<string>? problem = null, string nation = "", bool still = false, double scale = 1)
 	{
 		var look = new CUiLook(set, CUiAxisContexts.Of(set), problem ?? CDiagnostics.Problem) { Still = still };
 		look._plain = look;
 		foreach (CUiAxisContexts axis in look.Axes)
 		{
 			string? wanted = chosen is not null && chosen.TryGetValue(axis.Name, out string? name) ? name : null;
-			string taken = axis.Take(wanted, canvasWidth);
+			string taken = axis.Take(wanted, canvasWidth, context => look.Given(axis.Name, context, density => density.Below?.Number));
 			if (nation.Length > 0 && axis.Contexts.GetValueOrDefault(taken)?.Declaration is CUiTheme theme
 				&& theme.ByNation.TryGetValue(nation, out string? theirs) && axis.Contexts.ContainsKey(theirs))
 			{
 				taken = theirs;
+			}
+			if (taken != axis.Default && look.LeastScale(axis.Name, taken) > scale + 1e-6)
+			{
+				taken = axis.Default;
 			}
 			look._chosen[axis.Name] = taken;
 			look._chains[axis.Name] = axis.Chain(taken);
@@ -92,6 +97,28 @@ public sealed class CUiLook
 			}
 		}
 		return look;
+	}
+
+	/// <summary>Whether another density would be had at one scale than at another: some density's least lies between them.</summary>
+	public bool TurnsAt(double before, double now) => Set.Themes.Values.SelectMany(theme => theme.Densities).Concat(Set.Densities.Values)
+		.Any(density => density.LeastScale > 0 && density.LeastScale > before + 1e-6 != density.LeastScale > now + 1e-6);
+
+	/// <summary>The least scale a context is for: its own, or the one the nearest theme that has it inside gives it.</summary>
+	private double LeastScale(string axisName, string context) =>
+		Given(axisName, context, density => density.LeastScale > 0 ? density.LeastScale : null) ?? 0;
+
+	/// <summary>What a density says of when it is had: as the nearest theme taken that has it inside says it, else as its own block does.</summary>
+	private double? Given(string axisName, string context, Func<CUiDensity, double?> says)
+	{
+		foreach (CUiAxisContext earlier in _chains.Values.SelectMany(chain => chain.Reverse<CUiAxisContext>()))
+		{
+			if (earlier.Nested.TryGetValue(axisName, out var byName) && byName.TryGetValue(context, out CUiAxisContext? nested)
+				&& nested.Declaration is CUiDensity within && says(within) is { } given)
+			{
+				return given;
+			}
+		}
+		return Axes.FirstOrDefault(axis => axis.Name == axisName)?.Contexts.GetValueOrDefault(context)?.Declaration is CUiDensity own ? says(own) : null;
 	}
 
 	/// <summary>The look the grounds of this one are laid over: itself, but for a ground's.</summary>

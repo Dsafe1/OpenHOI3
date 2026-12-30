@@ -499,12 +499,13 @@ A density is a second set of token overrides, laid over whatever theme is chosen
     }
 
 There is always a density named `default`, which changes nothing and needs no block. A theme may hold `density`
-blocks of its own, for what a density changes under that theme alone. Three keys more:
+blocks of its own, for what a density changes under that theme alone. Four keys more:
 
 | key | what it says |
 | --- | --- |
 | `parent` | the density whose tokens it begins from; `when = { density = <parent> }` holds under it too, as under a theme's children |
-| `below` | a canvas width: on a narrower canvas it is had by itself, whatever the player chose (section 18) |
+| `below` | a canvas width: on a narrower canvas it is had by itself, whatever the player chose (section 18); a theme's own block of the density may say another for that theme |
+| `least_scale` | how many of the screen's pixels a unit must at least be for it to be had: under it the default is, whatever the player chose. For a density whose small words cannot be read where the canvas is shrunk - BlackICE's "Classic" has the old windows' own size in compact, which a window 720 high would draw at three quarters (`requires = { density_scale }`) |
 | `offered` | `no`: the player is not given it to choose, and it is had by its `below` alone; `yes` where not given |
 
 **The order a token is resolved in**, the later standing before the earlier: the theme's chain from its root to the

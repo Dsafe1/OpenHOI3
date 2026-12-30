@@ -80,6 +80,7 @@ public sealed class CUiRegistry
 			CUiKeys.Name("name"), CUiKeys.Text("title"), CUiKeys.Name("parent") with { Doc = "the density whose tokens it begins from" },
 			CUiKeys.Bool("offered") with { Default = "yes", Doc = "whether the player is given it to choose; `no`: had by its `below` alone" },
 			CUiKeys.Length("below") with { Doc = "taken by itself on a canvas narrower" },
+			CUiKeys.Number("least_scale", 0, 4) with { Doc = "had only where a unit is drawn at least so many pixels large; under it the default is", Capability = "density_scale" },
 			CUiKeys.Block("tokens", r => r.TokensSchema),
 		});
 		GroundSchema = new CUiSchema("a ground", new[] { CUiKeys.Name("name"), CUiKeys.Block("tokens", r => r.TokensSchema) });

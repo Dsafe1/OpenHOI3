@@ -36,4 +36,7 @@ public sealed class CUiDensity : CUiDeclaration
 
 	/// <summary>The canvas width under which it is had by itself (section 18); null where not given.</summary>
 	public CUiValue? Below => Props.Get("below");
+
+	/// <summary>How many of the screen's pixels a unit must at least be for it to be had (section 8.3); nought where not given.</summary>
+	public double LeastScale => Props.Get("least_scale")?.Number ?? 0;
 }
