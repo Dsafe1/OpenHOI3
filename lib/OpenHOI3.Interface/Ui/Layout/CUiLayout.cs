@@ -84,7 +84,7 @@ public static class CUiLayout
 	/// <summary>What a run before found gone: a window is laid out at the canvas's size and again at its place's.</summary>
 	private static void Clear(CUiBox box)
 	{
-		box.Starved = false;
+		box.Starved = box.Overflows = false;
 		foreach (CUiBox child in box.Children)
 		{
 			Clear(child);
