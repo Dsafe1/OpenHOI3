@@ -69,6 +69,7 @@ public static class CEnhancedSettingsFile
 	private const string UiThemeKey = "ui_theme";
 	private const string UiDensityKey = "ui_density";
 	private const string InterfaceSwayKey = "interface_sway";
+	private const string CameraSwayKey = "camera_sway";
 	private const string CameraLeanKey = "camera_lean";
 	private const string UnitMotionKey = "unit_motion";
 	private const string BattleEffectsKey = "battle_effects";
@@ -167,6 +168,9 @@ public static class CEnhancedSettingsFile
 				case InterfaceSwayKey when Figure(value) is { } sway:
 					settings = settings with { InterfaceSway = sway };
 					break;
+				case CameraSwayKey when Figure(value) is { } cameraSway:
+					settings = settings with { CameraSway = cameraSway };
+					break;
 				case CameraLeanKey when value is "yes" or "no":
 					settings = settings with { CameraLean = value == "yes" };
 					break;
@@ -262,6 +266,7 @@ public static class CEnhancedSettingsFile
 		text.Append(CultureInfo.InvariantCulture, $"{GameCursorsKey} = {(held.GameCursors ? "yes" : "no")}\n");
 		// How a mod's interface sways with the camera, and whether the camera leans where its map look asks.
 		text.Append(CultureInfo.InvariantCulture, $"{InterfaceSwayKey} = {held.InterfaceSway:0.###}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{CameraSwayKey} = {held.CameraSway:0.###}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{CameraLeanKey} = {(held.CameraLean ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{UnitMotionKey} = {(held.UnitMotion ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{BattleEffectsKey} = {(held.BattleEffects ? "yes" : "no")}\n");

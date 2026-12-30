@@ -697,6 +697,12 @@ Also under the mod's look (the player's Legacy map off), *ours*, at the user's a
   from the south towards the west as it goes east - looking on the way it goes - by its speed across the screen, eased
   and settling as it stops (`CMapSurfaceCamera.Turn`, at most 0.6). The north stays up the screen; everything that lies
   on the leant ground - the counters, the names, the pointer's province - goes by the same camera.
+- **How much of both sways there is, the player says** (`camera_sway` in `openhoi_settings.txt`, 0 to 1, the options' slider,
+  `gameoptions.md` section 3; `CCameraSway`), asked for by the user: "I'd also have a camera sway slider in the settings". **The turn is
+  `turn_sway` times it**: the mod's figure is what the slider gives at 100%, and since a player who has set nothing stands at 10%, he sees a
+  tenth of it - BlackICE's 0.2 is 0.02 of a radian then, "90% reduced" as the user asked, and the 0.2 it once was at the slider's end. **`tilt_sway`
+  does not grow with it**: whole from 10% up, going out in a straight line below, so that at 0% the camera does not sway at all. The lean itself
+  stays at every setting.
 - **The player may stop the lean** (`camera_lean` in `openhoi_settings.txt`, the options' Controls tab,
   `gameoptions.md` section 3): off, the camera looks straight down at every height whatever the map look asks.
 - **The political mode alone**: every effect may read `OpenhoiPolitical`, a global uniform at 1 while the political map

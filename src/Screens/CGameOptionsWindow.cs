@@ -607,28 +607,50 @@ public sealed partial class CGameOptionsWindow : Control
 		_unitsBox = row.TryFindButton(CMotionRow.UnitsBox);
 		_battlesBox = row.TryFindButton(CMotionRow.BattlesBox);
 		_alliesBox = row.TryFindButton(CMotionRow.AlliesBox);
-		_swayValue = row.TryFindElement(CMotionRow.SwayValue) as CGuiTextBox;
-		_swaySlider = row.TryFindScrollbar(CMotionRow.SwaySlider);
-		if (_swaySlider is null)
+		(_swaySlider, _swayValue) = SwayRow(row, CMotionRow.SwaySlider, CMotionRow.SwayLabel, CMotionRow.SwayValue, sway =>
 		{
-			foreach (string name in new[] { CMotionRow.SwayLabel, CMotionRow.SwayValue })
+			_sway = sway;
+			CInterfaceMotion.Set(_sway, CInterfaceMotion.Lean, CInterfaceMotion.Units, CInterfaceMotion.Battles, CInterfaceMotion.Allies);
+		});
+		(_cameraSwaySlider, _cameraSwayValue) = SwayRow(row, CMotionRow.CameraSwaySlider, CMotionRow.CameraSwayLabel, CMotionRow.CameraSwayValue, sway =>
+		{
+			_cameraSway = sway;
+			CInterfaceMotion.SetCameraSway(_cameraSway);
+		});
+	}
+
+	/// <summary>A sway's slider and its figure, in force as it is moved; with no slider declared its words are put away.</summary>
+	private (CGuiScrollbar? Slider, CGuiTextBox? Value) SwayRow(CGuiWindow row, string slider, string label, string value, Action<float> moved)
+	{
+		if (row.TryFindScrollbar(slider) is not { } bar)
+		{
+			foreach (string name in new[] { label, value })
 			{
 				if (row.TryFindElement(name) is { } element)
 				{
 					element.Visible = false;
 				}
 			}
-			_swayValue = null;
-			return;
+			return (null, null);
 		}
-		_swaySlider.SetRange(CUiScale.Fixed(0f), CUiScale.Fixed(1f));
-		_swaySlider.Moved += value =>
+		bar.SetRange(CUiScale.Fixed(0f), CUiScale.Fixed(1f));
+		bar.Moved += at =>
 		{
-			_sway = Math.Clamp(Float(value), 0f, 1f);
-			CInterfaceMotion.Set(_sway, CInterfaceMotion.Lean, CInterfaceMotion.Units, CInterfaceMotion.Battles, CInterfaceMotion.Allies);
+			moved(Math.Clamp(Float(at), 0f, 1f));
 			ShowValues();
 		};
+		return (bar, row.TryFindElement(value) as CGuiTextBox);
 	}
+
+	/// <summary>The camera's sway's slider and figure, where a mod declares them.</summary>
+	private CGuiScrollbar? _cameraSwaySlider;
+
+	private CGuiTextBox? _cameraSwayValue;
+
+	/// <summary>The camera's sway as its slider stands, and as the file held it at the last opening.</summary>
+	private float _cameraSway = CInterfaceMotion.CameraSway;
+
+	private float _storedCameraSway = CInterfaceMotion.CameraSway;
 
 	/// <summary>The sway's slider and figure, and the lean's box, where a mod declares them (<see cref="CMotionRow"/>).</summary>
 	private CGuiScrollbar? _swaySlider;
@@ -690,6 +712,7 @@ public sealed partial class CGameOptionsWindow : Control
 		}
 		// So does a sway tried.
 		CInterfaceMotion.Set(_storedSway, CInterfaceMotion.Lean, CInterfaceMotion.Units, CInterfaceMotion.Battles, CInterfaceMotion.Allies);
+		CInterfaceMotion.SetCameraSway(_storedCameraSway);
 		// And a theme or a density.
 		if (_theme != _storedTheme || _density != _storedDensity)
 		{
@@ -754,6 +777,7 @@ public sealed partial class CGameOptionsWindow : Control
 		}
 		// The interface's sway and the camera's lean: the file's, or - none read - as they are in force.
 		_storedSway = own?.InterfaceSway ?? CInterfaceMotion.ChosenSway;
+		_storedCameraSway = own?.CameraSway ?? CInterfaceMotion.CameraSway;
 		_storedLean = own?.CameraLean ?? CInterfaceMotion.Lean;
 		_storedUnits = own?.UnitMotion ?? CInterfaceMotion.Units;
 		_storedBattles = own?.BattleEffects ?? CInterfaceMotion.Battles;
@@ -768,6 +792,11 @@ public sealed partial class CGameOptionsWindow : Control
 		if (_swaySlider is not null)
 		{
 			_swaySlider.Value = CUiScale.Fixed(_sway);
+		}
+		_cameraSway = _storedCameraSway;
+		if (_cameraSwaySlider is not null)
+		{
+			_cameraSwaySlider.Value = CUiScale.Fixed(_cameraSway);
 		}
 		if (_leanBox is not null)
 		{
@@ -1011,6 +1040,10 @@ public sealed partial class CGameOptionsWindow : Control
 		{
 			_swayValue.Text = CMotionRow.Value(_sway);
 		}
+		if (_cameraSwayValue is not null)
+		{
+			_cameraSwayValue.Text = CMotionRow.Value(_cameraSway);
+		}
 		if (_adapterValue is not null)
 		{
 			int screen = CAdapterScreen.Screen(_adapter, Adapters(), DisplayServer.GetPrimaryScreen(), out _);
@@ -1082,14 +1115,16 @@ public sealed partial class CGameOptionsWindow : Control
 		}
 		// The interface's sway and the camera's lean, at once, and kept where they are otherwise than the file.
 		float sway = _swaySlider is null ? _storedSway : _sway;
+		float cameraSway = _cameraSwaySlider is null ? _storedCameraSway : _cameraSway;
 		bool lean = _leanBox?.Checked ?? _storedLean;
 		bool units = _unitsBox?.Checked ?? _storedUnits;
 		bool battles = _battlesBox?.Checked ?? _storedBattles;
 		bool allies = _alliesBox?.Checked ?? _storedAllies;
 		bool animations = _animationsBox?.Checked ?? _storedAnimations;
-		bool keepMotion = OwnSettingsPath.Length > 0 && (!Mathf.IsEqualApprox(sway, _storedSway) || lean != _storedLean
+		bool keepMotion = OwnSettingsPath.Length > 0 && (!Mathf.IsEqualApprox(sway, _storedSway) || !Mathf.IsEqualApprox(cameraSway, _storedCameraSway) || lean != _storedLean
 			|| units != _storedUnits || battles != _storedBattles || allies != _storedAllies || animations != _storedAnimations);
 		CInterfaceMotion.Set(sway, lean, units, battles, allies);
+		CInterfaceMotion.SetCameraSway(cameraSway);
 		// Compressed saves, kept where the box says otherwise than the file: the next save goes by the file.
 		bool compress = _compressBox?.Checked ?? _storedCompress;
 		bool keepCompress = OwnSettingsPath.Length > 0 && compress != _storedCompress;
@@ -1117,13 +1152,14 @@ public sealed partial class CGameOptionsWindow : Control
 				enhanced = enhanced with { UiScale = scale };
 				_storedScale = scale;
 			}
-			enhanced = enhanced with { GameCursors = cursors, InterfaceSway = sway, CameraLean = lean, UnitMotion = units, BattleEffects = battles, AlliedBattles = allies, InterfaceAnimations = animations };
+			enhanced = enhanced with { GameCursors = cursors, InterfaceSway = sway, CameraSway = cameraSway, CameraLean = lean, UnitMotion = units, BattleEffects = battles, AlliedBattles = allies, InterfaceAnimations = animations };
 			if (keepLook)
 			{
 				enhanced = enhanced with { UiTheme = _theme, UiDensity = _density };
 			}
 			_storedCursors = cursors;
 			_storedSway = sway;
+			_storedCameraSway = cameraSway;
 			_storedLean = lean;
 			_storedUnits = units;
 			_storedBattles = battles;
@@ -1156,12 +1192,13 @@ public sealed partial class CGameOptionsWindow : Control
 			if (keepMotion)
 			{
 				_storedSway = sway;
+				_storedCameraSway = cameraSway;
 				_storedLean = lean;
 				_storedUnits = units;
 				_storedBattles = battles;
 				_storedAllies = allies;
 				_storedAnimations = animations;
-				kept = kept with { InterfaceSway = sway, CameraLean = lean, UnitMotion = units, BattleEffects = battles, AlliedBattles = allies, InterfaceAnimations = animations };
+				kept = kept with { InterfaceSway = sway, CameraSway = cameraSway, CameraLean = lean, UnitMotion = units, BattleEffects = battles, AlliedBattles = allies, InterfaceAnimations = animations };
 			}
 			if (keepCursors)
 			{

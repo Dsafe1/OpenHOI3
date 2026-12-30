@@ -59,6 +59,10 @@ namespace OpenHOI3.Content.Settings;
 /// How much a mod's interface sways and leans with the map's camera, 0 to 1: its own motion multiplied by it, nought
 /// holding it still; a tenth where the player has set none (gameoptions.md, section 3).
 /// </param>
+/// <param name="CameraSway">
+/// How much the map's camera sways as it moves, 0 to 1: at 1 it turns east and west as far as a mod's map look has it, at nought it
+/// does not sway at all; a tenth where the player has set none (gameoptions.md, section 3; mapdraw.md, section 9).
+/// </param>
 /// <param name="CameraLean">
 /// Whether the map's camera leans back as it comes down, where a mod's map look asks it to (mapdraw.md, section 9): off,
 /// it looks straight down at every height.
@@ -94,7 +98,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true,
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
 	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
-	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled, bool LegacyMap = false, float InterfaceSway = CEnhancedSettings.DefaultInterfaceSway,
+	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled, bool LegacyMap = false, float InterfaceSway = CEnhancedSettings.DefaultInterfaceSway, float CameraSway = CEnhancedSettings.DefaultCameraSway,
 	bool CameraLean = true, string UiTheme = "", string UiDensity = "", bool UnitMotion = true,
 	bool BattleEffects = true, bool AlliedBattles = true, bool InterfaceAnimations = true,
 	IReadOnlyDictionary<string, int>? SoundVolumes = null, IReadOnlyDictionary<int, string>? ObserverChoices = null)
@@ -141,6 +145,9 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 
 	/// <summary>How much of its motion a mod's interface has where the player has set none: a tenth.</summary>
 	public const float DefaultInterfaceSway = 0.1f;
+
+	/// <summary>How much the map's camera sways where the player has set none: a tenth.</summary>
+	public const float DefaultCameraSway = 0.1f;
 
 	public static readonly string[] WeatherDisplays = { "shaded", "full" };
 
@@ -191,6 +198,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 			WindowTheme = Array.IndexOf(WindowThemes, WindowTheme) >= 0 ? WindowTheme : DefaultWindowTheme,
 			UiScale = UiScale is { } scale ? Math.Clamp(scale, LeastUiScale, MostUiScale) : null,
 			InterfaceSway = float.IsFinite(InterfaceSway) ? Math.Clamp(InterfaceSway, 0f, 1f) : DefaultInterfaceSway,
+			CameraSway = float.IsFinite(CameraSway) ? Math.Clamp(CameraSway, 0f, 1f) : DefaultCameraSway,
 			WeatherDisplay = Array.IndexOf(WeatherDisplays, WeatherDisplay) >= 0 ? WeatherDisplay : DefaultWeatherDisplay,
 			WikiTheme = Array.IndexOf(WikiThemes, WikiTheme) >= 0 ? WikiTheme : DefaultWikiTheme,
 			WikiFontSize = Array.IndexOf(WikiFontSizes, WikiFontSize) >= 0 ? WikiFontSize : DefaultWikiFontSize,

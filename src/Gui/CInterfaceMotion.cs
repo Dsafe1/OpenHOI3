@@ -21,6 +21,12 @@ public static class CInterfaceMotion
 	/// <summary>The sway the player has chosen, whether or not anything moves.</summary>
 	public static float ChosenSway { get; private set; } = Content.Settings.CEnhancedSettings.DefaultInterfaceSway;
 
+	/// <summary>How much the map's camera sways as it moves, 0 to 1 (<see cref="Interface.Map.CCameraSway"/>): the player's, whether or not the interface moves.</summary>
+	public static float CameraSway { get; private set; } = Content.Settings.CEnhancedSettings.DefaultCameraSway;
+
+	public static void SetCameraSway(float sway) =>
+		CameraSway = float.IsFinite(sway) ? System.Math.Clamp(sway, 0f, 1f) : Content.Settings.CEnhancedSettings.DefaultCameraSway;
+
 	/// <summary>Whether the map's camera leans as it comes down, where the mod's map look asks.</summary>
 	public static bool Lean { get; private set; } = true;
 

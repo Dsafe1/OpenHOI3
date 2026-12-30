@@ -1838,8 +1838,8 @@ public partial class CMapView : Node2D
 	/// </summary>
 	private void StepSway(double delta, Vector2 before, float zoomBefore)
 	{
-		float most = _mapLook.TiltSway;
-		float turns = _mapLook.TurnSway;
+		float most = CCameraSway.Tilt(_mapLook.TiltSway, Gui.CInterfaceMotion.CameraSway);
+		float turns = CCameraSway.Turn(_mapLook.TurnSway, Gui.CInterfaceMotion.CameraSway);
 		if ((most <= 0f && turns <= 0f) || delta <= 0d || CloseTilt <= 0f || Tilt > 0f)
 		{
 			_sway = 0f;
