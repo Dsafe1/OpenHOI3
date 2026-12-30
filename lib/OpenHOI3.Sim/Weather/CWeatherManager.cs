@@ -48,4 +48,28 @@ public sealed class CWeatherManager
 		}
 		return kept.At;
 	}
+
+	private CMudRoads? _mudRoads;
+
+	/// <summary>
+	/// <see cref="CWeatherEffects.MudRoadsFrom"/> as the defines have it, in thousandths, read again only when a define is
+	/// set: none where the mod gives no define, or one below nothing or of ten levels or more, which leaves no roads to
+	/// relieve. Asked from several threads at once, each may read it for itself.
+	/// </summary>
+	internal long? MudRoadsFrom(CDefines defines)
+	{
+		CMudRoads? kept = _mudRoads;
+		if (kept is null || kept.Version != defines.Version)
+		{
+			long? from = null;
+			if (defines.Has(CWeatherEffects.WeatherSection, CWeatherEffects.MudRoadsFrom))
+			{
+				long raw = defines[CWeatherEffects.WeatherSection, CWeatherEffects.MudRoadsFrom].Raw;
+				from = raw >= 0 && raw < CFixedPoint.Scale ? raw : null;
+			}
+			kept = new CMudRoads(defines.Version, from);
+			_mudRoads = kept;
+		}
+		return kept.From;
+	}
 }

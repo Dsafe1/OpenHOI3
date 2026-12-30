@@ -295,6 +295,33 @@ it thaws, so an autumn's mud is over at the first cold night. Measured over Blac
 the cool drying above: European Russia's autumn mud is three weeks and a third against two, and its spring's six and
 a half against five, against the record's four and four to six. No define keeps the original's.
 
+**Roads that soften mud, not stop it** [defines: `OPENHOI_MUD_ROADS_FROM`, `weather`; an enhanced game alone]: in step
+5, the infrastructure mud is made and dried by is held at this, so roads above it make no less mud and dry it no faster
+than roads of this level; and mud's toll on a land unit's speed (`movement.md`) and on a load of supplies (`supply.md`)
+is cut by `(infrastructure - this) / (1 - this)`, held between nought and all of it - the province's infrastructure as
+supply has it, its damage counted, the province the unit stands in and the one the load arrives in. Each toll is
+worked out as before and then times `1000 - relief`, in thousandths, cut. Under the original's, roads of ten levels keep
+a province free of rain's mud, and in a mod with `OPENHOI_MUD_RAIN_GAIN_CAP` roads change rain's mud only above six
+levels and its drying only above four, so the mud the map shows is the roads' as much as the weather's: Britain, at
+5.8 levels on average in BlackICE, muddy in 26% of February against the soil record's 52. Where roads stand at or
+under the define, the mud and its toll are the original's to the thousandth, so with 0.4 European Russia, at 2.9
+levels on average, is as it was. What the game holds is the mud as the weather makes it; nothing new is saved, and
+the relief is read again from the roads each time. Measured over BlackICE's map at 0.4, forty-five years against the
+soil record of 1940 to 1950 above (muddy: mud at 0.3 or more on ground under half frozen). With its regions' rain as it
+was fitted under the original's roads, well-roaded land came out too wet in spring and autumn, its rain fitted with
+roads drying it: the Low Countries and northern Germany muddy in 87% of April's hours against 41, the gap over all land
+6.1 points a month against 2.9. BlackICE's regions have their `rain_strength` refitted month by month for it, wherever
+the rule had moved a month by more than 3 points away from the record; how often it rains is as before, 17.0% of land
+hours against 17.1. Before and after, in weeks a year, against the record: Britain 8.2 and 14.2 against 18.5, its
+February 26 and 50% against 52; the Low Countries and northern Germany 10.9 and 18.6 against 15.4; France 12.6 and 13.7
+against 13.8; Poland 9.9 and 11.5 against 13.2; the American Midwest 10.5 and 13.6 against 16.8; European Russia 11.4 and
+12.0 against 11.2; and the gap over all land 2.9 points a month and 3.6. The toll a march pays over a year, the mean mud
+after the relief, is less on good roads: the Low Countries and northern Germany 0.221 and 0.160, France 0.244 and
+0.166, Britain 0.160 and 0.131, European Russia 0.234 and 0.232. Drying cool ground faster everywhere in the place of
+the refit does not mend the spring: `OPENHOI_MUD_DRYING_COOL` at 0.003 in the place of 0.001 brings northern Germany
+near the record, but Britain's February to 23% and European Russia's May from 43% to 8. No define, a negative one, or one
+of 1 or more, keeps the original's.
+
 **Frost that holds through a mild afternoon** [defines: `OPENHOI_THAW_ABOVE`, `OPENHOI_THAW_PER_DEGREE` and
 `OPENHOI_DRY_FROST_PER_DEGREE`, `weather`; an enhanced game alone]: in step 5, frozen land thaws only above the first,
 in the place of the original's nought, and loses the second for each degree above it in the place of `HOURLYTHAW`
