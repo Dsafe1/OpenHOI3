@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
@@ -236,5 +237,18 @@ public class ProvinceViewTextTests
 		Assert.True(CProvinceBuildingRows.Stands(new[] { CProvinceBuildingRows.FrameOnly, CProvinceBuildingRows.Hidden }));
 		Assert.True(CProvinceBuildingRows.Stands(new[] { 3, CProvinceBuildingRows.Hidden }));    // on its way there
 		Assert.False(CProvinceBuildingRows.Stands(new[] { CProvinceBuildingRows.Hidden, CProvinceBuildingRows.Hidden }));
+	}
+
+	[Fact]
+	public void A_look_with_no_list_of_what_may_be_added_has_every_building_in_the_two_columns()
+	{
+		(List<int> left, List<int> right, List<int> others) = CProvinceBuildingRows.Together(5, 2);
+		Assert.Equal(new[] { 0, 1 }, left);
+		Assert.Equal(new[] { 2, 3, 4 }, right);
+		Assert.Empty(others);
+		// And back: the rows are the same ones, whichever way they are put.
+		(bool, bool)[] rows = { (true, false), (false, true), (true, true), (false, false), (true, true) };
+		(left, right, others) = CProvinceBuildingRows.Apart(rows);
+		Assert.Equal(new[] { 0, 1, 2, 3, 4 }, left.Concat(right).Concat(others).Order());
 	}
 }

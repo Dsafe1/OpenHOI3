@@ -61,6 +61,8 @@ public sealed partial class CProvinceView : Control
 	private CGuiWindow? _addKey;
 	private CGuiWindow? _add;
 	private CGuiListBox? _addList;
+	private int _leftRows;                                  // how many of the building rows are the left column's
+	private bool _listedApart = true;
 
 	/// <summary>Whether the player has the list open: it stays so from one province to the next.</summary>
 	private bool _adding;
@@ -175,6 +177,7 @@ public sealed partial class CProvinceView : Control
 		window.AddChild(add);
 		add.ShowQuietly(false);
 		(_add, _addKey, _addList) = (add, key, add.FindListBox("list"));
+		_listedApart = ListsApart;
 		if (key.TryFindButton("open") is { } open)
 		{
 			open.Pressed += () => SetAdding(true);
@@ -184,6 +187,12 @@ public sealed partial class CProvinceView : Control
 			close.Pressed += () => SetAdding(false);
 		}
 	}
+
+	/// <summary>
+	/// Whether the look on screen has the list of what may be added: a theme that has the view as the original has it leaves the key
+	/// to it out, and every building stands in the two columns, as there.
+	/// </summary>
+	private bool ListsApart => _addKey is not null && _window?.HasNow(AddKeyName) == true;
 
 	/// <summary>The list of what may be added opened or shut; one list beside the view at a time.</summary>
 	private void SetAdding(bool open)
@@ -202,6 +211,11 @@ public sealed partial class CProvinceView : Control
 	{
 		if (_add is null || _addKey is null)
 		{
+			return;
+		}
+		if (!_listedApart)
+		{
+			_adding = false;                                // the look leaves out both: hidden by it, and never opened
 			return;
 		}
 		bool ours = false;
@@ -302,7 +316,7 @@ public sealed partial class CProvinceView : Control
 				_writtenHour = State.TotalHours;
 				ShowOne(province);
 			}
-			if (_updatedFor != (State, _simulation.Executed, LooksOn))
+			if (_updatedFor != (State, _simulation.Executed, LooksOn) || (_addList is not null && _listedApart != ListsApart))
 			{
 				UpdateFrame();
 			}
@@ -450,6 +464,7 @@ public sealed partial class CProvinceView : Control
 		}
 		List<(string Shortcut, string Label)> keys = CProvinceBuildingRows.Shortcuts(names);
 		int row = 0;
+		_leftRows = left.Count;
 		foreach ((CGuiListBox? list, List<CBuilding> buildings) in new[]
 			{ (_window.FindListBox("buildings_left"), left), (_window.FindListBox("buildings_right"), right) })
 		{
@@ -479,17 +494,19 @@ public sealed partial class CProvinceView : Control
 
 	/// <summary>
 	/// The rows put where they belong, where the view lists apart what may be added: a row goes from one list to another as its
-	/// building is ordered or gone, and says which it stands in by the fact <c>to_add</c>.
+	/// building is ordered or gone, and says which it stands in by the fact <c>to_add</c>. All of them in the view where the look on
+	/// screen has no such list, and moved again with a switch of look.
 	/// </summary>
 	private void SetApart(List<(bool Stands, bool Enabled)> rows)
 	{
 		if (_addList is not { } others || _window?.FindListBox("buildings_left") is not { } left || _window.FindListBox("buildings_right") is not { } right
-			|| rows.SequenceEqual(_apart))
+			|| (rows.SequenceEqual(_apart) && _listedApart == ListsApart))
 		{
 			return;
 		}
-		_apart = rows;
-		(List<int> first, List<int> second, List<int> rest) = CProvinceBuildingRows.Apart(rows);
+		(_apart, _listedApart) = (rows, ListsApart);
+		(List<int> first, List<int> second, List<int> rest) = _listedApart ? CProvinceBuildingRows.Apart(rows)
+			: CProvinceBuildingRows.Together(rows.Count, _leftRows);
 		(CGuiListBox List, List<Control> Rows)[] lists = { (left, Windows(first)), (right, Windows(second)), (others, Windows(rest)) };
 		foreach ((CGuiListBox list, List<Control> held) in lists)
 		{

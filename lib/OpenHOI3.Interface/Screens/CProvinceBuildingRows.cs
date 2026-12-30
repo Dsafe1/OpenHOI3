@@ -127,6 +127,21 @@ public static class CProvinceBuildingRows
 	}
 
 	/// <summary>
+	/// The same three lists where the look on screen has no list of what may be added: every row in the two columns
+	/// <see cref="Columns"/> made, as the original's, and none apart.
+	/// </summary>
+	public static (List<int> Left, List<int> Right, List<int> Others) Together(int rows, int left)
+	{
+		var first = new List<int>();
+		var second = new List<int>();
+		for (int row = 0; row < rows; row++)
+		{
+			(row < left ? first : second).Add(row);
+		}
+		return (first, second, new List<int>());
+	}
+
+	/// <summary>
 	/// The pips, one a level of <c>max_level</c>: <see cref="Hidden"/>, a frame - 1 green working, 2 orange built and not
 	/// working, 3 grey queued by the player - or <see cref="FrameOnly"/>. The levels are shown from intelligence 6, or 1
 	/// for infrastructure; below, only whether anything is built, and infrastructure at none under two levels nothing.
