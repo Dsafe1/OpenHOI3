@@ -381,7 +381,8 @@ all the appropriate options there. We also need an option there to disable all U
   row's fact (section 5) is told to the tab too.
 - **Whether the interface moves**, the box `openhoi_interface_animations_checkbox`: `interface_animations` in `openhoi_settings.txt`, yes
   until chosen; what it stops is `uilanguage.md`, section 14.2. **In force as it is pressed**, no restart; leaving without Apply puts it
-  back. The tab is told `animations`, `yes` or `no`, and the sway's slider is off where nothing moves.
+  back. The tab is told `animations`, `yes` or `no`. No other row is locked by it: the sway's slider moves with the animations off too, and what it is set to holds
+  as they are on again (the user: "If interface animations is off it doesn't allow you to use sliders").
 
 BlackICE has there the interface's scale, its density, the map in the original's colours, the cursors, and then the motions: the interface's, the
 sway, the camera's lean, the units' travel, the battles on the map and the allies'. The gamma stays on its Video tab: it is set once, to

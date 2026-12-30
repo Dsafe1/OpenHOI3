@@ -460,16 +460,12 @@ public sealed partial class CGameOptionsWindow : Control
 
 	private bool _storedAnimations = CInterfaceMotion.Animations;
 
-	/// <summary>Whether the interface moves, in force now: everything drawn taken under the look so, the sway's row off where nothing does.</summary>
+	/// <summary>Whether the interface moves, in force now: everything drawn taken under the look so. No other row is locked by it: what the player sets there is kept for when things move again.</summary>
 	private void TakeAnimations(bool moves)
 	{
 		CInterfaceMotion.SetAnimations(moves);
 		_context.UiLanguage?.TakeMotion();
 		_accessibility?.Publish(CAccessibilityTab.AnimationsFact, moves ? "yes" : "no");
-		if (_swaySlider is not null)
-		{
-			_swaySlider.Locked = !moves;
-		}
 	}
 
 	/// <summary>An element of a row of ours: on the Accessibility tab where the mod has it there, else in the row's own window.</summary>
