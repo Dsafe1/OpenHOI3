@@ -712,7 +712,7 @@ public sealed class CUiCanvasPainter
 							Words(piece.Text, colour);
 							continue;
 						}
-						(double wide, double high, double advance) = CUiTextPictures.Of(piece, fontSize);
+						(double wide, double high, double advance) = CUiTextPictures.Of(piece, style.PicturesAt(fontSize));
 						if (_client.Context.TextIcons.Picture(piece) is { } picture)
 						{
 							var dest = new Rect2((float)x, (float)(baseline - fontSize * CUiTextPictures.Middle - high / 2), (float)wide, (float)high);

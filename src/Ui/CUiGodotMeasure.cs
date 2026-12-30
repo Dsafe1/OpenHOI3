@@ -52,7 +52,7 @@ public sealed class CUiGodotMeasure : IUiTextMeasure
 			return known;
 		}
 		string plain = CColouredText.Strip(style.Upper ? CUiTextPictures.Upper(text) : text);
-		double width = plain.Length == 0 ? 0 : CUiTextPictures.Width(plain, fontSize, style.Spacing, words => Words(words, style, fontSize));
+		double width = plain.Length == 0 ? 0 : CUiTextPictures.Width(plain, style.PicturesAt(fontSize), style.Spacing, words => Words(words, style, fontSize));
 		if (_widths.Count >= Kept)
 		{
 			_widths.Clear();

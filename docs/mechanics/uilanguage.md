@@ -370,7 +370,8 @@ rectangle the window's `.gui` declaration gives it, where the engine put it), `w
 rectangle), `topbar` and `minimap` (the engine's own, empty rectangles at the screen's edge where there is none), and
 `pointer`. A named window's rectangle is `window:<name>`, for a window that stands beside another's - by its own name or the one
 it is `known_as` (11.3). **`beside`** is what its screen brought the window up beside, the row or the key it was asked at
-(`CGuiWindow.StandBy`): a brigade's list of what it may become. **`fact.<name>`** is a fact that is a number (13.4), nought where none
+(`CGuiWindow.StandBy`): a brigade's list of what it may become. It is measured again each time the window is placed and as the
+window that holds it moves, so that a switch of theme or density brings the list along. **`fact.<name>`** is a fact that is a number (13.4), nought where none
 is published: how deep in a tree a row stands, `pad = { 0 0 0 "fact.level * @size.oob_indent" }`.
 **`sibling:<name>`** is, for a child of a `free`, a named child of the same `free` that stands before it in the file, with the place and the size
 layout gives it: groups of words one under another in columns that may span several, `top = "max(sibling:left.bottom, sibling:right.bottom) + @size.band"`,
@@ -712,7 +713,8 @@ what follows it at the line's right - a brigade's equipment, a name and its leve
 **The engine's own text keeps its escapes**: colour codes, and the pictures that stand in a line - a country's flag (`@GER`), a
 unit's counter (`£infantry_brigade`), a strength bar. Each picture is as large beside its words as the original has it beside a text
 of 16, larger or smaller with them, in the middle of their capitals; it wraps as a word does, no cut goes through one, and `case =
-upper` leaves its name alone. `codes` says what a colour escape does: `keep` (the
+upper` leaves its name alone. **`text_pictures = 16`** has them as large as beside a text of that size, whatever the size of its own
+words. `codes` says what a colour escape does: `keep` (the
 original's colours), `strip`, or `theme` - each escape letter taken from the theme's `colour.code_R`, `code_G`,
 `code_Y`... where it gives them, so a theme's red is the text's red. A theme that
 gives `number.code_line_R` has a line that thick drawn under a run of that letter's which has a figure in it and neither plus nor

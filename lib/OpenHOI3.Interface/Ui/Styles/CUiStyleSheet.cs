@@ -312,7 +312,7 @@ public sealed class CUiStyleSheet
 					Text[key] = value;
 				}
 				else if (writesWords && key is "as" or "colour" or "valign" or "spacing" or "leading" or "case" or "lines" or "least" or "step"
-					or "codes" or "figures" or "number" or "text_columns" or "text_gap" or "text_pairs")
+					or "codes" or "figures" or "number" or "text_columns" or "text_gap" or "text_pairs" or "text_pictures")
 				{
 					Text[key] = value;
 				}
@@ -567,6 +567,7 @@ public sealed class CUiStyleSheet
 			Columns = Math.Max(1, (int)Figure(Key("text_columns"), 1)),
 			ColumnGap = Figure(Key("text_gap"), 12),
 			Pairs = Key("text_pairs")?.Text ?? "",
+			Pictures = Figure(Key("text_pictures"), 0),
 			Lines = Key("lines") is { } lines ? (int)Look.NumberOf(lines) : null,
 			Fit = Key("fit")?.Text switch
 			{

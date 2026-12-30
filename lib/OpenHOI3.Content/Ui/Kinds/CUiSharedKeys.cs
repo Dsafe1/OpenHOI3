@@ -143,6 +143,7 @@ public static class CUiSharedKeys
 		CUiKeys.Integer("text_columns", least: 1) with { Default = "1", Doc = "its lines set in so many columns, each `lines` deep before the next is begun, or all alike" },
 		CUiKeys.Number("text_gap", least: 0) with { Default = "12", Doc = "the room between two of them" },
 		CUiKeys.Text("text_pairs") with { Doc = "a sign each of its lines is parted at, what follows it set at the line's right: ` : `" },
+		CUiKeys.Number("text_pictures", least: 0) with { Doc = "the size of a text whose pictures - counters, flags - its own are as large as; its own size where not given" },
 		CUiKeys.Word("fit", "shrink", "ellipsis", "wrap", "clip", "overflow"),
 		CUiKeys.Number("least", least: 0),
 		CUiKeys.Number("step", least: 0) with { Default = "1" },

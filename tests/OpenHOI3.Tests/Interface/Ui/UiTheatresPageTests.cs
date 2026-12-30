@@ -36,6 +36,15 @@ public class UiTheatresPageTests
 	}
 
 	[Fact]
+	public void Its_pictures_are_as_large_as_beside_another_size_where_the_text_says_so()
+	{
+		var style = new CUiTextStyle { Size = 12, Pictures = 16 };
+		Assert.Equal(16, style.PicturesAt(12));
+		Assert.Equal(8, style.PicturesAt(6));               // drawn at half its size, they are half as large too
+		Assert.Equal(12, new CUiTextStyle { Size = 12 }.PicturesAt(12));
+	}
+
+	[Fact]
 	public void Capitals_leave_a_pictures_name_as_it_is_looked_up_by()
 	{
 		Assert.Equal("NEEDS 18£infantry_brigade, 5£armour OF @ITA", CUiTextPictures.Upper("needs 18£infantry_brigade, 5£armour of @ITA"));

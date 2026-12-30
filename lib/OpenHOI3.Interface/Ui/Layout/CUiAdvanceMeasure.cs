@@ -29,7 +29,7 @@ public sealed class CUiAdvanceMeasure : IUiTextMeasure
 	public double Width(string text, CUiTextStyle style, double size)
 	{
 		string plain = CColouredText.Strip(style.Upper ? CUiTextPictures.Upper(text) : text);
-		return plain.Length == 0 ? 0 : CUiTextPictures.Width(plain, size, style.Spacing, words => Words(words, style, size));
+		return plain.Length == 0 ? 0 : CUiTextPictures.Width(plain, style.PicturesAt(size), style.Spacing, words => Words(words, style, size));
 	}
 
 	private double Words(string plain, CUiTextStyle style, double size)
