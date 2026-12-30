@@ -514,7 +514,7 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 	private (double From, double To) HeadRoom(CUiTableColumn head, int column)
 	{
 		double left = _spans[column].Left - Moved(column), right = _spans[column].Right - Moved(column) - After(column);
-		double pad = Length("cell_pad", 8), size = Length("picture", 24), to = right - (_props.Get("flush")?.IsTrue == true && head.Figures ? pad / 2 : pad) - (column == _data!.SortedBy ? WayWide : 0);
+		double pad = Length("cell_pad", 8), size = Length("picture", 24), to = right - (_props.Get("flush")?.IsTrue != true || !head.Figures ? pad : head.Sprite.Length > 0 && head.Head.Length == 0 ? 0 : pad / 2) - (column == _data!.SortedBy ? WayWide : 0);
 		return (head.Sprite.Length == 0 ? left + pad : (head.Figures && head.Head.Length == 0 ? to : left + pad + size) + pad / 2, to);
 	}
 
