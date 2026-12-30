@@ -164,7 +164,7 @@ public static class CSaveWriter
 			foreach (Sim.Plans.CBattlePlan plan in plans())
 			{
 				writer.Begin("battle_plan");
-				writer.Raw(BattlePlans.CBattlePlanFile.Write(plan, visibility: true));
+				writer.Raw(BattlePlans.CBattlePlanFile.Write(plan, visibility: true, textColours: state.Rules.Enhanced));
 				writer.End();
 			}
 		}

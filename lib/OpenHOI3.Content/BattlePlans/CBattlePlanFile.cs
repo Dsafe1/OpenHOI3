@@ -181,8 +181,11 @@ public static class CBattlePlanFile
 		return cursor.Take(key) is { } block ? block.Children.Select(child => child.Value ?? child.Key ?? "") : Enumerable.Empty<string>();
 	}
 
-	/// <summary>A file's text; with <paramref name="visibility"/>, a saved game's.</summary>
-	public static string Write(CBattlePlan plan, bool visibility = false)
+	/// <summary>
+	/// A file's text; with <paramref name="visibility"/>, a saved game's. Without <paramref name="textColours"/> the signs'
+	/// colours are left out, as a faithful game's save has them: it holds the original's keys alone.
+	/// </summary>
+	public static string Write(CBattlePlan plan, bool visibility = false, bool textColours = true)
 	{
 		var text = new StringBuilder();
 		Pair(text, "title", Quote(plan.Title));
@@ -215,7 +218,7 @@ public static class CBattlePlanFile
 		}
 		Pair(text, "is_battle_plan_shared", plan.IsShared ? "yes" : "no");
 		WriteStrokes(text, "borders_count", plan.Borders);
-		if (plan.Texts.Any(sign => sign.Colour is not null))
+		if (textColours && plan.Texts.Any(sign => sign.Colour is not null))
 		{
 			Pair(text, TextColoursKey, Quote(string.Join(' ', plan.Texts.Select(sign => (sign.Colour ?? -1).ToString(CultureInfo.InvariantCulture)))));
 		}
