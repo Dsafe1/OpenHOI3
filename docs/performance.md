@@ -2313,3 +2313,16 @@ in a debug build, where the interface was 134 of it: 380 for the map with it, 50
 materials of its elements - 361 or 838 of them, one to an element - are held by their .NET wrappers until a full collection, which a game
 standing still never came to, and under Direct3D 12 the smallest buffer takes a block of 64 KB. They are let go of as the interface goes
 (`CSession.ReleaseMaterials`), in 1 or 2 ms: 3,118 MB before and 3,113 after.
+
+## 49. What refineries' own capacity costs
+
+`profile <install> 3 warm=1 hash` of a late-war BlackICE game (1 October 1942, nobody played), the build before the choice
+`refinery_capacity` beside the build with it, in turn, one run at a time.
+
+**Without the choice**, a game of the mod as it was before: the game's record and hash the same in every run. 5,094, 5,091 and 5,104 ms a
+day before against 5,056, 5,261 and 5,410 with; the order turned round and the machine quieter, 3,173, 3,286 and 3,127 against 3,308,
+3,298 and 3,165 - no slower beyond the spread of the runs. The garbage is 1,590 MB a day in both.
+
+**With it**, a game begun under the choice: 3,866, 3,859 and 3,862 ms a day, and 4,023, 4,000 and 4,024 on the build before, which
+does not know the choice and so plays another game from the first midnight. The step the refining is in, 203 to 227 ms at each midnight
+against 218 to 235.
