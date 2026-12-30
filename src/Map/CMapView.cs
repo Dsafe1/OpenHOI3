@@ -1723,7 +1723,7 @@ public partial class CMapView : Node2D
 	/// How far the camera leans for the height, where the mod's map look asks and the effect files draw its map (the
 	/// player's Legacy map off): nought otherwise (<c>docs/mechanics/mapdraw.md</c>, section 9).
 	/// </summary>
-	private float CloseTilt => _surface is { KnowledgeInAlpha: true } && Gui.CInterfaceMotion.Lean ? _mapLook.TiltAt(CameraHeight) : 0f;
+	private float CloseTilt => _surface is { KnowledgeInAlpha: true } ? _mapLook.TiltAt(CameraHeight) : 0f;
 
 	/// <summary>
 	/// The leant camera's view for what is drawn over the map, made for the camera as it stands: the counters and the

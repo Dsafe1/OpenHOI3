@@ -2,7 +2,7 @@ namespace OpenHOI3.Gui;
 
 /// <summary>
 /// The player's choices of how the interface and the camera move, as the settings file and the options' Apply leave them
-/// (<see cref="Content.Settings.CEnhancedSettings.InterfaceSway"/>, <see cref="Content.Settings.CEnhancedSettings.CameraLean"/>):
+/// (<see cref="Content.Settings.CEnhancedSettings.InterfaceSway"/>, <see cref="Content.Settings.CEnhancedSettings.CameraSway"/>):
 /// the client's, read by the declared windows' surfaces and by the map's camera
 /// (<c>docs/mechanics/gameoptions.md</c>, section 3). Not the game's: nothing of a game is held here.
 /// </summary>
@@ -27,9 +27,6 @@ public static class CInterfaceMotion
 	public static void SetCameraSway(float sway) =>
 		CameraSway = float.IsFinite(sway) ? System.Math.Clamp(sway, 0f, 1f) : Content.Settings.CEnhancedSettings.DefaultCameraSway;
 
-	/// <summary>Whether the map's camera leans as it comes down, where the mod's map look asks.</summary>
-	public static bool Lean { get; private set; } = true;
-
 	/// <summary>Whether the unit counters travel on the map, where the mod's map look asks (mapunits.md, section 13).</summary>
 	public static bool Units { get; private set; } = true;
 
@@ -50,12 +47,11 @@ public static class CInterfaceMotion
 		Ui.Materials.CUiShadeCompiler.TellClock();
 	}
 
-	public static void Set(float sway, bool lean, bool units, bool battles, bool allies)
+	public static void Set(float sway, bool units, bool battles, bool allies)
 	{
 		Allies = allies;
 		Battles = battles;
 		Units = units;
 		ChosenSway = float.IsFinite(sway) ? System.Math.Clamp(sway, 0f, 1f) : Content.Settings.CEnhancedSettings.DefaultInterfaceSway;
-		Lean = lean;
 	}
 }

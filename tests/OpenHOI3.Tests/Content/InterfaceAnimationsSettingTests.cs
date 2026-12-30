@@ -18,19 +18,22 @@ public class InterfaceAnimationsSettingTests
 		Assert.Empty(problems);
 	}
 
-	/// <summary>The camera's sway likewise, a key of its own; an older file's lean says nothing of it.</summary>
+	/// <summary>The camera's sway likewise, a key of its own; an older file's lean says nothing of it, is no fault told of, and is not written again.</summary>
 	[Theory]
-	[InlineData("", 0.1f, true)]
-	[InlineData("camera_lean = no\n", 0.1f, false)]
-	[InlineData("camera_lean = yes\ncamera_sway = 0\n", 0f, true)]
-	[InlineData("camera_sway = 1\ncamera_lean = no\n", 1f, false)]
-	[InlineData("camera_sway = 7\n", 1f, true)]
-	public void The_cameras_sway_is_a_tenth_until_the_player_sets_it_and_the_lean_is_kept_beside_it(string file, float sway, bool lean)
+	[InlineData("", 0.1f)]
+	[InlineData("camera_lean = no\n", 0.1f)]
+	[InlineData("camera_lean = yes\ncamera_sway = 0\n", 0f)]
+	[InlineData("camera_sway = 1\ncamera_lean = no\n", 1f)]
+	[InlineData("camera_sway = 7\n", 1f)]
+	public void The_cameras_sway_is_a_tenth_until_the_player_sets_it_and_a_former_lean_is_dropped_quietly(string file, float sway)
 	{
-		CEnhancedSettings read = CEnhancedSettingsFile.Parse(file, "test", _ => { });
-		CEnhancedSettings again = CEnhancedSettingsFile.Parse(CEnhancedSettingsFile.Write(read), "test", _ => { });
-		Assert.Equal((sway, lean), (read.CameraSway, read.CameraLean));
-		Assert.Equal((sway, lean), (again.CameraSway, again.CameraLean));
+		var problems = new List<string>();
+		CEnhancedSettings read = CEnhancedSettingsFile.Parse(file, "test", problems.Add);
+		string text = CEnhancedSettingsFile.Write(read);
+		Assert.Equal(sway, read.CameraSway);
+		Assert.Equal(sway, CEnhancedSettingsFile.Parse(text, "test", problems.Add).CameraSway);
+		Assert.DoesNotContain("camera_lean", text);
+		Assert.Empty(problems);
 	}
 
 	/// <summary>The sway is a tenth where the player has set none, and what he has set where he has (gameoptions.md, section 3).</summary>

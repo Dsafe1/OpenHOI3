@@ -1885,7 +1885,7 @@ fires, its lightning with the thunder, its slow push, its grain -, its entrance 
 fades (one picture simply follows another), a game's opening and the wait before its first event; the sway (`interface_sway` keeps what the player
 chose); the blur of the map behind a country screen; the camera sent to a province, a map mode's fade and the map's layers' as the camera rises, and the film grain over the map; an older window motion
 (`frontendlook.md`, section 8); the ring of a selected counter and a selected plan, which stand lit; an animated cursor, on its first picture; the credits, which stand a page at a time; a mod's Dear ImGui window coming and going.
-**What has a choice of its own keeps it**: the unit counters' travel, the camera's lean, the battles on the map. The map under the player's
+**What has a choice of its own keeps it**: the unit counters' travel, the camera's sway, the battles on the map. The map under the player's
 own hand - the wheel, the keys, a drag - is as it was, and so is the progress of a load.
 
 Switched with windows up (`CUiSurface.TurnStill`): what was playing is at its end; switched on again, what swells swells and a loop begins.

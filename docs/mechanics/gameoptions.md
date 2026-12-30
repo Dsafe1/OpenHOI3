@@ -272,16 +272,15 @@ move being a matter of looks more than of controls (the user):
   set at 10% if not defined by the user"); a file that has one keeps it, and nothing is written before an Apply.
 - **The camera's sway**, the slider `openhoi_camera_sway_slider` with `openhoi_camera_sway_label` and `openhoi_camera_sway_value`, 0 to 1:
   how much the map's camera itself sways as it moves, a share of what the mod's map look gives (`turn_sway`, `tilt_sway`: `mapdraw.md`, section 9),
-  a tenth where the file has none. In force as the slider moves; Back puts the old one back. It says nothing of the lean, which has its own box.
-- **The camera's lean**, the box `openhoi_camera_lean_checkbox`: ticked, the camera leans as it comes down where the
-  mod's map look asks (`mapdraw.md`, section 9); unticked, it looks straight down.
+  a tenth where the file has none. In force as the slider moves; Back puts the old one back. It says nothing of the lean (`tilt_close`), which is the map look's
+  alone. *It had a box here*, `openhoi_camera_lean_checkbox`, taken out at the user's word (2026-12-31): `camera_lean` in an older file is read quietly and dropped.
 - **The unit counters' motion**, the box `openhoi_unit_motion_checkbox`: ticked, the counters travel, turn and fade
   where the mod's map look asks (`mapunits.md`, section 13); unticked, each is where its unit is at once.
 - **The battles on the map**, the box `openhoi_battle_effects_checkbox`: ticked, the player's battles show as fire,
   smoke and aircraft where the mod's map look asks (`mapbattles.md`); unticked, a battle has its marker alone.
 - **The allies' battles on the map**, the box `openhoi_allied_battles_checkbox`: ticked, the battles of the player's allies in
   provinces he sees show too, their markers where the mod declares one (`combatview.md`, section 8) and their effects; unticked, his own alone.
-- **Apply keeps them** as `interface_sway`, `camera_sway`, `camera_lean`, `unit_motion`, `battle_effects` and `allied_battles` in `openhoi_settings.txt` - in an enhanced game always,
+- **Apply keeps them** as `interface_sway`, `camera_sway`, `unit_motion`, `battle_effects` and `allied_battles` in `openhoi_settings.txt` - in an enhanced game always,
   in any other where they differ from the file's - and puts them in force at once (`CInterfaceMotion`). With no window
   declared the file alone sets them.
 
@@ -389,7 +388,7 @@ all the appropriate options there. We also need an option there to disable all U
   as they are on again (the user: "If interface animations is off it doesn't allow you to use sliders").
 
 BlackICE has there the interface's scale, its density, the map in the original's colours, the cursors, and then the motions: the interface's, the
-sway, the camera's sway and its lean, the units' travel, the battles on the map and the allies'. The gamma stays on its Video tab: it is set once, to
+sway, the camera's sway, the units' travel, the battles on the map and the allies'. The gamma stays on its Video tab: it is set once, to
 the monitor, not to the eye.
 
 ## 4. What looks wrong and is built so

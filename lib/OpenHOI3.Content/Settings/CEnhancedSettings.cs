@@ -63,10 +63,6 @@ namespace OpenHOI3.Content.Settings;
 /// How much the map's camera sways as it moves, 0 to 1: at 1 it turns east and west as far as a mod's map look has it, at nought it
 /// does not sway at all; a tenth where the player has set none (gameoptions.md, section 3; mapdraw.md, section 9).
 /// </param>
-/// <param name="CameraLean">
-/// Whether the map's camera leans back as it comes down, where a mod's map look asks it to (mapdraw.md, section 9): off,
-/// it looks straight down at every height.
-/// </param>
 /// <param name="UnitMotion">
 /// Whether the unit counters travel, turn and fade on the map, where a mod's map look asks (mapunits.md, section 13): off,
 /// each is where its unit is at once.
@@ -99,7 +95,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
 	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
 	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled, bool LegacyMap = false, float InterfaceSway = CEnhancedSettings.DefaultInterfaceSway, float CameraSway = CEnhancedSettings.DefaultCameraSway,
-	bool CameraLean = true, string UiTheme = "", string UiDensity = "", bool UnitMotion = true,
+	string UiTheme = "", string UiDensity = "", bool UnitMotion = true,
 	bool BattleEffects = true, bool AlliedBattles = true, bool InterfaceAnimations = true,
 	IReadOnlyDictionary<string, int>? SoundVolumes = null, IReadOnlyDictionary<int, string>? ObserverChoices = null)
 {

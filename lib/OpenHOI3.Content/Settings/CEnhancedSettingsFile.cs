@@ -70,7 +70,7 @@ public static class CEnhancedSettingsFile
 	private const string UiDensityKey = "ui_density";
 	private const string InterfaceSwayKey = "interface_sway";
 	private const string CameraSwayKey = "camera_sway";
-	private const string CameraLeanKey = "camera_lean";
+	private const string FormerCameraLeanKey = "camera_lean";
 	private const string UnitMotionKey = "unit_motion";
 	private const string BattleEffectsKey = "battle_effects";
 	private const string AlliedBattlesKey = "allied_battles";
@@ -171,9 +171,6 @@ public static class CEnhancedSettingsFile
 				case CameraSwayKey when Figure(value) is { } cameraSway:
 					settings = settings with { CameraSway = cameraSway };
 					break;
-				case CameraLeanKey when value is "yes" or "no":
-					settings = settings with { CameraLean = value == "yes" };
-					break;
 				case UnitMotionKey when value is "yes" or "no":
 					settings = settings with { UnitMotion = value == "yes" };
 					break;
@@ -217,6 +214,8 @@ public static class CEnhancedSettingsFile
 				// dropped, not written back - the file is read each time a Wiki window is made, and a key the game itself
 				// once wrote is no fault of the player's to be told of each time.
 				case FormerWikiGalleriesKey:
+				// And whether the map's camera leans as it comes down, a box the options had: the mod's map look says so alone now.
+				case FormerCameraLeanKey:
 					break;
 				default:
 					warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Key ?? entry.Value}' is not a setting of {FileName}, or its value is not one it takes; ignored"));
@@ -267,7 +266,6 @@ public static class CEnhancedSettingsFile
 		// How a mod's interface sways with the camera, and whether the camera leans where its map look asks.
 		text.Append(CultureInfo.InvariantCulture, $"{InterfaceSwayKey} = {held.InterfaceSway:0.###}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{CameraSwayKey} = {held.CameraSway:0.###}\n");
-		text.Append(CultureInfo.InvariantCulture, $"{CameraLeanKey} = {(held.CameraLean ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{UnitMotionKey} = {(held.UnitMotion ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{BattleEffectsKey} = {(held.BattleEffects ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{AlliedBattlesKey} = {(held.AlliedBattles ? "yes" : "no")}\n");
