@@ -118,6 +118,11 @@ public static class CLandBlock
 				CFrontSectors.LeaveToOthers(country, agent, agent.Unit);
 			}
 			CAgentProfile.Time(state, "the relief", () => CSectorRelief.Run(state, country, agent, agent.Unit));
+			// Those the relief has not brought home may come under the corps they stand among (section 6.5).
+			if (lineRan && CStickyCorps.IsDue(state))
+			{
+				CAgentProfile.Time(state, "the adoption", () => CSectorAdoption.Run(state, country, agent, agent.Unit));
+			}
 		}
 		CAiJournal.Of(state, country)?.Write(new CJournalDispatch(state.TotalHours, agent.Unit.Id, n, agent.HeldBack.Count, budget, line,
 			garrisons, lineRan, lineMoved, garrisonsRan, garrisonsMoved, reserveRan, reserveMoved));

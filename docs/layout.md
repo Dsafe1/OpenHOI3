@@ -78,6 +78,7 @@ lib/OpenHOI3.Sim/       our own data model and the simulation: the game state, t
                         written while the debugger asks for it (docs/aidebug.md, section 5)
     Rules/              ours: the rules a game carries beyond the original's - whether it is an
                         enhanced game and which fixes it goes without (docs/enhanced.md)
+    Observer/           ours: a game nobody plays and somebody watches (docs/mechanics/observer.md)
     Replay/             ours: the AI's steps recorded and played back in their place, the
                         commands' written form and the state's hash (docs/replay.md)
     Multiplayer/        ours: a host's and a client's side of a game between several machines,
@@ -149,7 +150,7 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
     History/            what history/ gives on the start date, orders of battle among it
     Gui/                the interface files' declarations, and font descriptors
     Headless/           ours: common/openhoi_headless.txt, how a mod's game nobody plays is set up: the country
-                        played as, its decisions at the start, its answers
+                        played as, its decisions at the start, its answers; and an observer game started from it
     Script/             events and decisions: their words, the keyword tables, the names
                         a key may be, the readers of triggers, effects, events and
                         decisions and the on_actions, ours of the quiet and the

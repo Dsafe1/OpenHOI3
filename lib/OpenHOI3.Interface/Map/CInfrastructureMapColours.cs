@@ -23,7 +23,7 @@ public static class CInfrastructureMapColours
 
 	public static CColor Of(CGameState state, CProvince province, CCountryTag? player)
 	{
-		if (player is not { } tag || CProvinceIntel.Level(state, province, tag) < 1)
+		if (player is not { } tag || CShownIntel.Level(state, province, tag) < 1)
 		{
 			return Black;
 		}

@@ -42,9 +42,11 @@ namespace OpenHOI3.Content.Settings;
 /// wiki_window = { 320 180 1280 720 }
 /// compress_saves = yes
 /// sound_volumes = { land_combat_1 = 40 click = 0 }
+/// observer_choices = { 50163 = "Hard Soviets" }
 /// </code>
 /// <c>sound_volumes</c> is an enhanced game's, set from a page of a mod's windows and written only where a sound is not
-/// at its full volume (sound.md, section 9).
+/// at its full volume (sound.md, section 9). <c>observer_choices</c> is what the player last chose in an observer game's
+/// set-up window otherwise than the mod does (observer.md, section 2).
 /// </summary>
 public static class CEnhancedSettingsFile
 {
@@ -69,6 +71,7 @@ public static class CEnhancedSettingsFile
 	private const string WikiWindowKey = "wiki_window";
 	private const string CompressSavesKey = "compress_saves";
 	private const string SoundVolumesKey = "sound_volumes";
+	private const string ObserverChoicesKey = "observer_choices";
 
 	/// <summary>The file for what is played: in the player's folder, a mod's own where it has one.</summary>
 	public static string DefaultPath(CDirectorySettings directories)
@@ -166,6 +169,9 @@ public static class CEnhancedSettingsFile
 				case SoundVolumesKey when entry.IsBlock:
 					settings = settings with { SoundVolumes = Volumes(entry, source, warn) };
 					break;
+				case ObserverChoicesKey when entry.IsBlock:
+					settings = settings with { ObserverChoices = Choices(entry, source, warn) };
+					break;
 				// The Wiki's switch between galleries and tables, a setting for a day: read quietly and
 				// dropped, not written back - the file is read each time a Wiki window is made, and a key the game itself
 				// once wrote is no fault of the player's to be told of each time.
@@ -231,6 +237,16 @@ public static class CEnhancedSettingsFile
 			}
 			text.Append(" }\n");
 		}
+		// An observer game's choices, an option's name in quotes.
+		if (held.ObserverChoices is { Count: > 0 } choices)
+		{
+			text.Append(CultureInfo.InvariantCulture, $"{ObserverChoicesKey} = {{");
+			foreach ((int id, string option) in choices.OrderBy(choice => choice.Key))
+			{
+				text.Append(CultureInfo.InvariantCulture, $" {id} = \"{option}\"");
+			}
+			text.Append(" }\n");
+		}
 		return text.ToString();
 	}
 
@@ -272,6 +288,24 @@ public static class CEnhancedSettingsFile
 			}
 		}
 		return volumes.Count > 0 ? volumes : null;
+	}
+
+	/// <summary>An observer game's choices, by event id; what is not an id given an option is reported and left out.</summary>
+	private static Dictionary<int, string>? Choices(ClausewitzNode entry, string source, Action<string> warn)
+	{
+		var choices = new Dictionary<int, string>();
+		foreach (ClausewitzNode choice in entry.Children)
+		{
+			if (Whole(choice.Key ?? "") is { } id && choice.Value is { Length: > 0 } option)
+			{
+				choices[id] = option;
+			}
+			else
+			{
+				warn(CDiagnostics.Located(source, choice.Line, $"'{choice.Key ?? choice.Value}' in {ObserverChoicesKey} is no event with its option; ignored"));
+			}
+		}
+		return choices.Count > 0 ? choices : null;
 	}
 
 	private static int? Whole(string value)

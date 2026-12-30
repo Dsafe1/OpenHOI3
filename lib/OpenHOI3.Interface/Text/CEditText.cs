@@ -248,7 +248,8 @@ public sealed class CEditText
 		int before = _text.Length;
 		foreach (char character in text)
 		{
-			if (char.IsControl(character))
+			// Not char.IsControl: the text is held as its Windows-1252 bytes, which have letters at 0x80 to 0x9F.
+			if (character is < ' ' or '\x7F')
 			{
 				continue;
 			}

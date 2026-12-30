@@ -51,14 +51,23 @@ ones for testing and have no section of their own.
 - The debug menu can hide the command lines of garrisons.
 - The debug menu can show the battle markers of every country's land battles.
 - A game watched with nobody playing has the minimap and the map mode buttons.
+- In enhanced games, the lobby can start and record an observer game, watched without fog.
 - In enhanced games, a mod's page can set the volume of each sound effect.
 - In enhanced games, a mod can stop a battle's sound when its window is closed.
+- In enhanced games, events and decisions can ask for a minister's type.
+- In enhanced games, a mission's dates take the mouse wheel and bigger steps.
+- In enhanced games, the division designer shows and sets how divisions are named.
 
 ### Fixed
 
+- In enhanced games, events left open come back after a load or a multiplayer sync.
 - In enhanced games, the decision list updates shortly after a decision, also while paused.
 - In a game watched with nobody playing, units can be selected and the cursor is no longer stuck on busy.
+- A save of a game no longer recorded offers no replay that ends earlier.
 - Space no longer turns the debug menu's last clicked switch instead of pausing the game.
+- Pasting into a text box keeps letters such as Š, ž and œ.
+- In enhanced games, a province renamed by an event keeps its name after a load.
+- The message of a bombing of a province with no units in it can be closed again.
 
 ## [1.1.3] - 2026-12-28
 

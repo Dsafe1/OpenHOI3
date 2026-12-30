@@ -362,9 +362,12 @@ public static class CGameStateLoader
 	/// On a host, the countries of the players waiting in its lobby: played while the game is made, so that its first two
 	/// days are not the AI's for them, and left again until they are joined (<c>docs/multiplayer.md</c>, section 7).
 	/// </param>
+	/// <param name="standIns">An observer game's countries the AI plays in a person's place (<see cref="CGameState.StandIns"/>).</param>
+	/// <param name="standInAnswers">The options their events are answered with, by event id.</param>
 	public static CGameState StartNewGame(CDirectorySettings directories, CGameState world, CCountries countries,
 		IEnumerable<CCountryTag> played, Action<string>? warn = null, bool chooseVictoryConditions = true, uint? seed = null,
-		IEnumerable<CCountryTag>? arriving = null)
+		IEnumerable<CCountryTag>? arriving = null, IEnumerable<CCountryTag>? standIns = null,
+		IEnumerable<KeyValuePair<int, string>>? standInAnswers = null)
 	{
 		if (seed is { } given)
 		{
@@ -379,7 +382,8 @@ public static class CGameStateLoader
 			world.OtherAutomation[tag] = new Sim.Settings.CPlayerAutomation();
 		}
 		CGameState state = SetUpNewGame(directories, world, countries, world.SubUnitTypes, warn ?? CDiagnostics.Problem, fill: true,
-			firstDays: true, own.Concat(waiting), beforeFirstDays: null, chooseVictoryConditions);
+			firstDays: true, own.Concat(waiting), beforeFirstDays: null, chooseVictoryConditions,
+			standIns, standInAnswers);
 		foreach (CCountryTag tag in waiting)
 		{
 			Sim.Commands.CSetPlayedCommand.Leave(state, state.Country(tag)!, waitedFor: true);

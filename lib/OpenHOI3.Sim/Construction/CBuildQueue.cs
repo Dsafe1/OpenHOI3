@@ -637,9 +637,12 @@ public static class CBuildQueue
 		// would be, and its brigades keep theirs. Every other line - a ship's, a wing's, one brigade's, and the last unit
 		// of any line - has its first brigade named afresh and takes that name itself: so a line that ends draws one
 		// name nothing will bear, as the original's does.
-		if (kind == EUnitKind.Division && construction.Size > 1 && construction.Brigades.Count > 1)
+		if (kind == EUnitKind.Division && construction.Size > 1
+			&& (construction.Brigades.Count > 1 || construction.NameScheme.Length > 0))
 		{
-			construction.Name = CUnitNames.ForDivision(state, country, construction.Brigades[0].Type);
+			construction.Name = construction.NameScheme.Length > 0
+				? CDivisionNames.Take(state, country, construction.NameScheme, construction.Brigades[0].Type)
+				: CUnitNames.ForDivision(state, country, construction.Brigades[0].Type);
 			CUnitNames.Register(country, construction.Name);
 		}
 		else

@@ -36,6 +36,12 @@ public sealed class CConstruction
 	/// <summary>What the unit will be called. One with no name takes its first brigade's.</summary>
 	public string Name { get; set; } = "";
 
+	/// <summary>
+	/// An enhanced game's: the player's own names the line's divisions take, one after another, or nothing for the
+	/// country's (<c>docs/mechanics/builders.md</c>, section 14).
+	/// </summary>
+	public string NameScheme { get; set; } = "";
+
 	/// <summary>How many of the unit are still to come, this one included.</summary>
 	public int Size { get; set; } = 1;
 

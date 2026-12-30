@@ -493,6 +493,32 @@ public partial class CMapView : Node2D
 	/// <summary>Who a unit clicked is selected for: the player, or where the game is looked on at its own owner, so that any may be.</summary>
 	private CCountryTag? Selector(CUnit unit) => LooksOn ? unit.Owner : Player;
 
+	/// <summary>
+	/// Raised by a plain click on a province of land, before it is selected: a game watched is looked at through its holder
+	/// from then on (docs/mechanics/observer.md, section 3).
+	/// </summary>
+	public event Action<int>? ProvinceClicked;
+
+	/// <summary>
+	/// Everybody who listens to the map let go of, for an interface made again over it. What is asked of the interface - the
+	/// functions it sets - is set anew by the next.
+	/// </summary>
+	public void ForgetListeners()
+	{
+		backing_ProvinceHovered = null;
+		backing_ProvinceSelected = null;
+		backing_UnitSelected = null;
+		UnitsOrdered = null;
+		GroupStored = null;
+		BoxReleased = null;
+		ProvinceClicked = null;
+		CombatSelected = null;
+		SelectionCleared = null;
+		OwnModeLeft = null;
+		TheatreEdited = null;
+		CameraMoved = null;
+	}
+
 	/// <summary>Raised when the marker of a battle is clicked.</summary>
 	public event Action<CCombat>? CombatSelected;
 
@@ -1344,7 +1370,7 @@ public partial class CMapView : Node2D
 		{
 			return 1f;
 		}
-		return CProvinceIntel.Level(_state, _state.Provinces[id], player) >= KnownWellLevel ? 1f : 0f;
+		return CShownIntel.Level(_state, _state.Provinces[id], player) >= KnownWellLevel ? 1f : 0f;
 	}
 
 	private const int KnownWellLevel = 2;
@@ -2281,6 +2307,10 @@ public partial class CMapView : Node2D
 		{
 			ClearSelection();
 			return;
+		}
+		if (province > 0)
+		{
+			ProvinceClicked?.Invoke(province);
 		}
 		SelectUnit(null);
 		Select(province);

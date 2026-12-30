@@ -40,6 +40,37 @@ public class OwnConditionTests
 	}
 
 	[Fact]
+	public void A_post_is_asked_for_the_type_its_minister_is_in_that_post()
+	{
+		CGameState state = ScriptWorld.State();
+		var minister = new CMinister(12, "A minister");
+		minister.SetType("head_of_state", new CMinisterType(new OpenHOI3.Sim.Modifiers.CModifier("prince_of_terror")));
+		minister.SetType("foreign_minister", new CMinisterType(new OpenHOI3.Sim.Modifiers.CModifier("silent_lawyer")));
+		Assert.False(Holds(state, "head_of_state = prince_of_terror"));
+
+		state.Country(ScriptWorld.Ger)!.Government["head_of_state"] = minister;
+		Assert.True(Holds(state, "head_of_state = prince_of_terror"));
+		Assert.False(Holds(state, "head_of_state = silent_lawyer"));
+		Assert.True(Holds(state, "head_of_state = 12"));
+		Assert.False(Holds(state, "head_of_state = 13"));
+		// A faithful game reads the name as the number 0.
+		Assert.False(CConditions.Holds(state, ScriptWorld.Condition("head_of_state = prince_of_terror", enhanced: false), CEventScope.Start(ScriptWorld.Ger)));
+	}
+
+	[Theory]
+	[InlineData("prince_of_terror", true, 0, 0)]
+	[InlineData("prince_of_terrors", true, 1, 0)]
+	[InlineData("prince_of_terror", false, 0, 1)]
+	public void A_minister_type_nobody_has_is_reported_and_a_faithful_game_wants_a_number(string value, bool enhanced, int unknown, int shape)
+	{
+		CScriptContext context = ScriptFixture.Context(enhanced);
+		CTrigger all = CTrigger.All();
+		CTriggerReader.ReadInto(all, ScriptFixture.Parse("head_of_state = " + value, context), context);
+		Assert.Equal(unknown, ScriptFixture.Of(context, EScriptProblem.UnknownName).Length);
+		Assert.Equal(shape, ScriptFixture.Of(context, EScriptProblem.WrongShape).Length);
+	}
+
+	[Fact]
 	public void One_that_was_never_set_is_nought_and_below_nought_is_a_most_that_holds()
 	{
 		CGameState state = ScriptWorld.State();

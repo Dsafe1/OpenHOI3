@@ -32,7 +32,8 @@ which rows, their tests, the tick, what the orders do each hour - is the executa
 - **A date widget** (`datewidget.gui`'s `datewidget`) at the position `land_mission_timewidget_start` of `orders.gui`,
   starting at **the hour now**, with its eight arrows: a year of 8,760 hours, a month, a day of 24 hours, an hour, each
   held between the defines' start and end dates - the air window's (`fleetsandair.md`, section 4). **It may be stepped
-  into the past.**
+  into the past.** The choice `quick_mission_dates` gives it the wheel and the bigger steps told of there; a synchronised
+  arrival goes on raising it.
 - **`sync_checkbox` and `sync_title`** ("Synchronise Arrival") are **shown only while Move Order is ticked**, which is
   why neither screenshot has them. The box starts clear. While it is ticked, each frame **raises** the date widget to
   the estimated arrival of section 4 where that is later, and never lowers it.

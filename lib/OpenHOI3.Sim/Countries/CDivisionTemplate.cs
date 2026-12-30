@@ -39,6 +39,12 @@ public sealed class CDivisionTemplate
 	/// <summary>The unit types of its brigades, by key, in order.</summary>
 	public List<string> Brigades { get; } = new();
 
+	/// <summary>
+	/// An enhanced game's: how the player has the divisions of this design named, or nothing for the country's own names
+	/// (<c>docs/mechanics/builders.md</c>, section 14).
+	/// </summary>
+	public string NameScheme { get; set; } = "";
+
 	public override string ToString()
 	{
 		return Name;

@@ -89,7 +89,7 @@ public static class CMapBuildings
 		for (int id = 1; id < state.Provinces.Count && id < placed.Count && id < labels.Count; id++)
 		{
 			CProvince province = state.Provinces[id];
-			int known = player is { } tag ? Sim.Intelligence.CProvinceIntel.Level(state, province, tag) : CUnitIntel.Full;
+			int known = player is { } tag ? CShownIntel.Level(state, province, tag) : CUnitIntel.Full;
 			foreach (CBuilding building in shown)
 			{
 				if (province.BuildingLevel(building) <= CFixedPoint.Zero || (known == 0 && !building.IsAlwaysVisible))

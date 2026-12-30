@@ -69,6 +69,9 @@ public partial class CBattleMarkers : Node2D
 	}
 	private bool _everyBattle;
 
+	/// <summary>A game watched shows them all (docs/mechanics/observer.md, section 4).</summary>
+	private bool ShowsEvery => _everyBattle || _state.Observed;
+
 	/// <param name="placeOf">Where a unit's counter stands, on the middle copy of the map.</param>
 	public void Setup(CMap map, CGameState state, CGuiContext gui, CBillboardTypes billboards, Func<CUnit, Vector2> placeOf)
 	{
@@ -111,12 +114,12 @@ public partial class CBattleMarkers : Node2D
 	public void Refresh()
 	{
 		_markers.Clear();
-		if ((Player is not null || _everyBattle) && _placeOf is not null)
+		if ((Player is not null || ShowsEvery) && _placeOf is not null)
 		{
 			foreach (CCombat combat in _state.Combats)
 			{
 				// Only a battle on land has a marker, and not before its fourth hour.
-				if (!CCombatViewText.ShowsMarker(combat, Player, _everyBattle)
+				if (!CCombatViewText.ShowsMarker(combat, Player, ShowsEvery)
 					|| combat.Attacker.Units.Count == 0 || combat.Defender.Units.Count == 0)
 				{
 					continue;

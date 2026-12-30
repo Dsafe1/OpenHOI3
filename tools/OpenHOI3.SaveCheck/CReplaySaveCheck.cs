@@ -85,7 +85,11 @@ internal static class CReplaySaveCheck
 						CLobbyOptionValues.Apply(options, state.GamePlay, state.Automation);
 					}
 				}
-				if (!first && player is { } chosen)
+				if (!first && segment.Header.Observed)
+				{
+					OpenHOI3.Sim.Observer.CObserverGame.TakeUpLoaded(state, segment.Header, ApplyOptions);
+				}
+				else if (!first && player is { } chosen)
 				{
 					OpenHOI3.Sim.Commands.CSetPlayedCommand.TakeUpLoaded(state, chosen, ApplyOptions);
 				}

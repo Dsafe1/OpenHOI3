@@ -25,6 +25,11 @@ public class EditTextTests
 		Assert.Equal(10, box.Caret);
 		box.Paste("'x");
 		Assert.Equal("a127.0.0.1'xb", box.Text);
+
+		// Windows-1252's letters where Latin-1 has controls go in: a S with a caron and an oe, as the box holds them.
+		box = Box("");
+		Assert.Equal(2, box.Paste("\u008A\t\u009C\u007F"));
+		Assert.Equal("\u008A\u009C", box.Text);
 	}
 
 	[Fact]

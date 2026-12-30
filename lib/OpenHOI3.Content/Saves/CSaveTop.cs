@@ -119,6 +119,9 @@ public static class CSaveTop
 			case CSaveNotes.Key when node.IsBlock:
 				CSaveNotes.Read(state, node, report);
 				return true;
+			case CSaveObserver.Key when node.IsBlock:
+				CSaveObserver.Read(state, node, report);
+				return true;
 			case CSaveCombatReports.Key when node.IsBlock:
 				CSaveCombatReports.Read(state, node, report);
 				return true;

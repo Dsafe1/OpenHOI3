@@ -35,6 +35,15 @@ public sealed class CHeadlessSetup
 	/// <summary>Where <see cref="Player"/> came from - the file's name or the argument - for a report; empty with none.</summary>
 	public string PlayerFrom { get; set; } = "";
 
+	/// <summary>The country an observer game is first looked at through; none, the one with the most industry. A headless game has no use for it.</summary>
+	public CCountryTag? Watch { get; set; }
+
+	/// <summary>
+	/// The events an observer game's player is asked the answers to before it starts, by id, in this order
+	/// (<c>docs/mechanics/observer.md</c>, section 2). A headless game asks nobody and goes by <see cref="Answers"/>.
+	/// </summary>
+	public List<int> Choices { get; } = new();
+
 	/// <summary>The decisions the stand-in takes at the game's start, by name, in this order.</summary>
 	public List<string> Decisions { get; } = new();
 

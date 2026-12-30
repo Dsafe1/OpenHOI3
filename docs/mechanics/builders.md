@@ -596,3 +596,56 @@ a country's units are named as the original names them.
 fleets of every country by its pattern, none reported and none doubled. Beside the build before, 40 midnights agree in every
 part of the hash but the units', which holds their names; the base game's 31 agree whole. Three days of that game cost
 what they did.
+
+## 14. The next division's name, and names of the player's own: an enhanced game's
+
+*Ours*, asked for by the user: a box in the designer with the name of the next division, and behind its button a window to
+set up names of the player's own, linked to the template, their count shown and set by hand (`CDivisionNames`,
+`CDivisionNaming`, `CSetDivisionNamesCommand`).
+
+**The box** shows what a division of the design on show would be called if it were ordered now - by the country's own names
+(section 8) where the player has set up none - and takes nothing by it: the country's place in its list stays
+(`CUnitNames.NextForDivision`). An empty design shows nothing.
+
+**The player's text**, at most 60 characters [ours], holds a place for the number:
+
+| in the text | the fourth |
+| --- | --- |
+| `#` or `$NUM$` | `4` |
+| `$ROMAN$` | `IV` |
+| `$ORDER$`, after the number | `th` (section 8) |
+| `$TYPE$` | the short name of the design's first brigade's type |
+
+`#. Sturm-Division` gives `1. Sturm-Division`, `2. Sturm-Division` and so on. **A text with no place for a number** is the
+name of the first division as it stands and has the number after it from the second on: `Panzer Lehr`, `Panzer Lehr 2`. A
+quote, a brace, a backslash and the marks the texts use themselves cannot be typed.
+
+- **It belongs to the template chosen**, and is kept with it as the window is accepted, apart from the brigades:
+  `save_template` leaves it, and the template's button brings it back. With no template chosen it holds for the design on
+  show until one is. Empty, a division is named as section 8 has it.
+- **The count is the country's, one a text**: two templates with the same text go on with one count, and a text changed
+  begins at 1. It only goes up: a division lost, or an order cancelled, gives its number back to nobody - until the player
+  sets the number.
+- **The number the player sets is the next one tried**, and every name a unit of the country has now is passed over, on the
+  map, waiting to be placed or being built: so 1 fills the gaps. The units themselves are asked, and not the country's names
+  in use, which keep a lost division's name until the game is loaded and would have the count come out differently after a
+  load. Until the player sets it, the window's number follows the count of the text typed, and accepting leaves the count.
+- **A line's divisions are all named by the text it was ordered with**, each drawing its number as the one before it is
+  delivered, whatever has become of the template by then. Several lines of one order each draw theirs at once.
+- **A division of one brigade is named by the text too**, where without one it has its brigade's name.
+- Not what the AI, an event, a licence or the restructuring window makes: those are named as before. The brigades' own names
+  are as ever.
+
+**The windows** are the mod's; with the first not declared, or in a faithful game, there is nothing of this.
+
+- `openhoi_division_names`, put into `division_designer` and measured from its corner: `names_next` the name - its tooltip the
+  whole of one too long - and `names_edit` the button, hidden where the second window is not declared.
+- `openhoi_division_names_edit`, over the designer: `names_text` and `names_first` the two boxes, `names_reset` which puts 1
+  in the second, `names_next` what the next division would be called by them, `names_accept` - Enter in either box as well -
+  and `names_cancel`. While either box has the keyboard, a character it does not take does nothing: the designer's `cancel`
+  has the shortcut `c`, and the space bar starts the clock.
+
+Its words: `OPENHOI_DIVISION_NAMES_NEXT` (`$NAME$`), and the tooltips `OPENHOI_DIVISION_NAMES_EDIT_TIP` and
+`OPENHOI_DIVISION_NAMES_FIRST_TIP`.
+
+The template's text, the counts and each line's text are in the save (`savegame.md`, section 37).

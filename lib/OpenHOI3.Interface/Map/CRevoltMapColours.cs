@@ -21,7 +21,7 @@ public static class CRevoltMapColours
 {
 	public static CColor Of(CGameState state, CProvince province, CCountryTag? player)
 	{
-		int known = player is { } tag ? CProvinceIntel.Level(state, province, tag) : 0;
+		int known = player is { } tag ? CShownIntel.Level(state, province, tag) : 0;
 		float b = known >= 2 ? 1f : 0.5f;
 		if (province.Controller != player && known < 3)
 		{

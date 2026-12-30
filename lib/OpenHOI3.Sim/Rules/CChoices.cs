@@ -49,6 +49,7 @@ public static class CChoices
 		(EChoice.DamageSlowsShips, "damage_slows_ships"),
 		(EChoice.SightingSetsDistance, "sighting_sets_distance"),
 		(EChoice.SubAmbush, "sub_ambush"),
+		(EChoice.QuickMissionDates, "quick_mission_dates"),
 	};
 
 	/// <summary>

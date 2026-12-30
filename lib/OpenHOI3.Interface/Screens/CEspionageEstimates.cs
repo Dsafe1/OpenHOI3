@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using OpenHOI3.Interface.Text;
+using OpenHOI3.Interface.Map;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
@@ -56,10 +57,11 @@ public sealed class CEspionageEstimates
 	{
 		var made = new CEspionageEstimates();
 		var random = new CRandom((uint)MonthKey(state, player));
-		float factor = (float)(CCountryIntel.Factor(state, player, chosen) / 1000.0);
-		// The console's debug spy shows the true figures.
-		bool noIntel = !state.SpyCheat && CCountryIntel.HasNone(player, chosen);
-		float uncertainty = state.SpyCheat ? 0f : Math.Clamp((float)(1.0 - factor + 0.1), 0.1f, 1.0f);
+		// How much of the research is seen goes by the factor, under debug spy too; a game watched shows all of it.
+		float factor = state.Observed ? 1f : (float)(CCountryIntel.Factor(state, player, chosen) / 1000.0);
+		// The console's debug spy, and a game watched, show the true figures.
+		bool noIntel = !CShownIntel.Exact(state) && CCountryIntel.HasNone(player, chosen);
+		float uncertainty = CShownIntel.Exact(state) ? 0f : Math.Clamp((float)(1.0 - factor + 0.1), 0.1f, 1.0f);
 		float bonus = (float)(state.Defines["country", "SPY_INTEL_MISSION_BONUS"].Raw / 1000.0);
 		float industry = (float)(player.Modifier["offmap_industry_intel"].Raw / 1000.0);
 

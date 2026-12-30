@@ -4,6 +4,7 @@ using OpenHOI3.Interface.Modifiers;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Script;
 using OpenHOI3.Interface.Text;
+using OpenHOI3.Interface.Map;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Construction;
 using OpenHOI3.Sim.Countries;
@@ -199,7 +200,7 @@ public static class CProvinceViewTooltips
 	public static CTooltip Building(Func<string, string> localise, CGameState state, CCountry player, CProvince province,
 		CBuilding building, string label)
 	{
-		if (CProvinceIntel.Level(state, province, player.Tag) < CProvinceBuildingRows.LevelsIntel)
+		if (CShownIntel.Level(state, province, player.Tag) < CProvinceBuildingRows.LevelsIntel)
 		{
 			return new CTooltip { Text = localise(building.Key) };
 		}
@@ -235,7 +236,7 @@ public static class CProvinceViewTooltips
 	public static CTooltip Pip(Func<string, string> localise, CGameState state, CCountry player, CProvince province, CBuilding building)
 	{
 		var text = new StringBuilder();
-		if (CProvinceIntel.Level(state, province, player.Tag) < CProvinceBuildingRows.LevelsIntel)
+		if (CShownIntel.Level(state, province, player.Tag) < CProvinceBuildingRows.LevelsIntel)
 		{
 			return new CTooltip { Text = localise(building.Key) };
 		}

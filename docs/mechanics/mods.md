@@ -285,7 +285,7 @@ without the searcher, `stats` was not found and none of the AI loaded.
 
 **A mod that sets itself up by a person's decision names the country a game nobody plays is played as** (*ours*):
 `common/openhoi_headless.txt` with `player = TAG`, in any layer, read by the savegame tool's games with
-nobody at the keyboard and by nothing else - the AI plays that country in a person's place, so the script's `ai = no`
+nobody at the keyboard and by the client's observer games (`observer.md`) - the AI plays that country in a person's place, so the script's `ai = no`
 holds for it and the mod's set-up is taken (`headless.md`, section 6). Beside it, `decisions = { ... }` the country
 takes at the start, in order, and `answers = { EVENT = OPTION ... }` for its events: the set-up a person would make by
 hand. A file of its own and not a key of `common/openhoi_enhanced.txt`, so a mod played faithfully may hold it.

@@ -139,7 +139,7 @@ public static class CAirMapIcons
 	public static int Level(CGameState state, CProvince province, string building, CCountryTag? player)
 	{
 		int built = (int)(CMovementRules.BuildingLevel(state, province, building).Raw / CFixedPoint.Scale);
-		bool known = player is { } tag && CIntelligence.Level(state, province, tag) > 1;
+		bool known = player is { } tag && CShownIntel.Level(state, province, tag) > 1;
 		return known ? built : built > 0 ? 1 : 0;
 	}
 

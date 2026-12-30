@@ -70,7 +70,7 @@ public static class CCustomMapColours
 		{
 			return Over(state, province, source, scale)?.Colour ?? Light;
 		}
-		bool seen = player is { } tag && CProvinceIntel.Level(state, province, tag) >= Seen;
+		bool seen = player is { } tag && CShownIntel.Level(state, province, tag) >= Seen;
 		if (source.HiddenUnseen && !seen)
 		{
 			return Dark;

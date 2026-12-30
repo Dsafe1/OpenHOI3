@@ -131,6 +131,20 @@ public enum EFix
 	SavedEventCandidates,
 
 	/// <summary>
+	/// A save keeps the events waiting for a person's answer, so their windows come up again after a load, where the
+	/// original's are gone and never answered; one open for a country nobody plays any more is answered by the AI
+	/// (<c>docs/mechanics/events.md</c>, section 7).
+	/// </summary>
+	SavedOpenEvents,
+
+	/// <summary>
+	/// A save keeps the name <c>change_province_name</c> gave a province. The original's loader takes a province's
+	/// <c>name</c> and its writer writes none, so there the old name is back after a load
+	/// (<c>docs/mechanics/effects.md</c>, section 5).
+	/// </summary>
+	SavedProvinceNames,
+
+	/// <summary>
 	/// A tooltip with more lines than the screen is high shows as many as fit and is moved through with Alt and the
 	/// wheel or the arrow keys, where the original lets it run off the screen (<c>docs/mechanics/tooltips.md</c>,
 	/// section 8). Display only.

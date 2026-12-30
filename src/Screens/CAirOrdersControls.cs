@@ -36,6 +36,9 @@ public sealed class CAirOrdersControls
 	private readonly CDateWidget? _start;
 	private readonly CDateWidget? _end;
 
+	/// <summary>The choice <c>quick_mission_dates</c>: the dates can always be moved, and moving one clears "continuous".</summary>
+	private readonly bool _datesEndContinuous;
+
 	private long _takenRange = CAirOrdersText.RangeStart;
 	private long _takenAngle = CAirOrdersText.AngleStart;
 	private long _takenWidth = CAirOrdersText.WidthStart;
@@ -119,6 +122,17 @@ public sealed class CAirOrdersControls
 		if (_start is not null)
 		{
 			_start.Changed += ShowDayTime;
+		}
+		if (state.Rules.Chooses(Sim.Rules.EChoice.QuickMissionDates))
+		{
+			_datesEndContinuous = true;
+			foreach (CDateWidget? date in new[] { _start, _end })
+			{
+				if (date is not null)
+				{
+					date.Stepped += ClearContinuous;
+				}
+			}
 		}
 		SwitchDates();
 		ShowShape();
@@ -295,10 +309,24 @@ public sealed class CAirOrdersControls
 		}
 	}
 
-	/// <summary>Both dates' arrows are switched off while "continuous" is ticked.</summary>
+	private void ClearContinuous()
+	{
+		if (_continuous is not null)
+		{
+			_continuous.Checked = false;
+		}
+	}
+
+	/// <summary>The wheel turned a notch: whether one of the two dates took it.</summary>
+	public bool Wheel(Godot.InputEventMouseButton wheel) => _start?.Wheel(wheel) == true || _end?.Wheel(wheel) == true;
+
+	/// <summary>
+	/// Both dates' arrows are switched off while "continuous" is ticked, but not with the choice
+	/// <c>quick_mission_dates</c>, where a press of one clears it.
+	/// </summary>
 	private void SwitchDates()
 	{
-		bool fixedDates = _continuous is { Checked: false };
+		bool fixedDates = _datesEndContinuous || _continuous is { Checked: false };
 		if (_start is not null)
 		{
 			_start.Enabled = fixedDates;

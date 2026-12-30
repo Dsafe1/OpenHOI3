@@ -340,6 +340,16 @@ public sealed partial class CWikiWindow : Node
 		_address = Tab.Current.ToString();
 	}
 
+	/// <summary>
+	/// The country its pages are read as from now on: a game watched, looked at through another. The page shown stays, and
+	/// those kept are made anew when next asked for.
+	/// </summary>
+	public void LookThrough(string player)
+	{
+		_player = player;
+		_built.Clear();
+	}
+
 	public override void _Ready()
 	{
 		Name = "Wiki";

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using OpenHOI3.Content.Headless;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -59,6 +61,15 @@ public partial class CFrontEnd : Node
 	private CQuickStart? _quickStart;
 
 	/// <summary>
+	/// An observer game asked for, which <see cref="Prepare"/> makes with nobody playing: the mod's set-up and the answers as
+	/// chosen (<c>docs/mechanics/observer.md</c>); null for any other.
+	/// </summary>
+	private (Content.Headless.CHeadlessSetup Setup, List<KeyValuePair<int, string>> Answers)? _observe;
+
+	/// <summary>The window an observer game's choices are asked in.</summary>
+	private CObserverSetupWindow? _observerSetup;
+
+	/// <summary>
 	/// The difficulty and game mode the Options panel has chosen: the world's as it is made or loaded, the panel's after,
 	/// and the game's at Play (frontend.md, section 4).
 	/// </summary>
@@ -81,7 +92,7 @@ public partial class CFrontEnd : Node
 	/// Play pressed for the country chosen: the game is to be made, by <see cref="Prepare"/> on the loading screen, and
 	/// handed over (frontend.md, section 3; <c>docs/mechanics/loadingscreen.md</c>).
 	/// </summary>
-	public event Action<CCountryTag>? PlayRequested;
+	public event Action<CCountryTag?>? PlayRequested;
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	/// <param name="content">What the front end is made from, read under the loading screen.</param>
@@ -249,6 +260,14 @@ public partial class CFrontEnd : Node
 		layer.AddChild(_lobbyOptions);
 		_lobbyOptions.Changed += line => _lobby.Say(line);
 		_lobbyOptions.Imported += () => _lobby.ShowSavedGames();
+		_observerSetup = new CObserverSetupWindow();
+		_observerSetup.Setup(_gui, () => WhyNotObserve() is null && !SaveLoaded);
+		layer.AddChild(_observerSetup);
+		_observerSetup.Started += chosen =>
+		{
+			RememberObserverChoices(chosen.ToRemember());
+			LaunchObserver(CHeadlessFile.Read(_directories), chosen.Answers());
+		};
 		_options = new CGameOptionsWindow();
 		_options.Setup(_gui, () => Settings, settings => Settings = settings, CGameOptionsWindow.DisplayModes(Settings),
 			CGameOptionsWindow.FrontEndWindowName);
@@ -683,6 +702,7 @@ public partial class CFrontEnd : Node
 		{
 			_lobbyOptions.Visible = false;
 		}
+		_observerSetup?.Shut();
 		_menu.Visible = true;
 		_menu.ShowPanel(true);
 		if (_mapView is not null)
@@ -942,7 +962,49 @@ public partial class CFrontEnd : Node
 	/// Play: the lobby put away and the game asked for, which <see cref="Prepare"/> makes on the loading screen
 	/// (frontend.md, section 3).
 	/// </summary>
-	public void Launch(CCountryTag chosen)
+	public void Launch(CCountryTag chosen) => LaunchGame(chosen);
+
+	/// <summary>Why the lobby's Observer game may not be pressed; null where it may.</summary>
+	public string? WhyNotObserve() => _lobby?.WhyNotObserve();
+
+	/// <summary>
+	/// The lobby's Observer game: a new game's choices asked first, where the mod's set-up has any; a loaded save, which did
+	/// its set-up when it was new, watched at once (<c>docs/mechanics/observer.md</c>).
+	/// </summary>
+	public void Observe()
+	{
+		if (WhyNotObserve() is not null || LobbyNet is not null)
+		{
+			return;
+		}
+		Content.Headless.CHeadlessSetup setup = CHeadlessFile.Read(_directories);
+		if (SaveLoaded)
+		{
+			LaunchObserver(setup, setup.Answers);
+			return;
+		}
+		IReadOnlyDictionary<int, string>? last = CEnhancedSettingsFile.Read(CEnhancedSettingsFile.DefaultPath(_directories), _ => { }).ObserverChoices;
+		var asked = new Interface.Screens.CObserverSetup(World, setup, last, CDiagnostics.Warn);
+		if (asked.Rows.Count == 0 || _observerSetup?.Open(asked) != true)
+		{
+			LaunchObserver(setup, setup.Answers);
+		}
+	}
+
+	private void LaunchObserver(Content.Headless.CHeadlessSetup setup, List<KeyValuePair<int, string>> answers)
+	{
+		_observe = (setup, answers);
+		LaunchGame(null);
+	}
+
+	/// <summary>What was chosen otherwise than the mod does, kept for the next observer game.</summary>
+	private void RememberObserverChoices(IReadOnlyDictionary<int, string>? choices)
+	{
+		string path = CEnhancedSettingsFile.DefaultPath(_directories);
+		CEnhancedSettingsFile.WriteFile(CEnhancedSettingsFile.Read(path, _ => { }) with { ObserverChoices = choices }, path);
+	}
+
+	private void LaunchGame(CCountryTag? chosen)
 	{
 		if (_lobbyOptions is not null)
 		{
@@ -966,8 +1028,14 @@ public partial class CFrontEnd : Node
 	/// going on with the country chosen played in its player's place. Touches no engine object, so it runs on the loading
 	/// screen's thread; what was read goes with it, and the session owns the Lua from then.
 	/// </summary>
-	public CPreparedGame Prepare(CCountryTag chosen)
+	/// <param name="played">The country chosen; null for an observer game, which nobody plays.</param>
+	public CPreparedGame Prepare(CCountryTag? played)
 	{
+		if (_observe is { } observed)
+		{
+			return PrepareObserved(observed.Setup, observed.Answers);
+		}
+		CCountryTag chosen = played!.Value;
 		if (_quickStart is { } quick)
 		{
 			// A Quick Start's world at its own hour, with no hold to the defines' range; its game chooses no victory conditions
@@ -1001,6 +1069,32 @@ public partial class CFrontEnd : Node
 		}
 		_handedOver = true;
 		return new CPreparedGame(state, _map, _localisation, _gui, _aiScripts!, _mapCache, _quadTiles);
+	}
+
+	/// <summary>
+	/// The observer game asked for (<c>docs/mechanics/observer.md</c>): a new game with nobody playing, entered and set up by its
+	/// stand-in, or the loaded save going on without its player. On the loading screen's thread, as <see cref="Prepare"/> is.
+	/// </summary>
+	private CPreparedGame PrepareObserved(Content.Headless.CHeadlessSetup setup, List<KeyValuePair<int, string>> answers)
+	{
+		var clock = Stopwatch.StartNew();
+		CGameState state = World;
+		state.GamePlay.CopyFrom(ChosenPlay);
+		CSimulation? simulation = null;
+		if (SaveLoaded)
+		{
+			Sim.Observer.CObserverGame.TakeUpLoaded(state, setup.Player, answers, () => { });
+			state.Playthrough.FollowRule(state);
+		}
+		else
+		{
+			simulation = CObserverStart.New(_directories, state, _countries, setup, answers, CSession.NewGameSeed(), CDiagnostics.Warn);
+			state = simulation.State;
+		}
+		GD.Print($"Observer game at {state.Date} set up in {clock.ElapsedMilliseconds} ms, "
+			+ (state.StandIns.Count > 0 ? $"{string.Join(", ", state.StandIns)} in a person's place." : "nobody in a person's place."));
+		_handedOver = true;
+		return new CPreparedGame(state, _map, _localisation, _gui, _aiScripts!, _mapCache, _quadTiles, simulation);
 	}
 
 	/// <summary>

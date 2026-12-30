@@ -219,6 +219,24 @@ public partial class COrdersWindow : Control
 		Toggled?.Invoke();
 	}
 
+	/// <summary>
+	/// The mouse wheel over a date, read here before the button under the pointer keeps it to itself. Only while the pointer
+	/// is on this window, so that one lying over it has its own wheel.
+	/// </summary>
+	public override void _Input(InputEvent @event)
+	{
+		if (_window is null
+			|| @event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
+			|| GetViewport().GuiGetHoveredControl() is not { } under || !_window.IsAncestorOf(under))
+		{
+			return;
+		}
+		if (_air?.Wheel(wheel) == true || _landDate?.Wheel(wheel) == true)
+		{
+			GetViewport().SetInputAsHandled();
+		}
+	}
+
 	public override void _Process(double delta)
 	{
 		if (_window is not null && _isLand)

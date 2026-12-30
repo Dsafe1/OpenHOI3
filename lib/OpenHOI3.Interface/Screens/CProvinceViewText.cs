@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenHOI3.Interface.Text;
+using OpenHOI3.Interface.Map;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
@@ -58,7 +59,7 @@ public static class CProvinceViewText
 	/// <summary><c>text_manpower</c>: "?" below full intelligence, "-" with no manpower, else the year's figure.</summary>
 	public static string Manpower(CGameState state, CProvince province, CCountryTag player)
 	{
-		if (CProvinceIntel.Level(state, province, player) < FullIntel)
+		if (CShownIntel.Level(state, province, player) < FullIntel)
 		{
 			return "?";
 		}
@@ -68,7 +69,7 @@ public static class CProvinceViewText
 	/// <summary><c>text_leadership</c>: "?" below full intelligence, "-" with no leadership, else its figure.</summary>
 	public static string Leadership(CGameState state, CProvince province, CCountryTag player)
 	{
-		if (CProvinceIntel.Level(state, province, player) < FullIntel)
+		if (CShownIntel.Level(state, province, player) < FullIntel)
 		{
 			return "?";
 		}
@@ -85,7 +86,7 @@ public static class CProvinceViewText
 		{
 			return "§W0";
 		}
-		if (CProvinceIntel.Level(state, province, player) < FullIntel)
+		if (CShownIntel.Level(state, province, player) < FullIntel)
 		{
 			return "§Y?§W";
 		}

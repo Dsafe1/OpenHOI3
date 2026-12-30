@@ -62,6 +62,10 @@ public static class CScriptNamesReader
 		{
 			names.Add(EScriptName.Region, region.Name);
 		}
+		foreach (CMinisterType type in state.MinisterTypes)
+		{
+			names.Add(EScriptName.MinisterType, type.Name);
+		}
 		foreach (CTrait trait in state.Traits)
 		{
 			names.Add(EScriptName.Trait, trait.Key);

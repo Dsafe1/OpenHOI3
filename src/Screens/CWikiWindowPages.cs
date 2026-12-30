@@ -481,7 +481,7 @@ public sealed partial class CWikiWindow
 	}
 
 	/// <summary>What <see cref="_builtAccessKey"/> was last made from (<see cref="CWikiAccess.KeyOf"/>): the rule, the day, the console's debug spy, the end of the game.</summary>
-	private (EWikiIntelRule Rule, int Day, bool SpyCheat, bool EndGame)? _accessKeyInputs;
+	private (EWikiIntelRule Rule, int Day, bool Exact, bool EndGame)? _accessKeyInputs;
 
 	/// <summary>The window's frame: what it reads of the game while it may, its page set where one has come, and the window drawn.</summary>
 	private void Frame()
@@ -496,7 +496,7 @@ public sealed partial class CWikiWindow
 			// the console's debug spy, the end of the game - and nothing of the record or the world read for it (wiki.md,
 			// section 10). With fog of war off the key never changes.
 			CGameState state = _simulation.State;
-			var inputs = (state.GamePlay.WikiIntel, _today, state.SpyCheat, _endGame);
+			var inputs = (state.GamePlay.WikiIntel, _today, Interface.Map.CShownIntel.Exact(state), _endGame);
 			if ((_shown || _built.Count > 0) && inputs != _accessKeyInputs)
 			{
 				_accessKeyInputs = inputs;

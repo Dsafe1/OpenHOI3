@@ -322,6 +322,9 @@ public class ReplaySavesTests
 			CReplayHeader read = CReplayFile.ReadHeader(CReplayStore.PathOf(store, "a"));
 			Assert.Equal(standIns, read.StandIns);
 			Assert.Equal(answers, read.StandInAnswers);
+			Assert.False(read.Observed);
+			CReplayStore.Begin(store, new CReplayHeader(Array.Empty<CCountryTag>(), 9, "w", StandIns: standIns, Observed: true)).File.Dispose();
+			Assert.True(CReplayFile.ReadHeader(CReplayStore.PathOf(store, "w")).Observed);
 			CReplayStore.Begin(store, new CReplayHeader(Array.Empty<CCountryTag>(), 9, "b")).File.Dispose();
 			Assert.Null(CReplayFile.ReadHeader(CReplayStore.PathOf(store, "b")).StandIns);
 			Assert.Null(CReplayFile.ReadHeader(CReplayStore.PathOf(store, "b")).StandInAnswers);

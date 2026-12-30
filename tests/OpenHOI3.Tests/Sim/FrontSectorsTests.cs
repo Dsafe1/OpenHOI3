@@ -500,6 +500,87 @@ public sealed class FrontSectorsTests
 		Assert.All(west.Children.Take(2).Concat(east.Children.Take(2)), unit => Assert.False(unit.IsMoving));
 	}
 
+	/// <summary>Who changes corps, by division and corps, of divisions made ready.</summary>
+	private (int Division, int Corps)[] Adopt()
+	{
+		foreach (CUnit unit in _top.WithAllBelow().Where(unit => unit.Kind == EUnitKind.Division && unit.SubUnits.Count == 0))
+		{
+			Fill(unit);
+		}
+		_state.Outbox.Clear();
+		var adopted = new List<(int, int)>();
+		_state.AttachTrace = (unit, corps, _) => adopted.Add((unit.Id, corps.Id));
+		CSectorAdoption.Run(_state, _germany, _agent, _top);
+		Assert.Equal(adopted.Count, _state.Outbox.Count);
+		return adopted.ToArray();
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void One_that_cannot_walk_to_its_corps_sector_joins_the_corps_it_stands_among(bool atWar)
+	{
+		var world = new FrontSectorsTests(cutAfter: 6);
+		world._agent.FrontierAtWar = atWar;
+		world.Line(1, 2, 3, 8, 9, 10);
+		CUnit here = world.Corps(1, 2);
+		// Its own corps is short of a division over there, and still it is of no use to it here.
+		CUnit across = world.Corps(8, 9, 3);
+		world.Hold(here, 1, 2, 3);
+		world.Hold(across, 8, 9, 10);
+		Assert.Equal(new[] { (across.Children[2].Id, here.Id) }, world.Adopt());
+		// Not one about to sail, nor on the march.
+		across.Children[2].SealiftTarget = 8;
+		Assert.Empty(world.Adopt());
+		across.Children[2].SealiftTarget = 0;
+		across.Children[2].Path.Add(2);
+		Assert.Empty(world.Adopt());
+		across.Children[2].Path.Clear();
+		// Nor to a corps with enough, and not where most of its corps is here: its sector is to follow it.
+		world.Hold(here, 2, 3);
+		Assert.Empty(world.Adopt());
+		world.Hold(here, 1, 2, 3);
+		across.Children[1].Location = 2;
+		Assert.Empty(world.Adopt());
+	}
+
+	[Fact]
+	public void At_peace_a_corps_with_enough_gives_one_to_the_corps_whose_sector_it_stands_in()
+	{
+		CUnit many = Corps(1, 2, 3, 4), few = Corps(5);
+		Hold(many, 1, 2);
+		Hold(few, 3, 4, 5);
+		// Both are taken, the further from home first.
+		Assert.Equal(new[] { (many.Children[3].Id, few.Id), (many.Children[2].Id, few.Id) }, Adopt());
+		// One alone where its own would be short without the second.
+		Hold(many, 1, 2, 6);
+		Assert.Equal(new[] { (many.Children[3].Id, few.Id) }, Adopt());
+		// None at war, nor for a player's headquarters that is not to be rearranged.
+		_agent.FrontierAtWar = true;
+		Assert.Empty(Adopt());
+		_agent.FrontierAtWar = false;
+		_germany.UnitAi.RunsUnits = false;
+		Assert.Empty(Adopt());
+		_top.Plan.AllowHqReorg = true;
+		Assert.Single(Adopt());
+	}
+
+	[Fact]
+	public void No_corps_takes_more_than_five_and_none_gives_its_last()
+	{
+		CUnit full = Corps(1, 1, 1, 1, 1), spare = Corps(3, 2, 2);
+		Line(1, 2, 3);
+		_agent.LinePositions[1].Want = 9;
+		Hold(full, 1, 2);
+		Hold(spare, 3);
+		Assert.Empty(Adopt());
+		CUnit last = Corps(2);
+		Hold(last, 4);
+		full.Children.RemoveAt(4);
+		spare.Children.RemoveRange(1, 2);
+		Assert.Empty(Adopt());
+	}
+
 	[Fact]
 	public void At_war_a_corps_takes_over_its_place_and_whoever_held_it_leaves_only_then()
 	{

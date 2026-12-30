@@ -1,6 +1,6 @@
 # Sectors: the AI's commands kept together
 
-Built: the sectors (`CFrontSectors`, `CSectorCut`, `CGarrisonPosts`, `CSectorHomes`, `CSectorRelief`, `CSectorTakeover`, `CCommandPosts`), the open front (`CUnitMayLeave.LeavesOpen`), the corps of what sails (`CSealiftCommands`) and the sticky corps (`CStickyCorps`).
+Built: the sectors (`CFrontSectors`, `CSectorCut`, `CGarrisonPosts`, `CSectorHomes`, `CSectorRelief`, `CSectorTakeover`, `CCommandPosts`), the open front (`CUnitMayLeave.LeavesOpen`), the corps of what sails (`CSealiftCommands`), the sticky corps (`CStickyCorps`) and who stands in another's sector (`CSectorAdoption`).
 **All of it is ours**: the original has nothing like it. It is a **choice** of an enhanced game,
 `front_sectors`, off unless the mod names it under `with`; without it, and in a faithful game, the AI places its
 divisions as `moving.md` and `agents.md` have it.
@@ -359,7 +359,7 @@ any other.
 
 **A division given to a theatre stays there** for `OPENHOI_THEATRE_STAY_DAYS` (30) days, out of reach of the balance and the
 mobile grab alike, unless the theatre that would take it has less than `OPENHOI_CORPS_SPLIT_NEED` of its need. The original's balance passes the same units to and fro, and
-giving whole corps does not stop it: between the Soviet Union's theatres, in the quarter of 6.5, 398 units changed theatre
+giving whole corps does not stop it: between the Soviet Union's theatres, in the quarter of 6.6, 398 units changed theatre
 10.8 times each without the choice, one of them 50 times, and 71 units 11.6 times with whole corps alone. A corps that changes theatre changes
 sector.
 
@@ -384,7 +384,34 @@ given another corps, once a day as commands are filled and before it sails:
 One already aboard, a garrison and one waiting for a drop are left. The original leaves every division with a target alone until it is ashore. *Measured*, BlackICE, nine days from 1 April 1942
 of a game played without the choice until then: 49 divisions joined a corps that sails or is there and 10 corps were made, in the whole world. Hardcoded.
 
-### 6.5 What it gives
+### 6.5 Who stands in another corps' sector
+
+A division at rest in the sector of another corps under the same theatre comes under that corps, where the corps has fewer divisions than its
+sector wants and room for one more (five, as the ladder of commands has it), and either
+
+1. **it cannot walk to its own corps' sector**, which is all on other land, and no more than half of its corps' divisions are on the land it
+   stands on - in peace and at war, and also where its own corps is short, since it is of no use to it there; or
+2. **its own corps has enough without it**, as many divisions as its sector wants - only where the theatre's frontier is at peace. In a campaign the
+   sectors move daily, and corps would be broken up for what has passed the next day.
+
+- **Once a week**, on the days of 6.1, at the country's daily pass, after the line and the relief (5.4), which so has the first chance to bring it home. Not
+  with the filling of commands: what the places want is not in a save and is made afresh by the line's pass, so a loaded game would find nothing wanted.
+- Counted are the divisions a sector is cut for (section 2) that are on the sector's land; what a place wants, garrison posts with it, is shared evenly among the corps that share the place.
+- The first case goes before the second, then a corps of the same army, then the division furthest from its own sector, then by unit number. **Each change
+  counts for the next**, so no corps gives or takes one too many, and none gives its last division.
+- Left alone: one on the march, in a battle or with an order, one the sealift or a drop has claimed, one led by a garrison brigade, and the divisions of a headquarters a player handed over
+  without leave to rearrange it.
+
+**Why**: 6.4 gives a division another corps before it sails, and the sealift may drop it again. In BlackICE from the start in 1936, Germany's 18. Infanterie-Division
+went on 29 January from the VIII. A.K. to the SS-VT Inspektorat in East Prussia, its passage was dropped by 1 February, and it stood in Silesia under a corps it could not reach for more than a year:
+the relief exchanges only on one block of land, and 6.1 asks for more than 400 kilometres. The second case is of corps with more divisions than their sector wants beside one with
+fewer, where nobody wants to change places.
+
+*Measured*, BlackICE: that game played on from 22 August 1936, five of Germany's 46 to 56 divisions changed corps up to the end of October, the 18. to the VIII. A.K. on 27 August. From 1 September 1939 to
+9 October, 40 divisions of Germany, the Soviet Union, France, Italy and Japan; from 1 July 1941 to 23 July five of Germany, the Soviet Union and Italy. None in any of them changed
+twice. The rule is hardcoded.
+
+### 6.6 What it gives
 
 *Measured* with this section alone, before the sectors, the stay and with a share of nought, BlackICE with nobody at it from 1936, the quarter from 1 April 1942 played once without the choice and once with
 it (`savecheck.md`, `headless` with `attaches=`, and `cohesion`):

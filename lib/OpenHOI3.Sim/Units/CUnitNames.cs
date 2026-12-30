@@ -14,9 +14,9 @@ namespace OpenHOI3.Sim.Units;
 /// </summary>
 public static class CUnitNames
 {
-	private const string Number = "$NUM$";
+	internal const string Number = "$NUM$";
 	private const string Order = "$ORDER$";
-	private const string Roman = "$ROMAN$";
+	internal const string Roman = "$ROMAN$";
 	private const string Type = "$TYPE$";
 	private const string Province = "$PROV$";
 
@@ -27,6 +27,15 @@ public static class CUnitNames
 	public static string ForDivision(CGameState state, CCountry country, CSubUnitType first)
 	{
 		return FromList(state, country, first)
+			?? Numbered(state, country, EUnitNameKind.Division, state.NameTexts.ShortName(first));
+	}
+
+	/// <summary>
+	/// The name <see cref="ForDivision"/> would give, for a window to show: the country's place in its list stays where it is.
+	/// </summary>
+	public static string NextForDivision(CGameState state, CCountry country, CSubUnitType first)
+	{
+		return FreeInList(country, first)?.Name
 			?? Numbered(state, country, EUnitNameKind.Division, state.NameTexts.ShortName(first));
 	}
 
@@ -119,6 +128,20 @@ public static class CUnitNames
 	/// </summary>
 	private static string? FromList(CGameState state, CCountry country, CSubUnitType type)
 	{
+		if (FreeInList(country, type) is not { } found)
+		{
+			return null;
+		}
+		country.UnitNameCursors[type.Key] = found.At;
+		return found.Name;
+	}
+
+	/// <summary>
+	/// What <see cref="FromList"/> takes, and where in the list it stops: on the name, or with none free on the last it
+	/// tried. Null for a type the country has no list for.
+	/// </summary>
+	private static (int At, string? Name)? FreeInList(CCountry country, CSubUnitType type)
+	{
 		if (!country.UnitNames.TryGetValue(type.Key, out List<string>? names) || names.Count == 0)
 		{
 			return null;
@@ -128,17 +151,18 @@ public static class CUnitNames
 		{
 			at = 0;
 		}
+		int last = at;
 		for (int tries = names.Count; tries > 0; tries--)
 		{
+			last = at;
 			string name = names[at];
-			country.UnitNameCursors[type.Key] = at;
 			at = at + 1 >= names.Count ? 0 : at + 1;
 			if (!country.UnitNamesInUse.Contains(name))
 			{
-				return name;
+				return (last, name);
 			}
 		}
-		return null;
+		return (last, null);
 	}
 
 	/// <summary>
@@ -193,7 +217,7 @@ public static class CUnitNames
 		return state.Rules.Enhanced ? state.NameTexts.Of(kind, country.Tag) : null;
 	}
 
-	private static string Expand(CGameState state, string pattern, int number, string? shortName)
+	internal static string Expand(CGameState state, string pattern, int number, string? shortName)
 	{
 		string name = pattern
 			.Replace(Number, number.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)

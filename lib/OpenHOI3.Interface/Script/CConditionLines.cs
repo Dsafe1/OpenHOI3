@@ -62,7 +62,8 @@ public static class CConditionLines
 					("POPULARITY", CScriptWords.Trimmed(Field(trigger, "popularity"))));
 			case ETriggerKind.GovernmentPosition:
 				return words.T(redWhen ? "GOVERNMENT_POSITION_NOT_TRIGGER" : "GOVERNMENT_POSITION_TRIGGER",
-					("NAME", MinisterName(words, (int)CConditions.WholeOf(value.Amount)) ?? ""),
+					("NAME", value.IsMinisterType ? words.Localise(value.Text)
+						: MinisterName(words, (int)CConditions.WholeOf(value.Amount)) ?? ""),
 					("POSITION", words.Localise(trigger.Key)));
 			default:
 				return "";

@@ -172,6 +172,12 @@ public static class CAirOrdersText
 	}
 
 	/// <summary>
+	/// How many steps an arrow or a notch of the wheel makes with the choice <c>quick_mission_dates</c>: 5 with Alt held,
+	/// 10 with Ctrl, 100 with Shift, the most of those held together, and 1 with none.
+	/// </summary>
+	public static int StepsAtOnce(bool alt, bool ctrl, bool shift) => shift ? 100 : ctrl ? 10 : alt ? 5 : 1;
+
+	/// <summary>
 	/// A date widget's <c>date</c>: the year, the month's name cut to three letters, the day and the hour, under the four
 	/// columns of arrows - "1936 Jan 4 11:00". <i>Measured</i> on screenshots of the original's land orders window
 	/// (<c>docs/mechanics/landorders.md</c>, section 2); the original's formatter was not read.

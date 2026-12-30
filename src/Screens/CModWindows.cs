@@ -70,6 +70,9 @@ public sealed partial class CModWindows : Node
 		_player = player;
 	}
 
+	/// <summary>The country its pages are about from now on: a game watched, looked at through another.</summary>
+	public void LookThrough(CCountryTag player) => _player = player;
+
 	public override void _Ready()
 	{
 		Name = "ModWindows";

@@ -50,7 +50,7 @@ public static class CStrengthMapColours
 		{
 			return grey;
 		}
-		int known = CProvinceIntel.Level(state, province, us);
+		int known = CShownIntel.Level(state, province, us);
 		if (known < 2 || !units.TryGetValue(province.Id, out List<CUnit>? here))
 		{
 			return grey;

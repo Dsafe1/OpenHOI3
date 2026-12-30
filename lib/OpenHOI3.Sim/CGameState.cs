@@ -833,10 +833,16 @@ public sealed class CGameState
 	/// thing. The rules that tell a person's country from the AI's take it as a person's - the script's <c>ai</c>, the
 	/// difficulty, the Lua's <c>IsPlayer</c> and the few fixed rules listed in <c>docs/mechanics/headless.md</c>,
 	/// section 6 - and everything a person would do by hand is the AI's, as for a person who has handed every area over,
-	/// his events and armies too. Never in <see cref="Played"/>, never in a client's game, and not saved: the tool gives
+	/// his events and armies too. Never in <see cref="Played"/>, in a client's game only where it is watched (<see cref="Observed"/>), and saved only by one: the tool gives
 	/// it again to a game it loads.
 	/// </summary>
 	public HashSet<CCountryTag> StandIns { get; } = new();
+
+	/// <summary>
+	/// Whether the game is watched by a person who plays no country (<see cref="Observer.CObserverGame"/>): nothing is ordered
+	/// from outside, and an enhanced save says so (<c>docs/mechanics/observer.md</c>).
+	/// </summary>
+	public bool Observed { get; set; }
 
 	/// <summary>
 	/// The options a stand-in's events are answered with where the AI's choice is not wanted (the savegame tool's

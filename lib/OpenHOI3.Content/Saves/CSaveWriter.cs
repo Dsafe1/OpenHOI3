@@ -70,6 +70,7 @@ public static class CSaveWriter
 		CSaveStatistics.Write(writer, state);
 		CSavePlaythrough.Write(writer, state);
 		CSaveNotes.Write(writer, state);
+		CSaveObserver.Write(writer, state);
 		CSaveTop.WriteVictoryConditions(writer, state);
 		writer.Int("seed", unchecked((int)state.Seed));
 		// The draws whole: cut to 32 bits, a count past 2,147,483,647 came back negative and a load moved the generator on by
@@ -90,6 +91,7 @@ public static class CSaveWriter
 		CSaveRebelFactions.Write(writer, state);
 		CSaveTop.WriteFiredEvents(writer, state);
 		CSaveDelayedEvents.Write(writer, state);
+		CSaveOpenEvents.Write(writer, state);
 		CSaveUnitsToGo.Write(writer, state);
 		CSaveHourEvents.Write(writer, state);
 		foreach (CProvince province in state.Provinces)
@@ -175,6 +177,7 @@ public static class CSaveWriter
 	{
 		writer.Begin(province.Id.ToString(System.Globalization.CultureInfo.InvariantCulture));
 		WriteFlags(writer, province.Flags);
+		CSaveProvinceName.Write(writer, state, province);
 		if (province.Owner is { } owner)
 		{
 			writer.Quoted("owner", owner.Value);
@@ -386,6 +389,7 @@ public static class CSaveWriter
 		CSaveEventCandidates.Write(writer, state, country);
 		CSaveManpowerRecord.Write(writer, state, country);
 		CSaveQuietDecisions.Write(writer, state, country);
+		CSaveDivisionNames.Write(writer, state, country);
 		writer.Int("capital", country.Capital);
 		writer.Int("acting_capital", country.ActingCapital);
 		// Whether it is in exile, its strategic warfare, its pools of goods and its battles fought (savegame.md, section 15).

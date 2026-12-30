@@ -22,7 +22,7 @@ public static class CResourceMapColours
 	public static (CColor Ground, CColor Stripes) Of(CGameState state, CProvince province, CCountryTag? player)
 	{
 		float b = CVictoryPointMapColours.Brightness(state, province, player);
-		int known = player is { } tag ? CProvinceIntel.Level(state, province, tag) : 0;
+		int known = player is { } tag ? CShownIntel.Level(state, province, tag) : 0;
 		long ic = province.Modifier["ic"].Raw;
 		var first = new CColor(0.9f * b, 0.9f * b, 0.9f * b);
 		if (ic > 0)

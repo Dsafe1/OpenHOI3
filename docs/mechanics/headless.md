@@ -398,8 +398,8 @@ country is
 
   A file of its own, not a key of `common/openhoi_enhanced.txt`, because that file's being there makes every game an
   enhanced one, and a mod played faithfully must be able to set up its headless games too. It is one of the
-  `common/openhoi_*` files a mod may hold (`docs/blackice.md`, *Decided*); the original never opens it, and the client
-  never reads it - only the savegame tool's games with nobody playing do. Anything else in it is reported: another key,
+  `common/openhoi_*` files a mod may hold (`docs/blackice.md`, *Decided*); the original never opens it, and in the client
+  only an observer game reads it (`observer.md`), whose two keys more - `watch` and `choices` - a headless game passes over. Anything else in it is reported: another key,
   a `player` that is no tag, an entry of `decisions` that is not a bare name, one of `answers` that is not an event's id
   given a word. Two `decisions` lists are read one after the other; an event answered twice keeps the later answer.
 - **`setup=FILE`** reads a file of the same form from anywhere in place of the mod's own, which is then not read at
@@ -477,7 +477,8 @@ its events answered as listed, but **takes no set-up decision**: the game took t
 what they did; `reload` takes them in its first game alone, whose save the second loads. **A headless game's recording names
 the stand-in and the answers in its header** (`CReplayHeader`), and every playback of it, the client's too, loads
 its game with them: without them the country would be the AI's and the playback another game. **A headless save loaded in
-the client is played by whoever is chosen, with no stand-in**: the set-up already done stays done.
+the client is played by whoever is chosen, with no stand-in**: the set-up already done stays done. An observer game's save is
+the exception and does hold its stand-in (`observer.md`, section 5).
 
 **BlackICE** is best played as **Bolivia**, a far minor. The first choice was `OMG`, its landless manager country:
 in `OMG`'s chair it takes `Black_ICE` on the first day, answers 48957 "Normal" and gets `NORMAL_PLAYER`
@@ -530,7 +531,7 @@ January in its units alone, from one rule - an AI's threat weighting of a milita
 country (`CStrategyThreats`), so the others plan against Germany as against a person's. With that rule left as for
 nobody the two games are the same at the midnights looked at.
 
-**A person's own game is not touched**: the client never reads the file and never sets a stand-in, and with none
+**A person's own game is not touched**: only an observer game reads the file or has a stand-in in the client, and with none
 `TakenAsPlayed` is `Played.Contains` everywhere it was put. `events <install> GER 1 take=Black_ICE "mod=BlackICE
 GitHub"` - the played country taking a decision before the first hour as its person would from the screen - finds
 `Black_ICE` offered to the person and may be taken, and 48957 open for him with its eight options, "Defnitely Not

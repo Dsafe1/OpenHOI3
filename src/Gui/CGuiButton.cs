@@ -701,6 +701,8 @@ public partial class CGuiButton : CGuiObject
 				Checked = !Checked;
 			}
 			LastPressCtrl = mouse.CtrlPressed;
+			LastPressAlt = mouse.AltPressed;
+			LastPressShift = mouse.ShiftPressed;
 			Pressed?.Invoke();
 			// After its action, unless it is still sounding: a button's click, a checkbox's tick or untick
 			// (docs/mechanics/sound.md, section 5). *Ours*: a checkbox here is ticked as the button comes up, and so sounds
@@ -711,6 +713,12 @@ public partial class CGuiButton : CGuiObject
 
 	/// <summary>Whether Ctrl was held on the input event that last raised <see cref="Pressed"/>.</summary>
 	public bool LastPressCtrl { get; private set; }
+
+	/// <summary>The same of Alt.</summary>
+	public bool LastPressAlt { get; private set; }
+
+	/// <summary>The same of Shift.</summary>
+	public bool LastPressShift { get; private set; }
 
 	/// <summary>The sound a click makes, and a checkbox's tick: its own key, else its sprite's, else <c>click</c>.</summary>
 	private string _clickSound = Interface.Sound.CClickSound.Default;
@@ -733,6 +741,8 @@ public partial class CGuiButton : CGuiObject
 			Checked = !Checked;
 		}
 		LastPressCtrl = key.CtrlPressed;
+		LastPressAlt = key.AltPressed;
+		LastPressShift = key.ShiftPressed;
 		Pressed?.Invoke();
 	}
 

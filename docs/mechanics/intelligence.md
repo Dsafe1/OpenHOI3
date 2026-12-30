@@ -59,7 +59,8 @@ thresholds its readers ask:
 
 The original's map draws a unit by it too - hidden under 2, a picture of the unknown under 3, its name `???` under
 5, its figures `?` under 7 - and shows a province's buildings from 6; **so does this one**
-(`mapunits.md`, sections 3 and 9), the debug menu's switch turning the fog of war off.
+(`mapunits.md`, sections 3 and 9), the debug menu's switch turning the fog of war off. A game nobody plays and
+somebody watches shows everything whatever the levels, which it leaves as they are (`CShownIntel`; `observer.md`, section 4).
 The map modes ask the player's level of each province for their colours and their tooltip lines - the supply mode a
 half brightness under 2, grey under 6, a flat green at 6 and 7, its figures from 8, and in its tooltip the roads and
 the depot above 5 and the figures above 8 (`supplymap.md`); the others in `mapmodes.md`, `airmap.md` and `weather.md`.

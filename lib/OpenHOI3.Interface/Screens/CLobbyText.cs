@@ -191,6 +191,12 @@ public static class CLobbyText
 		{
 			return CTextTemplate.Fill(localise("NOT_EXIST"), ("TAG", chosen.Name));
 		}
+		return WhyNotStart(localise, savesShown, saveLoaded, bookmarkChosen);
+	}
+
+	/// <summary>Why no game may be started whoever plays it - an observer game, which nobody does - or null where one may.</summary>
+	public static string? WhyNotStart(Func<string, string> localise, bool savesShown, bool saveLoaded, bool bookmarkChosen)
+	{
 		if (savesShown && !saveLoaded)
 		{
 			return localise("CANT_START_REASON_SELECT_SAVE_GAME");

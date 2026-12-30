@@ -199,6 +199,30 @@ public class AirOrdersTextTests
 		Assert.Equal((long)new CDate(1936, 7, 1).DayNumber * 24 + 5, CAirOrdersText.AddMonths(now + 5, 1));
 	}
 
+	[Theory]
+	[InlineData(false, false, false, 1)]
+	[InlineData(true, false, false, 5)]
+	[InlineData(false, true, false, 10)]
+	[InlineData(false, false, true, 100)]
+	[InlineData(true, true, false, 10)]
+	[InlineData(true, true, true, 100)]
+	public void AHeldKeyMovesADateByMoreAtOnce(bool alt, bool ctrl, bool shift, int steps)
+	{
+		Assert.Equal(steps, CAirOrdersText.StepsAtOnce(alt, ctrl, shift));
+	}
+
+	[Fact]
+	public void ManyStepsAtOnceAreTakenWholeAndStillHeldBetweenTheDefinesDates()
+	{
+		CGameState state = State(out _);
+		long now = state.TotalHours;
+
+		Assert.Equal((long)new CDate(1937, 4, 1).DayNumber * 24 + 5, CAirOrdersText.Step(state, now + 5, EDateStep.Month, 10));
+		Assert.Equal(now, CAirOrdersText.Step(state, CAirOrdersText.Step(state, now, EDateStep.Month, 10), EDateStep.Month, -10));
+		Assert.Equal((long)new CDate(1948, 1, 1).DayNumber * 24, CAirOrdersText.Step(state, now, EDateStep.Year, 100));
+		Assert.Equal((long)new CDate(1936, 1, 1).DayNumber * 24, CAirOrdersText.Step(state, now, EDateStep.Month, -100));
+	}
+
 	[Fact]
 	public void TheMapShowsTheUnitsReachAndTheMissionsList()
 	{

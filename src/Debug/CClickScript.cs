@@ -284,7 +284,7 @@ public sealed class CClickScript
 					{
 						await Frames(1);
 						MouseButton wheel = upward ? MouseButton.WheelUp : MouseButton.WheelDown;
-						_host.GetViewport().PushInput(new InputEventMouseButton { Position = where, GlobalPosition = where, ButtonIndex = wheel, Pressed = true }, true);
+						_host.GetViewport().PushInput(new InputEventMouseButton { Position = where, GlobalPosition = where, ButtonIndex = wheel, Pressed = true, AltPressed = Input.IsKeyPressed(Key.Alt) }, true);
 						_host.GetViewport().PushInput(new InputEventMouseButton { Position = where, GlobalPosition = where, ButtonIndex = wheel, Pressed = false }, true);
 					}
 					await Frames(2);

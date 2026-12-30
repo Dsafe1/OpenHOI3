@@ -1533,3 +1533,88 @@ section 8.1; `CSaveHourEvents`), in the order it happened, met in the same saves
     }
 
 `from` is left out where nobody held the province.
+
+## 35. An enhanced save's observer game
+
+*Ours*. A game watched and played by nobody (`observer.md`) is marked at the top of its save, with the country the AI
+plays in a person's place and the options its events are answered with, by event id (`CSaveObserver`):
+
+    openhoi_observer=
+    {
+    	standin="BOL"
+    	answers=
+    	{
+    		50163="Normal Soviets"
+    	}
+    }
+
+`standin` and `answers` are left out where there are none; the block itself marks the game. A load by a country chosen to
+play drops all of it.
+
+## 36. An enhanced save's open events
+
+*Ours*. The events waiting for a person's answer (`events.md`, section 7; `CSaveOpenEvents`), at the top after the events
+ordered for later, in the order they were opened, while the game has the fix `saved_open_events` and any is open:
+
+    openhoi_open_events=
+    {
+    	event=
+    	{
+    		id=7
+    		answers="GER"
+    		opened="1936.1.7.0"
+    		deadline="1936.5.7.0"
+    		country="GER"
+    		from="POL"
+    		from_province=1
+    		seed=4000000001
+    	}
+    }
+
+`answers` is the country whose player is asked, which a province event's scope does not name. `country`, `province`,
+`from` and `from_province` are left out where there is none, as is `rebels`, the number of the rebel faction a siege's
+event was fired with. An event whose number the files no longer have is reported and left out.
+
+## 37. An enhanced save's own division names
+
+*Ours*. The names a player gives the divisions of his designs (`builders.md`, section 14; `CSaveDivisionNames`), in a
+country's block after the key of section 24, for a country that has any:
+
+    openhoi_division_names=
+    {
+        template=
+        {
+            place=3
+            names="#. Sturm-Division"
+        }
+        counter=
+        {
+            names="#. Sturm-Division"
+            next=4
+        }
+    }
+
+`place` is the template's place in `saved_templates`, counted from nought; `next` the number the count goes on with. An entry
+for a place the country has no template at is reported and left out. A line of the build queue ordered with such a text has
+it after its `name`, `openhoi_name_scheme="#. Sturm-Division"`. A faithful game writes none of it.
+
+## 38. The name a script gave a province
+
+The original's loader takes a `name` in a province's block and renames the province by it, but its writer writes no such
+key [exe], so a province `change_province_name` renamed (`effects.md`, section 5) has the localisation's name again after
+a load (`reversing/findings/FINDINGS-effectrun.md`).
+
+**An enhanced save keeps it** (the fix `saved_province_names`; `CSaveProvinceName`), under that same key, after the
+province's `flags`:
+
+    1141=
+    {
+        flags=
+        {
+        }
+        name="Pytalovo"
+        owner="SOV"
+
+Written for a province a script has renamed alone: every other's name is the localisation's, in the language the save is
+loaded in. A quotation mark or a backslash in it stands behind a backslash. The key is read in any save, as the original
+reads it. A save written before the fix has lost the name already, and the event that gave it does not fire again.

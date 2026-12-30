@@ -37,7 +37,7 @@ public static class CWeatherMapColours
 		}
 		else
 		{
-			brightness = player is { } tag && CProvinceIntel.Level(state, province, tag) < KnownFrom ? Dimmed : 1f;
+			brightness = player is { } tag && CShownIntel.Level(state, province, tag) < KnownFrom ? Dimmed : 1f;
 			winter = Math.Max(0f, province.Weather.Frozen.Raw / (float)CFixedPoint.Scale);
 		}
 		// The figures are packed into bytes on their way to the shader.

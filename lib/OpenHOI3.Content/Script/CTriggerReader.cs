@@ -187,6 +187,10 @@ public static class CTriggerReader
 				context.Problems.Add(EScriptProblem.Quirk, node.Line,
 					$"'{node.Key} = {text}': the original reads a combined-arms group as no, whatever is written, and so asks for none of it");
 				return new CScriptArgument(text, node.ValueQuoted);
+			// An enhanced game's own: a minister type's name in place of a minister's number (triggers.md, section 9).
+			case ETriggerKind.GovernmentPosition when context.Enhanced && !Sim.CFixedPoint.TryParse(text, out _):
+				CArgumentReader.CheckName(node, EScriptName.MinisterType, text, context);
+				return new CScriptArgument(text, node.ValueQuoted) { IsMinisterType = true };
 			default:
 				return new CScriptArgument(text, node.ValueQuoted)
 				{

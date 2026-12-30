@@ -134,9 +134,13 @@ public static class CEspionageScreenText
 			&& CCoup.CanAttempt(state, player, chosen);
 	}
 
-	/// <summary>The production list's chance, in whole percent: fifty at full knowledge.</summary>
+	/// <summary>The production list's chance, in whole percent: fifty at full knowledge, and all of it in a game watched.</summary>
 	public static long ProductionChance(CGameState state, CCountry player, CCountry chosen)
 	{
+		if (state.Observed)
+		{
+			return 100;
+		}
 		long factor = CCountryIntel.Factor(state, player, chosen);
 		return 100000 * state.Defines["country", "SPY_BASE_PRODUCTION_DETECTION_CHANCE"].Raw / 1000 * factor / 1000 / 1000;
 	}

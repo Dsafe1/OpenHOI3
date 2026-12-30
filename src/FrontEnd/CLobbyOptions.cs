@@ -57,6 +57,12 @@ public partial class CLobbyOptions : Control
 
 	private CGuiWindow? _replay;
 
+	/// <summary>The mod's window with the button that starts a game nobody plays (docs/mechanics/observer.md, section 1).</summary>
+	public const string ObserverWindowName = "openhoi_lobby_observer";
+	public const string ObserveButton = "observe";
+
+	private CGuiWindow? _observer;
+
 	private CGuiWindow? _rules;
 
 	/// <summary>A choice changed: the line the lobby's chat is to say.</summary>
@@ -130,6 +136,22 @@ public partial class CLobbyOptions : Control
 					Text = CReplayText.Text(Localise, CReplayText.ImportTipKey, CReplayText.ImportTip)
 						.Replace("$FOLDER$", Content.Replays.CReplayArchive.ImportFolder(_frontEnd.SaveFolder))
 						.Replace("$COUNT$", _waiting.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+				};
+			}
+		}
+		_observer = _context.Types.FindWindow(ObserverWindowName) is null ? null : CGuiWindow.Create(_context, ObserverWindowName);
+		if (_observer is not null)
+		{
+			AddChild(_observer);
+			if (_observer.TryFindButton(ObserveButton) is { } observe)
+			{
+				observe.SetText(CReplayText.Text(Localise, CObserverText.ObserveKey, CObserverText.Observe));
+				observe.Pressed += () => _frontEnd.Observe();
+				observe.Tooltip = () => new Interface.Tooltips.CTooltip
+				{
+					Text = _frontEnd.WhyNotObserve() ?? (_frontEnd.SaveLoaded
+						? CReplayText.Text(Localise, CObserverText.ObserveSaveTipKey, CObserverText.ObserveSaveTip)
+						: CReplayText.Text(Localise, CObserverText.ObserveTipKey, CObserverText.ObserveTip)),
 				};
 			}
 		}
@@ -359,6 +381,11 @@ public partial class CLobbyOptions : Control
 	/// </summary>
 	public override void _Process(double delta)
 	{
+		// Greyed where there is nothing to begin from, looked at each frame as Play is.
+		if (Visible && _observer?.TryFindButton(ObserveButton) is { } observe)
+		{
+			observe.Disabled = _frontEnd.WhyNotObserve() is not null;
+		}
 		// The import folder is looked into once a second: a file put there while the lobby is up lights the button.
 		if (Visible && _replay is not null && Time.GetTicksMsec() - _lookedAt >= 1000)
 		{
@@ -430,6 +457,10 @@ public partial class CLobbyOptions : Control
 		if (_replay is not null)
 		{
 			_replay.Position = Home(_replay) - new Vector2(0, between ? 0f : step);
+		}
+		if (_observer is not null)
+		{
+			_observer.Position = Home(_observer) - new Vector2(0, between ? 0f : step);
 		}
 		Refresh();
 	}
@@ -572,6 +603,11 @@ public partial class CLobbyOptions : Control
 			{
 				import.Disabled = _waiting == 0;
 			}
+		}
+		if (_observer is not null)
+		{
+			// A game of one's alone.
+			_observer.Visible = !BetweenMachines;
 		}
 		Set("difficulty_box", CLobbyOptionsText.Text(Localise, CLobbyOptionsText.Difficulties, _frontEnd.ChosenPlay.Difficulty));
 		Set("arcade_box", CLobbyOptionsText.Text(Localise, CLobbyOptionsText.GameModes, _frontEnd.ChosenPlay.GameMode));

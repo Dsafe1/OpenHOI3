@@ -316,6 +316,9 @@ public partial class CLobby : Control
 			_frontEnd.SaveLoaded, _startChosen);
 	}
 
+	/// <summary>Why the lobby's Observer game may not be pressed; null where it may.</summary>
+	public string? WhyNotObserve() => CLobbyText.WhyNotStart(Localise, _savesShown, _frontEnd.SaveLoaded, _startChosen);
+
 	/// <summary>Between machines, why a player's choice keeps the game from being started; null in a game of one.</summary>
 	private string? WhyNotPlayers()
 	{

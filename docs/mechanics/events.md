@@ -140,6 +140,16 @@ list of open events is the answer's too.
 *Ours*: the original's window counts the four months each frame, and only while it is shown; here the
 game counts them each hour, so an event a person never looks at answers itself all the same.
 
+**Saved and loaded**: the original keeps the list in its in-game screen and a save holds nothing of it, so an event open
+when the game is saved is gone after the load - its option never runs, and a `fire_only_once` one, marked as it fired,
+never comes again. The same in a game between machines each time it is synced, which is a save and a load.
+*An enhanced game's* (the fix `saved_open_events`): **the save keeps the open events** with their scope, their seed and
+their deadline (`savegame.md`, section 36), and their windows come up again. One open for a country no person plays any
+more - the save taken up as another country, a player gone - is answered in the next hour as the AI answers its own
+(section 5). In an observer game the country the AI plays in a person's place has its answer posted as the event opens, and
+a save made before that ran holds the event without it: one still open in the second hour is answered again, by the option
+the lobby set or the AI's.
+
 **An answer raises a message before its option runs** - `EVENTHAPPENUS` for the player's own,
 `EVENTHAPPENOTHER` and the rest for another's - `messages.md`, section 2.
 

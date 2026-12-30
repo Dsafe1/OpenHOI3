@@ -109,14 +109,7 @@ internal static class CToolStandIn
 			Console.WriteLine($"the set-up's decisions are the recording's");
 			return;
 		}
-		List<string> taken = CListedDecisions.Take(state, tag, setup.Decisions,
-			command => simulation.Post(command) && simulation.Pump() > 0,
-			line => Console.WriteLine($"  set-up: {line}"));
-		// What the decisions set going - the events they fire and their answers, and what those fire - drained before the
-		// first hour.
-		for (int drains = 0; drains < 1000 && simulation.Pump() > 0; drains++)
-		{
-		}
+		List<string> taken = CListedDecisions.TakeAtStart(simulation, tag, setup.Decisions, line => Console.WriteLine($"  set-up: {line}"));
 		Console.WriteLine($"set up: {tag} took {(taken.Count == 0 ? "nothing" : string.Join(", ", taken))} of " +
 			$"{string.Join(", ", setup.Decisions)}, at the start");
 	}

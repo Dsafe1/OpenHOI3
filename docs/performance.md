@@ -2276,7 +2276,45 @@ the spread. The sectors' own step takes 190 ms of a worker's time a day against 
 The rules of a campaign (`mechanics/sectors.md`, 4.1), Germany and the Soviet Union at war on 9 October 1941, the two in turn: 2,333, 2,380 and 2,468 ms a day before, 2,355, 2,248 and 2,435 with, within
 the spread. The sectors' own step takes 241 ms of a worker's time a day against 141.
 
-## 46. An enhanced game's climates worked out once a day
+Who stands in another corps' sector (`mechanics/sectors.md`, 6.5), from 1 September 1939, a weekly look among the three days, the two in turn: 2,112, 2,051 and 2,183 ms a day
+before, 2,068, 1,936 and 1,933 with - no slower; an hour that turns a day 413 to 436 ms before and 408 to 431 with, the garbage 377 and 378 MB a day.
+
+## 46. What observer games cost any other
+
+`profile <install> 3 warm=1 hash` of a BlackICE game nobody played, saved on 1 January 1945, the two builds in turn: 2,681, 2,631
+and 2,669 ms a day before, 2,729, 2,597 and 2,688 with - no slower; an ordinary hour 93 to 95 ms before and 92 to 96 with, the
+garbage 992 MB a day and the hash the same. A run of each, side by side in the order, came out at 4,063 and 4,112 with something else
+on the machine, and is left out.
+
+## 47. What a watched game without fog costs in a frame
+
+A game watched draws every unit in view (`observer.md`, section 4). Exports of the build before and the build with, in turn, three runs of each:
+a BlackICE game on 1 July 1944 looked through Germany, near enough for the counters, the clock running, 25 seconds.
+
+| | with fog | without |
+| --- | --- | --- |
+| frames a second | 223, 232, 188 | 202, 199, 188 |
+| a frame, median | 3.9, 3.8, 4.6 ms | 4.3, 4.4, 4.6 ms |
+| a frame, 95th percentile | 8.1, 7.7, 10.1 ms | 9.6, 9.6, 10.3 ms |
+| counters made anew after an hour | about 1.0 ms | 2.1 to 2.6 ms |
+| draw calls | about 4,800 | about 5,700 |
+
+About half a millisecond a frame, for watched games alone. The third run with fog was slower in everything, its hours too, so something
+else was likely on the machine; without it the gap is 10 to 15 in a hundred frames. The game's own speed is within the spread: 152, 157
+and 131 hours in the time with fog, 147, 145 and 140 without. In a game played what is shown asks one flag more; that was not timed.
+
+## 48. What a click on another country costs in a watched game
+
+An export, the same 1944 game standing still, Germany and Sweden clicked in turn 40 times: **the interface is made again in 90 to 133 ms**,
+Germany's and Sweden's alike, the frame it falls in 140 to 170 ms. Making the whole session again, as the replay bar does, took 1,480 ms
+in a debug build, where the interface was 134 of it: 380 for the map with it, 500 for the memory given back, and a loading screen.
+
+**Each interface left 75 MB of video memory behind**: 2,774 MB before the 40 clicks and 5,810 after. Its nodes were freed, but the
+materials of its elements - 361 or 838 of them, one to an element - are held by their .NET wrappers until a full collection, which a game
+standing still never came to, and under Direct3D 12 the smallest buffer takes a block of 64 KB. They are let go of as the interface goes
+(`CSession.ReleaseMaterials`), in 1 or 2 ms: 3,118 MB before and 3,113 after.
+
+## 49. An enhanced game's climates worked out once a day
 
 A mod's climates and weather regions (`mechanics/weather.md`, section 1a) made the weather's hour three to four times
 as long. Every figure of a climate - its humidity, cloud, wind and rain bar, its temperature by day and by night, the

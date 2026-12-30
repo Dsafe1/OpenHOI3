@@ -49,9 +49,10 @@ public static class CEndGameText
 		return leading;
 	}
 
+	/// <summary>A game watched has no side of its own: its end is the leading faction's victory (<c>docs/mechanics/observer.md</c>, section 3).</summary>
 	public static string DialogTitle(Func<string, string> localise, CGameState state, CCountry player)
 	{
-		return localise(Leading(state) == player.Faction ? "CONFIRM_VC_VICTORY" : "CONFIRM_VC_DEFEAT");
+		return localise(state.Observed || Leading(state) == player.Faction ? "CONFIRM_VC_VICTORY" : "CONFIRM_VC_DEFEAT");
 	}
 
 	public static string DialogText(Func<string, string> localise, CGameState state)
@@ -167,6 +168,6 @@ public static class CEndGameText
 			return (group is null ? "" : localise(group.Name)) + " " + localise("WORLD_ORDER");
 		}
 		string level = tier == 1 ? "STRATEGIC" : tier == 2 ? "OPERATIONAL" : "TACTICAL";
-		return localise(level + (faction == player.Faction ? "_VICTORY" : "_DEFEAT"));
+		return localise(level + (state.Observed || faction == player.Faction ? "_VICTORY" : "_DEFEAT"));
 	}
 }

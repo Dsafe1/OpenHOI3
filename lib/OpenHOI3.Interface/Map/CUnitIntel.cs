@@ -41,7 +41,7 @@ public static class CUnitIntel
 			return Full;
 		}
 		return unit.Location > 0 && unit.Location < state.Provinces.Count
-			? CProvinceIntel.Level(state, state.Provinces[unit.Location], us)
+			? CShownIntel.Level(state, state.Provinces[unit.Location], us)
 			: 0;
 	}
 

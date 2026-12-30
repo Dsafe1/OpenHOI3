@@ -22,9 +22,11 @@ namespace OpenHOI3.Content.Headless;
 ///     48957 = "Normal"
 ///     50179 = 3
 /// }
+/// watch = GER
+/// choices = { 50179 }
 /// </code>
-/// Anything else is reported. Only the savegame tool's headless games read it, or a file of the same form given by
-/// <c>setup=</c>; the client never does.
+/// Anything else is reported. Read by the savegame tool's headless games, which may be given a file of the same form
+/// by <c>setup=</c>, and by the client's observer games (<c>docs/mechanics/observer.md</c>), whose alone the last two are.
 /// </summary>
 public static class CHeadlessFile
 {
@@ -39,6 +41,12 @@ public static class CHeadlessFile
 
 	/// <summary>The block of events answered, by id, with an option's name or place.</summary>
 	public const string AnswersKey = "answers";
+
+	/// <summary>The key naming the country an observer game is first looked at through.</summary>
+	public const string WatchKey = "watch";
+
+	/// <summary>The block of events an observer game asks the answers to, by id.</summary>
+	public const string ChoicesKey = "choices";
 
 	/// <summary>The folders' file read: an empty setup where no layer has it.</summary>
 	public static CHeadlessSetup Read(CDirectorySettings directories, Action<string>? warn = null)
@@ -97,6 +105,30 @@ public static class CHeadlessFile
 					else
 					{
 						warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Value}' is not a country's tag; ignored"));
+					}
+					break;
+				case WatchKey when !entry.IsBlock:
+					if (CCountryTag.TryParse(entry.Value, out CCountryTag watched))
+					{
+						setup.Watch = watched;
+					}
+					else
+					{
+						warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Value}' is not a country's tag; ignored"));
+					}
+					break;
+				case ChoicesKey when entry.IsBlock:
+					foreach (ClausewitzNode choice in entry.Children)
+					{
+						if (choice.Key is null && int.TryParse(choice.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int asked))
+						{
+							setup.Choices.Add(asked);
+						}
+						else
+						{
+							warn(CDiagnostics.Located(source, choice.Line,
+								$"'{choice.Key ?? choice.Value}' in {ChoicesKey} is not an event's id; ignored"));
+						}
 					}
 					break;
 				case DecisionsKey when entry.IsBlock:

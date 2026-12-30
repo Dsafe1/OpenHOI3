@@ -5950,7 +5950,8 @@ at first off unless chosen), and a save keeps it both ways as a key of its top o
 `openhoi_wiki_intel=yes` or `=no` (`CSaveTop.WikiIntelKey`; `savegame.md`, section 31). **A save without the key** -
 made before the rule, or by the day's build that wrote only `yes` - **is read with the fog off** (`CSaveTop.BeforeRead`,
 called by the loader before the top is read), so an old game is not suddenly hidden; the lobby shows a loaded save's
-rule and may change it at Play. Between machines it is the host's (`multiplayer.md`, section 14).
+rule and may change it at Play. Between machines it is the host's (`multiplayer.md`, section 14). A game
+nobody plays and somebody watches shows every page live whatever the rule (`observer.md`, section 4).
 
 **On in every game, not an enhanced game's alone.** The default for compressed saves is a normal game's off and an
 enhanced game's on (`savegame.md`, section 30), because a normal game's save is the original's file and compressing it

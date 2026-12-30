@@ -53,7 +53,7 @@ public static class CSupplyMapColours
 	/// </summary>
 	public static int Intelligence(CGameState state, CProvince province, CCountryTag? player)
 	{
-		return player is { } tag ? CProvinceIntel.Level(state, province, tag) : 0;
+		return player is { } tag ? CShownIntel.Level(state, province, tag) : 0;
 	}
 
 	public static (CColor Ground, CColor Stripes) Of(CGameState state, CProvince province, CCountryTag? player)

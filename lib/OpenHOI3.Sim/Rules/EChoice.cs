@@ -268,4 +268,12 @@ public enum EChoice
 	/// counted, while the surprise holds (<c>docs/mechanics/navalcombat.md</c>, section 5.2). A rule of ours.
 	/// </summary>
 	SubAmbush,
+
+	/// <summary>
+	/// The dates of the orders windows are quicker to set: an arrow with Alt, Ctrl or Shift held moves its date by 5, 10 or
+	/// 100, the mouse wheel over a date turns the figure under the pointer, and in the air window either clears
+	/// "continuous". The original's arrows move by one, and are switched off while "continuous" is ticked
+	/// (<c>docs/mechanics/fleetsandair.md</c>, section 4). Changes how a date is chosen, not what an order does with it.
+	/// </summary>
+	QuickMissionDates,
 }

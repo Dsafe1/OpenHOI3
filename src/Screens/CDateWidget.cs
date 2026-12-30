@@ -19,7 +19,8 @@ public sealed class CDateWidget
 	private readonly CGameState _state;
 	private readonly Func<string, string> _localise;
 	private readonly CGuiTextBox? _date;
-	private readonly List<CGuiButton> _arrows = new();
+	private readonly List<(CGuiButton Button, EDateStep Step)> _arrows = new();
+	private readonly bool _quick;
 
 	private CDateWidget(CGuiWindow window, CGameState state, Func<string, string> localise, long hour)
 	{
@@ -27,6 +28,7 @@ public sealed class CDateWidget
 		_state = state;
 		_localise = localise;
 		_date = window.FindTextBox("date");
+		_quick = state.Rules.Chooses(Sim.Rules.EChoice.QuickMissionDates);
 		Hour = hour;
 		Arrow("year_up", EDateStep.Year, 1);
 		Arrow("year_down", EDateStep.Year, -1);
@@ -60,8 +62,11 @@ public sealed class CDateWidget
 	/// <summary>The date, as an hour of the game.</summary>
 	public long Hour { get; private set; }
 
-	/// <summary>Raised when an arrow has moved the date.</summary>
+	/// <summary>Raised when the date has moved.</summary>
 	public event Action? Changed;
+
+	/// <summary>Raised when the player has moved it, by an arrow or the wheel, after <see cref="Changed"/>.</summary>
+	public event Action? Stepped;
 
 	/// <summary>Moves the date on to an hour where it is earlier, as the window does a paradrop's start.</summary>
 	public void HoldAtLeast(long hour)
@@ -79,7 +84,7 @@ public sealed class CDateWidget
 	{
 		set
 		{
-			foreach (CGuiButton arrow in _arrows)
+			foreach ((CGuiButton arrow, _) in _arrows)
 			{
 				arrow.Disabled = !value;
 			}
@@ -92,13 +97,52 @@ public sealed class CDateWidget
 		{
 			return;
 		}
-		arrow.Pressed += () =>
+		arrow.Pressed += () => Move(step, by, arrow.LastPressAlt, arrow.LastPressCtrl, arrow.LastPressShift);
+		_arrows.Add((arrow, step));
+	}
+
+	/// <summary>
+	/// A notch of the wheel with the choice <c>quick_mission_dates</c>: anywhere from the upper arrows to the lower ones it
+	/// is a press of the arrow of the nearest column. Answers whether the pointer was there.
+	/// </summary>
+	public bool Wheel(InputEventMouseButton wheel)
+	{
+		if (!_quick || _arrows.Count == 0)
 		{
-			Hour = CAirOrdersText.Step(_state, Hour, step, by);
-			Show();
-			Changed?.Invoke();
-		};
-		_arrows.Add(arrow);
+			return false;
+		}
+		Rect2 area = _arrows[0].Button.GetRect();
+		foreach ((CGuiButton arrow, _) in _arrows)
+		{
+			area = area.Merge(arrow.GetRect());
+		}
+		// Where the notch was made, not where the pointer is now: one held while hours ran is given out later.
+		Vector2 pointer = _window.GetGlobalTransformWithCanvas().AffineInverse() * wheel.Position;
+		if (!area.HasPoint(pointer))
+		{
+			return false;
+		}
+		(CGuiButton Button, EDateStep Step) nearest = _arrows[0];
+		foreach ((CGuiButton Button, EDateStep Step) arrow in _arrows)
+		{
+			if (Mathf.Abs(arrow.Button.GetRect().GetCenter().X - pointer.X)
+				< Mathf.Abs(nearest.Button.GetRect().GetCenter().X - pointer.X))
+			{
+				nearest = arrow;
+			}
+		}
+		Move(nearest.Step, wheel.ButtonIndex == MouseButton.WheelUp ? 1 : -1, wheel.AltPressed, wheel.CtrlPressed, wheel.ShiftPressed);
+		return true;
+	}
+
+	/// <summary>The keys are the event's own: one held while hours ran is given out after they may have been let go.</summary>
+	private void Move(EDateStep step, int by, bool alt, bool ctrl, bool shift)
+	{
+		int steps = _quick ? CAirOrdersText.StepsAtOnce(alt, ctrl, shift) : 1;
+		Hour = CAirOrdersText.Step(_state, Hour, step, by * steps);
+		Show();
+		Changed?.Invoke();
+		Stepped?.Invoke();
 	}
 
 	private void Show()

@@ -162,7 +162,8 @@ public sealed class CReplayFile : IDisposable
 				? standIns.EnumerateArray().Select(tag => new CCountryTag(tag.GetString()!)).ToList() : null,
 			root.TryGetProperty("answers", out JsonElement answers)
 				? answers.EnumerateObject().Select(answer => KeyValuePair.Create(
-					int.Parse(answer.Name, System.Globalization.CultureInfo.InvariantCulture), answer.Value.GetString() ?? "")).ToList() : null);
+					int.Parse(answer.Name, System.Globalization.CultureInfo.InvariantCulture), answer.Value.GetString() ?? "")).ToList() : null,
+			root.TryGetProperty("observed", out JsonElement observed) && observed.GetBoolean());
 	}
 
 	private static string HeaderLine(CReplayHeader header)
@@ -192,6 +193,10 @@ public sealed class CReplayFile : IDisposable
 			if (header.Net)
 			{
 				json.WriteBoolean("net", true);
+			}
+			if (header.Observed)
+			{
+				json.WriteBoolean("observed", true);
 			}
 			if (header.PlayChecksum.Length > 0)
 			{

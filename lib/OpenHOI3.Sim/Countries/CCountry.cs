@@ -592,6 +592,12 @@ public sealed class CCountry
 	public List<CDivisionTemplate> Templates { get; } = new();
 
 	/// <summary>
+	/// An enhanced game's: the number each of the player's own division names goes on with, by the names' text; none for
+	/// one not used yet or set back to 1 (<see cref="CDivisionNames"/>).
+	/// </summary>
+	public SortedDictionary<string, int> DivisionNameCounters { get; } = new(StringComparer.Ordinal);
+
+	/// <summary>
 	/// The names its file gives new units, by unit type: a division's are under the type
 	/// of its first brigade, a ship's and a wing's under their own.
 	/// </summary>

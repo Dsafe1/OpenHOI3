@@ -55,6 +55,10 @@ namespace OpenHOI3.Content.Settings;
 /// case; one at its full volume is not among them, and null where none is set. Set from a page of a mod's windows and
 /// heard in an enhanced game alone (sound.md, section 9).
 /// </param>
+/// <param name="ObserverChoices">
+/// What the player last chose in an observer game's set-up window otherwise than the mod does, by event id: an option's
+/// name, or its place from 1 (observer.md, section 2). Null where every choice was the mod's.
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
@@ -62,7 +66,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
 	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
 	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled,
-	IReadOnlyDictionary<string, int>? SoundVolumes = null)
+	IReadOnlyDictionary<string, int>? SoundVolumes = null, IReadOnlyDictionary<int, string>? ObserverChoices = null)
 {
 	/// <summary>A sound effect's volume where the player has set none: as loud as the game plays it.</summary>
 	public const int FullSoundVolume = 100;

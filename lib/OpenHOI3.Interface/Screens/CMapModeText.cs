@@ -131,11 +131,12 @@ public static class CMapModeText
 	/// <summary>The name of what the player knows of the province, on the sea too.</summary>
 	public static string Intel(Func<string, string> localise, CGameState state, CProvince province, CCountryTag? player)
 	{
-		if (player is null)
+		if (player is not { } us)
 		{
 			return "";
 		}
-		int known = Known(state, province, player);
+		// What the country does know, in a game watched too, where the rest hides nothing (observer.md, section 4).
+		int known = CProvinceIntel.Level(state, province, us);
 		string key = known switch
 		{
 			<= 0 => "INTEL_NONE",
@@ -280,7 +281,7 @@ public static class CMapModeText
 	}
 
 	private static int Known(CGameState state, CProvince province, CCountryTag? player) =>
-		player is { } tag ? CProvinceIntel.Level(state, province, tag) : 0;
+		player is { } tag ? CShownIntel.Level(state, province, tag) : 0;
 
 	/// <summary>A figure in thousandths to one place, rounded, as the original's <c>%.1f</c> writes it.</summary>
 	private static string OnePlace(long thousandths) =>

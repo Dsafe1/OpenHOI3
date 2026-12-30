@@ -12,6 +12,8 @@ namespace OpenHOI3.FrontEnd;
 /// that plays it: the state, whose played countries are who plays, the map, the localisation, the interface and the
 /// install's Lua, which the session then owns. See <c>docs/mechanics/frontend.md</c>, section 3. The map cache and its quad
 /// tiles come with it where they were read already, so that the session does not read them again.
+/// So does its simulation where the game was entered as it was made, as a new observer game's is, whose set-up is done by then
+/// (<c>docs/mechanics/observer.md</c>, section 2): the session goes on with it and does not enter the game again.
 /// </summary>
 public sealed record CPreparedGame(CGameState State, CMap Map, CLocalisation Localisation, CGuiContext Gui, CAiScripts AiScripts,
-	CMapCache? Cache = null, IReadOnlyList<CQuadTile>? Tiles = null);
+	CMapCache? Cache = null, IReadOnlyList<CQuadTile>? Tiles = null, CSimulation? Simulation = null);

@@ -41,6 +41,8 @@ public static class CSaveLoader
 		CSaveManpowerRecord.Key,
 		// And the decisions it has taken out of its alert (CSaveQuietDecisions).
 		CSaveQuietDecisions.Key,
+		// And the player's own division names (CSaveDivisionNames).
+		CSaveDivisionNames.Key,
 	};
 
 	private static readonly HashSet<string> ProvinceKeys = new(StringComparer.Ordinal)
@@ -52,6 +54,8 @@ public static class CSaveLoader
 		"capital", "history",
 		// An enhanced game's days cut off (savegame.md, section 33).
 		CCutOffProvinces.DaysEncircled, CCutOffProvinces.DaysSieged,
+		// The name a script gave it (savegame.md, section 38).
+		CSaveProvinceName.Key,
 	};
 
 	/// <param name="played">The country played; null, the one the save says was.</param>
@@ -219,6 +223,10 @@ public static class CSaveLoader
 				case CSaveDelayedEvents.Key when node.IsBlock:
 					CSaveDelayedEvents.Read(state, node, report);
 					break;
+				// An enhanced save's events waiting for a person's answer (CSaveOpenEvents).
+				case CSaveOpenEvents.Key when node.IsBlock:
+					CSaveOpenEvents.Read(state, node, report);
+					break;
 				// An enhanced save's air reserves still owing a change of base's cost, read once the units' orders are (CSaveReserveRebase).
 				case CSaveReserveRebase.Key when node.IsBlock:
 					reserveRebase = node;
@@ -299,6 +307,8 @@ public static class CSaveLoader
 		CCountryTag? player = played ?? (CCountryTag.TryParse(report.Player, out CCountryTag saved) ? saved : null);
 		if (player is { } who)
 		{
+			// A save of a game watched, loaded to be played.
+			Sim.Observer.CObserverGame.End(state);
 			state.Played.Add(who);
 			// The save's own player's record is the one at its top.
 			state.OtherAutomation.Remove(who);
@@ -434,6 +444,7 @@ public static class CSaveLoader
 
 	private static void ReadProvince(CGameState state, CProvince province, ClausewitzNode node, CSaveReport report)
 	{
+		CSaveProvinceName.Read(province, node);
 		province.Owner = Tag(node.Get("owner")?.Value);
 		province.Controller = Tag(node.Get("controller")?.Value);
 		// Its place in its controller's list: a save keeps no such order, so a loaded game's lists are in the order of the
@@ -755,6 +766,8 @@ public static class CSaveLoader
 				report.Unread("country", key);
 			}
 		}
+		// By the templates' places, so once the save's are read.
+		CSaveDivisionNames.Read(country, node);
 	}
 
 	/// <summary>

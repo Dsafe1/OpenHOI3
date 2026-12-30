@@ -51,6 +51,7 @@ nothing.
 | **The Wiki**: the playthrough as an encyclopedia - wars, battles, commanders, units, countries, a newspaper, war videos, the player's own notes | The W button in the top right corner; Alt and a click on a unit, a province, a battle, a commander, a flag or a message; a button on the end-of-game screen. Only while the lobby's rule to collect statistics is on | Nothing for the Wiki itself. Optional: a button of the mod's own, `topbarbutton_openhoiwiki`; the end screen's window `openhoi_endscreen_wiki`; articles in `script/openhoi/wiki/`. What it exports goes to `openhoi_wiki/` in the player's folder | [`wiki.md`](mechanics/wiki.md); [`video.md`](mechanics/video.md) |
 | **The Wiki's fog of war**: other countries' pages as they were a year back | A rule of the lobby | A row in `openhoi_lobby_rules`; `OPENHOI_RULE_WIKI_...` | [`wiki.md`](mechanics/wiki.md), section 10 |
 | **Units dealt out again as units of one template** | Select three or more units in one province and press the reorganise button | The windows `openhoi_restructure_window`, `openhoi_restructure_entry` and `openhoi_restructure_template_entry`; `OPENHOI_RESTRUCTURE_...` | [`restructure.md`](mechanics/restructure.md) |
+| **The next division's name** in the division designer, and names of your own for a design's divisions, counted: `#. Sturm-Division`, with the number to start at; kept with the template | The box over the design's brigades, and its Edit button | The windows `openhoi_division_names` and `openhoi_division_names_edit`; `OPENHOI_DIVISION_NAMES_...` | [`builders.md`](mechanics/builders.md), section 14 |
 | **A search in the leader window**, and a tick that lists leaders already commanding a unit | The button under the leader window's close button | The windows `openhoi_leader_search_button`, `openhoi_leader_search` and `openhoi_leader_deployment`; `OPENHOI_LEADER_SEARCH_TIP` | [`leaders.md`](mechanics/leaders.md), section 12 |
 | **Event modifiers in the Strategic Effects window**, each with the day it ends, and long lists of values that scroll | The second tab of the window's heading | The windows `openhoi_modifier_tabs`, `openhoi_modifier_expiry`, `openhoi_modifier_effects` and `openhoi_modifier_effect_line`; `OPENHOI_MODIFIER_EXPIRES`, `OPENHOI_MODIFIER_PERMANENT` | [`strategiceffects.md`](mechanics/strategiceffects.md), sections 7 and 8 |
 | **A search in the Strategic Effects window**: both lists narrowed to the modifiers whose name or values hold what is typed | The box in the window's heading | The window `openhoi_modifier_search`; optional, `OPENHOI_MODIFIER_SEARCH_HINT` for what the empty box says | [`strategiceffects.md`](mechanics/strategiceffects.md), section 9 |
@@ -95,6 +96,7 @@ A line is on where the mod's localisation has its text, unless its row says othe
 | --- | --- | --- | --- |
 | **The lobby's rules**: collect statistics, record a replay, let in machines whose other files differ, the Wiki's fog of war | The lobby | The window `openhoi_lobby_rules`; `OPENHOI_RULES_TITLE`, `OPENHOI_RULE_...` | [`statisticsrecord.md`](mechanics/statisticsrecord.md); [`replay.md`](replay.md), section 10; [`multiplayer.md`](multiplayer.md), section 15 |
 | **A replay of a whole game**: recorded beside its saves, played back through every save and load, watched through any country, taken over at any hour, given to somebody else as one file | Tick the lobby's rule to record. To watch, choose a save of the game in the lobby's Saved Games and press the button shown there | The windows `openhoi_lobby_replay`, `openhoi_replay_bar`, `openhoi_replay_saves`, `openhoi_replay_save_entry`, `openhoi_replay_countries` and `openhoi_replay_country_entry`; `OPENHOI_REPLAY_...`, `OPENHOI_WATCH_REPLAY` and `OPENHOI_WATCH_REPLAY_...`, `OPENHOI_EXPORT_REPLAY` and `OPENHOI_EXPORT_REPLAY_...`, `OPENHOI_IMPORT_REPLAY` and `OPENHOI_IMPORT_REPLAY_...` | [`replay.md`](replay.md), sections 10 to 18 |
+| **An observer game**: the AI runs every country and you watch, a new game or a save going on; with no fog of war; a click on a province shows the screens of the country that holds it; the AI's difficulty events answered as you choose beforehand; recorded as a replay where the lobby's *Record a replay* is ticked | The lobby's button Observer game; no country is chosen | The windows `openhoi_lobby_observer`, `openhoi_observer_setup` and `openhoi_observer_setup_entry`; `OPENHOI_OBSERVE`, `OPENHOI_OBSERVE_...` and `OPENHOI_OBSERVER_...`; in `common/openhoi_headless.txt`, `choices`, the events asked about, and `watch`, the country first looked through, beside its `player`, `decisions` and `answers` | [`observer.md`](mechanics/observer.md) |
 | **A button that opens the folder of saves** | The lobby's Saved Games tab | The window `openhoi_lobby_save_folder`; `OPENHOI_OPEN_SAVE_FOLDER`, `OPENHOI_OPEN_SAVE_FOLDER_TIP` | [`frontend.md`](mechanics/frontend.md) |
 | **The saves of an earlier version of the mod**, listed below the version's own and marked, where the mod says this version loads them | The lobby's Saved Games tab; the mark's tooltip names the version | `openhoi_save_compat = "<user_dir>"` in the `.mod` file, a line for each earlier version; the window `openhoi_lobby_save_compat` with its mark `save_compat`; `OPENHOI_SAVE_COMPAT_TIP` | [`frontend.md`](mechanics/frontend.md), section 3; [`mods.md`](mechanics/mods.md), section 1 |
 | **The settings of the earlier version of the mod played last**, taken over by the first start of a new one: the game options, this engine's own settings and the message settings | Nothing to do: it happens where the new version's player folder has no `settings.txt` yet | `openhoi_settings_from = "<user_dir>"` in the `.mod` file, a line for each earlier version | [`settings.md`](mechanics/settings.md), section 3; [`mods.md`](mechanics/mods.md), section 1 |
@@ -195,6 +197,8 @@ A fix mends a fault of the original. **Every fix is on in an enhanced game unles
 | `oob_block_numbers` | Each `unit_deployment` block of a `load_oob` file takes numbers of its own, where a file writes one block many times over. Otherwise every copy holds one number, and nothing can tell the units apart. | [`units.md`](mechanics/units.md) |
 | `stuck_fronts` | A low-pressure zone with its eight fronts alive retires its oldest to bear the next, so that small fronts circling near home do not hold it back for the rest of the game. In the original the Icelandic, Aleutian and North Sea zones fill with such fronts in the first months and bear no more, and western Europe loses its Atlantic weather after the first year. | [`weather.md`](mechanics/weather.md), section 3 |
 | `saved_event_candidates` | A save keeps each country's candidate events, so a loaded game asks them from its first day. The original's fires none until its month turns. | [`events.md`](mechanics/events.md), section 1 |
+| `saved_open_events` | A save keeps the events you have not answered yet, so their windows come up again after a load or a multiplayer sync. The original's are gone and never answered. One of a country nobody plays any more is answered by the AI. | [`events.md`](mechanics/events.md), section 7 |
+| `saved_province_names` | A save keeps the name the effect `change_province_name` gave a province. In the original the old name is back after a load. | [`effects.md`](mechanics/effects.md), section 5 |
 
 ### The interface
 
@@ -260,7 +264,7 @@ the mod names it under `with`.**
 | `ai_lends_no_units` | One country's AI gives no expeditionary force to another's, and still gives a loaned one back. | [`agents.md`](mechanics/agents.md), section 10.5 |
 | `sealift_line_need` | The AI ships a division to a position it cannot walk to, where the area can be reached by sea. In the original an area cut off by land stays short. | [`moving.md`](mechanics/moving.md), sections 7.3 and 15 |
 | `garrisons_by_sea` | A block of land short of garrisons takes spare divisions from another block by sea. In the original the garrisons a vanished front leaves on an island stay there for good. | [`moving.md`](mechanics/moving.md), section 7.2 |
-| `front_sectors` | The AI gives each army group, army and corps a stretch of the front, and sends a division to a place near its corps' before one far from it; divisions far from their corps change places with each other. No two corps share a province of the front while there are enough for all, and the last division beside an enemy's land stays until another has come. One that is to be shipped elsewhere joins a corps that goes there, or a new one. Its headquarters stand behind their stretch: a corps' one or two provinces back, an army's three or four, an army group's five or six; one with no stretch stands in the middle of its divisions. At war a corps marches into its own stretch where others hold it, and those leave once it has come. How many divisions a province gets is as before. A corps keeps its divisions, and a theatre gives another whole corps before single divisions. In the original the AI never asks which corps a division is of when it places it, takes one from a corps out of radio range or over five, and gives division by division. | [`sectors.md`](mechanics/sectors.md) |
+| `front_sectors` | The AI gives each army group, army and corps a stretch of the front, and sends a division to a place near its corps' before one far from it; divisions far from their corps change places with each other. No two corps share a province of the front while there are enough for all, and the last division beside an enemy's land stays until another has come. One that is to be shipped elsewhere joins a corps that goes there, or a new one. One that stands in another corps' stretch joins that corps if it is short of divisions, where it cannot walk to its own or, at peace, its own has enough. Its headquarters stand behind their stretch: a corps' one or two provinces back, an army's three or four, an army group's five or six; one with no stretch stands in the middle of its divisions. At war a corps marches into its own stretch where others hold it, and those leave once it has come. How many divisions a province gets is as before. A corps keeps its divisions, and a theatre gives another whole corps before single divisions. In the original the AI never asks which corps a division is of when it places it, takes one from a corps out of radio range or over five, and gives division by division. | [`sectors.md`](mechanics/sectors.md) |
 
 ### The interface and the music
 
@@ -271,6 +275,7 @@ the mod names it under `with`.**
 | `strength_lists_all` | A fleet's or an air unit's strength tooltip lists every ship or wing, those at full strength too, under the mod's `OPENHOI_UW_FOLLOWING_UNITS`. The original lists only the damaged. Display only. | [`unitpanel.md`](mechanics/unitpanel.md), section 10 |
 | `outliner_hierarchy` | The outliner's fleets and air units stand in the order of battle, as its land units do, under those top-level units alone that have one. The original lists each by itself. Display only. | [`outliner.md`](mechanics/outliner.md), section 2.1 |
 | `battle_sound_stops` | The sound of a battle stops as its window is closed. The original plays the one begun to its end. Heard only. | [`sound.md`](mechanics/sound.md), section 8 |
+| `quick_mission_dates` | In the orders windows an arrow of a date moves it by 5 with Alt held, 10 with Ctrl and 100 with Shift; the mouse wheel over a date turns the figure under the pointer, with the same keys; and in the air window moving either date clears "continuous". In the original an arrow moves by one, and does nothing until "continuous" is cleared by hand. | [`fleetsandair.md`](mechanics/fleetsandair.md), section 4 |
 | `weighted_songs` | The next song is drawn among those that may play, each as likely as its chance. In the original a song of twice the chance beats every other outright. | [`music.md`](mechanics/music.md), section 2.2 |
 
 ## Figures and keys
@@ -364,6 +369,7 @@ for it, under the keys `OPENHOI_EFFECT_...` ([`scripttext.md`](mechanics/scriptt
 | What | How it is written | Spec |
 | --- | --- | --- |
 | A variable asked for a range, a most, or against another variable. Its line in a tooltip: `OPENHOI_CONDITION_VARIABLE_RANGE`, `OPENHOI_CONDITION_VARIABLE_MOST`, and each with `_NOT` | `check_variable = { which = x min = 5 max = 10 }`; each figure a number or a variable, `FROM.name` and `THIS.name` being another country's | [`triggers.md`](mechanics/triggers.md), section 9 |
+| Which type of minister holds a post | `minister_of_security = prince_of_terror`, for any post, in any condition; a number is still a minister's id | [`triggers.md`](mechanics/triggers.md), section 9 |
 | One decision offered against each country a condition holds for, a row of the list for each | `target = { limit = { ... } }` in the decision; the target is FROM in `allow`, the effects and the texts. In the AI's Lua, `scope:GetTarget()` | [`events.md`](mechanics/events.md), section 9.1 |
 | A triggered modifier whose values go with a variable, in place of a ladder of them | `scale_by = x` and `research_efficiency = { 1 = 0.02 10 = 0.2 }` in `common/triggered_modifiers.txt` | [`modifiers.md`](mechanics/modifiers.md), section 5.1 |
 | Events for a unit lost, a province captured and a month begun, every one whose trigger holds | `on_unit_lost`, `on_province_captured` and `on_monthly` in `common/on_actions.txt`; the condition `lost_unit = "name"`, worded by `OPENHOI_CONDITION_LOST_UNIT` and with `_NOT` | [`events.md`](mechanics/events.md), section 8.1 |
@@ -392,13 +398,14 @@ What a file meant for both engines may hold is in [`enhanced.md`](enhanced.md), 
 ## What an enhanced save holds
 
 A faithful game's save is the original's, key for key. An enhanced game's has keys of this engine's beside them
-([`savegame.md`](mechanics/savegame.md), sections 21 to 34).
+([`savegame.md`](mechanics/savegame.md), sections 21 to 38).
 
 | Key | What it holds |
 | --- | --- |
 | `openhoi_rules`, `openhoi_rules_form` | The game's rules in one line - the fixes gone without and the choices taken - and the form that line is written in |
 | `openhoi_engine` | The version of the engine that wrote the save |
 | `openhoi_replay` | The save's place in the recording kept beside it |
+| `openhoi_observer` | That the game is watched and played by nobody, the country standing in for a person and its events' answers |
 | `openhoi_wiki_intel` | Whether the Wiki's fog of war is on |
 | `openhoi_statistics` | The statistics record |
 | `openhoi_playthrough` | The playthrough record |
@@ -409,6 +416,7 @@ A faithful game's save is the original's, key for key. An enhanced game's has ke
 | `openhoi_battle_damage` | The damage of the units in the land battles being fought |
 | `openhoi_manpower_record` | A country's manpower over thirty days |
 | `openhoi_event_candidates` | A country's candidate events (the fix `saved_event_candidates`) |
+| `openhoi_open_events` | The events waiting for a player's answer (the fix `saved_open_events`) |
 | `openhoi_automation` | What a player other than the host has handed to the AI, in a multiplayer game; in any game, not the mode's alone |
 | `openhoi_delayed_events` | The events an effect ordered for a later day |
 | `openhoi_units_to_go` | The units on their way out of the game and why, until the hour ends |
@@ -416,7 +424,9 @@ A faithful game's save is the original's, key for key. An enhanced game's has ke
 | `openhoi_traits_taken` | The traits an effect took from a leader |
 | `openhoi_inactive_leaders` | The leaders not in service whom an effect changed |
 | `openhoi_fixed_build_cost`, `openhoi_fixed_build_time` | The price a file fixed for a line of the build queue |
+| `openhoi_division_names`, `openhoi_name_scheme` | A player's own division names: each template's text and each text's count; and the text a line of the build queue is named by |
 | `openhoi_quiet_decisions` | The decisions a country has taken out of its alert |
+| `name` in a province's block | The name `change_province_name` gave it (the fix `saved_province_names`). The original's loader knows the key, its save never has it |
 | `openhoi_sectors` | Each corps' stretch of the front, and the day a division was last given to another theatre (the choice `front_sectors`) |
 | `openhoi_reserve_rebase` | What an air reserve still owes for a change of base (the choice `air_reserve_rebase`) |
 | `openhoi_days_encircled`, `openhoi_days_sieged` | How many days a province has been cut off |

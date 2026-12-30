@@ -2,6 +2,7 @@ using System;
 using System.Text;
 using OpenHOI3.Interface.Modifiers;
 using OpenHOI3.Interface.Text;
+using OpenHOI3.Interface.Map;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Intelligence;
@@ -24,7 +25,7 @@ public static class CRevoltRiskTooltip
 	/// </summary>
 	public static string Readout(CGameState state, CProvince province, CCountryTag player)
 	{
-		if (CProvinceIntel.Level(state, province, player) < 9)
+		if (CShownIntel.Level(state, province, player) < 9)
 		{
 			return "?";
 		}
@@ -43,7 +44,7 @@ public static class CRevoltRiskTooltip
 	/// </summary>
 	public static string Text(Func<string, string> localise, CGameState state, CProvince province, CCountryTag player)
 	{
-		if (CProvinceIntel.Level(state, province, player) < 2)
+		if (CShownIntel.Level(state, province, player) < 2)
 		{
 			return localise("CANT_SEE_UNDER_FOW");
 		}

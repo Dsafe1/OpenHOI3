@@ -20,6 +20,10 @@ using OpenHOI3.Sim.Replay;
 /// </summary>
 internal static class CReloadCheck
 {
+	/// <summary>The events open for a person, each by its number, its country and its last hour to be answered (events.md, section 7).</summary>
+	private static string Waiting(CGameState state) => state.OpenEvents.Count == 0 ? "none"
+		: string.Join(", ", state.OpenEvents.Select(open => $"{open.Event.Id} {open.Country} {open.DeadlineHour}"));
+
 	public static int Run(string[] args)
 	{
 		if (args.Length < 2)
@@ -139,6 +143,7 @@ internal static class CReloadCheck
 			Console.WriteLine($"  {line}");
 		}
 
+		Console.WriteLine($"events waiting for an answer: {Waiting(a)}; after the load: {Waiting(b)}");
 		Report("as loaded", a, b, groups);
 		if (a.Rules.Enhanced)
 		{

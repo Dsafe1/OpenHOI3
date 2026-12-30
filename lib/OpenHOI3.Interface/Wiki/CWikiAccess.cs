@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using OpenHOI3.Interface.Map;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Intelligence;
@@ -57,14 +58,14 @@ public sealed class CWikiAccess
 		EndGame = endGame;
 		_madeAt = state.TotalHours;
 		_rule = state.GamePlay.WikiIntel;
-		_spyCheat = state.SpyCheat;
+		_exact = CShownIntel.Exact(state);
 	}
 
 	/// <summary>The record this view was asked for, and the hour, rule and console flag it was made at (<see cref="Answers"/>).</summary>
 	private readonly CWikiRecord _given;
 	private readonly long _madeAt;
 	private readonly EWikiIntelRule _rule;
-	private readonly bool _spyCheat;
+	private readonly bool _exact;
 
 	public CGameState State { get; }
 
@@ -81,10 +82,10 @@ public sealed class CWikiAccess
 	public bool EndGame { get; }
 
 	/// <summary>
-	/// Whether every page is live: fog of war off, no country played (an observer, a headless game), the end-of-game screen
+	/// Whether every page is live: fog of war off, no country played (a headless game), a game watched (<see cref="CShownIntel"/>), the end-of-game screen
 	/// or the console's <c>debug spy</c>.
 	/// </summary>
-	public bool FullAccess => _rule == EWikiIntelRule.Open || PlayerCountry is null || EndGame || _spyCheat;
+	public bool FullAccess => _rule == EWikiIntelRule.Open || PlayerCountry is null || EndGame || _exact;
 
 	/// <summary>The rule in force for this view: fog of war off (<see cref="EWikiIntelRule.Open"/>) wherever every page is live.</summary>
 	public EWikiIntelRule Rule => FullAccess ? EWikiIntelRule.Open : _rule;
@@ -105,7 +106,7 @@ public sealed class CWikiAccess
 	{
 		EWikiIntelRule rule = state.GamePlay.WikiIntel;
 		string tag = string.IsNullOrWhiteSpace(player) ? "" : player.Trim().ToUpperInvariant();
-		if (rule == EWikiIntelRule.Open || endGame || state.SpyCheat || tag.Length == 0 || state.Country(new CCountryTag(tag)) is null)
+		if (rule == EWikiIntelRule.Open || endGame || CShownIntel.Exact(state) || tag.Length == 0 || state.Country(new CCountryTag(tag)) is null)
 		{
 			return new CWikiAccessKey(EWikiIntelRule.Open, "", 0);
 		}
@@ -119,7 +120,7 @@ public sealed class CWikiAccess
 	/// </summary>
 	public bool Answers(CGameState state, CWikiRecord record, string player, bool endGame) =>
 		ReferenceEquals(State, state) && ReferenceEquals(_given, record) && State.TotalHours == _madeAt
-		&& EndGame == endGame && _rule == state.GamePlay.WikiIntel && _spyCheat == state.SpyCheat
+		&& EndGame == endGame && _rule == state.GamePlay.WikiIntel && _exact == CShownIntel.Exact(state)
 		&& Player == (string.IsNullOrWhiteSpace(player) ? "" : player.Trim().ToUpperInvariant());
 
 	// ---- Countries ----------------------------------------------------------------------------------------------------

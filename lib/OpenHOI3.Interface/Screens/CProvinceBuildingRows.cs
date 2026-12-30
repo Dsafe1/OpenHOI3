@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OpenHOI3.Interface.Map;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Construction;
 using OpenHOI3.Sim.Countries;
@@ -101,7 +102,7 @@ public static class CProvinceBuildingRows
 	public static int[] Pips(CGameState state, CCountry player, CBuilding building, CProvince province)
 	{
 		var pips = new int[building.MaxLevel];
-		int intel = CProvinceIntel.Level(state, province, player.Tag);
+		int intel = CShownIntel.Level(state, province, player.Tag);
 		bool infrastructure = building.ModifierKey == Infrastructure;
 		CFixedPoint most = province.BuildingMaxLevel(building);
 		if (intel >= LevelsIntel || (infrastructure && intel >= 1))

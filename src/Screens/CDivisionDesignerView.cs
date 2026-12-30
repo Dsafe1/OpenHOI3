@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
@@ -49,6 +50,31 @@ public partial class CDivisionDesignerView : CBuilderWindow
 	private string _sortBy = CBuilderLists.Priority;
 	private bool _sortSmallestFirst;
 	private int _template = -1;
+
+	/// <summary>How often what the next division is called is looked up again, in seconds: a long list is gone through for it.</summary>
+	private const double NextNameSeconds = 0.25;
+
+	/// <summary>
+	/// The player's own names for the divisions of the design on show, or nothing for the country's (builders.md, section
+	/// 14): the chosen template's, or with none chosen what the player set.
+	/// </summary>
+	private string _nameScheme = "";
+
+	/// <summary>The mod's box with the next division's name; null where there is none.</summary>
+	private CGuiTextBox? _nextName;
+	private string _nextNameShown = "";
+	private string _nextNameFor = "\0";
+	private double _nextNameAge;
+
+	/// <summary>The mod's window the names are set up in; null where there is none.</summary>
+	private CGuiWindow? _namesEditor;
+	private CGuiTextBox? _namesText;
+	private CGuiTextBox? _namesFirst;
+	private CGuiTextBox? _namesPreview;
+
+	/// <summary>Whether the player has set the number: until then its box follows the count of the text typed.</summary>
+	private bool _firstSet;
+
 	private string _shownBrigades = "\0";
 
 	protected override string WindowName => "division_designer";
@@ -117,6 +143,182 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		}
 
 		SetTooltips(window);
+		AddNaming(window);
+	}
+
+	/// <summary>An enhanced game's box with the next division's name and the window behind its button, where the mod declares them.</summary>
+	private void AddNaming(CGuiWindow window)
+	{
+		if (!Simulation.State.Rules.Enhanced || Context.Types.FindWindow(CDivisionNaming.WindowName) is null
+			|| CGuiWindow.Create(Context, CDivisionNaming.WindowName) is not { } box)
+		{
+			return;
+		}
+		window.AddChild(box);
+		_nextName = box.FindTextBox(CDivisionNaming.NextElement);
+		if (_nextName is not null)
+		{
+			// The whole of a name too long for the box.
+			_nextName.Tooltip = () => new CTooltip { Text = _nextNameShown };
+		}
+
+		CGuiButton? edit = box.FindButton(CDivisionNaming.EditName);
+		if (Context.Types.FindWindow(CDivisionNaming.EditorName) is null
+			|| CGuiWindow.Create(Context, CDivisionNaming.EditorName) is not { } editor)
+		{
+			if (edit is not null)
+			{
+				edit.Visible = false;
+			}
+			return;
+		}
+		// Over the picker, as the picker is over the designer.
+		AddChild(editor);
+		editor.Visible = false;
+		_namesEditor = editor;
+		BuildNamesEditor(editor);
+		if (edit is not null)
+		{
+			edit.Tooltip = () => new CTooltip { Text = Context.Localisation.Localise(CDivisionNaming.EditTipKey) };
+			edit.Pressed += OpenNamesEditor;
+		}
+	}
+
+	private void BuildNamesEditor(CGuiWindow editor)
+	{
+		_namesText = editor.FindTextBox(CDivisionNaming.TextName);
+		_namesFirst = editor.FindTextBox(CDivisionNaming.FirstName);
+		_namesPreview = editor.FindTextBox(CDivisionNaming.NextElement);
+		CGuiButton? reset = editor.FindButton(CDivisionNaming.ResetName);
+		Func<CTooltip> firstTip = () => new CTooltip { Text = Context.Localisation.Localise(CDivisionNaming.FirstTipKey) };
+		if (_namesText is not null)
+		{
+			_namesText.GivesUpKeyboard = true;
+			_namesText.Entered += AcceptNames;
+			if (_namesText.Editor is { } text)
+			{
+				text.MostCharacters = CDivisionNames.MostCharacters;
+				text.AlsoRefused = CDivisionNames.Refused;
+			}
+		}
+		if (_namesFirst is not null)
+		{
+			_namesFirst.GivesUpKeyboard = true;
+			_namesFirst.Entered += AcceptNames;
+			_namesFirst.Typed += () => _firstSet = true;
+			_namesFirst.Tooltip = firstTip;
+			if (_namesFirst.Editor is { } number)
+			{
+				number.MostCharacters = CDivisionNaming.MostDigits;
+				number.Accepts = char.IsAsciiDigit;
+			}
+		}
+		if (reset is not null)
+		{
+			reset.Tooltip = firstTip;
+			reset.Pressed += () =>
+			{
+				_firstSet = true;
+				Set(_namesFirst, "1");
+			};
+		}
+		if (editor.FindButton(CDivisionNaming.AcceptName) is { } accept)
+		{
+			accept.Pressed += AcceptNames;
+		}
+		if (editor.FindButton(CDivisionNaming.CancelName) is { } cancel)
+		{
+			cancel.Pressed += CloseNamesEditor;
+		}
+	}
+
+	/// <summary>
+	/// A character neither box takes - a letter in the number's, a quotation mark in the text's - goes no further while one
+	/// of them has the keyboard: the designer's own Close has the shortcut <c>c</c>, and the space bar starts the clock.
+	/// The boxes, being under this in the tree, are asked first.
+	/// </summary>
+	public override void _Input(InputEvent @event)
+	{
+		if (@event is InputEventKey { Pressed: true } key && (key.Unicode >= ' ' || key.Keycode == Key.Space)
+			&& (!key.CtrlPressed || key.AltPressed)
+			&& (_namesText?.HasKeyboard == true || _namesFirst?.HasKeyboard == true)
+			&& Context.TypingElsewhere?.Invoke() != true)
+		{
+			GetViewport().SetInputAsHandled();
+		}
+	}
+
+	private void OpenNamesEditor()
+	{
+		if (_namesEditor is null || _namesEditor.Visible)
+		{
+			return;
+		}
+		_firstSet = false;
+		Set(_namesText, _nameScheme);
+		_namesEditor.Visible = true;
+		ShowNamesEditor();
+		_namesText?.TakeKeyboard();
+	}
+
+	private void CloseNamesEditor()
+	{
+		if (_namesEditor is not null)
+		{
+			_namesEditor.Visible = false;
+		}
+	}
+
+	/// <summary>The number the player set, or that the text's count is to stay.</summary>
+	private int FirstNumber => _firstSet ? CDivisionNaming.First(_namesFirst?.Text ?? "") : CSetDivisionNamesCommand.CountAsItIs;
+
+	/// <summary>The names as written are the design's from here on, and the chosen template's.</summary>
+	private void AcceptNames()
+	{
+		if (_namesEditor is not { Visible: true })
+		{
+			return;
+		}
+		_nameScheme = CDivisionNames.Clean(_namesText?.Text);
+		Simulation.Post(new CSetDivisionNamesCommand(Player.Tag, _template, _nameScheme, FirstNumber));
+		CloseNamesEditor();
+	}
+
+	/// <summary>What the next division is called in the box, and as it would be by what is written in the window.</summary>
+	private void ShowNaming(double delta)
+	{
+		if (_nextName is null)
+		{
+			return;
+		}
+		// At once when something here changes it, and now and then for what the game does.
+		string shownFor = _nameScheme + "\n" + string.Join(",", _design.Select(type => type.Key)) + "\n"
+			+ CDivisionNames.Counter(Player, _nameScheme).ToString(CultureInfo.InvariantCulture)
+			+ (_namesEditor is { Visible: true } ? "\n" + _namesText?.Text + "\n" + _firstSet + _namesFirst?.Text : "");
+		_nextNameAge += delta;
+		if (shownFor == _nextNameFor && _nextNameAge < NextNameSeconds)
+		{
+			return;
+		}
+		_nextNameFor = shownFor;
+		_nextNameAge = 0;
+		_nextNameShown = CDivisionNaming.Next(Simulation.State, Player, _nameScheme, _design).Name;
+		Set(_nextName, _nextNameShown);
+		if (_namesEditor is { Visible: true })
+		{
+			ShowNamesEditor();
+		}
+	}
+
+	private void ShowNamesEditor()
+	{
+		string scheme = CDivisionNames.Clean(_namesText?.Text);
+		(int number, string name) = CDivisionNaming.Next(Simulation.State, Player, scheme, _design, FirstNumber);
+		if (!_firstSet)
+		{
+			Set(_namesFirst, (number > 0 ? number : CDivisionNames.Counter(Player, scheme)).ToString(CultureInfo.InvariantCulture));
+		}
+		Set(_namesPreview, CDivisionNaming.NextLine(Context.Localisation.Localise, name));
 	}
 
 	/// <summary>
@@ -149,6 +351,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 
 	protected override void Opened()
 	{
+		CloseNamesEditor();
 		Populate();
 	}
 
@@ -243,6 +446,8 @@ public partial class CDivisionDesignerView : CBuilderWindow
 			}
 		}
 		_template = index;
+		_nameScheme = Player.Templates[index].NameScheme;
+		CloseNamesEditor();
 	}
 
 	protected override void Update()
@@ -257,6 +462,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 			_templates[index]?.SetFrame(index == _template ? 2 : 1);
 		}
 		ShowDesign();
+		ShowNaming(GetProcessDeltaTime());
 
 		var brigades = _design.Select(type => CBuilderLists.AsBuiltToday(Player, type, out long _)).ToList();
 		foreach ((string element, string text) in new CDesignTotals(brigades).Figures())
@@ -352,7 +558,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		for (int line = 0; line < Parallel; line++)
 		{
 			Simulation.Post(new COrderUnitCommand(Player.Tag, _design.Select(type => (type.Key, "")),
-				size: Serial, isReserve: _reserves?.Checked ?? false));
+				size: Serial, isReserve: _reserves?.Checked ?? false, nameScheme: _nameScheme));
 		}
 	}
 }

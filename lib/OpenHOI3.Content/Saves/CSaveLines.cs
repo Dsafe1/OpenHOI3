@@ -29,6 +29,9 @@ public static class CSaveLines
 	public const string FixedCostKey = "openhoi_fixed_build_cost";
 	public const string FixedTimeKey = "openhoi_fixed_build_time";
 
+	/// <summary>An enhanced game's: the player's own names the line's divisions take (<c>savegame.md</c>, section 37).</summary>
+	public const string NameSchemeKey = "openhoi_name_scheme";
+
 	public static void ReadMilitary(CGameState state, CCountry country, ClausewitzNode block, CSaveIds ids, CSaveReport report)
 	{
 		var line = new CConstruction(country.Tag);
@@ -47,6 +50,9 @@ public static class CSaveLines
 			{
 				case "name":
 					line.Name = entry.Value?.Trim('"') ?? "";
+					break;
+				case NameSchemeKey:
+					line.NameScheme = CDivisionNames.Clean(entry.Value?.Trim('"'));
 					break;
 				case "unit":
 					line.UnitId = ids.Of(entry);
@@ -248,6 +254,10 @@ public static class CSaveLines
 		if (line.Name.Length >= 2)
 		{
 			writer.Quoted("name", line.Name);
+		}
+		if (line.NameScheme.Length > 0)
+		{
+			writer.Quoted(NameSchemeKey, line.NameScheme);
 		}
 		writer.IdPair("unit", CSaveUnitWriter.Pair(state, line.UnitId));
 		writer.Fixed("manpower", line.Manpower);

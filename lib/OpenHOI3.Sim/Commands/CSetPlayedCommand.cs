@@ -87,6 +87,7 @@ public sealed class CSetPlayedCommand : CCommand
 	/// <see cref="CGameState.Automation"/>.</param>
 	public static void TakeUpLoaded(CGameState state, CCountryTag chosen, Action applyChoices)
 	{
+		Observer.CObserverGame.End(state);
 		if (Settings.CAutomation.SeveralPlayedSave(state))
 		{
 			var own = new Settings.CPlayerAutomation();

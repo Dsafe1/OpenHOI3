@@ -411,7 +411,9 @@ archive of its text, in any game - with no key, `yes` in an enhanced game and `n
 written only once chosen and set by the Game tab's box where a mod declares it (section 3;
 `savegame.md`, section 30). And
 **`sound_volumes = { <sound> = <0 to 99> ... }`**, how loud the player has set single sound effects, an enhanced game's, set
-from a page of a mod's windows (`sound.md`, section 9). **Apply
+from a page of a mod's windows (`sound.md`, section 9). And
+**`observer_choices = { <event> = "<option>" ... }`**, what the player chose for the last observer game otherwise than the mod's file has it,
+written as the game is started (`observer.md`, section 2). **Apply
 lays the five rows over the file as it stands at Apply**, read again (`CEnhancedOptions.Apply` takes
 the settings to lay them over), not over the copy taken as the window opened, so that what the Wiki, a mod's window or
 the map palette wrote while the options stood open - the Wiki's look, text size, explanations and place, a mod's

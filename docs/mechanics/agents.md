@@ -158,7 +158,7 @@ corps to armies, armies to army groups, each unit U with parent P in order:
 - A winner other than P: P's promised count down one, the winner's up one, and U attached under the winner.
 
 **An enhanced game's choice `front_sectors`**: a unit under a commander one level above it is left there, whatever his reach
-and however many he has, but where it has plainly lost him (`sectors.md`, section 6.1); the sort (2.1) and the balance of
+and however many he has, but where it has plainly lost him (`sectors.md`, section 6.1), or stands in the sector of a corps that is short (6.5); the sort (2.1) and the balance of
 the theatres (10.2) keep corps whole too, and a division given to a theatre stays there some days.
 
 ### 4.3 What attaching does

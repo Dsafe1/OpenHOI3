@@ -209,8 +209,8 @@ The tooltips say what the colours show.
 for good and the client says so, that hour being left part run. Tried with January 1936 run past its end
 with `--run --click=h800`.
 
-**Not built**, the second piece: any country to look through without control - `--observe=TAG` - in a game nobody played,
-its screens with it. Nor are a played country's screens greyed in a replay: their buttons press to no effect, and that
+**A game nobody plays is watched in the client** with `--observe=TAG` or from the lobby (`mechanics/observer.md`); such a game is not
+recorded. In a playback, neither are a played country's screens greyed in a replay: their buttons press to no effect, and that
 they do nothing is all that is shown of it.
 
 ## 8. A game somebody plays
@@ -411,6 +411,10 @@ On Play (`Main.BeginRecording`):
   BlackICE 5 corps, 14 divisions, an army group, 12 air units and 7 fleets, the user's report, seen again in
   a `.start` made with `--recordreplay` and gone in one made after the change, whose tree is a plain new game's. **A
   recording begun before that keeps the fault**: its start is what it is.
+
+**A game played on from a save without the rule forgets the place the save names** (`Main.StartSession`), a game watched too: it
+goes another way than the recording, so its own saves name none and offer no replay, where they once offered the one
+that ends at the older save.
 
 **The game recorded is always one loaded from a save, on a Lua begun afresh** - *ours*, because that is the one thing a
 playback can make again: what the lobby made a new game from - its bookmark, its victory conditions, whatever a later
@@ -828,6 +832,26 @@ game kept in memory while watching, which a move back within the session would r
 of the game is left out of the copy; a crossing every few months while recording - a load in the player's game each
 time, and the game recorded parting further from an unrecorded one; and saves that lose nothing (`enhanced.md`, *A
 whole game's replay*), which would make every save a start.
+
+## 19. A game nobody played, recorded and watched again
+
+An observer game (`mechanics/observer.md`) is recorded by the lobby's rule *Record a replay* as a game somebody plays is, and
+everything of sections 10 to 18 holds for it: beside its saves, across loads, watched from the lobby, the bar with its saves,
+export and import.
+
+- **What the recording holds of it**: that it was watched (`observed` in the header), nobody as playing, and the stand-in with the
+  answers of its events. **A new game's set-up is over before the recording begins** - the stand-in's decisions are in the
+  recording's start, which holds the game as entered - and it is saved and loaded once as it begins, as every recorded new game is.
+- **Going on from a save** the recording goes on from the place the save names, whoever played before and after: a
+  watched game may be taken up by a player and a played one watched, and each recording of the chain says which it is. A
+  playback gives each save it loads up to be watched, or to the player, as the game was (`CObserverGame.TakeUpLoaded`).
+- **Watched again**, the parts that were watched have no fog of war and those somebody played have it, by the country looked
+  through. In a watched part a click on a province looks through its holder, and the bar's *Change country*
+  makes the interface alone again as that click does, with the map moved to the country's capital (section 16 has the slower way of a
+  game that was played). The country chosen stays across the loads and a move to another save.
+- **The victory dialog does not come up**: a playback ends where its recording does.
+
+**Checked**: `savecheck.md`, `headless`, *An observer game*, *Recorded*.
 
 ## Not established
 

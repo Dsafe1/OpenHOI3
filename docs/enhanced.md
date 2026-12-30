@@ -1085,6 +1085,13 @@ balance not tuned. **Two more**: `OPENHOI_SUB_ATTACK_SCREENS_RULE = 0`, the choi
 - ✅ **The choice `battle_sound_stops`**, on the user's word: the sound of a battle stops as its window is closed, where
   the original plays the one begun to its end (`mechanics/sound.md`, section 8). A choice, nothing of the original's being
   wrong: its own sounds are over in seconds, and BlackICE's run to 48. Heard only.
+- ✅ **A player's own division names**, on the user's word: the next division's name shown in the designer, and a text
+  kept with the template by which the divisions ordered are counted, the first number set by hand (`mechanics/builders.md`, section 14;
+  `mechanics/savegame.md`, section 37). There where the mod declares the windows.
+- ✅ **The choice `quick_mission_dates`**, on the user's word: the dates of the orders windows move by 5, 10 or 100 with Alt,
+  Ctrl or Shift held and take the mouse wheel, and in the air window moving one clears "continuous", where the original
+  switches the arrows off while it is ticked (`mechanics/fleetsandair.md`, section 4). A choice, nothing of the original's
+  being wrong. It changes how a date is chosen and nothing an order does with it.
 - ✅ **A volume for each sound effect**, asked for by a player: set on a page of the mod's windows by `OpenHOI3.Sounds` and
   kept with the player's settings (`mechanics/sound.md`, section 9; `mechanics/modwindows.md`, section 6.12).
 
@@ -1284,6 +1291,8 @@ What the enhanced engine's own save would have to hold, and what its load would 
 
 **The game's own state that the save leaves out**
 - ✅ **The event candidates**: a load leaves every country with none until its month turns, as the original's does (`events.md`, section 1; below, *Script, events and weather*), so no event with a mean time to happen fires where the saved game's would have. **Kept in an enhanced save** (the fix `saved_event_candidates`; `savegame.md`, section 21); a faithful game's are still lost.
+- ✅ **The open events**: an event a player has not answered is gone after a load, as the original's is (`events.md`, section 7). **Kept in an enhanced save** (the fix `saved_open_events`; `savegame.md`, section 36); a faithful game's are still lost.
+- ✅ **A province's new name**: one `change_province_name` renamed has its old name again after a load, as the original's has (`effects.md`, section 5). **Kept in an enhanced save**, on the user's word (the fix `saved_province_names`; `savegame.md`, section 38); a faithful game's is still lost.
 - ❌ **A relation's fraction**: `value` is written as a whole number.
 - ❌ **The allied objectives' askers' lists**: the save keeps the asked countries' records alone, so a load makes each
   asker's list again in the asked countries' order and not the order it asked in - the order the AI's priority

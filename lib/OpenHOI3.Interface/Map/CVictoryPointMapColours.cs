@@ -33,7 +33,7 @@ public static class CVictoryPointMapColours
 
 	/// <summary>One where the player knows the province at 2 or more, a half below.</summary>
 	public static float Brightness(CGameState state, CProvince province, CCountryTag? player) =>
-		player is { } tag && CProvinceIntel.Level(state, province, tag) >= 2 ? 1f : 0.5f;
+		player is { } tag && CShownIntel.Level(state, province, tag) >= 2 ? 1f : 0.5f;
 
 	private enum EHue
 	{

@@ -222,6 +222,7 @@ public static class CArgumentReader
 		return kind switch
 		{
 			EScriptName.GovernmentPosition => "government position",
+			EScriptName.MinisterType => "minister type",
 			EScriptName.TechnologyCategory => "technology category",
 			EScriptName.UnitType => "unit type",
 			EScriptName.LawGroup => "law group",

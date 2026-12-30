@@ -325,6 +325,17 @@ fit to fly (`aircombat.md`, section 1). **While a paradrop's row is ticked the s
 every frame at the hour now and `PARADROP_MIN_TIME` hours or later**, and again as it is
 accepted - so in a window left open the start follows the clock (`transport.md`, section 13.4).
 
+*Ours, an enhanced game's*, with the choice `quick_mission_dates` [mod: `common/openhoi_enhanced.txt`, named under
+`with`], for these two dates and the land window's one (`landorders.md`, section 2):
+
+- **an arrow moves its date by 5 with Alt held, 10 with Ctrl and 100 with Shift** - the most of those held together -
+  still held between the defines' dates; the three figures are the engine's;
+- **the mouse wheel over a date**, from its upper arrows to its lower ones, is a press of the arrow of the nearest column,
+  up for a notch away from the player, with the same keys;
+- **moving either date of the air window clears "continuous"**, whose tick then no longer switches the arrows off. The start
+  a paradrop is held at is no such move, and neither are the boxes of day, night and both: a mission by night alone may go
+  on for good. Ticking "continuous" again keeps the two dates as they were set.
+
 **`second_target`** reads `ORDER_NO_SECOND_TARGET` - "Right-click on the map to select a
 second target province." - whenever accept cannot be pressed, and is left alone when it can:
 **so it is empty until the first time accept is greyed, and the hint from then on.** The

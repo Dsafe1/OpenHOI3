@@ -1567,6 +1567,40 @@ the countries' theatres has of the divisions it needs (`mechanics/sectors.md`, s
 line's positions beside an enemy where nobody stands; and at the end, by what the AI has each division for - the line, a garrison, held back -
 how far it stands from its corps' sector, or without the choice `front_sectors` from the middle of its corps. It changes nothing.
 
+**An observer game** (`mechanics/observer.md`), BlackICE from its checkout with the new `common/openhoi_headless.txt`. The
+taking of the set-up's decisions moved from the tool into the library: `headless <install> 1936.1.7 hash seed=7 "mod=BlackICE
+GitHub"` on main's build and on this one gave the same 6 of 6 midnights, and Their Finest Hour's `headless <install>
+1936.1.10 hash` 9 of 9. **The client**: `--observe=GER --seed=7 --hash --days=3` and `--observe=SOV` with the same gave the same
+hash each midnight, the country looked through moving nothing; it is not the tool's game of that seed, whose `seed=` is set
+only after the two days before the first hour. Saved on 4 January and loaded with `--load=`, the save's `openhoi_observer` came back
+the same and was written the same by the save of 7 January; the three midnights between are other than those of the game played
+straight on, as after every load (`reload`). **From the lobby**, by `--click`: two rows stepped to Hard and Start pressed, the save of the
+next day holds `50163="Hard Soviets"`, `50165="Hard Allies"` and `HARD_AI_SOV` where the untouched game's has `NORMAL_AI_SOV`, and the
+next observer game began with the same two; Reset, Back, a loaded save watched, and the button greyed in Saved Games with
+none chosen. `--observe=GER --date=1967.12.30 --days=4`: the dialog comes past the end date, titled *Victory!* for the Allies.
+
+**Without fog of war** (`observer.md`, section 4), in the client: `--observe=GER --seed=7 --hash --days=3` gives the three midnights it gave
+with the fog drawn, so nothing of it reaches the game. A BlackICE game nobody played, saved on 1 July 1944, looked at through Sweden, at
+peace, near Königsberg: every German and Soviet unit with its type and figures and three battles with their markers, where the
+same save played as Sweden shows none of them and "?" in the province view; and through Germany, the Soviet Union's stocks, its whole
+research queue and its production on the intelligence screen.
+
+**Another country clicked** (`observer.md`, section 3), in the client with the clock running: that save looked at through Sweden, and
+Germany and Sweden clicked in turn four times - the two midnights after it are those of the same run with nothing clicked.
+Looked at besides: the production screen of the country clicked, the diplomatic mode in its colours, a click on the sea that changes
+nothing, Versailles held by Germany looking through Germany, the victory dialog up again after a change, and BlackICE's Utility
+staying open and naming the new country.
+
+**Recorded** (`replay.md`, section 19), in the client on BlackICE with `--recordreplay`, each chain played back with
+`--replay=<its last save> --hash`: a new game watched for three days, saved, loaded and watched for two more, **5 of 5
+midnights**; a game played as Germany for two days, its save watched for two, **4 of 4**, and with `replaysave` the
+same; a watched game's save played on as Germany for two, **5 of 5**. From the lobby by `--click`: the rule ticked and Observer
+game pressed records, and Watch replay on such a save plays it back. While played back, Sweden, Germany and the
+Soviet Union clicked with the clock running and Argentina chosen on the bar, the next save then loaded and run on from: the midnights
+the same, Argentina still looked through. And on an export a BlackICE game nobody played, saved on 1 July 1944, recorded to the 8th
+with the clock at the top speed and two countries clicked: **7 of 7**; in 20 seconds of such running, recorded and not, both
+come to 5 July, two runs of each.
+
 ## `replaycheck`
 
 `OpenHOI3.SaveCheck replaycheck <install> [date]` runs two new games hour by hour side by side to the date (1 February
@@ -1613,7 +1647,7 @@ the base game in a stand-in install of links, `replayload <stand-in> 1936.1.10 1
 31 of 31 days the same across 2 loads, 2 of 2 crossings the start kept, 22 of 22 and 12 of 12 - each save a
 character a byte as ever, its Chinese names the bytes of GBK the tables gave them. And
 `reload <stand-in> 1936.2.1 3 "mod=BlackICE CN" between` beside the same without the mod: 260 paths as loaded and 451
-as entered in both, the same rows. **`reload` is the one that sees a text a load changes**: while a save's names
+as entered in both, the same rows. **`reload` also lists the events waiting for an answer** in both games (`events.md`, section 7): `reload <install> 1936.1.10 2 player=GER "mod=BlackICE GitHub"` gives Germany's, the same list after the load. **`reload` is the one that sees a text a load changes**: while a save's names
 were still put into bytes as it was written and read out of them as it was loaded, it gave 261 and 452, Brazil's
 `Aviação Militar` another text in the loaded game, where `replayload`, both of whose games load, said 31 of 31.
 **Over BlackICE 12.0.3**, the mod it translates:

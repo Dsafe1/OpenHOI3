@@ -31,6 +31,9 @@ public sealed class COrderUnitCommand : CCommand
 	private readonly CCountryTag? _builder;
 	private readonly int _target;
 
+	/// <summary>Null in a recording made before there was one.</summary>
+	private readonly string? _nameScheme;
+
 	/// <param name="brigades">
 	/// Each brigade, ship or wing: its type's key and the name it is to have. One with
 	/// no name is given one as the order is carried out.
@@ -48,9 +51,15 @@ public sealed class COrderUnitCommand : CCommand
 	/// The country whose levels the unit is built at, a licence's seller (<c>aid.md</c>, section 4) - or
 	/// nobody, for the ordering country's.
 	/// </param>
+	/// <param name="nameScheme">
+	/// An enhanced game's: the player's own names for the divisions of the line (<see cref="CDivisionNames"/>), or nothing
+	/// for the country's. A unit given a <paramref name="name"/> keeps that, and the next of its line takes one of these.
+	/// </param>
 	public COrderUnitCommand(CCountryTag country, IEnumerable<(string Type, string Name)> brigades, string name = "",
-		int size = 1, bool isReserve = false, IReadOnlyList<IReadOnlyList<int>?>? models = null, CCountryTag? builder = null, int target = 0)
+		int size = 1, bool isReserve = false, IReadOnlyList<IReadOnlyList<int>?>? models = null, CCountryTag? builder = null, int target = 0,
+		string nameScheme = "")
 	{
+		_nameScheme = nameScheme;
 		_builder = builder;
 		_target = target;
 		_country = country;
@@ -120,11 +129,14 @@ public sealed class COrderUnitCommand : CCommand
 		}
 
 		// A unit of several is named, and then each of what it is made of.
-		if (construction.Brigades.Count > 1)
+		// By the player's own names a division of one brigade is named too, and not after its brigade (builders.md, section 14).
+		if (construction.Brigades.Count > 1 || construction.NameScheme.Length > 0)
 		{
 			if (construction.Name.Length == 0)
 			{
-				construction.Name = CUnitNames.ForDivision(state, country, construction.Brigades[0].Type);
+				construction.Name = construction.NameScheme.Length > 0
+					? CDivisionNames.Take(state, country, construction.NameScheme, construction.Brigades[0].Type)
+					: CUnitNames.ForDivision(state, country, construction.Brigades[0].Type);
 			}
 			CUnitNames.Register(country, construction.Name);
 		}
@@ -194,6 +206,10 @@ public sealed class COrderUnitCommand : CCommand
 		{
 			Name = _name, Size = _size, IsReserve = _isReserve, Target = _target, Builder = levels.Tag,
 		};
+		if (state.Rules.Enhanced && _brigades.Length > 0 && state.SubUnitTypes[_brigades[0].Type].Branch == EUnitBranch.Land)
+		{
+			construction.NameScheme = CDivisionNames.Clean(_nameScheme);
+		}
 		if (_isReserve)
 		{
 			construction.ReservesFactor = CBuildQueue.ReservesFactor(country);

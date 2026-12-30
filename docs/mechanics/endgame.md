@@ -16,6 +16,8 @@ Checked each frame (`CSession.CheckTheGamesEnd`).
 - **The end date.** Once the clock is past the defines' `end_date` by an hour - strictly after - the same dialog comes up, in the same words, whoever has achieved what. **The game is held paused every frame from then on, so that it cannot be played past the end date**; the only way on is Resign [exe].
 - **A player with no provinces** goes straight to the end-of-game screen, no dialog, unless the country is REB [exe].
 
+*Ours*: a game watched goes on without the country looked through, and its end is told as the winner's (`observer.md`, section 3).
+
 The dialog comes once in a session, by any of those; a save does not keep that, so a load can show it again.
 
 ## 3. The end-of-game screen

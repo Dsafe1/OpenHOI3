@@ -18,7 +18,7 @@ namespace OpenHOI3;
 /// it touches the engine (<c>docs/mechanics/loadingscreen.md</c>).
 /// </summary>
 public sealed record CSwitchedGame(CGameState State, CMap Map, CLocalisation Localisation, CAiScripts AiScripts,
-	CReplayFile? ReplayFile)
+	CReplayFile? ReplayFile, CSimulation? Simulation = null)
 {
 	/// <summary>The country played where a developer switch starts a game and none says which.</summary>
 	public const string DefaultPlayer = "GER";
@@ -61,6 +61,10 @@ public sealed record CSwitchedGame(CGameState State, CMap Map, CLocalisation Loc
 			seed = CSession.NewGameSeed();
 		}
 		CGameState state;
+		CSimulation? simulation = null;
+		// --observe=TAG: nobody plays, the game looked at through that country first (docs/mechanics/observer.md, section 6).
+		bool observed = replayFrom is null && recordTo is null && CSession.Argument("--observe=") is not null;
+		Content.Headless.CHeadlessSetup? setup = observed ? Content.Headless.CHeadlessFile.Read(directories) : null;
 		// --load= a save of the original's: the game it holds, as far as the loader reads it (docs/mechanics/savegame.md),
 		// played by --country= or else by the country the save was played by.
 		if (CSession.Argument("--load=") is { } loadFrom)
@@ -68,15 +72,28 @@ public sealed record CSwitchedGame(CGameState State, CMap Map, CLocalisation Loc
 			CCountryTag? loadAs = CSession.PlayerArgument() is { } tag ? new CCountryTag(tag) : null;
 			(state, Content.Saves.CSaveReport _) = Content.Saves.CSaveLoader.Load(directories, map, localisation, countries,
 				loadFrom, loadAs, aiScripts);
+			if (setup is not null)
+			{
+				Sim.Observer.CObserverGame.TakeUpLoaded(state, setup.Player, setup.Answers, () => { });
+			}
 			played = state.Played.ToList();
-			GD.Print($"--load: {loadFrom}, {string.Join(", ", played)} played.");
+			GD.Print($"--load: {loadFrom}, " + (played.Count == 0 ? "nobody playing." : $"{string.Join(", ", played)} played."));
 		}
 		else
 		{
 			// --date=1939.9.1 begins the game at that date, as a bookmark of it chosen in the lobby does (bookmarks.md).
 			CDate? date = CSession.Argument("--date=") is { } dateText && CDate.TryParse(dateText, out CDate at) ? at : null;
-			state = CGameStateLoader.LoadStart(directories, map, localisation, countries, aiScripts: aiScripts, played: played,
-				date: date, seed: seed);
+			if (setup is not null)
+			{
+				CGameState world = CGameStateLoader.BuildWorld(directories, map, localisation, countries, CDiagnostics.Problem, aiScripts, date);
+				simulation = Content.Headless.CObserverStart.New(directories, world, countries, setup, setup.Answers, seed, CDiagnostics.Warn);
+				state = simulation.State;
+			}
+			else
+			{
+				state = CGameStateLoader.LoadStart(directories, map, localisation, countries, aiScripts: aiScripts, played: played,
+					date: date, seed: seed);
+			}
 		}
 		GD.Print($"Loaded {map.ProvinceCount - 1} provinces and {countries.Count} countries " +
 			$"for {state.Date} in {clock.ElapsedMilliseconds} ms.");
@@ -97,6 +114,6 @@ public sealed record CSwitchedGame(CGameState State, CMap Map, CLocalisation Loc
 			state.Replay = CReplay.Recording(replayFile.Write);
 			GD.Print($"Recording to {recordTo}, {(played.Count > 0 ? played[0].Value : "")} playing.");
 		}
-		return new CSwitchedGame(state, map, localisation, aiScripts, replayFile);
+		return new CSwitchedGame(state, map, localisation, aiScripts, replayFile, simulation);
 	}
 }

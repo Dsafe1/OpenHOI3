@@ -154,6 +154,11 @@ public sealed class CSimulation
 			// when it comes back in that game's order (docs/multiplayer.md, section 2).
 			return ToHost?.Invoke(command) ?? false;
 		}
+		// A game watched is the AI's alone (docs/mechanics/observer.md, section 3).
+		if (State.Observed)
+		{
+			return false;
+		}
 		// While hours run beside the frame the queue is theirs: the command waits, and is posted as they are collected.
 		if (_beside)
 		{
@@ -489,9 +494,10 @@ public sealed class CSimulation
 
 	/// <summary>
 	/// Whether commands from outside are taken: not while a recording is played back - but by a game following another's
-	/// as it runs, a client's, whose player's orders go to the game it follows (<see cref="ToHost"/>).
+	/// as it runs, a client's, whose player's orders go to the game it follows (<see cref="ToHost"/>) - and not in a game
+	/// nobody plays that is watched (<see cref="CGameState.Observed"/>).
 	/// </summary>
-	public bool TakesCommands => State.Replay is not { IsReplaying: true } || ToHost is not null;
+	public bool TakesCommands => !State.Observed && (State.Replay is not { IsReplaying: true } || ToHost is not null);
 
 	/// <summary>
 	/// To be called as the game is about to be written as a save: where the game is recorded beside its saves, the place

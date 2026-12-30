@@ -14,6 +14,20 @@ namespace OpenHOI3.Sim.Events;
 public static class CListedDecisions
 {
 	/// <summary>
+	/// The set-up's decisions taken at a new game's start, before its first hour (<see cref="Take"/>), and what they set
+	/// going run to its end - the events they fire and their answers, and what those fire - as a paused person's orders
+	/// run. Answers the names taken.
+	/// </summary>
+	public static List<string> TakeAtStart(CSimulation simulation, CCountryTag country, IReadOnlyList<string> names, Action<string> report)
+	{
+		List<string> taken = Take(simulation.State, country, names, command => simulation.Post(command) && simulation.Pump() > 0, report);
+		for (int drains = 0; drains < 1000 && simulation.Pump() > 0; drains++)
+		{
+		}
+		return taken;
+	}
+
+	/// <summary>
 	/// Each decision named taken by the country, in the order given, each asked just before it is taken - so that one may
 	/// be offered by what the one before it did - and run before the next is asked. A decision is taken only as a person
 	/// could take it: one of the diplomatic decisions, the only ones offered, its <c>potential</c> and its <c>allow</c>
