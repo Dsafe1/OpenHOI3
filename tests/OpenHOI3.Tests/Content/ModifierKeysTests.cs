@@ -86,6 +86,19 @@ public class ModifierKeysTests : IDisposable
 		Assert.False(keys.Contains("corps_unit_limit"));
 		var enhanced = new CModifierKeys(new[] { "axis" }, enhanced: true);
 		Assert.Equal(150, enhanced.Count);
+		// An enhanced game's files may name twelve more: how many units a command holds, the torpedoes' hit chance and
+		// critical hits, and each service's starting experience and repair.
+		Assert.False(keys.Contains("corps_unit_limit"));
+		var enhanced = new CModifierKeys(new[] { "axis" }, enhanced: true);
+		Assert.Equal(152, enhanced.Count);
+		Assert.True(enhanced.Contains("land_unit_repair"));
+		Assert.True(enhanced.Contains("naval_unit_repair"));
+		Assert.True(enhanced.Contains("air_unit_repair"));
+		Assert.False(keys.Contains("naval_unit_repair"));
+		Assert.True(enhanced.Contains("land_starting_experience"));
+		Assert.True(enhanced.Contains("naval_starting_experience"));
+		Assert.True(enhanced.Contains("air_starting_experience"));
+		Assert.False(keys.Contains("land_starting_experience"));
 		Assert.True(enhanced.Contains("corps_unit_limit"));
 		Assert.True(enhanced.Contains("army_unit_limit"));
 		Assert.True(enhanced.Contains("army_group_unit_limit"));

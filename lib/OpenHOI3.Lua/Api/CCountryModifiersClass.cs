@@ -38,6 +38,10 @@ public static class CCountryModifiersClass
 				luaClass.Constant(constant, number);
 			}
 		}
+		for (int index = 0; index < CModifierTypes.Enhanced.Length; index++)
+		{
+			luaClass.Constant(CModifierTypes.Enhanced[index].Constant!, CModifierTypes.FirstEnhanced + index);
+		}
 		return luaClass;
 	}
 }

@@ -142,7 +142,7 @@ public static class CTheatreHeadquarters
 		state.LastUnitId += 2;
 
 		brigade.Experience = new CFixedPoint(Math.Min(CUnits.MostExperience.Raw,
-			country.Modifier[CUnits.UnitStartExperience].Raw * CFixedPoint.Scale / Fifth));
+			CBranchExperience.Of(country, type.Branch) * CFixedPoint.Scale / Fifth));
 		CUnits.RebuildStats(brigade);
 		long most = brigade.Stats[CSubUnitType.MaxStrength].Raw;
 		long strength = Math.Max(0, Math.Min(most * CFixedPoint.Scale / Fifth, most));

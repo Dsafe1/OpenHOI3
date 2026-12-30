@@ -530,11 +530,14 @@ public static class CBuildQueue
 
 	/// <summary>
 	/// The experience a whole building is worth: what the country's training law gives
-	/// a new unit, and for reserves the share of it the line was queued with.
+	/// a new unit - in an enhanced game with what the service of the line's first brigade
+	/// adds (<see cref="CBranchExperience"/>) - and for reserves the share of it the line
+	/// was queued with.
 	/// </summary>
 	private static long ExperienceRate(CCountry country, CConstruction construction)
 	{
-		long rate = country.Modifier[CUnits.UnitStartExperience].Raw;
+		EUnitBranch branch = construction.Brigades.Count != 0 ? construction.Brigades[0].Type.Branch : EUnitBranch.Land;
+		long rate = CBranchExperience.Of(country, branch);
 		if (construction.IsReserve)
 		{
 			rate = construction.ReservesFactor.Raw * rate / CFixedPoint.Scale;

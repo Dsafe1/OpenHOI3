@@ -110,7 +110,7 @@ public static class CReinforcement
 	public static long Speed(CCountry owner, CUnit unit, long crowding = CFixedPoint.Scale)
 	{
 		long speed = (CFixedPoint.Scale + owner.Modifier[Bonus].Raw)
-			* (CFixedPoint.Scale + owner.Modifier[UnitRepair].Raw) / CFixedPoint.Scale;
+			* (CFixedPoint.Scale + CBranchRepair.Of(owner, CBranchRepair.BranchOf(unit))) / CFixedPoint.Scale;
 		speed = speed * crowding / CFixedPoint.Scale;
 		return speed * unit.SuppliesReceived.Raw / CFixedPoint.Scale;
 	}
@@ -140,7 +140,10 @@ public static class CReinforcement
 
 		long reserveCost = Math.Max(CFixedPoint.Scale,
 			-country.Modifier[CUnits.ReservesPenaltySize].Raw * ReservePremium / CFixedPoint.Scale);
-		long startExperience = country.Modifier[CUnits.UnitStartExperience].Raw;
+		// By service, as an enhanced game's files may give each its own (CBranchExperience); the same three in a faithful one.
+		long landExperience = CBranchExperience.Of(country, EUnitBranch.Land);
+		long navalExperience = CBranchExperience.Of(country, EUnitBranch.Naval);
+		long airExperience = CBranchExperience.Of(country, EUnitBranch.Air);
 		long prideBonus = state.Defines[CManpower.MilitarySection, PrideBonus].Raw;
 
 		var crowding = new CBaseCrowding(state);
@@ -236,6 +239,12 @@ public static class CReinforcement
 					{
 						experience += prideBonus;
 					}
+					long startExperience = subUnit.Type.Branch switch
+					{
+						EUnitBranch.Naval => navalExperience,
+						EUnitBranch.Air => airExperience,
+						_ => landExperience,
+					};
 					experience = (CFixedPoint.Scale - added) * experience / CFixedPoint.Scale
 						+ added * startExperience / CFixedPoint.Scale;
 					subUnit.Experience = new CFixedPoint(Math.Min(experience, MostExperience));

@@ -133,6 +133,8 @@ public static class CModifierKinds
 	/// The kinds of an enhanced game's own, after the original's: how many units a corps, an army and an army group may
 	/// command, what sharpens the country's torpedoes, and how fast damage is mended - figures that are better for more.
 	/// Their names are the mod's to give, under these keys.
+	/// command, what sharpens the country's torpedoes, and the starting experience and the repair of each service -
+	/// figures that are better for more. Their names are the mod's to give, under these keys.
 	/// </summary>
 	public static IReadOnlyList<CModifierKind> Enhanced { get; } = new CModifierKind[]
 	{
@@ -146,6 +148,12 @@ public static class CModifierKinds
 		new(Sim.Combat.CNavalWeapons.AirCriticalRiskKind, "OPENHOI_MODIFIER_AIR_CRITICAL_RISK", false, false),
 		new(Sim.Provinces.CProvinceRepair.RepairRate, "OPENHOI_MODIFIER_REPAIR_RATE", true, true),
 		new(Sim.Provinces.CProvinceRepair.LocalRepairSpeed, "OPENHOI_MODIFIER_LOCAL_REPAIR_SPEED", true, true),
+		new(Sim.Units.CBranchExperience.LandKind, "OPENHOI_MODIFIER_LAND_STARTING_EXPERIENCE", false, true),
+		new(Sim.Units.CBranchExperience.NavalKind, "OPENHOI_MODIFIER_NAVAL_STARTING_EXPERIENCE", false, true),
+		new(Sim.Units.CBranchExperience.AirKind, "OPENHOI_MODIFIER_AIR_STARTING_EXPERIENCE", false, true),
+		new(Sim.Units.CBranchRepair.LandKind, "OPENHOI_MODIFIER_LAND_UNIT_REPAIR", true, true),
+		new(Sim.Units.CBranchRepair.NavalKind, "OPENHOI_MODIFIER_NAVAL_UNIT_REPAIR", true, true),
+		new(Sim.Units.CBranchRepair.AirKind, "OPENHOI_MODIFIER_AIR_UNIT_REPAIR", true, true),
 	};
 
 	private static readonly Dictionary<string, CModifierKind> ByKey = Index();
