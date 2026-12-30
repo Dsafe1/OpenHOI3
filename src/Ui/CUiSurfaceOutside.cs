@@ -244,6 +244,10 @@ public partial class CUiSurface
 		{
 			Beside(prop.Value.Text);
 		}
+		if (_besideHolder is not null)
+		{
+			_beside.Add(_besideHolder);                     // the window that holds what it was brought up beside
+		}
 		_client.KeepStandsBy(this, IsInsideTree());
 	}
 

@@ -1321,9 +1321,24 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	public bool StandsByItself => _window.LaidBy is null && _declared.Props.Get("place") is not null;
 
 	private CUiRect? _besideWhat;
+	private Control? _besideIt;
+	private string? _besideHolder;
 
-	/// <summary>What its screen brought it up beside, on the canvas: the anchor <c>beside</c>; the screen's corner before it has.</summary>
-	public CUiRect BesideWhat => _besideWhat ?? new CUiRect(0, 0, 0, 0);
+	/// <summary>
+	/// What its screen brought it up beside, on the canvas: the anchor <c>beside</c>; the screen's corner before it has. Where that
+	/// stands now - another density or theme has it elsewhere -, and where it last stood once it is gone or put away.
+	/// </summary>
+	public CUiRect BesideWhat
+	{
+		get
+		{
+			if (_besideIt is { } what && IsInstanceValid(what) && what.IsVisibleInTree())
+			{
+				_besideWhat = Measured(what, out _);
+			}
+			return _besideWhat ?? new CUiRect(0, 0, 0, 0);
+		}
+	}
 
 	/// <summary>
 	/// Its screen brings it up beside something of the interface - the key it was asked by (section 7, <c>beside</c>): where that
@@ -1331,7 +1346,22 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// </summary>
 	public void StandBy(Control what)
 	{
-		CGuiWindow? outermost = null;
+		_besideIt = what;
+		_besideWhat = Measured(what, out CGuiWindow? holder);
+		_besideHolder = holder?.OwnSurface?.WindowName;
+		if (_besideHolder is not null && _beside.Add(_besideHolder))
+		{
+			_client.KeepStandsBy(this, IsInsideTree());
+		}
+		_stood = false;                                     // brought up there, not on its way from where it was last
+		_follow = true;
+		_factChanged = true;
+		Wanted();
+	}
+
+	private static CUiRect Measured(Control what, out CGuiWindow? outermost)
+	{
+		outermost = null;
 		for (Node? at = what; at is not null; at = at.GetParent())
 		{
 			if (at is CGuiWindow { OwnSurface.StandsByItself: true } window)
@@ -1343,11 +1373,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			: outermost.GetGlobalTransform().AffineInverse() * what.GetGlobalTransform();
 		Vector2 from = outermost?.OwnSurface is { } holder ? new Vector2((float)holder.Placed.X, (float)holder.Placed.Y) : Vector2.Zero;
 		Vector2 start = within * Vector2.Zero + from, end = within * what.Size + from;
-		_besideWhat = new CUiRect(start.X, start.Y, end.X - start.X, end.Y - start.Y);
-		_stood = false;                                     // brought up there, not on its way from where it was last
-		_follow = true;
-		_factChanged = true;
-		Wanted();
+		return new CUiRect(start.X, start.Y, end.X - start.X, end.Y - start.Y);
 	}
 
 	/// <summary>Where the window that holds it stands, for one that stands by itself in it: its own place is on the canvas.</summary>
