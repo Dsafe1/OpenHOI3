@@ -42,6 +42,36 @@ public static class CWeatherEffects
 			? weather.Frozen.Raw > 0 && weather.Frozen >= least
 			: weather.Frozen != CFixedPoint.Zero;
 
+	/// <summary>
+	/// An enhanced game's: the infrastructure, 0 to under 1, above which roads stop keeping mud off a province and take
+	/// its toll on a march and on supply off instead - none at the define, all of it at ten levels - in place of the
+	/// original's roads that make and dry mud by every level (<c>docs/mechanics/weather.md</c>, section 1a). No define
+	/// keeps the original's.
+	/// </summary>
+	public const string MudRoadsFrom = "OPENHOI_MUD_ROADS_FROM";
+
+	/// <summary>
+	/// The share of mud's toll on a march and on supply, in thousandths, that a province's roads take off in an enhanced
+	/// game with <see cref="MudRoadsFrom"/>: how far its infrastructure - what is left of it under damage - stands above
+	/// the define, of the way from there to ten levels. Nothing in a game without the define.
+	/// </summary>
+	public static long MudRoadRelief(CGameState state, CProvince province)
+	{
+		if (!state.Rules.Enhanced || state.Weather.MudRoadsFrom(state.Defines) is not { } from)
+		{
+			return 0;
+		}
+		long above = Supply.CSupplyFigures.EffectiveInfrastructure(province) - from;
+		return above <= 0 ? 0 : System.Math.Min(above * Scale / (Scale - from), Scale);
+	}
+
+	/// <summary>What mud takes off, in thousandths of <paramref name="toll"/>: all of it less the roads' relief.</summary>
+	public static long AfterRoads(CGameState state, CProvince province, long toll)
+	{
+		long relief = MudRoadRelief(state, province);
+		return relief == 0 ? toll : toll * (Scale - relief) / Scale;
+	}
+
 	/// <summary>The most the weather may take off a unit's speed, in thousandths.</summary>
 	public const long MovementFloor = -989;
 
@@ -52,17 +82,19 @@ public static class CWeatherEffects
 	/// never above nothing:
 	///
 	///     mud, where the ground is not frozen at all (in an enhanced game, not frozen
-	///     enough - <see cref="MudFrozen"/>): muddyness times the define;
+	///     enough - <see cref="MudFrozen"/>): muddyness times the define, less what the
+	///     province's roads take off in an enhanced game (<see cref="MudRoadRelief"/>);
 	///     cold, below the threshold: the define, less the share the country's
 	///     winter_effects takes off it;
 	///     and no lower than the floor.
 	/// </summary>
-	public static long Movement(CGameState state, CWeather weather, CCountry country)
+	public static long Movement(CGameState state, CProvince province, CWeather weather, CCountry country)
 	{
 		long effect = 0;
 		if (!MudFrozen(state, weather))
 		{
-			effect = weather.Muddyness.Raw * state.Defines[WeatherSection, MuddynessMovementModifier].Raw / Scale;
+			effect = AfterRoads(state, province,
+				weather.Muddyness.Raw * state.Defines[WeatherSection, MuddynessMovementModifier].Raw / Scale);
 		}
 		if (weather.Temperature < state.Defines[WeatherSection, LandLowTemperatureThreshold])
 		{

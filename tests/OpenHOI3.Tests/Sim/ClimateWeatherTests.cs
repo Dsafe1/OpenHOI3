@@ -697,6 +697,92 @@ public class ClimateWeatherTests
 	}
 
 	[Fact]
+	public void Roads_above_the_define_keep_no_mud_off_in_an_enhanced_game()
+	{
+		// Heavy rain at 10 degrees under the cap of 0.02: roads of 0.8 make it 0.2 x 0.05 = 0.01 in the original's way; with
+		// the define at 0.4 the mud forms as on roads of 0.4, 0.6 x 0.05 = 0.03, capped at 0.02.
+		CProvince Rained(CGameState state, string infrastructure)
+		{
+			CProvince province = At(state);
+			province.Modifier.Set(OpenHOI3.Sim.Supply.CSupplyFigures.Infrastructure, CFixedPoint.Parse(infrastructure));
+			province.Weather.CloudCoverage = CFixedPoint.One;
+			CProvinceWeather.Update(state, province);
+			return province;
+		}
+		CProvince Dried(CGameState state, string infrastructure)
+		{
+			CProvince province = At(state);
+			province.Modifier.Set(OpenHOI3.Sim.Supply.CSupplyFigures.Infrastructure, CFixedPoint.Parse(infrastructure));
+			province.Weather.Muddyness = CFixedPoint.Parse("0.5");
+			CProvinceWeather.Update(state, province);
+			return province;
+		}
+
+		CGameState state = World(Climate());
+		state.Defines.Set(CProvinceWeather.Section, CProvinceWeather.MudRainGainCap, CFixedPoint.Parse("0.02"));
+		Assert.Equal(CFixedPoint.Parse("0.01"), Rained(state, "0.8").Weather.Muddyness);
+		// A dry hour at 10 degrees: roads of 0.8 dry 0.8 x 0.005 = 0.004.
+		Assert.Equal(CFixedPoint.Parse("0.496"), Dried(state, "0.8").Weather.Muddyness);
+
+		state.Defines.Set(CWeatherEffects.WeatherSection, CWeatherEffects.MudRoadsFrom, CFixedPoint.Parse("0.4"));
+		Assert.Equal(CFixedPoint.Parse("0.02"), Rained(state, "0.8").Weather.Muddyness);
+		// Dried as on roads of 0.4: the least, 0.002.
+		Assert.Equal(CFixedPoint.Parse("0.498"), Dried(state, "0.8").Weather.Muddyness);
+		// Roads at the define or under it make and dry mud as they did.
+		Assert.Equal(CFixedPoint.Parse("0.498"), Dried(state, "0.3").Weather.Muddyness);
+
+		// A faithful game keeps the original's.
+		CGameState original = World(Climate(), enhanced: false);
+		original.Defines.Set(CWeatherEffects.WeatherSection, CWeatherEffects.MudRoadsFrom, CFixedPoint.Parse("0.4"));
+		Assert.Equal(CFixedPoint.Parse("0.496"), Dried(original, "0.8").Weather.Muddyness);
+	}
+
+	[Fact]
+	public void Roads_above_the_define_take_their_share_off_mud_s_toll_in_an_enhanced_game()
+	{
+		CGameState state = World(Climate());
+		state.Defines.Set(CWeatherEffects.WeatherSection, CWeatherEffects.MuddynessMovementModifier, CFixedPoint.Parse("-0.75"));
+		state.Defines.Set(CWeatherEffects.WeatherSection, OpenHOI3.Sim.Supply.CSupplyFigures.MudTax, CFixedPoint.Parse("0.9"));
+		state.Defines.Set(OpenHOI3.Sim.Supply.CSupplyFigures.Military, OpenHOI3.Sim.Supply.CSupplyFigures.SupplyTax, CFixedPoint.Parse("0.2"));
+		CProvince province = state.Province(0);
+		province.Modifier.Set(OpenHOI3.Sim.Supply.CSupplyFigures.Infrastructure, CFixedPoint.Parse("0.7"));
+		province.Weather.Muddyness = CFixedPoint.One;
+		province.Weather.Temperature = CFixedPoint.FromInt(5);
+		var country = new OpenHOI3.Sim.Countries.CCountry { Tag = new OpenHOI3.Sim.Countries.CCountryTag("GER"), Name = "Germany", DefinitionFile = "" };
+
+		// Without the define, the whole toll: three quarters of the speed, and a load's 0.1 times 1.9.
+		Assert.Equal(-750, CWeatherEffects.Movement(state, province, province.Weather, country));
+		Assert.Equal(CFixedPoint.Parse("0.19"), OpenHOI3.Sim.Supply.CSupplyFigures.Loss(state, province));
+
+		// From 0.4, roads of 0.7 stand half the way to ten levels and take half off.
+		state.Defines.Set(CWeatherEffects.WeatherSection, CWeatherEffects.MudRoadsFrom, CFixedPoint.Parse("0.4"));
+		Assert.Equal(500, CWeatherEffects.MudRoadRelief(state, province));
+		Assert.Equal(-375, CWeatherEffects.Movement(state, province, province.Weather, country));
+		Assert.Equal(CFixedPoint.Parse("0.145"), OpenHOI3.Sim.Supply.CSupplyFigures.Loss(state, province));
+
+		// None at the define or under it, all of it at ten levels; damage to the roads counts.
+		province.Modifier.Set(OpenHOI3.Sim.Supply.CSupplyFigures.Infrastructure, CFixedPoint.Parse("0.4"));
+		Assert.Equal(-750, CWeatherEffects.Movement(state, province, province.Weather, country));
+		province.Modifier.Set(OpenHOI3.Sim.Supply.CSupplyFigures.Infrastructure, CFixedPoint.One);
+		Assert.Equal(0, CWeatherEffects.Movement(state, province, province.Weather, country));
+		Assert.Equal(CFixedPoint.Parse("0.1"), OpenHOI3.Sim.Supply.CSupplyFigures.Loss(state, province));
+
+		// A define of ten levels or more leaves no roads to relieve.
+		state.Defines.Set(CWeatherEffects.WeatherSection, CWeatherEffects.MudRoadsFrom, CFixedPoint.One);
+		Assert.Equal(-750, CWeatherEffects.Movement(state, province, province.Weather, country));
+
+		// A faithful game keeps the original's.
+		CGameState original = World(Climate(), enhanced: false);
+		original.Defines.Set(CWeatherEffects.WeatherSection, CWeatherEffects.MuddynessMovementModifier, CFixedPoint.Parse("-0.75"));
+		original.Defines.Set(CWeatherEffects.WeatherSection, CWeatherEffects.MudRoadsFrom, CFixedPoint.Parse("0.4"));
+		CProvince faithful = original.Province(0);
+		faithful.Modifier.Set(OpenHOI3.Sim.Supply.CSupplyFigures.Infrastructure, CFixedPoint.One);
+		faithful.Weather.Muddyness = CFixedPoint.One;
+		faithful.Weather.Temperature = CFixedPoint.FromInt(5);
+		Assert.Equal(-750, CWeatherEffects.Movement(original, faithful, faithful.Weather, country));
+	}
+
+	[Fact]
 	public void Mud_counts_on_ground_frozen_less_than_the_define_in_an_enhanced_game()
 	{
 		CGameState state = World(Climate());
@@ -706,12 +792,12 @@ public class ClimateWeatherTests
 
 		// The original's: any frost and the mud is nothing.
 		Assert.True(CWeatherEffects.MudFrozen(state, weather));
-		Assert.Equal(0, CWeatherEffects.Movement(state, weather, country));
+		Assert.Equal(0, CWeatherEffects.Movement(state, state.Province(0), weather, country));
 
 		// Half frozen before it counts: at 0.3 the mud slows, at 0.5 it does not.
 		state.Defines.Set(CWeatherEffects.WeatherSection, CWeatherEffects.FrozenGroundAt, CFixedPoint.Parse("0.5"));
 		Assert.False(CWeatherEffects.MudFrozen(state, weather));
-		Assert.Equal(-300, CWeatherEffects.Movement(state, weather, country));
+		Assert.Equal(-300, CWeatherEffects.Movement(state, state.Province(0), weather, country));
 		weather.Frozen = CFixedPoint.Parse("0.5");
 		Assert.True(CWeatherEffects.MudFrozen(state, weather));
 

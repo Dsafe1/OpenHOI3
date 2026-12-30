@@ -213,7 +213,7 @@ public static class CMovementSpeed
 
 		if (isLand)
 		{
-			long weather = CWeatherEffects.Movement(state, here.Weather, country);
+			long weather = CWeatherEffects.Movement(state, here, here.Weather, country);
 			modifier = modifier * (Scale + weather + here.Modifier[LocalUnitSpeedKey].Raw) / Scale;
 
 			long share = MobileShare(unit);
@@ -273,7 +273,7 @@ public static class CMovementSpeed
 		long weather = Scale, local = Scale, mobile = Scale;
 		if (IsLand(unit))
 		{
-			weather = Scale + CWeatherEffects.Movement(state, here.Weather, country);
+			weather = Scale + CWeatherEffects.Movement(state, here, here.Weather, country);
 			local = Scale + here.Modifier[LocalUnitSpeedKey].Raw;
 			long share = MobileShare(unit);
 			if (share > 0)

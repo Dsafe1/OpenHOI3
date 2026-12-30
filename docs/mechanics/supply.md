@@ -387,6 +387,8 @@ arrives (section 12). On arriving in a province, a load loses
 
     mud       = muddyness x MUDDYNESSSUPPLYTAXMODIFIER (0.25)       not on frozen ground (in an enhanced game with
                                                                     OPENHOI_FROZEN_GROUND_AT, frozen to that share)
+                                                                    in an enhanced game with OPENHOI_MUD_ROADS_FROM,
+                                                                    less the roads' share (weather.md, section 1a)
     partisans = PARTISAN_EFFECT_ON_SUPPLY_TAX (0.1) x the province's local_partisan_support
                 x (1 - suppression, held between 0 and 1)           only where its holder is
                                                                     at war with its owner

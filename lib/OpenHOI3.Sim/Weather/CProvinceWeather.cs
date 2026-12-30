@@ -253,6 +253,11 @@ public static class CProvinceWeather
 		if (land)
 		{
 			long infrastructure = CSupplyFigures.EffectiveInfrastructure(province);
+			// An enhanced game's roads above the define keep no mud off: they take its toll off instead (CWeatherEffects).
+			if (defines.MudRoadsFrom is { } roadsFrom)
+			{
+				infrastructure = Math.Min(infrastructure, roadsFrom);
+			}
 			bool thawing = defines.ThawMudAbove is { } above ? temperature > above : temperature >= -5000;
 			if (precipitation > 500 || (frozen > 0 && thawing))
 			{
