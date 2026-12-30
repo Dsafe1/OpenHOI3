@@ -31,6 +31,7 @@ public static class CUiTableKind
 			CUiKeys.Length("most_words") with { Doc = "the most it widens any other to; the table is narrower than its room where no column takes more" },
 			CUiKeys.Length("most_figures") with { Default = "0", Doc = "the most it widens a column of figures to, once the words have theirs" },
 			CUiKeys.Length("after") with { Default = "0", Doc = "the room kept after a column of figures that one of words follows" },
+			CUiKeys.Bool("flush") with { Default = "no", Doc = "whether the heads of figures end where the figures under them do" },
 			CUiKeys.Bool("across") with { Default = "no", Doc = "whether columns that cannot all be read in its width are moved across, the first kept, by a rail at its foot or the wheel with Shift" },
 			CUiWindowKind.Animation("enter") with { Doc = "how a table newly given comes in" },
 			CUiKeys.Either(CUiKeys.Name("rail"), CUiKeys.Block("rail", _ => CUiListKind.Rail)) with { Doc = "its rail, as a list's" },

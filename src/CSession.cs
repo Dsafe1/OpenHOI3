@@ -1721,6 +1721,7 @@ public partial class CSession : Node
 					return true;
 				};
 				gui.ScreenOpen = name => name.Equals("any", System.StringComparison.OrdinalIgnoreCase) ? AnyScreenOpen()
+					: name.Equals("statistics", System.StringComparison.OrdinalIgnoreCase) ? _statistics?.IsOpen == true
 					: ScreenNamed(name) is { IsOpen: true };
 				// A declared key opens a country screen or a page's window by its name (nativepages.md, section 7).
 				gui.OpenScreen = OpenScreenNamed;
