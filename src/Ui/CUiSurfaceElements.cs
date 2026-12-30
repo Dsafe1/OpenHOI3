@@ -152,6 +152,12 @@ public partial class CUiSurface
 					face.Style(props);
 				}
 			}
+			else if (seat.Bare && props.Text("draw") == "own")
+			{
+				seat.Bare = false;                          // a theme's own window may show what the one before it did not
+				control.Modulate = Colors.White;
+				CGuiObject.UnmarkBare(control);
+			}
 			else if (!seat.Bare && props.Text("draw", props.Text("style").Length > 0 || props.Has("as") && props.Text("as") != "flag" ? "face" : "own") == "face"
 				&& control is not CGuiWindow and not CGuiListBox)
 			{

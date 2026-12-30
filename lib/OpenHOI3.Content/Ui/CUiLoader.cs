@@ -97,7 +97,8 @@ public static class CUiLoader
 		{
 			foreach (CUiWindow window in file.Windows.Where(window => window.Failed))
 			{
-				Report(window, window.Faults, set.Windows.GetValueOrDefault(window.Name) == window, ", and is built from its .gui declaration");
+				Report(window, window.Faults, window.Theme.Length > 0 || set.Windows.GetValueOrDefault(window.Name) == window,
+					window.Theme.Length > 0 ? $" for the theme {window.Theme}, which shows the one declared for all" : ", and is built from its .gui declaration");
 			}
 			foreach (CUiMarker marker in file.Markers.Where(marker => marker.Failed))
 			{

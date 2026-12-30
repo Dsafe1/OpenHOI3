@@ -36,6 +36,9 @@ public sealed class CUiWindow : CUiDeclaration
 	/// <summary>The parent it is declared for alone, before a slash; empty for every parent.</summary>
 	public string Within { get; }
 
+	/// <summary>The theme it is the window's declaration for (section 8.4); empty for the one every theme without one of its own shows.</summary>
+	public string Theme => Props.Text("theme");
+
 	/// <summary>Names of its type's left out on purpose (section 11.1).</summary>
 	public IReadOnlyList<string> Omit => Props.Names("omit");
 

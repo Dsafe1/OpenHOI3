@@ -180,7 +180,7 @@ public sealed class CUiClient
 	public IReadOnlyList<CUiSurface> Surfaces => _surfaces;
 
 	/// <summary>The declaration a window is built from, for a parent where one is given for it alone; null where none.</summary>
-	public CUiWindow? FindWindow(string window, string? within) => Set.FindWindow(window, within);
+	public CUiWindow? FindWindow(string window, string? within) => Set.FindWindow(window, within, Look.Themes);
 
 	/// <summary>Another country screen or page is open, or none: every window that asks is laid out again.</summary>
 	public void TellWhatIsOpen()
@@ -531,7 +531,7 @@ public sealed class CUiClient
 	public int ShowUnseen(Node place)
 	{
 		int shown = 0;
-		if (Set.Windows.Values.Any(window => window.Nodes().Any(node => node.Kind.Name == "view")))
+		if (Set.EveryWindow.Any(window => window.Nodes().Any(node => node.Kind.Name == "view")))
 		{
 			foreach (string face in Look.FontFiles())
 			{

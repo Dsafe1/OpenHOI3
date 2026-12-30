@@ -17,7 +17,7 @@ public static class CUiElementCheck
 {
 	public static void Check(CUiSet set, CGuiTypes gui, Action<string> problem)
 	{
-		foreach (CUiWindow window in set.Windows.Values)
+		foreach (CUiWindow window in set.EveryWindow)
 		{
 			CGuiWindowType? type = TypeOf(gui, window);
 			if (type is null && set.Registry.OwnWindows.ContainsKey(window.Name))
@@ -36,7 +36,7 @@ public static class CUiElementCheck
 				continue;
 			}
 			var placed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-			IEnumerable<CUiNode> patched = set.Patches.Where(patch => !patch.OnTemplate && window.Is(patch.Name))
+			IEnumerable<CUiNode> patched = set.Patches.Where(patch => window.Theme.Length == 0 && !patch.OnTemplate && window.Is(patch.Name))
 				.SelectMany(patch => patch.Ops).SelectMany(op => op.Nodes);
 			foreach ((CUiNode node, string name) in Elements(window.Content.Concat(patched).ToList(), set, NoParams, new HashSet<CUiTemplate>()))
 			{
@@ -86,7 +86,7 @@ public static class CUiElementCheck
 			List<string> loose = type.Children.Select(child => child.Name)
 				.Where(name => name.Length > 0 && !placed.Contains(name) && !omit.Contains(name))
 				.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-			if (loose.Count > 0)
+			if (loose.Count > 0 && window.Theme.Length == 0)
 			{
 				problem(CDiagnostics.Located(window.File, window.Line,
 					$"window {window.Name} neither places nor omits {string.Join(", ", loose)}: they are not built"));

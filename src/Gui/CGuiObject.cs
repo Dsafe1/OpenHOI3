@@ -35,6 +35,23 @@ public partial class CGuiObject : Control
 		}
 	}
 
+	/// <summary>Its own picture and words drawn again: the theme taken now shows them (<c>draw = own</c>), the last did not.</summary>
+	public static void UnmarkBare(Node node)
+	{
+		if (node.HasMeta(BareMeta))
+		{
+			node.RemoveMeta(BareMeta);
+			if (node is TextureRect picture)
+			{
+				picture.Visible = true;
+			}
+		}
+		foreach (Node child in node.GetChildren())
+		{
+			UnmarkBare(child);
+		}
+	}
+
 	public CGuiType GuiType { get; private set; } = null!;
 
 	/// <summary>

@@ -12,7 +12,7 @@ public static class CUiOlderMeans
 {
 	public static void Check(CUiSet set, CWindowMotions motions, Action<string> problem)
 	{
-		foreach (CUiWindow window in set.Windows.Values)
+		foreach (CUiWindow window in set.EveryWindow)
 		{
 			if (window.Failed)
 			{

@@ -45,6 +45,7 @@ public static class CUiWindowKind
 	/// <summary>A window's own keys (section 11.3).</summary>
 	public static IReadOnlyList<CUiKey> WindowKeys { get; } = new[]
 	{
+		CUiKeys.Name("theme") with { Doc = "the window as this theme alone has it, whole, in place of the one declared for all", Capability = "theme_window" },
 		CUiKeys.Block("place", _ => Place) with { Doc = "where it stands; where not given, its host rectangle" },
 		CUiKeys.Word("layer", "as_made", "top") with { Default = "as_made", Doc = "`top`: over all else in what holds it, from when it is shown" },
 		CUiKeys.Block("facts", _ => CUiActions.Facts) with { Doc = "facts it begins with: which of its tabs is shown before one is pressed" },

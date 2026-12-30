@@ -350,7 +350,7 @@ public sealed class CUiCrossCheck
 	{
 		IEnumerable<CUiDeclaration> declarations = _set.Themes.Values.Cast<CUiDeclaration>()
 			.Concat(_set.Densities.Values).Concat(AllStyles()).Concat(_set.Columns.Values).Concat(_set.Templates.Values)
-			.Concat(_set.Windows.Values).Concat(_set.Materials.Values).Concat(_set.Effects.Values).Concat(_set.Animations.Values)
+			.Concat(_set.EveryWindow).Concat(_set.Materials.Values).Concat(_set.Effects.Values).Concat(_set.Animations.Values)
 			.Concat(_set.Themes.Values.SelectMany(theme => theme.Materials.Cast<CUiDeclaration>().Concat(theme.Effects).Concat(theme.Animations)))
 			.Concat(_set.Markers.Values).Concat(_set.Patches).Concat(_set.Themes.Values.SelectMany(theme => theme.Densities));
 		foreach (CUiDeclaration declaration in declarations)
@@ -385,7 +385,7 @@ public sealed class CUiCrossCheck
 	{
 		var ownStates = new HashSet<string>(AllStyles().SelectMany(style => style.States.Where(s => s.IsOwn).Select(s => s.State)),
 			StringComparer.OrdinalIgnoreCase);
-		foreach (CUiWindow window in _set.Windows.Values)
+		foreach (CUiWindow window in _set.EveryWindow)
 		{
 			CheckTree(window.Content, window.Faults, ownStates);
 			CheckWindowAnimations(window.Props, window.File);
@@ -402,7 +402,7 @@ public sealed class CUiCrossCheck
 			CheckFields(marker);
 			CheckViews(marker);
 		}
-		foreach (CUiWindow window in _set.Windows.Values)
+		foreach (CUiWindow window in _set.EveryWindow)
 		{
 			ReportFar(window.Content, "stands in no marker");
 		}

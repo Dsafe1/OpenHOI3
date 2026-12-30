@@ -26,7 +26,16 @@ public static class CUiLayering
 			Take(set.Styles, layerFiles.Where(file => !file.LeftOut).SelectMany(file => file.Styles), problem);
 			Take(set.Columns, layerFiles.SelectMany(file => file.Columns), problem);
 			Take(set.Templates, layerFiles.Where(file => !file.LeftOut).SelectMany(file => file.Templates), problem);
-			Take(set.Windows, layerFiles.Where(file => !file.LeftOut).SelectMany(file => file.Windows), problem);
+			List<CUiWindow> windows = layerFiles.Where(file => !file.LeftOut).SelectMany(file => file.Windows).ToList();
+			Take(set.Windows, windows.Where(window => window.Theme.Length == 0), problem);
+			foreach (IGrouping<string, CUiWindow> theme in windows.Where(window => window.Theme.Length > 0).GroupBy(window => window.Theme, StringComparer.OrdinalIgnoreCase))
+			{
+				if (!set.ThemeWindows.TryGetValue(theme.Key, out Dictionary<string, CUiWindow>? own))
+				{
+					set.ThemeWindows[theme.Key] = own = new Dictionary<string, CUiWindow>(StringComparer.OrdinalIgnoreCase);
+				}
+				Take(own, theme, problem);
+			}
 			Take(set.Materials, layerFiles.SelectMany(file => file.Materials), problem);
 			Take(set.Effects, layerFiles.SelectMany(file => file.Effects), problem);
 			Take(set.Animations, layerFiles.SelectMany(file => file.Animations), problem);

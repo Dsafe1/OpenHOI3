@@ -94,7 +94,7 @@ internal sealed class CUiCheckRun
 			_report.Windows.Add((window.Name, window.File, window.Line));
 			foreach ((CUiCheckContext context, CUiLook look) in looks)
 			{
-				Open(window, context, look);
+				Open(Set.InTheme(window, look.Themes), context, look);
 			}
 		}
 		foreach (string why in _inputs.Pictures.Missing.Values)
@@ -128,7 +128,7 @@ internal sealed class CUiCheckRun
 	{
 		if (!_others.TryGetValue((look, name), out CUiCheckLaid? other))
 		{
-			if (Set.FindWindow(name) is not { Failed: false } window || !_laying.Add(name))
+			if (Set.FindWindow(name, null, look.Themes) is not { Failed: false } window || !_laying.Add(name))
 			{
 				return null;
 			}

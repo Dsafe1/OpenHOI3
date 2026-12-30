@@ -39,6 +39,11 @@ public sealed class CUiTreeBuilder
 	private readonly IReadOnlyList<CUiPlacedItem> _items;
 	private readonly CUiEntries? _entries;
 	private readonly List<CUiRepeat> _repeats = new();
+	private readonly HashSet<string> _places = new(StringComparer.OrdinalIgnoreCase);
+	private readonly HashSet<string> _inlined = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>Whether what is made now is not to stand: another theme's declaration of the window, made for the names of its elements alone.</summary>
+	private bool _gathers;
 
 	private CUiTreeBuilder(CUiSet set, IUiConditions conditions, CUiLook? look, Action<string> problem, IReadOnlyList<CUiPlacedItem>? items,
 		CUiEntries? entries)
@@ -66,11 +71,8 @@ public sealed class CUiTreeBuilder
 		var scope = new Scope(window.Window, window.File);
 		scope.Windows.Add(window.Name);
 		List<CUiTreeNode> content = builder.MakeAll(window.Content, scope);
-		builder.Patch(content, window.Window, onTemplate: false, scope);
-		if (window.Within.Length > 0)
-		{
-			builder.Patch(content, window.Name, onTemplate: false, scope);
-		}
+		builder.PatchWindow(content, window, scope);
+		builder.Gather(window, scope);
 		var rootProps = new CUiProps(window.Props.All.ToList());
 		var root = new CUiTreeNode(builder.Registry.Kinds["window"], rootProps, window.File, window.Line, builder.WhensOf(rootProps))
 		{
@@ -82,7 +84,36 @@ public sealed class CUiTreeBuilder
 		{
 			CUiGrounds.Stand(root, look);
 		}
-		return new CUiTree(window.Window, root, builder._elements, builder._unapplied) { Repeats = builder._repeats };
+		return new CUiTree(window.Window, root, builder._elements, builder._unapplied)
+		{
+			Repeats = builder._repeats, Places = builder._places, LaidInside = builder._inlined,
+		};
+	}
+
+	/// <summary>A window's patches, on its bare name and on the one it is declared by. **A theme's own window is whole**: none is laid on it.</summary>
+	private void PatchWindow(List<CUiTreeNode> content, CUiWindow window, Scope scope)
+	{
+		if (window.Theme.Length > 0)
+		{
+			return;
+		}
+		Patch(content, window.Window, onTemplate: false, scope);
+		if (window.Within.Length > 0)
+		{
+			Patch(content, window.Name, onTemplate: false, scope);
+		}
+	}
+
+	/// <summary>The names every other theme's declaration of the window places, for the union of 11.5: a switch of theme makes no element.</summary>
+	private void Gather(CUiWindow window, Scope scope)
+	{
+		bool gathered = _gathers;                           // a window inside one that is gathered itself has its other themes' too
+		_gathers = true;
+		foreach (CUiWindow other in _set.Variants(window).Where(other => other != window))
+		{
+			PatchWindow(MakeAll(other.Content, new Scope(scope.Window, other.File) { Windows = scope.Windows.ToList() }), other, new Scope(scope.Window, other.File) { Windows = scope.Windows.ToList() });
+		}
+		_gathers = gathered;
 	}
 
 	/// <summary>What a node's values are made in: a template's parameters and its holes' fillings, the templates and windows open.</summary>
@@ -166,9 +197,14 @@ public sealed class CUiTreeBuilder
 		if (node.Kind.Name == "window" && made.Children.Count == 0)
 		{
 			Inline(made, scope);
+			if (made.Children.Count > 0)
+			{
+				_inlined.Add(made.Name);
+			}
 		}
 		if (node.Kind.Name == "place")
 		{
+			_places.Add(made.Name);
 			PutItems(made, scope);
 		}
 		return made;
@@ -180,7 +216,7 @@ public sealed class CUiTreeBuilder
 		string key = node.Props.Text("key");
 		string path = _entries?.Path(each) ?? each;
 		int count = _entries?.Count(path) ?? (int)(node.Props.Get("samples")?.Number ?? 2);
-		if (_entries is not null)
+		if (_entries is not null && !_gathers)
 		{
 			_repeats.Add(new CUiRepeat(each, key, _entries.Signature(each, key)));
 		}
@@ -235,18 +271,15 @@ public sealed class CUiTreeBuilder
 		{
 			return;                                         // its screen puts it in, with a surface of its own
 		}
-		CUiWindow? declared = _set.FindWindow(name, scope.Window);
+		CUiWindow? declared = _set.FindWindow(name, scope.Window, _look?.Themes);
 		if (declared is null || scope.Windows.Contains(declared.Name, StringComparer.OrdinalIgnoreCase))
 		{
 			return;
 		}
 		var inner = new Scope(declared.Window, declared.File) { Windows = scope.Windows.Append(declared.Name).ToList() };
 		List<CUiTreeNode> content = MakeAll(declared.Content, inner);
-		Patch(content, declared.Window, onTemplate: false, inner);
-		if (declared.Within.Length > 0)
-		{
-			Patch(content, declared.Name, onTemplate: false, inner);     // by the name it is declared by, `country_diplomacy/country_info`
-		}
+		PatchWindow(content, declared, inner);
+		Gather(declared, inner);
 		// The placement's keys stand before the declaration's own: `height = fill` where it is placed.
 		var props = declared.Props.All.Where(prop => !placed.Props.Has(prop.Key)).Concat(placed.Props.All).ToList();
 		placed.Props = new CUiProps(props);
@@ -464,7 +497,7 @@ public sealed class CUiTreeBuilder
 		foreach (CUiPatch patch in _set.Patches.Where(patch => patch.OnTemplate == onTemplate
 			&& patch.Name.Equals(target, StringComparison.OrdinalIgnoreCase)))
 		{
-			bool holds = patch.When is null || CUiConditionEval.Holds(patch.When, _conditions, _look);
+			bool holds = !_gathers && (patch.When is null || CUiConditionEval.Holds(patch.When, _conditions, _look));
 			var patchScope = new Scope(scope.Window, patch.File)
 			{
 				Template = scope.Template, Params = scope.Params, Fills = scope.Fills, Templates = scope.Templates, Windows = scope.Windows,

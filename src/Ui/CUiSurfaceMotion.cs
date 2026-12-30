@@ -66,7 +66,17 @@ public partial class CUiSurface
 	/// <summary>The veil as the look has it: how dark, and towards the theme's <c>colour.veil</c> - black where it gives none.</summary>
 	private void TakeVeil()
 	{
-		if (_veil is not null && _declared.Props.Get("veil")?.Block is { } veil)
+		CUiProps? said = _window.LaidBy is null ? _declared.Props.Get("veil")?.Block : null;
+		if (_veil is null && said is not null)
+		{
+			MakeVeil(said);                                 // the theme taken now has the window with one, the last had not
+			return;
+		}
+		if (_veil is not null)
+		{
+			_veil.Visible = said is not null;
+		}
+		if (_veil is not null && said is { } veil)
 		{
 			_veil.Take(VeilDark(veil), _client.VeilColour);
 		}

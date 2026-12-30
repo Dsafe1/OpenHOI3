@@ -167,9 +167,13 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_sources = new CUiWindowSources(this);
 		_anchors = new CUiWindowAnchors(this);
 		_tree = client.TreeOf(declared, _conditions);
-		foreach (CUiProp fact in declared.Props.Get("facts")?.Block?.All ?? CUiProps.Empty.All)
+		var begun = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (CUiProp fact in client.Set.Variants(declared).Prepend(declared).SelectMany(any => any.Props.Get("facts")?.Block?.All ?? CUiProps.Empty.All))
 		{
-			window.Publish(fact.Key, FactText(fact.Value, null));
+			if (begun.Add(fact.Key))
+			{
+				window.Publish(fact.Key, FactText(fact.Value, null));
+			}
 		}
 		_changedFacts.Clear();                              // what a fact begins with is no change of it: nothing plays, and sounds, for that
 		if (window.LaidBy is null && declared.Props.Get("veil")?.Block is { } veil)
@@ -185,10 +189,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	public bool Places(string element) => _tree.Elements.Contains(element);
 
 	/// <summary>Whether the declaration has a <c>place</c> of that name, where its screen puts what it makes (section 11.4).</summary>
-	public bool IsPlace(string name) => _tree.Nodes.Any(node => node.Kind.Name == "place" && node.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+	public bool IsPlace(string name) => _tree.Places.Contains(name);
 
 	/// <summary>Whether a window placed in this one is laid out from the declaration: its node holds what is in it.</summary>
-	public bool LaysOut(string window) => _tree.Nodes.Any(node => node.IsElement && node.Kind.Name == "window"
+	public bool LaysOut(string window) => _tree.LaidInside.Contains(window) || _tree.Nodes.Any(node => node.IsElement && node.Kind.Name == "window"
 		&& node.Name.Equals(window, StringComparison.OrdinalIgnoreCase) && node.Children.Count > 0);
 
 	/// <summary>An element made for the declaration, kept, and told to tell this surface of its changes.</summary>
@@ -823,6 +827,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		_stale = false;
 		KeepViews();
 		KeepLeans();
+		if (!_declared.IsMarker && _client.FindWindow(_type.Name, _within) is { } theirs)
+		{
+			_declared = theirs;                             // a theme may have the window whole for itself (section 8.4)
+		}
 		List<(CUiTreeNode Node, CUiNodeLife? Life)> played = _animated.Select(node => (node, _life.GetValueOrDefault(node.Id))).ToList();
 		CUiTree was = _tree;
 		_tree = TreeNow();
@@ -950,7 +958,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// </summary>
 	public bool TakeDeclaration(CUiSet set)
 	{
-		CUiWindow? fresh = _declared.IsMarker ? set.FindMarker(_type.Name) : set.FindWindow(_type.Name, _within);
+		CUiWindow? fresh = _declared.IsMarker ? set.FindMarker(_type.Name) : set.FindWindow(_type.Name, _within, _client.Look.Themes);
 		if (fresh is null)
 		{
 			CDiagnostics.Problem($"interface language: window {_type.Name} is kept as it was on screen: its declaration read again is not there or fails");

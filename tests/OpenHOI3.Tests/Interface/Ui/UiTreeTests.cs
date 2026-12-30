@@ -156,6 +156,47 @@ public class UiTreeTests
 		Assert.Equal(new[] { "threat" }, compact.Hidden(compactConditions));
 	}
 
+	private const string TwoThemes = """
+		theme = { name = "plain" }
+		theme = { name = "old" parent = "plain" }
+		theme = { name = "older" parent = "old" }
+		window = { name = "w" height = 10 omit = { b } facts = { tab = one }
+			row = { block = actions text = { name = "a" } window = { name = "inner" } } }
+		window = { name = "inner" column = { text = { name = "x" } } }
+		patch = { window = "w" add = { block = actions button = { name = "c" } } }
+		window = { name = "w" theme = old height = 20 free = { text = { name = "a" } icon = { name = "b" } } }
+		window = { name = "inner" theme = old free = { icon = { name = "y" } } }
+		""";
+
+	[Fact]
+	public void A_theme_may_have_a_window_whole_for_itself_and_for_those_behind_which_it_stands()
+	{
+		var files = new UiFiles(TwoThemes);
+		files.NoProblems();
+		Assert.Equal(10, files.Set.FindWindow("w")!.Props.Get("height")!.Number);
+		Assert.Equal(10, files.Set.FindWindow("w", null, new[] { "plain" })!.Props.Get("height")!.Number);
+		Assert.Equal(20, files.Set.FindWindow("w", null, new[] { "old", "plain" })!.Props.Get("height")!.Number);
+		Assert.Equal(20, files.Set.FindWindow("w", null, new[] { "older", "old", "plain" })!.Props.Get("height")!.Number);
+		Assert.Equal("w", files.Set.Windows["w"].Name);
+	}
+
+	[Fact]
+	public void A_themes_own_window_takes_no_patch_and_the_elements_are_those_of_every_theme()
+	{
+		var files = new UiFiles(TwoThemes);
+		CUiTree plain = CUiTreeBuilder.Build(files.Set, files.Set.FindWindow("w")!, new CUiConditionSet(files.Look()), files.Problems.Add, files.Look());
+		CUiTree old = CUiTreeBuilder.Build(files.Set, files.Set.FindWindow("w", null, new[] { "old" })!, new CUiConditionSet(files.Look()), files.Problems.Add, files.Look());
+		files.NoProblems();
+		Assert.Equal("window:w(row(text:a window:inner(column(text:x)) button:c))", Shape(plain.Root));
+		Assert.Equal("window:w(free(text:a icon:b))", Shape(old.Root));
+		string[] all = { "a", "b", "c", "inner", "x", "y" };
+		Assert.Equal(all, plain.Elements.OrderBy(name => name));
+		Assert.Equal(all, old.Elements.OrderBy(name => name));
+		// What one theme lays out in the window is made to be laid out in it, whichever is chosen as it is made.
+		Assert.Contains("inner", old.LaidInside);
+		Assert.Contains("inner", plain.LaidInside);
+	}
+
 	[Fact]
 	public void A_window_inside_another_is_patched_by_the_name_it_is_declared_by()
 	{

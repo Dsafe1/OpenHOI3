@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace OpenHOI3.Content.Ui;
 
@@ -30,6 +31,13 @@ public sealed class CUiSet
 	public Dictionary<string, CUiColumns> Columns { get; } = Table<CUiColumns>();
 	public Dictionary<string, CUiTemplate> Templates { get; } = Table<CUiTemplate>();
 	public Dictionary<string, CUiWindow> Windows { get; } = Table<CUiWindow>();
+
+	/// <summary>The windows a theme declares whole for itself (section 8.4), by the theme's name and then the window's.</summary>
+	public Dictionary<string, Dictionary<string, CUiWindow>> ThemeWindows { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>Every window's declaration: the one for all, and each theme's own.</summary>
+	public IEnumerable<CUiWindow> EveryWindow => Windows.Values.Concat(ThemeWindows.Values.SelectMany(own => own.Values));
+
 	public Dictionary<string, CUiMaterial> Materials { get; } = Table<CUiMaterial>();
 	public Dictionary<string, CUiEffect> Effects { get; } = Table<CUiEffect>();
 	public Dictionary<string, CUiAnimation> Animations { get; } = Table<CUiAnimation>();
@@ -61,7 +69,8 @@ public sealed class CUiSet
 	/// (<c>parent/window</c>, section 11.2), else the bare name's; null where it is not declared, or where it failed and
 	/// is to be built from its <c>.gui</c> declaration.
 	/// </summary>
-	public CUiWindow? FindWindow(string window, string? within = null)
+	/// <param name="themes">The theme chosen and those behind it, the nearest first: one that declares the window whole has it so.</param>
+	public CUiWindow? FindWindow(string window, string? within = null, IEnumerable<string>? themes = null)
 	{
 		CUiWindow? found = null;
 		if (!string.IsNullOrEmpty(within))
@@ -72,8 +81,29 @@ public sealed class CUiSet
 		{
 			Windows.TryGetValue(window, out found);
 		}
-		return found is { Failed: false } ? found : null;
+		return found is not null ? InTheme(found, themes) is { Failed: false } taken ? taken : null : null;
 	}
+
+	/// <summary>A window's declaration under a theme: the theme's own, or the nearest behind it that has one, else the one given.</summary>
+	public CUiWindow InTheme(CUiWindow window, IEnumerable<string>? themes)
+	{
+		if (ThemeWindows.Count == 0 || themes is null)
+		{
+			return window;
+		}
+		foreach (string theme in themes)
+		{
+			if (ThemeWindows.TryGetValue(theme, out Dictionary<string, CUiWindow>? own) && own.TryGetValue(window.Name, out CUiWindow? whole) && !whole.Failed)
+			{
+				return whole;
+			}
+		}
+		return Windows.GetValueOrDefault(window.Name) ?? window;
+	}
+
+	/// <summary>Every declaration of a window that may stand, whichever theme is chosen: its elements are made for all of them (section 11.5).</summary>
+	public IEnumerable<CUiWindow> Variants(CUiWindow window) => ThemeWindows.Count == 0 ? new[] { window }
+		: ThemeWindows.Values.Append(Windows).Select(own => own.GetValueOrDefault(window.Name)).OfType<CUiWindow>().Where(other => !other.Failed);
 
 	/// <summary>The marker of a name, as a window is built from it; null where none is declared, or it failed.</summary>
 	public CUiWindow? FindMarker(string name) => Markers.TryGetValue(name, out CUiMarker? found) && !found.Failed ? found.Window : null;

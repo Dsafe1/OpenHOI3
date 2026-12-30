@@ -47,6 +47,10 @@ public sealed class CUiTree
 	/// <summary>Every element name the declaration and any of its patches place, under any condition.</summary>
 	public IReadOnlySet<string> Elements { get; }
 
+	/// <summary>Every <c>place</c> any variant has, and every window inside this one that any variant lays out in it.</summary>
+	public IReadOnlySet<string> Places { get; internal init; } = new HashSet<string>();
+	public IReadOnlySet<string> LaidInside { get; internal init; } = new HashSet<string>();
+
 	/// <summary>What a patch asked that this tree had no place for, in words: for the inspector; the reader reported it at load.</summary>
 	public List<string> Unapplied { get; }
 

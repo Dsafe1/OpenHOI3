@@ -534,6 +534,19 @@ with `when = { density = compact }` replaces **a named block** of the window, se
 one (section 12). Never a whole window: a window written twice is the duplication come back, and the check reports a
 patch that replaces a window's root.
 
+**But a theme may have a window whole for itself**: `window = { name = "lobby" theme = restored ... }` is that window's declaration
+under the theme `restored` and the themes behind which it stands (`parent`), in place of the one declared for all. It is
+for a theme that is another *arrangement* and not another colour: BlackICE's "Classic", every window as the original had it
+(the user, 2026-12-30: "you basically reskinned Black ICE. We just wanted classic with animations"). The sentence above stands for a
+density, and for a theme that is a look.
+
+- It has its own keys - `place`, `veil`, `enter`, `facts` - and takes nothing from the other. **No patch is laid on it**: it is whole.
+- The window's elements are the union of every declaration's (11.5), so a switch of theme makes none and frees none; what a declaration
+  does not place is hidden under its theme. The facts it begins with are the union too, the chosen theme's own first.
+- A theme's window that fails is reported, and the one for all is shown in its place.
+- An element that a theme draws `own` where the theme before drew it by a style shows its own picture and words again.
+- `requires = { theme_window }` names it.
+
 ### 8.5 Tinted pictures, and what is never themed
 
 - **A mask** is a sprite whose picture is a shape, not a colour. `masks = { GFX_bi_sign_gear GFX_bi_sign_flag }`
