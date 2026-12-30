@@ -146,6 +146,12 @@ public sealed class CClickScript
 				_perf?.Invoke(entry["perf:".Length..]);
 				continue;
 			}
+			// drawn:path writes what every element shows, where and by what picture: two of a run, before and after a change of theme, are compared.
+			if (entry.StartsWith("drawn:", System.StringComparison.Ordinal))
+			{
+				CDrawnLog.Write(_host.GetTree().Root, entry["drawn:".Length..]);
+				continue;
+			}
 			// look:compact puts a density of the declared interface's in force, look:theme=name a theme.
 			if (entry.StartsWith("look:", System.StringComparison.Ordinal))
 			{

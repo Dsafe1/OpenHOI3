@@ -549,6 +549,11 @@ density, and for a theme that is a look.
 - An element that a theme draws `own` where the theme before drew it by a style shows its own picture and words again.
 - `requires = { theme_window }` names it.
 
+**An element lives on over a change of theme**: the window is laid out anew, its elements are the same nodes. So whatever one theme's declaration takes
+from an element - its own picture, by `draw = face` - the next gives back where it leaves the drawing to the element, said or not. What a theme leaves
+behind cannot be read in the files: a run's `--click=drawn:path` writes what every element shows, once in a theme and once in it again after another,
+and the two are the same.
+
 ### 8.5 Tinted pictures, and what is never themed
 
 - **A mask** is a sprite whose picture is a shape, not a colour. `masks = { GFX_bi_sign_gear GFX_bi_sign_flag }`
