@@ -8,6 +8,19 @@ ones for testing and have no section of their own.
 
 ## [Unreleased]
 
+## [1.1.4] - 2026-12-31
+
+### Added
+
+- A mod's new version can take over the battle plans you saved in an earlier one.
+
+### Fixed
+
+- In enhanced games, the decision list updates shortly after a decision, also while paused.
+- In enhanced games, a province renamed by an event keeps its name after a load.
+- The message of a bombing of a province with no units in it can be closed again.
+- Texts on battle plans are black, as in the original, not red.
+
 ## [1.1.3] - 2026-12-28
 
 ### Added
