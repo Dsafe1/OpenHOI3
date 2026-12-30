@@ -72,7 +72,8 @@ both to the fixed pipeline. About twenty intrinsics are used; `#define` is objec
   the last mode's borders a moment; a few provinces changing hands keep the lines, shown a moment late. The colours'
   part of the last three sets of colours made is kept, so a mode come back to - the political map after another - has
   its borders at once. The colours are followed once a frame, at its end, after both the way and the colours are set. The rivers'
-  effect may read the fields too, and is taken again with the names. The original's files ask for nothing of the kind.
+  effect may read the fields too, and is taken again with the names; and so may the land borders' technique (`TerrainShader_Border`), so that its
+  lines can end at the coast the land is cut to - a border's tile writes depth, and one that hangs over the sea leaves the frame's grey there. The original's files ask for nothing of the kind.
 - **A map look may give an effect's parameter its value** (*Ours*): a parameter named `Openhoi...` of the land's, the
   borders', the sea's or the rivers' effects, declared with a value of its own, keeps that unless the look names it in its
   `effect_figures` - one theme's sea another colour than the next's from the same file (`mapdraw.md`, section 9). With a `lamp` in

@@ -2377,6 +2377,8 @@ public partial class CMapSurface : Node3D
 		Set(border, BorderAll, "MapWidth", (float)_map.Width);
 		Set(border, BorderAll, "MapHeight", (float)_map.Height);
 		SetTexture(border, BorderAll, "OpenhoiCountryMap", _sea0Texture);
+		// And the distance fields where it asks for those: lines that end at the coast the land's effect cuts itself to.
+		BindFields(border, BorderAll, water: false);
 		SetFigures(border, BorderAll, FiguresGiven);
 	}
 
