@@ -195,6 +195,8 @@ public sealed partial class CEspionageView : CCountryView
 			{
 				continue;
 			}
+			// Ours, for a mod's look: whose filter it is, by the files' own name, which its words are not in another language.
+			box.Publish("faction", group.Faction);
 			window.AddBeside(box, "espionage_faction_start");
 			box.MoveTo(at);
 			at += step;

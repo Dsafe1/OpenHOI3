@@ -186,6 +186,8 @@ The original's, none raised for a decision but the first:
 
 ## Ours
 
+- **A faction's filter tells its window which faction it is**, the fact `faction` with the files' own name (`axis`), whatever the language: a mod's look may have a
+  picture for each.
 - **What the screen tells a declared window** (`uilanguage.md`, section 13.4), facts that change nothing of the original's: the pie's shares, the
   largest first, as `party_1_share` (`45%`), `party_1_colour` (`#RRGGBB`), `party_1_name` and on, empty for a party with none; `party_pointed`, `place_<n>`
   for the slice the pointer is on or `none`; `party_share`, `party_colour` and `party_name`, that slice's, the largest's where it is on none. The
