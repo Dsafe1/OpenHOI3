@@ -763,7 +763,8 @@ public sealed class CUiDrawListBuilder
 		{
 			case "blocks":
 			{
-				int count = Math.Clamp((int)Figure(props.Get("count"), 10), 1, 64);
+				int count = Math.Clamp((int)(props.Get("count") is { Form: EUiValueForm.Binding } many && _from is not null
+					? CUiBindingEval.Number(many, _from, _look) ?? 10 : Figure(props.Get("count"), 10)), 1, 64);
 				double gap = Figure(props.Get("gap"), 2);
 				double each = (rect.W - gap * (count - 1)) / count;
 				bool partial = props.Get("partial")?.IsTrue == true;

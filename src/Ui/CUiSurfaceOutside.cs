@@ -67,6 +67,34 @@ public partial class CUiSurface
 		}
 	}
 
+	private double _givenLeast;
+
+	/// <summary>How high a row of a list that shares its height would be for what it holds alone; nought for any other.</summary>
+	public double Needed { get; private set; }
+
+	/// <summary>That is another: the other rows of its line are to be as high.</summary>
+	public event Action? NeedChanged;
+
+	/// <summary>The least height the list it is a row of gives it (section 10.3, <c>share</c>): it is higher where what it holds is; nought for none.</summary>
+	public void GiveLeast(double least)
+	{
+		if (Math.Abs(_givenLeast - least) < 0.01)
+		{
+			return;
+		}
+		_givenLeast = least;
+		if (_layout is null)
+		{
+			return;                                         // laid out so the first time
+		}
+		if (_stale)
+		{
+			_rebuild = true;
+			return;
+		}
+		Relayout(CUiAnimator.Now, restyled: false);
+	}
+
 	/// <summary>The heights it was laid out to in the widths it was given, the two last ones: a row of a panel made wide and put back goes between them.</summary>
 	private readonly List<(double Width, double Height)> _heights = new();
 

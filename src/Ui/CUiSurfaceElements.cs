@@ -373,6 +373,8 @@ public partial class CUiSurface
 		}
 		list.Space(props.Get("gap") is { } between ? (float)Look.NumberOf(between) : 0f,
 			props.Get("border") is { } border ? (float)Look.NumberOf(border) : null);
+		list.Share = props.Get("share")?.Block is { } share
+			? (share.Get("least") is { } least ? (float)Look.NumberOf(least) : 0f, share.Get("most") is { } most ? (float)Look.NumberOf(most) : float.MaxValue) : null;
 		CUiValue? rail = props.Get("rail");
 		float strip = 0f;
 		list.Glides = glides;

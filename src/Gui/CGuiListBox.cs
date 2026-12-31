@@ -391,6 +391,48 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 	}
 
+	/// <summary>
+	/// Ours, for a declared window (uilanguage.md, section 10.3): its rows share its height between these two figures, as many as there
+	/// are (<see cref="CGuiLayout.RowShare"/>); null for rows as high as they are of their own.
+	/// </summary>
+	public (float Least, float Most)? Share { get; set; }
+
+	/// <summary>
+	/// The rows' share worked out again, as rows came or went, the box changed or one needs another height; every row told where it is another. Those side
+	/// by side are all as high as the one of them that needs the most: no hole beside a law that does much.
+	/// </summary>
+	private void ShareOut()
+	{
+		float shared = Share is { } between && _entries.Count > 0
+			? CGuiLayout.RowShare(Size.Y - 2f * Border, _entries.Count, _across, Gap, between.Least, between.Most) : 0f;
+		if (shared == 0f && !_shares)
+		{
+			return;
+		}
+		_shares = shared > 0f;
+		_filling = true;                                    // laid out once done, by whoever asked
+		for (int first = 0; first < _entries.Count; first += _across)
+		{
+			int end = Math.Min(first + _across, _entries.Count);
+			for (int pass = 0; pass < 2; pass++)            // what a row needs is known once it has been laid out with a share
+			{
+				double line = shared;
+				for (int index = first; _shares && index < end; index++)
+				{
+					line = Math.Max(line, (_entries[index] as CGuiWindow)?.OwnSurface?.Needed ?? 0);
+				}
+				for (int index = first; index < end; index++)
+				{
+					(_entries[index] as CGuiWindow)?.OwnSurface?.GiveLeast(line);
+				}
+			}
+		}
+		_filling = false;
+	}
+
+	/// <summary>Whether the rows have been given a share, which a look without one takes back.</summary>
+	private bool _shares;
+
 	private void Widen(Control entry)
 	{
 		if (_rowWidth is { } width && entry is CGuiWindow { OwnSurface: { } surface })
@@ -1163,6 +1205,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		{
 			_heard[entry] = () => EntryResized(entry);
 			entry.Resized += _heard[entry];
+			if (entry is CGuiWindow { OwnSurface: { } surface })
+			{
+				surface.NeedChanged += _heard[entry];
+			}
 		}
 	}
 
@@ -1172,6 +1218,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		if (_heard.Remove(entry, out Action? heard) && IsInstanceValid(entry))
 		{
 			entry.Resized -= heard;
+			if (entry is CGuiWindow { OwnSurface: { } surface })
+			{
+				surface.NeedChanged -= heard;
+			}
 		}
 	}
 
@@ -1480,6 +1530,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		{
 			return;
 		}
+		ShareOut();
 		AskRoom();
 		for (int index = 0; index < _entries.Count; index++)
 		{
@@ -1691,12 +1742,35 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		Glided?.Invoke();
 	}
 
+	/// <summary>Whether what the pointer is on is no part of the list nor of a window the list stands in: another window lies over it there.</summary>
+	private bool IsUnderAnother()
+	{
+		Node? over = GetViewport().GuiGetHoveredControl();
+		if (over is null || over == this || IsAncestorOf(over))
+		{
+			return false;
+		}
+		while (over is not null and not CGuiWindow)
+		{
+			over = over.GetParent();
+		}
+		return over is not null && !over.IsAncestorOf(this);
+	}
+
 	/// <summary>
 	/// The wheel scrolls the list the mouse is over, a line a notch, whatever of the
 	/// list it is over - a line's button would otherwise keep the turn to itself.
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
+		if (@event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown })
+		{
+			return;
+		}
+		if (Surface is not null && IsUnderAnother())
+		{
+			return;                                         // the choice laid over the page has the wheel, not the page's list under it
+		}
 		if (_asHigh && (_outer is not null || Ui.CUiScrollHold.Scrolls(this)))
 		{
 			return;                                         // none of its rows is out of its view: what it stands in scrolls them

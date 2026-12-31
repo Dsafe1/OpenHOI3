@@ -132,23 +132,26 @@ public partial class CUiSurface
 	}
 
 	/// <summary>
-	/// An Escape while a panel is wide: it is put back before the page is shut, and what is laid over the page is called off before that.
-	/// Answers whether either was.
+	/// An Escape before it shuts the page: what is laid over the page is called off first, as by a press on its veil, and then a panel that is
+	/// wide put back - one an Escape. Answers whether either was.
 	/// </summary>
 	/// <param name="shuts">The button that has the key, where one has: one in the panel itself keeps it.</param>
 	internal bool NarrowFirst(CGuiButton? shuts = null)
 	{
-		if (_way is not { Out: true } way || _leaving || !IsVisibleInTree() || PanelOf(way) is not { } panel
-			|| (shuts is not null && _seatOf.TryGetValue(shuts, out CUiSeat? seat) && NodeOf(seat) is { } node && IsUnder(node, panel)))
+		if (_leaving || !IsVisibleInTree())
 		{
 			return false;
 		}
-		// A choice laid over the page is what an Escape is for while it is up: as a press on its veil.
 		if (_client.Surfaces.LastOrDefault(other => other != this && !other._leaving && other._veil?.Pressed is not null && other._window.IsVisibleInTree()
 			&& _window.IsAncestorOf(other._window)) is { } choice)
 		{
 			choice._veil!.Pressed!();
 			return true;
+		}
+		if (_way is not { Out: true } way || PanelOf(way) is not { } panel
+			|| (shuts is not null && _seatOf.TryGetValue(shuts, out CUiSeat? seat) && NodeOf(seat) is { } node && IsUnder(node, panel)))
+		{
+			return false;
 		}
 		Narrow();
 		return true;

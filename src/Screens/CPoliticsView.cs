@@ -188,6 +188,14 @@ public sealed partial class CPoliticsView : CCountryView
 					bar.Tooltip = () => CPoliticsTooltips.Organisation(Localise, State, Player, index);
 				}
 			}
+			// A party of the files that a submod has not, whose bar would stand empty.
+			foreach (CGuiIcon bar in chart.GetChildren().OfType<CGuiIcon>().Where(icon => icon.GuiType.Name.EndsWith("_org", StringComparison.OrdinalIgnoreCase)))
+			{
+				if (!_parties.ContainsKey(bar))
+				{
+					bar.Visible = false;
+				}
+			}
 		}
 		FillLegend(window);
 		MakeCabinet();
@@ -354,6 +362,7 @@ public sealed partial class CPoliticsView : CCountryView
 				row.Publish("party_share", Share(party).ToString(CultureInfo.InvariantCulture));
 				row.Publish("party_organisation", Organised(party).ToString(CultureInfo.InvariantCulture));
 				row.Publish("party_pointed", party == pointed ? "yes" : "no");
+				row.Publish("party_organisation_tip", OrganisationTip(party + 1));
 			}
 		}
 		if (_pie is not null)
@@ -421,7 +430,42 @@ public sealed partial class CPoliticsView : CCountryView
 				bar.SetProgress(CPoliticsScreenText.OrganisationBar(Player, ideology.Index));
 			}
 		}
+		TellMoreParties(chart);
 	}
+
+	private string OrganisationTip(int ideology)
+	{
+		if (ideology >= Player.Organisation.Count)
+		{
+			return "";
+		}
+		CTooltip tip = CPoliticsTooltips.Organisation(Localise, State, Player, ideology);
+		return tip.Delayed.Length > 0 ? tip.Text + "\n" + tip.Delayed : tip.Text;
+	}
+
+	/// <summary>
+	/// The parties the files' chart has no bar for - a submod's own - told to a mod's declaration as the list <c>parties_more</c>, their bars
+	/// to be drawn after the others.
+	/// </summary>
+	private void TellMoreParties(CGuiWindow chart)
+	{
+		string json = System.Text.Json.JsonSerializer.Serialize(new
+		{
+			parties_more = State.Ideologies.Skip(1).Where(ideology => ideology.Index < Player.Organisation.Count && chart.TryFindIcon(ideology.Name + "_org") is null)
+				.Select(ideology => new
+				{
+					key = ideology.Name, name = CPartyText.Name(Localise, ideology.Name, Player.Tag.Value), colour = "#" + ideology.Colour.ToGodot().ToHtml(false),
+					organisation = CPoliticsScreenText.OrganisationBar(Player, ideology.Index), tip = OrganisationTip(ideology.Index),
+				}),
+		});
+		if (json != _moreParties)
+		{
+			_moreParties = json;
+			Window?.TakeData(json);
+		}
+	}
+
+	private string _moreParties = "";
 
 	/// <summary>A row for every ideology but the null one, made once, under the country's names then.</summary>
 	private void FillLegend(CGuiWindow window)

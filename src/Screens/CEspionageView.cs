@@ -688,6 +688,11 @@ public sealed partial class CEspionageView : CCountryView
 			Window.Publish($"party_{place + 1}_colour", place < order.Count ? Colour(order[place]) : "");
 			Window.Publish($"party_{place + 1}_name", place < order.Count ? Name(order[place]) : "");
 		}
+		// The same as a list, as long as the parties are many.
+		Window.TakeData(System.Text.Json.JsonSerializer.Serialize(new
+		{
+			parties = order.Select(slice => new { key = slice, name = Name(slice), share = Share(slice), colour = Colour(slice), pointed = slice == pointed }),
+		}));
 		Window.Publish("party_pointed", pointed >= 0 ? $"place_{order.IndexOf(pointed) + 1}" : "none");
 		int shown = pointed >= 0 ? pointed : order.Count > 0 ? order[0] : -1;
 		Window.Publish("party_share", shown >= 0 ? Share(shown) : "");
