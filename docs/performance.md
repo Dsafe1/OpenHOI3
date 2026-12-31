@@ -2616,3 +2616,16 @@ first choice of a map mode stops the map (`mechanics/loadingscreen.md`). A way i
 
 **The letters' distance fields.** What a `view` enlarges is drawn from fields of every letter of the look's typefaces (`mechanics/uilanguage.md`, section 8.1), 0.6 of the 1.4 seconds the declared windows took
 behind the loading screen. They are begun as the interface is read, on a thread beside the load, and only waited for there (`CUiTypefaces.BeginFields`).
+
+**The holes a load leaves in the C library's heap**, where the engine's own objects are, are given back with the collector's (`CMemoryReturn`, section 12): some 100 MB that nothing used and
+the library kept. It is what the load itself took and let go of; without the declared interface 10 MB stood so.
+
+All of it together, the same runs, two of each, beside the game without the declared interface and the map look:
+
+| | without | as it was | now |
+| --- | --- | --- | --- |
+| own memory on the map, 1936 | 1,698 MB | 2,977 | 1,948 |
+| after 50 seconds at the top speed | 2,124 | 4,111 | 2,380 |
+| hours a second there | 44.7 | 39.2 | 44.0 |
+| from the start of the program to the map | 12.6 s | 20.0 | 15.9 |
+| nodes | 22,458 | 58,836 | 17,563 |
