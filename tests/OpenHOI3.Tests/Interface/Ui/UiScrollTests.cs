@@ -51,6 +51,25 @@ public class UiScrollTests
 		return (Box("a").W, Box("text").Stripped);
 	}
 
+	/// <summary>A row brought into view: its head at the top as far as there is room, nothing where all of it shows, and from where it was last sent.</summary>
+	[Fact]
+	public void A_stretch_is_reached_only_where_it_does_not_show()
+	{
+		var place = new CUiScrolling();
+		place.Laid(shows: 100, holds: 400);
+		place.Reach(20, 40, 100);
+		Assert.Equal(0, place.Aim);
+		place.Reach(90, 40, 100);                           // its foot is cut
+		Assert.Equal(90, place.Aim);
+		Assert.Equal(0, place.At);                          // it glides there
+		place.Reach(150, 40, 100);
+		Assert.Equal(90, place.Aim);                        // in view once it has arrived
+		place.Reach(50, 40, 100);
+		Assert.Equal(50, place.Aim);
+		place.Reach(380, 20, 100);
+		Assert.Equal(300, place.Aim);
+	}
+
 	[Fact]
 	public void A_rails_strip_is_kept_only_while_there_is_more_than_shows()
 	{

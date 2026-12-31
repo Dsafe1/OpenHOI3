@@ -59,6 +59,13 @@ public sealed class CUiScrollPane : IUiScrolled
 		_wanted();
 	}
 
+	/// <summary>Gliding to a stretch of what it holds, where that is not all in view (<see cref="CUiScrolling.Reach"/>).</summary>
+	public void Reach(double top, double height, double shows)
+	{
+		Place.Reach(top, height, shows);
+		_wanted();
+	}
+
 	/// <summary>Put so far down at once, as far as there is room.</summary>
 	public void StandAt(double down)
 	{

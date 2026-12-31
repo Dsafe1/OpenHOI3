@@ -50,6 +50,26 @@ public partial class CUiScrollHold : Control
 		}
 	}
 
+	/// <summary>
+	/// A row of a declared window's list brought into view, gliding as the wheel sends it there, where it is not all in view: by the
+	/// list where that scrolls itself, and by each scroll it stands in (<c>docs/mechanics/uilanguage.md</c>, section 16).
+	/// </summary>
+	public static void Reveal(Control row)
+	{
+		for (Node? at = row.GetParent(); at is not null; at = at.GetParent())
+		{
+			if (at is Gui.CGuiListBox list)
+			{
+				list.Reach(row);
+			}
+			else if (at is CUiScrollHold hold)
+			{
+				Rect2 stands = hold.Content.GetGlobalTransform().AffineInverse() * row.GetGlobalRect();
+				hold._pane.Reach(stands.Position.Y, stands.Size.Y, hold.Size.Y);
+			}
+		}
+	}
+
 	/// <summary>Whether something stands in one that has more than it shows, at any depth: the wheel over it is that scroll's.</summary>
 	public static bool Scrolls(Node node)
 	{

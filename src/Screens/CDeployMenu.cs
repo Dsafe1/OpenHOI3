@@ -82,6 +82,13 @@ public partial class CDeployMenu : Control
 	private bool _listStale;
 
 	/// <summary>
+	/// How many seconds until the first of the units meant by a key for all of a kind is brought into view, nought for none: by
+	/// then the list stands in the room the press left it, and the map's last frame, the menu in it, has faded behind it.
+	/// </summary>
+	private double _reveal;
+	private const double RevealAfter = 0.3;
+
+	/// <summary>
 	/// Raised when what is being placed changes: with the unit when a line is chosen, with all
 	/// the units of a kind when their key is, and with null when it has been placed or the menu closes.
 	/// </summary>
@@ -236,12 +243,13 @@ public partial class CDeployMenu : Control
 		SetPlacingBuilding(null);
 		SetPlacing(null);
 		ForgetStayed();
+		_listStale |= _choosingTarget;                       // from the units one may join back to all that wait
 		_choosingTarget = false;
 		_targetsStale = false;
-		_listStale = true;                                   // from the units one may join back to all that wait
 		_placingAll = kind;
 		TellPlacing();
 		PlacingChanged?.Invoke(units);
+		_reveal = RevealAfter;
 	}
 
 	/// <summary>
@@ -394,6 +402,12 @@ public partial class CDeployMenu : Control
 		if (_open && _window is not null)
 		{
 			Refresh();
+			// A long frame counts for a thirtieth, as in that fade.
+			if (_reveal > 0 && (_reveal -= Math.Min(delta, 1.0 / 30)) <= 0 && _placingAll is { } kind
+				&& _lines.Find(line => line.Unit is { } unit && CDeployment.Service(unit) == kind) is { } first)
+			{
+				Ui.CUiScrollHold.Reveal(first.Window);
+			}
 		}
 	}
 

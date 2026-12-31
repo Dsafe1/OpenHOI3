@@ -24,6 +24,9 @@ public partial class CTooltips : CanvasLayer
 	private ulong _entered;
 	private Vector2 _mouse;
 
+	/// <summary>Where the pointer stood the frame before.</summary>
+	private Vector2 _mouseBefore;
+
 	/// <summary>
 	/// The tooltip of the province under a point of the map, or null for none. Not given
 	/// yet: what a province's tooltip says is a reading of its own.
@@ -109,6 +112,14 @@ public partial class CTooltips : CanvasLayer
 
 		CTooltip tooltip = Aside(Ask((int)screen.Y));
 		string text = Composed(tooltip, still);
+		// What has opened over a pointer at rest is not hovered until that moves: nothing is said of what lies under it. In the
+		// frame the mouse has moved in, what is hovered is what is there.
+		bool moved = _mouseBefore != _mouse;
+		_mouseBefore = _mouse;
+		if (text.Length > 0 && !moved && CTooltipCover.Covers(this, GetViewport().GuiGetHoveredControl(), _mouse))
+		{
+			text = "";
+		}
 		CTooltipRoom? beside = text.Length == 0 ? null : Beside(text, screen);
 		_box.KeepWithin(beside?.Width);
 		_box.Show(text);
