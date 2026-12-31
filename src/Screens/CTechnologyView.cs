@@ -171,7 +171,7 @@ public partial class CTechnologyView : CCountryView
 		{
 			_detailsWindow = details;
 			_details = new CTechDetails(Context, details) { Visible = false };
-			_details.StartPressed += () => ToggleResearch(_selected);
+			_details.StartPressed += StartOrStop;
 			_details.ClosePressed += () => Select(null);
 			_details.NeedPressed += Select;
 		}
@@ -876,23 +876,35 @@ public partial class CTechnologyView : CCountryView
 		}
 	}
 
-	/// <summary>Puts a technology at the end of the queue, or takes it off.</summary>
-	private void ToggleResearch(CTechnology? technology)
+	/// <summary>
+	/// The panel's own key: the research started or stopped, and with that done the panel shut where a mod declares the screen's
+	/// home (technologyscreen.md, section 7). A press that was not taken leaves it up.
+	/// </summary>
+	private void StartOrStop()
+	{
+		if (ToggleResearch(_selected) && _home is not null)
+		{
+			Select(null);
+		}
+	}
+
+	/// <summary>Puts a technology at the end of the queue, or takes it off, and answers whether the order was taken.</summary>
+	private bool ToggleResearch(CTechnology? technology)
 	{
 		if (technology is null)
 		{
-			return;
+			return false;
 		}
 		List<string> queue = Player.ResearchQueue.ToList();
 		if (!queue.Remove(technology.Name))
 		{
 			if (!CResearch.MayResearchNext(Simulation.State, Player, technology))
 			{
-				return;
+				return false;
 			}
 			queue.Add(technology.Name);
 		}
-		Simulation.Post(new CSetResearchQueueCommand(Player.Tag, queue));
+		return Simulation.Post(new CSetResearchQueueCommand(Player.Tag, queue));
 	}
 
 	private void Reorder(CTechnology technology, int by)

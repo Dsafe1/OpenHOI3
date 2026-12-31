@@ -230,7 +230,8 @@ key `open` goes to it. And the panel's own facts: `standing` (`open`, `queued`, 
 day, `adds_to`, `cheaper`, `asks` (`no`, `few`, `yes`), `does`, and `technology`, its name where the heading has a model's.
 
 *Ours:* `start` puts the technology on the end of the queue, or takes it off; the panel's own `close` goes back to the
-theories and practicals. `start` and the two status icons are kept up to date as the panel stands, the original's
+theories and practicals. Where a mod declares the screen's home (`openhoi_tech_home`), a press of `start` that was taken shuts the panel too,
+the user's wish of 2026-12-31; one that was not leaves it up, and without the declaration it stays up as before. `start` and the two status icons are kept up to date as the panel stands, the original's
 routine for them past the panel's making not being read.
 
 **A row a piece is put in is made 180 wide and as tall as its text** - its text box's own account of it, its lines
