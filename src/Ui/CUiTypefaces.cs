@@ -83,19 +83,59 @@ public sealed class CUiTypefaces
 		{
 			return known;
 		}
-		FontFile? made = null;
-		if (File(gameRelative) is FontFile plain)
+		FontFile? made = NewFields(gameRelative);
+		if (made is not null)
 		{
-			made = new FontFile
-			{
-				Data = plain.Data, AllowSystemFallback = false, MultichannelSignedDistanceField = true, MsdfPixelRange = FieldRange, MsdfSize = FieldSize,
-			};
-			made.RenderRange(0, new Vector2I(FieldSize, 0), 0x20, 0x7E);
-			made.RenderRange(0, new Vector2I(FieldSize, 0), 0xA0, 0xFF);
+			Letters(made);
 		}
+		return made;
+	}
+
+	private FontFile? NewFields(string gameRelative)
+	{
+		FontFile? made = File(gameRelative) is not FontFile plain ? null : new FontFile
+		{
+			Data = plain.Data, AllowSystemFallback = false, MultichannelSignedDistanceField = true, MsdfPixelRange = FieldRange, MsdfSize = FieldSize,
+		};
 		_fields[gameRelative] = made;
 		return made;
 	}
+
+	private static void Letters(FontFile face)
+	{
+		face.RenderRange(0, new Vector2I(FieldSize, 0), 0x20, 0x7E);
+		face.RenderRange(0, new Vector2I(FieldSize, 0), 0xA0, 0xFF);
+	}
+
+	private System.Threading.Tasks.Task _letters = System.Threading.Tasks.Task.CompletedTask;
+
+	/// <summary>
+	/// The fields of these typefaces begun beside the load, for <see cref="FieldsMade"/> to wait for at its end: two dozen typefaces' letters are over
+	/// half a second of work. A letter drawn meanwhile is waited for by the renderer, which has the typeface to itself as it makes one.
+	/// </summary>
+	public void BeginFields(IEnumerable<string> files)
+	{
+		var made = new List<FontFile>();
+		foreach (string file in files)
+		{
+			if (!_fields.ContainsKey(file) && NewFields(file) is { } face)
+			{
+				made.Add(face);
+			}
+		}
+		System.Threading.Tasks.Task before = _letters;
+		_letters = System.Threading.Tasks.Task.Run(() =>
+		{
+			before.Wait();
+			foreach (FontFile face in made)
+			{
+				Letters(face);
+			}
+		});
+	}
+
+	/// <summary>Every field begun is made.</summary>
+	public void FieldsMade() => _letters.Wait();
 
 	private Font? File(string gameRelative)
 	{

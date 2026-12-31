@@ -2613,3 +2613,6 @@ A frame of the top bar with figures rolling: 0.26 ms and 92 KB before, 0.08 and 
 **Views of the map that are never drawn.** The land has four ways of being drawn, two styles near and far, and the sea its own; the loading screen makes each, so that no
 first choice of a map mode stops the map (`mechanics/loadingscreen.md`). A way is some 2,700 instances with materials of their own: 48 MB of the engine's and a quarter of a second. Under a map look with
 `near_at_every_height` the far ones are never shown (`mechanics/mapdraw.md`, section 9), and are not made now; a look that has them, taken while a game runs, makes them as it comes.
+
+**The letters' distance fields.** What a `view` enlarges is drawn from fields of every letter of the look's typefaces (`mechanics/uilanguage.md`, section 8.1), 0.6 of the 1.4 seconds the declared windows took
+behind the loading screen. They are begun as the interface is read, on a thread beside the load, and only waited for there (`CUiTypefaces.BeginFields`).

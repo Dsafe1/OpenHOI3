@@ -74,6 +74,7 @@ public sealed class CUiClient
 		var client = new CUiClient(directories, context, set);
 		CEnhancedSettings own = CEnhancedSettingsFile.Read(CEnhancedSettingsFile.DefaultPath(directories), _ => { });
 		client.Choose(own.UiTheme, own.UiDensity);
+		client.BeginFields();
 		return client;
 	}
 
@@ -540,13 +541,7 @@ public sealed class CUiClient
 	public IEnumerable<int> ShowUnseen(Node place)
 	{
 		int shown = 0;
-		if (Set.EveryWindow.Any(window => window.Nodes().Any(node => node.Kind.Name == "view")))
-		{
-			foreach (string face in Look.FontFiles())
-			{
-				Faces.Fields(face);                         // what a view enlarges, made before a page of it is first opened
-			}
-		}
+		BeginFields();
 		foreach (string picture in Look.Prepared)
 		{
 			Pictures.Find(picture);
@@ -575,6 +570,16 @@ public sealed class CUiClient
 			shown++;
 		}
 		yield return shown;
+		Faces.FieldsMade();
+	}
+
+	/// <summary>What a view enlarges, the letters of the look's typefaces as distance fields, made before a page of it is first opened.</summary>
+	private void BeginFields()
+	{
+		if (Set.EveryWindow.Any(window => window.Nodes().Any(node => node.Kind.Name == "view")))
+		{
+			Faces.BeginFields(Look.FontFiles());
+		}
 	}
 
 	/// <summary>How many windows are drawn unseen before they are freed (<see cref="ShowUnseen"/>).</summary>
