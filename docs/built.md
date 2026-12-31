@@ -1348,6 +1348,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the next division's name in the designer and a player's own names for a design's divisions, in an enhanced game, on the user's word: a text kept with the template, a count for each text, its number set by hand (`CDivisionNames`, `CDivisionNaming`, `CSaveDivisionNames`; `builders.md`, section 14).
 - the name `change_province_name` gave a province kept through a save and a load, on the user's word: the enhanced fix `saved_province_names` (`CSaveProvinceName`; `effects.md`, section 5; `savegame.md`, section 38).
 - what a country can refine in a day taken from its refineries and not its IC, on the user's word: the choice `refinery_capacity` and the modifier of that name (`CConversions.CrudeOilCapacity`; `ic.md`, section 4.2).
+- land in no area kept from the rebels, and given back where they hold it, on the user's word after a player's report of rebels in provinces no unit can enter: the enhanced fix `rebels_leave_stranded_land` (`CStrandedLand.FromRebels`; `war.md`, section 11).
 
 ## The diary
 

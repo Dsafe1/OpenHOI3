@@ -2326,3 +2326,10 @@ day before against 5,056, 5,261 and 5,410 with; the order turned round and the m
 **With it**, a game begun under the choice: 3,866, 3,859 and 3,862 ms a day, and 4,023, 4,000 and 4,024 on the build before, which
 does not know the choice and so plays another game from the first midnight. The step the refining is in, 203 to 227 ms at each midnight
 against 218 to 235.
+
+## 50. What keeping cut-off land from the rebels costs
+
+`profile <install> 3 warm=1 hash` of a late-war BlackICE game (1 October 1942, nobody played), the build before the fix
+`rebels_leave_stranded_land` beside the build with it, in turn, one run at a time: 3,712, 3,807 and 3,645 ms a day before,
+3,660, 3,697 and 3,782 with - no slower beyond the spread of the runs. The step it is in, 0.90 to 0.92 ms an hour before
+and 0.91 to 0.95 with; the garbage is 1,140 MB a day in both, and no such land changed hands, so the hash is the same.

@@ -458,4 +458,12 @@ public enum EFix
 	/// (docs/mechanics/battleplans.md, section 13).
 	/// </summary>
 	PlacedTextLetGo,
+
+	/// <summary>
+	/// Land in no area - one level of infrastructure or none, where no land unit may stand - is never handed to the rebels
+	/// for the ground they hold around it, and what they hold of it goes back once they hold none of that ground: to its
+	/// owner, or to the owner's enemy where only that enemy holds ground beside it. The original hands it to them within
+	/// the hour of a rising beside it and has no way to take it back (docs/mechanics/war.md, section 11).
+	/// </summary>
+	RebelsLeaveStrandedLand,
 }

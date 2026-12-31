@@ -557,6 +557,22 @@ neighbours in the order of its ways out, an impassable way left out and the sea 
   1956 and on - every neighbour of one level, held by Britain and France; by 1956 the Republic's one province - so the
   Republic never came to hold nothing, never capitulated (section 13), and kept the European war going for over a
   decade. And two such provinces side by side, held by one side, keep each other so.
+- **So the rebels gain such land and do not lose it** `[exe]`. They are everybody's enemy, so a rising that holds the
+  only ground in an area beside a province takes it within the hour; and beside an area nobody takes it from them. The
+  day's return of occupied land leaves the rebels' out, no unit can enter it, and a faction hands land back only to a
+  friend. **Seen** in a BlackICE game: El Hamma, in Tunisia, rose on 29 January 1936 at 00:00, Douz (5396) beside it was
+  the rebels' at 01:00, El Hamma was French again on 3 February, and Douz was still the rebels' in March 1937, its
+  faction long gone.
+- **An enhanced game's fix `rebels_leave_stranded_land`** (`CStrandedLand.FromRebels`): the rebels' neighbours are
+  passed over by both rules above, as though not there, so nothing goes to them. What they hold stays theirs while a
+  land neighbour in a real area is theirs or a land unit of theirs stands in it; otherwise it goes, that hour, **where
+  it would be had its owner held it all along** - to the last enemy of its owner's holding ground in an area beside it,
+  where no such ground is the owner's or its side's, and else to its owner. Never to a neutral beside it, as taking away
+  the original's exception alone would do, the rebels being everybody's enemy. Beside no area it goes to its owner, and
+  the rule above answers from the next hour. Nothing is kept for it, so a loaded game goes on the same, and a game begun
+  without the fix is put right in its first hour. **Checked** on that game, played on two days: Douz and Abeche (9802)
+  are French in the first hour with the fix, and the rebels' still on the build before; with the fix switched off every part of
+  the state's hash but the rules' is that build's at both midnights.
 - **Where none is - an enhanced game's choice `stranded_land_blocks`, once a week** (`docs/enhanced.md`, *What is
   built*; `CStrandedLand.Stranded`): a contributor's rule, built on its branch for every game and
   then as a fix, and **made a mod's choice on the user's word, before it landed** - off unless the mod
