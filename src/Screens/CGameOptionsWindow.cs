@@ -352,8 +352,7 @@ public sealed partial class CGameOptionsWindow : Control
 		CGuiButton? accessibilityTab = AddAccessibilityTab(_window);
 		// The sways of the interface and the camera stand on the Accessibility tab, where a mod has them there; on the Controls
 		// tab, or on the Video tab where a mod's declaration of that one has a place for their window (gameoptions.md, section 3).
-		if (_accessibility is not null && (_accessibility.TryFindScrollbar(CMotionRow.SwaySlider) is not null || _accessibility.TryFindScrollbar(CMotionRow.CameraSwaySlider) is not null
-			|| _accessibility.TryFindElement(CMotionRow.UnitsBox) is not null))
+		if (_accessibility?.GuiType is Content.Gui.CGuiWindowType tab && CMotionRow.StandsIn(tab))
 		{
 			BindMotionRows(_accessibility);
 		}

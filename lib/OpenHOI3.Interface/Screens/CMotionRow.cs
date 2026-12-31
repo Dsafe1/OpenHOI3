@@ -1,3 +1,5 @@
+using OpenHOI3.Content.Gui;
+
 namespace OpenHOI3.Interface.Screens;
 
 /// <summary>
@@ -38,6 +40,14 @@ public static class CMotionRow
 
 	/// <summary>The allies' battles: a box, ticked where they show on the map too, their markers and their effects (<c>combatview.md</c>, section 8).</summary>
 	public const string AlliesBox = "openhoi_allied_battles_checkbox";
+
+	/// <summary>
+	/// Whether a mod has the rows in this window, the Accessibility tab's: any one of them, each of the kind it is - a slider is
+	/// no box, and is not found as one.
+	/// </summary>
+	public static bool StandsIn(CGuiWindowType window) =>
+		window.Find<CGuiScrollbarType>(SwaySlider) is not null || window.Find<CGuiScrollbarType>(CameraSwaySlider) is not null
+		|| window.Find<CGuiButtonType>(UnitsBox) is not null || window.Find<CGuiButtonType>(BattlesBox) is not null || window.Find<CGuiButtonType>(AlliesBox) is not null;
 
 	/// <summary>A sway's figure as its slider shows it, in whole hundredths: <c>75%</c>.</summary>
 	public static string Value(float sway) => $"{(int)System.MathF.Round(System.Math.Clamp(sway, 0f, 1f) * 100f)}%";
