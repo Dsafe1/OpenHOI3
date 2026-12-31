@@ -2620,16 +2620,6 @@ behind the loading screen. They are begun as the interface is read, on a thread 
 **The holes a load leaves in the C library's heap**, where the engine's own objects are, are given back with the collector's (`CMemoryReturn`, section 12): some 100 MB that nothing used and
 the library kept. It is what the load itself took and let go of; without the declared interface 10 MB stood so.
 
-All of it together, the same runs, two of each, beside the game without the declared interface and the map look:
-
-| | without | as it was | now |
-| --- | --- | --- | --- |
-| own memory on the map, 1936 | 1,698 MB | 2,977 | 1,948 |
-| after 50 seconds at the top speed | 2,124 | 4,111 | 2,380 |
-| hours a second there | 44.7 | 39.2 | 44.0 |
-| from the start of the program to the map | 12.6 s | 20.0 | 15.9 |
-| nodes | 22,458 | 58,836 | 17,563 |
-
 **The pages made as they are opened.** BlackICE had its nine pages made, filled and drawn behind the loading screen (`prepare = at_load`) and kept: 10,300 nodes, 60 MB of .NET's and some 120 of the
 engine's, for whoever opens them or not. It does not any more; a page is made as it is first opened. What stood in the way of that was three things that held the frame, and none of them is the page:
 
@@ -2653,3 +2643,23 @@ themes, held twice for the run, 31 MB. The one reading is taken over, checked th
 
 **And the game was not the same.** The production screen made ready at the load held lend-lease to its limit as an open one does, and sent it: Italy's save of 1 January 1936 run thirty hours
 with nothing pressed had 16,504 energy and 0.03 dissent, where without the declared interface it has 16,557 and 0.07. It has those now (`mechanics/sliders.md`, section 2).
+
+**All of it together**, exports of 31 December, one game at a time; the middle of four runs without the declared interface and the map look, of two as it was, of three now; 1960 one run each:
+
+| | without | as it was | now |
+| --- | --- | --- | --- |
+| own memory on the map, 1936 | 1,689 MB | 2,977 | 1,924 |
+| after 50 seconds at the top speed | 2,129 | 4,111 | 2,484 |
+| after ten minutes there, watched | 2,621 | 3,829 | 2,990 |
+| hours a second | 44.7 | 39.2 | 43.7 |
+| from the start of the program to the map | 12.5 s | 20.0 | 16.6 |
+| own memory in the main menu | 1,854 MB | 1,931 | 1,573 |
+| nodes on the map | 22,458 | 58,836 | 17,563 |
+| the save of 1960: own memory on the map; after 25 seconds at the top speed | 2,547; 2,771 MB | 4,054; 4,629 | 2,771; 3,008 |
+
+**Left**: 235 MB on the map, 70 of them .NET's; some 120 more than without after a while at the top speed, not told apart; and four seconds of loading - 0.6 the world itself being read more slowly beside
+the loading screen's window, 0.2 the mod's own typefaces, 0.8 each declared window drawn once, 0.3 the mod's Lua pages, and the rest, over a second, in the first frames of the map under its look, which was not looked into further.
+
+**The look is the same**: ten groups of windows in each of the five themes, default and compact, and eighteen more in the first one at its default size, photographed on the engine before and after and set side by side, 977 pictures. Not photographed: the windows of a late war,
+the replay's, the chat and the map modes. What differs is
+what differs between two runs of one engine - a flag waving, words in a box one types in standing a pixel higher or lower - and the thumb of a list whose rows are not all made yet, up to seven pixels longer or shorter.

@@ -1832,8 +1832,8 @@ wrong before the font's own arithmetic was read.
 - a country screen going where it stands: `CGuiWindow.GoInPlace` - `frontendlook.md`,
   section 10; and the technology screen's folders' trees, once made behind the loading screen and kept, made as
   each is opened - `technologyscreen.md`, section 8; `performance.md`, section 58.
-  And everything else the declared interface and the map look held and ran for nothing (2026-12-31): from 1,280 MB over the game without them to some 220,
-  from 12 per cent slower at the top speed to 2, from 7.4 seconds longer to load to 3.4 (`performance.md`, section 58).
+  And everything else the declared interface and the map look held and ran for nothing (2026-12-31): from 1,290 MB over the game without them to 235,
+  from 12 per cent slower at the top speed to 2, from 7.5 seconds longer to load to 4 (`performance.md`, section 58).
 - the intelligence screen's country list keeping its rows between fillings -
   `espionagescreen.md`, *Ours*; and a window hidden by its own flag not processed, so that holding the interface while
   hours run passes over the hidden screens (each hold some 70 ms down to 4-7) - `tick.md`, section 2.
