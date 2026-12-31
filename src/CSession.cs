@@ -546,7 +546,6 @@ public partial class CSession : Node
 			{
 				gathered++;
 				await screen.Drawn();
-				await screen.Breathe();
 			}
 			GD.Print($"Docked pages gathered once: {gathered} in {gathering.ElapsedMilliseconds} ms.");
 		}
@@ -563,17 +562,19 @@ public partial class CSession : Node
 		{
 			var declared = Stopwatch.StartNew();
 			int shown = 0;
+			// Each lot is drawn twice, the second time beside the first drawing of the next, and then let go.
+			var drawn = new List<Node>();
 			foreach (int sofar in language.ShowUnseen(PlaceUnseen()))
 			{
 				shown = sofar;
 				await screen.Drawn();
-				await screen.Drawn();
-				foreach (Node drawn in _unseen!.GetChildren())
+				foreach (Node before in drawn)
 				{
-					drawn.QueueFree();
+					before.QueueFree();
 				}
-				await screen.Drawn();
+				drawn = _unseen!.GetChildren().Where(one => !one.IsQueuedForDeletion()).ToList();
 			}
+			await screen.Drawn();
 			_unseen?.QueueFree();
 			_unseen = null;
 			GD.Print($"Declared windows drawn once: {shown} in {declared.ElapsedMilliseconds} ms.");
