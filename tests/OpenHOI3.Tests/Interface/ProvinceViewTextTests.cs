@@ -129,6 +129,22 @@ public class ProvinceViewTextTests
 	}
 
 	[Fact]
+	public void A_row_whose_pips_take_no_pointer_says_the_levels_under_its_name()
+	{
+		CGameState state = Seen();
+		CCountry germany = state.Country(RebelWorld.Ger)!;
+		CProvince province = state.Province(1);
+		province.SetBuildingMaxLevel(RebelWorld.AirBase, CFixedPoint.FromInt(2));
+		province.SetBuildingCurrentLevel(RebelWorld.AirBase, CFixedPoint.Parse("1.5"));
+		CTooltip row = CProvinceViewTooltips.Row(Localise, state, germany, province, RebelWorld.AirBase, "label");
+		Assert.Equal("label\ndamaged 1.500 of 2", row.Text);
+		Assert.Equal(CProvinceViewTooltips.Building(Localise, state, germany, province, RebelWorld.AirBase, "label").Delayed, row.Delayed);
+		// Of a province not known well enough to count them, the name alone, once.
+		Assert.Equal(CProvinceViewTooltips.Building(Localise, state, germany, state.Province(5), RebelWorld.AirBase, "label").Text,
+			CProvinceViewTooltips.Row(Localise, state, germany, state.Province(5), RebelWorld.AirBase, "label").Text);
+	}
+
+	[Fact]
 	public void A_pips_tooltip_says_the_working_level_and_more_being_built_by_the_holder()
 	{
 		CGameState state = Seen();

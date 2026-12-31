@@ -189,8 +189,8 @@ public sealed partial class CProvinceView : Control
 	}
 
 	/// <summary>
-	/// Whether the look on screen has the list of what may be added: a theme that has the view as the original has it leaves the key
-	/// to it out, and every building stands in the two columns, as there.
+	/// Whether the look on screen has the list of what may be added: one that has every building in sight - a theme with the view as the
+	/// original has it, a density - leaves the key to it out, and all of them stand in the two columns, as there.
 	/// </summary>
 	private bool ListsApart => _addKey is not null && _window?.HasNow(AddKeyName) == true;
 
@@ -215,7 +215,8 @@ public sealed partial class CProvinceView : Control
 		}
 		if (!_listedApart)
 		{
-			_adding = false;                                // the look leaves out both: hidden by it, and never opened
+			_adding = false;                                // the look has every building in its columns: neither is there, nor opened
+			SetVisible(_add, false);
 			return;
 		}
 		bool ours = false;
@@ -477,7 +478,9 @@ public sealed partial class CProvinceView : Control
 				}
 				entry.SetTooltips(
 					() => _province is null ? CTooltip.Empty
-						: CProvinceViewTooltips.Building(Localise, State, _viewer, _province, entry.Building, entry.Label),
+						: entry.PipsLetPointerBy
+							? CProvinceViewTooltips.Row(Localise, State, _viewer, _province, entry.Building, entry.Label)
+							: CProvinceViewTooltips.Building(Localise, State, _viewer, _province, entry.Building, entry.Label),
 					() => _province is null ? CTooltip.Empty
 						: CProvinceViewTooltips.Pip(Localise, State, _viewer, _province, entry.Building));
 				entry.Pressed += Build;
@@ -799,6 +802,10 @@ public sealed partial class CProvinceView : Control
 	{
 		if (element is not null)
 		{
+			if (!visible)
+			{
+				(element as CGuiObject)?.Surface?.HiddenByScreen(element);
+			}
 			element.Visible = visible;
 		}
 	}

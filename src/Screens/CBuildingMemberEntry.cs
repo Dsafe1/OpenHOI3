@@ -53,6 +53,9 @@ public sealed class CBuildingMemberEntry
 		return window is null ? null : new CBuildingMemberEntry(window, building, shortcut, label);
 	}
 
+	/// <summary>Whether a mod's row, as the look has it, gives its pips no pointer of their own: the button's tooltip says the levels too.</summary>
+	public bool PipsLetPointerBy => _pips[0] is { Surface: { } surface } pip && surface.LetsPointerBy(pip);
+
 	/// <summary>The tooltips: the button's, and each pip's.</summary>
 	public void SetTooltips(Func<CTooltip> button, Func<CTooltip> pip)
 	{

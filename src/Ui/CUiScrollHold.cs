@@ -50,6 +50,19 @@ public partial class CUiScrollHold : Control
 		}
 	}
 
+	/// <summary>Whether something stands in one that has more than it shows, at any depth: the wheel over it is that scroll's.</summary>
+	public static bool Scrolls(Node node)
+	{
+		for (Node? at = node.GetParent(); at is not null; at = at.GetParent())
+		{
+			if (at is CUiScrollHold { _pane.Scrolls: true })
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/// <summary>Whether something stands in one, at any depth: the wheel it has no use for is the scroll's.</summary>
 	public static bool Holds(Node node)
 	{

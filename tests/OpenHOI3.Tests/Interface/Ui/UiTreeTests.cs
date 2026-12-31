@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using OpenHOI3.Content.Ui.Values;
 using OpenHOI3.Interface.Ui.Conditions;
+using OpenHOI3.Interface.Ui.Tokens;
 using OpenHOI3.Interface.Ui.Tree;
 
 namespace OpenHOI3.Tests.Interface.Ui;
@@ -269,5 +270,41 @@ public class UiTreeTests
 		// The declaration for this parent alone stands before the bare name's.
 		Assert.Equal("only_in_outer", inner.Children[0].Children[0].Name);
 		Assert.Equal("country_info", tree.Find("only_in_outer")!.Window);
+	}
+
+	/// <summary>The province view's own shape: the key to what may be built stands in a template, compact leaves it out, and a theme has the window whole for itself without it.</summary>
+	[Fact]
+	public void A_window_stands_in_another_where_a_template_or_a_patch_puts_it_and_not_where_the_theme_or_the_density_leaves_it_out()
+	{
+		var files = new UiFiles("""
+			theme = { name = "t" default = yes }
+			theme = { name = "old" }
+			density = { name = "compact" }
+			template = { name = "beside" row = { window = { name = "add_key" } } }
+			window = {
+				name = "view"
+				column = {
+					stack = { block = main list = { name = "rows" } use = { template = beside } }
+					stack = { block = side }
+				}
+			}
+			patch = { window = "view" when = { density = compact } replace = { block = main list = { name = "rows" } } replace = { block = side window = { name = "aside" } } }
+			window = { name = "view" theme = old list = { name = "rows" } }
+			window = { name = "add_key" button = { name = "open" } }
+			window = { name = "aside" button = { name = "shut" } }
+			""");
+		CUiTree Under(string theme, string density)
+		{
+			CUiLook look = files.Look(theme, density);
+			return CUiTreeBuilder.Build(files.Set, files.Set.FindWindow("view", null, look.Themes)!, new CUiConditionSet(look), files.Problems.Add, look);
+		}
+		CUiTree own = Under("t", "default"), compact = Under("t", "compact"), old = Under("old", "default");
+		Assert.True(own.HasWindow("add_key"));
+		Assert.False(own.HasWindow("aside"));
+		Assert.False(own.HasWindow("view"));                // itself is not in it
+		Assert.False(compact.HasWindow("add_key"));
+		Assert.True(compact.HasWindow("aside"));
+		Assert.False(old.HasWindow("add_key"));             // though its elements are every theme's
+		Assert.Contains("add_key", old.Elements);
 	}
 }

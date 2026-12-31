@@ -189,22 +189,37 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	public bool Places(string element) => _tree.Elements.Contains(element);
 
 	/// <summary>
-	/// Whether the window's declaration under the theme chosen now lays that window out in it: a theme's own may be another arrangement
-	/// (section 8.4), which its screen goes by.
+	/// Whether the window's declaration under the look chosen now lays that window out in it: a theme's own may be another arrangement
+	/// (section 8.4), and a density's patch too, which its screen goes by. Asked of the tree that look gives, so that a window a template
+	/// or a patch places counts; this surface's own may still be the look's before.
 	/// </summary>
 	public bool HasNow(string window)
 	{
-		CUiWindow now = _client.FindWindow(_type.Name, _within) ?? _declared;
-		if (!ReferenceEquals(now, _askedOf))
+		if (!ReferenceEquals(Look, _askedUnder))
 		{
-			_askedOf = now;
-			_inIt = now.Nodes().Where(node => node.Kind.Name == "window").Select(node => node.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+			(_askedUnder, _asked) = (Look, _client.TreeOf(_client.FindWindow(_type.Name, _within) ?? _declared, _conditions));
 		}
-		return _inIt.Contains(window);
+		return _asked!.HasWindow(window);
 	}
 
-	private CUiWindow? _askedOf;
-	private HashSet<string> _inIt = new();
+	private CUiLook? _askedUnder;
+	private CUiTree? _asked;
+
+	/// <summary>
+	/// Its screen wants an element hidden: said also of one the variant on screen leaves out and has hidden already, which would come
+	/// back with a look that places it, whatever its screen wished meanwhile.
+	/// </summary>
+	public void HiddenByScreen(Control element)
+	{
+		if (_seatOf.TryGetValue(element, out CUiSeat? seat))
+		{
+			seat.HiddenByVariant = false;
+		}
+	}
+
+	/// <summary>Whether an element takes no pointer under the look now (<c>hit = none</c>): what lies under it answers there.</summary>
+	public bool LetsPointerBy(Control element) => _seatOf.TryGetValue(element, out CUiSeat? seat)
+		&& NodeOf(seat)?.EffectiveProps(_conditions).Text("hit") == "none";
 
 	/// <summary>Whether the declaration has a <c>place</c> of that name, where its screen puts what it makes (section 11.4).</summary>
 	public bool IsPlace(string name) => _tree.Places.Contains(name);

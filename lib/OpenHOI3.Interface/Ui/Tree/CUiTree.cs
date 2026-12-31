@@ -117,6 +117,13 @@ public sealed class CUiTree
 		return before.Count == now.Count ? now[before.IndexOf(sought)].Id : -1;
 	}
 
+	/// <summary>
+	/// Whether a window of that name stands in this one under the look the tree was built for, wherever the declaration has it: in its own
+	/// lines, in a template it uses or in what a patch puts there. Not one that only another theme's declaration of the window places.
+	/// </summary>
+	public bool HasWindow(string window) => Nodes.Any(node => node != Root && node.IsElement && node.Kind.Name == "window"
+		&& node.Name.Equals(window, StringComparison.OrdinalIgnoreCase));
+
 	/// <summary>The first node a name answers to - its name or its block's - depth first; null where none does.</summary>
 	public CUiTreeNode? Find(string name) => Nodes.FirstOrDefault(node => node.Answers(name));
 }

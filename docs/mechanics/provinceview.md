@@ -167,9 +167,15 @@ in the list the key opens, those that may be ordered now first and then those th
 (`CProvinceBuildingRows.Apart`). A row is one and the same in either place: it goes from one list to the other as its building is ordered or
 gone, says which by the fact `to_add`, and keeps its shortcut, which works while the row is on screen. The view says by the fact `standing`
 whether there is any. The list stays open from one province to the next, and shuts the covert missions' and the allies' as they shut it; the key is
-off in a province the player does not hold. **A look whose view leaves the key out** -
-a theme with the view as the original has it, BlackICE's "Classic" - has every building in the two columns, as the original
-(`CProvinceBuildingRows.Together`; `CGuiWindow.HasNow` answers for the look on screen), and the rows move with a live switch of theme, both ways.
+off in a province the player does not hold.
+
+**A look whose view leaves the key out** has every building in the two columns, as the original, each ordered by a press on it
+(`CProvinceBuildingRows.Together`): a theme with the view as the original has it, BlackICE's "Classic", and a density, BlackICE's compact, where
+a row is a building's sign and its levels without a name. The rows move with a live switch of theme or density, both ways, and the list of the
+rest is shut. `CGuiWindow.HasNow` says which it is, asked of the tree the look on screen gives (`CUiTree.HasWindow`): it counts the key where a
+template or a patch puts it, not in the window's own lines alone - asked of those only, every look of BlackICE's but none was taken for one
+without the key, all buildings stood in its columns and the key did nothing. A row whose pips take no pointer of their own (`hit = none`) says
+in the button's tooltip the pips' line too, under the name (`CProvinceViewTooltips.Row`).
 
 ## 5. The underground
 

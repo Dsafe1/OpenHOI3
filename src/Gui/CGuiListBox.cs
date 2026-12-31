@@ -175,6 +175,12 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		set
 		{
 			_asHigh = value;
+			if (!value)
+			{
+				_outer?._inner.Remove(this);
+				_outer = null;
+				_span = null;
+			}
 			if (IsInsideTree())
 			{
 				FindOuter();
@@ -221,9 +227,32 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// Ours, for a declared window (uilanguage.md, section 16, <c>scroll = glide</c>): the list scrolled
 	/// by the pixel, not the row - the wheel sends it a distance and it eases there, the bar's thumb drags it, and the rows
 	/// in view are drawn wherever that puts them, cut at the box's top and foot, never at its sides. Never set for the
-	/// original's windows.
+	/// original's windows. Another look may have the same list as high as its rows, or by the row: it is at its top again then, nothing
+	/// of it cut.
 	/// </summary>
-	public bool Glides { get; set; }
+	public bool Glides
+	{
+		get => _glides;
+		set
+		{
+			if (_glides && !value)
+			{
+				_aim = _offset = 0f;
+				if (_glideClip is { } clip)
+				{
+					clip.RemoveChild(_content);
+					AddChild(_content);
+					MoveChild(_content, clip.GetIndex());
+					_content.Position = Vector2.Zero;
+					clip.QueueFree();
+					_glideClip = null;
+				}
+			}
+			_glides = value;
+		}
+	}
+
+	private bool _glides;
 
 	private bool _noBar;
 
@@ -1617,6 +1646,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
+		if (_asHigh && (_outer is not null || Ui.CUiScrollHold.Scrolls(this)))
+		{
+			return;                                         // none of its rows is out of its view: what it stands in scrolls them
+		}
 		// The wheel over a part scrolled moves it, eased (ScrollFrom).
 		if (_scrolled is not null && _scrollFrom is not null && @event is InputEventMouseButton { Pressed: true } turned
 			&& turned.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown && IsVisibleInTree()

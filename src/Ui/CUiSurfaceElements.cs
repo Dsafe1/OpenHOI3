@@ -320,7 +320,10 @@ public partial class CUiSurface
 		if (scroll == "none")
 		{
 			list.DropBar();
-			list.AsHighAsItsRows = true;
+		}
+		if (list.AsHighAsItsRows || scroll == "none")
+		{
+			list.AsHighAsItsRows = scroll == "none";
 		}
 		if (props.Has("pin"))
 		{
@@ -334,9 +337,14 @@ public partial class CUiSurface
 			props.Get("border") is { } border ? (float)Look.NumberOf(border) : null);
 		CUiValue? rail = props.Get("rail");
 		float strip = 0f;
-		if (glides)
+		list.Glides = glides;
+		if (!(glides && rail is not null))
 		{
-			list.Glides = true;
+			if (_rails.Remove(list, out CUiRail? gone) && IsInstanceValid(gone))
+			{
+				gone.LetGo();                               // the look before had one beside it: it stood on over the rows of this
+			}
+			_strips.Remove(list);
 		}
 		if (glides && rail is not null)
 		{
@@ -437,7 +445,7 @@ public partial class CUiSurface
 	{
 		beside.VisibilityChanged += () =>
 		{
-			if (IsInstanceValid(rail) && IsInstanceValid(beside) && rail.Visible != beside.Visible)
+			if (IsInstanceValid(rail) && !rail.IsQueuedForDeletion() && IsInstanceValid(beside) && rail.Visible != beside.Visible)
 			{
 				rail.Visible = beside.Visible;
 			}
