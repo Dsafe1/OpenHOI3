@@ -155,6 +155,7 @@ public partial class CNativePages : Control
 		if (window.TryFindButton(CloseButton) is { } close)
 		{
 			close.Pressed += () => Shut(page);
+			window.PutAwayBy(() => Shut(page));
 		}
 	}
 

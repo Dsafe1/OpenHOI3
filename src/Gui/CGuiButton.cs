@@ -958,20 +958,21 @@ public partial class CGuiButton : CGuiObject
 		return true;
 	}
 
-	public override void _UnhandledKeyInput(InputEvent @event)
+	public override void _UnhandledKeyInput(InputEvent @event) => TakeKey(@event as InputEventKey);
+
+	/// <summary>Whether Escape is its shortcut and would press it now.</summary>
+	internal bool ShutsByEscape => _shortcut.Key == Interface.Input.EShortcutKey.Escape && !Off && IsVisibleInTree();
+
+	/// <summary>The button pressed by a key, where it is its shortcut and the button answers to it. Answers whether it was.</summary>
+	internal bool TakeKey(InputEventKey? key)
 	{
 		if (_shortcut.IsNone || Off || !IsVisibleInTree()
-			|| @event is not InputEventKey { Pressed: true } key || !IsShortcut(key, _shortcut)
+			|| key is not { Pressed: true } || !IsShortcut(key, _shortcut)
 			|| (key.Echo && (IsCheckbox || !_shortcut.Repeats)) || IsGoing() || HearsKey?.Invoke(key) == false)
 		{
-			return;
+			return false;
 		}
 		GetViewport().SetInputAsHandled();
-		// An Escape that shuts a page puts a panel of it that was made wide back first (uilanguage.md, section 10.4).
-		if (_shortcut.Key == Interface.Input.EShortcutKey.Escape && Surface?.NarrowFirst(this) == true)
-		{
-			return;
-		}
 		// Ticked or cleared before it is told, as by a click: who listens reads the tick. A held key does it once.
 		if (IsCheckbox)
 		{
@@ -981,6 +982,7 @@ public partial class CGuiButton : CGuiObject
 		LastPressAlt = key.AltPressed;
 		LastPressShift = key.ShiftPressed;
 		Pressed?.Invoke();
+		return true;
 	}
 
 	/// <summary>

@@ -68,6 +68,7 @@ public sealed partial class CLendLeaseWindow : Control
 		{
 			close.Pressed += Close;
 		}
+		_window.PutAwayBy(Close);
 		_window.ShowQuietly(false);
 	}
 

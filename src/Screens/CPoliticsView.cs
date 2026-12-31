@@ -91,6 +91,7 @@ public sealed partial class CPoliticsView : CCountryView
 		{
 			cancelMinister.Pressed += CloseMinisterSelection;
 		}
+		_ministerSelect?.PutAwayBy(CloseMinisterSelection);
 		_lawList = window.FindListBox("laws_listbox");
 		_lawSelect = window.FindWindow("law_selection_window");
 		_lawChoices = _lawSelect?.FindListBox("law_list");
@@ -98,6 +99,7 @@ public sealed partial class CPoliticsView : CCountryView
 		{
 			cancelLaw.Pressed += () => _lawSelect.HideGoing();
 		}
+		_lawSelect?.PutAwayBy(_lawSelect.HideGoing);
 		_policyList = window.FindListBox(COccupationText.ListName);
 		_policySelect = window.FindWindow(COccupationText.WindowName);
 		_policyChoices = _policySelect?.FindListBox(COccupationText.ChoiceListName);
@@ -105,6 +107,7 @@ public sealed partial class CPoliticsView : CCountryView
 		{
 			cancelPolicy.Pressed += () => _policySelect.HideGoing();
 		}
+		_policySelect?.PutAwayBy(_policySelect.HideGoing);
 
 		_mobilise = window.FindButton("mobilize");
 		_demobilise = window.FindButton("demobilize");
@@ -143,6 +146,7 @@ public sealed partial class CPoliticsView : CCountryView
 			{
 				back.Pressed += HideSelections;
 			}
+			window.FindWindow(name)?.PutAwayBy(HideSelections);
 		}
 
 		_warfare = window.FindWindow("strat_warfare");

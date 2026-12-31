@@ -54,6 +54,7 @@ public sealed class CConvoyDialogs
 		{
 			cancel.Pressed += () => _creation.HideGoing();
 		}
+		_creation?.PutAwayBy(_creation.HideGoing);
 		MakePortSearch();
 	}
 
@@ -139,6 +140,7 @@ public sealed class CConvoyDialogs
 				}
 			};
 		}
+		_settings.PutAwayBy(_settings.HideGoing);
 		if (_settings.TryFindButton("create_supply") is { } supply)
 		{
 			supply.Pressed += () => OpenCreation(true);
@@ -255,6 +257,7 @@ public sealed class CConvoyDialogs
 		{
 			close.Pressed += () => _details.HideGoing();
 		}
+		_details.PutAwayBy(_details.HideGoing);
 		if (_details.TryFindButton("cancel") is { } cancel)
 		{
 			cancel.Pressed += () =>

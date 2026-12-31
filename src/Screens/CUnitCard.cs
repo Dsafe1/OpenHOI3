@@ -79,6 +79,7 @@ public sealed class CUnitCard
 		{
 			close.Pressed += () => _closed = true;
 		}
+		window.PutAwayBy(() => _closed = true);
 		// A ship's two buttons are a ship's card's.
 		foreach (string button in new[] { "sunk", "make_pride" })
 		{

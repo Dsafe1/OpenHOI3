@@ -114,14 +114,9 @@ public partial class CUiSurface
 		}
 	}
 
-	/// <summary>Enter and Space press what is chosen, where nothing took them first; and Escape puts a wide panel back.</summary>
+	/// <summary>Enter and Space press what is chosen, where nothing took them first.</summary>
 	public override void _UnhandledKeyInput(InputEvent @event)
 	{
-		if (@event is InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } && NarrowFirst())
-		{
-			GetViewport().SetInputAsHandled();
-			return;
-		}
 		if (@event is not InputEventKey { Pressed: true, Echo: false, Keycode: Key.Enter or Key.KpEnter or Key.Space } || !Hears
 			|| Reached() is not var (_, steps, at) || at < 0)
 		{

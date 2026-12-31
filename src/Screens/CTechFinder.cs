@@ -94,6 +94,7 @@ public sealed class CTechFinder
 		{
 			shut.Pressed += Clear;
 		}
+		found.PutAwayBy(Clear);
 		Fill();
 	}
 

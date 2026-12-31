@@ -38,6 +38,7 @@ public sealed class CUiClient
 	public double CanvasWidth => _canvasWidth;
 
 	private CUiAnimator? _animator;
+	private CEscapeKey? _escape;
 	private CUiInspector? _inspector;
 
 	/// <summary>The window whose size is followed, while there is a surface to lay out by it.</summary>
@@ -266,6 +267,8 @@ public sealed class CUiClient
 		{
 			_animator = new CUiAnimator { Name = "UiAnimator" };
 			inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, _animator);
+			_escape = new CEscapeKey { Name = "EscapeKey" };
+			inTree.GetTree().Root.CallDeferred(Node.MethodName.AddChild, _escape);
 			if (_inspected)
 			{
 				_inspector = new CUiInspector(this) { Name = "UiInspector" };
@@ -298,7 +301,7 @@ public sealed class CUiClient
 		{
 			return;                                         // one was only moved from one place in the tree to another
 		}
-		foreach (Node? node in new Node?[] { _animator, _inspector, SwayClock })
+		foreach (Node? node in new Node?[] { _animator, _escape, _inspector, SwayClock })
 		{
 			if (node is not null && GodotObject.IsInstanceValid(node))
 			{
@@ -306,6 +309,7 @@ public sealed class CUiClient
 			}
 		}
 		_animator = null;
+		_escape = null;
 		_inspector = null;
 		SwayClock = null;
 		if (_root is not null && GodotObject.IsInstanceValid(_root))

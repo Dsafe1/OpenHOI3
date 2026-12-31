@@ -100,6 +100,7 @@ public sealed partial class CShareTechnologyDialog : Control
 			decline.SetText(localise("DECLINE"));
 			decline.Pressed += Close;
 		}
+		Window.PutAwayBy(Close);
 		ShowChoice();
 	}
 

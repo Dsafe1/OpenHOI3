@@ -49,6 +49,7 @@ public sealed class CAttachmentPanel
 		{
 			back.Pressed += Hide;
 		}
+		window.PutAwayBy(Hide);
 		_list = window.FindListBox("list");
 		_candidates = CAttachText.Candidates(simulation.State, owner, unit);
 		if (_list is null)

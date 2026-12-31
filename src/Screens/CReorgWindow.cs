@@ -70,6 +70,7 @@ public partial class CReorgWindow : Control
 		{
 			close.Pressed += Close;
 		}
+		window.PutAwayBy(Close);
 		Func<string, string> localise = _context.Localisation.Localise;
 		window.SetTooltips(element => _left is null || _right is null
 				? CTooltip.Empty

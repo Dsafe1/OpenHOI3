@@ -103,6 +103,7 @@ public partial class CCustomMapModes : Control
 		{
 			shut.Pressed += CloseList;
 		}
+		window.PutAwayBy(CloseList);
 		if (window.FindListBox("list") is { } list)
 		{
 			AddRow(list, localise(CCustomMapLegend.GameOwn), host, null);

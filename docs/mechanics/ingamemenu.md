@@ -13,7 +13,7 @@ screenshot of the original's menu, which it agrees with. `confirmed` unless mark
 Three ways, all the same opening [exe]:
 
 - **Escape** over the map, where nothing takes it first: **with anything selected the first Escape only lets the
-  selection go** (`provinceview.md`, section 1), so with units selected it takes two presses. With the menu up, Escape is
+  selection go** (`provinceview.md`, section 1), so with units selected it takes two presses. *Ours*, under a mod that declares its windows: whatever window is open goes first, one a press (`uilanguage.md`, section 16). With the menu up, Escape is
   its Close's shortcut (section 3). *Ours*, in an enhanced game: with the Wiki or the mod window shown, an Escape the
   game leaves shuts that window instead, one a press, and the menu opens on the press after the last is shut; one
   that has the keyboard takes the key before the game does (`wiki.md`, section 5; the user's word).

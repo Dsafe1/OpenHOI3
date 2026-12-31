@@ -236,6 +236,7 @@ public sealed partial class CDiplomacyView : CCountryView
 		{
 			close.Pressed += filters.HideGoing;
 		}
+		filters.PutAwayBy(filters.HideGoing);
 	}
 
 	/// <summary>A tab, from the filters' window where a mod has one: the list emptied and filled, its rows made, and the markers.</summary>

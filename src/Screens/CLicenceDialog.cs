@@ -127,6 +127,7 @@ public sealed partial class CLicenceDialog : Control
 			decline.SetText(localise("DECLINE"));
 			decline.Pressed += Close;
 		}
+		Window.PutAwayBy(Close);
 		Refresh();
 	}
 

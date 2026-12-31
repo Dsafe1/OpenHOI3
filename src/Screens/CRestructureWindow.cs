@@ -120,6 +120,7 @@ public partial class CRestructureWindow : Control
 		{
 			close.Pressed += Close;
 		}
+		window.PutAwayBy(Close);
 		if (window.TryFindButton(CRestructureText.GroupTick) is { } tick)
 		{
 			tick.Checked = s_grouped;

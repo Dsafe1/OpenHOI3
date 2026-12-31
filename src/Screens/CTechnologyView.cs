@@ -174,6 +174,12 @@ public partial class CTechnologyView : CCountryView
 			_details.StartPressed += StartOrStop;
 			_details.ClosePressed += () => Select(null);
 			_details.NeedPressed += Select;
+			details.PutsAway = () =>
+			{
+				bool chosen = _selected is not null;
+				Select(null);
+				return chosen;
+			};
 		}
 
 		// A folder is a button named after it and a picture named after it; a mod's

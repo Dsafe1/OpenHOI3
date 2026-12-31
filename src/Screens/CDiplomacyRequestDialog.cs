@@ -88,6 +88,7 @@ public sealed partial class CDiplomacyRequestDialog : Control
 			decline.SetText(localise("DECLINE"));
 			decline.Pressed += Close;
 		}
+		Window.PutAwayBy(Close);
 	}
 
 	/// <summary>
