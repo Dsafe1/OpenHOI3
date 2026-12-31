@@ -1388,9 +1388,9 @@ public partial class CSession : Node
 			deployCarrier = _plane.Carry(_deployMenu);
 			layer.AddChild(deployCarrier);
 			// A unit's places painted as a building's are, in the deploy menu's own mode 14 (buildinglines.md, section 6).
-			_deployMenu.PlacingChanged += unit =>
+			_deployMenu.PlacingChanged += units =>
 			{
-				HashSet<int>? places = unit is null ? null : CDeployment.Places(State, Player, unit);
+				HashSet<int>? places = units is null ? null : CDeployment.Places(State, Player, units);
 				_mapView.ShowPlaces(places);
 				_mapView.ShowDeployment(places is null ? null : province => Interface.Map.CDeploymentColours.OfPlaces(places, province));
 				// The deploy cursors ask the same of a province (cursors.md, section 3).

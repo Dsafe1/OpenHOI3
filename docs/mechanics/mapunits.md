@@ -467,6 +467,25 @@ placed, and there is no way back to it but to close the menu. A mod may declare 
 name, and a press puts nothing on the map and shows all that wait again. A building's row has the fact `sign`, the sprite of
 its key in the province view, for a declared row to show.
 
+**All the units of a kind at once** (*ours*, asked for by the user, 2026-12-31). A mod may declare in its `interface/openhoi/` files a
+window `openhoi_deploy_all` with the buttons `land`, `air` and `sea` and a text `stayed`; the menu then has it as a part. A press chooses all
+the units waiting of that kind, the map shows green where at least one of them may go (`CDeployment.Places`), and a click there posts
+`CDeployUnitCommand` for each that may, one after another in the order they wait - no command of its own, and nothing the game holds.
+
+- **A unit's kind is its own**: a fleet, an air unit, or any other, a land unit - for a finished line the `type` of its first brigade's
+  unit file, `land`, `naval` or `air` [mod], and a type whose file says none of the three is not read at all. So the three keys cover every
+  unit that can wait, a submod's too, and a lone brigade is a land unit of one brigade. **A building waiting is no unit** and is placed
+  by its own line, one at a time, for each kind of building has its own places (`buildinglines.md`, section 6).
+- **Where they may go is one rule for all of a kind** (`buildqueue.md`, section 7): the home area, with a naval base for a fleet, an air base
+  for an air unit, a carrier's air group too. The size of the base sets no limit to how many are placed there [exe], only what the crowding
+  does to them afterwards. So all of a kind go wherever one does, but where the game changes between the click and the order. One that may not
+  go stays in the list, and `stayed` says how many and why (`EDeployRefusal`), as does an order refused; it is cleared as the next is chosen,
+  as is `back`, and with the menu.
+- **A key is off** where none of its kind waits, or no province takes one, and its tooltip says which.
+- The menu's fact `placing` is then `all`, each line of the kind marked and `placing_name` their number; the window's own fact `stayed` is
+  `yes` while there is something to say. The words are the mod's: `OPENHOI_DEP_ALL_`, `_ALL_TIP_`, `_NONE_` and `_NOWHERE_` with `LAND`, `AIR`
+  or `SEA`, and `OPENHOI_DEP_STAYED_NO_PORT`, `_NO_AIRFIELD` and `_NOT_HOME`, with `$COUNT$` (`CDeployAllText`).
+
 ## 7. Ours
 
 - **`OpenHOI3.Interface.Map`** has what can be checked with no engine: which units have a
