@@ -122,14 +122,9 @@ public sealed class CUiMaterialBank
 		RenderingServer.CanvasItemSetMaterial(item, material.GetRid());
 		SetInstance(item, compiled.Written, command, state, pixel, changed);
 		CUiRect rect = command.Rect;
-		var points = new[]
-		{
-			new Vector2((float)rect.Left, (float)rect.Top), new Vector2((float)rect.Right, (float)rect.Top),
-			new Vector2((float)rect.Right, (float)rect.Bottom), new Vector2((float)rect.Left, (float)rect.Bottom),
-		};
-		var uvs = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) };
-		var fade = new Color(1f, 1f, 1f, (float)command.Alpha);
-		RenderingServer.CanvasItemAddPolygon(item, points, new[] { fade, fade, fade, fade }, uvs);
+		// A rectangle of the renderer's own, which runs from nought to one across and down as the shader reads it: a polygon would have
+		// buffers of its own on the card.
+		RenderingServer.CanvasItemAddRect(item, new Rect2((float)rect.X, (float)rect.Y, (float)rect.W, (float)rect.H), new Color(1f, 1f, 1f, (float)command.Alpha));
 		return true;
 	}
 

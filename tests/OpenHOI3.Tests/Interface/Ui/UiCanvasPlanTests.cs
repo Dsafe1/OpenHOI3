@@ -109,6 +109,82 @@ public class UiCanvasPlanTests
 		Assert.Contains(changed!, pair => pair.New.Kind == EUiCanvasItem.Group && pair.New.Transform is { Dy: -1 });
 	}
 
+	/// <summary>A plan patched in place is the plan its list would be cut into: the same items holding the very same commands.</summary>
+	private static void SamePlan(CUiCanvasItem built, CUiCanvasItem patched)
+	{
+		Assert.Equal((built.Kind, built.Blend, built.Clip, built.Transform, built.Effect), (patched.Kind, patched.Blend, patched.Clip, patched.Transform, patched.Effect));
+		Assert.Equal(built.Commands.Count, patched.Commands.Count);
+		Assert.All(built.Commands.Zip(patched.Commands), pair => Assert.Same(pair.First, pair.Second));
+		Assert.Equal(built.Children.Count, patched.Children.Count);
+		foreach ((CUiCanvasItem one, CUiCanvasItem other) in built.Children.Zip(patched.Children))
+		{
+			SamePlan(one, other);
+		}
+	}
+
+	[Fact]
+	public void A_plan_is_patched_where_a_nodes_commands_are_cut_alike_and_is_built_where_they_are_not()
+	{
+		(CUiTree tree, CUiDrawListBuilder builder, CUiDrawList list, UiFiles files) = Drawn();
+		var where = new Dictionary<CUiDrawCommand, CUiCanvasItem>(ReferenceEqualityComparer.Instance);
+		CUiCanvasItem plan = CUiCanvasPlan.Build(list.Commands, where);
+		list.Taken();
+		int ok = tree.Find("ok")!.Id, no = tree.Find("no")!.Id;
+		CUiComputedStyle plain = new CUiStyleSheet(files.Look()).Compute("key", null, null, tree.Find("ok"));
+		CUiComputedStyle Toned(double red, double lift) => new()
+		{
+			Name = plain.Name, Shape = plain.Shape, Text = plain.Text, Lift = lift,
+			Layers = plain.Layers.Select(l => l.Name == "body" ? l with { Colour = new OpenHOI3.Interface.Ui.Tokens.CUiRgba(red, 0, 0, 1) } : l).ToList(),
+		};
+		CUiComputedStyle? okay = Toned(0.5, 0), not = Toned(0.2, 0);
+		builder.Live = node => node == ok ? okay : node == no ? not : null;
+		builder.Repaint(list, ok);
+		builder.Repaint(list, no);
+		builder.Repaint(list, ok);                          // twice before it is drawn, as a face that has come to rest is
+		HashSet<CUiCanvasItem>? changed = CUiCanvasPlan.Patch(list, where);
+		Assert.NotNull(changed);
+		SamePlan(CUiCanvasPlan.Build(list.Commands), plan);
+		Assert.Equal(list.Commands.Count(command => command is not CUiDrawClip), where.Keys.Count(command => command is not CUiDrawClip));
+		// The two runs of plain commands with a body in them; the glows' colour is what it was, and the captions'.
+		Assert.All(changed!, item => Assert.Contains(item.Commands, command => command is CUiDrawPolygon));
+		list.Taken();
+		okay = Toned(0.5, 2);                               // lifted: a transform where there was none
+		builder.Repaint(list, ok);
+		Assert.Null(CUiCanvasPlan.Patch(list, where));
+		where.Clear();
+		plan = CUiCanvasPlan.Build(list.Commands, where);
+		list.Taken();
+		okay = Toned(0.5, 1);                               // and on its way: the group set again
+		builder.Repaint(list, ok);
+		Assert.Equal(1, CUiCanvasPlan.Patch(list, where)!.Count(item => item.Kind == EUiCanvasItem.Group));
+		SamePlan(CUiCanvasPlan.Build(list.Commands), plan);
+	}
+
+	[Fact]
+	public void A_figure_of_more_letters_is_patched_in_its_run_and_one_that_is_the_same_is_not_drawn_again()
+	{
+		(CUiTree tree, CUiDrawListBuilder builder, CUiDrawList list, _) = Drawn();
+		var where = new Dictionary<CUiDrawCommand, CUiCanvasItem>(ReferenceEqualityComparer.Instance);
+		CUiCanvasItem plan = CUiCanvasPlan.Build(list.Commands, where);
+		list.Taken();
+		int title = tree.Find("title")!.Id;
+		builder.Repaint(list, title);
+		Assert.Empty(CUiCanvasPlan.Patch(list, where)!);
+		SamePlan(CUiCanvasPlan.Build(list.Commands), plan);
+		list.Taken();
+		var said = (CUiDrawText)list.Before(title).Single(command => command is CUiDrawText);
+		foreach (int letters in new[] { 3, 1, 5 })
+		{
+			list.Patch(title, Enumerable.Range(0, letters).Select(n => (CUiDrawCommand)(said with { Text = n.ToString() })).ToList(), list.After(title));
+			CUiCanvasItem run = Assert.Single(CUiCanvasPlan.Patch(list, where)!);
+			Assert.Equal(letters, run.Commands.Count(command => command.Node == title));
+			SamePlan(CUiCanvasPlan.Build(list.Commands), plan);
+			list.Taken();
+		}
+		list.Patch(title, new List<CUiDrawCommand>(), list.After(title));
+		Assert.Null(CUiCanvasPlan.Patch(list, where));      // nothing drawn where something was: a run less, it may be
+	}
+
 	[Fact]
 	public void A_close_that_opened_nothing_is_passed_over_and_one_of_an_outer_group_closes_the_inner()
 	{

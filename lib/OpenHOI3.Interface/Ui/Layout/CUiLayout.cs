@@ -104,8 +104,11 @@ public static class CUiLayout
 		{
 			throw new ArgumentException("only a node of fixed width and height is laid out alone", nameof(boundary));
 		}
-		Run(boundary, options, boundary.W, boundary.H, boundary.Exact.X, boundary.Exact.Y);
+		Within(boundary, options);
 	}
+
+	/// <summary>The same for a node known to be as large whatever it holds, though its own keys do not fix it: one that fills a parent that is.</summary>
+	public static void Within(CUiBox held, CUiLayoutOptions options) => Run(held, options, held.W, held.H, held.Exact.X, held.Exact.Y);
 
 	private static double RootSize(CUiBox root, bool h, double available)
 	{

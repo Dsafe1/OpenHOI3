@@ -2451,12 +2451,13 @@ A file of `script/openhoi/ui/` answers a table for one window, named by the wind
   implementation; the tiers are what "another renderer is another writer" comes to as a list of calls, and
   **geometry held by a handle is what lets a display list be patched where one node's commands stand** without the
   rest being built again.
-- **Three kinds of change, each as cheap as it can be**:
+- **Four kinds of change, each as cheap as it can be**:
 
   | change | examples | costs |
   | --- | --- | --- |
-  | paint | a hover, a colour easing, a frame, a tick | the surface's display list patched where the node's commands stand; the surface drawn again |
+  | paint | a hover, a colour easing, a frame, a tick | the surface's display list and its plan of canvas items patched where the node's commands stand; those items drawn again |
   | layout | a text with `fit` changed, a node shown or hidden, a list's size, the screen's shape | measure and arrange again from the nearest layout boundary; then paint |
+  | words | an element's words, or a node's bound `text` where the element is read for nothing else, in a box as large whatever they are | those words fitted again in their box; then paint |
   | structure | a `when` on a block changed, an `each`'s data changed | that block's parts made again, its elements moved; then layout |
 
 - **Pushed.** An element tells its surface when what it shows changed; a screen that writes the same words again every

@@ -17,19 +17,19 @@ public sealed class CUiCanvasItem
 	public EUiCanvasItem Kind { get; }
 
 	/// <summary>A group's clip: what it holds is cut at this rectangle, in its own coordinates.</summary>
-	public CUiRect? Clip { get; init; }
+	public CUiRect? Clip { get; internal set; }
 
 	/// <summary>
 	/// The shape a <c>clip = shape</c> asked for, which is not built: the group is cut at <see cref="Clip"/>, its bounding
 	/// rectangle (<c>docs/mechanics/uilanguagenotes.md</c>, *Found while building src/Ui*).
 	/// </summary>
-	public IReadOnlyList<System.Numerics.Vector2>? ClipShape { get; init; }
+	public IReadOnlyList<System.Numerics.Vector2>? ClipShape { get; internal set; }
 
 	/// <summary>A group's transform: what it holds is drawn moved, scaled and turned so.</summary>
-	public CUiDrawTransform? Transform { get; init; }
+	public CUiDrawTransform? Transform { get; internal set; }
 
 	/// <summary>A group of a <c>group</c> node: its effect, and the opacity it applies once to all it holds.</summary>
-	public CUiDrawGroup? Effect { get; init; }
+	public CUiDrawGroup? Effect { get; internal set; }
 
 	/// <summary>A blend item's way of blending: <c>add</c>, <c>multiply</c>, <c>overlay</c> or <c>mask</c>.</summary>
 	public string Blend { get; init; } = "mix";

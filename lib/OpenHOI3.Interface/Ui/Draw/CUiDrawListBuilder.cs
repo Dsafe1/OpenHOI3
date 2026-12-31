@@ -271,7 +271,7 @@ public sealed class CUiDrawListBuilder
 			{
 				continue;                                   // nothing of it to see: nothing drawn
 			}
-			CUiPulse? swelling = pulses.Count == 0 ? null : pulses.FirstOrDefault(pulse => pulse.Layer.Equals(layer.Name, StringComparison.OrdinalIgnoreCase));
+			CUiPulse? swelling = pulses.Count == 0 ? null : Swelling(pulses, layer.Name);
 			if (swelling is not null)
 			{
 				before.Add(new CUiDrawGroup(id, true, "pulse") { Pulse = swelling });
@@ -342,6 +342,10 @@ public sealed class CUiDrawListBuilder
 		}
 		return (before, after, passed);
 	}
+
+	/// <summary>The swelling of a layer; null for one that stands lit.</summary>
+	private static CUiPulse? Swelling(IReadOnlyList<CUiPulse> pulses, string layer) =>
+		pulses.FirstOrDefault(pulse => pulse.Layer.Equals(layer, StringComparison.OrdinalIgnoreCase));
 
 	/// <summary>A scroll's edges faded where there is more past them: full once there is as much more as the fade is deep.</summary>
 	private void Edges(List<CUiDrawCommand> into, int id, CUiBox box, CUiRect rect, double down, CUiProps props, double alpha)

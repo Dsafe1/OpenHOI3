@@ -431,7 +431,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			if (_watched.TryGetValue(seat.Name, out bool pointer) && ReadOf(seat, pointer) is var read && read != seat.Read)
 			{
 				seat.Read = read;
-				layout = true;
+				layout |= !Say(seat.Name);
 			}
 			if (seat.Control is CGuiIcon or CGuiButton && ((CGuiObject)seat.Control).NaturalSize is var natural && natural != seat.Natural)
 			{
@@ -645,20 +645,40 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// </summary>
 	private bool Rewrite(CUiSeat seat, string? words)
 	{
-		if (string.IsNullOrEmpty(words) || !seat.Bare || NodeOf(seat) is not { } node || !_layout.Boxes.TryGetValue(node.Id, out CUiBox? box)
-			|| node.EffectiveProps(_conditions).Has("text")  // the mod's words, bound: worked out in a layout
-			|| box.Text is null || !CUiLayout.IsBoundary(box) || _options is null)
+		if (NodeOf(seat) is not { } node)
 		{
 			return false;
 		}
-		words = _client.Drawn(words);
+		if (node.EffectiveProps(_conditions).Has("text"))
+		{
+			// The mod's words stand there, bound: where they say the element's they are written as that is seen to have changed (Say).
+			return _saying.ContainsKey(seat.Name) && (!_life.TryGetValue(node.Id, out CUiNodeLife? life) || life.Change is null);
+		}
+		return !string.IsNullOrEmpty(words) && seat.Bare && Rewrite(node, _client.Drawn(words));
+	}
+
+	/// <summary>A node's words, as they are drawn, put in its box alone; false where the box is not as large whatever they are.</summary>
+	private bool Rewrite(CUiTreeNode node, string words)
+	{
+		if (words.Length == 0 || !_layout.Boxes.TryGetValue(node.Id, out CUiBox? box) || box.Text is null || _options is null || !Holds(node, box, true) || !Holds(node, box, false))
+		{
+			return false;
+		}
 		box.Text = box.TextStyle.Upper ? words.ToUpperInvariant() : words;
-		CUiLayout.Relayout(box, _options);
+		CUiLayout.Within(box, _options);
 		TakeCut(node.Id, box);
 		LifeOf(node.Id);
 		_active.Add(node.Id);
 		return true;
 	}
+
+	/// <summary>
+	/// Whether a box is as wide, or as high, whatever stands in it: fixed so, or filling across its parent where that is so - a line of
+	/// words in a column of a fixed width.
+	/// </summary>
+	private bool Holds(CUiTreeNode node, CUiBox box, bool across) => (across ? box.Width : box.Height) is var length && (length.IsFixed
+		|| length.Kind == EUiLength.Fill && node.Parent is { } parent && _layout.Boxes.TryGetValue(parent.Id, out CUiBox? around)
+			&& around.Kind == (across ? EUiBoxKind.Column : EUiBoxKind.Row) && around.Children.Contains(box) && Holds(parent, around, across));
 
 	private CUiLayoutOptions? _options;
 
@@ -1224,7 +1244,15 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			return null;
 		}
-		CUiAnimFrame? frame = life.Play is { } play ? CUiAnimationPlay.Sample(play.Spec, _now - play.Since, box.Rect, Look) : null;
+		CUiAnimFrame? frame = null;
+		if (life.Play is { } play)
+		{
+			if (!ReferenceEquals(life.Posed.Spec, play.Spec) || life.Posed.Since != play.Since || life.Posed.Now != _now || life.Posed.Place != box.Rect)
+			{
+				life.Posed = (play.Spec, play.Since, _now, box.Rect, CUiAnimationPlay.Sample(play.Spec, _now - play.Since, box.Rect, Look));
+			}
+			frame = life.Posed.Frame;
+		}
 		foreach (CUiHeldPlay held in life.Held ?? Array.Empty<CUiHeldPlay>())
 		{
 			frame = held.Over(frame, _now, box.Rect, Look);
@@ -1259,7 +1287,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			return;
 		}
 		_repaint = false;
-		_painter.Paint(CUiCanvasPlan.Build(_list.Commands));
+		_painter.Paint(_list);
 		_list.Taken();
 	}
 

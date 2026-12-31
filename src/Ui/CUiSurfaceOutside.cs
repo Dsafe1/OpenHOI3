@@ -22,6 +22,13 @@ public partial class CUiSurface
 
 	/// <summary>The elements a condition's <c>of</c> or a binding reads, and whether one asks where the pointer is.</summary>
 	private readonly Dictionary<string, bool> _watched = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// Of the watched, those that some node's bound <c>text</c> says, with the nodes that say it: where nothing else reads the element
+	/// (<see cref="_readOtherwise"/>) those words alone are written again (<see cref="Say"/>) - the date of the top bar, each hour.
+	/// </summary>
+	private readonly Dictionary<string, List<CUiTreeNode>> _saying = new(StringComparer.OrdinalIgnoreCase);
+	private readonly HashSet<string> _readOtherwise = new(StringComparer.OrdinalIgnoreCase);
 	private readonly HashSet<string> _beside = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>The nodes whose face follows an element's states (<c>states_of</c>, section 9.4), by that element's name.</summary>
@@ -153,6 +160,8 @@ public partial class CUiSurface
 	private void Watch()
 	{
 		_watched.Clear();
+		_saying.Clear();
+		_readOtherwise.Clear();
 		_beside.Clear();
 		_measuresOthers = false;
 		AsksWhatIsOpen = false;
@@ -223,20 +232,20 @@ public partial class CUiSurface
 				{
 					WatchOf(when.Conditions, node);
 				}
-				WatchBound(style.Props);                        // a layer's frame or colour, asked of an element
+				WatchBound(style.Props, null);                  // a layer's frame or colour, asked of an element
 			}
 			foreach (CUiProp prop in node.Props.All)
 			{
 				if (prop.Key == "flag_of")
 				{
-					_watched.TryAdd(prop.Value.Text, false);
+					WatchFor(prop.Value.Text);
 				}
 				if (prop.Value.Text.Contains(':') && Beside(prop.Value.Text))
 				{
 					_measuresOthers = true;
 				}
 			}
-			WatchBound(node.Props);
+			WatchBound(node.Props, node);
 		}
 		FindPlates();
 		HearKeys();
@@ -260,21 +269,65 @@ public partial class CUiSurface
 	internal bool KeptByWords { get; set; }
 
 	/// <summary>The elements a style's or a node's keys are bound to, found once for as long as the files' reading stands.</summary>
-	private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CUiProps, HashSet<string>> ElementsBound = new();
+	private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CUiProps, Tuple<HashSet<string>, HashSet<string>>> ElementsBound = new();
 
 	/// <summary>The elements that keys are bound to, however deep in blocks they stand, watched for another value.</summary>
-	private void WatchBound(CUiProps props)
+	/// <param name="says">The node whose <c>text</c> among them is its words; null for a style's keys.</param>
+	private void WatchBound(CUiProps props, CUiTreeNode? says)
 	{
-		foreach (string element in ElementsBound.GetValue(props, BoundIn))
+		(HashSet<string> said, HashSet<string> otherwise) = ElementsBound.GetValue(props, static of => Tuple.Create(
+			BoundIn(of, static key => key == "text"), BoundIn(of, static key => key != "text")));
+		foreach (string element in otherwise)
+		{
+			WatchFor(element);
+		}
+		foreach (string element in said)
 		{
 			_watched.TryAdd(element, false);
+			if (says is null)
+			{
+				_readOtherwise.Add(element);
+				continue;
+			}
+			if (!_saying.TryGetValue(element, out List<CUiTreeNode>? nodes))
+			{
+				_saying[element] = nodes = new List<CUiTreeNode>();
+			}
+			nodes.Add(says);
 		}
 	}
 
-	private static HashSet<string> BoundIn(CUiProps props)
+	/// <summary>An element watched for more than the words some node says of it.</summary>
+	private void WatchFor(string element)
+	{
+		_watched.TryAdd(element, false);
+		_readOtherwise.Add(element);
+	}
+
+	/// <summary>
+	/// The words of every node that says a watched element, bound, written again by themselves (<see cref="Rewrite(CUiTreeNode, string)"/>). False
+	/// where the element is read for anything else, or one of them is not as large whatever it says: the window is to be laid out.
+	/// </summary>
+	private bool Say(string element)
+	{
+		if (_readOtherwise.Contains(element) || !_saying.TryGetValue(element, out List<CUiTreeNode>? nodes))
+		{
+			return false;
+		}
+		foreach (CUiTreeNode node in nodes)
+		{
+			if (_life.TryGetValue(node.Id, out CUiNodeLife? life) && life.Change is not null || WordsFor(node) is not { } words || !Rewrite(node, words))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static HashSet<string> BoundIn(CUiProps props, Func<string, bool> of)
 	{
 		var bound = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-		foreach (CUiProp prop in props.All)
+		foreach (CUiProp prop in props.All.Where(prop => of(prop.Key)))
 		{
 			foreach (CUiBinding binding in prop.Value.Bindings)
 			{
@@ -286,7 +339,7 @@ public partial class CUiSurface
 			}
 			if (prop.Value.Block is { } block)
 			{
-				bound.UnionWith(BoundIn(block));
+				bound.UnionWith(BoundIn(block, static _ => true));
 			}
 		}
 		return bound;
@@ -327,15 +380,16 @@ public partial class CUiSurface
 		AsksWhatIsOpen |= conditions.Has("screen_open") || conditions.Has("page_open");
 		if (conditions.Text("shows") is { Length: > 0 } shows)
 		{
-			_watched.TryAdd(shows, false);
+			WatchFor(shows);
 		}
 		if (conditions.Text("of") is { Length: > 0 } of)
 		{
 			_watched[of] = _watched.GetValueOrDefault(of) || conditions.Text("state") is "hover" or "held";
+			_readOtherwise.Add(of);
 		}
 		else if (own.IsElement && (conditions.Has("frame") || conditions.Has("rows") || conditions.Has("rows_over")))
 		{
-			_watched.TryAdd(own.Name, false);               // its states are its style's own to follow
+			WatchFor(own.Name);               // its states are its style's own to follow
 		}
 		foreach (CUiProp prop in conditions.All)
 		{

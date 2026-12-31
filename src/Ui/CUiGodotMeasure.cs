@@ -36,11 +36,24 @@ public sealed class CUiGodotMeasure : IUiTextMeasure
 	public double LineHeight(CUiTextStyle style, double size) => style.LineHeight(size, Own(style, size));
 
 	/// <summary>The typeface's own height of a line.</summary>
-	private double Own(CUiTextStyle style, double size) => CGuiFonts.OwnHeight(_faces.For(style.Font), FontSize(size));
+	private double Own(CUiTextStyle style, double size) => Lines(style, FontSize(size)).High;
+
+	private readonly Dictionary<(Interface.Ui.Tokens.CUiFontToken, int), (double High, double Ascent)> _lines = new();
+
+	/// <summary>How high the typeface's line is at a size, and how far its letters stand below its top: asked of the typeface once.</summary>
+	private (double High, double Ascent) Lines(CUiTextStyle style, int fontSize)
+	{
+		if (!_lines.TryGetValue((style.Font, fontSize), out (double High, double Ascent) line))
+		{
+			Font face = _faces.For(style.Font);
+			_lines[(style.Font, fontSize)] = line = (CGuiFonts.OwnHeight(face, fontSize), CGuiFonts.OwnAscent(face, fontSize));
+		}
+		return line;
+	}
 
 	/// <summary>How far a line's letters stand below its top.</summary>
 	public double Ascent(CUiTextStyle style, double size) =>
-		CGuiFonts.OwnAscent(_faces.For(style.Font), FontSize(size)) + (LineHeight(style, size) - Own(style, size)) / 2;
+		Lines(style, FontSize(size)).Ascent + (LineHeight(style, size) - Own(style, size)) / 2;
 
 	/// <summary>How wide a run of text is drawn, its escapes passed over.</summary>
 	public double Width(string text, CUiTextStyle style, double size)
@@ -52,7 +65,7 @@ public sealed class CUiGodotMeasure : IUiTextMeasure
 			return known;
 		}
 		string plain = CColouredText.Strip(style.Upper ? CUiTextPictures.Upper(text) : text);
-		double width = plain.Length == 0 ? 0 : CUiTextPictures.Width(plain, style.PicturesAt(fontSize), style.Spacing, words => Words(words, style, fontSize));
+		double width = plain.Length == 0 ? 0 : CUiTextPictures.Any(plain) ? WithPictures(plain, style, fontSize) : Words(plain, style, fontSize);
 		if (_widths.Count >= Kept)
 		{
 			_widths.Clear();
@@ -60,6 +73,9 @@ public sealed class CUiGodotMeasure : IUiTextMeasure
 		_widths[key] = width;
 		return width;
 	}
+
+	private double WithPictures(string plain, CUiTextStyle style, int fontSize) =>
+		CUiTextPictures.Width(plain, style.PicturesAt(fontSize), style.Spacing, words => Words(words, style, fontSize));
 
 	private double Words(string plain, CUiTextStyle style, int fontSize)
 	{
@@ -81,15 +97,43 @@ public sealed class CUiGodotMeasure : IUiTextMeasure
 	}
 
 	/// <summary>The widest digit's advance: what every digit takes in a tabular figure.</summary>
-	public static double Digit(Font font, int fontSize) => "0123456789".Max(c => Advance(font, c, fontSize));
+	public static double Digit(Font font, int fontSize)
+	{
+		double widest = 0;
+		for (char c = '0'; c <= '9'; c++)
+		{
+			widest = Math.Max(widest, Advance(font, c, fontSize));
+		}
+		return widest;
+	}
 
-	public static double Advance(Font font, char c, int fontSize) => font.GetCharSize(c, fontSize).X;
+	/// <summary>How far each plain letter of a typeface moves the pen at a size, asked of it once: a spaced or a tabular text is drawn letter by letter.</summary>
+	private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Font, Dictionary<int, double[]>> Advances = new();
+
+	public static double Advance(Font font, char c, int fontSize)
+	{
+		if (c >= 128)
+		{
+			return font.GetCharSize(c, fontSize).X;
+		}
+		Dictionary<int, double[]> sizes = Advances.GetOrCreateValue(font);
+		if (!sizes.TryGetValue(fontSize, out double[]? kept))
+		{
+			sizes[fontSize] = kept = new double[128];
+			Array.Fill(kept, -1);
+		}
+		return kept[c] >= 0 ? kept[c] : kept[c] = font.GetCharSize(c, fontSize).X;
+	}
 
 	/// <summary>The lines a text is drawn on at a width; one a paragraph where none is given.</summary>
 	public List<string> Lines(string text, CUiTextStyle style, double size, double? width) =>
 		CUiWordWrap.Lines(text, run => Width(run, style, size), width);
 
-	public CUiTextSize Measure(string text, CUiTextStyle style, double size, double width, EUiMeasureMode mode)
+	public CUiTextSize Measure(string text, CUiTextStyle style, double size, double width, EUiMeasureMode mode) =>
+		mode == EUiMeasureMode.Unbounded && !text.Contains('\n') ? new CUiTextSize(Width(text.TrimEnd(' '), style, size), LineHeight(style, size), 1)
+			: Broken(text, style, size, width, mode);
+
+	private CUiTextSize Broken(string text, CUiTextStyle style, double size, double width, EUiMeasureMode mode)
 	{
 		double lineHeight = LineHeight(style, size);
 		double Run(string run) => Width(run, style, size);

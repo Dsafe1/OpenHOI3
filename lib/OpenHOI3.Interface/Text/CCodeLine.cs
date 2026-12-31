@@ -16,5 +16,5 @@ public static class CCodeLine
 
 	/// <summary>How thick the line under a run of the letter's is, on the ground it stands on; 0 for none.</summary>
 	public static double Under(CUiLook look, char letter, string words) =>
-		!CTextColours.IsPlain(letter) && ColourAlone(words) && look.Has("number", Token + letter) ? look.Number(Token + letter) : 0;
+		!CTextColours.IsPlain(letter) && ColourAlone(words) ? look.CodeLine(letter) : 0;
 }

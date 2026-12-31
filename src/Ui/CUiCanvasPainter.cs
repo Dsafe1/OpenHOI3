@@ -105,6 +105,14 @@ public sealed class CUiCanvasPainter
 	private double _open = 1;
 
 	private static readonly StringName SqueezeParameter = "ui_squeeze";
+	private static readonly StringName BoxParameter = "ui_box";
+	private static readonly StringName CutsParameter = "ui_cuts";
+	private static readonly StringName OwnCutsParameter = "ui_own_cuts";
+	private static readonly StringName OwnParameter = "ui_own";
+	private static readonly StringName ColourParameter = "ui_colour";
+	private static readonly StringName BlurParameter = "ui_blur";
+	private static readonly StringName Tint2Parameter = "ui_tint2";
+	private static readonly StringName TintParameter = "ui_tint";
 
 	/// <summary>How open a marker of two views is, one the near view: set, each of its parts is put where it stands so - calls to the renderer alone, nothing drawn again and nothing made.</summary>
 	public double Open
@@ -194,8 +202,37 @@ public sealed class CUiCanvasPainter
 	/// <summary>How many items were cleared and drawn again by the last paint: what a change cost.</summary>
 	public int LastDrawn { get; private set; }
 
+	/// <summary>Where each command of the plan is drawn, kept from the first time a node of it alone was painted again; null until then.</summary>
+	private Dictionary<CUiDrawCommand, CUiCanvasItem>? _where;
+
+	/// <summary>
+	/// A display list drawn: whole, where it was built again or nothing is drawn yet; else only the items that hold what the nodes that changed draw
+	/// (<see cref="CUiCanvasPlan.Patch"/>), nothing else of the window looked at - a stock's figure rolls over in most frames of a game at its top speed.
+	/// </summary>
+	public void Paint(CUiDrawList list)
+	{
+		if (_plan is not null && !list.Whole && _where is not null && CUiCanvasPlan.Patch(list, _where) is { } patched)
+		{
+			foreach (CUiCanvasItem item in patched)
+			{
+				Apply(item, _rids[item]);
+			}
+			LastDrawn = patched.Count;
+			if (_far.Count > 0 && patched.Any(item => item.Effect?.Far is not null))
+			{
+				_farPoses.Clear();
+				GatherFar(_plan);
+			}
+			return;
+		}
+		Dictionary<CUiDrawCommand, CUiCanvasItem>? where = list.Whole ? null : new(ReferenceEqualityComparer.Instance);
+		Paint(CUiCanvasPlan.Build(list.Commands, where));
+		_where = where;
+	}
+
 	public void Paint(CUiCanvasItem plan)
 	{
+		_where = null;
 		if (_plan is not null && CUiCanvasPlan.Changed(_plan, plan) is { } changed)
 		{
 			var moved = new Dictionary<CUiCanvasItem, Rid>(ReferenceEqualityComparer.Instance);
@@ -253,6 +290,7 @@ public sealed class CUiCanvasPainter
 		_pulses.Clear();
 		_rids.Clear();
 		_plan = null;
+		_where = null;
 	}
 
 	private void Transfer(CUiCanvasItem old, CUiCanvasItem fresh, Dictionary<CUiCanvasItem, Rid> into)
@@ -402,18 +440,23 @@ public sealed class CUiCanvasPainter
 				}
 				break;
 			case CUiDrawMaterial material:
-				Texture2D? own = null;
-				if (CUiOwnPicture.NodeOf(material.Sprite) is { } given && (own = OwnPicture(given)) is null)
-				{
-					break;                                  // its screen has given it none
-				}
-				if (!_client.Materials.Draw(rid, material, state => State(material.Node, state), Pixel, Changed(material.Node), own))
-				{
-					RenderingServer.CanvasItemSetMaterial(rid, new Rid());
-					Polygon(rid, material.Shape.Outline(material.Rect), _client.Materials.Fallback(material.Material).TimesAlpha(material.Alpha),
-						null, null);
-				}
+				Material(rid, material);
 				break;
+		}
+	}
+
+	private void Material(Rid rid, CUiDrawMaterial material)
+	{
+		Texture2D? own = null;
+		if (CUiOwnPicture.NodeOf(material.Sprite) is { } given && (own = OwnPicture(given)) is null)
+		{
+			return;                                         // its screen has given it none
+		}
+		if (!_client.Materials.Draw(rid, material, state => State(material.Node, state), Pixel, Changed(material.Node), own))
+		{
+			RenderingServer.CanvasItemSetMaterial(rid, new Rid());
+			Polygon(rid, material.Shape.Outline(material.Rect), _client.Materials.Fallback(material.Material).TimesAlpha(material.Alpha),
+				null, null);
 		}
 	}
 
@@ -639,12 +682,12 @@ public sealed class CUiCanvasPainter
 		Vector4 Cuts(double grow) => new(
 			(float)Corner(shape.CutUpperLeft, shape.RoundUpperLeft, grow), (float)Corner(shape.CutUpperRight, shape.RoundUpperRight, grow),
 			(float)Corner(shape.CutLowerRight, shape.RoundLowerRight, grow), (float)Corner(shape.CutLowerLeft, shape.RoundLowerLeft, grow));
-		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_box", Vec(box));
-		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_cuts", Cuts(spread));
-		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_own", Vec(own));
-		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_own_cuts", Cuts(0));
-		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_colour", Figures(shadow.Colour));
-		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_blur", new Vector4((float)sigma, (float)Pixel, shadow.Inner ? 1f : 0f, side));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, BoxParameter, Vec(box));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, CutsParameter, Cuts(spread));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, OwnParameter, Vec(own));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, OwnCutsParameter, Cuts(0));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, ColourParameter, Figures(shadow.Colour));
+		RenderingServer.CanvasItemSetInstanceShaderParameter(rid, BlurParameter, new Vector4((float)sigma, (float)Pixel, shadow.Inner ? 1f : 0f, side));
 		double reach = Math.Abs(shadow.Offset.X) + Math.Abs(shadow.Offset.Y) + Math.Abs(spread) + 3 * sigma + 2 * Pixel;
 		CUiRect drawn = shadow.Inner ? own : own.Inflate(reach);
 		RenderingServer.CanvasItemAddRect(rid, Rect(drawn), Colors.White);
@@ -673,8 +716,8 @@ public sealed class CUiCanvasPainter
 		Rect2 dest = Rect(picture.Dest);
 		if (picture.Mask)
 		{
-			RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_tint", Figures(picture.Tint ?? CUiRgba.White));
-			RenderingServer.CanvasItemSetInstanceShaderParameter(rid, "ui_tint2", Figures(picture.Tint2 ?? CUiRgba.Clear));
+			RenderingServer.CanvasItemSetInstanceShaderParameter(rid, TintParameter, Figures(picture.Tint ?? CUiRgba.White));
+			RenderingServer.CanvasItemSetInstanceShaderParameter(rid, Tint2Parameter, Figures(picture.Tint2 ?? CUiRgba.Clear));
 		}
 		switch (picture.Mode)
 		{
@@ -854,10 +897,9 @@ public sealed class CUiCanvasPainter
 			return plain;
 		}
 		CUiLook look = _client.Look.On(style.Ground);
-		string token = "code_" + letter;
 		if (style.Codes == "theme")
 		{
-			return look.Has("colour", token) ? look.Colour(token) with { A = look.Colour(token).A * plain.A } : plain;
+			return look.Code(letter) is { } given ? given with { A = given.A * plain.A } : plain;
 		}
 		if (CTextColours.TryGet(letter, null, _client.Colours, out CColor colour))
 		{

@@ -26,6 +26,14 @@ public sealed class CUiDrawList
 	/// <summary>The nodes whose commands changed since the surface last took the list; empty after a whole build.</summary>
 	public HashSet<int> Changed { get; } = new();
 
+	/// <summary>Whether it is another list since the surface last took it, built whole, and not the same one patched.</summary>
+	public bool Whole { get; private set; } = true;
+
+	/// <summary>What each node of <see cref="Changed"/> drew when the surface last took the list, before its children and after them.</summary>
+	public IReadOnlyDictionary<int, (IReadOnlyList<CUiDrawCommand> Before, IReadOnlyList<CUiDrawCommand> After)> Taking => _taking;
+
+	private readonly Dictionary<int, (IReadOnlyList<CUiDrawCommand> Before, IReadOnlyList<CUiDrawCommand> After)> _taking = new();
+
 	internal void Add(int node, IReadOnlyList<CUiDrawCommand> commands, bool closing)
 	{
 		_segmentOf[(node, closing)] = _segments.Count;
@@ -55,6 +63,10 @@ public sealed class CUiDrawList
 	/// <summary>A node's own commands put in the place of those it had; every other command kept where it stands.</summary>
 	public void Patch(int node, IReadOnlyList<CUiDrawCommand> before, IReadOnlyList<CUiDrawCommand> after)
 	{
+		if (!Whole && !_taking.ContainsKey(node))
+		{
+			_taking[node] = (Before(node), After(node));
+		}
 		Replace(node, true, after);
 		Replace(node, false, before);
 		Revision++;
@@ -69,6 +81,14 @@ public sealed class CUiDrawList
 			return;
 		}
 		(int start, int count) = _segments[index];
+		if (count == commands.Count)
+		{
+			for (int i = 0; i < count; i++)
+			{
+				_commands[start + i] = commands[i];
+			}
+			return;
+		}
 		_commands.RemoveRange(start, count);
 		_commands.InsertRange(start, commands);
 		_segments[index] = (start, commands.Count);
@@ -83,13 +103,17 @@ public sealed class CUiDrawList
 	public void Taken()
 	{
 		Dirty = false;
+		Whole = false;
 		Changed.Clear();
+		_taking.Clear();
 	}
 
 	internal void Built()
 	{
 		Revision++;
 		Dirty = true;
+		Whole = true;
 		Changed.Clear();
+		_taking.Clear();
 	}
 }

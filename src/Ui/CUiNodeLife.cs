@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenHOI3.Interface.Ui;
 using OpenHOI3.Interface.Ui.Motion;
 
 namespace OpenHOI3.Ui;
@@ -25,6 +26,9 @@ public sealed class CUiNodeLife
 
 	/// <summary>Its own animation playing (<c>animate</c>), and since when; null where none is.</summary>
 	public (CUiAnimationPlay.Spec Spec, double Since)? Play { get; set; }
+
+	/// <summary>What <see cref="Play"/> does to it at the moment last asked for, which one frame asks for many times over: of its own node, of all that stands in it.</summary>
+	public (CUiAnimationPlay.Spec? Spec, double Since, double Now, CUiRect Place, CUiAnimFrame? Frame) Posed { get; set; }
 
 	/// <summary>Its animations that are played out and back (<c>back = yes</c>), each where it is; null for a node that has none.</summary>
 	public IReadOnlyList<CUiHeldPlay>? Held { get; set; }

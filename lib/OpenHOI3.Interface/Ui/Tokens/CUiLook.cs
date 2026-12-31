@@ -159,16 +159,18 @@ public sealed class CUiLook
 			return this;
 		}
 		_grounds ??= new Dictionary<string, CUiLook>(StringComparer.OrdinalIgnoreCase);
-		if (_grounds.TryGetValue(ground, out CUiLook? known))
-		{
-			return known;
-		}
+		return _grounds.TryGetValue(ground, out CUiLook? known) ? known : _grounds[ground] = Laid(ground);
+	}
+
+	/// <summary>The look of a ground laid for the first time; this one where the theme has none of the name.</summary>
+	private CUiLook Laid(string ground)
+	{
 		List<CUiGround> laid = Chain("theme").Select(context => context.Declaration).OfType<CUiTheme>().SelectMany(theme => theme.Grounds)
 			.Where(own => own.Name.Equals(ground, StringComparison.OrdinalIgnoreCase)).ToList();
 		if (laid.Count == 0)
 		{
 			// A window may name one some other theme has: this one's plate there is as the rest of it.
-			return _grounds[ground] = this;
+			return this;
 		}
 		var look = new CUiLook(Set, Axes.ToList(), _problem) { Ground = ground, _plain = this, Still = Still };
 		foreach ((string axis, string taken) in _chosen)
@@ -185,7 +187,7 @@ public sealed class CUiLook
 		{
 			look.Lay(new CUiAxisContext("ground", own.Name, own.Tokens, own));
 		}
-		return _grounds[ground] = look;
+		return look;
 	}
 
 	private void Lay(CUiAxisContext context)
@@ -283,17 +285,53 @@ public sealed class CUiLook
 		}
 	}
 
+	// What a token comes to is asked in every frame a face eases or a figure rolls over, and a look is as it was resolved.
+	private readonly Dictionary<string, CUiRgba> _colours = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, double> _sizes = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, double> _numbers = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<char, CUiRgba?> _codes = new();
+	private readonly Dictionary<char, double> _codeLines = new();
+
 	public CUiRgba Colour(string name)
 	{
-		CUiValue? value = Follow("colour", name, out _);
-		return value is null ? CUiRgba.Magenta : ColourOf(value);
+		if (!_colours.TryGetValue(name, out CUiRgba colour))
+		{
+			CUiValue? value = Follow("colour", name, out _);
+			_colours[name] = colour = value is null ? CUiRgba.Magenta : ColourOf(value);
+		}
+		return colour;
+	}
+
+	/// <summary>How thick a line the theme rules under a figure in a letter's colour, <c>number.code_line_X</c>; nought for none.</summary>
+	public double CodeLine(char letter)
+	{
+		if (!_codeLines.TryGetValue(letter, out double thick))
+		{
+			_codeLines[letter] = thick = Number("code_line_" + letter, 0);
+		}
+		return thick;
+	}
+
+	/// <summary>The colour the theme gives a colour escape's letter, <c>colour.code_X</c>; null where it gives it none.</summary>
+	public CUiRgba? Code(char letter)
+	{
+		if (!_codes.TryGetValue(letter, out CUiRgba? colour))
+		{
+			string token = "code_" + letter;
+			_codes[letter] = colour = Has("colour", token) ? Colour(token) : null;
+		}
+		return colour;
 	}
 
 	/// <summary>A <c>size</c> token, in canvas units; 16 for a hole.</summary>
 	public double Size(string name)
 	{
-		CUiValue? value = Follow("size", name, out _);
-		return value is null ? MissingLength : NumberOf(value);
+		if (!_sizes.TryGetValue(name, out double size))
+		{
+			CUiValue? value = Follow("size", name, out _);
+			_sizes[name] = size = value is null ? MissingLength : NumberOf(value);
+		}
+		return size;
 	}
 
 	/// <summary>A <c>number</c> token; the fallback where none is given, and then nothing is reported.</summary>
@@ -305,8 +343,12 @@ public sealed class CUiLook
 	/// <summary>A <c>number</c> token; nought for a hole.</summary>
 	public double Number(string name)
 	{
-		CUiValue? value = Follow("number", name, out _);
-		return value is null ? 0 : NumberOf(value);
+		if (!_numbers.TryGetValue(name, out double number))
+		{
+			CUiValue? value = Follow("number", name, out _);
+			_numbers[name] = number = value is null ? 0 : NumberOf(value);
+		}
+		return number;
 	}
 
 	public CUiFontToken Font(string name)

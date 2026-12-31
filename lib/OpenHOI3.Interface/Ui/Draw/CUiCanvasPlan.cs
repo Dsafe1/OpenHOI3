@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace OpenHOI3.Interface.Ui.Draw;
 
@@ -19,7 +20,8 @@ namespace OpenHOI3.Interface.Ui.Draw;
 public static class CUiCanvasPlan
 {
 	/// <summary>The items a list is drawn by, under one group item that holds them all.</summary>
-	public static CUiCanvasItem Build(IReadOnlyList<CUiDrawCommand> commands)
+	/// <param name="where">Filled, where given, with the item each command went into, or opened: what <see cref="Patch"/> finds them by.</param>
+	public static CUiCanvasItem Build(IReadOnlyList<CUiDrawCommand> commands, Dictionary<CUiDrawCommand, CUiCanvasItem>? where = null)
 	{
 		var root = new CUiCanvasItem(EUiCanvasItem.Group);
 		var open = new Stack<(CUiCanvasItem Item, int Node, Type Closes)>();
@@ -31,12 +33,15 @@ public static class CUiCanvasPlan
 			{
 				case CUiDrawClip { Push: true } clip:
 					at = Open(new CUiCanvasItem(EUiCanvasItem.Group) { Clip = clip.Rect, ClipShape = clip.Shape }, clip.Node, typeof(CUiDrawClip));
+					where?.TryAdd(command, at);
 					break;
 				case CUiDrawTransform { Push: true } transform:
 					at = Open(new CUiCanvasItem(EUiCanvasItem.Group) { Transform = transform }, transform.Node, typeof(CUiDrawTransform));
+					where?.TryAdd(command, at);
 					break;
 				case CUiDrawGroup { Push: true } group:
 					at = Open(new CUiCanvasItem(EUiCanvasItem.Group) { Effect = group }, group.Node, typeof(CUiDrawGroup));
+					where?.TryAdd(command, at);
 					break;
 				case CUiDrawClip or CUiDrawTransform or CUiDrawGroup:
 					Close(command);
@@ -101,6 +106,7 @@ public static class CUiCanvasPlan
 			var item = new CUiCanvasItem(kind);
 			item.Commands.Add(command);
 			at.Children.Add(item);
+			where?.TryAdd(command, item);
 		}
 
 		void Run(EUiCanvasItem kind, string blend, CUiDrawCommand command)
@@ -108,12 +114,135 @@ public static class CUiCanvasPlan
 			if (!seam && at.Children.Count > 0 && at.Children[^1] is { } last && last.Kind == kind && last.Blend == blend)
 			{
 				last.Commands.Add(command);
+				where?.TryAdd(command, last);
 				return;
 			}
 			seam = false;
 			var item = new CUiCanvasItem(kind) { Blend = blend };
 			item.Commands.Add(command);
 			at.Children.Add(item);
+			where?.TryAdd(command, item);
+		}
+	}
+
+	/// <summary>
+	/// A plan brought up to its list where only what single nodes draw has changed (<see cref="CUiDrawList.Taking"/>), in place and
+	/// without the rest of the window looked at: a figure rolling over is some letters more or fewer in one run. Answers the items
+	/// to draw again, or a group to set again; null, with nothing touched, where a node's commands are now cut otherwise - a layer more, a
+	/// transform where there was none - and the plan is to be built. Words, fills and lines that are what they were are not drawn again.
+	/// </summary>
+	public static HashSet<CUiCanvasItem>? Patch(CUiDrawList list, Dictionary<CUiDrawCommand, CUiCanvasItem> where)
+	{
+		foreach ((int node, (IReadOnlyList<CUiDrawCommand> before, IReadOnlyList<CUiDrawCommand> after)) in list.Taking)
+		{
+			if (!CutAlike(before, list.Before(node)) || !CutAlike(after, list.After(node)))
+			{
+				return null;
+			}
+		}
+		var changed = new HashSet<CUiCanvasItem>(ReferenceEqualityComparer.Instance);
+		foreach ((int node, (IReadOnlyList<CUiDrawCommand> before, IReadOnlyList<CUiDrawCommand> after)) in list.Taking)
+		{
+			Swap(before, list.Before(node), where, changed);
+			Swap(after, list.After(node), where, changed);
+		}
+		return changed;
+	}
+
+	/// <summary>How a command cuts the list: a run's kind and blending, or - with an item, an opening, a close or a seam of its own - its own.</summary>
+	private static (Type? Alone, bool Push, string Blend) CutOf(CUiDrawCommand command) => command switch
+	{
+		CUiDrawClip clip => (typeof(CUiDrawClip), clip.Push, ""),
+		CUiDrawTransform transform => (typeof(CUiDrawTransform), transform.Push, ""),
+		CUiDrawGroup group => (typeof(CUiDrawGroup), group.Push, group.Effect + (group.Far is null ? "" : " far") + (group.Lean is null ? "" : " lean")),
+		CUiDrawSeam or CUiDrawMaterial or CUiDrawEffect or CUiDrawShadow or CUiDrawPicture { Mask: true } => (command.GetType(), false, ""),
+		CUiDrawPicture picture => (null, false, picture.Blend),
+		CUiDrawPolygon polygon => (null, false, polygon.Blend),
+		_ => (null, false, "mix"),
+	};
+
+	/// <summary>Where the stretch beginning at a place ends: past one command, or past every one of a run.</summary>
+	private static int Stretch(IReadOnlyList<CUiDrawCommand> commands, int from)
+	{
+		(Type? Alone, bool Push, string Blend) cut = CutOf(commands[from]);
+		int end = from + 1;
+		while (cut.Alone is null && end < commands.Count && CutOf(commands[end]) == cut)
+		{
+			end++;
+		}
+		return end;
+	}
+
+	private static bool CutAlike(IReadOnlyList<CUiDrawCommand> old, IReadOnlyList<CUiDrawCommand> fresh)
+	{
+		int a = 0, b = 0;
+		while (a < old.Count && b < fresh.Count)
+		{
+			if (CutOf(old[a]) != CutOf(fresh[b]))
+			{
+				return false;
+			}
+			a = Stretch(old, a);
+			b = Stretch(fresh, b);
+		}
+		return a == old.Count && b == fresh.Count;
+	}
+
+	private static void Swap(IReadOnlyList<CUiDrawCommand> old, IReadOnlyList<CUiDrawCommand> fresh, Dictionary<CUiDrawCommand, CUiCanvasItem> where,
+		HashSet<CUiCanvasItem> changed)
+	{
+		for (int a = 0, b = 0; a < old.Count;)
+		{
+			int pastOld = Stretch(old, a), pastFresh = Stretch(fresh, b);
+			if (where.TryGetValue(old[a], out CUiCanvasItem? item))         // none for a seam, a close
+			{
+				for (int i = a; i < pastOld; i++)
+				{
+					where.Remove(old[i]);
+				}
+				for (int i = b; i < pastFresh; i++)
+				{
+					where[fresh[i]] = item;
+				}
+				if (item.Kind == EUiCanvasItem.Group)
+				{
+					if (!Equals(old[a], fresh[b]))
+					{
+						changed.Add(item);
+					}
+					switch (fresh[b])
+					{
+						case CUiDrawClip clip:
+							(item.Clip, item.ClipShape) = (clip.Rect, clip.Shape);
+							break;
+						case CUiDrawTransform transform:
+							item.Transform = transform;
+							break;
+						case CUiDrawGroup group:
+							item.Effect = group;
+							break;
+					}
+				}
+				else
+				{
+					CUiDrawCommand first = old[a];
+					int at = item.Commands.FindIndex(command => ReferenceEquals(command, first));
+					item.Commands.RemoveRange(at, pastOld - a);
+					item.Commands.InsertRange(at, Enumerable.Range(b, pastFresh - b).Select(i => fresh[i]));
+					bool same = pastOld - a == pastFresh - b;
+					for (int i = 0; same && i < pastOld - a; i++)
+					{
+						// A picture or a material may be another though its command is the same: its element has been given another.
+						same = old[a + i] is CUiDrawText or CUiDrawPolygon or CUiDrawLine && old[a + i].Equals(fresh[b + i]);
+					}
+					if (!same)
+					{
+						changed.Add(item);
+					}
+				}
+			}
+			a = pastOld;
+			b = pastFresh;
 		}
 	}
 

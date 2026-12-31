@@ -2597,3 +2597,15 @@ of the engine's and takes 77, a line of the production queue 190 and 100, a buil
 **The declared windows drawn once behind the loading screen** (`CUiClient.ShowUnseen`) were all 336 made at once, 155 MB of the engine's, and let go
 together; the C library keeps such room and little fits into its pieces. They go twenty-four at a time, and the front end's - the lobby alone kept 19 MB,
 the end screen 37 - are declared `prepare = never` and left out.
+
+**What the top bar did in every frame of a game at its top speed.** Of 11.8 GB allocated in 25 seconds there the interface made 2.0, and it had 11 of a minute's
+seconds of the main thread, nearly all for one window: the stocks' figures roll over as they change, once a day, and at that speed some always are. Three things, each measured by window:
+
+- A node painted again had the window's whole list cut into canvas items anew and compared with the last. The plan is **patched where the node's commands stand** now
+  (`CUiCanvasPlan.Patch`), and what draws the same as before is not drawn again.
+- The date, words of the mod's bound to an element, had the whole bar laid out each hour. Where an element is read for nothing but such words, and their box is as large whatever
+  they say, **the words alone are written** (`CUiSurface.Say`): 2.7 ms and 0.5.
+- What a token of the look comes to, how wide a letter is and how high a typeface's line were worked out for every letter in every frame. They are kept (`CUiLook.Colour`,
+  `CUiGodotMeasure.Advance`).
+
+A frame of the top bar with figures rolling: 0.26 ms and 92 KB before, 0.08 and 35 after. A material's layer is a rectangle of the renderer's and no polygon with buffers of its own.
