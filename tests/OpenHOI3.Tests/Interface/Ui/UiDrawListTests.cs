@@ -78,7 +78,7 @@ public class UiDrawListTests
 
 	private sealed class Handed : OpenHOI3.Interface.Ui.Bindings.IUiSources
 	{
-		public string? Value(string source, string path) => source == "data" && path == "turn" ? "90" : null;
+		public string? Value(string source, string path) => source == "data" && path == "turn" ? "90" : source == "fact" && path == "vc_number" ? "20" : null;
 	}
 
 	[Fact]
@@ -265,6 +265,19 @@ public class UiDrawListTests
 		var clip = partial.OfType<CUiDrawClip>().First();
 		Assert.Equal(3 * 10.2, clip.Rect.X, 6);
 		Assert.Equal(8.2 / 2, clip.Rect.W, 6);
+	}
+
+	[Fact]
+	public void A_meter_has_as_many_blocks_as_the_fact_its_count_is_bound_to()
+	{
+		var files = new UiFiles("""
+			window = { name = "w" row = { meter = { name = "m" form = blocks count = "[fact.vc_number]" gap = 0 value = 1
+				width = 100 height = 10 colours = { "#FFFFFF" "#000000" } } } }
+			""");
+		(CUiTree tree, CUiLayoutBuilder layout, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+		files.NoProblems();
+		int blocks = new CUiDrawListBuilder(tree, root, layout.Styles, files.Look()) { Sources = new Handed() }.Build().Before(tree.Find("m")!.Id).OfType<CUiDrawPolygon>().Count();
+		Assert.Equal(20, blocks);
 	}
 
 	[Fact]

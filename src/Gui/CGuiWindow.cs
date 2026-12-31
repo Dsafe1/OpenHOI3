@@ -444,6 +444,12 @@ public partial class CGuiWindow : CGuiObject
 	/// </summary>
 	public void ArrangeBeside(IReadOnlyList<Control> elements) => (OwnSurface ?? LaidBy)?.Arrange(elements);
 
+	/// <summary>
+	/// Data its screen has for a mod's declaration of the window, as a page gathers it (<c>docs/mechanics/uilanguage.md</c>, section 13.3): lists as long as
+	/// the game's files make them, which an <c>each</c> repeats over. Nothing for a window no mod declares.
+	/// </summary>
+	public void TakeData(string json) => OwnSurface?.TakeData(json);
+
 	/// <summary>Whether the window's declaration places a window of the files' top level by that name, which its screen may put in it.</summary>
 	public bool PutsIn(string window) => OwnSurface?.PutsIn(window) == true;
 

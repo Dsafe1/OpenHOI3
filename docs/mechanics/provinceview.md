@@ -174,7 +174,8 @@ off in a province the player does not hold.
 a row is a building's sign and its levels without a name. The rows move with a live switch of theme or density, both ways, and the list of the
 rest is shut. `CGuiWindow.HasNow` says which it is, asked of the tree the look on screen gives (`CUiTree.HasWindow`): it counts the key where a
 template or a patch puts it, not in the window's own lines alone - asked of those only, every look of BlackICE's but none was taken for one
-without the key, all buildings stood in its columns and the key did nothing. A row whose pips take no pointer of their own (`hit = none`) says
+without the key, all buildings stood in its columns and the key did nothing. A row is told `building_rows`, how many stand in the longer column,
+for a density that shares the screen's height among them. A row whose pips take no pointer of their own (`hit = none`) says
 in the button's tooltip the pips' line too, under the name (`CProvinceViewTooltips.Row`).
 
 ## 5. The underground

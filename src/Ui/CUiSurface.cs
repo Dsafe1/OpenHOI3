@@ -305,7 +305,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	/// The height a window with no place of its own declares as a figure of the look alone - a sum of tokens too; null for any
 	/// other, and where one of its <c>when</c>s may give it another.
 	/// </summary>
-	private double? OwnHeight() => _window.LaidBy is not null || _givenHeight is not null ? null
+	private double? OwnHeight() => _window.LaidBy is not null || _givenHeight is not null || _givenLeast > 0 ? null
 		: _declared.IsMarker ? Look.OwnHeightOf(_declared) : Look.OwnHeightOf(_type.Name, _within);
 
 	/// <summary>The window as large as it will be laid out, before it is.</summary>
@@ -1092,6 +1092,8 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				_root.Height = CUiLength.Units(tall);
 			}
 		}
+		_root.LeastHeight = Math.Max(_root.LeastHeight, _givenLeast);
+		_root.HoldsItsFills = _givenLeast > 0;
 		CUiLayoutOptions options = _options = new CUiLayoutOptions(_client.Measure) { Scale = scale, LeastText = look.Number("least_text", 11) };
 		CUiRect screen = Screen();
 		_laidFor = (screen.W, screen.H, scale);

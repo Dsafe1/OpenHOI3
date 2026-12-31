@@ -391,8 +391,40 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 	}
 
+	/// <summary>
+	/// Ours, for a declared window (uilanguage.md, section 10.3): its rows share its height between these two figures, as many as there
+	/// are (<see cref="CGuiLayout.RowShare"/>); null for rows as high as they are of their own.
+	/// </summary>
+	public (float Least, float Most)? Share { get; set; }
+
+	/// <summary>The height the rows were last given so; nought for none.</summary>
+	private float _shared;
+
+	/// <summary>The rows' share worked out again, as rows came or went or the box changed; every row told where it is another.</summary>
+	private void ShareOut()
+	{
+		float shared = Share is { } between && _entries.Count > 0
+			? CGuiLayout.RowShare(Size.Y - 2f * Border, _entries.Count, _across, Gap, between.Least, between.Most) : 0f;
+		if (shared == _shared)
+		{
+			return;
+		}
+		_shared = shared;
+		Fill(() =>
+		{
+			foreach (Control entry in _entries)
+			{
+				(entry as CGuiWindow)?.OwnSurface?.GiveLeast(shared);
+			}
+		});
+	}
+
 	private void Widen(Control entry)
 	{
+		if (entry is CGuiWindow { OwnSurface: { } shares })
+		{
+			shares.GiveLeast(_shared);
+		}
 		if (_rowWidth is { } width && entry is CGuiWindow { OwnSurface: { } surface })
 		{
 			surface.Give(Stays(entry) ? width + StayWider : width);
@@ -1469,6 +1501,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		{
 			return;
 		}
+		ShareOut();
 		AskRoom();
 		for (int index = 0; index < _entries.Count; index++)
 		{

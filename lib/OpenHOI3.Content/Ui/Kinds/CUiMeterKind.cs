@@ -25,7 +25,7 @@ public static class CUiMeterKind
 		{
 			Default = "bar", WordCapabilities = new Dictionary<string, string> { ["blocks"] = BlocksCapability },
 		},
-		CUiKeys.Integer("count", 1, 64) with { Default = "10", Capability = BlocksCapability },
+		CUiKeys.Integer("count", 1, 64) with { Default = "10", Bindable = true, Doc = "how many blocks: a figure, or what one is bound to", Capability = BlocksCapability },
 		CUiKeys.Length("gap") with { Default = "2", Capability = BlocksCapability },
 		CUiKeys.Colour("hot") with { Capability = HeatCapability, Doc = "a block just lit comes in this colour and cools to its own, over `cool` seconds" },
 		CUiKeys.Time("cool") with { Default = "0.5", Capability = HeatCapability },

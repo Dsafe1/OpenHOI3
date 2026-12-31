@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using OpenHOI3.Content.Gui;
 
@@ -83,6 +84,17 @@ public static class CGuiLayout
 	public static int ListRows(int boxHeight, float lineHeight)
 	{
 		return lineHeight > 0f && boxHeight > 0 ? (int)(boxHeight / lineHeight) : 0;
+	}
+
+	/// <summary>
+	/// Ours: how high each row of a declared list is whose rows share its height (<c>docs/mechanics/uilanguage.md</c>, section 10.3,
+	/// <c>share</c>) - an equal part of what the gaps between the lines leave, in whole units, held between the two figures: a list with
+	/// more rows than have <paramref name="least"/> scrolls, one with few has no giant ones.
+	/// </summary>
+	public static float RowShare(float height, int rows, int across, float gap, float least, float most)
+	{
+		int lines = (rows + Math.Max(across, 1) - 1) / Math.Max(across, 1);
+		return lines <= 0 ? least : Math.Max(least, Math.Min(most, MathF.Floor((height - (lines - 1) * gap) / lines)));
 	}
 
 	/// <summary>

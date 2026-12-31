@@ -294,6 +294,9 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
     name; one it names no place for goes to its `openhoi_tech_others`, so that a technology a file adds is never lost. Made as
     the folder is opened and let go as another is, its technologies with it (`CTechnologyView.LetGo`; `performance.md`, section 58).
     A folder without one is drawn as before.
+  - **What a submod adds is not lost**: a folder no branch has a tile for is a key, the window `openhoi_tech_other_folder` (`open`; the fact `folder_name`), at the place
+    `openhoi_tech_other_folders` of the branch that has it, which is told `more_folders`, and in a theme with the folders' own keys at the screen's place of that name; a theory or practical
+    with no place `<category>_position` goes to the skills' `openhoi_tech_others`, and they are told `more_skills`.
   - `openhoi_tech_search`, the box `search_text` and the key `clear`, and `openhoi_tech_found`, its list `lines` of
     `openhoi_tech_found_entry` windows with a key `open` (`CTechFinder`, `CTechnologySearch`): what is typed is looked for in
     every technology's name and folder, all its words, the names that begin with it first, twenty-four at the most, in lines made

@@ -16,7 +16,7 @@ namespace OpenHOI3.Screens;
 /// The victory conditions' window, <c>vc_window</c>, behind the bottom bar's goals button and the alert: a picture and a list of the conditions of the player's
 /// faction, and each faction's count and bar. The game goes on under it. See <c>docs/mechanics/endgame.md</c>, section 5.
 /// What declares the window (<c>uilanguage.md</c>) is told by the facts <c>vc_faction</c> whose conditions are shown,
-/// <c>none</c> where the player's has none, and <c>vc_to_win</c> how many win; a row by <c>met_on</c> the day its condition was met.
+/// <c>none</c> where the player's has none, and <c>vc_to_win</c> how many win of the <c>vc_number</c> a faction has; a row by <c>met_on</c> the day its condition was met.
 /// </summary>
 public sealed partial class CVictoryConditionsView : Control
 {
@@ -116,6 +116,7 @@ public sealed partial class CVictoryConditionsView : Control
 			}
 			_window.TryFindIcon($"vc_{name}_progress")?.SetProgress(CVictoryWindowText.Progress(state, tag));
 		}
+		_window.Publish("vc_number", CVictoryConditions.Number(state).ToString(CultureInfo.InvariantCulture));
 		_window.Publish("vc_to_win", CVictoryConditions.ToWin(state).ToString(CultureInfo.InvariantCulture));
 		foreach ((CGuiWindow row, CGuiIcon? background, CVictoryCondition condition) in _rows)
 		{

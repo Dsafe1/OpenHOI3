@@ -193,6 +193,13 @@ public partial class CTechnologyView : CCountryView
 			}
 		}
 
+		foreach ((string folder, CGuiButton? button, CGuiIcon? _) in _folders)
+		{
+			if (button is null && window.HasPlace(OtherFoldersPlace) && FolderKey(folder) is { } key)
+			{
+				window.AddBeside(key, OtherFoldersPlace);
+			}
+		}
 		BuildHome(window);
 		BuildSkills();
 
@@ -251,6 +258,12 @@ public partial class CTechnologyView : CCountryView
 				_branches.FirstOrDefault(branch => branch.Window == holder)?.Add(folder,
 					Simulation.State.Technologies.Values.Where(technology => technology.Folder.Equals(folder, StringComparison.OrdinalIgnoreCase)));
 			}
+			else if (_branches.FirstOrDefault(branch => branch.Window.HasPlace(OtherFoldersPlace)) is { } gathers && FolderKey(folder) is { } key)
+			{
+				gathers.Window.AddBeside(key, OtherFoldersPlace);
+				gathers.Window.Publish("more_folders", "yes");
+				gathers.Add(folder, Simulation.State.Technologies.Values.Where(technology => technology.Folder.Equals(folder, StringComparison.OrdinalIgnoreCase)));
+			}
 		}
 		_finder = CTechFinder.Create(Context, window, Simulation.State.Technologies.Values.Where(technology => technology.Folder.Length > 0),
 			FolderName, Standing);
@@ -262,6 +275,26 @@ public partial class CTechnologyView : CCountryView
 		SetPanelShortcut();
 		_folder = "";
 		window.View?.Show(false, quietly: true);
+	}
+
+	/// <summary>
+	/// Ours: the place in one of the home's branches for the folders none of them has a tile for - a submod's - and the window of a key made for each,
+	/// its button <c>open</c>. In a declaration of the whole screen the same, for a theme that has the folders' own keys and none for that one.
+	/// </summary>
+	private const string OtherFoldersPlace = "openhoi_tech_other_folders", OtherFolderWindow = "openhoi_tech_other_folder";
+
+	private CGuiWindow? FolderKey(string folder)
+	{
+		if (Context.Types.FindWindow(OtherFolderWindow) is null || CGuiWindow.CreateEntry(Context, OtherFolderWindow) is not { } key)
+		{
+			return null;
+		}
+		key.Publish("folder_name", FolderName(folder));
+		if (key.TryFindButton("open") is { } open)
+		{
+			open.Pressed += () => _folder = folder;
+		}
+		return key;
 	}
 
 	/// <summary>The branches a mod's home stands in, and the window of the keys that bring them up; nothing where it has none.</summary>
@@ -492,7 +525,13 @@ public partial class CTechnologyView : CCountryView
 				return;
 			}
 			Place(entry.Window, category.Name);
-			_skillsWindow.AddBeside(entry.Window, category.Name + PositionSuffix);
+			string own = category.Name + PositionSuffix;
+			bool more = !_skillsWindow.HasPlace(own) && _skillsWindow.HasPlace(OthersPlace);
+			_skillsWindow.AddBeside(entry.Window, more ? OthersPlace : own);
+			if (more)
+			{
+				_skillsWindow.Publish("more_skills", "yes");    // a submod's own, whatever the declaration has places for
+			}
 			CTooltip Said() => new()
 			{
 				Text = CTechnologyTooltips.Skill(Context.Localisation.Localise, category) + entry.Grows(Simulation.State),

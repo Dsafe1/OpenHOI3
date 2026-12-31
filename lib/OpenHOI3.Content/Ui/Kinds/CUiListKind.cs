@@ -17,6 +17,13 @@ public static class CUiListKind
 		CUiKeys.Number("gap", least: 0) with { Default = "@size.rail_gap", Doc = "4 where the theme has no such token" },
 	});
 
+	/// <summary>How high a list's rows are where they share its height: no less than one figure, no more than the other.</summary>
+	public static readonly CUiSchema Share = new("the height a list's rows share", new[]
+	{
+		CUiKeys.Length("least") with { Default = "0", Doc = "under this the list scrolls" },
+		CUiKeys.Length("most") with { Doc = "over this they leave room at the foot; none where not given" },
+	});
+
 	public static readonly CUiKind Kind = CUiElements.Make("list", "CGuiListBox", new[] { "listboxtype" },
 		"a list of the .gui files", new[]
 		{
@@ -35,6 +42,10 @@ public static class CUiListKind
 			CUiKeys.Length("gap") with { Default = "0", Doc = "the room between one row and the next", Capability = "list_gap" },
 			CUiKeys.Length("border") with { Doc = "how far in from its box its rows begin, all round: its file's where not given", Capability = "list_gap" },
 			CUiKeys.Number("across", least: 1) with { Default = "1", Doc = "how many of a gliding list's rows stand side by side, `gap` between them", Capability = "list_across" },
+			CUiKeys.Block("share", _ => Share) with
+			{
+				Doc = "its rows share its height, as many as there are, each at least so high and higher where what it holds needs it (with `uneven`)", Capability = "list_share",
+			},
 			CUiKeys.Bool("uneven") with { Doc = "its rows each as high as it is, scrolled together by their heights" },
 			CUiKeys.Name("pin") with { Doc = "a row's window: the rows over the first of it stay in view, it and all under it scroll together; each row as high as it is" },
 			CUiKeys.Integer("sample_rows", least: 0) with { Doc = "how many rows the check measures it with" },

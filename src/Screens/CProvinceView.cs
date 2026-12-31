@@ -509,6 +509,11 @@ public sealed partial class CProvinceView : Control
 		{
 			list.LetGo(new HashSet<Control>(held));
 		}
+		string longer = Math.Max(first.Count, second.Count).ToString(System.Globalization.CultureInfo.InvariantCulture);
+		foreach (CBuildingMemberEntry entry in _buildings)
+		{
+			entry.Window.Publish("building_rows", longer);  // for a density that shares the screen's height among them
+		}
 		foreach (int row in rest)
 		{
 			_buildings[row].Window.Publish("to_add", "yes");
