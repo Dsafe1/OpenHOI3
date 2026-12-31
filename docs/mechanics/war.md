@@ -564,7 +564,9 @@ neighbours in the order of its ways out, an impassable way left out and the sea 
   the rebels' at 01:00, El Hamma was French again on 3 February, and Douz was still the rebels' in March 1937, its
   faction long gone.
 - **An enhanced game's fix `rebels_leave_stranded_land`** (`CStrandedLand.FromRebels`): the rebels' neighbours are
-  passed over by both rules above, as though not there, so nothing goes to them. What they hold stays theirs while a
+  passed over by both rules above, so nothing goes to them. Their ground in an area still counts as an area beside the
+  province, so the second rule is not asked there: an enemy holding only land in no area beside it does not take it
+  while the rising lasts. What they hold stays theirs while a
   land neighbour in a real area is theirs or a land unit of theirs stands in it; otherwise it goes, that hour, **where
   it would be had its owner held it all along** - to the last enemy of its owner's holding ground in an area beside it,
   where no such ground is the owner's or its side's, and else to its owner. Never to a neutral beside it, as taking away
