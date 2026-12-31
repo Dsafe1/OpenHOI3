@@ -437,7 +437,7 @@ public sealed class CUiCanvasPainter
 		{
 			return;
 		}
-		RenderingServer.CanvasItemAddPolygon(rid, points, from is null ? new[] { colours[0] } : colours);
+		Fill(rid, points, colours, from is not null);
 		if (EdgesTogether && points.Length >= RoundFrom)
 		{
 			Feather(rid, points, colours);
@@ -452,6 +452,52 @@ public sealed class CUiCanvasPainter
 				RenderingServer.CanvasItemAddLine(rid, p, q, colours[i], (float)Pixel, true);
 			}
 		}
+	}
+
+	/// <summary>An outline of no more points is filled a few corners at a time, where it is bent one way all round.</summary>
+	private const int FewCorners = 12;
+
+	/// <summary>
+	/// An outline filled. **As the renderer's primitives, of three or four corners each, where it can be**: a polygon has a vertex and an
+	/// index buffer of its own made for it on the card, five kilobytes of memory for a rectangle's four corners, and is drawn by
+	/// itself, where primitives are figures in the item's list and drawn together (<c>docs/performance.md</c>, section 49).
+	/// </summary>
+	private static void Fill(Rid rid, Vector2[] points, Color[] colours, bool shaded)
+	{
+		if (points.Length > FewCorners || !BendsOneWay(points))
+		{
+			RenderingServer.CanvasItemAddPolygon(rid, points, shaded ? colours : new[] { colours[0] });
+			return;
+		}
+		for (int i = 1; i + 1 < points.Length; i += 2)
+		{
+			bool four = i + 2 < points.Length;
+			Vector2[] corners = four ? new[] { points[0], points[i], points[i + 1], points[i + 2] } : new[] { points[0], points[i], points[i + 1] };
+			Color[] shades = four ? new[] { colours[0], colours[i], colours[i + 1], colours[i + 2] } : new[] { colours[0], colours[i], colours[i + 1] };
+			RenderingServer.CanvasItemAddPrimitive(rid, corners, shades, System.Array.Empty<Vector2>(), new Rid());
+		}
+	}
+
+	/// <summary>Whether an outline turns the same way at every corner, so that triangles from its first fill it.</summary>
+	private static bool BendsOneWay(Vector2[] points)
+	{
+		int way = 0;
+		for (int i = 0; i < points.Length; i++)
+		{
+			Vector2 a = points[i], b = points[(i + 1) % points.Length], c = points[(i + 2) % points.Length];
+			float bend = (b - a).Cross(c - b);
+			if (Math.Abs(bend) < 1e-6f)
+			{
+				continue;
+			}
+			int here = bend > 0f ? 1 : -1;
+			if (way != 0 && here != way)
+			{
+				return false;
+			}
+			way = here;
+		}
+		return way != 0;
 	}
 
 	/// <summary>
@@ -536,7 +582,50 @@ public sealed class CUiCanvasPainter
 		// A line across or down is never thinner than a pixel of the screen: on a canvas drawn a little smaller, one a unit wide
 		// would lie between two pixels' middles here and there, and not be drawn at all.
 		double width = slanted ? line.Width : Math.Max(line.Width, Pixel);
-		RenderingServer.CanvasItemAddPolyline(rid, points.ToArray(), new[] { ToColor(line.Colour) }, (float)width, slanted);
+		if (slanted || !Straight(rid, points, (float)width, ToColor(line.Colour)))
+		{
+			RenderingServer.CanvasItemAddPolyline(rid, points.ToArray(), new[] { ToColor(line.Colour) }, (float)width, slanted);
+		}
+	}
+
+	/// <summary>
+	/// A line whose every part runs across or down drawn as primitives, a part each, their corners mitred as the renderer mitres a
+	/// polyline's - which has buffers of its own on the card, as a polygon has (<see cref="Fill"/>). False where it turns back on
+	/// itself or stands still.
+	/// </summary>
+	private static bool Straight(Rid rid, List<Vector2> points, float width, Color colour)
+	{
+		int parts = points.Count - 1;
+		var way = new Vector2[parts];
+		for (int i = 0; i < parts; i++)
+		{
+			Vector2 along = points[i + 1] - points[i];
+			if (along.LengthSquared() < 1e-6f)
+			{
+				return false;
+			}
+			way[i] = along.Normalized();
+		}
+		bool closed = points[0].IsEqualApprox(points[^1]);
+		var aside = new Vector2[points.Count];
+		for (int i = 0; i < points.Count; i++)
+		{
+			Vector2 before = way[i > 0 ? i - 1 : closed ? parts - 1 : 0], after = way[i < parts ? i : closed ? 0 : parts - 1];
+			float turn = before.Dot(after);
+			if (turn < -0.01f)
+			{
+				return false;
+			}
+			Vector2 one = new(before.Y, -before.X), other = new(after.Y, -after.X);
+			aside[i] = (turn > 0.99f ? one : one + other) * (width * 0.5f);
+		}
+		var shades = new[] { colour, colour, colour, colour };
+		for (int i = 0; i < parts; i++)
+		{
+			RenderingServer.CanvasItemAddPrimitive(rid, new[] { points[i] + aside[i], points[i + 1] + aside[i + 1], points[i + 1] - aside[i + 1], points[i] - aside[i] },
+				shades, System.Array.Empty<Vector2>(), new Rid());
+		}
+		return true;
 	}
 
 	private void Shadow(Rid rid, CUiDrawShadow shadow)

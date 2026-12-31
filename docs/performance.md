@@ -2587,3 +2587,9 @@ size is let go of once the typeface is measured (`CGuiFonts.ForgetProbe`): 31 MB
 and a button's `TextureRect`, a button's material and caption, a flag's shield, the control a text box is cut off on - bare and never seen. A
 control is 3.7 KB of the engine's, a material 1.1 and a block of the card's. They are not made (`CGuiObject.Faced`), and are made
 where another look, or a `when`, has the element drawn by its own picture (`MakePicture`).
+
+**A fill as primitives.** The painter of a declared window filled each plate, rule and bar as a polygon and drew each outline as a polyline,
+which the renderer gives a vertex and an index buffer of their own on the card: 5 KB of memory each, and a draw call. A convex outline of
+up to twelve corners is primitives now, three or four corners each, some hundred bytes in the item's list and drawn together; an outline that
+runs across and down likewise, mitred as the renderer mitres it (`CUiCanvasPainter.Fill`, `Straight`). Seen, a technology's card took 158 KB
+of the engine's and takes 77, a line of the production queue 190 and 100, a building's 111 and 24.
