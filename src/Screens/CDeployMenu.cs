@@ -4,6 +4,7 @@ using System.Linq;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Construction;
@@ -45,6 +46,25 @@ public partial class CDeployMenu : Control
 	private CUnit? _placing;
 	private CBuildingDeployment? _placingBuilding;
 
+	/// <summary>A mod's three keys that place all the land, air or sea units waiting in one province, with a line for those that stayed.</summary>
+	private const string AllWindowName = "openhoi_deploy_all";
+	private static readonly (string Name, EUnitBranch Kind)[] AllKeys =
+	{
+		("land", EUnitBranch.Land), ("air", EUnitBranch.Air), ("sea", EUnitBranch.Naval),
+	};
+	private readonly List<(CGuiButton Key, EUnitBranch Kind)> _allKeys = new();
+	private readonly Dictionary<EUnitBranch, (int Count, bool Anywhere)> _waiting = new();
+	private long _waitingHour = long.MinValue;
+	private CGuiWindow? _all;
+	private CGuiTextBox? _stayedText;
+
+	/// <summary>The kind all of which the map waits to be shown a place for, or null.</summary>
+	private EUnitBranch? _placingAll;
+
+	/// <summary>The units ordered placed all at once and not yet asked, by the province; and why those that stayed did.</summary>
+	private readonly Dictionary<int, int> _sentTogether = new();
+	private readonly List<EDeployRefusal> _stayed = new();
+
 	/// <summary>A unit's line pressed and not yet handed to the order of battle browser.</summary>
 	private CUnit? _pressed;
 	private Vector2 _mouse;
@@ -62,10 +82,10 @@ public partial class CDeployMenu : Control
 	private bool _listStale;
 
 	/// <summary>
-	/// Raised when the unit being placed changes: with the unit when a line is chosen,
-	/// and with null when it has been placed or the menu closes.
+	/// Raised when what is being placed changes: with the unit when a line is chosen, with all
+	/// the units of a kind when their key is, and with null when it has been placed or the menu closes.
 	/// </summary>
-	public event Action<CUnit?>? PlacingChanged;
+	public event Action<IReadOnlyList<CUnit>?>? PlacingChanged;
 
 	/// <summary>Raised when the menu goes up or comes down.</summary>
 	public event Action? Toggled;
@@ -96,7 +116,24 @@ public partial class CDeployMenu : Control
 	{
 		if (_sent.Concerns(command))
 		{
-			_simulation.OnMain(() => _sent.Asked(command));
+			_simulation.OnMain(() =>
+			{
+				_sent.Asked(command);
+				if (command is CDeployUnitCommand order && _sentTogether.Remove(order.Unit, out int province) && !ran)
+				{
+					Refused(order.Unit, province);
+				}
+			});
+		}
+	}
+
+	/// <summary>One of the units placed together was refused, the game having changed since the click: it is said with those that stayed.</summary>
+	private void Refused(int id, int province)
+	{
+		if (_open && _player.Deployments.Find(unit => unit.Id == id) is { } unit)
+		{
+			_stayed.Add(CDeployment.Refusal(_simulation.State, _player, unit, province));
+			TellStayed();
 		}
 	}
 
@@ -141,11 +178,127 @@ public partial class CDeployMenu : Control
 				back.Pressed += Back;
 			}
 		}
+		if (_context.Types.FindWindow(AllWindowName) is not null && CGuiWindow.Create(_context, AllWindowName) is { } all)
+		{
+			_all = all;
+			_window.AddChild(all);
+			_stayedText = all.FindTextBox("stayed");
+			foreach ((string name, EUnitBranch kind) in AllKeys)
+			{
+				if (all.TryFindButton(name) is { } key)
+				{
+					key.Pressed += () => ChooseAll(kind);
+					key.Tooltip = () => AllTip(kind);
+					_allKeys.Add((key, kind));
+				}
+			}
+			TellStayed();
+		}
+	}
+
+	private CTooltip AllTip(EUnitBranch kind)
+	{
+		(int count, bool anywhere) = _waiting.GetValueOrDefault(kind);
+		return new CTooltip { Text = CDeployAllText.Tip(_context.Localisation.Localise, kind, count, anywhere) };
+	}
+
+	/// <summary>
+	/// How many of each kind wait and whether any province takes them, which is what makes a key pressable: looked at again
+	/// with the list and each hour, as ground, ports and airfields change hands.
+	/// </summary>
+	private void CountWaiting(IReadOnlyList<CUnit> units)
+	{
+		if (_allKeys.Count == 0)
+		{
+			return;
+		}
+		_waitingHour = _simulation.State.TotalHours;
+		HashSet<int>? home = units.Count == 0 ? null : CDeployment.HomeArea(_simulation.State, _player);
+		foreach ((CGuiButton key, EUnitBranch kind) in _allKeys)
+		{
+			List<CUnit> waiting = CDeployAllText.Of(units, kind);
+			bool anywhere = waiting.Count > 0 && CDeployment.Places(_simulation.State, _player, waiting, home).Count > 0;
+			_waiting[kind] = (waiting.Count, anywhere);
+			key.Disabled = !anywhere;
+		}
+	}
+
+	/// <summary>All the units of a kind chosen: the map shows where they may go, and the menu stays on its list.</summary>
+	private void ChooseAll(EUnitBranch kind)
+	{
+		List<CUnit> units = CDeployAllText.Of(_sent.Units, kind);
+		if (units.Count == 0)
+		{
+			return;
+		}
+		SetPlacingBuilding(null);
+		SetPlacing(null);
+		ForgetStayed();
+		_choosingTarget = false;
+		_targetsStale = false;
+		_listStale = true;                                   // from the units one may join back to all that wait
+		_placingAll = kind;
+		TellPlacing();
+		PlacingChanged?.Invoke(units);
+	}
+
+	/// <summary>
+	/// All the units of the kind chosen placed in the province, each by the order a single one is placed by. One that may not
+	/// go there stays in the list, and is said with the reason; where none may, the click does nothing.
+	/// </summary>
+	private void PlaceAllIn(EUnitBranch kind, int province)
+	{
+		HashSet<int> home = CDeployment.HomeArea(_simulation.State, _player);
+		var going = new List<CUnit>();
+		var staying = new List<EDeployRefusal>();
+		foreach (CUnit unit in CDeployAllText.Of(_sent.Units, kind))
+		{
+			EDeployRefusal refusal = CDeployment.Refusal(_simulation.State, _player, unit, province, home);
+			if (refusal == EDeployRefusal.None)
+			{
+				going.Add(unit);
+			}
+			else
+			{
+				staying.Add(refusal);
+			}
+		}
+		if (going.Count == 0)
+		{
+			return;
+		}
+		foreach (CUnit unit in going)
+		{
+			if (_simulation.Post(new CDeployUnitCommand(_player.Tag, unit.Id, province)))
+			{
+				_sentTogether[unit.Id] = province;
+				Sent(unit);
+			}
+		}
+		Placed();
+		_stayed.AddRange(staying);
+		TellStayed();
+		Refresh();
+	}
+
+	private void ForgetStayed()
+	{
+		_stayed.Clear();
+		TellStayed();
+	}
+
+	/// <summary>What is said of those that stayed, and the menu's fact <c>stayed</c>, by which a mod's look has room for it.</summary>
+	private void TellStayed()
+	{
+		string text = CDeployAllText.Stayed(_context.Localisation.Localise, _stayed);
+		Set(_stayedText, text);
+		_all?.Publish("stayed", text.Length == 0 ? "no" : "yes");
 	}
 
 	/// <summary>Ours: nothing is being placed any more, and the list is all that wait again.</summary>
 	private void Back()
 	{
+		ForgetStayed();
 		SetPlacingBuilding(null);
 		Placed();
 	}
@@ -179,6 +332,7 @@ public partial class CDeployMenu : Control
 		_targetsStale = false;
 		SetPlacing(null);
 		SetPlacingBuilding(null);
+		ForgetStayed();
 		Toggled?.Invoke();
 	}
 
@@ -209,6 +363,11 @@ public partial class CDeployMenu : Control
 	/// </summary>
 	public void PlaceIn(int province)
 	{
+		if (_placingAll is { } kind)
+		{
+			PlaceAllIn(kind, province);
+			return;
+		}
 		if (_placing is not { } unit)
 		{
 			return;
@@ -285,6 +444,14 @@ public partial class CDeployMenu : Control
 		{
 			SetPlacingBuilding(null);
 		}
+		if (_placingAll is { } kind && CDeployAllText.Of(units, kind).Count == 0)
+		{
+			Placed();                                        // the last of them went another way
+		}
+		if (_waitingHour != _simulation.State.TotalHours)
+		{
+			CountWaiting(units);
+		}
 
 		if (!_choosingTarget)
 		{
@@ -347,20 +514,31 @@ public partial class CDeployMenu : Control
 				_list.Add(line.Window);
 			}
 		}
+		CountWaiting(units);
 		TellPlacing();
 	}
 
 	/// <summary>
 	/// Ours, for a mod's look: the line of what the map waits to be shown a place for marked the chosen, and what that is
-	/// published as the window's fact <c>placing</c> - <c>unit</c>, <c>building</c>, or <c>join</c> while the list is the units
-	/// it may join.
+	/// published as the window's fact <c>placing</c> - <c>unit</c>, <c>building</c>, <c>join</c> while the list is the units
+	/// it may join, or <c>all</c> while it is all the units of a kind, each of their lines marked.
 	/// </summary>
 	private void TellPlacing()
 	{
 		foreach (CDeploymentEntry line in _lines)
 		{
-			line.Mark(line.Unit is { } unit && ReferenceEquals(unit, _placing)
+			line.Mark(line.Unit is { } unit && (ReferenceEquals(unit, _placing) || CDeployment.Service(unit) == _placingAll)
 				|| line.Building is { } building && ReferenceEquals(building, _placingBuilding));
+		}
+		foreach ((CGuiButton key, EUnitBranch kind) in _allKeys)
+		{
+			key.Chosen = kind == _placingAll;
+		}
+		if (_placingAll is { } all)
+		{
+			Set(_placingName, CDeployAllText.Placing(_context.Localisation.Localise, all, CDeployAllText.Of(_sent.Units, all).Count));
+			_window?.Publish("placing", "all");
+			return;
 		}
 		Set(_placingName, _placingBuilding is { } waiting ? _context.Localisation.Localise(waiting.Building.Key) : _placing?.Name ?? "");
 		_window?.Publish("placing", _placingBuilding is not null ? "building" : _placing is null ? "none" : _choosingTarget ? "join" : "unit");
@@ -369,6 +547,7 @@ public partial class CDeployMenu : Control
 	/// <summary>A building's line chosen: the map shows where it may go, and the menu stays on its list.</summary>
 	private void ChooseBuilding(CBuildingDeployment deployment)
 	{
+		ForgetStayed();
 		SetPlacing(null);
 		_choosingTarget = false;
 		SetPlacingBuilding(deployment);
@@ -410,6 +589,7 @@ public partial class CDeployMenu : Control
 
 	private void Choose(CUnit unit)
 	{
+		ForgetStayed();
 		SetPlacingBuilding(null);
 		_choosingTarget = true;
 		_targetsStale = true;
@@ -438,13 +618,14 @@ public partial class CDeployMenu : Control
 
 	private void SetPlacing(CUnit? unit)
 	{
-		if (ReferenceEquals(unit, _placing))
+		if (ReferenceEquals(unit, _placing) && _placingAll is null)
 		{
 			return;
 		}
+		_placingAll = null;
 		_placing = unit;
 		TellPlacing();
-		PlacingChanged?.Invoke(unit);
+		PlacingChanged?.Invoke(unit is null ? null : new[] { unit });
 	}
 
 	private static void Set(CGuiTextBox? box, string text)

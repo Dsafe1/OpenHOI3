@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using OpenHOI3.Interface.Screens;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Construction;
@@ -827,6 +828,69 @@ public class BuildQueueTests
 		// Put on the map, it starts at no organisation; the one still waiting keeps its own.
 		Assert.All(fleet.SubUnits, ship => Assert.Equal(CFixedPoint.Zero, ship.Organisation));
 		Assert.All(division.SubUnits, brigade => Assert.Equal(new CFixedPoint(50_000), brigade.Organisation));
+	}
+
+	/// <summary>
+	/// The deploy menu's keys for all of a kind: a unit's kind is its type's own, whatever the type is called; the places are
+	/// those at least one of them may go; and one that may not go where the others do says why.
+	/// </summary>
+	[Fact]
+	public void AllTheUnitsOfAKindArePlacedByTheirTypesOwnService()
+	{
+		CCountry country = Germany();
+		CSubUnitType[] types = { Infantry(), Fighter(), HeavyCruiser(), Type("a_submods_own", EUnitBranch.Naval, "1", "1", "1"), Artillery(), Fighter() };
+		CGameState state = State(country, types.DistinctBy(type => type.Key).ToArray());
+		foreach (CSubUnitType type in types)
+		{
+			var construction = new CConstruction(country.Tag) { UnitId = ++state.LastUnitId };
+			construction.Brigades.Add(new CBrigadeOrder(type));
+			CBuildQueue.Deliver(state, country, construction);
+		}
+		List<CUnit> waiting = country.Deployments.ToList();
+		List<CUnit> land = CDeployAllText.Of(waiting, EUnitBranch.Land);
+		List<CUnit> air = CDeployAllText.Of(waiting, EUnitBranch.Air);
+		List<CUnit> sea = CDeployAllText.Of(waiting, EUnitBranch.Naval);
+		Assert.Equal(new[] { waiting[0], waiting[4] }, land);
+		Assert.Equal(new[] { waiting[1], waiting[5] }, air);
+		Assert.Equal(new[] { waiting[2], waiting[3] }, sea);
+
+		Assert.Equal(new HashSet<int> { Berlin, Kiel }, CDeployment.Places(state, country, land));
+		Assert.Equal(new HashSet<int> { Berlin }, CDeployment.Places(state, country, air));
+		Assert.Equal(new HashSet<int> { Kiel }, CDeployment.Places(state, country, sea));
+		Assert.Equal(new HashSet<int> { Berlin, Kiel }, CDeployment.Places(state, country, waiting));
+		Assert.Empty(CDeployment.Places(state, country, new List<CUnit>()));
+
+		Assert.Equal(EDeployRefusal.None, CDeployment.Refusal(state, country, sea[1], Kiel));
+		Assert.Equal(EDeployRefusal.NoNavalBase, CDeployment.Refusal(state, country, sea[1], Berlin));
+		Assert.Equal(EDeployRefusal.NoAirBase, CDeployment.Refusal(state, country, air[0], Kiel));
+		Assert.Equal(EDeployRefusal.NotHome, CDeployment.Refusal(state, country, land[0], Lodz));
+		Assert.Equal(EDeployRefusal.NoProvince, CDeployment.Refusal(state, country, land[0], 0));
+
+		// One after another, by the order a single one is placed by.
+		var simulation = new CSimulation(state);
+		foreach (CUnit unit in land)
+		{
+			simulation.Post(new CDeployUnitCommand(Ger, unit.Id, Kiel));
+		}
+		simulation.Pump();
+		Assert.Equal(land, country.Units);
+		Assert.All(land, unit => Assert.Equal(Kiel, unit.Location));
+		Assert.Equal(waiting.Except(land), country.Deployments);
+	}
+
+	[Fact]
+	public void TheKeysForAllOfAKindSayWhatTheyDoWhyTheyAreOffAndWhatStayed()
+	{
+		static string Localise(string key) => key + " $COUNT$";
+		Assert.Equal("OPENHOI_DEP_ALL_TIP_SEA 3", CDeployAllText.Tip(Localise, EUnitBranch.Naval, 3, anywhere: true));
+		Assert.Equal("OPENHOI_DEP_NONE_AIR 0", CDeployAllText.Tip(Localise, EUnitBranch.Air, 0, anywhere: false));
+		Assert.Equal("OPENHOI_DEP_NOWHERE_LAND 2", CDeployAllText.Tip(Localise, EUnitBranch.Land, 2, anywhere: false));
+		Assert.Equal("OPENHOI_DEP_ALL_LAND 12", CDeployAllText.Placing(Localise, EUnitBranch.Land, 12));
+
+		Assert.Equal("", CDeployAllText.Stayed(Localise, new List<EDeployRefusal>()));
+		Assert.Equal("", CDeployAllText.Stayed(Localise, new[] { EDeployRefusal.None }));
+		Assert.Equal("OPENHOI_DEP_STAYED_NO_PORT 2\nOPENHOI_DEP_STAYED_NOT_HOME 1",
+			CDeployAllText.Stayed(Localise, new[] { EDeployRefusal.NoNavalBase, EDeployRefusal.NotHome, EDeployRefusal.NoNavalBase }));
 	}
 
 	/// <summary>The deploy menu's list: a unit ordered placed is off it at once, and one whose order is refused comes back.</summary>

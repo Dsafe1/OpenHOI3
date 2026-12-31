@@ -392,6 +392,7 @@ A game made from files that still give one is told the choice that took its plac
 | The province view's buildings apart: in the view those that stand there or are on their way, and by a key at its side the rest, what may be built now first | `openhoi_province_add_key` (`open`), `openhoi_province_add` (`list`, `close`) | [`provinceview.md`](mechanics/provinceview.md), section 4 |
 | The ship of the statistics' ships sunk whose sinker the game has forgotten, said to be not known | the text `OPENHOI_LED_NOT_KNOWN` | [`statistics.md`](mechanics/statistics.md), *Ours* |
 | What is being placed from the deploy menu by its name, and a key back to all that wait | `openhoi_deploy_placing` (`placing_name`, `back`) | [`mapunits.md`](mechanics/mapunits.md), section 6 |
+| All the land, air or sea units waiting in the deploy menu placed in one province by one press and one click | `openhoi_deploy_all` (`land`, `air`, `sea`, `stayed`); its words `OPENHOI_DEP_...` | [`mapunits.md`](mechanics/mapunits.md), section 6 |
 | A battle's signs saying whom each helps and hinders, in a declared battle window | the texts `OPENHOI_BT_HELPS_ATTACKER`, `OPENHOI_BT_HINDERS_DEFENDER`... - `OPENHOI_BT_...` | [`combatview.md`](mechanics/combatview.md), section 12 |
 | The Order of Battle's line from a unit to its commander | `openhoi_branch` | [`oobbrowser.md`](mechanics/oobbrowser.md) |
 | The battle plan editor's pen and its tooltip | `openhoi_plan_pen`; `OPENHOI_BP_TOOLTIP_TOOL_PEN` | [`battleplans.md`](mechanics/battleplans.md), section 9 |
