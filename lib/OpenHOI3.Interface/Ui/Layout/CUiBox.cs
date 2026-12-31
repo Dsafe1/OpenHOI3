@@ -28,6 +28,9 @@ public sealed class CUiBox
 	/// </summary>
 	public bool HoldsItsFills { get; set; }
 
+	/// <summary>How high such a box would be for what it holds alone, whatever least it is given: what the others of its line are brought to.</summary>
+	public double NeededHeight { get; internal set; }
+
 	public double MostHeight { get; set; } = double.PositiveInfinity;
 
 	/// <summary>Its share of the room a <c>fill</c> leaves.</summary>

@@ -397,34 +397,44 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// </summary>
 	public (float Least, float Most)? Share { get; set; }
 
-	/// <summary>The height the rows were last given so; nought for none.</summary>
-	private float _shared;
-
-	/// <summary>The rows' share worked out again, as rows came or went or the box changed; every row told where it is another.</summary>
+	/// <summary>
+	/// The rows' share worked out again, as rows came or went, the box changed or one needs another height; every row told where it is another. Those side
+	/// by side are all as high as the one of them that needs the most: no hole beside a law that does much.
+	/// </summary>
 	private void ShareOut()
 	{
 		float shared = Share is { } between && _entries.Count > 0
 			? CGuiLayout.RowShare(Size.Y - 2f * Border, _entries.Count, _across, Gap, between.Least, between.Most) : 0f;
-		if (shared == _shared)
+		if (shared == 0f && !_shares)
 		{
 			return;
 		}
-		_shared = shared;
-		Fill(() =>
+		_shares = shared > 0f;
+		_filling = true;                                    // laid out once done, by whoever asked
+		for (int first = 0; first < _entries.Count; first += _across)
 		{
-			foreach (Control entry in _entries)
+			int end = Math.Min(first + _across, _entries.Count);
+			for (int pass = 0; pass < 2; pass++)            // what a row needs is known once it has been laid out with a share
 			{
-				(entry as CGuiWindow)?.OwnSurface?.GiveLeast(shared);
+				double line = shared;
+				for (int index = first; _shares && index < end; index++)
+				{
+					line = Math.Max(line, (_entries[index] as CGuiWindow)?.OwnSurface?.Needed ?? 0);
+				}
+				for (int index = first; index < end; index++)
+				{
+					(_entries[index] as CGuiWindow)?.OwnSurface?.GiveLeast(line);
+				}
 			}
-		});
+		}
+		_filling = false;
 	}
+
+	/// <summary>Whether the rows have been given a share, which a look without one takes back.</summary>
+	private bool _shares;
 
 	private void Widen(Control entry)
 	{
-		if (entry is CGuiWindow { OwnSurface: { } shares })
-		{
-			shares.GiveLeast(_shared);
-		}
 		if (_rowWidth is { } width && entry is CGuiWindow { OwnSurface: { } surface })
 		{
 			surface.Give(Stays(entry) ? width + StayWider : width);
@@ -1195,6 +1205,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		{
 			_heard[entry] = () => EntryResized(entry);
 			entry.Resized += _heard[entry];
+			if (entry is CGuiWindow { OwnSurface: { } surface })
+			{
+				surface.NeedChanged += _heard[entry];
+			}
 		}
 	}
 
@@ -1204,6 +1218,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		if (_heard.Remove(entry, out Action? heard) && IsInstanceValid(entry))
 		{
 			entry.Resized -= heard;
+			if (entry is CGuiWindow { OwnSurface: { } surface })
+			{
+				surface.NeedChanged -= heard;
+			}
 		}
 	}
 

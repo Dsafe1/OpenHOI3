@@ -69,6 +69,12 @@ public partial class CUiSurface
 
 	private double _givenLeast;
 
+	/// <summary>How high a row of a list that shares its height would be for what it holds alone; nought for any other.</summary>
+	public double Needed { get; private set; }
+
+	/// <summary>That is another: the other rows of its line are to be as high.</summary>
+	public event Action? NeedChanged;
+
 	/// <summary>The least height the list it is a row of gives it (section 10.3, <c>share</c>): it is higher where what it holds is; nought for none.</summary>
 	public void GiveLeast(double least)
 	{

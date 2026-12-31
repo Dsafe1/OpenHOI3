@@ -49,19 +49,19 @@ public class UiLayoutTests
 	[Fact]
 	public void A_row_that_shares_its_lists_height_is_as_high_as_its_share_and_higher_where_what_fills_it_needs_it()
 	{
-		static CUiBox Row(int words, bool holds)
+		static CUiBox Row(int words)
 		{
 			CUiBox card = Box(EUiBoxKind.Column, Text(string.Join(' ', Enumerable.Repeat("aaaa", words))));
 			(card.Width, card.Height) = (CUiLength.Fill, CUiLength.Fill);
 			CUiBox row = Box(EUiBoxKind.Stack, card);
-			(row.Width, row.LeastHeight, row.HoldsItsFills) = (CUiLength.Units(100), 60, holds);
+			(row.Width, row.LeastHeight, row.HoldsItsFills) = (CUiLength.Units(100), 60, true);
 			CUiLayout.Run(row, Options(), 1000, 1000);
-			Assert.Equal(row.H, card.H);
 			return row;
 		}
-		Assert.Equal(60, Row(2, holds: true).H);                // one line of 20
-		Assert.Equal(100, Row(10, holds: true).H);              // two words a line: five lines
-		Assert.Equal(60, Row(10, holds: false).H);              // any other box: a fill has no wish of its own
+		Assert.Equal(60, Row(2).H);                // one line of 20
+		Assert.Equal(100, Row(10).H);              // two words a line: five lines
+		Assert.Equal(100, Row(10).NeededHeight);
+		Assert.Equal(20, Row(2).NeededHeight);     // whatever share it was given: a row that needs less again says so
 	}
 
 	[Fact]

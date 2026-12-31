@@ -1100,6 +1100,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		bool sized = Under || FillsScreen || _givenHeight is not null || CUiWindowPlace.SizesHeight(_declared.Props.Get("place")?.Block);
 		CUiRect placed = CUiWindowPlace.Lay(_root, options, screen, sized, () => PlaceOf(screen));
 		_layout.PlaceWide(_root, options);
+		double needed = _givenLeast > 0 ? _root.NeededHeight : 0;
+		bool needs = Math.Abs(needed - Needed) > 0.01;
+		Needed = needed;
 		foreach ((int id, CUiComputedStyle style) in _layout.Styles)
 		{
 			CUiNodeLife? life = _life.GetValueOrDefault(id);
@@ -1204,6 +1207,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		DrawnRect = Drawn();
 		HookPlates();
 		_client.TellRelaid(_type.Name);
+		if (needs)
+		{
+			NeedChanged?.Invoke();
+		}
 		TellPainter();
 		Paint();
 	}

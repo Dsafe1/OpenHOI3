@@ -234,6 +234,10 @@ public static class CUiLayout
 					SetWish(box, h, 0, 0);
 					break;
 				default:
+					if (!h && box.HoldsItsFills)
+					{
+						box.NeededHeight = Math.Max(cw, cl) + pad;
+					}
 					SetWish(box, h, Hold((!h && box.HoldsItsFills ? Math.Max(cw, cl) : cw) + pad, Lo(box, h), Hi(box, h)), Hold(cl + pad, Lo(box, h), Hi(box, h)));
 					break;
 			}
