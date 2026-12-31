@@ -2657,8 +2657,8 @@ with nothing pressed had 16,504 energy and 0.03 dissent, where without the decla
 | nodes on the map | 22,458 | 58,836 | 17,563 |
 | the save of 1960: own memory on the map; after 25 seconds at the top speed | 2,547; 2,771 MB | 4,054; 4,629 | 2,771; 3,008 |
 
-**Left**: 235 MB on the map, 70 of them .NET's; some 120 more than without after a while at the top speed, not told apart; and four seconds of loading - 0.6 the world itself being read more slowly beside
-the loading screen's window, 0.2 the mod's own typefaces, 0.8 each declared window drawn once, 0.3 the mod's Lua pages, and the rest, over a second, in the first frames of the map under its look, which was not looked into further.
+**Left**: 235 MB on the map, 70 of them .NET's; some 120 more than without after a while at the top speed, not told apart; and four seconds of loading - 0.6 the world itself being read more slowly, about half of it for
+the loading screen's window beside it, 0.2 the mod's own typefaces, 0.8 each declared window drawn once, 0.3 the mod's Lua pages, and two seconds in making the map and the screens and in the map's first frames under its look, not told apart.
 
 **The look is the same**: ten groups of windows in each of the five themes, default and compact, and eighteen more in the first one at its default size, photographed on the engine before and after and set side by side, 977 pictures. Not photographed: the windows of a late war,
 the replay's, the chat and the map modes. What differs is
