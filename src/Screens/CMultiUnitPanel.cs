@@ -19,6 +19,7 @@ namespace OpenHOI3.Screens;
 /// for each unit in the order selected - the single panel's header, <c>unitpanel</c> - from <c>unitlist_start</c>,
 /// <c>unitlist_offset</c> apart, as many as fit, with a slider beside them where there are more. Laid out every
 /// frame, and written again where a command has run or the selection changed; a row is made only while it is in view.
+/// A mod may declare a list for the rows, which then scrolls them by the pixel (<see cref="RowsWindowName"/>).
 /// See <c>docs/mechanics/selection.md</c>, section 5.
 /// </summary>
 public partial class CMultiUnitPanel : Control
@@ -26,6 +27,12 @@ public partial class CMultiUnitPanel : Control
 	private const string WindowName = "multi_unitpanel";
 	private const string SliderName = "multiunit_slider";
 	private const string RowsPlace = "unitlist_start";
+
+	/// <summary>
+	/// Ours, for a mod that declares it: the window put at the rows' place whose list holds them, scrolled by the pixel as the
+	/// interface's other lists are, where without it they go a whole row at a time (selection.md, section 5.1).
+	/// </summary>
+	private const string RowsWindowName = "openhoi_unit_rows";
 
 	private CGuiContext _context = null!;
 	private CSimulation _simulation = null!;
@@ -55,6 +62,12 @@ public partial class CMultiUnitPanel : Control
 	private Vector2 _offset = new(16f, 40f);
 
 	private readonly List<CUnit> _units = new();
+
+	/// <summary>The declared list that holds the rows (<see cref="RowsWindowName"/>), or null where the panel lays them out itself.</summary>
+	private CGuiListBox? _list;
+
+	/// <summary>The rows of the declared list the game has moved on from while they were out of view, written again once they are seen.</summary>
+	private readonly HashSet<CUnit> _stale = new(ReferenceEqualityComparer.Instance);
 
 	/// <summary>The units given a row, in the order selected: each selected unit whose owner is a country.</summary>
 	private readonly List<CUnit> _rowUnits = new();
@@ -214,6 +227,16 @@ public partial class CMultiUnitPanel : Control
 			// Laid out by a mod's declaration, it is as long as that makes it: the one that is shown.
 			_declaredSlider = fileSlider.Surface is null ? null : fileSlider;
 		}
+		if (_window.HasPlace(RowsPlace) && _context.Types.FindWindow(RowsWindowName) is not null
+			&& CGuiWindow.CreateEntry(_context, RowsWindowName) is { } holder)
+		{
+			_window.AddBeside(holder, RowsPlace);
+			_list = holder.FindListBox("list");
+			if (_list is not null && _declaredSlider is not null)
+			{
+				_declaredSlider.Visible = false;
+			}
+		}
 		_restructures = CRestructureWindow.IsDeclared(_context);
 		_window.SetTooltips(element => element == "reorganizebutton" && OffersRestructure(_simulation.State)
 			? CRestructureText.ButtonTooltip(_context.Localisation.Localise, MayRestructure(_simulation.State))
@@ -365,6 +388,11 @@ public partial class CMultiUnitPanel : Control
 	/// <summary>The mouse wheel over the rows, while the slider is up: one notch, one row.</summary>
 	public override void _Input(InputEvent @event)
 	{
+		if (_list is not null)
+		{
+			WheelOverHead(@event);
+			return;
+		}
 		if (!Visible || _slider is not { Visible: true } slider || _window is null
 			|| @event is not InputEventMouseButton { Pressed: true } wheel
 			|| wheel.ButtonIndex is not (MouseButton.WheelUp or MouseButton.WheelDown))
@@ -384,6 +412,18 @@ public partial class CMultiUnitPanel : Control
 		float value = CMultiUnitText.Wheel(FromTop(slider), notches, _rowUnits.Count, fit);
 		slider.Value = new CFixedPoint(slider.Maximum.Raw - (long)MathF.Round(value * CFixedPoint.Scale));
 		GetViewport().SetInputAsHandled();
+	}
+
+	/// <summary>The wheel over the declared panel beside its list, which takes the turns over itself before they come here: the rows go by it too.</summary>
+	private void WheelOverHead(InputEvent @event)
+	{
+		if (Visible && _window is not null && _list is { Scrolls: true } list
+			&& @event is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown } wheel
+			&& _window.GetGlobalRect().HasPoint(wheel.Position) && !CGuiModalBlocker.IsUnderPointer(GetViewport()))
+		{
+			list.GlideNotches(wheel.ButtonIndex == MouseButton.WheelUp ? -1 : 1);
+			GetViewport().SetInputAsHandled();
+		}
 	}
 
 	/// <summary>
@@ -613,6 +653,11 @@ public partial class CMultiUnitPanel : Control
 	/// then written again, as one is made; else only laid out.</param>
 	private void LayoutRows(bool write)
 	{
+		if (_list is { } list)
+		{
+			LayoutList(list, write);
+			return;
+		}
 		int fit = RowsThatFit();
 		int rows = _rowUnits.Count;
 		float x = 0f;
@@ -676,6 +721,82 @@ public partial class CMultiUnitPanel : Control
 		_inOrder.Clear();
 	}
 
+	/// <summary>
+	/// The rows in the declared list, which places them itself: those seen written again where the game moved on, the list as
+	/// high as all of them - no higher than its window lets it be -, and rows long scrolled past let go.
+	/// </summary>
+	private void LayoutList(CGuiListBox list, bool write)
+	{
+		if (_rows.Count == 0)
+		{
+			return;
+		}
+		if (write)
+		{
+			_stale.UnionWith(_rows.Keys);
+		}
+		int seen = 0;
+		foreach ((CUnit unit, CUnitHeaderEntry row) in _rows)
+		{
+			if (!row.Window.Visible)
+			{
+				continue;
+			}
+			seen++;
+			if (_stale.Remove(unit))
+			{
+				row.Update();
+			}
+			row.SetKept(_kept.Contains(unit));
+		}
+		if (_rows.Count > seen * 3 + SpareRows)
+		{
+			foreach (CUnit unit in _rows.Where(made => !made.Value.Window.Visible).Select(made => made.Key).ToList())
+			{
+				if (!ReferenceEquals(unit, _rowUnits[0]))
+				{
+					_rows.Remove(unit);
+					_stale.Remove(unit);
+				}
+			}
+			ArrangeList(list);
+		}
+		if (list.Entries.Count > 0)
+		{
+			list.SetHeight(list.Count * (list.Entries[0].Size.Y + list.Gap) - list.Gap + 2f * list.Border);
+		}
+	}
+
+	/// <summary>How many rows out of view the declared list keeps besides twice as many as are seen, before they are let go.</summary>
+	private const int SpareRows = 12;
+
+	/// <summary>
+	/// The declared list made one row for each unit, in order: a row made already kept as it is, the first made now, which says how
+	/// high all are, and every other made as it comes into view. The list stays scrolled where it was, and frees what is not among them.
+	/// </summary>
+	private void ArrangeList(CGuiListBox list)
+	{
+		var entries = new List<Control>(_rowUnits.Count);
+		Control? first = null;
+		foreach (CUnit unit in _rowUnits)
+		{
+			if (_rows.TryGetValue(unit, out CUnitHeaderEntry? made))
+			{
+				entries.Add(made.Window);
+			}
+			else if (first is not null)
+			{
+				entries.Add(CGuiListBox.Later(first.Size.Y, () => MakeRow(unit)?.Window, first));
+			}
+			else if (MakeRow(unit) is { } row)
+			{
+				entries.Add(row.Window);
+			}
+			first ??= entries.Count > 0 ? entries[0] : null;
+		}
+		list.Arrange(entries);
+	}
+
 	/// <summary>The units whose rows are in view, and those whose rows went out of it, made again at each laying out.</summary>
 	private readonly HashSet<CUnit> _inView = new(ReferenceEqualityComparer.Instance);
 	private readonly List<CUnit> _gone = new();
@@ -719,6 +840,11 @@ public partial class CMultiUnitPanel : Control
 	/// </summary>
 	private void RebuildRows()
 	{
+		if (_list is { } list)
+		{
+			RefillList(list);
+			return;
+		}
 		foreach (CUnitHeaderEntry row in _rows.Values)
 		{
 			row.Window.QueueFree();
@@ -734,6 +860,12 @@ public partial class CMultiUnitPanel : Control
 			Content.CDiagnostics.Problem($"interface: no file declares a window named '{CUnitHeaderEntry.WindowName}'");
 			return;
 		}
+		TakeRowUnits();
+	}
+
+	private void TakeRowUnits()
+	{
+		_rowUnits.Clear();
 		CGameState state = _simulation.State;
 		foreach (CUnit unit in _units)
 		{
@@ -741,6 +873,29 @@ public partial class CMultiUnitPanel : Control
 			{
 				_rowUnits.Add(unit);
 			}
+		}
+	}
+
+	/// <summary>
+	/// The declared list for the units selected now. The rows of units that stay selected stay, and the list where it was
+	/// scrolled to: a unit gone from a selection of sixty as the clock runs moves nothing but what stood under it. With none of them
+	/// left it is another selection, shown from its top.
+	/// </summary>
+	private void RefillList(CGuiListBox list)
+	{
+		var before = new HashSet<CUnit>(_rowUnits, ReferenceEqualityComparer.Instance);
+		TakeRowUnits();
+		bool another = !_rowUnits.Exists(before.Contains);
+		var now = new HashSet<CUnit>(_rowUnits, ReferenceEqualityComparer.Instance);
+		foreach (CUnit gone in _rows.Keys.Where(unit => !now.Contains(unit)).ToList())
+		{
+			_rows.Remove(gone);
+			_stale.Remove(gone);
+		}
+		ArrangeList(list);
+		if (another)
+		{
+			list.StandAt(0, 0f);
 		}
 	}
 
@@ -766,6 +921,11 @@ public partial class CMultiUnitPanel : Control
 		row.Deselected += () => _pending.Add(selection => selection.Remove(unit));
 		row.OnlyPressed += () => OnlyPressed(unit, row);
 		row.LeaderPressed += () => LeaderWanted?.Invoke(unit);
+		if (_list is not null)
+		{
+			_rows[unit] = row;                              // the list puts it where it belongs
+			return row;
+		}
 		if (_window!.HasPlace(RowsPlace))
 		{
 			_window.AddBeside(row.Window, RowsPlace);

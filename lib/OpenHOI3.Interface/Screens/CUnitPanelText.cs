@@ -86,6 +86,12 @@ public static class CUnitPanelText
 		return IsFreeToAct(unit) ? ActivityNone : ActivityUnfit;
 	}
 
+	/// <summary>Whether the strip's cross is an attack delay's: the unit gets ready again after an attack, and is not without anything to act with.</summary>
+	public static bool IsRegrouping(CUnit unit)
+	{
+		return ActivityFrame(unit) == ActivityUnfit && IsDelayed(unit);
+	}
+
 	/// <summary>
 	/// Whether a unit not fighting and not falling back may act: not where it has no brigades, nor where it is a land
 	/// unit aboard aeroplanes. The original's <c>CUnit::IsFreeToAct</c>, whose arms for a battle and a retreat the panel

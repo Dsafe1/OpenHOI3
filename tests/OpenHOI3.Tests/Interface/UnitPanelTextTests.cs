@@ -107,6 +107,7 @@ public class UnitPanelTextTests
 		division.Path.Add(Potsdam);
 		Assert.Equal(5, CUnitPanelText.ActivityFrame(division));
 		Assert.Equal(6, CUnitPanelText.ActivityFrame(empty));            // the cross: nothing in it to act
+		Assert.False(CUnitPanelText.IsRegrouping(empty));
 
 		// The cross too for a land unit aboard aeroplanes, at rest.
 		division.Path.Clear();
@@ -125,7 +126,9 @@ public class UnitPanelTextTests
 		combat.Defender.Add(defender);
 		attacker.Path.Add(Potsdam);
 
+		attacker.AttackDelay = CFixedPoint.One;
 		Assert.Equal(4, CUnitPanelText.ActivityFrame(attacker));       // the red arrow
+		Assert.False(CUnitPanelText.IsRegrouping(attacker));           // a delay still running is not what it does in a battle
 		Assert.Equal("Attacking Potsdam.", CUnitPanelText.Order(Localise, state, attacker));
 		Assert.Equal(3, CUnitPanelText.ActivityFrame(defender));       // the star
 		Assert.Equal("Defending.", CUnitPanelText.Order(Localise, state, defender));
@@ -144,6 +147,7 @@ public class UnitPanelTextTests
 		attacker.AttackDelay = CFixedPoint.FromInt(100);
 		attacker.Path.Add(Potsdam);
 		Assert.Equal(6, CUnitPanelText.ActivityFrame(attacker));       // the cross, though it has somewhere to go
+		Assert.True(CUnitPanelText.IsRegrouping(attacker));
 		Assert.Equal("Move to Potsdam.", CUnitPanelText.Order(Localise, state, attacker));
 	}
 
