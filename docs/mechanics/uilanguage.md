@@ -2248,7 +2248,7 @@ material *looks* right is seen in the client.
   window before the window, wherever in the interface its screen keeps it - the window of a trade or of a new division stands beside its page, not in it.
   Each answers itself (`CGuiWindow.AnswerEscape`): a panel of it that is wide goes back; else it is put away as its screen says
   (`PutsAway`, what its Close or its Cancel does, `CloseAsked`), else as by a press on its `veil`, else by its button with the shortcut `ESCAPE`. One with
-  none of those - an event's window, the unit panel, the top bar - is passed over; what is selected on the map is let go after the windows, and
+  none of those - an event's window, the unit panel, the top bar - is passed over, but for an offer that came up a moment ago, whose Escape is nobody's (`KeepsEscape`; `agreements.md`, section 10); what is selected on the map is let go after the windows, and
   whatever is typed into has the key first. **Only a declared window is asked**: one the original's files draw keeps the key its button has, and a mod
   without a declaration has the original's Escape whole.
 - **A moveable window is dragged by its `grip`**, a named node - not by a press anywhere on it. Where the declaration
