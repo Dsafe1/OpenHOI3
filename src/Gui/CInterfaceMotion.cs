@@ -13,7 +13,20 @@ public static class CInterfaceMotion
 	/// resolved still (<see cref="Interface.Ui.Tokens.CUiLook.Still"/>), and what the engine moves of its own accord - the main
 	/// menu's scene, a loading screen's pictures, a game's opening, the camera sent somewhere - is where it goes at once.
 	/// </summary>
-	public static bool Animations { get; private set; } = true;
+	public static bool Animations => Speed > 0f;
+
+	/// <summary>
+	/// How fast it moves, as many times as fast as the mod and the engine have it; nought where nothing moves. **Three places
+	/// take it, and no window or list asks for it**: the clock all that a mod declares moves by (<see cref="Ui.CUiAnimator.Now"/>),
+	/// every tween of the engine's (<see cref="CWindowMotion.Unheld"/>), and <see cref="Step"/> for what counts its frames itself.
+	/// </summary>
+	public static float Speed { get; private set; } = Content.Settings.CEnhancedSettings.UsualInterfaceSpeed;
+
+	/// <summary>A frame's time as what moves by itself has it.</summary>
+	public static double Step(double delta) => Animations ? delta * Speed : delta;
+
+	/// <summary>So many seconds of a motion's as the wall has them: how long whoever waits for its end has to.</summary>
+	public static float Wall(double seconds) => (float)(Animations ? seconds / Speed : seconds);
 
 	/// <summary>How much a mod's interface sways with the camera, 0 to 1: none of it where nothing moves.</summary>
 	public static float Sway => Animations ? ChosenSway : 0f;
@@ -36,14 +49,16 @@ public static class CInterfaceMotion
 	/// <summary>Whether the battles of the player's allies show on the map too, where the mod asks (combatview.md, section 8; mapbattles.md).</summary>
 	public static bool Allies { get; private set; } = true;
 
-	/// <summary>Whether anything moves, from now on; what is drawn already is told by its client (<see cref="Ui.CUiClient.TakeMotion"/>).</summary>
-	public static void SetAnimations(bool moves)
+	/// <summary>How fast everything moves from now on, nought for not at all; what is drawn already is told by its client (<see cref="Ui.CUiClient.TakeMotion"/>).</summary>
+	public static void SetSpeed(float speed)
 	{
-		if (moves == Animations)
+		speed = Content.Settings.CEnhancedSettings.HeldInterfaceSpeed(speed);
+		if (speed == Speed)
 		{
 			return;
 		}
-		Animations = moves;
+		Speed = speed;
+		Ui.CUiAnimator.TakeSpeed(Animations ? speed : 1);
 		Ui.Materials.CUiShadeCompiler.TellClock();
 	}
 

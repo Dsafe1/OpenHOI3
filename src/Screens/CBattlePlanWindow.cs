@@ -600,7 +600,7 @@ public partial class CBattlePlanWindow : Control
 	/// <summary>What is drawn on the map each frame, the window up or not: the plans and whatever is being drawn.</summary>
 	private void DrawOnMap(double delta)
 	{
-		_time += delta;
+		_time += Gui.CInterfaceMotion.Step(delta);
 		// Asked each frame: a mod's page can switch a choice while the game is played.
 		Editor.ColoursTexts = _state.Rules.Chooses(Sim.Rules.EChoice.ColouredPlanTexts);
 		if ((!IsOpen || Editor.Plan is null) && _state.Rules.Has(Sim.Rules.EFix.PlacedTextLetGo))

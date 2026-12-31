@@ -1,3 +1,4 @@
+using System;
 using Godot;
 using OpenHOI3.Interface.Map;
 
@@ -74,7 +75,7 @@ public partial class CMapView
 		}
 		// A frame's step held to a thirtieth: the change's own frame is long - the colours made again - and would take the
 		// whole fade with it.
-		_modeFadeLeft -= Mathf.Min((float)delta, 1f / 30f);
+		_modeFadeLeft -= (float)Gui.CInterfaceMotion.Step(Math.Min(delta, 1.0 / 30));
 		if (_modeFadeLeft <= 0f)
 		{
 			_modeFade.Visible = false;
@@ -203,6 +204,7 @@ public partial class CMapView
 	/// </summary>
 	private void EndGlide()
 	{
+		_hand.Stop();
 		if (_glide is not { } glide)
 		{
 			return;
@@ -223,7 +225,7 @@ public partial class CMapView
 		{
 			return;
 		}
-		glide.Step((float)delta);
+		glide.Step((float)Gui.CInterfaceMotion.Step(delta));
 		_camera.Position = new Vector2(glide.Place.X, glide.Place.Y);
 		SetZoom(CMapCamera.ZoomAt(Mathf.Min(glide.Shown, HighestHeight()), GetViewportRect().Size.Y));
 		ClampCamera();

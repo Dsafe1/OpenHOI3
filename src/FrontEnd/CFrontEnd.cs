@@ -361,6 +361,7 @@ public partial class CFrontEnd : Node
 				if (_mapView is not null)
 				{
 					_mapView.EdgeScrolling = _lobbyOpen && enhanced.EdgeScrolling && !CSession.IsScriptedRun();
+					_mapView.RightDrag = enhanced.RightDrag && Interface.Screens.CMotionRow.DeclaresRightDrag(_gui.Types.FindWindow);
 				}
 			};
 		}
@@ -847,6 +848,9 @@ public partial class CFrontEnd : Node
 		_lobby.Open();
 		_lobbyOpen = true;
 		_mapView.EdgeScrolling = EdgeScrolling();
+		// And by the right button, in an enhanced game whose mod declares the box for it (map.md, section 8).
+		_mapView.RightDrag = Content.Rules.CRulesReader.IsEnhanced(_directories) && Interface.Screens.CMotionRow.DeclaresRightDrag(_gui.Types.FindWindow)
+			&& CEnhancedSettingsFile.Read(CEnhancedSettingsFile.DefaultPath(_directories)).RightDrag;
 		ShowOptions();
 		if (Arrival is { } arrival)
 		{

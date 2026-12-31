@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using OpenHOI3.Interface.Ui.Motion;
 
 namespace OpenHOI3.Ui;
 
@@ -21,8 +22,16 @@ public partial class CUiAnimator : Node
 	private readonly HashSet<IUiMoving> _wanting = new();
 	private readonly List<IUiMoving> _step = new();
 
-	/// <summary>The clock on the wall, in seconds since the run began: what every motion runs by.</summary>
-	public static double Now => Time.GetTicksUsec() / 1_000_000.0;
+	/// <summary>The clock on the wall, in seconds since the run began.</summary>
+	public static double Wall => Time.GetTicksUsec() / 1_000_000.0;
+
+	/// <summary>The clock every motion runs by: the wall's, going as fast as the player has the interface move (section 14.3).</summary>
+	public static double Now => Clock.At(Wall);
+
+	private static readonly CUiMotionClock Clock = new();
+
+	/// <summary>The motions' clock made to go so many times as fast as the wall's, from this moment on; what is under way goes on from where it is.</summary>
+	public static void TakeSpeed(double speed) => Clock.Take(speed, Wall);
 
 	public override void _Ready()
 	{
@@ -51,8 +60,8 @@ public partial class CUiAnimator : Node
 
 	private void CatchUp()
 	{
-		double until = Now + LaterEachFrame;
-		while (_later.Count > 0 && Now < until)
+		double until = Wall + LaterEachFrame;
+		while (_later.Count > 0 && Wall < until)
 		{
 			CUiSurface surface = _later.Dequeue();
 			if (IsInstanceValid(surface))
@@ -80,7 +89,7 @@ public partial class CUiAnimator : Node
 		}
 		var started = Debug.CFrameSections.Start();
 		CatchUp();
-		double now = Now;
+		double now = Now, began = Wall;
 		_done.Clear();
 		for (int pass = 0; pass < 4; pass++)
 		{
@@ -104,7 +113,7 @@ public partial class CUiAnimator : Node
 					_wanting.Remove(surface);
 					continue;
 				}
-				if (surface is CUiSurface { MayWait: true } && Now - now > RowsEachFrame)
+				if (surface is CUiSurface { MayWait: true } && Wall - began > RowsEachFrame)
 				{
 					continue;                               // still wanted: among the first of the next frame
 				}

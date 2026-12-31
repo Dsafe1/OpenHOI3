@@ -7,7 +7,7 @@ namespace OpenHOI3.Interface.Screens;
 /// section 3): one window, <see cref="WindowName"/>, which a mod's interface files declare and the engine makes as a part
 /// of <c>menu_settings_CONTROLS</c>, its positions measured from that tab's corner. A slider for how much a mod's interface
 /// sways and leans with the map's camera, one for how much the camera itself sways, a box for whether the
-/// unit counters travel, one for whether the battles show on the map and one for whether the allies' do. With no window declared none is shown and all stay as the settings file has them. Element names are the contract.
+/// unit counters travel, one for whether the right button drags the map, one for whether the battles show on the map and one for whether the allies' do. With no window declared none is shown and all stay as the settings file has them. Element names are the contract.
 /// </summary>
 public static class CMotionRow
 {
@@ -41,13 +41,21 @@ public static class CMotionRow
 	/// <summary>The allies' battles: a box, ticked where they show on the map too, their markers and their effects (<c>combatview.md</c>, section 8).</summary>
 	public const string AlliesBox = "openhoi_allied_battles_checkbox";
 
+	/// <summary>The map dragged by the right button: a box, ticked where it is (<c>map.md</c>, section 8). Without it declared the button only gives orders.</summary>
+	public const string RightDragBox = "openhoi_right_drag_checkbox";
+
+	/// <summary>Whether a mod declares the box for the right button's drag, on either of the tabs it may stand in.</summary>
+	public static bool DeclaresRightDrag(System.Func<string, CGuiWindowType?> window) =>
+		window(CAccessibilityTab.WindowName)?.Find<CGuiButtonType>(RightDragBox) is not null || window(WindowName)?.Find<CGuiButtonType>(RightDragBox) is not null;
+
 	/// <summary>
 	/// Whether a mod has the rows in this window, the Accessibility tab's: any one of them, each of the kind it is - a slider is
 	/// no box, and is not found as one.
 	/// </summary>
 	public static bool StandsIn(CGuiWindowType window) =>
 		window.Find<CGuiScrollbarType>(SwaySlider) is not null || window.Find<CGuiScrollbarType>(CameraSwaySlider) is not null
-		|| window.Find<CGuiButtonType>(UnitsBox) is not null || window.Find<CGuiButtonType>(BattlesBox) is not null || window.Find<CGuiButtonType>(AlliesBox) is not null;
+		|| window.Find<CGuiButtonType>(UnitsBox) is not null || window.Find<CGuiButtonType>(BattlesBox) is not null || window.Find<CGuiButtonType>(AlliesBox) is not null
+		|| window.Find<CGuiButtonType>(RightDragBox) is not null;
 
 	/// <summary>A sway's figure as its slider shows it, in whole hundredths: <c>75%</c>.</summary>
 	public static string Value(float sway) => $"{(int)System.MathF.Round(System.Math.Clamp(sway, 0f, 1f) * 100f)}%";

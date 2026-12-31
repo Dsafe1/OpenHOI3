@@ -227,7 +227,7 @@ public partial class CMainMenu : Control
 	/// <summary>The entrance's elements, each with the place it comes to and whether the mouse may reach it there.</summary>
 	private readonly System.Collections.Generic.List<(Control Element, Vector2 Place, MouseFilterEnum Filter)> _entering = new();
 	private Interface.Frontend.CEntrance? _entrance;
-	private ulong _enteredAt;
+	private double _enteredAt;
 
 	/// <summary>The scene under the theme of the declared interface now in force (<c>frontendlook.md</c>, section 4.2).</summary>
 	private Content.Frontend.CMenuSceneLook? SceneNow() => _look?.SceneFor(_context.UiLanguage?.Look.Themes ?? System.Array.Empty<string>());
@@ -421,7 +421,7 @@ public partial class CMainMenu : Control
 		{
 			// A run a script drives presses at once: its elements are there from the start.
 			_entrance = new Interface.Frontend.CEntrance(CSession.IsScriptedRun() || !CInterfaceMotion.Animations ? entrance with { Delay = 0f, Stagger = 0f, Time = 0f } : entrance);
-			_enteredAt = Time.GetTicksUsec();
+			_enteredAt = Ui.CUiAnimator.Now;
 			SetProcess(true);
 		}
 	}
@@ -433,7 +433,7 @@ public partial class CMainMenu : Control
 			SetProcess(false);
 			return;
 		}
-		double seconds = (Time.GetTicksUsec() - _enteredAt) / 1_000_000d;
+		double seconds = Ui.CUiAnimator.Now - _enteredAt;
 		for (int k = 0; k < _entering.Count; k++)
 		{
 			(Control element, Vector2 place, MouseFilterEnum filter) = _entering[k];

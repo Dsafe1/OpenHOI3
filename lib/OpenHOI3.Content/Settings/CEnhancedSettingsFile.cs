@@ -74,7 +74,9 @@ public static class CEnhancedSettingsFile
 	private const string UnitMotionKey = "unit_motion";
 	private const string BattleEffectsKey = "battle_effects";
 	private const string AlliedBattlesKey = "allied_battles";
-	private const string InterfaceAnimationsKey = "interface_animations";
+	private const string InterfaceSpeedKey = "interface_animation_speed";
+	private const string FormerInterfaceAnimationsKey = "interface_animations";
+	private const string RightDragKey = "right_drag";
 	private const string WikiThemeKey = "wiki_theme";
 	private const string FormerWikiGalleriesKey = "wiki_galleries";
 	private const string WikiFontSizeKey = "wiki_font_size";
@@ -118,6 +120,7 @@ public static class CEnhancedSettingsFile
 	public static CEnhancedSettings Parse(string text, string source, Action<string> warn)
 	{
 		CEnhancedSettings settings = CEnhancedSettings.Default;
+		bool stoodStill = false, speedSaid = false;
 		foreach (ClausewitzNode entry in ClausewitzParser.Parse(text, source).Children)
 		{
 			string value = entry.Value ?? "";
@@ -180,8 +183,16 @@ public static class CEnhancedSettingsFile
 				case BattleEffectsKey when value is "yes" or "no":
 					settings = settings with { BattleEffects = value == "yes" };
 					break;
-				case InterfaceAnimationsKey when value is "yes" or "no":
-					settings = settings with { InterfaceAnimations = value == "yes" };
+				case InterfaceSpeedKey when Figure(value) is { } speed:
+					settings = settings with { InterfaceSpeed = speed };
+					speedSaid = true;
+					break;
+				// Whether the interface moved at all, a box before there was a speed: off stays off, and the key is not written back.
+				case FormerInterfaceAnimationsKey when value is "yes" or "no":
+					stoodStill = value == "no";
+					break;
+				case RightDragKey when value is "yes" or "no":
+					settings = settings with { RightDrag = value == "yes" };
 					break;
 				case GameCursorsKey when value is "yes" or "no":
 					settings = settings with { GameCursors = value == "yes" };
@@ -221,6 +232,10 @@ public static class CEnhancedSettingsFile
 					warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Key ?? entry.Value}' is not a setting of {FileName}, or its value is not one it takes; ignored"));
 					break;
 			}
+		}
+		if (stoodStill && !speedSaid)
+		{
+			settings = settings with { InterfaceSpeed = 0f };
 		}
 		return settings.Held();
 	}
@@ -269,7 +284,8 @@ public static class CEnhancedSettingsFile
 		text.Append(CultureInfo.InvariantCulture, $"{UnitMotionKey} = {(held.UnitMotion ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{BattleEffectsKey} = {(held.BattleEffects ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{AlliedBattlesKey} = {(held.AlliedBattles ? "yes" : "no")}\n");
-		text.Append(CultureInfo.InvariantCulture, $"{InterfaceAnimationsKey} = {(held.InterfaceAnimations ? "yes" : "no")}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{InterfaceSpeedKey} = {held.InterfaceSpeed:0.###}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{RightDragKey} = {(held.RightDrag ? "yes" : "no")}\n");
 		// The look of the Wiki window's own controls.
 		text.Append(CultureInfo.InvariantCulture, $"{WikiThemeKey} = {held.WikiTheme}\n");
 		// And the rest of its window's own: the text's size, the explanations, and where the window was left once it was.

@@ -419,7 +419,7 @@ public partial class Main : Control
 		_cursors = new Gui.CGameCursors(directories, ownSettings.GameCursors);
 		Ui.CUiEarly.Cursors = _cursors;
 		// And how the interface and the camera move, by the same file (gameoptions.md, section 3).
-		Gui.CInterfaceMotion.SetAnimations(ownSettings.InterfaceAnimations);
+		Gui.CInterfaceMotion.SetSpeed(ownSettings.InterfaceSpeed);
 		Gui.CInterfaceMotion.Set(ownSettings.InterfaceSway, ownSettings.UnitMotion, ownSettings.BattleEffects, ownSettings.AlliedBattles);
 		Gui.CInterfaceMotion.SetCameraSway(ownSettings.CameraSway);
 		AddChild(_cursors);
