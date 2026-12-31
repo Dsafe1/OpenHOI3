@@ -35,7 +35,7 @@ public sealed class CImGuiWindowMotion
 			return shown;
 		}
 		CWindowMoveLook? way = shown ? _look.In : _look.Out;
-		float step = way is { Time: > 0f } ? (float)delta / way.Time : 1f;
+		float step = way is { Time: > 0f } ? (float)CInterfaceMotion.Step(delta) / way.Time : 1f;
 		float was = _t;
 		_t = shown ? Math.Min(1f, _t + step) : Math.Max(0f, _t - step);
 		_shown = shown;

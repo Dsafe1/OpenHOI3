@@ -263,6 +263,17 @@ depends on.
   The original's tests are `x < left + 6` and `x > right − 6`; whether its right is the view's last pixel was not read,
   and here each edge is six pixels wide. A frame whose wheel notch pulled the target scrolls by neither, as the
   original's skips them.
+- **The right button drags the map too, ours** (`CMapHand`, `CMapView.StepHand`), asked for by the user: "Holding RMB down on the map should let you move it smoothly.
+  Accessibility setting to disable this." In an enhanced game whose mod declares the box for it (`gameoptions.md`, section 3), on until it is unticked:
+  - **Let go within six pixels of where it went down it is the click it always was** - an order, with Shift one more of a chain, or with nothing selected the
+    diplomacy asked for. Once it has moved further it is a drag for good, back where it began too, and **letting go gives no order**.
+  - **The ground taken hold of stays under the pointer** at any zoom and lean, across the map's seam, and while the wheel turns. At the map's north or south end it is taken
+    hold of anew, so that it comes back as soon as the hand does. The camera's own sway does not answer it, as it does not the middle button's.
+  - **Let go as it moves the map glides on** the way the hand went, 0.18 seconds of its speed and at most 3,000 pixels a second of it; a hand that rested lets go of a map that rests. A press, an arrow, the screen's
+    edge, the minimap or a Go To ends it; with `use_legacy_camera` there is none. Let go of at the edge of the screen, the edge scrolls only once the pointer has left it.
+  - **While the game's hours run beside the frame** it goes on, since it reads nothing of the game: the press is held for them as any other, and let go of as the drag
+    begins; a click waits its turn among what else was pressed.
+  - Over the interface the button is the interface's; a drag begun on the map goes on over it.
 - At first the keys and the edge went at one speed of ours, 900 screen pixels a second, `scroll_speed`
   unread, every frame a key was held, and a corner's two ways shortened to one diagonal.
 - **The edge is built** (`CMapEdgeScroll`, `CMapView`): after the keys, four tests of the pointer

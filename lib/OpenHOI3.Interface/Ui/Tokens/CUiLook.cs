@@ -128,7 +128,7 @@ public sealed class CUiLook
 	private bool? _hasGrounds;
 
 	/// <summary>
-	/// Whether nothing moves under it: the player's <c>interface_animations = no</c> (section 14.2). The one switch every declared
+	/// Whether nothing moves under it: the player's <c>interface_animation_speed = 0</c> (section 14.2). The one switch every declared
 	/// motion asks - a time is nought, an animation is at its end as it begins (<see cref="CUiAnimationPlay.Stilled"/>), one
 	/// without an end is not played, and a value stands as it is written.
 	/// </summary>

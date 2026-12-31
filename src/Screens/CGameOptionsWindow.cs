@@ -447,25 +447,32 @@ public sealed partial class CGameOptionsWindow : Control
 		options.AddChild(key);
 		options.AddChild(tab);
 		_accessibility = tab;
-		_animationsBox = tab.TryFindButton(CAccessibilityTab.AnimationsBox);
-		if (_animationsBox is { } box)
+		(_speedSlider, _speedValue) = SliderRow(tab, CAccessibilityTab.SpeedSlider, CAccessibilityTab.SpeedLabel, CAccessibilityTab.SpeedValue,
+			CEnhancedSettings.MostInterfaceSpeed, speed => _speed = CEnhancedSettings.HeldInterfaceSpeed(speed));
+		if (_speedSlider is { } bar)
 		{
-			Bind(box, () => TakeAnimations(box.Checked));
+			// In force as it is let go: off, every window is taken anew, the one its slider is held in too.
+			bar.Released += _ => TakeSpeed(_speed);
 		}
 		return key.FindButton(CAccessibilityTab.TabButton);
 	}
 
-	/// <summary>The box for whether the interface moves, and what the file held at the last opening.</summary>
-	private CGuiButton? _animationsBox;
+	/// <summary>The slider for how fast the interface moves, and its figure, where a mod declares them.</summary>
+	private CGuiScrollbar? _speedSlider;
 
-	private bool _storedAnimations = CInterfaceMotion.Animations;
+	private CGuiTextBox? _speedValue;
 
-	/// <summary>Whether the interface moves, in force now: everything drawn taken under the look so. No other row is locked by it: what the player sets there is kept for when things move again.</summary>
-	private void TakeAnimations(bool moves)
+	/// <summary>The speed as its slider stands, nought for off, and as the file held it at the last opening.</summary>
+	private float _speed = CInterfaceMotion.Speed;
+
+	private float _storedSpeed = CInterfaceMotion.Speed;
+
+	/// <summary>How fast the interface moves, or that it does not, in force now: everything drawn taken under the look so. No other row is locked by it: what the player sets there is kept for when things move again.</summary>
+	private void TakeSpeed(float speed)
 	{
-		CInterfaceMotion.SetAnimations(moves);
+		CInterfaceMotion.SetSpeed(speed);
 		_context.UiLanguage?.TakeMotion();
-		_accessibility?.Publish(CAccessibilityTab.AnimationsFact, moves ? "yes" : "no");
+		_accessibility?.Publish(CAccessibilityTab.AnimationsFact, speed > 0f ? "yes" : "no");
 	}
 
 	/// <summary>An element of a row of ours: on the Accessibility tab where the mod has it there, else in the row's own window.</summary>
@@ -606,20 +613,21 @@ public sealed partial class CGameOptionsWindow : Control
 		_unitsBox = row.TryFindButton(CMotionRow.UnitsBox);
 		_battlesBox = row.TryFindButton(CMotionRow.BattlesBox);
 		_alliesBox = row.TryFindButton(CMotionRow.AlliesBox);
-		(_swaySlider, _swayValue) = SwayRow(row, CMotionRow.SwaySlider, CMotionRow.SwayLabel, CMotionRow.SwayValue, sway =>
+		_rightDragBox = row.TryFindButton(CMotionRow.RightDragBox);
+		(_swaySlider, _swayValue) = SliderRow(row, CMotionRow.SwaySlider, CMotionRow.SwayLabel, CMotionRow.SwayValue, 1f, sway =>
 		{
 			_sway = sway;
 			CInterfaceMotion.Set(_sway, CInterfaceMotion.Units, CInterfaceMotion.Battles, CInterfaceMotion.Allies);
 		});
-		(_cameraSwaySlider, _cameraSwayValue) = SwayRow(row, CMotionRow.CameraSwaySlider, CMotionRow.CameraSwayLabel, CMotionRow.CameraSwayValue, sway =>
+		(_cameraSwaySlider, _cameraSwayValue) = SliderRow(row, CMotionRow.CameraSwaySlider, CMotionRow.CameraSwayLabel, CMotionRow.CameraSwayValue, 1f, sway =>
 		{
 			_cameraSway = sway;
 			CInterfaceMotion.SetCameraSway(_cameraSway);
 		});
 	}
 
-	/// <summary>A sway's slider and its figure, in force as it is moved; with no slider declared its words are put away.</summary>
-	private (CGuiScrollbar? Slider, CGuiTextBox? Value) SwayRow(CGuiWindow row, string slider, string label, string value, Action<float> moved)
+	/// <summary>A slider from nought to <paramref name="most"/> and its figure, told of as it is moved; with no slider declared its words are put away.</summary>
+	private (CGuiScrollbar? Slider, CGuiTextBox? Value) SliderRow(CGuiWindow row, string slider, string label, string value, float most, Action<float> moved)
 	{
 		if (row.TryFindScrollbar(slider) is not { } bar)
 		{
@@ -632,10 +640,10 @@ public sealed partial class CGameOptionsWindow : Control
 			}
 			return (null, null);
 		}
-		bar.SetRange(CUiScale.Fixed(0f), CUiScale.Fixed(1f));
+		bar.SetRange(CUiScale.Fixed(0f), CUiScale.Fixed(most));
 		bar.Moved += at =>
 		{
-			moved(Math.Clamp(Float(at), 0f, 1f));
+			moved(Math.Clamp(Float(at), 0f, most));
 			ShowValues();
 		};
 		return (bar, row.TryFindElement(value) as CGuiTextBox);
@@ -664,6 +672,11 @@ public sealed partial class CGameOptionsWindow : Control
 
 	/// <summary>The box for the allies' battles.</summary>
 	private CGuiButton? _alliesBox;
+
+	/// <summary>The box for the map dragged by the right button.</summary>
+	private CGuiButton? _rightDragBox;
+
+	private bool _storedRightDrag = true;
 
 	/// <summary>The sway as the slider stands, and as the file held it at the last opening: what leaving without Apply puts back.</summary>
 	private float _sway = CInterfaceMotion.ChosenSway;
@@ -695,10 +708,10 @@ public sealed partial class CGameOptionsWindow : Control
 		// By a mod's way out of it, where it declares one, with the tab it shows: the tabs are put away as it opens again.
 		_window?.HideGoing();
 		_soundVolumes?.PutBack();
-		// Whether the interface moves goes with the window where it was not applied, as a scale does.
-		if (_animationsBox is not null)
+		// How fast the interface moves goes with the window where it was not applied, as a scale does.
+		if (_speedSlider is not null)
 		{
-			TakeAnimations(_storedAnimations);
+			TakeSpeed(_storedSpeed);
 		}
 		// A scale tried and not applied goes with the window, by whatever way it is left - Back, Escape, the menu shut.
 		if (_scaleBefore is { } before && IsInsideTree())
@@ -776,11 +789,13 @@ public sealed partial class CGameOptionsWindow : Control
 		_storedUnits = own?.UnitMotion ?? CInterfaceMotion.Units;
 		_storedBattles = own?.BattleEffects ?? CInterfaceMotion.Battles;
 		_storedAllies = own?.AlliedBattles ?? CInterfaceMotion.Allies;
-		_storedAnimations = own?.InterfaceAnimations ?? CInterfaceMotion.Animations;
-		if (_animationsBox is not null)
+		_storedRightDrag = own?.RightDrag ?? true;
+		_storedSpeed = own?.InterfaceSpeed ?? CInterfaceMotion.Speed;
+		_speed = _storedSpeed;
+		if (_speedSlider is not null)
 		{
-			_animationsBox.Checked = _storedAnimations;
-			TakeAnimations(_storedAnimations);
+			_speedSlider.Value = CUiScale.Fixed(_speed);
+			TakeSpeed(_speed);
 		}
 		_sway = _storedSway;
 		if (_swaySlider is not null)
@@ -803,6 +818,10 @@ public sealed partial class CGameOptionsWindow : Control
 		if (_alliesBox is not null)
 		{
 			_alliesBox.Checked = _storedAllies;
+		}
+		if (_rightDragBox is not null)
+		{
+			_rightDragBox.Checked = _storedRightDrag;
 		}
 		// The cursors: the file's choice, or - none read - the ones shown.
 		_storedCursors = own?.GameCursors ?? _context.Cursors?.Enabled ?? true;
@@ -1026,6 +1045,10 @@ public sealed partial class CGameOptionsWindow : Control
 				_densityValue.Text = CInterfaceLookRow.Title(look.Set, CInterfaceLookRow.Held(_densities, _density), density: true, localise);
 			}
 		}
+		if (_speedValue is not null)
+		{
+			_speedValue.Text = CAccessibilityTab.Speed(_speed, _context.Localisation.Localise(CAccessibilityTab.OffWord));
+		}
 		if (_swayValue is not null)
 		{
 			_swayValue.Text = CMotionRow.Value(_sway);
@@ -1109,9 +1132,10 @@ public sealed partial class CGameOptionsWindow : Control
 		bool units = _unitsBox?.Checked ?? _storedUnits;
 		bool battles = _battlesBox?.Checked ?? _storedBattles;
 		bool allies = _alliesBox?.Checked ?? _storedAllies;
-		bool animations = _animationsBox?.Checked ?? _storedAnimations;
+		bool rightDrag = _rightDragBox?.Checked ?? _storedRightDrag;
+		float speed = _speedSlider is null ? _storedSpeed : _speed;
 		bool keepMotion = OwnSettingsPath.Length > 0 && (!Mathf.IsEqualApprox(sway, _storedSway) || !Mathf.IsEqualApprox(cameraSway, _storedCameraSway)
-			|| units != _storedUnits || battles != _storedBattles || allies != _storedAllies || animations != _storedAnimations);
+			|| units != _storedUnits || battles != _storedBattles || allies != _storedAllies || rightDrag != _storedRightDrag || !Mathf.IsEqualApprox(speed, _storedSpeed));
 		CInterfaceMotion.Set(sway, units, battles, allies);
 		CInterfaceMotion.SetCameraSway(cameraSway);
 		// Compressed saves, kept where the box says otherwise than the file: the next save goes by the file.
@@ -1141,7 +1165,7 @@ public sealed partial class CGameOptionsWindow : Control
 				enhanced = enhanced with { UiScale = scale };
 				_storedScale = scale;
 			}
-			enhanced = enhanced with { GameCursors = cursors, InterfaceSway = sway, CameraSway = cameraSway, UnitMotion = units, BattleEffects = battles, AlliedBattles = allies, InterfaceAnimations = animations };
+			enhanced = enhanced with { GameCursors = cursors, InterfaceSway = sway, CameraSway = cameraSway, UnitMotion = units, BattleEffects = battles, AlliedBattles = allies, RightDrag = rightDrag, InterfaceSpeed = speed };
 			if (keepLook)
 			{
 				enhanced = enhanced with { UiTheme = _theme, UiDensity = _density };
@@ -1152,7 +1176,8 @@ public sealed partial class CGameOptionsWindow : Control
 			_storedUnits = units;
 			_storedBattles = battles;
 			_storedAllies = allies;
-			_storedAnimations = animations;
+			_storedRightDrag = rightDrag;
+			_storedSpeed = speed;
 			// Compressed saves only where the player changed the box: a key not chosen is not written, since one file may
 			// be an enhanced mod's and a faithful game's alike, and the faithful game's saves stay the original's by it.
 			if (keepCompress)
@@ -1184,8 +1209,9 @@ public sealed partial class CGameOptionsWindow : Control
 				_storedUnits = units;
 				_storedBattles = battles;
 				_storedAllies = allies;
-				_storedAnimations = animations;
-				kept = kept with { InterfaceSway = sway, CameraSway = cameraSway, UnitMotion = units, BattleEffects = battles, AlliedBattles = allies, InterfaceAnimations = animations };
+				_storedRightDrag = rightDrag;
+				_storedSpeed = speed;
+				kept = kept with { InterfaceSway = sway, CameraSway = cameraSway, UnitMotion = units, BattleEffects = battles, AlliedBattles = allies, RightDrag = rightDrag, InterfaceSpeed = speed };
 			}
 			if (keepCursors)
 			{

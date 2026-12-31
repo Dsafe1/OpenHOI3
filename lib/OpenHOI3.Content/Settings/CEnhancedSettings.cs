@@ -75,9 +75,13 @@ namespace OpenHOI3.Content.Settings;
 /// Whether the battles of the player's allies show on the map too, where a mod asks: their markers (combatview.md, section 8)
 /// and their effects (mapbattles.md).
 /// </param>
-/// <param name="InterfaceAnimations">
-/// Whether anything of a mod's interface moves by itself (uilanguage.md, section 14.2): off, a window, a page, a figure and a
-/// picture are where they go at once, and nothing drifts, flickers or swells.
+/// <param name="InterfaceSpeed">
+/// How fast a mod's interface moves by itself (uilanguage.md, section 14.2): 1 as the mod has it, up to
+/// <see cref="MostInterfaceSpeed"/> times as fast and down to <see cref="LeastInterfaceSpeed"/>. Nought switches it off: a
+/// window, a page, a figure and a picture are where they go at once, and nothing drifts, flickers or swells.
+/// </param>
+/// <param name="RightDrag">
+/// Whether the right button, held and moved, drags the map, where a mod declares the box for it (map.md, section 8): off, it only gives orders.
 /// </param>
 /// <param name="SoundVolumes">
 /// How loud the player has set single sound effects, 0 to 99 by the sound's name in <c>interface/sound.sfx</c>, without
@@ -96,7 +100,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
 	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled, bool LegacyMap = false, float InterfaceSway = CEnhancedSettings.DefaultInterfaceSway, float CameraSway = CEnhancedSettings.DefaultCameraSway,
 	string UiTheme = "", string UiDensity = "", bool UnitMotion = true,
-	bool BattleEffects = true, bool AlliedBattles = true, bool InterfaceAnimations = true,
+	bool BattleEffects = true, bool AlliedBattles = true, float InterfaceSpeed = CEnhancedSettings.UsualInterfaceSpeed, bool RightDrag = true,
 	IReadOnlyDictionary<string, int>? SoundVolumes = null, IReadOnlyDictionary<int, string>? ObserverChoices = null)
 {
 	/// <summary>A sound effect's volume where the player has set none: as loud as the game plays it.</summary>
@@ -144,6 +148,16 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 
 	/// <summary>How much the map's camera sways where the player has set none: a tenth.</summary>
 	public const float DefaultCameraSway = 0.1f;
+
+	/// <summary>How fast a mod's interface moves where the player has set nothing: as the mod has it.</summary>
+	public const float UsualInterfaceSpeed = 1f;
+
+	/// <summary>The slowest it moves without standing still, and the fastest; below the slowest it is switched off.</summary>
+	public const float LeastInterfaceSpeed = 0.25f, MostInterfaceSpeed = 2f;
+
+	/// <summary>A speed held to what it may be: nought or less is off, and what lies between that and the slowest is the slowest.</summary>
+	public static float HeldInterfaceSpeed(float speed) => !float.IsFinite(speed) ? UsualInterfaceSpeed
+		: speed <= 0f ? 0f : Math.Clamp(speed, LeastInterfaceSpeed, MostInterfaceSpeed);
 
 	public static readonly string[] WeatherDisplays = { "shaded", "full" };
 
@@ -194,6 +208,7 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 			WindowTheme = Array.IndexOf(WindowThemes, WindowTheme) >= 0 ? WindowTheme : DefaultWindowTheme,
 			UiScale = UiScale is { } scale ? Math.Clamp(scale, LeastUiScale, MostUiScale) : null,
 			InterfaceSway = float.IsFinite(InterfaceSway) ? Math.Clamp(InterfaceSway, 0f, 1f) : DefaultInterfaceSway,
+			InterfaceSpeed = HeldInterfaceSpeed(InterfaceSpeed),
 			CameraSway = float.IsFinite(CameraSway) ? Math.Clamp(CameraSway, 0f, 1f) : DefaultCameraSway,
 			WeatherDisplay = Array.IndexOf(WeatherDisplays, WeatherDisplay) >= 0 ? WeatherDisplay : DefaultWeatherDisplay,
 			WikiTheme = Array.IndexOf(WikiThemes, WikiTheme) >= 0 ? WikiTheme : DefaultWikiTheme,

@@ -792,7 +792,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		bool lit = states.Contains("hover") || states.Contains("focus"), wasLit = was.Contains("hover") || was.Contains("focus");
 		if (states.Contains("held"))
 		{
-			_heldAt = CUiAnimator.Now;
+			_heldAt = CUiAnimator.Wall;
 		}
 		if (lit != wasLit && IsAway(node))
 		{
@@ -802,7 +802,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			Play(sound, Loudness(target));
 		}
-		else if (wasLit && !lit && CUiAnimator.Now - _heldAt > AfterPress && !_leaving && target.Sounds.TryGetValue("leave", out string? left))
+		else if (wasLit && !lit && CUiAnimator.Wall - _heldAt > AfterPress && !_leaving && target.Sounds.TryGetValue("leave", out string? left))
 		{
 			Play(left, Loudness(target));
 		}
@@ -816,7 +816,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	private double _heldAt = double.NegativeInfinity;
 
 	/// <summary>Something of a leaning group's pressed, whoever's surface it is on.</summary>
-	internal void Touched() => _heldAt = CUiAnimator.Now;
+	internal void Touched() => _heldAt = CUiAnimator.Wall;
 
 	/// <summary>How loud a style's sounds are, those that are the mod's own files.</summary>
 	private static float Loudness(CUiComputedStyle style) => style.Sounds.TryGetValue("volume", out string? volume)

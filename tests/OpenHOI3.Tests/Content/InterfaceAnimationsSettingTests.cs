@@ -3,18 +3,38 @@ using OpenHOI3.Content.Settings;
 
 namespace OpenHOI3.Tests.Content;
 
-/// <summary>Whether a mod's interface moves, <c>interface_animations</c> in <c>openhoi_settings.txt</c> (<c>docs/mechanics/uilanguage.md</c>, section 14.2).</summary>
+/// <summary>How fast a mod's interface moves and whether it does, <c>interface_animation_speed</c> in <c>openhoi_settings.txt</c> (<c>docs/mechanics/uilanguage.md</c>, section 14.2).</summary>
 public class InterfaceAnimationsSettingTests
 {
-	[Fact]
-	public void It_moves_until_the_player_says_otherwise_and_the_file_keeps_that()
+	/// <summary>An older file's box says off and stays off; its yes is the speed as it was, and a speed said beside it wins.</summary>
+	[Theory]
+	[InlineData("", 1f)]
+	[InlineData("interface_animations = no\n", 0f)]
+	[InlineData("interface_animations = yes\n", 1f)]
+	[InlineData("interface_animation_speed = 0\n", 0f)]
+	[InlineData("interface_animation_speed = 1.5\n", 1.5f)]
+	[InlineData("interface_animation_speed = 0.1\n", 0.25f)]
+	[InlineData("interface_animation_speed = 9\n", 2f)]
+	[InlineData("interface_animations = no\ninterface_animation_speed = 0.5\n", 0.5f)]
+	[InlineData("interface_animation_speed = 0.5\ninterface_animations = no\n", 0.5f)]
+	public void It_moves_as_the_mod_has_it_until_the_player_says_otherwise_and_the_file_keeps_that(string file, float speed)
 	{
 		var problems = new List<string>();
-		Assert.True(CEnhancedSettings.Default.InterfaceAnimations);
-		Assert.True(CEnhancedSettingsFile.Parse("interface_sway = 0", "test", problems.Add).InterfaceAnimations);
-		string text = CEnhancedSettingsFile.Write(CEnhancedSettings.Default with { InterfaceAnimations = false });
-		Assert.Contains("interface_animations = no\n", text);
-		Assert.False(CEnhancedSettingsFile.Parse(text, "test", problems.Add).InterfaceAnimations);
+		CEnhancedSettings read = CEnhancedSettingsFile.Parse(file, "test", problems.Add);
+		string text = CEnhancedSettingsFile.Write(read);
+		Assert.Equal(speed, read.InterfaceSpeed);
+		Assert.Equal(speed, CEnhancedSettingsFile.Parse(text, "test", problems.Add).InterfaceSpeed);
+		Assert.DoesNotContain("interface_animations", text);
+		Assert.Empty(problems);
+	}
+
+	/// <summary>The right button drags the map until the player says otherwise (map.md, section 8).</summary>
+	[Fact]
+	public void The_right_button_drags_the_map_until_the_player_says_otherwise()
+	{
+		var problems = new List<string>();
+		Assert.True(CEnhancedSettingsFile.Parse("", "test", problems.Add).RightDrag);
+		Assert.False(CEnhancedSettingsFile.Parse(CEnhancedSettingsFile.Write(CEnhancedSettings.Default with { RightDrag = false }), "test", problems.Add).RightDrag);
 		Assert.Empty(problems);
 	}
 
@@ -48,6 +68,6 @@ public class InterfaceAnimationsSettingTests
 		CEnhancedSettings read = CEnhancedSettingsFile.Parse(file, "test", _ => { });
 		Assert.Equal(sway, read.InterfaceSway);
 		// Kept through a write, with the animations off too.
-		Assert.Equal(sway, CEnhancedSettingsFile.Parse(CEnhancedSettingsFile.Write(read with { InterfaceAnimations = false }), "test", _ => { }).InterfaceSway);
+		Assert.Equal(sway, CEnhancedSettingsFile.Parse(CEnhancedSettingsFile.Write(read with { InterfaceSpeed = 0f }), "test", _ => { }).InterfaceSway);
 	}
 }

@@ -33,7 +33,24 @@ public class MotionRowTests
 	[InlineData(CMotionRow.UnitsBox)]
 	[InlineData(CMotionRow.BattlesBox)]
 	[InlineData(CMotionRow.AlliesBox)]
+	[InlineData(CMotionRow.RightDragBox)]
 	public void And_so_has_one_with_a_box_of_them_alone(string box) => Assert.True(CMotionRow.StandsIn(Tab(Box(box))));
+
+	/// <summary>Without the box declared the right button only gives orders, whatever the settings say.</summary>
+	[Fact]
+	public void The_right_buttons_drag_is_there_where_its_box_is_declared()
+	{
+		Assert.True(CMotionRow.DeclaresRightDrag(name => name == CAccessibilityTab.WindowName ? Tab(Box(CMotionRow.RightDragBox)) : null));
+		Assert.False(CMotionRow.DeclaresRightDrag(name => name == CAccessibilityTab.WindowName ? Tab(Box(CMotionRow.UnitsBox)) : null));
+		Assert.False(CMotionRow.DeclaresRightDrag(_ => null));
+	}
+
+	[Theory]
+	[InlineData(0f, "Off")]
+	[InlineData(0.25f, "25%")]
+	[InlineData(1f, "100%")]
+	[InlineData(2f, "200%")]
+	public void The_speeds_figure_says_off_at_the_end(float speed, string figure) => Assert.Equal(figure, CAccessibilityTab.Speed(speed, "Off"));
 
 	[Fact]
 	public void A_tab_with_none_of_them_leaves_them_where_they_were() =>

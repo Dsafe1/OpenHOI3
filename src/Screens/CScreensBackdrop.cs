@@ -110,7 +110,7 @@ void fragment() {
 
 	public override void _Process(double delta)
 	{
-		float step = (float)delta / (_wanted ? InTime : OutTime);
+		float step = (float)Gui.CInterfaceMotion.Step(delta) / (_wanted ? InTime : OutTime);
 		_t = Mathf.Clamp(_t + (_wanted ? step : -step), 0f, 1f);
 		// Out of the dark quickly and settling, into it the same way back.
 		Amount = 1f - (1f - _t) * (1f - _t) * (1f - _t);
