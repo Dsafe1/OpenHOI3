@@ -303,7 +303,7 @@ public partial class CNativePages : Control
 					{
 						page.Opener.Visible = uncovered;
 					}
-					else if (page.Opener.Visible != uncovered)
+					else
 					{
 						// Covered and uncovered by a window of the screen's own: at once.
 						page.Opener.ShowQuietly(uncovered);

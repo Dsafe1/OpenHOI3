@@ -40,35 +40,44 @@ void fragment() {
 	public Action? Pressed { get; set; }
 
 	/// <summary>What it covers: <c>screen</c>, <c>host</c> or <c>view</c>.</summary>
-	public string Covers { get; }
+	public string Covers { get; private set; } = "screen";
 
 	/// <summary>Its blur in canvas units, as written: a Gaussian's figure, read back at the screen's halving that matches it.</summary>
-	public double Blur { get; }
+	public double Blur { get; private set; }
 
-	public CUiVeil(string covers, double dark, double blur)
+	/// <summary>What draws the blur; none where it has none.</summary>
+	private ColorRect? _face;
+
+	public CUiVeil()
 	{
 		Name = "UiVeil";
-		Covers = covers;
-		Blur = blur;
 		MouseFilter = MouseFilterEnum.Stop;
 		_shader ??= new Shader { Code = Code };
 		_material = new ShaderMaterial { Shader = _shader };
-		Take(dark, Colors.Black);
-		if (blur > 0)
+	}
+
+	/// <summary>
+	/// All of it as a declaration has it, a theme's own after another's too: what it covers, its blur, how far what lies under it is
+	/// taken towards a colour, and which - black, but where the theme gives another.
+	/// </summary>
+	public void Take(string covers, double blur, double dark, Color into)
+	{
+		(Covers, Blur) = (covers, blur);
+		if (blur > 0 != _face is not null)
 		{
 			// The screen as it is where the veil comes to be drawn: read back once a frame by whatever asked first - a country
 			// screen's backdrop - it would be the map, and not the page the veil lies on. The copy is this item's and the blur a
 			// child's: the renderer halves a fresh copy again only for an item after the one that made it.
-			RenderingServer.CanvasItemSetCopyToBackbuffer(GetCanvasItem(), true, new Rect2());
-			var face = new ColorRect { Name = "Face", Color = Colors.White, Material = _material, MouseFilter = MouseFilterEnum.Ignore };
-			face.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-			AddChild(face);
+			RenderingServer.CanvasItemSetCopyToBackbuffer(GetCanvasItem(), blur > 0, new Rect2());
+			_face?.QueueFree();
+			_face = null;
+			if (blur > 0)
+			{
+				_face = new ColorRect { Name = "Face", Color = Colors.White, Material = _material, MouseFilter = MouseFilterEnum.Ignore };
+				_face.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+				AddChild(_face);
+			}
 		}
-	}
-
-	/// <summary>How far what lies under it is taken towards a colour, and which: black, but where the theme gives another.</summary>
-	public void Take(double dark, Color into)
-	{
 		_dark = (float)Math.Clamp(dark, 0, 1);
 		_into = into;
 		_material.SetShaderParameter("dark", _dark);

@@ -73,6 +73,35 @@ public partial class CGuiObject : Control
 	/// </summary>
 	public Ui.CUiSurface? Surface { get; set; }
 
+	/// <summary>
+	/// Whether its screen shows it. In a declared window a theme or a density may leave the element out, which hides it too: what the screen
+	/// wished meanwhile is told all the same, or an element it put away would come back with the next look that has it - the arrow of a unit
+	/// on its way, over one that stands.
+	/// </summary>
+	public new bool Visible
+	{
+		get => base.Visible;
+		set
+		{
+			if (!value && !base.Visible)
+			{
+				Surface?.HiddenByScreen(this);
+			}
+			base.Visible = value;
+		}
+	}
+
+	/// <summary><see cref="Visible"/> of an element known only as a control.</summary>
+	public static void Show(Control element, bool shown)
+	{
+		if (element is CGuiObject own)
+		{
+			own.Visible = shown;
+			return;
+		}
+		element.Visible = shown;
+	}
+
 	/// <summary>Whether the window's declaration draws its face, and none of its own picture shows (<see cref="MarkBare"/>).</summary>
 	public bool IsBare { get; private set; }
 

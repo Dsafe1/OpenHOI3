@@ -95,6 +95,7 @@ public partial class CGuiWindow
 	/// </summary>
 	public void HideGoing()
 	{
+		Surface?.HiddenByScreen(this);                      // hidden already where the look leaves it out, and to stay so
 		if (!Visible || GoingInPlace)
 		{
 			return;

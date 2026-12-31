@@ -32,6 +32,9 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	private int _first;
 	private bool _byHeights;
 
+	/// <summary>Whether its screen asked that, and not a declaration (<see cref="ScrollFrom"/>).</summary>
+	private bool _heightsAsked;
+
 	public void Initialise(CGuiListBoxType type, CGuiContext context)
 	{
 		_type = type;
@@ -255,6 +258,16 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	private bool _glides;
 
 	private bool _noBar;
+
+	/// <summary>The bar its file names again, where a look before had let it go (<see cref="DropBar"/>) and this one draws none of its own.</summary>
+	public void TakeBar()
+	{
+		if (_noBar)
+		{
+			_noBar = false;
+			MakeScrollbar(Size.Y);
+		}
+	}
 
 	/// <summary>
 	/// Ours, for a declared window (uilanguage.md, section 16): the list without the scrollbar its file names, its surface
@@ -650,6 +663,33 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			AddChild(_scrolled);
 		}
 		Settle();
+	}
+
+	/// <summary>No part of it scrolled by its entries' heights any more: another look has it by the row, by the pixel or as high as its rows. At its top again.</summary>
+	public void ScrollByRows()
+	{
+		if (_scrollFrom is null)
+		{
+			return;
+		}
+		_scrollFrom = null;
+		_scrollTarget = ScrolledOffset = 0f;
+		_atEnd = false;
+		foreach (CGuiListBox inner in _inner)
+		{
+			(inner._outer, inner._span) = (null, null);
+		}
+		_inner.Clear();
+		foreach (Control entry in _entries)
+		{
+			if (entry is not CGuiListSlot)
+			{
+				Hold(entry, _content);
+			}
+		}
+		_scrolled?.QueueFree();
+		_scrolled = _scrolledEntries = null;
+		_byHeights = _heightsAsked;
 	}
 
 	private static void Hold(Control entry, Control into)
@@ -1346,7 +1386,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	public void UseEntryHeights()
 	{
 		MakeAll();
-		_byHeights = true;
+		_byHeights = _heightsAsked = true;
 		if (_scrollbar is not null)
 		{
 			// The original gives the bar a range of a whole share in hundredths, at nought - which is its top.

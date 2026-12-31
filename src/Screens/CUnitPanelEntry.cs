@@ -56,9 +56,9 @@ public abstract class CUnitPanelEntry
 
 	protected static void Show(Control? element, bool shown)
 	{
-		if (element is not null && element.Visible != shown)
+		if (element is not null)
 		{
-			element.Visible = shown;
+			CGuiObject.Show(element, shown);
 		}
 	}
 

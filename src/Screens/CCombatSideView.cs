@@ -86,7 +86,7 @@ public sealed class CCombatSideView : ICombatSideView
 
 		_leader.Update(_side);
 		bool initiative = CCombatViewText.HasInitiative(_side);
-		if (_initiative is not null && _initiative.Visible != initiative)
+		if (_initiative is not null)
 		{
 			_initiative.Visible = initiative;
 		}

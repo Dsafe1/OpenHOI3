@@ -381,10 +381,7 @@ public partial class CTechnologyView : CCountryView
 		for (int place = 0; place < _branches.Count; place++)
 		{
 			CTechBranch branch = _branches[place];
-			if (branch.Window.Visible != (place == _branch))
-			{
-				branch.Window.Visible = place == _branch;
-			}
+			branch.Window.Visible = place == _branch;       // said though it is hidden already: a theme may leave it out (CGuiObject.Visible)
 			if (branch.Tab is { } tab)
 			{
 				tab.Chosen = place == _branch;

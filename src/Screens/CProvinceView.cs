@@ -230,14 +230,8 @@ public sealed partial class CProvinceView : Control
 			key.Disabled = !ours;
 		}
 		bool shown = _adding && ours;
-		if (_add.Visible != shown)
-		{
-			_add.Visible = shown;
-		}
-		if (_addKey.Visible == shown)
-		{
-			_addKey.Visible = !shown;
-		}
+		_add.Visible = shown;
+		_addKey.Visible = !shown;
 	}
 
 	/// <summary>
@@ -802,11 +796,7 @@ public sealed partial class CProvinceView : Control
 	{
 		if (element is not null)
 		{
-			if (!visible)
-			{
-				(element as CGuiObject)?.Surface?.HiddenByScreen(element);
-			}
-			element.Visible = visible;
+			CGuiObject.Show(element, visible);
 		}
 	}
 
