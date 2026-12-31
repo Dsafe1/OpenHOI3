@@ -2609,3 +2609,7 @@ seconds of the main thread, nearly all for one window: the stocks' figures roll 
   `CUiGodotMeasure.Advance`).
 
 A frame of the top bar with figures rolling: 0.26 ms and 92 KB before, 0.08 and 35 after. A material's layer is a rectangle of the renderer's and no polygon with buffers of its own.
+
+**Views of the map that are never drawn.** The land has four ways of being drawn, two styles near and far, and the sea its own; the loading screen makes each, so that no
+first choice of a map mode stops the map (`mechanics/loadingscreen.md`). A way is some 2,700 instances with materials of their own: 48 MB of the engine's and a quarter of a second. Under a map look with
+`near_at_every_height` the far ones are never shown (`mechanics/mapdraw.md`, section 9), and are not made now; a look that has them, taken while a game runs, makes them as it comes.

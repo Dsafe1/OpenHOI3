@@ -283,7 +283,14 @@ public partial class CMapSurface : Node3D
 	/// Whether the far view's ways are drawn: above <c>terrain_sheet_heights</c>' first height, unless the mod's map look
 	/// has the near view's at every height (mapdraw.md, section 9).
 	/// </summary>
-	private bool Far => _level > 0 && !_gui.MapLook.NearAtEveryHeight;
+	private bool Far => _level > 0 && !NearAlone;
+
+	/// <summary>
+	/// Whether the far view's ways and seas are never drawn under the look there is, and so not made ahead of a use: a way is some 2,700
+	/// instances with materials of their own, 48 MB of the engine's and a quarter of a second. A look that has them drawn makes them as it comes
+	/// (<see cref="ShowTechniques"/>).
+	/// </summary>
+	private bool NearAlone => _gui.MapLook.NearAtEveryHeight;
 
 	/// <summary>The height under which the land borders are drawn: default.map's, or the mod's map look's.</summary>
 	private float BorderCutoff => _gui.MapLook.BorderCutoff ?? _map.BorderCutoff;
@@ -384,7 +391,7 @@ public partial class CMapSurface : Node3D
 		// The same style's other height made with it, so that the first crossing of 500 does not make 2,700 materials. They
 		// are not drawn ahead of their use: drawing a way under the one shown flickered, and saved a first zoom inwards only
 		// some 15 ms.
-		if (_wayNodes[way ^ 1] is null)
+		if (!NearAlone && _wayNodes[way ^ 1] is null)
 		{
 			MakeWay(way ^ 1);
 		}
@@ -393,7 +400,7 @@ public partial class CMapSurface : Node3D
 		string sea = WaterTechnique;
 		MakeSea(sea);
 		string otherSea = sea.Contains("Near") ? sea.Replace("Near", "Far") : sea.Replace("Far", "Near");
-		if (otherSea != sea && !_seaWays.ContainsKey(otherSea))
+		if (!NearAlone && otherSea != sea && !_seaWays.ContainsKey(otherSea))
 		{
 			MakeSea(otherSea);
 		}
@@ -466,7 +473,7 @@ public partial class CMapSurface : Node3D
 	{
 		for (int way = 0; way < CSurfaceTile.Ways; way++)
 		{
-			if (_wayNodes[way] is null)
+			if (_wayNodes[way] is null && !(NearAlone && Way(way).Far))
 			{
 				MakeWay(way);
 				return true;
@@ -474,6 +481,7 @@ public partial class CMapSurface : Node3D
 		}
 		string[] seas = _simpleWater
 			? new[] { "WaterSimple", "WaterSimpleColor" }
+			: NearAlone ? new[] { "WaterNear", "WaterNearColor" }
 			: new[] { "WaterNear", "WaterFar", "WaterNearColor", "WaterFarColor" };
 		foreach (string sea in seas)
 		{

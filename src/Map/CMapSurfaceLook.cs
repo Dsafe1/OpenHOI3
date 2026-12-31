@@ -68,6 +68,7 @@ public partial class CMapSurface
 		if (before.NearAtEveryHeight != now.NearAtEveryHeight)
 		{
 			ShowTechniques();
+			_prepareIn = PrepareGap;                        // the other modes' far views, which this look has and the last had not
 		}
 		ApplyView();
 	}
