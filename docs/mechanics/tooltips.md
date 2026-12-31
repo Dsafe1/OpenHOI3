@@ -68,6 +68,12 @@ table styles, a row a line (`builtin.md`, section 8). The original's tooltips ar
 command has run, a tenth of a second at the most (`CTooltips.SaidOf`; over the map `CSession.MapTooltip`), and put together again only
 of other words. A technology's under BlackICE took 0.2 MB each time (`docs/performance.md`, section 49).
 
+*Ours*: **nothing is said of what something has opened over** (`CTooltipCover`). What is hovered is asked as the mouse moves, so a
+window a key or the game opened over a pointer at rest - the game menu over an offer's icon, an event over the map - left the old words
+standing over it. While there are words to show and the mouse has not moved since the frame before, what is drawn after the hovered thing is
+looked through for something that takes the pointer there, by the engine's own rules; with any the box is hidden, and it comes back as the
+window goes. The rows of one list, scrolled under the pointer, count as one thing.
+
 *An enhanced game's, where a mod has the box in a look of its own* - the style `tooltip` of its interface language
 (`uilanguage.md`, section 16) - and nowhere else, the original's dashes standing without it:
 
