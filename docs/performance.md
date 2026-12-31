@@ -2550,3 +2550,16 @@ day before against 5,056, 5,261 and 5,410 with; the order turned round and the m
 **With it**, a game begun under the choice: 3,866, 3,859 and 3,862 ms a day, and 4,023, 4,000 and 4,024 on the build before, which
 does not know the choice and so plays another game from the first midnight. The step the refining is in, 203 to 227 ms at each midnight
 against 218 to 235.
+
+## 49. What the declared interface and the map look hold, and what they cost at the top speed
+
+Measured 2026-12-30 and 31 on exports, BlackICE, Italy from 1 January 1936 paused on the map, and again after 50 seconds at the
+top speed with no limit on the frames; a Ryzen 7 9800X3D. *Own* is the process's own memory (`RssAnon`). The runs were held to 5 GB,
+which .NET reads as a computer of 3,840 MB, so its collector gives back sooner than it does for a player. Without the
+declared interface and the map look, own was 1,683 MB on the map, 2,162 after the 50 seconds, and 44.7 hours went by a second; with them
+2,916, 4,032 and 38.8. What each piece holds was found by marking the heaps, .NET's and the C library's, around the making of each
+screen, with `dotnet-gcdump` for what .NET holds by type and `dotnet-trace` (the collector's events, verbose) for who allocates.
+
+**The technology screen's trees.** Every folder's tree was made behind the loading screen and kept: 851 `tech_entry` windows, 1,631 small
+ones in them, 23,570 nodes, 124 MB of .NET's and 238 of the engine's. A folder's tree is made as it is opened now and let go as another
+is (`CTechnologyView.LetGo`), as the original makes it: ten to fifty milliseconds for the twelve to fifty-two entries of one.

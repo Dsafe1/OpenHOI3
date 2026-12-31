@@ -42,8 +42,9 @@ public partial class CTechnologyView : CCountryView
 	private List<CTechTreeEntry> _tree = new();
 
 	/// <summary>
-	/// Each folder's entries once made, kept hidden while another folder is open: a folder's tree is made once - behind the
-	/// loading screen where the screen is made there - not again each time it is chosen.
+	/// The entries of the folder that is open, and of no other once it is shown (<see cref="LetGo"/>): a folder's tree is made as
+	/// it is opened, as the original makes it. Every folder's kept was 851 entries of BlackICE's for the dozen or fifty one
+	/// sees, some 360 MB (docs/performance.md, section 49).
 	/// </summary>
 	private readonly Dictionary<string, List<CTechTreeEntry>> _trees = new(StringComparer.OrdinalIgnoreCase);
 	private readonly List<CTechSkillEntry> _skills = new();
@@ -555,6 +556,31 @@ public partial class CTechnologyView : CCountryView
 		{
 			shown.Visible = true;
 		}
+		LetGo(but: _folder);
+	}
+
+	/// <summary>The trees of every folder but one let go, their entries and their own windows freed; every one for an empty name.</summary>
+	private void LetGo(string but)
+	{
+		foreach (string folder in _trees.Keys.Where(folder => !folder.Equals(but, StringComparison.OrdinalIgnoreCase)).ToList())
+		{
+			foreach (CTechTreeEntry entry in _trees[folder])
+			{
+				if (entry.Window == _lookedAt)
+				{
+					_lookedAt = null;
+				}
+				if (!entry.Placed)
+				{
+					entry.Window.QueueFree();               // one that is goes with the window it is placed in
+				}
+			}
+			_trees.Remove(folder);
+			if (_treeWindows.Remove(folder, out CGuiWindow? drawn))
+			{
+				drawn.QueueFree();
+			}
+		}
 	}
 
 	/// <summary>In how many frames the pointer is looked at again, and how many the panel takes to be laid out.</summary>
@@ -584,7 +610,7 @@ public partial class CTechnologyView : CCountryView
 		}
 	}
 
-	/// <summary>A folder's entries - every technology of it, at the position named after it - made the first time it is asked for.</summary>
+	/// <summary>A folder's entries - every technology of it, at the position named after it - made where they are not the ones that stand.</summary>
 	private List<CTechTreeEntry> Folder(string folder)
 	{
 		if (_trees.TryGetValue(folder, out List<CTechTreeEntry>? made))
@@ -639,13 +665,12 @@ public partial class CTechnologyView : CCountryView
 		return tree;
 	}
 
-	/// <summary>Every folder's tree made behind the loading screen, so that none is made as it is first opened.</summary>
+	/// <summary>
+	/// A folder's tree made and drawn once behind the loading screen, and let go again: what every tree draws with - its
+	/// letters, its shaders - is then had, and one takes ten to fifty thousandths of a second to make as it is opened.
+	/// </summary>
 	protected override void FilledUnseen()
 	{
-		foreach ((string folder, CGuiButton? _, CGuiIcon? _) in _folders)
-		{
-			Folder(folder);
-		}
 		if (_branches.Count > 0)
 		{
 			CountBranches(all: true);
@@ -664,6 +689,9 @@ public partial class CTechnologyView : CCountryView
 			(_folder, _branch) = ("", 0);
 			_finder?.DrawUnseen(false);
 			Refresh();
+			_tree = new List<CTechTreeEntry>();
+			LetGo(but: "");
+			_treeFolder = "\0";
 		}
 	}
 
