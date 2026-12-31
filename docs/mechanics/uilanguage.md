@@ -1036,8 +1036,8 @@ A part of a page that shows a few rows of many can be made as large as the page 
 | a `when`, a binding | the fact `wide` | the name of the panel that is wide, from the press until it is sent back; `none` while none is. **What stands in the panel is laid out for the room by it**: more columns, a list's `across`, parts beside one another. The rows of its lists hear it as any fact, and are laid out again by their new width |
 
 - **One at a time in a window**: another one's press puts the first back at once.
-- **Escape puts it back and does nothing else**, before the button of the page that has that key shuts the page: the next one does. **A choice laid over the page - any window in it with a `veil`
-  whose `press` shuts it - is called off by it first**, wide panel or none, as by a press on that veil, and a search box being typed in has it before that, as ever. A page that is shut opens with every panel in its place.
+- **Escape puts it back and does nothing else**, before the button of the page that has that key shuts the page: the next one does. What lies over the page goes before it (section 16, *Escape*). A page
+  that is shut opens with every panel in its place.
 - **What the player had is kept both ways**: the tab, the filter, the choice and the sorting, which are its screen's and not asked; a list's place by the row at its top, in however many columns; and back in its place a list
   or a `scroll` stands to the unit where it stood, unless it was scrolled in the wide panel, and then at the row it was scrolled to.
 - **What it costs** [engine]. As it is pressed the window is laid out once, the panel in all of its room and the page under it as it stood, its place kept free (`CUiWide`, `CUiLayoutBuilder.PlaceWide`), and it sets out in the frame after. On its way the
@@ -2243,6 +2243,14 @@ material *looks* right is seen in the client.
   rectangle.
 - **Only an element or a `key` or a `field` takes a press.** A container with a style swallows the pointer over its
   shape (so the map is not clicked through a plate) unless it says `hit = none`.
+- **Escape puts away what lies on top, one thing a press**, and only then the page under it; the in-game menu comes when nothing is open [engine]
+  (`CEscapeKey`, the order `CEscapeOrder`). No window is named there: what is shown is asked from the last drawn to the first, what stands in a
+  window before the window, wherever in the interface its screen keeps it - the window of a trade or of a new division stands beside its page, not in it.
+  Each answers itself (`CGuiWindow.AnswerEscape`): a panel of it that is wide goes back; else it is put away as its screen says
+  (`PutsAway`, what its Close or its Cancel does, `CloseAsked`), else as by a press on its `veil`, else by its button with the shortcut `ESCAPE`. One with
+  none of those - an event's window, the unit panel, the top bar - is passed over; what is selected on the map is let go after the windows, and
+  whatever is typed into has the key first. **Only a declared window is asked**: one the original's files draw keeps the key its button has, and a mod
+  without a declaration has the original's Escape whole.
 - **A moveable window is dragged by its `grip`**, a named node - not by a press anywhere on it. Where the declaration
   names none, the window is not dragged. The part takes the pointer whether or not it has a style.
 - **Scrolling.** A `list` with `scroll = glide` scrolls by the pixel, eased, a notch of the wheel 72 units, its rows

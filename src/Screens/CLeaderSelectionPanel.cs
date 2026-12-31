@@ -105,6 +105,7 @@ public sealed class CLeaderSelectionPanel
 		}
 
 		Button("back_button", Close);
+		window.PutAwayBy(Close);
 		Button("noleader_button", () =>
 		{
 			Post(new CAssignLeaderCommand(_unit.Owner, _unit.Id, null));
@@ -568,6 +569,7 @@ public sealed class CLeaderSelectionPanel
 		_window.AddChild(search);
 		search.Visible = false;
 		_searchWindow = search;
+		search.PutAwayBy(ToggleSearch);
 		Func<string, string> localise = _context.Localisation.Localise;
 		if (opener.TryFindButton(CLeaderSearch.ButtonName) is { } button)
 		{

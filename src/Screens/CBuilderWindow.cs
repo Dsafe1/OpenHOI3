@@ -132,6 +132,7 @@ public abstract partial class CBuilderWindow : Control
 		{
 			cancel.Pressed += Close;
 		}
+		Window.PutAwayBy(Close);
 		if (Window.FindTextBox("ic_cost_label") is { } label)
 		{
 			label.Text = Context.Localisation.Localise("PW_IC_COST");

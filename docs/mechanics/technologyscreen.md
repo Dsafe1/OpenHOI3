@@ -306,7 +306,7 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
     lain, a technology not found that no press chose - under the two of "die" stood seven of "di".
 - **A theme may have the original's arrangement though the mod has a home**: where the window as the theme chosen declares it
   whole for itself (`uilanguage.md`, 8.4) holds no `openhoi_tech_home`, the screen stands as the original's - the folders' own keys
-  shown, one folder always open, the panel for one technology in the skills' place, Escape shutting the screen
+  shown, one folder always open, the panel for one technology in the skills' place, Escape letting the technology go before it shuts the screen
   (`CTechnologyView.TakeArrangement`, asking `CGuiWindow.HasNow`). Taken as the player chooses the theme, with the screen up too; nothing is made
   again: the trees' technologies stand at the same places' names in either theme's `openhoi_techtree_<folder>`. BlackICE's "Classic".
 - **Each folder's tree is made once and kept**, the folders not open hidden: the original empties the tree

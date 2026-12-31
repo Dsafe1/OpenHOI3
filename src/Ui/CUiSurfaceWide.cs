@@ -131,29 +131,25 @@ public partial class CUiSurface
 		_client.Animator(this).Later(this);                 // shut with a panel wide: laid out before it is next opened, in frames that have the time
 	}
 
-	/// <summary>
-	/// An Escape before it shuts the page: what is laid over the page is called off first, as by a press on its veil, and then a panel that is
-	/// wide put back - one an Escape. Answers whether either was.
-	/// </summary>
-	/// <param name="shuts">The button that has the key, where one has: one in the panel itself keeps it.</param>
-	internal bool NarrowFirst(CGuiButton? shuts = null)
+	/// <summary>A panel that is wide put back, by an Escape (<see cref="CGuiWindow.AnswerEscape"/>). Answers whether one was.</summary>
+	internal bool NarrowNow()
 	{
-		if (_leaving || !IsVisibleInTree())
-		{
-			return false;
-		}
-		if (_client.Surfaces.LastOrDefault(other => other != this && !other._leaving && other._veil?.Pressed is not null && other._window.IsVisibleInTree()
-			&& _window.IsAncestorOf(other._window)) is { } choice)
-		{
-			choice._veil!.Pressed!();
-			return true;
-		}
-		if (_way is not { Out: true } way || PanelOf(way) is not { } panel
-			|| (shuts is not null && _seatOf.TryGetValue(shuts, out CUiSeat? seat) && NodeOf(seat) is { } node && IsUnder(node, panel)))
+		if (_way is not { Out: true } way || PanelOf(way) is null)
 		{
 			return false;
 		}
 		Narrow();
+		return true;
+	}
+
+	/// <summary>What a press on the window's veil does, done by an Escape. Answers whether it has one that does anything.</summary>
+	internal bool PressVeil()
+	{
+		if (_veil is not { Visible: true, Pressed: { } pressed })
+		{
+			return false;
+		}
+		pressed();
 		return true;
 	}
 

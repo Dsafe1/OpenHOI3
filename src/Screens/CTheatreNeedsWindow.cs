@@ -45,6 +45,7 @@ public sealed class CTheatreNeedsWindow
 		{
 			close.Pressed += Hide;
 		}
+		window.PutAwayBy(Hide);
 	}
 
 	/// <summary>The window, made and hidden; null where no mod declares it.</summary>

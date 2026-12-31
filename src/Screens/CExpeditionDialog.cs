@@ -99,6 +99,7 @@ public sealed partial class CExpeditionDialog : Control
 			decline.SetText(localise("DECLINE"));
 			decline.Pressed += Close;
 		}
+		Window.PutAwayBy(Close);
 		Rebuild();
 		Say();
 	}

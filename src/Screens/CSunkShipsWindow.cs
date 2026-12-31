@@ -43,6 +43,7 @@ public sealed class CSunkShipsWindow
 		{
 			close.Pressed += () => _closed = true;
 		}
+		window.PutAwayBy(() => _closed = true);
 		if (window.FindListBox("list") is { } list)
 		{
 			foreach (CSunkShip sunk in CBrigadeCardText.SunkBy(simulation.State, ship))

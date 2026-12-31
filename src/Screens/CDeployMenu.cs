@@ -168,6 +168,8 @@ public partial class CDeployMenu : Control
 		{
 			close.Pressed += Close;
 		}
+		// What is being placed goes back first, as by the key beside its name.
+		_window.PutAwayBy(() => (_placing is null && _placingAll is null && _placingBuilding is null ? (Action)Close : Back)());
 		// Ours, where a mod's files have the window: what is being placed by its name, and the way back to the list.
 		if (_context.Types.FindWindow(PlacingWindowName) is not null && CGuiWindow.Create(_context, PlacingWindowName) is { } placing)
 		{

@@ -65,6 +65,7 @@ public sealed partial class CTradeCancelDialog : Control
 		{
 			decline.Pressed += Close;
 		}
+		Window.PutAwayBy(Close);
 	}
 
 	/// <summary>The cancellation posted: a trade offer that ends, for the route as it is.</summary>

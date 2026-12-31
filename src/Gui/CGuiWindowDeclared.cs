@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 
 namespace OpenHOI3.Gui;
@@ -198,6 +199,42 @@ public partial class CGuiWindow
 
 	/// <summary>How the window's screen shuts it, where its files give it no key for that.</summary>
 	public event Action? CloseAsked;
+
+	/// <summary>
+	/// How the window's screen puts it away, or something it has open in it, by an Escape: what its Close or its Cancel does. Answers
+	/// whether there was anything to put away. Only a declared window is asked: one the original's files draw has the keys they give it.
+	/// </summary>
+	public Func<bool>? PutsAway { get; set; }
+
+	/// <summary>The same for a window that goes whole.</summary>
+	public void PutAwayBy(Action shut) => PutsAway = () =>
+	{
+		shut();
+		return true;
+	};
+
+	/// <summary>
+	/// An Escape with nothing over the window (<see cref="CEscapeKey"/>): a panel of it that is wide goes back, or it is put away - as
+	/// its screen says, else as by a press on its veil, else by the button of it that has the key.
+	/// </summary>
+	internal Interface.Input.EEscapeAnswer AnswerEscape(InputEventKey key)
+	{
+		CGuiButton? shuts = _buttons.Values.FirstOrDefault(button => button.ShutsByEscape);
+		if (!IsDeclared)
+		{
+			return shuts is null ? Interface.Input.EEscapeAnswer.Passed : Interface.Input.EEscapeAnswer.Held;   // its button hears the key itself
+		}
+		if (OwnSurface?.NarrowNow() == true || PutsAway?.Invoke() == true)
+		{
+			return Interface.Input.EEscapeAnswer.Taken;
+		}
+		if (CloseAsked is { } asked)
+		{
+			asked();
+			return Interface.Input.EEscapeAnswer.Taken;
+		}
+		return OwnSurface?.PressVeil() == true || shuts?.TakeKey(key) == true ? Interface.Input.EEscapeAnswer.Taken : Interface.Input.EEscapeAnswer.Passed;
+	}
 
 	/// <summary>
 	/// An element a screen makes beside the window's declared ones, put in the window at the place the files name.

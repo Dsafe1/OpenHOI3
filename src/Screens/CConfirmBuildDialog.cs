@@ -68,6 +68,7 @@ public sealed class CConfirmBuildDialog
 		{
 			cancel.Pressed += Close;
 		}
+		window.PutAwayBy(Close);
 		Refresh();
 	}
 

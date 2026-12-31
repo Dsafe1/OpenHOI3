@@ -61,6 +61,7 @@ public sealed partial class CGotoBoxView : Control
 		{
 			cancel.Pressed += () => _window.HideGoing();
 		}
+		_window.PutAwayBy(_window.HideGoing);
 		_window.Visible = false;
 	}
 

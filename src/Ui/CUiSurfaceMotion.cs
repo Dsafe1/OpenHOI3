@@ -137,7 +137,8 @@ public partial class CUiSurface
 			PlaceVeil();
 		}
 		TellPlace();
-		PutOnTop();
+		// Once whatever shows it has done: a window that comes up with its page comes while the page goes through its children, and is not moved among them then.
+		Callable.From(PutOnTop).CallDeferred();
 		if (!IsInsideTree() || _leaving)
 		{
 			return;
@@ -159,7 +160,7 @@ public partial class CUiSurface
 	/// </summary>
 	private void PutOnTop()
 	{
-		if (_window.Visible && _declared.Props.Text("layer") == "top" && _window.GetParent() is { } holder && holder.IsNodeReady()
+		if (IsInstanceValid(_window) && _window.Visible && _declared.Props.Text("layer") == "top" && _window.GetParent() is { } holder && holder.IsNodeReady()
 			&& _window.GetIndex() < holder.GetChildCount() - 1)
 		{
 			holder.MoveChild(_window, -1);

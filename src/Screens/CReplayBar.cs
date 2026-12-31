@@ -211,6 +211,7 @@ public sealed partial class CReplayBar : Control
 			return;
 		}
 		_saves = window;
+		window.PutAwayBy(CloseSaves);
 		AddChild(window);
 		if (window.FindListBox("list") is { } list)
 		{
@@ -259,6 +260,7 @@ public sealed partial class CReplayBar : Control
 			return;
 		}
 		_list = window;
+		window.PutAwayBy(CloseList);
 		AddChild(window);
 		if (window.FindListBox("list") is { } list)
 		{

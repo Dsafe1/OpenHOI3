@@ -113,6 +113,7 @@ public sealed partial class CWarGoalDialog : Control
 			decline.SetText(localise("PW_RUN_AWAY"));
 			decline.Pressed += Close;
 		}
+		Window.PutAwayBy(Close);
 		ShowPane(_setup);
 	}
 

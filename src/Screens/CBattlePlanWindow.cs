@@ -121,6 +121,7 @@ public partial class CBattlePlanWindow : Control
 		{
 			_saveCancel.Pressed += SaveCancel;
 		}
+		_window.PutAwayBy(() => (_saving || _renaming ? (Action)SaveCancel : Hide)());
 		if (_textPrompt?.TryFindButton("apply") is { } apply)
 		{
 			apply.Pressed += () => Editor.Apply(Typed(_textBox));

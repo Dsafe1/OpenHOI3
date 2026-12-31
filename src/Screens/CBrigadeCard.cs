@@ -95,6 +95,7 @@ public sealed class CBrigadeCard
 		{
 			close.Pressed += () => _closed = true;
 		}
+		window.PutAwayBy(() => _closed = true);
 		_sunk = window.FindButton("sunk");
 		if (_sunk is not null)
 		{

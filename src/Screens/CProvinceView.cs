@@ -109,6 +109,14 @@ public sealed partial class CProvinceView : Control
 		AddChild(_window);
 		_underground = _window.FindWindow("underground");
 		_covertOps = _window.FindWindow("cov_ops");
+		// The view itself goes with the selection; what it has open beside it goes before that.
+		_covertOps?.PutAwayBy(() => SetPanel(_covertOps, false));
+		_window.PutsAway = () =>
+		{
+			bool open = _window.FindListBox("cooperation_list") is { Visible: true };
+			SetAllies(false);
+			return open;
+		};
 		MakeAdding(_window);
 
 		_window.SetTooltips(Tooltip, PassiveTexts);
@@ -186,6 +194,7 @@ public sealed partial class CProvinceView : Control
 		{
 			close.Pressed += () => SetAdding(false);
 		}
+		add.PutAwayBy(() => SetAdding(false));
 	}
 
 	/// <summary>
