@@ -36,7 +36,7 @@ public static class CUiWindowKind
 
 	public static readonly CUiSchema Veil = new("a veil", new[]
 	{
-		CUiKeys.Name("covers") with { Doc = "`screen`, `host`, `view`, or a window's name" },
+		CUiKeys.Name("covers") with { Doc = "`screen`, `host`, `view`, `under_bar` for all but the top bar, or a window's name" },
 		CUiKeys.Number("dark", 0, 1),
 		CUiKeys.Length("blur"),
 		CUiSharedKeys.Press("press", done: true),
@@ -62,7 +62,9 @@ public static class CUiWindowKind
 		CUiKeys.Name("remember") with { Doc = "a name under which where it was dragged to is kept: the next window that names it comes up there" },
 		CUiKeys.Block("deck", _ => Deck) with { Doc = "the deck of windows it is a card of" },
 		CUiKeys.Word("tilt", "with_hud", "none") with { Default = "none", Doc = "it leans with the in-game interface's plane, which `interface/openhoi/hud.txt` turns on" },
-		CUiKeys.Word("tooltips", "at_pointer", "aside") with { Default = "at_pointer" },
+		CUiKeys.Word("tooltips", "at_pointer", "aside", "beside") with { Default = "at_pointer",
+			Doc = "where the tooltips of what is in it stand: at the element, over the minimap's corner, or a choice's beside the window",
+			WordCapabilities = new Dictionary<string, string> { ["beside"] = "tooltips_beside" } },
 		CUiKeys.Word("prepare", "at_load", "when_opened", "never") with { Default = "when_opened" },
 		CUiKeys.Number("sample_width", least: 1) with { Doc = "how wide the check lays out a row, or a window put in another" },
 		CUiKeys.Name("controller") with { Since = CUiVersion.Later },

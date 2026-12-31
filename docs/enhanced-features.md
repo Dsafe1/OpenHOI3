@@ -396,6 +396,7 @@ A game made from files that still give one is told the choice that took its plac
 | The Order of Battle's line from a unit to its commander | `openhoi_branch` | [`oobbrowser.md`](mechanics/oobbrowser.md) |
 | The battle plan editor's pen and its tooltip | `openhoi_plan_pen`; `OPENHOI_BP_TOOLTIP_TOOL_PEN` | [`battleplans.md`](mechanics/battleplans.md), section 9 |
 | What the colours of an election's ring are, a line for each party with votes | `openhoi_election_parties` (`list`), its line `openhoi_election_party` (`legend_color`, `title`) | [`messages.md`](mechanics/messages.md), section 4.2 |
+| Another country's offer as a popup in a pile, all but the top bar blurred behind it, Enter and Escape answering the one on top | `openhoi_offer` (the elements of `DefaultDialog`; its two buttons' shortcuts are the keys; the fact `from`) | [`agreements.md`](mechanics/agreements.md), section 10 |
 
 What a file meant for both engines may hold is in [`enhanced.md`](enhanced.md), *The shape*.
 

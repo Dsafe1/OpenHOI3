@@ -97,6 +97,12 @@ public partial class CGuiButton : CGuiObject
 		ShortcutText = "";
 	}
 
+	/// <summary>
+	/// Asked before a key presses the button, by a screen whose windows lie over one another and hear the same keys: false, and the
+	/// key goes on as if the button had none. Null for every other button.
+	/// </summary>
+	public Func<InputEventKey, bool>? HearsKey { get; set; }
+
 	/// <summary>The shortcut as its tooltip writes it: the file's, or what a screen gave it.</summary>
 	public string ShortcutText { get; private set; } = "";
 
@@ -956,7 +962,7 @@ public partial class CGuiButton : CGuiObject
 	{
 		if (_shortcut.IsNone || Off || !IsVisibleInTree()
 			|| @event is not InputEventKey { Pressed: true } key || !IsShortcut(key, _shortcut)
-			|| (key.Echo && (IsCheckbox || !_shortcut.Repeats)) || IsGoing())
+			|| (key.Echo && (IsCheckbox || !_shortcut.Repeats)) || IsGoing() || HearsKey?.Invoke(key) == false)
 		{
 			return;
 		}

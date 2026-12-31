@@ -32,6 +32,9 @@ public partial class CUiSurface
 	/// <summary>Whether the tooltips of what is in it stand aside (<c>tooltips = aside</c>, section 11.3): over the minimap's corner.</summary>
 	public bool TipsAside => _declared.Props.Text("tooltips") == "aside";
 
+	/// <summary>Whether the tooltips of its buttons stand beside the window, off its choices (<c>tooltips = beside</c>).</summary>
+	public bool TipsBeside => _declared.Props.Text("tooltips") == "beside";
+
 	/// <summary>One of the window's own animations, as its conditions have it now: an order given goes another way than one put away.</summary>
 	private CUiAnimationPlay.Spec? Animation(string key) => CUiAnimationPlay.Read(Own(key), Look);
 
@@ -84,7 +87,16 @@ public partial class CUiSurface
 	public bool CoversScreen => VeilNow(_client.FindWindow(_type.Name, _within) ?? _declared) is { } veil && VeilCovers(veil) == "screen";
 
 	/// <summary>The veil a declaration of the window gives it; none for a window laid out by the one it stands in.</summary>
-	private CUiProps? VeilNow(CUiWindow declared) => _window.LaidBy is null ? declared.Props.Get("veil")?.Block : null;
+	private CUiProps? VeilNow(CUiWindow declared) => VeilSaid(declared) is { } veil && veil.Text("covers") != UnderBar ? veil : null;
+
+	private CUiProps? VeilSaid(CUiWindow declared) => _window.LaidBy is null ? declared.Props.Get("veil")?.Block : null;
+
+	/// <summary>What a veil says that covers all but the top bar: one for all the windows a screen keeps so, which is that screen's to put up.</summary>
+	private const string UnderBar = "under_bar";
+
+	/// <summary>The veil under the top bar the window asks its screen for, as the look has it; none for any other.</summary>
+	public (double Blur, double Dark, Color Into)? VeilUnderBar => VeilSaid(_declared) is { } veil && veil.Text("covers") == UnderBar
+		? (veil.Get("blur") is { } blur ? Look.NumberOf(blur) : 0, VeilDark(veil), _client.VeilColour) : null;
 
 	/// <summary>What a veil covers: the screen, but where it says the window's host or its view.</summary>
 	private static string VeilCovers(CUiProps veil) => veil.Text("covers") is var covers and ("host" or "view") ? covers : "screen";

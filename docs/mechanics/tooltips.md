@@ -280,6 +280,16 @@ it the theme's `number` token `tooltip_share` gives - its density another, nough
 lines is scrolled in the same way, with or without that fix: the two lines that stand for what is left out are the mod's words,
 and where they say how to scroll the player is told so in every tooltip that scrolls.
 
+*Ours*, **a choice's tooltip beside its window** (`CTooltipBeside`), where the window says `tooltips = beside`
+(`uilanguage.md`, section 11.3) - an event's, whose options' tooltips lay over the options. For the tooltip of a button alone:
+
+- **On the side of the window with more room**, the right where they are even, 12 from it and level with the choice, moved up as
+  far as it needs to stand on the screen. Its text is broken to the room there, and it may be as high as the screen, so that a
+  long one is whole; only one with more lines than that is scrolled.
+- **Where neither side has 280 units** - a narrow screen with a large interface scale -, or a table is wider than the side: over
+  the window's text, its foot above the first choice; where the choices begin within 160 of the top, above the one pointed at or
+  below it, whichever has more room.
+
 ## 9. The interface files' own keys
 
 Every element of a `.gui` file accepts `pdx_tooltip` and `pdx_tooltip_delayed`, and a button

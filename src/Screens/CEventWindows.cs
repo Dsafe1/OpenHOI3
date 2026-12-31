@@ -59,6 +59,13 @@ public sealed partial class CEventWindows : Control
 		Newest.AddChild(view);
 	}
 
+	/// <summary>An offer has come up as a popup (<see cref="CDiploOffers"/>): over every window there is, which wait under it. What comes up from here on is over it.</summary>
+	public void OfferOpened()
+	{
+		Raised?.Lower(OverBar);
+		Lower(OverBar, OverScreens);
+	}
+
 	/// <summary>The windows of one place put on top of another's, in the order they stood in.</summary>
 	private static void Lower(Control from, Control to)
 	{

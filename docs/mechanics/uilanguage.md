@@ -1116,7 +1116,7 @@ what is inside it from the declaration instead of the type's own children**. Wha
 | `tilt` | `with_hud`, `none` (section 15) |
 | `move` | a time and an ease, or `{ approach }`: how it goes to another place while it is up - the unit's panel as the order of battle opens beside it; there at once where not given |
 | `known_as` | a name others measure it by, `window:<name>`, that several windows may share: of the panel of one unit and that of several, the one last up |
-| `tooltips` | `at_pointer`, `aside`: where its tooltips stand (today's `openhoi_tips_at`) |
+| `tooltips` | `at_pointer`, `aside`, `beside`: where its tooltips stand (today's `openhoi_tips_at`); `beside` (the capability `tooltips_beside`) is its buttons' alone, beside the window and off them (`tooltips.md`, section 8) |
 | `prepare` | `at_load`: made, filled and drawn once behind the loading screen, and kept (`DrawUnseen`); `when_opened`: made as it is opened, one like it drawn once there and let go, so that its shaders and letters are had; `never`: not even that, for a window no game shows - the front end's |
 | `controller` | a controller's name (section 17) |
 | one container, or several nodes | its content; several are a `stack` |
@@ -2262,13 +2262,15 @@ material *looks* right is seen in the client.
   covers the screen, and keeps it out of any group. **With no `blur` it is darkness alone and reads nothing back**; with one it
   takes the screen afresh where it is drawn - a country screen's backdrop has read it before, and the veil showed the map in
   place of the page. A window inside a window may have one too, `covers = host` lying over the window it stands in. The backdrop under a country screen (`screens_blur`,
-  `screens_dark`) is the map look's, as now.
+  `screens_dark`) is the map look's, as now. **`covers = under_bar` is everything but the top bar**, and is its screen's to put up:
+  one veil for all the windows of that screen, the top bar put over it as long as it is up, so that nothing is cut and a theme's
+  bar has its own edge. An offer's popup has it (`agreements.md`, section 10); of another window it does nothing.
 - **Tooltips stay the engine's**: every tooltip of an element is its screen's, chosen by the element's name
   (`tooltips.md`). A part of the mod's carries `tooltip = "<key or bound text>"`, drawn in the engine's box. The box's
   own ground is the style `tooltip`, where a mod declares one, coming in over its `transition`'s time (`CUiPlate`); with that style the lines between a tooltip's parts are drawn, in the
   style `tooltip_divider`, the colour escapes are the theme's, and no tooltip is higher than half the screen or the `number` token
   `tooltip_share` of it: what is more is scrolled with Alt and the wheel (`tooltips.md`, sections 3 and 8). A window's
-  `tooltips = aside` puts its tooltips where a province's stand.
+  `tooltips = aside` puts its tooltips where a province's stand, and `beside` those of its buttons beside the window.
 - **A `tooltip` on what is nothing to press** - a `picture`, a `label`, a `row` with a sign and a figure - is said while the pointer is
   on its rectangle, in what is in sight of a scroll, the uppermost one's. It takes no pointer: a key under it is pressed through it, and
   its words stand before the key's, being drawn over it.

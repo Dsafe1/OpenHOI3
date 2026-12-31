@@ -46,6 +46,14 @@ public partial class CUiSurface
 	/// </summary>
 	public override bool _HasPoint(Vector2 point) => TakesAt(-1, point);
 
+	/// <summary>
+	/// Whether another declared window drawn over this one takes the pointer at a point of the screen, or has a veil over the whole
+	/// screen: what is there of this one cannot be seen, or not be pressed.
+	/// </summary>
+	public bool LiesUnder(Vector2 point) => _client.Surfaces.Any(other => other != this && IsInstanceValid(other) && other.IsVisibleInTree()
+		&& !other._leaving && other.IsGreaterThan(this)
+		&& (other.Veils || other._HasPoint(other.GetGlobalTransform().AffineInverse() * point)));
+
 	/// <summary>The same on a <c>lean</c> group's flat plane (<see cref="CUiLeanFace"/>); -1 is the window's own.</summary>
 	internal bool TakesAt(int group, Vector2 point)
 	{

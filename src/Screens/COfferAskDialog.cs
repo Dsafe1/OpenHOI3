@@ -13,11 +13,36 @@ namespace OpenHOI3.Screens;
 /// centred where its file puts it, the proposer's flag on the left and the player's on the right, the
 /// kind's title and the offer's text, and Accept and Decline, each posting the answer. Accept's Enter is
 /// taken away; Decline keeps Escape. Every frame it declines once its time is up. Any number may be open,
-/// one over another. See <c>docs/mechanics/agreements.md</c>, section 10.
+/// one over another. *Ours*: where a mod declares <see cref="PopupName"/> it is that, a popup in a pile as the events' are, with
+/// the top bar in use, and both keys answer the one on top (<see cref="COfferKeys"/>).
+/// See <c>docs/mechanics/agreements.md</c>, section 10.
 /// </summary>
-public sealed partial class COfferAskDialog : Control
+public sealed partial class COfferAskDialog : Control, Ui.IUiDeckHolder
 {
 	public const string WindowName = "DefaultDialog";
+
+	/// <summary>The window of a mod's that an offer is put to the player in, in the original's dialog's place.</summary>
+	public const string PopupName = "openhoi_offer";
+
+	public static bool IsPopup(CGuiContext context) => context.Types.FindWindow(PopupName) is not null;
+
+	/// <summary>What Enter or Escape is to this offer now; null for the original's dialog, whose buttons hear their keys as any do.</summary>
+	public Func<EOfferKey>? Key { get; set; }
+
+	/// <summary>Answered: by the player's hand, or because its time was up.</summary>
+	public event Action<bool>? Answered;
+
+	/// <summary>Up and waiting for its answer.</summary>
+	public bool IsUp => !_answered && !IsQueuedForDeletion() && Window is { } window && window.IsVisibleInTree();
+
+	/// <summary>Taken out of the pile, to stand beside it.</summary>
+	public bool IsApart => Window?.OwnSurface?.Apart == true;
+
+	/// <summary>Whether another window lies over one of its two buttons.</summary>
+	public bool IsCovered => Window?.OwnSurface is { } surface && (Covers(surface, "AgreeButton") || Covers(surface, "DeclineButton"));
+
+	private bool Covers(Ui.CUiSurface surface, string button) =>
+		Window?.TryFindButton(button) is { } found && found.IsVisibleInTree() && surface.LiesUnder(found.GetGlobalRect().GetCenter());
 
 	private CGuiContext _context = null!;
 	private CSimulation _simulation = null!;
@@ -38,7 +63,8 @@ public sealed partial class COfferAskDialog : Control
 		Name = WindowName;
 		MouseFilter = MouseFilterEnum.Ignore;
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		Window = CGuiWindow.Create(_context, WindowName);
+		bool popup = Key is not null;
+		Window = CGuiWindow.Create(_context, popup ? PopupName : WindowName);
 		if (Window is null)
 		{
 			return;
@@ -60,6 +86,11 @@ public sealed partial class COfferAskDialog : Control
 		{
 			Window.TryFindIcon("RightShield")?.SetCountry(player);
 		}
+		if (popup)
+		{
+			// The title alone says what is offered and not by whom, which a popup under others has to say by itself.
+			Window.Publish("from", COfferAskText.Name(state, _offer.Actor));
+		}
 		if (Window.FindTextBox("Title") is { } title)
 		{
 			title.Text = COfferAskText.Title(localise, _offer);
@@ -71,12 +102,20 @@ public sealed partial class COfferAskDialog : Control
 		if (Window.FindButton("AgreeButton") is { } agree)
 		{
 			agree.SetText(localise("ACCEPT"));
-			agree.ClearShortcut();
+			if (popup)
+			{
+				agree.HearsKey = Hears;
+			}
+			else
+			{
+				agree.ClearShortcut();
+			}
 			agree.Pressed += () => Answer(EOfferStage.Accepted);
 		}
 		if (Window.FindButton("DeclineButton") is { } decline)
 		{
 			decline.SetText(localise("DECLINE"));
+			decline.HearsKey = popup ? Hears : null;
 			decline.Pressed += () => Answer(EOfferStage.Declined);
 		}
 		if (Window.HasMotion)
@@ -93,25 +132,44 @@ public sealed partial class COfferAskDialog : Control
 		}
 		if (!COfferAskText.StaysOpen(_simulation.State, _offer))
 		{
-			Answer(EOfferStage.Declined);
+			Answer(EOfferStage.Declined, byHand: false);
 		}
 	}
+
+	/// <summary>A press of a key answers, one held down does not go on answering.</summary>
+	private bool Hears(InputEventKey key) => !key.Echo && Key?.Invoke() == EOfferKey.Answers;
+
+	/// <summary>What its buttons left of their two keys while it is on top - one held down, or pressed in the moment it came there - is nobody's.</summary>
+	public override void _UnhandledKeyInput(InputEvent @event)
+	{
+		if (@event is InputEventKey { Pressed: true, Keycode: Godot.Key.Enter or Godot.Key.KpEnter or Godot.Key.Escape }
+			&& Key?.Invoke() is EOfferKey.Answers or EOfferKey.Held)
+		{
+			GetViewport().SetInputAsHandled();
+		}
+	}
+
+	/// <summary>With its whole pile, which the player is asked of first and told what it does: declined.</summary>
+	public bool MayClose => !_answered;
+
+	public void CloseWithDeck() => Answer(EOfferStage.Declined, withDeck: true);
 
 	/// <summary>The answer posted, nothing tested, and the dialog gone.</summary>
 	private bool _answered;
 
-	private void Answer(EOfferStage stage)
+	private void Answer(EOfferStage stage, bool byHand = true, bool withDeck = false)
 	{
 		if (_answered || IsQueuedForDeletion())
 		{
 			return;
 		}
 		_answered = true;
+		Answered?.Invoke(byHand);
 		_simulation.Post(new COfferCommand(_offer with { Stage = stage }));
 		// A mod's declared window goes its own way out, and this once it has (uilanguage.md, section 14).
 		if (Window is { IsDeclared: true } declared)
 		{
-			CGuiWindow.FreeGoing(this, declared);
+			CGuiWindow.FreeGoing(this, declared, withDeck);
 			return;
 		}
 		// Hidden first where a mod gives it a way out, and gone once that has played.

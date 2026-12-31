@@ -109,7 +109,17 @@ public partial class CTooltips : CanvasLayer
 
 		CTooltip tooltip = Aside(Ask((int)screen.Y));
 		string text = Composed(tooltip, still);
+		CTooltipRoom? beside = text.Length == 0 ? null : Beside(text, screen);
+		_box.KeepWithin(beside?.Width);
 		_box.Show(text);
+		if (beside is { IsBeside: true } side && _box.Size.X > side.Width)
+		{
+			// A table, which is not broken, is wider than the room there: these words stand over the window from now on.
+			_tooWide = (text, side.Width);
+			beside = Beside(text, screen);
+			_box.KeepWithin(beside?.Width);
+			_box.Show(text);
+		}
 		if (text.Length == 0)
 		{
 			_scroll.Forget();                               // shown again, it is read from its top
@@ -119,12 +129,58 @@ public partial class CTooltips : CanvasLayer
 		{
 			bool alt = Input.IsKeyPressed(Key.Alt);
 			_scroll.Keys(alt && Input.IsKeyPressed(Key.Up), alt && Input.IsKeyPressed(Key.Down), delta);
-			CTooltipWindow window = _scroll.Window(text, _box.LineCount, _box.Room(_box.Tallest(screen.Y) ?? screen.Y));
+			CTooltipWindow window = _scroll.Window(text, _box.LineCount, _box.Room(beside?.Height ?? _box.Tallest(screen.Y) ?? screen.Y));
 			_box.ShowLines(window, More(_moreAbove, window.Above), More(_moreBelow, window.Below));
+		}
+		if (beside is { } room)
+		{
+			(int left, int top) = CTooltipBeside.Place(room, (int)_box.Size.X, (int)_box.Size.Y, (int)screen.X, (int)screen.Y);
+			_box.Position = new Vector2(left, top);
+			return;
 		}
 		(int x, int y) = CTooltipPlacement.Place(tooltip, (int)_box.Size.X, (int)_box.Size.Y, (int)screen.X, (int)screen.Y,
 			KeepOnScreen?.Invoke() == true);
 		_box.Position = new Vector2(x, y);
+	}
+
+	/// <summary>The last words that would not go into the room beside a window, and how wide that was.</summary>
+	private (string Text, int Width) _tooWide = ("", 0);
+
+	/// <summary>
+	/// The room of a button's tooltip in a declared window that says <c>tooltips = beside</c> (uilanguage.md, section 11.3): beside the
+	/// window and off its choices, which are the buttons of one kind with the hovered one. Null for every other tooltip.
+	/// </summary>
+	private CTooltipRoom? Beside(string text, Vector2 screen)
+	{
+		if (GetViewport().GuiGetHoveredControl() is not { } hovered || hovered is Ui.IUiTips { Tip: not null } || Element(hovered) is not CGuiButton button)
+		{
+			return null;
+		}
+		for (Node? node = button.GetParent(); node is not null; node = node.GetParent())
+		{
+			if (node is not CGuiWindow { OwnSurface: { } surface } declared)
+			{
+				continue;
+			}
+			if (!surface.TipsBeside)
+			{
+				return null;
+			}
+			Rect2 choices = button.GetGlobalRect();
+			foreach (Node child in button.GetParent().GetChildren())
+			{
+				if (child is CGuiButton other && ReferenceEquals(other.GuiType, button.GuiType) && other.IsVisibleInTree())
+				{
+					choices = choices.Merge(other.GetGlobalRect());
+				}
+			}
+			CTooltipRect window = Whole(declared.GetGlobalRect()), all = Whole(choices), pointed = Whole(button.GetGlobalRect());
+			CTooltipRoom room = CTooltipBeside.Of(window, all, pointed, (int)screen.X, (int)screen.Y);
+			return room.IsBeside && _tooWide == (text, room.Width) ? CTooltipBeside.Over(window, all, pointed, (int)screen.X, (int)screen.Y) : room;
+		}
+		return null;
+
+		static CTooltipRect Whole(Rect2 rect) => new((int)rect.Position.X, (int)rect.Position.Y, (int)rect.Size.X, (int)rect.Size.Y);
 	}
 
 	private (string Text, string Delayed, string Extra, bool Still) _composedOf = ("", "", "", false);

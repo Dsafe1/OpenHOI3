@@ -164,7 +164,8 @@ public sealed class CClickScript
 				_event?.Invoke(entry["event:".Length..]);
 				continue;
 			}
-			// offer:GER has that country offer the player a non-aggression pact: an icon waiting under the top bar.
+			// offer:GER has that country offer the player a non-aggression pact: an icon waiting under the top bar; offer:GER:trade metal
+			// for money, and any other kind by its name in EOfferKind.
 			// battle:land brings up the first battle of that kind; select:name selects the player's unit of that name.
 			if (entry.StartsWith("offer:", System.StringComparison.Ordinal) || entry.StartsWith("battle:", System.StringComparison.Ordinal)
 				|| entry.StartsWith("select:", System.StringComparison.Ordinal))
@@ -350,13 +351,18 @@ public sealed class CClickScript
 				continue;
 			}
 			// key:Tab presses and lets go of any other key by the engine's name of it: key:Tab opens the chat between
-			// machines, key:Quoteleft the console.
-			if (entry.StartsWith("key:", System.StringComparison.Ordinal) && System.Enum.TryParse(entry[4..], out Key named))
+			// machines, key:Quoteleft the console. key:Enter+5 holds it for as long as a keyboard sends five repeats.
+			string[] heldKey = entry.StartsWith("key:", System.StringComparison.Ordinal) ? entry[4..].Split('+') : System.Array.Empty<string>();
+			if (heldKey.Length > 0 && System.Enum.TryParse(heldKey[0], out Key named))
 			{
-				foreach (bool down in new[] { true, false })
+				int repeats = heldKey.Length > 1 && int.TryParse(heldKey[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int asked) ? asked : 0;
+				for (int press = 0; press <= repeats + 1; press++)
 				{
 					await Frames(2);
-					_host.GetViewport().PushInput(new InputEventKey { Keycode = named, PhysicalKeycode = named, Pressed = down }, true);
+					_host.GetViewport().PushInput(new InputEventKey
+					{
+						Keycode = named, PhysicalKeycode = named, Pressed = press <= repeats, Echo = press > 0 && press <= repeats,
+					}, true);
 				}
 				await Frames(2);
 				continue;

@@ -104,6 +104,7 @@ public partial class CSession : Node
 	private CConfirmDialog? _victoryDialog;
 	private CProvinceView? _provinceView;
 	private CEventWindows? _events;
+	private COfferStage? _offerStage;
 	private CDeployMenu? _deployMenu;
 	private CAlerts? _alerts;
 	private CUnitPanel? _unitPanel;
@@ -1826,6 +1827,10 @@ public partial class CSession : Node
 				Content.BattlePlans.CBattlePlanCarry.SavedFolder(_directories), _mapView,
 				Content.BattlePlans.CBattlePlanSettings.Load(_directories), planTypes);
 			layer.AddChild(plans);
+			if (offers is not null && COfferAskDialog.IsPopup(gui) && _topBar is not null)
+			{
+				StandOffers(layer, offers);
+			}
 			foreach (Sim.Plans.CBattlePlan loaded in _simulation.State.LoadedBattlePlans)
 			{
 				plans.Book.Add(loaded);
@@ -2219,6 +2224,32 @@ public partial class CSession : Node
 				? localise(Interface.Map.CCustomMapLegend.ListHint)
 				: null,
 		};
+	}
+
+	/// <summary>
+	/// Ours, where a mod has an offer as a popup: the place of the popups and of the veil under them, over all that stands in the
+	/// interface so far, the top bar and the offers' icons coming over that veil as it is up, and an event's window over the popups
+	/// (docs/mechanics/agreements.md, section 10).
+	/// </summary>
+	private void StandOffers(CanvasLayer layer, CDiploOffers offers)
+	{
+		var stage = new COfferStage();
+		var bar = new List<Node> { Gui.CHudPlane.Standing(_topBar!), Gui.CHudPlane.Standing(offers) };
+		if (_alerts is not null)
+		{
+			bar.Add(Gui.CHudPlane.Standing(_alerts));
+		}
+		stage.Veiled = _topBar!.TellVeiled;
+		stage.Setup(bar,
+			_events is { } events ? new Node[] { events.OverBar } : System.Array.Empty<Node>());
+		layer.AddChild(stage);
+		layer.AddChild(stage.Popups);
+		_offerStage = stage;
+		stage.TreeExiting += () => _offerStage = null;
+		offers.Stage = stage;
+		offers.Opening = () => _events?.OfferOpened();
+		offers.ScreenNow = ScreenUp;
+		offers.KeysElsewhere = () => _menu?.IsOpen == true || _endGame is not null;
 	}
 
 	/// <summary>The bar under the interface, the minimap over it, and the map modes' and zoom buttons on it (docs/mechanics/minimap.md).</summary>
@@ -2772,7 +2803,15 @@ public partial class CSession : Node
 		_outlinerUnder = under;
 		// Just under the one or the other: moved down, it goes in at the backdrop's place and the backdrop one up; moved up,
 		// taken out first, the top bar comes one down, and it goes in just under it.
-		_hud.MoveChild(Gui.CHudPlane.Standing(_outliner), under ? _backdrop.GetIndex() : Gui.CHudPlane.Standing(_topBar).GetIndex() - 1);
+		void Move() => _hud.MoveChild(Gui.CHudPlane.Standing(_outliner), under ? _backdrop.GetIndex() : Gui.CHudPlane.Standing(_topBar).GetIndex() - 1);
+		if (_offerStage is { } stage)
+		{
+			stage.AtRest(Move);
+		}
+		else
+		{
+			Move();
+		}
 	}
 
 	/// <summary>
@@ -3540,6 +3579,19 @@ public partial class CSession : Node
 		"theatres" => _theatres,
 		_ => _modScreens.FirstOrDefault(view => view.ScreenName.Equals(host, System.StringComparison.OrdinalIgnoreCase)),
 	};
+
+	/// <summary>What an offer's popup is put aside for: the country screen that is open, the Statistics, the strategic warfare or a page's own window.</summary>
+	private object? ScreenUp()
+	{
+		foreach (CCountryView? screen in AllScreens)
+		{
+			if (screen is { IsOpen: true })
+			{
+				return screen;
+			}
+		}
+		return _statistics?.IsOpen == true ? _statistics : _warfare?.IsOpen == true ? _warfare : _nativePages?.OwnWindowOpen == true ? _nativePages : null;
+	}
 
 	/// <summary>Whether one of them is open, whichever: a declaration's <c>screen_open = any</c>, asked each frame.</summary>
 	private bool AnyScreenOpen()
@@ -6106,10 +6158,20 @@ public partial class CSession : Node
 			ShowBattleBySwitch(kind);
 			return;
 		}
-		if (parts is ["offer", var from] && CCountryTag.TryParse(from.ToUpperInvariant(), out CCountryTag proposer))
+		if (parts is ["offer", var from, ..] && CCountryTag.TryParse(from.ToUpperInvariant(), out CCountryTag proposer))
 		{
-			_simulation.Post(new Sim.Commands.COfferCommand(new Sim.Agreements.COffer(Sim.Agreements.EOfferKind.NonAggressionPact, proposer,
-				Player.Tag, Sim.Agreements.EOfferStage.Proposed, true, State.TotalHours)));
+			var offered = Sim.Agreements.EOfferKind.NonAggressionPact;
+			if (parts.Length > 2 && !System.Enum.TryParse(parts[2], ignoreCase: true, out offered))
+			{
+				GD.Print($"--click: no offer is a '{parts[2]}'.");
+				return;
+			}
+			var made = new Sim.Agreements.COffer(offered, proposer, Player.Tag, Sim.Agreements.EOfferStage.Proposed, true, State.TotalHours);
+			_simulation.Post(new Sim.Commands.COfferCommand(offered != Sim.Agreements.EOfferKind.Trade ? made : made with
+			{
+				Deal = new Sim.Trade.CTradeDeal(proposer, Player.Tag, Sim.Trade.CTradeTerms.None
+					.With(fromBlock: true, Sim.Economy.EGoods.Metal, 5000).With(fromBlock: false, Sim.Economy.EGoods.Money, 500)),
+			}));
 			if (!GameBusy)
 			{
 				_simulation.Pump();

@@ -55,6 +55,8 @@ public partial class CTooltipBox : Control
 	private string _belowText = "";
 	private float _widest;
 	private Ui.CUiClient? _look;
+	private int? _within;
+	private int? _laidWithin;
 	private readonly List<Control> _dividers = new();
 
 	/// <summary>
@@ -151,6 +153,9 @@ public partial class CTooltipBox : Control
 		return true;
 	}
 
+	/// <summary>How wide the box may be where it stands, less than its own most: its text is broken to that. Null for its own.</summary>
+	public void KeepWithin(int? width) => _within = width;
+
 	/// <summary>
 	/// Shows a text, or hides the box for an empty one. The text it shows already is left
 	/// as it is.
@@ -158,11 +163,12 @@ public partial class CTooltipBox : Control
 	public void Show(string text)
 	{
 		Visible = text.Length > 0;
-		if (!TakeFont() && text == _text)
+		if (!TakeFont() && text == _text && _within == _laidWithin)
 		{
 			return;
 		}
 		_text = text;
+		_laidWithin = _within;
 		_lines.Clear();
 		_tables.Clear();
 		_sized = false;
@@ -190,7 +196,7 @@ public partial class CTooltipBox : Control
 		// The original lays the text out at the box's most less three borders and sets what that gives into the box, whose
 		// font draws it as one text: no line is broken again there, and a colour runs on over a break. Ours: a line cut for
 		// its width keeps its indent, so an indented condition, effect or unit type's figures stay indented.
-		float wrap = CTooltipText.WrapWidth(_type.MaxWidth, _type.BorderSize.X);
+		float wrap = CTooltipText.WrapWidth(_within is { } most ? System.Math.Min(most, _type.MaxWidth) : _type.MaxWidth, _type.BorderSize.X);
 		IEnumerable<string> laidOut = _font is null ? text.Split('\n') : CTextLayoutLineBreak.Break(text, wrap, Measure, keepIndent: true);
 		float widest = 0f;
 		foreach (string line in CColouredText.CarryColour(laidOut, _font is null ? null : _font.ChangesColour))

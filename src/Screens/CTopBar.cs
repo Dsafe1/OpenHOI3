@@ -22,6 +22,9 @@ public partial class CTopBar : Control
 	private CSimulation _simulation = null!;
 	private CGuiWindow? _window;
 
+	/// <summary>Told to a mod's bar as the fact <c>veiled</c>: the blur of an offer's popup lies under the bar (<see cref="COfferStage"/>).</summary>
+	public void TellVeiled(bool veiled) => _window?.Publish("veiled", veiled ? "yes" : "no");
+
 	/// <summary>
 	/// Where a docked page's window is put in the bar (<c>nativepages.md</c>, section 7): the bar itself, where a mod's
 	/// declaration of it places the window by its name; else null.

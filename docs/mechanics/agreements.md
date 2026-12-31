@@ -362,6 +362,26 @@ frame a dialog declines and closes once its time is up: two months from the offe
 valid; an alliance a week, and neither allied nor at war; a NAP neither allied nor at war; asked transit
 rights the months alone; a trade not at war.
 
+*Ours*, **an offer as a popup**, where a mod's interface files declare the window `openhoi_offer` with the dialog's elements
+(`COfferAskDialog`, `COfferStage`); without it all is as above. The icons, their week and the time an open offer has are the
+original's, and so is the command that answers. What differs:
+
+- **It is a card of a deck** (`uilanguage.md`, section 11.8), so several stand in one pile that is moved, gone through and taken
+  apart as the events' is. The window is told `from`, the proposer's name.
+- **Everything but the top bar lies under one veil** while any is open, where the window says `veil = { covers = under_bar }`: one
+  for the whole pile, gone with the last. The top bar, the alerts on it and the offers' icons are put over it meanwhile, so the
+  clock, the figures and their tooltips are in use and another icon can be opened; the bar's window is told by the fact `veiled`,
+  for what of it hangs over the map (BlackICE takes the outliner's handle away). An event's window that stood is under the veil too; one that comes
+  up later is over all.
+- **Enter accepts and Escape declines the one on top** - the shortcuts the window's file gives its buttons (`COfferKeys`). One
+  press answers one offer; a key held down answers none after it. What came on top by itself - opened just now, or the one over
+  it lapsed - takes no key for 0.35 s, and the press goes nowhere; after the player's own answer the next is his at once. While
+  something is typed into, the menu is up or another window lies over its buttons, the keys are not the offer's.
+- **A country screen opened from the top bar puts the popups aside**, veil and all, until it is shut: it was opened to be looked
+  at. One that was open already as the offer was opened stays under the veil.
+- **The whole pile closed at once declines every offer in it**, and the player is asked first, with their number: the words are
+  the mod's (`OPENHOI_ASK_SAY_CLOSE_OFFERS_...`). One taken out of the pile is not touched.
+
 ## 11. Diplomacy handed to the AI
 
 (`confirmed`, `reversing/findings/FINDINGS-agreements.md`, A4a.) While the player has handed his diplomacy to the AI -
