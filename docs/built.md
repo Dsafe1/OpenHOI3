@@ -1331,6 +1331,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - the enhanced fix `invite_alert_puppets`, on the user's report: the alert that countries can be invited to the faction passes over puppets, whose invitation is greyed (`CAlertPass.Invite`; `alerts.md`, section 2)
 - every machine of a game between machines says how far a game being sent has come, the host and the clients that hold it among them, over the loading screen and under the top bar (`CNetGame.OthersProgress`, `CNetStatusLine`; `multiplayer.md`, section 13)
 - the name `change_province_name` gave a province kept through a save and a load, on the user's word: the enhanced fix `saved_province_names` (`CSaveProvinceName`; `effects.md`, section 5; `savegame.md`, section 33).
+- land in no area kept from the rebels, and given back where they hold it, on the user's word after a player's report of rebels in provinces no unit can enter: the enhanced fix `rebels_leave_stranded_land` (`CStrandedLand.FromRebels`; `war.md`, section 11).
 
 ## The diary
 

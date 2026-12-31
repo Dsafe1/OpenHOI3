@@ -71,6 +71,7 @@ public static class CFixes
 		(EFix.AlliedAccessAttacks, "allied_access_attacks"),
 		(EFix.UnbuildableShipsTransfer, "unbuildable_ships_transfer"),
 		(EFix.InviteAlertPuppets, "invite_alert_puppets"),
+		(EFix.RebelsLeaveStrandedLand, "rebels_leave_stranded_land"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

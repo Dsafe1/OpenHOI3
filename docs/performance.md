@@ -2122,3 +2122,10 @@ messages write on the map, with and without which the run is the same.
 
 **Not done**: popups nobody closes stand on top of one another and are all drawn; 40 s of that war left unattended took the
 frame rate from 356 to 160 a second.
+
+## 42. What keeping cut-off land from the rebels costs
+
+`profile <install> 3 warm=1 hash` of a late-war BlackICE game (1 October 1942, nobody played), the build before the fix
+`rebels_leave_stranded_land` beside the build with it, in turn, one run at a time: 3,712, 3,807 and 3,645 ms a day before,
+3,660, 3,697 and 3,782 with - no slower beyond the spread of the runs. The step it is in, 0.90 to 0.92 ms an hour before
+and 0.91 to 0.95 with; the garbage is 1,140 MB a day in both, and no such land changed hands, so the hash is the same.
