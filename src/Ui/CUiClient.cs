@@ -62,7 +62,7 @@ public sealed class CUiClient
 	public static CUiClient? Load(CDirectorySettings directories, CGuiContext context)
 	{
 		var clock = System.Diagnostics.Stopwatch.StartNew();
-		CUiSet set = CUiLoader.Load(directories, context.Types);
+		CUiSet set = CUiEarly.Take(directories, context.Types) ?? CUiLoader.Load(directories, context.Types);
 		CUiCanvasScale.Take(set);
 		if (set.IsEmpty)
 		{

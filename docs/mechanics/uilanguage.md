@@ -1441,7 +1441,8 @@ facts** (13.4). The names are the registry's [engine], each with its facts; one 
 thread of their own from the program's start, beside the load (`CUiEarly`), and its window is made as they are - a moment
 after the first screen of a run is up, at once on every later one. So what it is drawn with is **the theme's own**: typefaces and pictures by their files, never
 a sprite or a font of the `.gfx` files, and words as they are written, no key of the localisation, which is read under it.
-What is wrong with the files is said once, by the game's own reading of them.
+The game's own interface then takes the files as they were read, checked against the `.gui` declarations too (`CUiLoader.Finish`), and what is wrong
+with them is said once, there.
 
 ## 12. Templates, blocks and patches
 

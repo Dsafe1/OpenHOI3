@@ -2647,3 +2647,6 @@ The slowest frame of each page's first opening, in ms, the clock paused, one run
 | 1936, now (two runs) | 65, 90 | 61, 86 | 34, 33 | 64, 65 | 45, 46 | 44, 42 |
 | 1960, without the declared interface | 238 | 77 | 136 | 67 | 30 | 74 |
 | 1960, now | 63 | 99 | 56 | 57 | 45 | 84 |
+
+**The interface's files read twice.** The loading screen reads them by themselves as the program starts, and the game's own interface read them all again: 0.22 s, and everything they declare, in all five
+themes, held twice for the run, 31 MB. The one reading is taken over, checked then against the `.gui` declarations (`CUiEarly.Take`, `CUiLoader.Finish`).

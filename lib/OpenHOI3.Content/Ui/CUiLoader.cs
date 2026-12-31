@@ -23,7 +23,10 @@ public static class CUiLoader
 	public const string Extension = ".ui";
 
 	/// <param name="gui">The <c>.gui</c> declarations, against which each window's elements are checked; none to leave that out.</param>
-	public static CUiSet Load(CDirectorySettings directories, CGuiTypes? gui = null, Action<string>? problem = null, CUiRegistry? registry = null)
+	public static CUiSet Load(CDirectorySettings directories, CGuiTypes? gui = null, Action<string>? problem = null, CUiRegistry? registry = null) =>
+		Load(directories, gui, problem, registry, failures: true);
+
+	private static CUiSet Load(CDirectorySettings directories, CGuiTypes? gui, Action<string>? problem, CUiRegistry? registry, bool failures)
 	{
 		problem ??= CDiagnostics.Problem;
 		registry ??= CUiRegistry.Standard;
@@ -47,7 +50,29 @@ public static class CUiLoader
 			}
 			layer++;
 		}
-		return files.Count == 0 ? CUiSet.None : Build(files, registry, gui, problem);
+		return files.Count == 0 ? CUiSet.None : Build(files, registry, gui, problem, failures);
+	}
+
+	/// <summary>
+	/// The files read before the <c>.gui</c> declarations are there to check them against, for a loading screen: merged and checked by themselves, what is wrong
+	/// with them kept in <paramref name="found"/> for <see cref="Finish"/> to say.
+	/// </summary>
+	public static CUiSet LoadEarly(CDirectorySettings directories, List<string> found) => Load(directories, null, found.Add, null, failures: false);
+
+	/// <summary>What <see cref="LoadEarly"/> read made what <see cref="Load"/> answers, nothing of it read or kept twice: checked against the declarations, all that was found said. Once for a set.</summary>
+	public static CUiSet Finish(CUiSet early, IEnumerable<string> found, CGuiTypes gui, Action<string>? problem = null)
+	{
+		problem ??= CDiagnostics.Problem;
+		foreach (string one in found)
+		{
+			problem(one);
+		}
+		if (!early.IsEmpty)
+		{
+			CUiElementCheck.Check(early, gui, problem);
+			ReportFailures(early, problem);
+		}
+		return early;
 	}
 
 	/// <summary>
@@ -70,7 +95,8 @@ public static class CUiLoader
 	}
 
 	/// <summary>Files read, merged, checked as a whole and against the <c>.gui</c> declarations, and each failure reported once.</summary>
-	public static CUiSet Build(IReadOnlyList<CUiFile> files, CUiRegistry registry, CGuiTypes? gui, Action<string> problem)
+	/// <param name="failures">Whether the declarations that fail are reported now, rather than once more of them is checked (<see cref="Finish"/>).</param>
+	public static CUiSet Build(IReadOnlyList<CUiFile> files, CUiRegistry registry, CGuiTypes? gui, Action<string> problem, bool failures = true)
 	{
 		CUiSet set = CUiLayering.Merge(files, registry, problem);
 		CUiCrossCheck.Check(set, problem);
@@ -78,7 +104,10 @@ public static class CUiLoader
 		{
 			CUiElementCheck.Check(set, gui, problem);
 		}
-		ReportFailures(set, problem);
+		if (failures)
+		{
+			ReportFailures(set, problem);
+		}
 		return set;
 	}
 

@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using OpenHOI3.Content;
+using OpenHOI3.Content.Gui;
 using OpenHOI3.Content.Ui;
 using OpenHOI3.Content.Ui.Registry;
 using OpenHOI3.Gui;
@@ -18,6 +20,7 @@ public static class CUiEarly
 	private static CDirectorySettings? _of;
 	private static Task<CUiSet>? _reading;
 	private static CGuiContext? _context;
+	private static List<string>? _found;
 
 	/// <summary>Whose game is being loaded, by tag, so that the loading screen has the look it will be played in (section 8.2); empty for the front end's.</summary>
 	public static string Nation { get; set; } = "";
@@ -32,14 +35,31 @@ public static class CUiEarly
 		{
 			_of = directories;
 			_context = null;
-			// What is wrong with the files is said once, as the game's own reading comes to them.
+			// What is wrong with the files is said once, as the game's own interface takes them (Take).
+			var found = new List<string>();
+			_found = found;
 			_reading = Task.Run(() =>
 			{
-				CUiSet set = CUiLoader.Load(directories, gui: null, problem: _ => { });
+				CUiSet set = CUiLoader.LoadEarly(directories, found);
 				CUiCanvasScale.Take(set);
 				return set;
 			});
 		}
+	}
+
+	/// <summary>
+	/// The files as read, checked now against the <c>.gui</c> declarations too, for the game's own interface: two readings of BlackICE's were a fifth of a
+	/// second and everything they declare held twice for the run. Once - another interface made in this run reads its files itself, and null then, or for
+	/// other layers.
+	/// </summary>
+	public static CUiSet? Take(CDirectorySettings directories, CGuiTypes gui)
+	{
+		if (_reading is not { } reading || _found is not { } found || !ReferenceEquals(_of, directories))
+		{
+			return null;
+		}
+		_found = null;
+		return CUiLoader.Finish(reading.GetAwaiter().GetResult(), found, gui);
 	}
 
 	/// <summary>Whether the files are being read still, so that what the theme says is not known yet.</summary>

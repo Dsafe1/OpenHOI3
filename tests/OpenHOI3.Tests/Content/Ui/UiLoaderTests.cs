@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using OpenHOI3.Content;
+using OpenHOI3.Content.Gui;
 using OpenHOI3.Content.Ui;
 
 namespace OpenHOI3.Tests.Content.Ui;
@@ -84,5 +86,25 @@ public sealed class UiLoaderTests : IDisposable
 		var problems = new List<string>();
 		CUiLoader.Load(CDirectorySettings.At(_root), problem: problems.Add);
 		Assert.Equal("interface/openhoi/ui/a.ui:2: `colur` is no key of a style; passed over", Assert.Single(problems));
+	}
+
+	[Fact]
+	public void The_files_read_early_and_finished_say_and_hold_what_one_reading_does()
+	{
+		Write("common/openhoi_enhanced.txt", "");
+		Write("interface/openhoi/ui/a.ui", "\nstyle = { name = key colur = \"#000000\" }\nwindow = { name = page column = { text = { name = title } text = { name = none } } }"
+			+ "\nwindow = { name = bad column = { frob = { } } }");
+		var gui = CGuiTypes.Parse("""
+			guiTypes = { windowType = { name = "page" instantTextBoxType = { name = "title" } } windowType = { name = "bad" } }
+			""");
+		var once = new List<string>();
+		CUiSet whole = CUiLoader.Load(CDirectorySettings.At(_root), gui, once.Add);
+		var found = new List<string>();
+		CUiSet early = CUiLoader.LoadEarly(CDirectorySettings.At(_root), found);
+		var said = new List<string>();
+		Assert.Same(early, CUiLoader.Finish(early, found, gui, said.Add));
+		Assert.Equal(3, once.Count);                        // the key, the window with an element it has not, the one with no such node
+		Assert.Equal(once.OrderBy(line => line), said.OrderBy(line => line));
+		Assert.Equal(whole.Windows.Values.Where(window => window.Failed).Select(window => window.Name), early.Windows.Values.Where(window => window.Failed).Select(window => window.Name));
 	}
 }
