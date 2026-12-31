@@ -32,7 +32,7 @@ public partial class CGuiWindow : CGuiObject
 	/// (<c>docs/mechanics/frontendlook.md</c>, section 8). Whoever hides what holds the window waits that long, or the way
 	/// out is hidden with it.
 	/// </summary>
-	public float MotionOut { get => CInterfaceMotion.Animations ? _motionOut : 0f; private set => _motionOut = value; }
+	public float MotionOut { get => CInterfaceMotion.Animations ? CInterfaceMotion.Wall(_motionOut) : 0f; private set => _motionOut = value; }
 
 	private float _motionOut;
 
@@ -425,6 +425,7 @@ public partial class CGuiWindow : CGuiObject
 	public void Publish(string name, string value)
 	{
 		_facts ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		OwnSurface?.FactSaid(name);
 		if (_facts.TryGetValue(name, out string? known) && known == value)
 		{
 			return;

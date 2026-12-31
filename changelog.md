@@ -128,6 +128,11 @@ ones for testing and have no section of their own.
 - With no `settings.txt` yet, the resolution is the monitor's, as in the original.
 - A mod can declare its windows in `.ui` files, with styles, layouts and motion.
 - A mod can offer several themes and densities, switched in the Video options.
+- A mod's theme can have windows and battle markers of its own.
+- A mod's theme can have mouse cursors of its own.
+- A mod can keep a density from windows too small to read it in.
+- A mod can leave a window out of those drawn ahead while loading.
+- A slider sets how much the map's camera sways, where a mod has it.
 - A mod can write its own window materials in `.shade` files.
 - `OpenHOI3.UiCheck` checks a mod's declared windows without starting the game.
 - A mod can give the loading screen a slideshow, the main menu a scene.

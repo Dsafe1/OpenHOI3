@@ -97,6 +97,7 @@ public sealed class CUiTypefaces
 		{
 			Data = plain.Data, AllowSystemFallback = false, MultichannelSignedDistanceField = true, MsdfPixelRange = FieldRange, MsdfSize = FieldSize,
 		};
+		_ = made?.GetRids();                                // the renderer's typeface made here and now: its first asking is not guarded, and a worker and a frame may be the first at once (BeginFields)
 		_fields[gameRelative] = made;
 		return made;
 	}

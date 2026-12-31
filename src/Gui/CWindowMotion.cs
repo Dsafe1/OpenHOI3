@@ -105,11 +105,11 @@ public sealed class CWindowMotion
 	/// A motion's tween made to run by the clock on the wall, whatever its node may do: the interface is held - not
 	/// processed - while the game's hours run beside the frame (<c>CSession.HoldInterface</c>), and a tween left bound to
 	/// a node under it stops with it. At the top speed the hours run back to back, and an event's way in of 0.28 s took
-	/// 2 to 5 s. A motion moves, tints and clips what is drawn and reads nothing of the game, so it may run on.
+	/// 2 to 5 s. A motion moves, tints and clips what is drawn and reads nothing of the game, so it may run on. As fast as the player has the interface move (<see cref="CInterfaceMotion.Speed"/>).
 	/// </summary>
 	public static Tween Unheld(Tween tween)
 	{
-		return tween.SetPauseMode(Tween.TweenPauseMode.Process);
+		return tween.SetPauseMode(Tween.TweenPauseMode.Process).SetSpeedScale((float)CInterfaceMotion.Step(1));
 	}
 
 	/// <summary>The window given the motion its look declares.</summary>

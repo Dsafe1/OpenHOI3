@@ -70,24 +70,33 @@ public static class CUiShadeCompiler
 		RenderingServer.GlobalShaderParameterAdd(CShadeGodotShader.FlashUniform, RenderingServer.GlobalShaderParameterType.Float, 0f);
 		RenderingServer.GlobalShaderParameterAdd(CShadeGodotShader.LitForUniform, RenderingServer.GlobalShaderParameterType.Float, NoScene);
 		RenderingServer.GlobalShaderParameterAdd(CShadeGodotShader.WokenForUniform, RenderingServer.GlobalShaderParameterType.Float, NoScene);
-		RenderingServer.GlobalShaderParameterAdd(CShadeGodotShader.ClockUniform, RenderingServer.GlobalShaderParameterType.Vec2, Clock);
+		RenderingServer.GlobalShaderParameterAdd(CShadeGodotShader.ClockUniform, RenderingServer.GlobalShaderParameterType.Vec2, _clock);
 	}
 
 	/// <summary>
 	/// The clock every material reads as <c>time</c>: the renderer's own as it goes, or - where nothing is to move
-	/// (<c>docs/mechanics/uilanguage.md</c>, section 14.2) - standing at one moment, the same for all.
+	/// (<c>docs/mechanics/uilanguage.md</c>, section 14.2) - standing at one moment, the same for all. How many times the
+	/// renderer's it goes, and what is added to that.
 	/// </summary>
-	private static Vector2 Clock => Gui.CInterfaceMotion.Animations ? new Vector2(1f, 0f) : new Vector2(0f, StandsAt);
+	private static Vector2 _clock = new(1f, 0f);
+
+	/// <summary>How long the renderer's clock goes before it begins again, in seconds: Godot's own.</summary>
+	private const double RendererTurns = 3600;
 
 	/// <summary>The moment it stands at, in seconds: one at which what comes and goes with the time is there to be seen. Ours.</summary>
 	private const float StandsAt = 40f;
 
-	/// <summary>The player has said whether anything moves: the materials' clock goes, or stands, from this frame on.</summary>
+	/// <summary>
+	/// The player has said how fast everything moves, or that nothing does: the materials' clock goes so, or stands, from this
+	/// frame on. At another speed it goes on from about where it is, so that nothing drawn by it jumps.
+	/// </summary>
 	public static void TellClock()
 	{
+		float speed = (float)Gui.CInterfaceMotion.Step(1), at = (float)(CUiAnimator.Wall % RendererTurns);
+		_clock = Gui.CInterfaceMotion.Animations ? new Vector2(speed, at * (_clock.X - speed) + _clock.Y) : new Vector2(0f, StandsAt);
 		if (_flashAdded)
 		{
-			RenderingServer.GlobalShaderParameterSet(CShadeGodotShader.ClockUniform, Clock);
+			RenderingServer.GlobalShaderParameterSet(CShadeGodotShader.ClockUniform, _clock);
 		}
 	}
 

@@ -210,7 +210,7 @@ public partial class CAlliedBattleMarkers : Node2D
 				shown++;
 				_taken.Add((on, size));
 			}
-			seat.Clear = Mathf.MoveToward(seat.Clear, room ? 1f : 0f, CInterfaceMotion.Animations ? seconds / FadeSeconds : 1f);
+			seat.Clear = Mathf.MoveToward(seat.Clear, room ? 1f : 0f, CInterfaceMotion.Animations ? (float)CInterfaceMotion.Step(seconds) / FadeSeconds : 1f);
 			if (seat.Clear <= 0f)
 			{
 				drawn.Visible = false;

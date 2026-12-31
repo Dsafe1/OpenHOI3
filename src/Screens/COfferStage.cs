@@ -157,7 +157,7 @@ public sealed partial class COfferStage : Control
 				Raise();
 			}
 		}
-		float step = !CInterfaceMotion.Animations ? 1f : (float)delta / (_wanted ? InTime : OutTime);
+		float step = !CInterfaceMotion.Animations ? 1f : (float)CInterfaceMotion.Step(delta) / (_wanted ? InTime : OutTime);
 		_amount = Mathf.Clamp(_amount + (_wanted ? step : -step), 0f, 1f);
 		Settle();
 	}

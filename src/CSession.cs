@@ -2065,6 +2065,8 @@ public partial class CSession : Node
 			options.EnhancedPath = Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories);
 			options.EnhancedApplied += ApplyEnhancedSettings;
 		}
+		_declaresRightDrag = Interface.Screens.CMotionRow.DeclaresRightDrag(gui.Types.FindWindow);
+		_mapView.HandDragged = ForgetRightPress;
 		ApplyEnhancedSettings(EnhancedSettings);
 		_menu = new CInGameMenu();
 		_menu.Setup(gui, _directories, _simulation, Player, options, WantSave);
@@ -3251,15 +3253,19 @@ public partial class CSession : Node
 
 	private readonly System.Diagnostics.Stopwatch _realTime = System.Diagnostics.Stopwatch.StartNew();
 
+	private bool _declaresRightDrag;
+
 	/// <summary>
 	/// The enhanced settings in force: the map's scrolling at the screen's edge - off too in a run a script drives,
 	/// whose pointer lies wherever it was left - and where an event's window comes up. Where a message's popup comes up
 	/// is read from <see cref="EnhancedSettings"/> as each is opened.
 	/// </summary>
+	/// <remarks>And whether the right button drags the map, where a mod declares the box for it (map.md, section 8).</remarks>
 	private void ApplyEnhancedSettings(Content.Settings.CEnhancedSettings settings)
 	{
 		EnhancedSettings = settings;
 		_mapView.EdgeScrolling = settings.EdgeScrolling && !IsScriptedRun();
+		_mapView.RightDrag = _enhancedGame && settings.RightDrag && _declaresRightDrag;
 		if (_events is not null)
 		{
 			_events.Place = settings.EventWindow;
@@ -4567,7 +4573,29 @@ public partial class CSession : Node
 				return;
 			}
 		}
+		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right } right)
+		{
+			// The right button may be a hand on the map, which moves the camera alone: at once. A click waits as any other.
+			if (right.Pressed && GetViewport().GuiGetHoveredControl() is null)
+			{
+				_mapView.HandDown(right.Position);
+			}
+			else if (!right.Pressed && _mapView.HandUp())
+			{
+				return;
+			}
+		}
 		_heldInput.Add((@event, _mapView.UnderClick(@event)));
+	}
+
+	/// <summary>The right button has begun to drag the map: where its press is held still for the hours to end, it is let go of.</summary>
+	private void ForgetRightPress()
+	{
+		int last = _heldInput.FindLastIndex(held => held.Event is InputEventMouseButton { ButtonIndex: MouseButton.Right });
+		if (last >= 0 && _heldInput[last].Event.IsPressed())
+		{
+			_heldInput.RemoveAt(last);
+		}
 	}
 
 	/// <summary>Whether the left button went down on the minimap while hours ran: its coming up is nobody else's.</summary>
@@ -4644,6 +4672,7 @@ public partial class CSession : Node
 		}
 		List<(InputEvent Event, CUnit? Under)> held = new(_heldInput);
 		_heldInput.Clear();
+		_mapView.GivesOutHeld = true;
 		foreach ((InputEvent @event, CUnit? under) in held)
 		{
 			// A click for a counter is for the one that was under it, wherever it is by now (mapunits.md, section 13).
@@ -4651,6 +4680,7 @@ public partial class CSession : Node
 			GetViewport().PushInput(@event, true);
 		}
 		_mapView.UnderHeldClick = null;
+		_mapView.GivesOutHeld = false;
 	}
 
 	/// <summary>

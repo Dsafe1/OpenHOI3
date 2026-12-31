@@ -160,7 +160,7 @@ public partial class CMapView : Node2D
 	/// How far the pointer may travel with the right button down and its release still
 	/// be a click that orders, in pixels of the screen.
 	/// </summary>
-	private const float ClickSlack = 6f;
+	private const float ClickSlack = CMapHand.Slack;
 
 	private const string ShaderPath = "res://src/Map/PoliticalMap.gdshader";
 	private const int PaletteWidth = 256;
@@ -443,7 +443,7 @@ public partial class CMapView : Node2D
 	/// The seconds the names and the counters fade in and out over as the camera crosses the heights that show them: the
 	/// mod's map look's <c>layer_fade</c>, under the mod's look (the player's Legacy map off); else at once, as the original.
 	/// </summary>
-	private float LayerFade => NewLook && Gui.CInterfaceMotion.Animations ? _mapLook.LayerFade : 0f;
+	private float LayerFade => NewLook && Gui.CInterfaceMotion.Animations ? Gui.CInterfaceMotion.Wall(_mapLook.LayerFade) : 0f;
 
 	/// <summary>How much of the country names shows, eased towards <see cref="NamesShown"/> over <see cref="LayerFade"/>.</summary>
 	private float _namesAlpha;
@@ -2110,7 +2110,7 @@ public partial class CMapView : Node2D
 	private bool _dragged;
 
 	/// <summary>Whether the player is moving the map, or it is on its way to where he sent it: the wheel then zooms about the middle.</summary>
-	private bool PlayerMoves => _scrolls || _glide is not null || (_dragging && _dragged);
+	private bool PlayerMoves => _scrolls || _glide is not null || (_dragging && _dragged) || _hand.Drags || _hand.Glides;
 
 	/// <summary>
 	/// The height the next turn of the wheel or zoom button goes from: the one wanted, or that of a glide going to one, which
@@ -2606,7 +2606,7 @@ public partial class CMapView : Node2D
 	}
 
 	/// <summary>Where on the map the pointer is, with no window under it and the map not dragged by it; null otherwise. Asks nothing of the game.</summary>
-	private Vector2? PointerOnMap() => _mouseOnMap && !_dragging && GetViewport().GuiGetHoveredControl() is null ? ScreenToMap(_mouse) : null;
+	private Vector2? PointerOnMap() => _mouseOnMap && !_dragging && !_hand.Drags && GetViewport().GuiGetHoveredControl() is null ? ScreenToMap(_mouse) : null;
 
 	private Vector2 _mouse;
 	private bool _mouseOnMap;
@@ -2645,11 +2645,15 @@ public partial class CMapView : Node2D
 				_dragged = false;
 				break;
 			case InputEventMouseButton { ButtonIndex: MouseButton.Right } button:
-				// The right button orders the selected unit when it is let go where it went down. It does not move the
-				// map - so decided; the middle button, the keys and the minimap do.
+				// The right button orders the selected unit when it is let go where it went down. Held and moved it drags the
+				// map where the player has it so (CMapViewHand), and is no order; else it does not move the map.
 				if (button.Pressed)
 				{
 					_rightPress = button.Position;
+					if (!GivesOutHeld)
+					{
+						HandDown(button.Position);
+					}
 				}
 				else if (_rightPress is { } down && (button.Position - down).Length() <= ClickSlack && _units.Count > 0
 					&& _places is null && !LooksOn && ProvinceAtScreen(button.Position) is int target && target > 0)
@@ -3062,18 +3066,23 @@ public partial class CMapView : Node2D
 		// menu or a window over the whole screen - the lobby's map scrolls so, its wheel alone held. Asked of the screen
 		// and not of the window, which hears nothing of a pointer that has left it: past an edge, on a second screen, it
 		// scrolls on.
+		System.Numerics.Vector2 edge = System.Numerics.Vector2.Zero;
 		if (DrivenEdge is { } driven)
 		{
 			Vector2 seen = GetViewportRect().Size;
-			steps += CMapScroll.Edges(CMapEdgeScroll.Direction(new System.Numerics.Vector2(driven.X, driven.Y),
-				new System.Numerics.Vector2(seen.X, seen.Y)));
+			edge = CMapEdgeScroll.Direction(new System.Numerics.Vector2(driven.X, driven.Y), new System.Numerics.Vector2(seen.X, seen.Y));
 		}
 		else if (EdgeScrolling && WheelHeld?.Invoke() != true && GetWindow().HasFocus())
 		{
 			Vector2I pointer = DisplayServer.MouseGetPosition() - GetWindow().Position;
 			Vector2I view = GetWindow().Size;
-			steps += CMapScroll.Edges(CMapEdgeScroll.Direction(new System.Numerics.Vector2(pointer.X, pointer.Y),
-				new System.Numerics.Vector2(view.X, view.Y)));
+			edge = CMapEdgeScroll.Direction(new System.Numerics.Vector2(pointer.X, pointer.Y), new System.Numerics.Vector2(view.X, view.Y));
+		}
+		// Not back again where the hand that dragged the map has let go of it at the edge, until the pointer has left that.
+		_edgeWaits &= edge != System.Numerics.Vector2.Zero;
+		if (!_edgeWaits)
+		{
+			steps += CMapScroll.Edges(edge);
 		}
 		if (steps == System.Numerics.Vector2.Zero)
 		{
@@ -3102,6 +3111,11 @@ public partial class CMapView : Node2D
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
+		if (TakeHand(@event))
+		{
+			GetViewport().SetInputAsHandled();
+			return;
+		}
 		if (@event is InputEventKey { Pressed: true } key && (key.Unicode != 0 || key.CtrlPressed || IsNavigationKey(key.Keycode)))
 		{
 			_keyDown = true;
@@ -3140,7 +3154,7 @@ public partial class CMapView : Node2D
 		// that the burst after it does not make the map lurch (CFramePace); the original's look keeps the frame's own.
 		double moving = Springs ? _pace.Next(delta) : delta;
 		Vector2? ground = _spot is { } spot ? ScreenToMap(spot) : null;
-		if (!_pulled)
+		if (!_pulled && !_hand.Drags)
 		{
 			Scroll(moving);
 		}
@@ -3152,6 +3166,7 @@ public partial class CMapView : Node2D
 			// What was under the pointer goes with the frame's scroll, and stays there through its zoom and its lean.
 			HoldSpot(under + _camera.Position - before);
 		}
+		StepHand((float)moving);
 		_notched = false;
 		_pulled = false;
 		_keyDown = false;

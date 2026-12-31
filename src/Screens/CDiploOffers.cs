@@ -177,7 +177,7 @@ public sealed partial class CDiploOffers : Control
 	/// <summary>Every frame: an icon blinking from its 120th hour, and one declining its offer at its 168th.</summary>
 	public override void _Process(double delta)
 	{
-		_clock += delta;
+		_clock += CInterfaceMotion.Step(delta);
 		Stand();
 		KeyNow(Top());                                          // so that a key knows how long the one on top has been there
 		long now = _simulation.State.TotalHours;

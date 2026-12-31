@@ -680,7 +680,8 @@ order the traits lie in its memory; here in the order of the traits file** (*our
   window's way out plays as the last unit is let go; selecting another unit writes the panel again in place. Beside the
   order of battle browser it slides to its new place over 0.26 s rather than jumping. A panel a mod
   declares in the interface language goes by its own `leave` as the last unit is let go, its entries kept until it has gone, and to its new place by its
-  `move`; it has the fact `unit`, and the head, which is each row of several units too, the fact `row` (`yes`, `no`). BlackICE's is
+  `move`; it has the fact `unit`, and the head, which is each row of several units too, the fact `row` (`yes`, `no`), and the fact `regrouping`
+  (`yes`, `no`): the activity strip's cross is an attack delay's, and not that of a unit with nothing to act with. BlackICE's is
   `interface/openhoi/ui/units.ui`.
 - **The rows are written again where a command has run**, an hour being one, not every frame, and the units under a unit get their
   rows as they come near view (`uilanguagenotes.md`): nothing shown differs.

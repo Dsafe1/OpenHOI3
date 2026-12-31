@@ -1107,7 +1107,7 @@ what is inside it from the declaration instead of the type's own children**. Wha
 | `place` | where it stands: `left`, `right`, `top`, `bottom`, `width`, `height`, `centre` - lengths, anchors, expressions; and `keep = { top right bottom left }`, kept on the screen so far in from its edges: moved in, and laid out no larger than that leaves, what scrolls in it giving way. Where not given, its `host` rectangle: where the `.gui` file and the screen put it |
 | `layer` | `as_made` (where the engine draws it today) or `top`: over all else in what holds it from when it is shown, for the eye and the pointer alike - the multiplayer menu over the main menu's panel, which its file has after it. Over the whole interface a window is put by a `veil` that covers the screen |
 | `omit` | 11.1 |
-| `facts` | facts it begins with (13.4): `facts = { tab = resources }`, the tab shown before one is pressed |
+| `facts` | facts it begins with (13.4): `facts = { tab = resources }`, the tab shown before one is pressed. A theme's own declaration (8.4) that begins one otherwise is heard at a switch where nobody has said the fact since |
 | `enter`, `leave`, `change` | how it comes, goes, and shows new contents (section 14); a `when` of the window's may give another - an order given goes another way than one put away |
 | `veil` | what lies under it while it is up (section 16) |
 | `grip` | the named part a moveable window is dragged by (section 16) |
@@ -1866,8 +1866,9 @@ the restart and `calm`; a `count` ending on the screen's text to the character.
 
 ### 14.2 Nothing moves
 
-Asked for by the user: "We also need an option there to disable all UI animations." The player's `interface_animations = no` in
-`openhoi_settings.txt`, set by a box a mod declares (`gameoptions.md`, section 3, *Accessibility*), in force as it is pressed.
+Asked for by the user: "We also need an option there to disable all UI animations." The player's `interface_animation_speed = 0` in
+`openhoi_settings.txt` - the lower end of the slider of section 14.3 (`gameoptions.md`, section 3, *Accessibility*), in force as it is let go;
+an older file's `interface_animations = no`, from when it was a box, is read as that and not written back.
 **One switch every declared motion asks**: the look (`CUiLook.Still`), resolved so for every window, its grounds with it, as another
 theme is. No window's file says anything of it. Under such a look
 
@@ -1896,6 +1897,24 @@ own hand - the wheel, the keys, a drag - is as it was, and so is the progress of
 
 Switched with windows up (`CUiSurface.TurnStill`): what was playing is at its end; switched on again, what swells swells and a loop begins.
 *Tested*: `UiStillTests`.
+
+### 14.3 How fast it moves
+
+Asked for by the user: "In accessibility make interface animation speed a slider". `interface_animation_speed`, 0.25 to 2, how many times as fast as
+a mod's files say; 1 until chosen, and nought is section 14.2. It is over a theme's own `motion_pace` and changes nothing that is resolved.
+**It is taken in three places and by no window**:
+
+- **the clock every declared motion runs by** (`CUiAnimator.Now`, a `CUiMotionClock` over the wall's): transitions, approaches, `enter` and `leave`, decks, `stagger`, pulses, a value's change, scrolls and views, the
+  lobby's arrival, the markers' two views. It never jumps when the speed changes: what is under way goes on from where it is. Whoever waits for a `leave` is told its length by the wall's clock;
+- **every tween of the engine's own window motions** (`CWindowMotion.Unheld`: `frontendlook.md`, section 8);
+- **what counts its frames itself** (`CInterfaceMotion.Step`): the original's lists and strips as the wheel eases them, a button's glow, an offer's blink, a mod's Dear ImGui windows, the blur behind a country screen and behind an offer's popup, a map mode's fade, the map's layers'
+  fade, the camera sent to a province, a selected plan's pulse.
+
+The materials' `time` goes at it too, on from about where it stood (`CUiShadeCompiler.TellClock`).
+
+**What does not go by it**, though section 14.2 stops most of it: the main menu's own scene and its lightning, which go with the title music; the way to a loading screen, its pictures and a game's opening, which
+go with the load; the credits, read at their own pace; an animated cursor; the film grain. What has a choice of its own keeps it - the units' travel, the battles on the map, both sways - and so has the map under the player's own hand.
+*Tested*: `UiMotionClockTests`.
 
 ## 15. Effects, materials and groups
 
@@ -2113,7 +2132,7 @@ with the version that has it:
 | `uv` | `vec2` | where the pixel is in the node's rectangle, nought to one |
 | `at`, `size` | `vec2` | the same in units of the canvas; the node's size in units |
 | `pixel` | `float` | how many units one pixel of the screen is, here: for a line one pixel wide at any scale |
-| `time` | `float` | seconds by the clock on the wall, unheld - never the game's clock or its speed; it stands where nothing is to move (14.2) |
+| `time` | `float` | seconds by the clock on the wall at the player's speed (14.3), unheld - never the game's clock or its speed; it stands where nothing is to move (14.2) |
 | `seed` | `float` | a number of this node's own, nought to one, the same every frame: so two rows do not shimmer alike |
 | `hover`, `held`, `chosen`, `checked`, `disabled`, `urgent`, `focus`, `open` | `float` | the node's states (9.3), each nought to one **as eased by the style's transition** |
 | `changed` | `float` | one as the node's value changes (14.1), falling to nought over its `change`'s time; negative for `down` |

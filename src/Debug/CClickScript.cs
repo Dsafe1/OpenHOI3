@@ -200,6 +200,24 @@ public sealed class CClickScript
 				GD.Print($"--click who: {(under is null ? "nothing" : $"{under.GetType().Name} {under.GetPath()} at {under.GetGlobalRect()}")}");
 				continue;
 			}
+			// orders says in the log where each unit selected is on its way to, and where the map looks: that a drag gave none.
+			if (entry == "orders")
+			{
+				await Frames(3);
+				for (int busy = 0; busy < 600 && Map.CMapView.Shown is { GameBusy: true }; busy++)
+				{
+					await Frames(1);
+				}
+				if (Map.CMapView.Shown is { GameBusy: false } map)
+				{
+					foreach (Sim.Units.CUnit unit in map.Units.Units)
+					{
+						GD.Print($"--click orders: {unit.Name} in {unit.Location} goes {(unit.Path.Count == 0 ? "nowhere" : $"to {unit.Path[^1]} by {unit.Path.Count} provinces")}");
+					}
+					GD.Print(string.Create(CultureInfo.InvariantCulture, $"--click orders: {map.Units.Count} selected, the map at {map.View.Centre.X:0.0},{map.View.Centre.Y:0.0} zoom {map.View.Zoom:0.000}"));
+				}
+				continue;
+			}
 			// say:words writes the words in the log, to tell what follows them there.
 			if (entry.StartsWith("say:", System.StringComparison.Ordinal))
 			{
@@ -332,7 +350,8 @@ public sealed class CClickScript
 			}
 			// arrow:up:1.5 holds an arrow key that many seconds, edge:right:1.5 the pointer at the screen's edge - left, up and the
 			// rest, or two of them as edge:left+up:1 - and middle:900,500>1200,500@400 drags the map by the middle button for that
-			// many milliseconds; also: before one of them lets the steps after it go on meanwhile.
+			// many milliseconds, right: by the right one, with @rest after them the pointer resting
+			// before it is let go; also: before one of them lets the steps after it go on meanwhile.
 			bool meanwhile = entry.StartsWith("also:", System.StringComparison.Ordinal);
 			if (Moving(meanwhile ? entry[5..] : entry) is { } moving)
 			{
@@ -646,7 +665,8 @@ public sealed class CClickScript
 		{
 			"arrow" when parts.Length == 3 => Arrow(parts[1], double.Parse(parts[2], CultureInfo.InvariantCulture)),
 			"edge" when parts.Length == 3 => Edge(parts[1], double.Parse(parts[2], CultureInfo.InvariantCulture)),
-			"middle" when parts.Length == 2 => Middle(parts[1]),
+			"middle" when parts.Length == 2 => Drag(parts[1], MouseButton.Middle, MouseButtonMask.Middle, "middle"),
+			"right" when parts.Length == 2 => Drag(parts[1], MouseButton.Right, MouseButtonMask.Right, "right"),
 			_ => null,
 		};
 	}
@@ -703,8 +723,14 @@ public sealed class CClickScript
 		}
 	}
 
-	/// <summary>The map dragged by the middle button from a point to another in so many milliseconds, a movement a frame.</summary>
-	private async System.Threading.Tasks.Task Middle(string written)
+	/// <summary>The button a drag of the script's holds down now, which every movement of the pointer says.</summary>
+	private MouseButtonMask _dragsBy;
+
+	/// <summary>
+	/// The map dragged by a button from a point to another in so many milliseconds, a movement a frame; with <c>@rest</c> after them
+	/// the button is let go a third of a second after the pointer has come to rest.
+	/// </summary>
+	private async System.Threading.Tasks.Task Drag(string written, MouseButton button, MouseButtonMask mask, string moving)
 	{
 		string[] times = written.Split('@');
 		Vector2[] ends = times[0].Split('>').Select(end => end.Split(',')).Select(end => new Vector2(
@@ -713,9 +739,10 @@ public sealed class CClickScript
 		Vector2 at = ends[0];
 		_host.GetViewport().PushInput(new InputEventMouseButton
 		{
-			Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Middle, Pressed = true, ButtonMask = MouseButtonMask.Middle,
+			Position = at, GlobalPosition = at, ButtonIndex = button, Pressed = true, ButtonMask = mask,
 		}, true);
-		CCameraLog.Moving = "middle";
+		CCameraLog.Moving = moving;
+		_dragsBy = mask;
 		var began = System.Diagnostics.Stopwatch.StartNew();
 		while (at != ends[1] && _host.IsInsideTree())
 		{
@@ -724,12 +751,17 @@ public sealed class CClickScript
 			Ui.CUiSurface.DrivenPointer = to;
 			_host.GetViewport().PushInput(new InputEventMouseMotion
 			{
-				Position = to, GlobalPosition = to, Relative = to - at, ButtonMask = MouseButtonMask.Middle,
+				Position = to, GlobalPosition = to, Relative = to - at, ButtonMask = mask,
 			}, true);
 			at = to;
 		}
+		if (times.Length > 2)
+		{
+			await _host.ToSignal(_host.GetTree().CreateTimer(0.33), SceneTreeTimer.SignalName.Timeout);
+		}
 		CCameraLog.Moving = "";
-		_host.GetViewport().PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = MouseButton.Middle, Pressed = false }, true);
+		_dragsBy = 0;
+		_host.GetViewport().PushInput(new InputEventMouseButton { Position = at, GlobalPosition = at, ButtonIndex = button, Pressed = false }, true);
 		await Frames(1);
 	}
 
@@ -752,7 +784,7 @@ public sealed class CClickScript
 			}
 		}
 		Ui.CUiSurface.DrivenPointer = at;
-		_host.GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at }, true);
+		_host.GetViewport().PushInput(new InputEventMouseMotion { Position = at, GlobalPosition = at, ButtonMask = _dragsBy }, true);
 		await Frames(2);
 		ulong began = Time.GetTicksMsec();
 		while (notches.Count > 0 && _host.IsInsideTree())

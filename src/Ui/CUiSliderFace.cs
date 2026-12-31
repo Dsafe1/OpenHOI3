@@ -95,6 +95,14 @@ public partial class CUiSliderFace : Control, IUiMoving
 			? (block.Text("style"), block.Get("width") is { } width ? _client.Look.On(Ground).NumberOf(width) : 0) : ("", 0);
 	}
 
+	/// <summary>Taken off a bar that is drawn by its own pictures now.</summary>
+	public void LetGo()
+	{
+		_bar.Changed -= Follow;
+		GetParent()?.RemoveChild(this);
+		QueueFree();
+	}
+
 	private void Follow()
 	{
 		if (IsInsideTree())

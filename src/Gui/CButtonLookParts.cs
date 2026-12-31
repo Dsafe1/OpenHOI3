@@ -157,7 +157,7 @@ public sealed class CButtonLookParts
 	{
 		float target = over ? 1f : 0f;
 		float time = target > _share ? _look.OverIn : _look.OverOut;
-		_share = time <= 0f || !CInterfaceMotion.Animations ? target : Mathf.MoveToward(_share, target, (float)delta / time);
+		_share = time <= 0f || !CInterfaceMotion.Animations ? target : Mathf.MoveToward(_share, target, (float)CInterfaceMotion.Step(delta) / time);
 		float eased = _share * _share * (3f - 2f * _share);
 		if (_over is not null)
 		{

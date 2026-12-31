@@ -203,7 +203,7 @@ public partial class CUiSurface
 	{
 		if (_leaving)
 		{
-			return (float)Math.Max(0, CUiAnimationPlay.Length(_motion!) - (CUiAnimator.Now - _motionStart));
+			return CInterfaceMotion.Wall(Math.Max(0, CUiAnimationPlay.Length(_motion!) - (CUiAnimator.Now - _motionStart)));
 		}
 		if ((withDeck && Under ? Buried ? null : DeckAnimation("clear") : Animation("leave")) is not { } leave)
 		{
@@ -230,7 +230,7 @@ public partial class CUiSurface
 			Callable.From(AskPointerAgain).CallDeferred();
 		}
 		_client.Animator(this).Want(this);
-		return (float)length;
+		return CInterfaceMotion.Wall(length);
 	}
 
 	private readonly List<(Control Control, MouseFilterEnum Filter)> _quieted = new();

@@ -280,7 +280,9 @@ move being a matter of looks more than of controls (the user):
   smoke and aircraft where the mod's map look asks (`mapbattles.md`); unticked, a battle has its marker alone.
 - **The allies' battles on the map**, the box `openhoi_allied_battles_checkbox`: ticked, the battles of the player's allies in
   provinces he sees show too, their markers where the mod declares one (`combatview.md`, section 8) and their effects; unticked, his own alone.
-- **Apply keeps them** as `interface_sway`, `camera_sway`, `unit_motion`, `battle_effects` and `allied_battles` in `openhoi_settings.txt` - in an enhanced game always,
+- **The map dragged by the right button**, the box `openhoi_right_drag_checkbox` (`map.md`, section 8): ticked until the player unticks it; unticked, and with no such box declared, the right button
+  only gives orders. In an enhanced game alone.
+- **Apply keeps them** as `interface_sway`, `camera_sway`, `right_drag`, `unit_motion`, `battle_effects` and `allied_battles` in `openhoi_settings.txt` - in an enhanced game always,
   in any other where they differ from the file's - and puts them in force at once (`CInterfaceMotion`). With no window
   declared the file alone sets them.
 
@@ -382,13 +384,15 @@ all the appropriate options there. We also need an option there to disable all U
   and the rows of how things move, each by the element names it has elsewhere. The engine looks for a row there first and then in the
   window it is described with above and in section 5; so nothing is there twice, and a mod without the tab has every row where it was. A
   row's fact (section 5) is told to the tab too.
-- **Whether the interface moves**, the box `openhoi_interface_animations_checkbox`: `interface_animations` in `openhoi_settings.txt`, yes
-  until chosen; what it stops is `uilanguage.md`, section 14.2. **In force as it is pressed**, no restart; leaving without Apply puts it
-  back. The tab is told `animations`, `yes` or `no`. No other row is locked by it: the sway's slider moves with the animations off too, and what it is set to holds
+- **How fast the interface moves**, the slider `openhoi_interface_speed_slider` with `openhoi_interface_speed_label` and `openhoi_interface_speed_value`:
+  `interface_animation_speed` in `openhoi_settings.txt`, from 25% to 200% (`uilanguage.md`, section 14.3), 100% until chosen, which is the slider's middle. **Its lower end is off**, the figure then the mod's
+  `OPENHOI_OPT_OFF`: nothing moves (section 14.2 there). The range is the engine's, the step the file's `stepSize`. **In force as it is let go**, no restart; leaving without Apply puts it
+  back. *It was a box*, `openhoi_interface_animations_checkbox`, until the user asked for a slider (2026-12-31): `interface_animations = no` in an older file is off, and the key is not written back.
+  The tab is told `animations`, `yes` or `no`. No other row is locked by it: the sway's slider moves with the animations off too, and what it is set to holds
   as they are on again (the user: "If interface animations is off it doesn't allow you to use sliders").
 
-BlackICE has there the interface's scale, its density, the map in the original's colours, the cursors, and then the motions: the interface's, the
-sway, the camera's sway, the units' travel, the battles on the map and the allies'. The gamma stays on its Video tab: it is set once, to
+BlackICE has there the interface's scale, its density, the map in the original's colours, the cursors, and then the motions: the interface's speed, the
+sway, the camera's sway, the map dragged by the right button, the units' travel, the battles on the map and the allies'. The gamma stays on its Video tab: it is set once, to
 the monitor, not to the eye.
 
 ## 4. What looks wrong and is built so

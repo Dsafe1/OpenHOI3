@@ -10,7 +10,7 @@ using OpenHOI3.Interface.Ui.Tokens;
 namespace OpenHOI3.Tests.Interface.Ui;
 
 /// <summary>
-/// A look under which nothing moves, the player's <c>interface_animations = no</c> (<c>docs/mechanics/uilanguage.md</c>, section
+/// A look under which nothing moves, the player's <c>interface_animation_speed = 0</c> (<c>docs/mechanics/uilanguage.md</c>, section
 /// 14.2): every declared motion is at its end as it begins, whatever it was written as, and what it had to say is still to be seen.
 /// </summary>
 public class UiStillTests

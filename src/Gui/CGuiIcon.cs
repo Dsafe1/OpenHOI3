@@ -836,6 +836,10 @@ public partial class CGuiIcon : CGuiObject
 		get => _flagShown;
 		set
 		{
+			if (value is null && _flagShown is not null && _rect is not null)
+			{
+				_rect.Material = null;                      // another look has it without one
+			}
 			_flagShown = value;
 			if (PlainFlag && _rect?.Texture is { } shown)
 			{
