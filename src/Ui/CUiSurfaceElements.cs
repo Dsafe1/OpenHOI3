@@ -74,6 +74,10 @@ public partial class CUiSurface
 			if (control.GetParent() != into && control.GetParent() is not null)
 			{
 				control.Reparent(into, false);
+				if (into == _window)
+				{
+					UnderLaterWindows(control, node);       // out of a panel this look has not: a choice laid over the page stays over it
+				}
 			}
 			control.AnchorLeft = control.AnchorTop = control.AnchorRight = control.AnchorBottom = 0f;
 			if (control is CGuiTextBox text)
