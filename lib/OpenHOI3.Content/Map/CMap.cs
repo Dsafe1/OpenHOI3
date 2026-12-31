@@ -193,6 +193,9 @@ public sealed class CMap
 	/// <summary>The id raster, <c>[y * Width + x]</c> with y counting north.</summary>
 	public ReadOnlySpan<ushort> Raster => _raster;
 
+	/// <summary>The same, for what holds it and does not copy it: never written once the map is read.</summary>
+	public ReadOnlyMemory<ushort> RasterHeld => _raster;
+
 	public bool IsSea(int provinceId)
 	{
 		return provinceId > 0 && provinceId < _isSea.Length && _isSea[provinceId];

@@ -21,7 +21,14 @@ public class MapDistanceFieldsTests
 		return new CMapDistanceFields(W, 3, raster, 5, id => id != 4);
 	}
 
-	private static byte At(CMapDistanceFields fields, int x, int y, int channel) => fields.Bytes[(y * fields.Width + x) * 4 + channel];
+	private static byte At(CMapDistanceFields fields, int x, int y, int channel) => Bytes(fields)[(y * fields.Width + x) * 4 + channel];
+
+	private static byte[] Bytes(CMapDistanceFields fields)
+	{
+		var bytes = new byte[fields.Width * fields.Height * 4];
+		fields.Write(0, bytes);
+		return bytes;
+	}
 
 	[Fact]
 	public void A_province_border_is_half_a_pixel_from_the_pixels_beside_it()
@@ -88,12 +95,12 @@ public class MapDistanceFieldsTests
 		CMapDistanceFields fields = Fields();
 		var first = new uint[] { 0, 0xFF0000, 0xFF0000, 0x00FF00, 0x0000FF };
 		fields.SetColours(first);
-		byte[] made = (byte[])fields.Bytes.Clone();
-		byte[] kept = fields.KeepColours();
+		byte[] made = Bytes(fields);
+		CMapKeptColours kept = fields.KeepColours();
 		fields.SetColours(new uint[] { 0, 0xFF0000, 0x00FF00, 0x00FF00, 0x0000FF });
-		Assert.NotEqual(made, fields.Bytes);
+		Assert.NotEqual(made, Bytes(fields));
 		fields.PutBackColours(kept);
-		Assert.Equal(made, fields.Bytes);
+		Assert.Equal(made, Bytes(fields));
 	}
 
 	[Fact]
@@ -101,5 +108,55 @@ public class MapDistanceFieldsTests
 	{
 		Assert.Equal(0.5f, CMapDistanceFields.Decode(CMapDistanceFields.Encode(0.5f)), 0.1f);
 		Assert.Equal(CMapDistanceFields.Reach, CMapDistanceFields.Decode(CMapDistanceFields.Encode(1000f)));
+	}
+
+	/// <summary>A map of several squares across, of provinces of seven pixels by five, some of them sea.</summary>
+	private static (CMapDistanceFields Fields, int Provinces) Large()
+	{
+		const int W = 300, H = 200;
+		var raster = new ushort[W * H];
+		for (int y = 0; y < H; y++)
+		{
+			for (int x = 0; x < W; x++)
+			{
+				raster[y * W + x] = (ushort)(1 + y / 5 * (W / 7 + 1) + x / 7);
+			}
+		}
+		int provinces = raster[^1] + 1;
+		return (new CMapDistanceFields(W, H, raster, provinces, id => id % 11 != 3), provinces);
+	}
+
+	[Fact]
+	public void A_province_changing_hands_leaves_what_making_it_all_again_would()
+	{
+		(CMapDistanceFields followed, int provinces) = Large();
+		var colours = new uint[provinces];
+		for (int id = 1; id < provinces; id++)
+		{
+			colours[id] = (uint)(1 + id / 400);
+		}
+		followed.SetColours(colours);
+		foreach (int taken in new[] { 5, 700, 701, provinces - 1 })
+		{
+			colours[taken] = colours[taken] == 2u ? 3u : 2u;
+			followed.SetColours(colours);
+			CMapDistanceFields anew = Large().Fields;
+			anew.SetColours(colours);
+			Assert.Equal(Bytes(anew), Bytes(followed));
+		}
+	}
+
+	[Fact]
+	public void Rows_are_written_the_same_a_few_at_a_time()
+	{
+		CMapDistanceFields fields = Large().Fields;
+		byte[] whole = Bytes(fields);
+		int row = fields.Width * 4;
+		for (int top = 0; top < fields.Height; top += 33)
+		{
+			var some = new byte[Math.Min(33, fields.Height - top) * row];
+			fields.Write(top, some);
+			Assert.Equal(whole.AsSpan(top * row, some.Length).ToArray(), some);
+		}
 	}
 }

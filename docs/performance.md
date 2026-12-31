@@ -2563,3 +2563,17 @@ screen, with `dotnet-gcdump` for what .NET holds by type and `dotnet-trace` (the
 **The technology screen's trees.** Every folder's tree was made behind the loading screen and kept: 851 `tech_entry` windows, 1,631 small
 ones in them, 23,570 nodes, 124 MB of .NET's and 238 of the engine's. A folder's tree is made as it is opened now and let go as another
 is (`CTechnologyView.LetGo`), as the original makes it: ten to fifty milliseconds for the twelve to fifty-two entries of one.
+
+**The map's distance fields and fronts** (`mechanics/mapdraw.md`, section 9). `OpenhoiBorderField` was held as four bytes a pixel of
+the whole map, once by .NET and once by the engine's image, beside a figure of four bytes a pixel to work in, a copy of the raster and the
+last three sets of colours at two bytes a pixel: 235 MB. And each time a province changed hands, some fifteen times a
+minute at the top speed, it was all worked out again, with 60 MB of arrays let go after each and 24 more for the set kept; the fronts likewise,
+18 MB, whether an effect read them or not. .NET frees arrays that large only in a full collection, so they stood by the hundred
+megabytes: that was the growth at the top speed, 283 MB of large objects on the map and 714 after 50 seconds, where a game
+without them has 113 and 124. Now each channel is held in squares of 64 pixels (`CMapTiles`), one the same all over as a byte, the alpha as
+two classes a province; a change works out the squares within 50 pixels of it alone, in buffers under the large objects' size; a set
+of colours kept shares every square that is the same; and the picture for the texture is written into memory of the system's that
+is given back at once (`CMapImages`). **The bytes are the same**: old and new were set side by side on BlackICE's map - 14,201 provinces,
+110 countries, twelve changes of one to thirty-four provinces, every province a colour of its own, one colour, none, a set put back - and the
+fronts with no, few, many and all countries at war: none of the 48.5 million bytes of a field and none of a front's 3 million
+differ. A change takes 4 to 7 ms where it took 60 to 150, over all the processor's cores.

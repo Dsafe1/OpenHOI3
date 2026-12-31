@@ -16,9 +16,12 @@ public partial class CMapSurface
 
 	private CMapFronts? _frontMaker;
 	private ImageTexture? _frontsTexture;
-	private Task<byte[]>? _frontTask;
+	private Task<Image>? _frontTask;
 	private (int[] Controllers, bool[] Enemies, int Count)? _frontsAgain;
 	private int _frontsGeneration;
+
+	/// <summary>The last fronts asked for while no material had their texture.</summary>
+	private (int[] Controllers, bool[] Enemies, int Count)? _frontsUnread;
 
 	/// <summary>
 	/// Every texel far again and any run under way dropped: the surface is kept from one game to the next, so the last
@@ -28,6 +31,7 @@ public partial class CMapSurface
 	{
 		_frontsGeneration++;
 		_frontsAgain = null;
+		_frontsUnread = null;
 		if (_frontsTexture is not null && _frontMaker is { } maker)
 		{
 			var far = new byte[maker.Width * maker.Height];
@@ -47,6 +51,11 @@ public partial class CMapSurface
 			var far = new byte[w * h];
 			System.Array.Fill(far, (byte)255);
 			_frontsTexture = ImageTexture.CreateFromImage(Image.CreateFromData(w, h, false, Image.Format.R8, far));
+			if (_frontsUnread is { } unread)
+			{
+				_frontsUnread = null;
+				SetFronts(unread.Controllers, unread.Enemies, unread.Count);
+			}
 		}
 		return _frontsTexture;
 	}
@@ -57,29 +66,38 @@ public partial class CMapSurface
 	/// </summary>
 	public void SetFronts(int[] controllerOf, bool[] enemies, int count)
 	{
+		if (_frontsTexture is null)
+		{
+			_frontsUnread = (controllerOf, enemies, count);     // no effect of this mod's reads them: kept, for one that asks yet
+			return;
+		}
 		if (_frontTask is not null)
 		{
 			_frontsAgain = (controllerOf, enemies, count);
 			return;
 		}
-		_frontMaker ??= new CMapFronts(_map.Width, _map.Height, _map.Raster);
+		_frontMaker ??= new CMapFronts(_map.Width, _map.Height, _map.RasterHeld);
 		CMapFronts maker = _frontMaker;
 		int generation = _frontsGeneration;
-		_frontTask = Task.Run(() => maker.Make(controllerOf, enemies, count));
+		_frontTask = Task.Run(() =>
+		{
+			maker.Make(controllerOf, enemies, count);
+			return CMapImages.Make(maker.Width, maker.Height, Image.Format.R8, 1, maker.Write);
+		});
 		_frontTask.ContinueWith(_ => Callable.From(() => FrontsDone(generation)).CallDeferred());
 	}
 
 	private void FrontsDone(int generation)
 	{
-		Task<byte[]>? task = _frontTask;
+		Task<Image>? task = _frontTask;
 		_frontTask = null;
+		using Image? made = task is { IsCompletedSuccessfully: true } ? task.Result : null;
 		if (!IsInstanceValid(this) || task is null)
 		{
 			return;
 		}
-		if (task.IsCompletedSuccessfully && generation == _frontsGeneration && _frontMaker is { } maker)
+		if (made is not null && generation == _frontsGeneration)
 		{
-			using Image made = Image.CreateFromData(maker.Width, maker.Height, false, Image.Format.R8, task.Result);
 			Fronts().Update(made);
 		}
 		else if (task.IsFaulted)

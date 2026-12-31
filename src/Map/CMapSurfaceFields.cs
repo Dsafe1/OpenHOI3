@@ -22,7 +22,14 @@ public partial class CMapSurface
 	public const string FieldTexture = "OpenhoiBorderField";
 
 	private CMapDistanceFields? _fields;
-	private Image? _fieldImage;
+
+	/// <summary>The fields as a run on the worker left them, for the texture on the main thread; none is kept beside the texture.</summary>
+	private Image? _fieldsMade;
+
+	/// <summary>The fields as they stand, four bytes a pixel.</summary>
+	private static Image Picture(CMapDistanceFields fields) =>
+		CMapImages.Make(fields.Width, fields.Height, Image.Format.Rgba8, 4, fields.Write);
+
 	private ImageTexture? _fieldTexture;
 	private uint[] _fieldColours = Array.Empty<uint>();
 	private Task? _fieldTask;
@@ -82,7 +89,7 @@ public partial class CMapSurface
 
 	private ImageTexture? _provinceIds;
 	private ImageTexture? _provinceIdStandIn;
-	private byte[]? _provinceIdBytes;
+	private Image? _provinceIdsMade;
 	private byte[]? _reliefBytes;
 	private int _reliefWidth;
 	private int _reliefHeight;
@@ -124,7 +131,7 @@ public partial class CMapSurface
 			_fieldColours = colours;
 			int width = _map.Width;
 			int height = _map.Height;
-			ushort[] raster = _map.Raster.ToArray();
+			ReadOnlyMemory<ushort> raster = _map.RasterHeld;
 			int provinces = _map.ProvinceCount;
 			bool[] land = new bool[provinces];
 			for (int id = 1; id < provinces; id++)
@@ -151,13 +158,15 @@ public partial class CMapSurface
 				var fields = new CMapDistanceFields(width, height, raster, provinces, id => id < land.Length && land[id]);
 				long first = watch.ElapsedMilliseconds;
 				fields.SetColours(colours);
-				var ids = new byte[raster.Length * 2];
-				for (int at = 0; at < raster.Length; at++)
+				_provinceIdsMade = CMapImages.Make(width, height, Image.Format.Rg8, 2, (top, into) =>
 				{
-					ids[at * 2] = (byte)(raster[at] & 0xFF);
-					ids[at * 2 + 1] = (byte)(raster[at] >> 8);
-				}
-				_provinceIdBytes = ids;
+					ReadOnlySpan<ushort> ids = raster.Span.Slice(top * width, into.Length / 2);
+					for (int at = 0; at < ids.Length; at++)
+					{
+						into[at * 2] = (byte)(ids[at] & 0xFF);
+						into[at * 2 + 1] = (byte)(ids[at] >> 8);
+					}
+				});
 				if (terrainFile is not null && System.IO.File.Exists(terrainFile))
 				{
 					byte[] terrain = OpenHOI3.Content.Map.CBitmapFile.Read(terrainFile).NorthRaster();
@@ -166,6 +175,7 @@ public partial class CMapSurface
 						_reliefBytes = CMapRelief.Make(width, height, terrain, heightOfIndex, out _reliefWidth, out _reliefHeight);
 					}
 				}
+				_fieldsMade = Picture(fields);
 				_fields = fields;
 				GD.Print($"Map fields: {width} x {height}, provinces and coast in {first} ms, colours in {watch.ElapsedMilliseconds - first} ms, on a worker.");
 			});
@@ -215,7 +225,7 @@ public partial class CMapSurface
 	/// The colours' part of the fields for the last few sets of colours made, newest first: a mode left and come back to
 	/// - the political map after another - is put back at once, not made again with its borders hidden meanwhile.
 	/// </summary>
-	private readonly List<(uint[] Colours, byte[] Kept)> _fieldsKept = new();
+	private readonly List<(uint[] Colours, CMapKeptColours Kept)> _fieldsKept = new();
 
 	private const int FieldsKept = 3;
 
@@ -289,16 +299,16 @@ public partial class CMapSurface
 			return;
 		}
 		// Colours made before: their fields put back at once.
-		foreach ((uint[] keptColours, byte[] kept) in _fieldsKept)
+		foreach ((uint[] keptColours, CMapKeptColours kept) in _fieldsKept)
 		{
 			if (keptColours.AsSpan().SequenceEqual(colours))
 			{
 				_fieldColours = keptColours;
 				_fields.PutBackColours(kept);
-				if (_fieldImage is not null && _fieldTexture is not null)
+				if (_fieldTexture is not null)
 				{
-					_fieldImage.SetData(_map.Width, _map.Height, false, Image.Format.Rgba8, _fields.Bytes);
-					_fieldTexture.Update(_fieldImage);
+					using Image back = Picture(_fields);
+					_fieldTexture.Update(back);
 				}
 				SetFieldsFresh(true);
 				return;
@@ -306,7 +316,11 @@ public partial class CMapSurface
 		}
 		_fieldColours = colours;
 		CMapDistanceFields fields = _fields;
-		_fieldTask = Task.Run(() => fields.SetColours(colours));
+		_fieldTask = Task.Run(() =>
+		{
+			fields.SetColours(colours);
+			_fieldsMade = Picture(fields);
+		});
 		_fieldTask.ContinueWith(_ => Callable.From(FieldsDone).CallDeferred());
 	}
 
@@ -318,6 +332,8 @@ public partial class CMapSurface
 	{
 		Task? task = _fieldTask;
 		_fieldTask = null;
+		using Image? made = _fieldsMade;
+		_fieldsMade = null;
 		if (!IsInstanceValid(this))
 		{
 			return;
@@ -326,21 +342,21 @@ public partial class CMapSurface
 		{
 			GD.PushError($"Map fields: {task.Exception?.GetBaseException().Message}");
 		}
-		else if (_fields is not null)
+		else if (_fields is not null && made is not null)
 		{
 			if (_fieldTexture is null)
 			{
-				_fieldImage = Image.CreateFromData(_map.Width, _map.Height, false, Image.Format.Rgba8, _fields.Bytes);
-				_fieldTexture = ImageTexture.CreateFromImage(_fieldImage);
+				_fieldTexture = ImageTexture.CreateFromImage(made);
 				if (_reliefBytes is { } relief)
 				{
 					_relief = ImageTexture.CreateFromImage(Image.CreateFromData(_reliefWidth, _reliefHeight, false, Image.Format.R8, relief));
 					_reliefBytes = null;
 				}
-				if (_provinceIdBytes is { } ids)
+				if (_provinceIdsMade is { } ids)
 				{
-					_provinceIds = ImageTexture.CreateFromImage(Image.CreateFromData(_map.Width, _map.Height, false, Image.Format.Rg8, ids));
-					_provinceIdBytes = null;
+					_provinceIds = ImageTexture.CreateFromImage(ids);
+					ids.Dispose();
+					_provinceIdsMade = null;
 				}
 				foreach ((ShaderMaterial material, CGodotShader?[] translations) in _fieldWaiting)
 				{
@@ -350,10 +366,9 @@ public partial class CMapSurface
 				}
 				_fieldWaiting.Clear();
 			}
-			else if (_fieldImage is not null)
+			else
 			{
-				_fieldImage.SetData(_map.Width, _map.Height, false, Image.Format.Rgba8, _fields.Bytes);
-				_fieldTexture.Update(_fieldImage);
+				_fieldTexture.Update(made);
 			}
 		}
 		if (task is { IsFaulted: false } && _fields is not null)
