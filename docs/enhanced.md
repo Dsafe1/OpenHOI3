@@ -719,6 +719,10 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   `common/openhoi_prepared_fronts.txt` how many divisions a border has at least or at most, and for how long
   (`mechanics/moving.md`, section 11.8; `CPreparedFronts`).
 
+- ✅ **Released armies**, by the user's word: a country released starts with a division of three infantry brigades in every
+  province with industry, which fits none of BlackICE's divisions. A mod says in `common/openhoi_released_armies.txt`
+  which divisions, how many, how strong and with what technology (`mechanics/rebels.md`, section 12.1; `CReleasedArmies`).
+
 - ✅ **`allied_access_attacks`**, by the user's word: a land unit attacks out of the land of a friend that is not in the
   war whether or not it has military access there, where the original refuses the step for the access alone
   (`mechanics/movement.md`, section 3; `CMovementRules.MayLandUnitStep`). BlackICE works round it for the original by

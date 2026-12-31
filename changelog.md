@@ -33,6 +33,7 @@ ones for testing and have no section of their own.
 - In enhanced games, the division designer shows and sets how divisions are named.
 - In enhanced games, a mod can have refineries set how much crude oil is refined.
 - In enhanced games, a mod can have battle plan texts take the chosen colour.
+- In enhanced games, a mod can set the army a released country starts with.
 - The battle plans' icon tool shows the icon under the mouse before you place it.
 
 ### Fixed

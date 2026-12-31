@@ -154,7 +154,7 @@ public static class CRebelFactionMonth
 				owners.Add(owner);
 			}
 		}
-		CRelease.Release(state, provinces, freed);
+		CRelease.Release(state, provinces, freed, byRebels: true);
 		foreach (int id in new List<int>(faction.Armies))
 		{
 			faction.Armies.Remove(id);

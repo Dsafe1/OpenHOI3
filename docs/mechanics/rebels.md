@@ -301,6 +301,43 @@ owner:
 4. `INDEPENDANCE` "Revolution!" - "$ACTOR$ declared independence from $OPRESSOR$.";
 5. the released country's ministers' posts are filled.
 
+### 12.1 A mod's own armies for released countries
+
+An enhanced game's, by the user's word: three bare infantry brigades a province fit no mod whose divisions are of other
+brigades. `common/openhoi_released_armies.txt` `[mod]`, which the original never opens and a faithful game does not read,
+takes the place of step 3 above, whatever released the country - `release`, `release_vassal`, the politics screen,
+rebels. It is a block an entry (`CReleasedArmyReader`, `CReleasedArmies`):
+
+| Key | What it says | Left out |
+| --- | --- | --- |
+| `trigger` | asked of the released country, FROM the former owner | always holds |
+| `cause = rebels` | only for a country rebels free, `release_vassal = REB` too | for any |
+| `division = { template = X weight = N }` | a kind of division: the country's template of that name in `default_templates`, as its player may have changed it | - |
+| `division = { brigade = X brigade = Y }` | a kind named brigade by brigade, a type a line | - |
+| `min_divisions` | at least so many, industry or not | 0 |
+| `max_divisions` | at most so many; 0 is no army | no limit |
+| `strength` | the share of its own full strength a brigade begins with, above 0 and up to 1 | 1 |
+| `technology = yes` | the brigades begin at the country's levels, which are the former owner's by then | at none, as the original's |
+
+- **The first entry is taken** whose cause and trigger fit and that has a kind the country can raise; `max_divisions = 0`
+  ends the search with no army. With none, step 3 stands as it is.
+- **The trigger is asked after steps 1 and 2** - the country has its land and its technology - and before it is
+  anybody's puppet, in a faction, at war with its former owner or given the rebels' government.
+- **A kind is passed over** where the country has no template of the name, or where its first brigade is not the
+  country's to use (`active`, `usable_by`, `available_trigger`). A later brigade it may not use is left out of the
+  division. A ration (`max_percentage_of_type`) is not asked: a country with no brigade yet would have none of anything.
+- **How many**: one for each released province with industry, held between the two figures.
+- **Where**: the capital first, then the most industry, equals in the order they were given; more divisions than
+  provinces go round again. With no industry anywhere, the capital, or the first province where the capital is not the
+  country's yet.
+- **The mix is dealt, not drawn**: each division is of the kind furthest behind its share by weight, the first of the
+  file's among equals. No generator is touched.
+- **A template with the player's own division names** gives its divisions those (`builders.md`, section 14).
+- **Nothing of it is saved**: the file is read with the game, and what it raised are units as any other.
+
+A figure or a name that cannot be read is reported, and an entry without a kind it can raise, with its most under its
+least or with a cause not known is left out. `SaveCheck release` lists what every country would get.
+
 ## 13. What else
 
 - **The rebels are at war with everybody** and everybody with them, with no war between them. Having no war, they
@@ -399,7 +436,7 @@ it; a Chinese rising of 10 February still stands at the end, a unit on its way.
   battles first, as an order to march does.
 - **A siege won is raised whatever the effect says**, and the interface drops it where the effect's words are one
   character or none, which is where the original does not raise it.
-- **The army a release raises** has its brigades at level nought of every technology and at full strength and
+- **The army a release raises**, but for a mod's own (section 12.1), has its brigades at level nought of every technology and at full strength and
   organisation (*inferred*: the original only sets their type).
 - **A rebel army that changes hands** keeps its leader, it having none; the original moves the leader between the two
   countries' lists.

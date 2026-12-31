@@ -28,7 +28,8 @@ public static class CRelease
 	/// <summary>The modifier a province's industry is read from.</summary>
 	public const string Industry = "ic";
 
-	public static void Release(CGameState state, IReadOnlyList<CProvince> provinces, CCountryTag released)
+	/// <param name="byRebels">Whether rebels freed it, which a mod's file of armies may ask (<see cref="CReleasedArmies"/>).</param>
+	public static void Release(CGameState state, IReadOnlyList<CProvince> provinces, CCountryTag released, bool byRebels = false)
 	{
 		if (provinces.Count == 0 || state.Country(released) is not { } country)
 		{
@@ -61,7 +62,10 @@ public static class CRelease
 		{
 			RaiseTechnology(state, country, above);
 		}
-		RaiseArmies(state, country, provinces);
+		if (!CReleasedArmies.Raise(state, country, oppressor, provinces, byRebels))
+		{
+			RaiseArmies(state, country, provinces);
+		}
 		state.RaisePactMessage(new CPactMessage("INDEPENDANCE", "INDEPENDANCE", "INDEPENDANCE", released, oppressor ?? released)
 		{
 			Values = new[] { ("OPRESSOR", state.Country(oppressor)?.Name ?? "") },

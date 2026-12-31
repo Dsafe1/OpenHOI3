@@ -204,6 +204,17 @@ province's suppression and one day's step set beside the later save. `Germany193
 `_01_08_02` give 1 of 1: Italy's 9987, suppression 0.692, 0.031 (`docs/mechanics/revolt.md`, section 6).
 Run it after touching `Sim/Revolts` or what a unit's suppression is made of.
 
+## `release`
+
+`OpenHOI3.SaveCheck release <install> [TAG ...]` is a look: on a new game, every country with no land whose cores somebody
+owns is made a puppet as the politics screen does it, and the divisions it gets are listed with each brigade's strength
+and the sum of its technology levels (`docs/mechanics/rebels.md`, sections 12 and 12.1). A tag named that has land is
+stripped of it first. The base game gives a division of three `infantry_brigade` at level nought for each province with
+industry, 17 to India. With BlackICE's file, by the start of 1936: one division for Iceland and Jordan, which have no
+industry, six for Korea's 14 provinces with it, all at half strength, and the majors' own infantry divisions for the
+majors. It found the first build's fault: a brigade is made with a strength of 100, so half of a Japanese infantry
+brigade's 130 came out as 50. Run it after touching `CRelease`, `CReleasedArmies` or their reader.
+
 ## `rebels`
 
 `OpenHOI3.SaveCheck rebels <install> [occupier] [occupied] [days] [seed] [peace]` is a trial and not a check - no reference

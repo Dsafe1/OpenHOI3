@@ -239,6 +239,12 @@ if (args.Length > 0 && args[0] == "events")
 	return CEventsTrial.Run(args);
 }
 
+// The army each country gets as it is released.
+if (args.Length > 0 && args[0] == "release")
+{
+	return CReleaseLook.Run(args);
+}
+
 // Every event's and decision's effects are run once, and what is unbuilt listed.
 if (args.Length > 0 && args[0] == "effects")
 {

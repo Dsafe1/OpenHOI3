@@ -184,6 +184,12 @@ public sealed class CGameState
 	/// <summary>A mod's prepared fronts, in the file's order (<see cref="Agents.CPreparedFronts"/>); none in a faithful game.</summary>
 	public List<Agents.CPreparedFront> PreparedFronts { get; } = new();
 
+	/// <summary>
+	/// The armies a mod gives released countries, in the order of its <c>common/openhoi_released_armies.txt</c>
+	/// (<see cref="CReleasedArmies"/>); none in a faithful game. Read from the mod's files with the game and never saved.
+	/// </summary>
+	public List<CReleasedArmyEntry> ReleasedArmies { get; } = new();
+
 	public long TotalHours => _hours;
 
 	public CDate Date => CDate.FromDayNumber((int)(_hours / HoursPerDay));
