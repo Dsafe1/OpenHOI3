@@ -2577,3 +2577,8 @@ is given back at once (`CMapImages`). **The bytes are the same**: old and new we
 110 countries, twelve changes of one to thirty-four provinces, every province a colour of its own, one colour, none, a set put back - and the
 fronts with no, few, many and all countries at war: none of the 48.5 million bytes of a field and none of a front's 3 million
 differ. A change takes 4 to 7 ms where it took 60 to 150, over all the processor's cores.
+
+**Typefaces measured at 200 pixels** (`mechanics/interface.md`, section 6). The size a font is drawn at is found by setting its letters
+200 pixels high; the text server drew each letter for it, into pictures of some megabytes a typeface held beside the ones on the
+card, and kept them for the run. A mod with a typeface beside each of its fonts - BlackICE's has 32 - held 148 MB so, the base game's stand-ins 37. The
+size is let go of once the typeface is measured (`CGuiFonts.ForgetProbe`): 31 MB stays.

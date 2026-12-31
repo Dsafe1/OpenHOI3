@@ -267,6 +267,7 @@ public sealed class CGuiFonts
 			width = Math.Max(width, name.Length);
 		}
 		var lines = new List<(CFontSourceKind Kind, string Text)>();
+		_probed = new HashSet<Font>();
 		foreach ((string name, List<CGuiFont> named) in files)
 		{
 			named.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
@@ -297,6 +298,11 @@ public sealed class CGuiFonts
 				: $"font={{}}    {entry.Name}: stand-in {file} for '{entry.FontName}', height {entry.Height}, size {made.Size}");
 		}
 		trueType.Sort(StringComparer.OrdinalIgnoreCase);
+		foreach (Font face in _probed)
+		{
+			ForgetProbe(face);
+		}
+		_probed = null;
 
 		int Count(CFontSourceKind kind) => lines.FindAll(line => line.Kind == kind).Count;
 		GD.Print($"Fonts: {files.Count} font files - {Count(CFontSourceKind.OwnGlyphs)} drawn from their own glyphs, "
@@ -485,6 +491,14 @@ public sealed class CGuiFonts
 			else
 			{
 				Measure(made, descriptor, sameWidths);
+				if (_probed is { } probed)
+				{
+					probed.Add(face);
+				}
+				else
+				{
+					ForgetProbe(face);
+				}
 			}
 		}
 		_files[fontName] = made;
@@ -686,6 +700,29 @@ public sealed class CGuiFonts
 	internal static float OwnAscent(Font face, int size)
 	{
 		return (float)TextServerManager.GetPrimaryInterface().FontGetAscent(face.GetRids()[0], size);
+	}
+
+	/// <summary>The typefaces measured while every font is made one after another (<see cref="Report"/>): a shipped one stands for many, and is let go of once.</summary>
+	private HashSet<Font>? _probed;
+
+	/// <summary>
+	/// What measuring a typeface at <see cref="ProbeSize"/> left in it let go: every letter measured was drawn for it, 200 pixels
+	/// high, into pictures of some megabytes a typeface, which nothing draws with and which stayed for the run
+	/// (<c>docs/performance.md</c>, section 49).
+	/// </summary>
+	private static void ForgetProbe(Font face)
+	{
+		TextServer server = TextServerManager.GetPrimaryInterface();
+		foreach (Rid own in face.GetRids())
+		{
+			foreach (Vector2I size in server.FontGetSizeCacheList(own))
+			{
+				if (size.X == ProbeSize)
+				{
+					server.FontRemoveSizeCache(own, size);
+				}
+			}
+		}
 	}
 
 	private static float Width(Font face, string text, int size)
