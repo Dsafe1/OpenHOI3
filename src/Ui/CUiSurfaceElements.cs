@@ -70,6 +70,18 @@ public partial class CUiSurface
 					turnable.TurnAsFile();
 				}
 			}
+			// Drawn by its own picture where the look before drew it by a style: made and shown before it is fitted to its box, which goes by its size.
+			bool shownAgain = seat.Bare && control is not CGuiScrollbar && Draws(props) is "own" or "both";
+			if (shownAgain)
+			{
+				seat.Bare = false;
+				control.Modulate = Colors.White;
+				CGuiObject.UnmarkBare(control);
+			}
+			if (control is CGuiObject { Faced: true } left && Draws(props) != "face")
+			{
+				left.MakePicture();
+			}
 			(Control into, Vector2 origin) = StandsIn(node, control);
 			if (control.GetParent() != into && control.GetParent() is not null)
 			{
@@ -181,12 +193,9 @@ public partial class CUiSurface
 					bar.DrawnByFile();
 				}
 			}
-			else if (seat.Bare && Draws(props) is "own" or "both")
+			else if (shownAgain)
 			{
-				seat.Bare = false;                          // a theme's own window may show what the one before it did not
-				control.Modulate = Colors.White;
-				CGuiObject.UnmarkBare(control);
-				(control as CGuiButton)?.TurnShield();      // as its file has it again
+				(control as CGuiButton)?.TurnShield();      // as its file has it again, about the middle of the box it has now
 			}
 			else if (!seat.Bare && Draws(props) == "face"
 				&& control is not CGuiWindow and not CGuiListBox)
@@ -196,10 +205,6 @@ public partial class CUiSurface
 				CGuiObject.MarkBare(control);
 				(control as CGuiButton)?.TurnShield();      // upright: what turned it is not drawn
 				(control as CGuiIcon)?.StandUpright();
-			}
-			if (control is CGuiObject { Faced: true } left && Draws(props) != "face")
-			{
-				left.MakePicture();                         // by another look, or a `when`, it is drawn by its own
 			}
 			if (control is CGuiIcon ring)
 			{

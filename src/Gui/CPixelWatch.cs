@@ -10,7 +10,11 @@ namespace OpenHOI3.Gui;
 /// </summary>
 public partial class CPixelWatch : Node2D
 {
-	private const float Near = 0.01f;
+	/// <summary>
+	/// What the arithmetic of a place is off by, and no more: letters set a hundredth of a pixel from where they come to lie fall on the pixels beside.
+	/// </summary>
+	private const float Near = 0.0002f;
+
 	private Vector2 _drawn;
 
 	/// <summary>Told as the line has to be set again.</summary>
