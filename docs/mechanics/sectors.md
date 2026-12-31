@@ -449,6 +449,10 @@ A game saved without the choice and played on with it has no sectors, and its fi
 worked out inside the AI's marked steps and changes the game by the commands the line posts already; the sectors and the days are the
 AI's own, as its marks for garrisons and the reserve are, and are not in the hash (`replay.md`, section 3).
 
+**A game played back, and a machine that follows another's, is given them** though it runs none of the AI: a recording keeps, with the
+step that changed any, the units whose sector or day moved (`CSectorWatch`, `CSetSectorsCommand`). Without them a save written there lacked
+the block, and the game played on from it cut its sectors anew and went another way.
+
 **The day's look goes by the clock** and not by the original's full pass, which a load asks for at once: a loaded game would
 have cut its sectors on another day.
 

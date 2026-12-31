@@ -2333,3 +2333,10 @@ against 218 to 235.
 `rebels_leave_stranded_land` beside the build with it, in turn, one run at a time: 3,712, 3,807 and 3,645 ms a day before,
 3,660, 3,697 and 3,782 with - no slower beyond the spread of the runs. The step it is in, 0.90 to 0.92 ms an hour before
 and 0.91 to 0.95 with; the garbage is 1,140 MB a day in both, and no such land changed hands, so the hash is the same.
+
+## 51. What keeping the front sectors in a recording costs
+
+`headless <install> 1939.12.6 load=<a BlackICE game of 1 December 1939, nobody played, front_sectors on> record=FILE hash`, five days,
+the build before beside the build with it, in turn, one run at a time: 14.0, 10.8 and 10.8 s before, 16.2, 11.4 and 10.4 with, the first
+of each on a cold disk - no slower beyond the spread of the runs. The recording is 275 KB where it was 267, and the hash is the same at 5 of 5
+midnights. A game that is not recorded does none of it.

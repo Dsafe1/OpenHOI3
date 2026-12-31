@@ -89,6 +89,13 @@ the decision ran in the replay as in the game, deciding there on the first hour'
 parted on 5 January 1936 - Italy's 22a Divisione and its 4a Squadra - 3 of 31 days the same, until it was kept so. **A new
 call from the game into the AI must go the same way**, or be worked out from the game alone.
 
+**What the AI keeps that a save holds comes with the step too**: the front sectors and the day a division was given to another
+theatre (`mechanics/sectors.md`, section 7). Nothing of the hour reads them, so no midnight's hash showed their absence, but a save written
+from a game played back - at a crossing with no start kept, by a player taking a playback over (section 13), or on a client - lacked them, and
+the game loaded from it parted from the one recorded on its first day. After each step a recording keeps the units whose sector or day moved
+(`CSectorWatch`), and the step played back sets them (`CSetSectorsCommand`). **Anything else of the AI's own that is put in the
+save has to come the same way**; `replayload` finds what does not, the save at a crossing not being the start kept.
+
 **What the game keeps between askings is made ready before every step, by the game** (`CAiEntry.Prepare`), recorded,
 played back or neither. The supply network is kept until a province changes hands (`mechanics/supply.md`), and the AI
 asks for it all the time; a step that made it again left the game the network of that moment, where in a replay, the step
