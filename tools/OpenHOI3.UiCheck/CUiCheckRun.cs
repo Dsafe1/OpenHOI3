@@ -94,7 +94,9 @@ internal sealed class CUiCheckRun
 			_report.Windows.Add((window.Name, window.File, window.Line));
 			foreach ((CUiCheckContext context, CUiLook look) in looks)
 			{
-				Open(Set.InTheme(window, look.Themes), context, look);
+				// A theme may have a marker whole for itself, as it may a window (section 8.4).
+				bool marks = Set.Markers.TryGetValue(window.Name, out CUiMarker? marker) && ReferenceEquals(marker.Window, window);
+				Open(marks ? Set.FindMarker(window.Name, look.Themes) ?? window : Set.InTheme(window, look.Themes), context, look);
 			}
 		}
 		foreach (string why in _inputs.Pictures.Missing.Values)
