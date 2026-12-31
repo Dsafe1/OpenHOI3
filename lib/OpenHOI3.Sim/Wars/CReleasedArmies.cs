@@ -51,15 +51,37 @@ public static class CReleasedArmies
 				places.Add(provinces.FirstOrDefault(province => province.Id == country.Capital) ?? provinces[0]);
 			}
 			var given = new int[usable.Count];
+			var raised = new List<CUnit>();
 			for (int made = 0; made < count; made++)
 			{
 				int next = Next(usable.ConvertAll(one => one.Division.Weight), given, made);
 				given[next]++;
-				RaiseOne(state, country, places[made % places.Count], entry, usable[next].Template, usable[next].Types);
+				raised.Add(RaiseOne(state, country, places[made % places.Count], entry, usable[next].Template, usable[next].Types));
 			}
+			GiveOfficers(state, country, entry, raised);
 			return true;
 		}
 		return false;
+	}
+
+	/// <summary>
+	/// The country brought up to the entry's share of the officers all its units call for, never down to it, and the divisions
+	/// raised given the organisation that leaves them - which the hour would hold them to, its ratio being counted then.
+	/// </summary>
+	private static void GiveOfficers(CGameState state, CCountry country, CReleasedArmyEntry entry, List<CUnit> raised)
+	{
+		if (entry.Officers is not { } share)
+		{
+			return;
+		}
+		CFixedPoint needed = COfficers.Needed(country, state);
+		country.Officers = CFixedPoint.Max(country.Officers, needed * share);
+		country.OfficersNeeded = needed;
+		country.OfficerRatio = COfficers.Ratio(state, country.Officers, needed);
+		foreach (CSubUnit brigade in raised.SelectMany(unit => unit.SubUnits))
+		{
+			brigade.Organisation = CFixedPoint.Max(CFixedPoint.Zero, COrganisation.Ceiling(state, country, brigade));
+		}
 	}
 
 	/// <summary>
@@ -127,7 +149,7 @@ public static class CReleasedArmies
 		return usable;
 	}
 
-	private static void RaiseOne(CGameState state, CCountry country, CProvince province, CReleasedArmyEntry entry, CDivisionTemplate? template,
+	private static CUnit RaiseOne(CGameState state, CCountry country, CProvince province, CReleasedArmyEntry entry, CDivisionTemplate? template,
 		List<CSubUnitType> types)
 	{
 		var army = new CUnit(EUnitKind.Division, country.Tag) { Id = ++state.LastUnitId, Location = province.Id };
@@ -162,5 +184,6 @@ public static class CReleasedArmies
 		country.Units.Add(army);
 		state.ForgetPositions();
 		CCombats.CheckForCombat(state, army, province.Id);
+		return army;
 	}
 }

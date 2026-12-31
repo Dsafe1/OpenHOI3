@@ -36,6 +36,12 @@ public sealed class CReleasedArmyEntry
 	/// <summary>The share of its full strength each brigade begins with.</summary>
 	public CFixedPoint Strength { get; set; } = CFixedPoint.One;
 
+	/// <summary>
+	/// The share of the officers its units call for that the country is brought up to once the army stands; null to give it
+	/// none, which leaves the divisions with next to no organisation.
+	/// </summary>
+	public CFixedPoint? Officers { get; set; }
+
 	/// <summary>Whether the brigades begin at the country's technology, where the original's begin at none.</summary>
 	public bool Technology { get; set; }
 }

@@ -20,6 +20,7 @@ namespace OpenHOI3.Content.Script;
 ///     min_divisions = 1
 ///     max_divisions = 6                          # 0: no army
 ///     strength = 0.5
+///     officers = 1                               # of what its units call for
 ///     technology = yes
 /// }
 /// </code>
@@ -41,7 +42,11 @@ public static class CReleasedArmyReader
 	public const string LeastKey = "min_divisions";
 	public const string MostKey = "max_divisions";
 	public const string StrengthKey = "strength";
+	public const string OfficersKey = "officers";
 	public const string TechnologyKey = "technology";
+
+	/// <summary>The most of <see cref="OfficersKey"/>: well over any use, and under a percentage written for a share.</summary>
+	public const int MostOfficers = 2;
 
 	public static List<CReleasedArmyEntry> Read(CDirectorySettings directories, CGameState state, CScriptContext context)
 	{
@@ -129,6 +134,21 @@ public static class CReleasedArmyReader
 					else
 					{
 						Report(child, $"'{child.Key} = {text}' is not a share above 0 and up to 1, and is read as 1", context);
+					}
+				}
+			}
+			else if (child.KeyIs(OfficersKey))
+			{
+				if (CEventReader.Text(child, context) is { } text)
+				{
+					CFixedPoint share = CArgumentReader.Number(child, text, context.Problems);
+					if (share > CFixedPoint.Zero && share <= CFixedPoint.FromInt(MostOfficers))
+					{
+						entry.Officers = share;
+					}
+					else
+					{
+						Report(child, $"'{child.Key} = {text}' is not a share above 0 and up to {MostOfficers}, and is not read", context);
 					}
 				}
 			}

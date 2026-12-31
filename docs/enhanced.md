@@ -721,7 +721,7 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
 
 - ✅ **Released armies**, by the user's word: a country released starts with a division of three infantry brigades in every
   province with industry, which fits none of BlackICE's divisions. A mod says in `common/openhoi_released_armies.txt`
-  which divisions, how many, how strong and with what technology (`mechanics/rebels.md`, section 12.1; `CReleasedArmies`).
+  which divisions, how many, how strong, with what officers and technology (`mechanics/rebels.md`, section 12.1; `CReleasedArmies`).
 
 - ✅ **`allied_access_attacks`**, by the user's word: a land unit attacks out of the land of a friend that is not in the
   war whether or not it has military access there, where the original refuses the step for the access alone

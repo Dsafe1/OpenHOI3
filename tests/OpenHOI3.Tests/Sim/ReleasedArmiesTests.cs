@@ -152,13 +152,39 @@ public sealed class ReleasedArmiesTests
 		Assert.Equal(CFixedPoint.FromInt(65), half.Strength);
 	}
 
+	[Theory]
+	[InlineData("", 0, 0)]
+	[InlineData("officers = 0.5", 0, 100)]
+	[InlineData("officers = 1", 0, 200)]
+	[InlineData("officers = 0.5", 150, 150)]
+	public void Officers_are_brought_up_to_a_share_of_what_the_units_call_for_and_never_down(string key, int before, int after)
+	{
+		CGameState state = World($"all = {{ division = {{ brigade = infantry_brigade brigade = infantry_brigade }} {key} }}");
+		state.Defines.Set(OpenHOI3.Sim.Economy.CManpower.MilitarySection, COfficers.MostRatio, CFixedPoint.Parse("1.4"));
+		CSubUnitStats stats = state.SubUnitTypes["infantry_brigade"].Stats;
+		stats.Values.Set(CSubUnitType.Officers, CFixedPoint.FromInt(100));
+		stats.Values.Set(CSubUnitType.DefaultOrganisation, CFixedPoint.FromInt(60));
+		CCountry slovakia = state.Country(RebelWorld.Slo)!;
+		slovakia.Officers = CFixedPoint.FromInt(before);
+		Freed(state, false, 3);
+		Assert.Equal(CFixedPoint.FromInt(after), slovakia.Officers);
+		// Beginning with what the next hour's count leaves it.
+		CFixedPoint begun = Units(state)[0].SubUnits[0].Organisation;
+		COfficers.Update(state);
+		if (key.Length > 0)
+		{
+			Assert.True(begun > CFixedPoint.Zero);
+			Assert.Equal(COrganisation.Ceiling(state, slovakia, Units(state)[0].SubUnits[0]), begun);
+		}
+	}
+
 	[Fact]
 	public void The_file_reports_what_it_cannot_read()
 	{
 		CGameState state = World("");
 		CScriptContext context = ScriptFixture.Context(enhanced: true);
 		List<CReleasedArmyEntry> read = CReleasedArmyReader.ReadFile(ScriptFixture.Parse(@"
-			good = { division = { template = line weight = 0 } min_divisions = 1 max_divisions = 6 strength = 50 misspelt = 1 }
+			good = { division = { template = line weight = 0 } min_divisions = 1 max_divisions = 6 strength = 50 officers = 50 misspelt = 1 }
 			nobody = { division = { template = nowhere } division = { brigade = nothing } }
 			turned_round = { division = { template = line } min_divisions = 5 max_divisions = 4 }
 			cause = { cause = weather division = { template = line } }
@@ -166,10 +192,11 @@ public sealed class ReleasedArmiesTests
 		Assert.Equal(new[] { "good", "both" }, read.Select(entry => entry.Name));
 		Assert.Equal((1, 6, CFixedPoint.One, 1),
 			(read[0].MinDivisions, read[0].MaxDivisions, read[0].Strength, read[0].Divisions[0].Weight));
+		Assert.Null(read[0].Officers);
 		Assert.Empty(read[1].Divisions[0].Brigades);
 		Assert.Equal(2, ScriptFixture.Of(context, EScriptProblem.UnknownName).Length);
 		Assert.Single(ScriptFixture.Of(context, EScriptProblem.UnknownKey));
-		// The weight, the strength, two divisions of nothing, their entry, the figures, the cause, and both at once.
-		Assert.Equal(8, ScriptFixture.Of(context, EScriptProblem.WrongShape).Length);
+		// The weight, the strength, the officers, two divisions of nothing, their entry, the figures, the cause, and both at once.
+		Assert.Equal(9, ScriptFixture.Of(context, EScriptProblem.WrongShape).Length);
 	}
 }

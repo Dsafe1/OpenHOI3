@@ -317,6 +317,7 @@ rebels. It is a block an entry (`CReleasedArmyReader`, `CReleasedArmies`):
 | `min_divisions` | at least so many, industry or not | 0 |
 | `max_divisions` | at most so many; 0 is no army | no limit |
 | `strength` | the share of its own full strength a brigade begins with, above 0 and up to 1 | 1 |
+| `officers` | the share of the officers all its units call for that the country is brought up to, above 0 and up to 2 | none given, as the original |
 | `technology = yes` | the brigades begin at the country's levels, which are the former owner's by then | at none, as the original's |
 
 - **The first entry is taken** whose cause and trigger fit and that has a kind the country can raise; `max_divisions = 0`
@@ -332,6 +333,12 @@ rebels. It is a block an entry (`CReleasedArmyReader`, `CReleasedArmies`):
   country's yet.
 - **The mix is dealt, not drawn**: each division is of the kind furthest behind its share by weight, the first of the
   file's among equals. No generator is touched.
+- **The officers come from nowhere** and the former owner loses none; a country with more already keeps them. They are
+  counted once the army stands, by each brigade's own figure whatever its strength, and the divisions begin with the
+  organisation the ratio leaves them (`organisation.md`, section 1). **Without the key a released country has next to
+  none**, and its divisions, the original's three brigades too, fall to about 1 organisation in the first hours. Units
+  that come later - a theatre's headquarters, the rebels' armies - ask for more, and `MAX_OFFICERS` `[defines]` says from
+  where more officers do nothing. An entry that gives no army gives no officers.
 - **A template with the player's own division names** gives its divisions those (`builders.md`, section 14).
 - **Nothing of it is saved**: the file is read with the game, and what it raised are units as any other.
 
