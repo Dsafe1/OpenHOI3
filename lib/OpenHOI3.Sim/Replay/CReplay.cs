@@ -19,6 +19,9 @@ public sealed class CReplay
 	private readonly Func<int, CReplayEntry?>? _source;
 	private int _next;
 
+	/// <summary>Recording: the AI's sectors, watched from step to step.</summary>
+	private readonly CSectorWatch _sectors = new();
+
 	/// <summary>The next entry, read and not yet taken: a file is read once an entry, so a look ahead is kept here.</summary>
 	private CReplayEntry? _peeked;
 
@@ -190,6 +193,7 @@ public sealed class CReplay
 		var done = new List<CCommand>();
 		state.DoneInStep = done;
 		ulong[] marks = CAiMarks.Of(state);
+		_sectors.Begin(state);
 		try
 		{
 			step(state);
@@ -200,6 +204,8 @@ public sealed class CReplay
 		}
 		// What of the AI's own the game's hour reads, kept where the step changed it (CAiMarks).
 		CAiMarks.KeepChanged(state, marks, done);
+		// And what a save holds of the AI's on the units. No called step touches it, so those are not asked.
+		_sectors.KeepChanged(state, done);
 		if (state.Random.Draws < draws || state.AiRandom.Draws < aiDraws)
 		{
 			throw new InvalidOperationException($"{name} seeded a generator again, which a recording cannot play back");

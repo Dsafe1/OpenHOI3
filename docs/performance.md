@@ -2663,3 +2663,17 @@ the loading screen's window beside it, 0.2 the mod's own typefaces, 0.8 each dec
 **The look is the same**: ten groups of windows in each of the five themes, default and compact, and eighteen more in the first one at its default size, photographed on the engine before and after and set side by side, 977 pictures. Not photographed: the windows of a late war,
 the replay's, the chat and the map modes. What differs is
 what differs between two runs of one engine - a flag waving, words in a box one types in standing a pixel higher or lower - and the thumb of a list whose rows are not all made yet, up to seven pixels longer or shorter.
+
+## 59. What keeping cut-off land from the rebels costs
+
+`profile <install> 3 warm=1 hash` of a late-war BlackICE game (1 October 1942, nobody played), the build before the fix
+`rebels_leave_stranded_land` beside the build with it, in turn, one run at a time: 3,712, 3,807 and 3,645 ms a day before,
+3,660, 3,697 and 3,782 with - no slower beyond the spread of the runs. The step it is in, 0.90 to 0.92 ms an hour before
+and 0.91 to 0.95 with; the garbage is 1,140 MB a day in both, and no such land changed hands, so the hash is the same.
+
+## 60. What keeping the front sectors in a recording costs
+
+`headless <install> 1939.12.6 load=<a BlackICE game of 1 December 1939, nobody played, front_sectors on> record=FILE hash`, five days,
+the build before beside the build with it, in turn, one run at a time: 14.0, 10.8 and 10.8 s before, 16.2, 11.4 and 10.4 with, the first
+of each on a cold disk - no slower beyond the spread of the runs. The recording is 275 KB where it was 267, and the hash is the same at 5 of 5
+midnights. A game that is not recorded does none of it.

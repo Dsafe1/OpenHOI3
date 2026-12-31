@@ -6,6 +6,7 @@ using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Revolts;
 using OpenHOI3.Sim.Rules;
+using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
 
 namespace OpenHOI3.Tests.Sim;
@@ -362,9 +363,12 @@ public class StrandedLandTests
 	[Fact]
 	public void The_rebels_holding_stranded_land_lose_it_and_never_take_it_by_the_block()
 	{
-		// The rebels hold Cyp, between Finland's Pecenga and Britain's Titovka: kept every hour, as the original keeps
-		// it, and at the week's hour one each, Finland's met first.
+		// Without the fix rebels_leave_stranded_land, whose own tests are below. The rebels hold Cyp, between Finland's
+		// Pecenga and Britain's Titovka: kept every hour, as the original keeps it, and at the week's hour one each,
+		// Finland's met first.
+		var rules = new CRules(new[] { EFix.RebelsLeaveStrandedLand }, new[] { EChoice.StrandedLandBlocks });
 		CGameState state = Anchored(World(neighbourInfrastructure: 1));
+		state.Rules.CopyFrom(rules);
 		state.Province(Cyp).Controller = Reb;
 		state.Province(Titovka).Controller = Eng;
 		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
@@ -373,6 +377,7 @@ public class StrandedLandTests
 		// The rebels holding Pecenga, first, and Finland Titovka: the rebels are no anchor, so Finland's is the only
 		// enemy counted and the first, and takes Cyp at the week's hour.
 		state = Anchored(World(neighbourInfrastructure: 1));
+		state.Rules.CopyFrom(rules);
 		state.Province(Pecenga).Controller = Reb;
 		Join(state, Titovka, Salla);
 		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
@@ -494,6 +499,118 @@ public class StrandedLandTests
 			Assert.True(CStrandedLand.Run(single, single.Province(Cyp)));
 			Assert.Equal(Fin, single.Province(Cyp).Controller);
 		}
+	}
+
+	/// <summary>An enhanced game's rules but for <c>rebels_leave_stranded_land</c>.</summary>
+	private static CRules WithoutRebelsFix => new(new[] { EFix.RebelsLeaveStrandedLand });
+
+	[Fact]
+	public void The_original_hands_land_in_no_area_to_a_rising_beside_it_and_never_takes_it_back()
+	{
+		foreach (CRules rules in new[] { Faithful, WithoutRebelsFix })
+		{
+			CGameState state = World(atWar: false);
+			state.Rules.CopyFrom(rules);
+			state.Province(Pecenga).Controller = Reb;
+			state.Province(Titovka).Controller = Reb;
+			Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+			Assert.Equal(Reb, state.Province(Cyp).Controller);
+			state.Province(Pecenga).Controller = Sov;
+			state.Province(Titovka).Controller = Sov;
+			Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
+			Assert.Equal(Reb, state.Province(Cyp).Controller);
+		}
+	}
+
+	[Fact]
+	public void Under_the_fix_the_rebels_are_handed_no_land_in_no_area()
+	{
+		// Beside their ground in an area, and beside theirs in none.
+		foreach (int infrastructure in new[] { 2, 1 })
+		{
+			CGameState state = World(neighbourInfrastructure: infrastructure);
+			state.Province(Pecenga).Controller = Reb;
+			state.Province(Titovka).Controller = Reb;
+			Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
+			Assert.Equal(Sov, state.Province(Cyp).Controller);
+			// A country at war with its holder still takes it, whichever of the two the walk meets last.
+			state.Province(Pecenga).Controller = Fin;
+			Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+			Assert.Equal(Fin, state.Province(Cyp).Controller);
+		}
+	}
+
+	[Fact]
+	public void Under_the_fix_land_the_rebels_hold_goes_back_to_its_owner_once_they_hold_no_ground_in_an_area_beside_it()
+	{
+		CGameState state = World(atWar: false);
+		state.Province(Cyp).Controller = Reb;
+		state.Province(Pecenga).Controller = Sov;
+		state.Province(Titovka).Controller = Reb;
+		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Reb, state.Province(Cyp).Controller);
+		state.Province(Titovka).Controller = Sov;
+		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Sov, state.Province(Cyp).Controller);
+		Assert.False(CStrandedLand.Run(state, state.Province(Cyp)));
+	}
+
+	[Fact]
+	public void Under_the_fix_it_goes_to_the_owners_enemy_beside_it_and_never_to_a_neutral()
+	{
+		// Finland, at war with the Soviet Union, holds all the ground beside it.
+		CGameState state = World();
+		state.Province(Cyp).Controller = Reb;
+		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Fin, state.Province(Cyp).Controller);
+		// At peace Finland is a neutral, though the rebels are its enemy.
+		state = World(atWar: false);
+		state.Province(Cyp).Controller = Reb;
+		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Sov, state.Province(Cyp).Controller);
+		// Ground of the owner's own beside it comes before its enemy's.
+		state = World();
+		Join(state, Cyp, Murmansk);
+		state.Province(Cyp).Controller = Reb;
+		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Sov, state.Province(Cyp).Controller);
+	}
+
+	[Fact]
+	public void Under_the_fix_the_rebels_keep_land_in_no_area_while_a_land_unit_of_theirs_stands_in_it()
+	{
+		// An army of theirs keeps it; an air unit of theirs, or an army of its owner's, does not.
+		foreach ((EUnitKind kind, CCountryTag of, bool kept) in new[]
+			{ (EUnitKind.Division, Reb, true), (EUnitKind.Air, Reb, false), (EUnitKind.Division, Sov, false) })
+		{
+			CGameState state = World(atWar: false);
+			state.Province(Cyp).Controller = Reb;
+			var unit = new CUnit(kind, of) { Id = 100, Location = Cyp, Name = "u" };
+			state.Country(of)!.Units.Add(unit);
+			Assert.Equal(!kept, CStrandedLand.Run(state, state.Province(Cyp)));
+			Assert.Equal(kept ? Reb : Sov, state.Province(Cyp).Controller);
+			if (kept)
+			{
+				state.Country(of)!.Units.Remove(unit);
+				state.RecheckPositions();
+				Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+				Assert.Equal(Sov, state.Province(Cyp).Controller);
+			}
+		}
+	}
+
+	[Fact]
+	public void Under_the_fix_two_provinces_the_rebels_hold_do_not_keep_each_other()
+	{
+		CGameState state = World(atWar: false, neighbourInfrastructure: 1);
+		foreach (int id in new[] { Cyp, Pecenga, Titovka })
+		{
+			state.Province(id).Controller = Reb;
+		}
+		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+		Assert.Equal(Sov, state.Province(Cyp).Controller);
+		Assert.True(CStrandedLand.Run(state, state.Province(Pecenga)));
+		Assert.Equal(Fin, state.Province(Pecenga).Controller);
 	}
 
 	[Fact]
