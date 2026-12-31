@@ -326,6 +326,7 @@ public partial class CGuiWindow : CGuiObject
 	/// </summary>
 	internal Control? MakeChild(CGuiType child, Node parent, CGuiContext context, string within, Ui.CUiSurface? laidBy)
 	{
+		bool faced = laidBy?.DrawsFaceOf(within, child.Name) == true;
 		switch (child)
 		{
 			case CGuiWindowType windowType:
@@ -336,21 +337,21 @@ public partial class CGuiWindow : CGuiObject
 				return window;
 
 			case CGuiButtonType buttonType:
-				var button = new CGuiButton();
+				var button = new CGuiButton { Faced = faced };
 				button.Initialise(buttonType, context);
 				parent.AddChild(button);
 				_buttons.TryAdd(child.Name, button);
 				return button;
 
 			case CGuiIconType iconType:
-				var icon = new CGuiIcon();
+				var icon = new CGuiIcon { Faced = faced };
 				icon.Initialise(iconType, context);
 				parent.AddChild(icon);
 				_icons.TryAdd(child.Name, icon);
 				return icon;
 
 			case CGuiTextBoxType textBoxType:
-				var textBox = new CGuiTextBox();
+				var textBox = new CGuiTextBox { Faced = faced };
 				textBox.Initialise(textBoxType, context);
 				parent.AddChild(textBox);
 				// The original keeps text boxes in an index where a second of one

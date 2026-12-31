@@ -167,6 +167,10 @@ public partial class CUiSurface
 				(control as CGuiButton)?.TurnShield();      // upright: what turned it is not drawn
 				(control as CGuiIcon)?.StandUpright();
 			}
+			if (control is CGuiObject { Faced: true } left && Draws(props) != "face")
+			{
+				left.MakePicture();                         // by another look, or a `when`, it is drawn by its own
+			}
 			if (control is CGuiIcon ring)
 			{
 				ring.ClosesRing = props.Text("as") == "ring";
@@ -253,6 +257,23 @@ public partial class CUiSurface
 		icon.PivotOffset = Vector2.Zero;
 		icon.Scale = scale;
 		return scale;
+	}
+
+	/// <summary>
+	/// Whether the declaration draws the face of an element that is about to be made, by what it says of it outright; a <c>when</c>
+	/// that says otherwise has its picture made as it is placed (<see cref="PlaceElements"/>).
+	/// </summary>
+	internal bool DrawsFaceOf(string window, string element)
+	{
+		foreach (CUiTreeNode node in _tree.Nodes)
+		{
+			if (node.IsElement && node.Name.Equals(element, StringComparison.OrdinalIgnoreCase)
+				&& (node.Window.Length == 0 ? _type.Name : node.Window).Equals(window, StringComparison.OrdinalIgnoreCase))
+			{
+				return Draws(node.Props) == "face";
+			}
+		}
+		return false;
 	}
 
 	/// <summary>

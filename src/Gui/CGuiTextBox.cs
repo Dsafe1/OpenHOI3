@@ -114,9 +114,10 @@ public partial class CGuiTextBox : CGuiObject
 			{
 				_background = (picture.GetWidth(), picture.GetHeight());
 			}
-			_clip = new Control { Name = "Text", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
-			_clip.Draw += DrawClipped;
-			AddChild(_clip);
+			if (!Faced)
+			{
+				MakeClip();
+			}
 		}
 
 		// Until something sets it, a box shows what its file wrote in it - its picture with nothing on it where it wrote
@@ -137,6 +138,28 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			MakeEditable();
 		}
+	}
+
+	private void MakeClip()
+	{
+		_clip = new Control { Name = "Text", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
+		_clip.Draw += DrawClipped;
+		AddChild(_clip);
+	}
+
+	internal override void MakePicture()
+	{
+		if (!Faced)
+		{
+			return;
+		}
+		base.MakePicture();
+		if (GuiType is CGuiTextBoxType { IsInstant: false, IsEdit: false })
+		{
+			MakeClip();
+			Clip();
+		}
+		Redraw();
 	}
 
 	/// <summary>
@@ -817,7 +840,7 @@ public partial class CGuiTextBox : CGuiObject
 
 	public override void _Draw()
 	{
-		if (HasMeta(CGuiObject.BareMeta))
+		if (IsBare)
 		{
 			return;
 		}

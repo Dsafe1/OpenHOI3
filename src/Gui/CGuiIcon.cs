@@ -43,15 +43,10 @@ public partial class CGuiIcon : CGuiObject
 		_context = context;
 		_frame = type.Frame < 1 ? 1 : type.Frame;
 
-		_rect = new TextureRect
+		if (!Faced)
 		{
-			Name = "Sprite",
-			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-			StretchMode = TextureRect.StretchModeEnum.Scale,
-			MouseFilter = MouseFilterEnum.Ignore,
-		};
-		_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		AddChild(_rect);
+			MakeRect();
+		}
 
 		Place(type, Vector2.Zero);
 		Use(context.Sprites.Find(type.Sprite), type.Sprite);
@@ -64,6 +59,60 @@ public partial class CGuiIcon : CGuiObject
 		}
 		Turn();
 		MouseExited += () => HoverOver(null);
+	}
+
+	private void MakeRect()
+	{
+		_rect = new TextureRect
+		{
+			Name = "Sprite",
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			StretchMode = TextureRect.StretchModeEnum.Scale,
+			MouseFilter = MouseFilterEnum.Ignore,
+		};
+		_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		AddChild(_rect);
+	}
+
+	internal override void MakePicture()
+	{
+		if (!Faced)
+		{
+			return;
+		}
+		base.MakePicture();
+		MakeRect();
+		MoveChild(_rect, 0);
+		if (_sprite is { IsProgressBar: true })
+		{
+			MakeBar(_sprite);
+			if (BarColour is { } colour)
+			{
+				_bar?.Set("vFirstColor", colour);
+			}
+		}
+		else if (_scroll is not null && _rect is not null)
+		{
+			(_rect.Texture, _rect.Material, _rect.TextureRepeat) = (_texture, _scroll.Material, TextureRepeatEnum.Enabled);
+		}
+		else if (_given is { } given)
+		{
+			ShowPicture(given);
+		}
+		else
+		{
+			Show(_shown);
+		}
+		if (Country is { } country)
+		{
+			SetCountry(country);
+		}
+		if (Look != EButtonLook.Up)
+		{
+			(EButtonLook look, Look) = (Look, EButtonLook.Up);
+			SetLook(look);
+		}
+		QueueRedraw();
 	}
 
 	/// <summary>Its picture drawn through a material of its screen's, or plainly again: for a picture with no effect of its own.</summary>
@@ -284,10 +333,7 @@ public partial class CGuiIcon : CGuiObject
 		Place(type, FrameSize(texture, 1) * type.Scale);
 		FillBox();
 		_pictured = true;
-		if (_rect is not null)
-		{
-			_rect.Texture = texture;
-		}
+		Show(texture);
 	}
 
 	/// <summary>
@@ -303,7 +349,7 @@ public partial class CGuiIcon : CGuiObject
 		TellSurface();
 		var type = (CGuiIconType)GuiType;
 		int frames = _sprite?.FrameCount ?? 1;
-		if (_texture is null || _rect is null || _sprite is { IsProgressBar: true } or { IsPieChart: true })
+		if (_texture is null || _sprite is { IsProgressBar: true } or { IsPieChart: true })
 		{
 			SetTexture(picture);
 			return;
@@ -314,8 +360,12 @@ public partial class CGuiIcon : CGuiObject
 			picture.GetWidth(), picture.GetHeight()) is not { } part)
 		{
 			FillBox();
-			_rect.Texture = null;
+			Show(null);
 			return;
+		}
+		if (_rect is null)
+		{
+			return;                                         // drawn by the declaration, from the picture given
 		}
 		_rect.SetAnchorsPreset(LayoutPreset.TopLeft);
 		_rect.Position = new Vector2(part.X, part.Y);
@@ -328,7 +378,19 @@ public partial class CGuiIcon : CGuiObject
 	private Texture2D? _given;
 
 	/// <summary>The whole picture a screen gave it, uncut to its sprite's room; its own where none was: what a declared style's layer draws (uilanguage.md, section 9.2).</summary>
-	public Texture2D? OwnPicture => _given ?? _rect?.Texture;
+	public Texture2D? OwnPicture => _given ?? _shown;
+
+	/// <summary>The picture shown: the sprite's frame, another's, a flag; by its own node or, where there is none, by the declaration.</summary>
+	private Texture2D? _shown;
+
+	private void Show(Texture2D? picture)
+	{
+		_shown = picture;
+		if (_rect is not null)
+		{
+			_rect.Texture = picture;
+		}
+	}
 
 	/// <summary>The picture over the whole of the icon again, after <see cref="ShowPicture"/> put it in a part of it.</summary>
 	private void FillBox()
@@ -378,9 +440,10 @@ public partial class CGuiIcon : CGuiObject
 			// The bar's two pictures: the part that is filled, and the rest of it.
 			_texture = sprite.OverlayFile.Length == 0 ? null : _context.Textures.LoadFromGamePath(sprite.OverlayFile, sprite.File, sprite.OverlayFileLine);
 			_rest = sprite.MaskFile.Length == 0 ? null : _context.Textures.LoadFromGamePath(sprite.MaskFile, sprite.File, sprite.MaskFileLine);
-			_bar = _context.ProgressBars.Material(sprite, _texture, _rest);
-			Material = _bar?.Material;
-			_bar?.Set("CurrentState", _progress / 100f);
+			if (!Faced)
+			{
+				MakeBar(sprite);
+			}
 			Place(type, sprite.TileSize * type.Scale);
 			MouseFilter = MouseFilterEnum.Ignore;
 			ShowTexture(null);
@@ -395,9 +458,9 @@ public partial class CGuiIcon : CGuiObject
 			_scroll = _context.ProgressBars.ScrollMaterial(sprite);
 			Place(type, sprite.TileSize * type.Scale);
 			MouseFilter = MouseFilterEnum.Ignore;
+			Show(_texture);
 			if (_rect is not null)
 			{
-				_rect.Texture = _texture;
 				_rect.Material = _scroll?.Material;
 				_rect.TextureRepeat = TextureRepeatEnum.Enabled;
 			}
@@ -430,6 +493,13 @@ public partial class CGuiIcon : CGuiObject
 		// What is drawn takes the click, so that the map under a panel does not.
 		MouseFilter = sprite is { AlwaysTransparent: true } ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop;
 		ShowTexture(_texture);
+	}
+
+	private void MakeBar(CSpriteType sprite)
+	{
+		_bar = _context.ProgressBars.Material(sprite, _texture, _rest);
+		Material = _bar?.Material;
+		_bar?.Set("CurrentState", _progress / 100f);
 	}
 
 	/// <summary>
@@ -674,7 +744,7 @@ public partial class CGuiIcon : CGuiObject
 			_shield = null;
 			_texture = null;
 			_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-			_rect.Texture = flag;
+			Show(flag);
 			FlagShown?.Invoke(_rect, flag);
 			// Upright in its box: the file's rotation is the shield's, about the shield's own middle.
 			Rotation = 0f;
@@ -683,6 +753,18 @@ public partial class CGuiIcon : CGuiObject
 		}
 		if (_sprite is not { IsMaskedShield: true })
 		{
+			return;
+		}
+		if (Faced)
+		{
+			// Its flag is the declaration's to draw: no shield is made, and it has the size of one.
+			if (_context.Shields.Flag(country) is not null && _context.Shields.Size(_sprite) is { } sized)
+			{
+				Place(GuiType, sized * ((CGuiIconType)GuiType).Scale);
+				Turn();
+			}
+			_texture = null;
+			ShowTexture(null);
 			return;
 		}
 		_shield?.QueueFree();
@@ -749,19 +831,15 @@ public partial class CGuiIcon : CGuiObject
 
 	private void ShowTexture(Texture2D? texture)
 	{
-		if (_rect is null)
-		{
-			return;
-		}
 		bool isBar = _sprite is { IsProgressBar: true };
-		_rect.Texture = texture is null || isBar ? null : Frame(texture, _frame, _sprite?.FrameCount ?? 1);
+		Show(texture is null || isBar ? null : Frame(texture, _frame, _sprite?.FrameCount ?? 1));
 	}
 
 	private static readonly int DrawSection = Debug.CFrameSections.Register("icons drawn");
 
 	public override void _Draw()
 	{
-		if (HasMeta(CGuiObject.BareMeta))
+		if (IsBare)
 		{
 			return;
 		}

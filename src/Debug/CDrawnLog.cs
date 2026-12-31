@@ -39,7 +39,7 @@ public static class CDrawnLog
 					.Append(FormattableString.Invariant($"\t{rect.Position.X:0.#} {rect.Position.Y:0.#} {rect.Size.X:0.#} {rect.Size.Y:0.#}"))
 					.Append(FormattableString.Invariant($"\tturned {control.Rotation:0.###} scale {control.Scale.X:0.##} {control.Scale.Y:0.##}"))
 					.Append('\t').Append(control.Modulate.ToHtml()).Append(' ').Append(control.SelfModulate.ToHtml())
-					.Append(control.HasMeta(CGuiObject.BareMeta) ? "\tbare" : "\town");
+					.Append(control is CGuiObject { IsBare: true } || control.HasMeta(CGuiObject.BareMeta) ? "\tbare" : "\town");
 				if (control is TextureRect picture)
 				{
 					into.Append("\tpicture ").Append(picture.Texture?.GetInstanceId() ?? 0);

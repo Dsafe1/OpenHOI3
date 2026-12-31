@@ -2582,3 +2582,8 @@ differ. A change takes 4 to 7 ms where it took 60 to 150, over all the processor
 200 pixels high; the text server drew each letter for it, into pictures of some megabytes a typeface held beside the ones on the
 card, and kept them for the run. A mod with a typeface beside each of its fonts - BlackICE's has 32 - held 148 MB so, the base game's stand-ins 37. The
 size is let go of once the typeface is measured (`CGuiFonts.ForgetProbe`): 31 MB stays.
+
+**The pictures of elements a declaration draws.** An element placed with `draw = face` kept what draws it in a faithful game - an icon's
+and a button's `TextureRect`, a button's material and caption, a flag's shield, the control a text box is cut off on - bare and never seen. A
+control is 3.7 KB of the engine's, a material 1.1 and a block of the card's. They are not made (`CGuiObject.Faced`), and are made
+where another look, or a `when`, has the element drawn by its own picture (`MakePicture`).

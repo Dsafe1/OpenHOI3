@@ -460,7 +460,7 @@ public partial class CGuiScrollbar : CGuiObject, Ui.IUiBar
 
 	public override void _Draw()
 	{
-		if (HasMeta(BareMeta) || _drawnEnds is not null)
+		if (IsBare || _drawnEnds is not null)
 		{
 			return;
 		}

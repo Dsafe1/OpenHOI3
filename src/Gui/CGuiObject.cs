@@ -22,7 +22,14 @@ public partial class CGuiObject : Control
 	/// <summary>Marks an element bare, and what it holds.</summary>
 	public static void MarkBare(Node node)
 	{
-		node.SetMeta(BareMeta, true);
+		if (node is CGuiObject element)
+		{
+			element.IsBare = true;
+		}
+		else
+		{
+			node.SetMeta(BareMeta, true);
+		}
 		// An icon's picture is a child it draws through: hidden, so that a screen tinting the icon - a party's colour swatch -
 		// does not bring the picture back into sight over the window's own drawing.
 		if (node is TextureRect picture)
@@ -38,7 +45,12 @@ public partial class CGuiObject : Control
 	/// <summary>Its own picture and words drawn again: the theme taken now shows them (<c>draw = own</c>), the last did not.</summary>
 	public static void UnmarkBare(Node node)
 	{
-		if (node.HasMeta(BareMeta))
+		if (node is CGuiObject { IsBare: true } element)
+		{
+			element.IsBare = false;
+			element.MakePicture();
+		}
+		else if (node.HasMeta(BareMeta))
 		{
 			node.RemoveMeta(BareMeta);
 			if (node is TextureRect picture)
@@ -60,6 +72,20 @@ public partial class CGuiObject : Control
 	/// for an element of a window built from its <c>.gui</c> declaration, which tells nothing.
 	/// </summary>
 	public Ui.CUiSurface? Surface { get; set; }
+
+	/// <summary>Whether the window's declaration draws its face, and none of its own picture shows (<see cref="MarkBare"/>).</summary>
+	public bool IsBare { get; private set; }
+
+	/// <summary>
+	/// Told before it is made (<c>uilanguage.md</c>, section 11.1): the declaration draws its face, so the picture and the words of its
+	/// own - nodes of their own, a button's with a material - are not made, but where another look wants them
+	/// (<see cref="MakePicture"/>). They were a third of the nodes of BlackICE's screens, none of them ever seen
+	/// (<c>docs/performance.md</c>, section 49).
+	/// </summary>
+	internal bool Faced { get; set; }
+
+	/// <summary>What <see cref="Faced"/> left out made now, as it stands: a look draws the element by its own picture.</summary>
+	internal virtual void MakePicture() => Faced = false;
 
 	/// <summary>
 	/// Puts the element where its screen wants it in its window - a marker beside the column it speaks of. In a declared window

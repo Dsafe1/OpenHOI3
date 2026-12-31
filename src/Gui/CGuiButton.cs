@@ -255,17 +255,10 @@ public partial class CGuiButton : CGuiObject
 		_clickSound = Interface.Sound.CClickSound.Choose(type.ClickSound, _sprite?.ClickSound ?? "");
 		_untickSound = Interface.Sound.CClickSound.Choose(type.UpSound, _sprite?.ClickSound ?? "");
 
-		_rect = new TextureRect
+		if (!Faced)
 		{
-			Name = "Sprite",
-			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-			StretchMode = TextureRect.StretchModeEnum.Scale,
-			MouseFilter = MouseFilterEnum.Ignore,
-		};
-		_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		_material = context.ButtonShader.Material(_sprite);
-		_rect.Material = _material;
-		AddChild(_rect);
+			MakeRect(context);
+		}
 		ShowFrame();
 
 		_font = context.Fonts.Find(type.Font);
@@ -288,6 +281,41 @@ public partial class CGuiButton : CGuiObject
 		{
 			FollowVisibility();
 		}
+	}
+
+	private void MakeRect(CGuiContext context)
+	{
+		_rect = new TextureRect
+		{
+			Name = "Sprite",
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			StretchMode = TextureRect.StretchModeEnum.Scale,
+			MouseFilter = MouseFilterEnum.Ignore,
+		};
+		_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		_material = context.ButtonShader.Material(_sprite);
+		_rect.Material = _material;
+		AddChild(_rect);
+	}
+
+	internal override void MakePicture()
+	{
+		if (!Faced || _context is not { } context)
+		{
+			return;
+		}
+		base.MakePicture();
+		MakeRect(context);
+		MoveChild(_rect, 0);
+		ShowFrame();
+		SetText(_captionText);
+		ShowBlank();
+		ApplyLook();
+		if (Country is { } country)
+		{
+			SetCountry(country);
+		}
+		Tint();
 	}
 
 	/// <summary>
@@ -462,6 +490,10 @@ public partial class CGuiButton : CGuiObject
 		{
 			text = "";
 		}
+		if (Faced)
+		{
+			return;                                         // the declaration's style writes them
+		}
 		if (text.Trim().Length == 0)
 		{
 			_caption?.QueueFree();
@@ -548,8 +580,21 @@ public partial class CGuiButton : CGuiObject
 	/// </summary>
 	public void SetCountry(CCountry country)
 	{
-		if (_context is null || _sprite is not { IsMaskedShield: true } || _context.Shields.View(country, _sprite) is not { } shield
-			|| _context.Shields.Size(_sprite) is not { } size)
+		if (_context is null || _sprite is not { IsMaskedShield: true } || _context.Shields.Size(_sprite) is not { } size
+			|| Faced && _context.Shields.Flag(country) is null)
+		{
+			return;
+		}
+		if (Faced)
+		{
+			Country = country;                              // its flag is the declaration's to draw: no shield is made
+			_texture = null;
+			_mask = null;
+			Place(GuiType, size);
+			TellSurface();
+			return;
+		}
+		if (_context.Shields.View(country, _sprite) is not { } shield)
 		{
 			return;
 		}
@@ -600,7 +645,7 @@ public partial class CGuiButton : CGuiObject
 		{
 			return;
 		}
-		if (Surface is not null && HasMeta(BareMeta))
+		if (Surface is not null && IsBare)
 		{
 			// Its face is a declared window's style, upright in its box: the rotation is the shield's, which is not drawn.
 			Rotation = 0f;
@@ -773,7 +818,7 @@ public partial class CGuiButton : CGuiObject
 		}
 		// A bare button's face is its declared window's drawing, which fills its rectangle: the picture it does not show is
 		// not its shape.
-		if (_mask is null || _sprite is null || Size.X <= 0f || Size.Y <= 0f || HasMeta(BareMeta))
+		if (_mask is null || _sprite is null || Size.X <= 0f || Size.Y <= 0f || IsBare)
 		{
 			return true;
 		}
