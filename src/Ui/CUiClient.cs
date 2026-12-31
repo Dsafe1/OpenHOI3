@@ -576,7 +576,7 @@ public sealed class CUiClient
 	/// <summary>What a view enlarges, the letters of the look's typefaces as distance fields, made before a page of it is first opened.</summary>
 	private void BeginFields()
 	{
-		if (Set.EveryWindow.Any(window => window.Nodes().Any(node => node.Kind.Name == "view")))
+		if (Set.EveryWindow.SelectMany(window => window.Nodes()).Concat(Set.Templates.Values.SelectMany(template => CUiNode.WalkAll(template.Content))).Any(node => node.Kind.Name == "view"))
 		{
 			Faces.BeginFields(Look.FontFiles());
 		}

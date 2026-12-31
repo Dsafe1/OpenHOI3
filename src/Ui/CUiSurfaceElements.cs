@@ -160,13 +160,13 @@ public partial class CUiSurface
 			}
 			if (control is CGuiScrollbar bar)
 			{
+				CUiSliderFace? face = null;
+				foreach (Node child in bar.GetChildren())
+				{
+					face ??= child as CUiSliderFace;
+				}
 				if (props.Text("style").Length > 0)
 				{
-					CUiSliderFace? face = null;
-					foreach (Node child in bar.GetChildren())
-					{
-						face ??= child as CUiSliderFace;
-					}
 					if (face is null)
 					{
 						face = new CUiSliderFace(_client, bar);
@@ -174,6 +174,11 @@ public partial class CUiSurface
 					}
 					face.Ground = GroundOf(node);
 					face.Style(props);
+				}
+				else if (face is not null)
+				{
+					face.LetGo();                           // the look before drew it by a style
+					bar.DrawnByFile();
 				}
 			}
 			else if (seat.Bare && Draws(props) is "own" or "both")
@@ -208,6 +213,10 @@ public partial class CUiSurface
 				{
 					(double w, double h, double pixel) = (rect.W, rect.H, 1 / PixelScale());
 					flag.FlagShown = (picture, shown) => _client.Materials.Apply(picture, cloth, shown, w, h, pixel);
+				}
+				else if (flag.FlagShown is not null)
+				{
+					flag.FlagShown = null;                  // the look before drew it through a material
 				}
 			}
 			if (control is CGuiObject element)

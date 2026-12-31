@@ -172,7 +172,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			if (begun.Add(fact.Key))
 			{
-				window.Publish(fact.Key, FactText(fact.Value, null));
+				Begin(fact);
 			}
 		}
 		_changedFacts.Clear();                              // what a fact begins with is no change of it: nothing plays, and sounds, for that
@@ -180,6 +180,32 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		window.VisibilityChanged += WindowShownOrHidden;
 		window.ChildEnteredTree += PutIn;
 		Watch();
+	}
+
+	/// <summary>The facts of the window's that nobody has said anything of since a declaration began them (section 13.4), and what with.</summary>
+	private readonly Dictionary<string, string> _begun = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>A fact is published, whatever it had: it is its screen's or a key's now, and no longer the declaration's to begin.</summary>
+	internal void FactSaid(string name) => _begun.Remove(name);
+
+	private void Begin(CUiProp fact)
+	{
+		string text = FactText(fact.Value, null);
+		_window.Publish(fact.Key, text);
+		_begun[fact.Key] = text;
+		_changedFacts.Remove(fact.Key);                     // no change of it: nothing plays for it
+	}
+
+	/// <summary>The window's declaration is another theme's own now: a fact it begins otherwise takes that, where nobody has said it since.</summary>
+	private void BeginFactsAgain()
+	{
+		foreach (CUiProp fact in _declared.Props.Get("facts")?.Block?.All ?? CUiProps.Empty.All)
+		{
+			if (_begun.TryGetValue(fact.Key, out string? was) && was != FactText(fact.Value, null))
+			{
+				Begin(fact);
+			}
+		}
 	}
 
 	/// <summary>Whether the declaration places an element of a window's by that name, in any variant.</summary>
@@ -884,7 +910,12 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		KeepLeans();
 		if ((_declared.IsMarker ? _client.Set.FindMarker(_type.Name, _client.Look.Themes) : _client.FindWindow(_type.Name, _within)) is { } theirs)
 		{
+			bool another = !ReferenceEquals(_declared, theirs);
 			_declared = theirs;                             // a theme may have the window, or the marker, whole for itself (section 8.4)
+			if (another)
+			{
+				BeginFactsAgain();
+			}
 		}
 		List<(CUiTreeNode Node, CUiNodeLife? Life)> played = _animated.Select(node => (node, _life.GetValueOrDefault(node.Id))).ToList();
 		CUiTree was = _tree;

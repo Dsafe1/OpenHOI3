@@ -425,6 +425,7 @@ public partial class CGuiWindow : CGuiObject
 	public void Publish(string name, string value)
 	{
 		_facts ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+		OwnSurface?.FactSaid(name);
 		if (_facts.TryGetValue(name, out string? known) && known == value)
 		{
 			return;

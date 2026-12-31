@@ -329,6 +329,22 @@ public partial class CGuiScrollbar : CGuiObject, Ui.IUiBar
 		QueueRedraw();
 	}
 
+	/// <summary>Drawn by its own pictures and words again, where a look gives it no style after one that did (<see cref="DrawnByStyle"/>).</summary>
+	public void DrawnByFile()
+	{
+		_drawnEnds = null;
+		_sliderLength = SizeAlong(_slider?.Texture);
+		foreach (Node child in GetChildren())
+		{
+			if (child is Control part and not Ui.CUiSliderFace)
+			{
+				part.Visible = true;
+			}
+		}
+		PlaceSlider();
+		QueueRedraw();
+	}
+
 	/// <summary>Something of it changed: its value, what the pointer is on, whether it is held, locked or greyed.</summary>
 	public event Action? Changed;
 

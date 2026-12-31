@@ -1107,7 +1107,7 @@ what is inside it from the declaration instead of the type's own children**. Wha
 | `place` | where it stands: `left`, `right`, `top`, `bottom`, `width`, `height`, `centre` - lengths, anchors, expressions; and `keep = { top right bottom left }`, kept on the screen so far in from its edges: moved in, and laid out no larger than that leaves, what scrolls in it giving way. Where not given, its `host` rectangle: where the `.gui` file and the screen put it |
 | `layer` | `as_made` (where the engine draws it today) or `top`: over all else in what holds it from when it is shown, for the eye and the pointer alike - the multiplayer menu over the main menu's panel, which its file has after it. Over the whole interface a window is put by a `veil` that covers the screen |
 | `omit` | 11.1 |
-| `facts` | facts it begins with (13.4): `facts = { tab = resources }`, the tab shown before one is pressed |
+| `facts` | facts it begins with (13.4): `facts = { tab = resources }`, the tab shown before one is pressed. A theme's own declaration (8.4) that begins one otherwise is heard at a switch where nobody has said the fact since |
 | `enter`, `leave`, `change` | how it comes, goes, and shows new contents (section 14); a `when` of the window's may give another - an order given goes another way than one put away |
 | `veil` | what lies under it while it is up (section 16) |
 | `grip` | the named part a moveable window is dragged by (section 16) |

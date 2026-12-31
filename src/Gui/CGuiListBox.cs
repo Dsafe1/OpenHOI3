@@ -1203,7 +1203,18 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	{
 		if (_byHeights && !ScrollsWhole)
 		{
-			entries = entries.Select(entry => entry is CGuiListSlot slot && slot.Make() is { } made ? made : entry).ToList();
+			entries = entries.Select(entry =>
+			{
+				if (entry is not CGuiListSlot slot || slot.Make() is not { } made)
+				{
+					return entry;
+				}
+				if (!_entries.Contains(slot))
+				{
+					slot.Free();                            // in no tree and nobody's now; one held already goes below, not being wanted
+				}
+				return made;
+			}).ToList();
 		}
 		DropFilter();
 		var wanted = new HashSet<Control>(entries);
