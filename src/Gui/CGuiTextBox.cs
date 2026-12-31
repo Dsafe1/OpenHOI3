@@ -248,6 +248,19 @@ public partial class CGuiTextBox : CGuiObject
 		}
 	}
 
+	/// <summary>
+	/// A box no longer seen has not the keyboard, and its frames stop with its window's: said here, or the box shown again would find
+	/// nothing changed (<see cref="ProcessBox"/>), whatever its window was laid out as meanwhile.
+	/// </summary>
+	public override void _Notification(int what)
+	{
+		if (what == NotificationVisibilityChanged && _hadKeyboard && !IsVisibleInTree())
+		{
+			_hadKeyboard = false;
+			TellSurface();
+		}
+	}
+
 	/// <summary>A box that goes gives up the keyboard, so that nothing asks it afterwards.</summary>
 	public override void _ExitTree()
 	{
