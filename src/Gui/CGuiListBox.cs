@@ -1713,12 +1713,35 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		Glided?.Invoke();
 	}
 
+	/// <summary>Whether what the pointer is on is no part of the list nor of a window the list stands in: another window lies over it there.</summary>
+	private bool IsUnderAnother()
+	{
+		Node? over = GetViewport().GuiGetHoveredControl();
+		if (over is null || over == this || IsAncestorOf(over))
+		{
+			return false;
+		}
+		while (over is not null and not CGuiWindow)
+		{
+			over = over.GetParent();
+		}
+		return over is not null && !over.IsAncestorOf(this);
+	}
+
 	/// <summary>
 	/// The wheel scrolls the list the mouse is over, a line a notch, whatever of the
 	/// list it is over - a line's button would otherwise keep the turn to itself.
 	/// </summary>
 	public override void _Input(InputEvent @event)
 	{
+		if (@event is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp or MouseButton.WheelDown })
+		{
+			return;
+		}
+		if (Surface is not null && IsUnderAnother())
+		{
+			return;                                         // the choice laid over the page has the wheel, not the page's list under it
+		}
 		if (_asHigh && (_outer is not null || Ui.CUiScrollHold.Scrolls(this)))
 		{
 			return;                                         // none of its rows is out of its view: what it stands in scrolls them
