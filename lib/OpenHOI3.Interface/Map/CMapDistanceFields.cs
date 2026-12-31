@@ -23,7 +23,7 @@ namespace OpenHOI3.Interface.Map;
 /// </list>
 /// A distance is from the pixel's middle to the nearest pixel on a border, plus half a pixel: a pixel beside a border
 /// is half a pixel from it. Nothing here is the game's: it is made from the map and the colours being drawn.
-/// <para>**Nothing as large as the map is held or made for it** (<c>docs/performance.md</c>, section 49). Each channel is held in
+/// <para>**Nothing as large as the map is held or made for it** (<c>docs/performance.md</c>, section 58). Each channel is held in
 /// squares (<see cref="CMapTiles"/>), the alpha as a class a province; where provinces change colour only the squares within
 /// reach of them are worked out again, a strip at a time in a buffer of a megabyte or two; and the four bytes a pixel a
 /// texture wants are written where they are wanted (<see cref="Write"/>).</para>

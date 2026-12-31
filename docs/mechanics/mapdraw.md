@@ -791,4 +791,4 @@ runs in pixel steps that the beaches already round in the terrain view, and a ba
 user: "lighter, akin to what the province borders are"); BlackICE's files cut the land and its beaches
 to that line, so the coast's edge and its band run smooth together. **They are held in squares of 64 pixels** (`CMapTiles`), one that
 is the same all over as one byte, and where provinces change colour only the squares within reach of them are worked out
-again; so too the fronts (`performance.md`, section 49).
+again; so too the fronts (`performance.md`, section 58).

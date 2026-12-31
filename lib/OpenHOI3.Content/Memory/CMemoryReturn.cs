@@ -11,7 +11,7 @@ namespace OpenHOI3.Content.Memory;
 /// what is live, until the game's own allocations have used it again. One collection that compacts every generation and
 /// decommits what it leaves free gives it back (<c>docs/performance.md</c>, section 12). The C library, whose heap the engine's
 /// own objects are in, keeps the holes a load leaves in the same way, and is asked for its whole free pages too where it can be:
-/// on Linux (section 49).
+/// on Linux (section 58).
 ///
 /// It stops every managed thread while it runs - a second after the longest loads - so it is asked for only where
 /// nothing is played: behind the loading screen, before a session's hours begin, and in the tools after a load. It

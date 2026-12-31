@@ -44,7 +44,7 @@ public partial class CTechnologyView : CCountryView
 	/// <summary>
 	/// The entries of the folder that is open, and of no other once it is shown (<see cref="LetGo"/>): a folder's tree is made as
 	/// it is opened, as the original makes it. Every folder's kept was 851 entries of BlackICE's for the dozen or fifty one
-	/// sees, some 360 MB (docs/performance.md, section 49).
+	/// sees, some 360 MB (docs/performance.md, section 58).
 	/// </summary>
 	private readonly Dictionary<string, List<CTechTreeEntry>> _trees = new(StringComparer.OrdinalIgnoreCase);
 	private readonly List<CTechSkillEntry> _skills = new();

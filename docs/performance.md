@@ -2551,7 +2551,7 @@ day before against 5,056, 5,261 and 5,410 with; the order turned round and the m
 does not know the choice and so plays another game from the first midnight. The step the refining is in, 203 to 227 ms at each midnight
 against 218 to 235.
 
-## 49. What the declared interface and the map look hold, and what they cost at the top speed
+## 58. What the declared interface and the map look hold, and what they cost at the top speed
 
 Measured 2026-12-30 and 31 on exports, BlackICE, Italy from 1 January 1936 paused on the map, and again after 50 seconds at the
 top speed with no limit on the frames; a Ryzen 7 9800X3D. *Own* is the process's own memory (`RssAnon`). The runs were held to 5 GB,
@@ -2650,3 +2650,6 @@ The slowest frame of each page's first opening, in ms, the clock paused, one run
 
 **The interface's files read twice.** The loading screen reads them by themselves as the program starts, and the game's own interface read them all again: 0.22 s, and everything they declare, in all five
 themes, held twice for the run, 31 MB. The one reading is taken over, checked then against the `.gui` declarations (`CUiEarly.Take`, `CUiLoader.Finish`).
+
+**And the game was not the same.** The production screen made ready at the load held lend-lease to its limit as an open one does, and sent it: Italy's save of 1 January 1936 run thirty hours
+with nothing pressed had 16,504 energy and 0.03 dissent, where without the declared interface it has 16,557 and 0.07. It has those now (`mechanics/sliders.md`, section 2).

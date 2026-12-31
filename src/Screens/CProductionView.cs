@@ -775,12 +775,20 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		_sliders.Follow(CFixedPoint.FromInt(country.TotalIc), country.ProductionShares, SlidersOwned);
 		// Lend-lease may hold no more than the country may give - nought while it gives to nobody, which the open screen puts
 		// back each time it is drawn, the IC going to the free sliders (FINDINGS-lendleaseslider.md).
-		_sliders.HoldToLimit((int)EProductionCategory.LendLease, _lendLeaseLimit);
+		// Not as it is only drawn once behind the loading screen (DrawUnseen): that sent the shares for a player who had opened nothing, and the
+		// game was another from its first day.
+		if (IsOpen)
+		{
+			_sliders.HoldToLimit((int)EProductionCategory.LendLease, _lendLeaseLimit);
+		}
 		foreach (int share in SliderOrder)
 		{
 			_sliders.Show(share, CSliderText.Value(_sliders.Group[share], _needs[share]), _needLines[share]);
 		}
-		MirrorLocks(country);
+		if (IsOpen)
+		{
+			MirrorLocks(country);
+		}
 	}
 
 	/// <summary>

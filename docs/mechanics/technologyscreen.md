@@ -292,7 +292,7 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
   - `openhoi_techtree_<folder>` [gui]: a window that draws the folder's tree, its groups, headings and arrows, in place of the
     folder's picture, **each technology at the declaration's place `<technology>_position`** in place of the files' position of that
     name; one it names no place for goes to its `openhoi_tech_others`, so that a technology a file adds is never lost. Made as
-    the folder is opened and let go as another is, its technologies with it (`CTechnologyView.LetGo`; `performance.md`, section 49).
+    the folder is opened and let go as another is, its technologies with it (`CTechnologyView.LetGo`; `performance.md`, section 58).
     A folder without one is drawn as before.
   - `openhoi_tech_search`, the box `search_text` and the key `clear`, and `openhoi_tech_found`, its list `lines` of
     `openhoi_tech_found_entry` windows with a key `open` (`CTechFinder`, `CTechnologySearch`): what is typed is looked for in
