@@ -59,6 +59,18 @@ public sealed class CUiScrolling
 	/// <summary>Sent a distance from where it was last sent.</summary>
 	public void By(double distance) => Aim = Math.Clamp(Aim + distance, 0, Room);
 
+	/// <summary>
+	/// Sent on so that a stretch of what it holds shows: its head at the top, as far as there is room; nowhere where all of the
+	/// stretch shows already.
+	/// </summary>
+	public void Reach(double top, double height, double shows)
+	{
+		if (top < Aim || top + height > Aim + shows)
+		{
+			Aim = Math.Clamp(top, 0, Room);
+		}
+	}
+
 	/// <summary>Sent to a share of its room, or put there at once.</summary>
 	public void To(double share, bool eased)
 	{

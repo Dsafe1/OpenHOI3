@@ -481,6 +481,8 @@ the units waiting of that kind, the map shows green where at least one of them m
   does to them afterwards. So all of a kind go wherever one does, but where the game changes between the click and the order. One that may not
   go stays in the list, and `stayed` says how many and why (`EDeployRefusal`), as does an order refused; it is cleared as the next is chosen,
   as is `back`, and with the menu.
+- **The first of the units meant is brought into view** where the list does not show it, gliding as the wheel sends it, a moment after the
+  press (`CUiScrollHold.Reveal`); the player scrolls on from there as he likes.
 - **A key is off** where none of its kind waits, or no province takes one, and its tooltip says which.
 - The menu's fact `placing` is then `all`, each line of the kind marked and `placing_name` their number; the window's own fact `stayed` is
   `yes` while there is something to say. The words are the mod's: `OPENHOI_DEP_ALL_`, `_ALL_TIP_`, `_NONE_` and `_NOWHERE_` with `LAND`, `AIR`

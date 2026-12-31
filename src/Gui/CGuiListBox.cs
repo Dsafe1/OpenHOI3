@@ -536,6 +536,42 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 	}
 
+	/// <summary>
+	/// Ours: an entry brought to the top of the view, as far as the list goes, gliding where the list does; nothing where all of
+	/// it is in view already, or on its way there.
+	/// </summary>
+	public void Reach(Control entry)
+	{
+		int row = _entries.IndexOf(entry);
+		if (row < 0 || !Scrolls)
+		{
+			return;
+		}
+		if (InPart)
+		{
+			if (entry.GetParent() != _content && (entry.Position.Y < _scrollTarget || entry.Position.Y + entry.Size.Y > _scrollTarget + ScrolledRoom))
+			{
+				ScrollToOffset(entry.Position.Y, eased: true);
+			}
+			return;
+		}
+		if (Glides && !_byHeights)
+		{
+			float top = row / _across * Pitch;
+			if (top < _aim || top + entry.Size.Y > _aim + Size.Y - 2f * Border)
+			{
+				_kept = -1;
+				_aim = Math.Clamp(top, 0f, GlideMost);
+				SetProcess(true);
+			}
+			return;
+		}
+		if (row < _first || row >= _first + _rows)
+		{
+			ScrollTo(row);
+		}
+	}
+
 	/// <summary>Brings a row to the top of the view, as far as the list goes.</summary>
 	public void ScrollTo(int first)
 	{
