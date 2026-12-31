@@ -1036,8 +1036,8 @@ A part of a page that shows a few rows of many can be made as large as the page 
 | a `when`, a binding | the fact `wide` | the name of the panel that is wide, from the press until it is sent back; `none` while none is. **What stands in the panel is laid out for the room by it**: more columns, a list's `across`, parts beside one another. The rows of its lists hear it as any fact, and are laid out again by their new width |
 
 - **One at a time in a window**: another one's press puts the first back at once.
-- **Escape puts it back and does nothing else**, before the button of the page that has that key shuts the page: the next one does. A choice laid over the page is called off by
-  it first, as by a press on its veil, and a search box being typed in has it before that, as ever. A page that is shut opens with every panel in its place.
+- **Escape puts it back and does nothing else**, before the button of the page that has that key shuts the page: the next one does. **A choice laid over the page - any window in it with a `veil`
+  whose `press` shuts it - is called off by it first**, wide panel or none, as by a press on that veil, and a search box being typed in has it before that, as ever. A page that is shut opens with every panel in its place.
 - **What the player had is kept both ways**: the tab, the filter, the choice and the sorting, which are its screen's and not asked; a list's place by the row at its top, in however many columns; and back in its place a list
   or a `scroll` stands to the unit where it stood, unless it was scrolled in the wide panel, and then at the row it was scrolled to.
 - **What it costs** [engine]. As it is pressed the window is laid out once, the panel in all of its room and the page under it as it stood, its place kept free (`CUiWide`, `CUiLayoutBuilder.PlaceWide`), and it sets out in the frame after. On its way the
