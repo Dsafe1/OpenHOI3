@@ -2629,3 +2629,21 @@ All of it together, the same runs, two of each, beside the game without the decl
 | hours a second there | 44.7 | 39.2 | 44.0 |
 | from the start of the program to the map | 12.6 s | 20.0 | 15.9 |
 | nodes | 22,458 | 58,836 | 17,563 |
+
+**The pages made as they are opened.** BlackICE had its nine pages made, filled and drawn behind the loading screen (`prepare = at_load`) and kept: 10,300 nodes, 60 MB of .NET's and some 120 of the
+engine's, for whoever opens them or not. It does not any more; a page is made as it is first opened. What stood in the way of that was three things that held the frame, and none of them is the page:
+
+- *What a page of the mod's Lua reads once and for all.* The one docked in the politics screen worked its tables out in the frame it was first asked in, 81 ms. The six docked pages are asked
+  once behind the loading screen (`CNativePages.GatherDocked`), 0.15 s in all, their windows not made.
+- *Rows nobody sees.* Diplomacy made a row for each of 135 countries, Production one for every trade, convoy and line: in the save of 1960 the first opening of Production held a frame 299 ms, and 238 without the
+  declared interface. The rows are made as they come into view (`CGuiListBox.AddLater`, `Later`).
+- *Collections*, 15 to 25 ms each, which come with a page or without one.
+
+The slowest frame of each page's first opening, in ms, the clock paused, one run each:
+
+| | Production | Diplomacy | Technology | Politics | Intelligence | Theatres |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1936, made at the load | 53 | 35 | 14 | 63 | 64 | 36 |
+| 1936, now (two runs) | 65, 90 | 61, 86 | 34, 33 | 64, 65 | 45, 46 | 44, 42 |
+| 1960, without the declared interface | 238 | 77 | 136 | 67 | 30 | 74 |
+| 1960, now | 63 | 99 | 56 | 57 | 45 | 84 |

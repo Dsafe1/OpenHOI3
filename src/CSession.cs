@@ -538,6 +538,18 @@ public partial class CSession : Node
 			}
 			GD.Print($"Screens made and drawn once: {unseen.Count} in {screens.ElapsedMilliseconds} ms.");
 		}
+		if (_nativePages is not null)
+		{
+			var gathering = Stopwatch.StartNew();
+			int gathered = 0;
+			foreach (string _ in _nativePages.GatherDocked(host => ScreenNamed(host) is { Prepared: true }))
+			{
+				gathered++;
+				await screen.Drawn();
+				await screen.Breathe();
+			}
+			GD.Print($"Docked pages gathered once: {gathered} in {gathering.ElapsedMilliseconds} ms.");
+		}
 		if (_provinceView is { Prepared: true } province && (Player?.Capital ?? 0) is > 0 and int capital)
 		{
 			province.DrawUnseen(true, State.Province(capital));

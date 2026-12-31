@@ -408,6 +408,27 @@ public partial class CNativePages : Control
 		}
 	}
 
+	/// <summary>
+	/// The pages docked in screens that are not prepared gathered once behind the loading screen, their windows not made, one at each step: what the mod's
+	/// files say once and for all is read then, and not in the frame the screen is first opened in.
+	/// </summary>
+	public IEnumerable<string> GatherDocked(Func<string, bool> prepared)
+	{
+		if (Pages() is not { } shown || _pages() is not { } pages)
+		{
+			yield break;
+		}
+		foreach (CShown page in shown.ToList())
+		{
+			if (page.Page.Dock.Length == 0 || page.Gathered || prepared(page.Page.Host))
+			{
+				continue;
+			}
+			pages.Collect(_simulation.State, page.Page, _player);
+			yield return page.Page.Name;
+		}
+	}
+
 	/// <summary>A docked page: its window made as its host comes up, and served while it is up.</summary>
 	private void ProcessDocked(IModPages pages, CShown page)
 	{
