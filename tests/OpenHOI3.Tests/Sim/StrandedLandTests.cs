@@ -6,6 +6,7 @@ using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Revolts;
 using OpenHOI3.Sim.Rules;
+using OpenHOI3.Sim.Units;
 using OpenHOI3.Sim.Wars;
 
 namespace OpenHOI3.Tests.Sim;
@@ -573,6 +574,29 @@ public class StrandedLandTests
 		state.Province(Cyp).Controller = Reb;
 		Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
 		Assert.Equal(Sov, state.Province(Cyp).Controller);
+	}
+
+	[Fact]
+	public void Under_the_fix_the_rebels_keep_land_in_no_area_while_a_land_unit_of_theirs_stands_in_it()
+	{
+		// An army of theirs keeps it; an air unit of theirs, or an army of its owner's, does not.
+		foreach ((EUnitKind kind, CCountryTag of, bool kept) in new[]
+			{ (EUnitKind.Division, Reb, true), (EUnitKind.Air, Reb, false), (EUnitKind.Division, Sov, false) })
+		{
+			CGameState state = World(atWar: false);
+			state.Province(Cyp).Controller = Reb;
+			var unit = new CUnit(kind, of) { Id = 100, Location = Cyp, Name = "u" };
+			state.Country(of)!.Units.Add(unit);
+			Assert.Equal(!kept, CStrandedLand.Run(state, state.Province(Cyp)));
+			Assert.Equal(kept ? Reb : Sov, state.Province(Cyp).Controller);
+			if (kept)
+			{
+				state.Country(of)!.Units.Remove(unit);
+				state.RecheckPositions();
+				Assert.True(CStrandedLand.Run(state, state.Province(Cyp)));
+				Assert.Equal(Sov, state.Province(Cyp).Controller);
+			}
+		}
 	}
 
 	[Fact]
