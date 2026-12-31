@@ -533,9 +533,11 @@ public sealed class CUiClient
 	/// <summary>
 	/// One of every declared window of the files' top level made and shown in a place behind the loading screen, to be drawn
 	/// there and freed: a material's shader is compiled, a typeface and a picture read, as a window is first drawn, which
-	/// held the frame it first opened in - 25 ms for the leader window. Answers how many.
+	/// held the frame it first opened in - 25 ms for the leader window. **A few at a time**, each lot answered by how many there have
+	/// been, for the caller to draw and free before the next: the three hundred of BlackICE's at once took 155 MB, and left as
+	/// much of that as nothing else fitted into. One a mod declares <c>prepare = never</c>, a window of the front end's, is left out.
 	/// </summary>
-	public int ShowUnseen(Node place)
+	public IEnumerable<int> ShowUnseen(Node place)
 	{
 		int shown = 0;
 		if (Set.EveryWindow.Any(window => window.Nodes().Any(node => node.Kind.Name == "view")))
@@ -551,7 +553,7 @@ public sealed class CUiClient
 		}
 		foreach (CUiWindow declared in Set.Windows.Values)
 		{
-			if (declared.Within.Length > 0 || _context.Types.FindWindow(declared.Window) is null
+			if (declared.Within.Length > 0 || declared.Props.Text("prepare") == "never" || _context.Types.FindWindow(declared.Window) is null
 				|| CGuiWindow.Create(_context, declared.Window) is not { } window)
 			{
 				continue;
@@ -559,7 +561,10 @@ public sealed class CUiClient
 			window.MotionHeld = true;                       // no way in: drawn at once, not from nothing
 			place.AddChild(window);
 			window.OwnSurface?.LoadSounds();
-			shown++;
+			if (++shown % UnseenAtATime == 0)
+			{
+				yield return shown;
+			}
 		}
 		foreach (CUiMarker declared in Set.Markers.Values.Where(marker => !marker.Failed))
 		{
@@ -569,8 +574,11 @@ public sealed class CUiClient
 			seat.Stand(new Vector2(200f, 200f), 1f);
 			shown++;
 		}
-		return shown;
+		yield return shown;
 	}
+
+	/// <summary>How many windows are drawn unseen before they are freed (<see cref="ShowUnseen"/>).</summary>
+	private const int UnseenAtATime = 24;
 
 	/// <summary>Something a file asks that is not built yet, said once for the run.</summary>
 	public void NotBuilt(string key, string message)

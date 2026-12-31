@@ -63,7 +63,7 @@ public static class CUiWindowKind
 		CUiKeys.Block("deck", _ => Deck) with { Doc = "the deck of windows it is a card of" },
 		CUiKeys.Word("tilt", "with_hud", "none") with { Default = "none", Doc = "it leans with the in-game interface's plane, which `interface/openhoi/hud.txt` turns on" },
 		CUiKeys.Word("tooltips", "at_pointer", "aside") with { Default = "at_pointer" },
-		CUiKeys.Word("prepare", "at_load", "when_opened") with { Default = "when_opened" },
+		CUiKeys.Word("prepare", "at_load", "when_opened", "never") with { Default = "when_opened" },
 		CUiKeys.Number("sample_width", least: 1) with { Doc = "how wide the check lays out a row, or a window put in another" },
 		CUiKeys.Name("controller") with { Since = CUiVersion.Later },
 	};

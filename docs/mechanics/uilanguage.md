@@ -1112,7 +1112,7 @@ what is inside it from the declaration instead of the type's own children**. Wha
 | `move` | a time and an ease, or `{ approach }`: how it goes to another place while it is up - the unit's panel as the order of battle opens beside it; there at once where not given |
 | `known_as` | a name others measure it by, `window:<name>`, that several windows may share: of the panel of one unit and that of several, the one last up |
 | `tooltips` | `at_pointer`, `aside`: where its tooltips stand (today's `openhoi_tips_at`) |
-| `prepare` | `at_load` (made, filled and drawn once behind the loading screen - today's `DrawUnseen`), `when_opened` |
+| `prepare` | `at_load`: made, filled and drawn once behind the loading screen, and kept (`DrawUnseen`); `when_opened`: made as it is opened, one like it drawn once there and let go, so that its shaders and letters are had; `never`: not even that, for a window no game shows - the front end's |
 | `controller` | a controller's name (section 17) |
 | one container, or several nodes | its content; several are a `stack` |
 

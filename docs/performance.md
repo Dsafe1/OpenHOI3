@@ -2593,3 +2593,7 @@ which the renderer gives a vertex and an index buffer of their own on the card: 
 up to twelve corners is primitives now, three or four corners each, some hundred bytes in the item's list and drawn together; an outline that
 runs across and down likewise, mitred as the renderer mitres it (`CUiCanvasPainter.Fill`, `Straight`). Seen, a technology's card took 158 KB
 of the engine's and takes 77, a line of the production queue 190 and 100, a building's 111 and 24.
+
+**The declared windows drawn once behind the loading screen** (`CUiClient.ShowUnseen`) were all 336 made at once, 155 MB of the engine's, and let go
+together; the C library keeps such room and little fits into its pieces. They go twenty-four at a time, and the front end's - the lobby alone kept 19 MB,
+the end screen 37 - are declared `prepare = never` and left out.

@@ -550,13 +550,20 @@ public partial class CSession : Node
 		if (_gui?.UiLanguage is { } language)
 		{
 			var declared = Stopwatch.StartNew();
-			var place = new Control { Name = "DeclaredUnseen", MouseFilter = Control.MouseFilterEnum.Ignore };
-			place.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
-			_hud.AddChild(place);
-			int shown = language.ShowUnseen(place);
-			await screen.Drawn();
-			await screen.Drawn();
-			place.QueueFree();
+			int shown = 0;
+			foreach (int sofar in language.ShowUnseen(PlaceUnseen()))
+			{
+				shown = sofar;
+				await screen.Drawn();
+				await screen.Drawn();
+				foreach (Node drawn in _unseen!.GetChildren())
+				{
+					drawn.QueueFree();
+				}
+				await screen.Drawn();
+			}
+			_unseen?.QueueFree();
+			_unseen = null;
 			GD.Print($"Declared windows drawn once: {shown} in {declared.ElapsedMilliseconds} ms.");
 		}
 		// So too the statistics' pages - a table and the pies - and every kind of strategic warfare.
@@ -580,6 +587,17 @@ public partial class CSession : Node
 			}
 			warfare.DrawUnseen(false);
 		}
+	}
+
+	/// <summary>What the declared windows are drawn once in, behind the loading screen.</summary>
+	private Control? _unseen;
+
+	private Control PlaceUnseen()
+	{
+		_unseen = new Control { Name = "DeclaredUnseen", MouseFilter = Control.MouseFilterEnum.Ignore };
+		_unseen.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+		_hud.AddChild(_unseen);
+		return _unseen;
 	}
 
 	/// <summary>

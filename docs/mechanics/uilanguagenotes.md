@@ -441,7 +441,7 @@ Stage 1's second proof: BlackICE's `leader_selection_panel`, its rows, its trait
   trees and style chains are kept for each look (`CUiClient.TreeOf`). A row's pass is some 0.28 ms and 240 KB, and a list
   of 150 made each at least twice. The animator resolves in one frame what the first resolved uncover, and stays processed at rest.
 - **Made ready behind the loading screen** (`CUiClient.ShowUnseen`): one of each declared window drawn once - 11 in 90 ms -
-  as a material's shader, the masks' and the typefaces cost the first window opened 25 ms. `prepare` is not built.
+  as a material's shader, the masks' and the typefaces cost the first window opened 25 ms; twenty-four at a time, and none declared `prepare = never`.
 - **Freed by steps** (`CFreeBySteps`): 150 rows freed at once held the frame 36 ms. The list hands them over first
   (`CGuiListBox.HandOver`): a switch of density lays a hidden window out too, and met rows that were gone.
 - **Measured** on an export, BlackICE 1936 as Italy, paused, some 150 leaders: opening, the first time and again, no frame
