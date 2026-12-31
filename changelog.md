@@ -47,6 +47,7 @@ ones for testing and have no section of their own.
 - In enhanced games, an unplaced battle plan text goes when the window is closed.
 - The message of a bombing of a province with no units in it can be closed again.
 - Texts on battle plans are black, as in the original, not red.
+- In enhanced games, rebels no longer gain and keep impassable provinces beside a rising.
 
 ## [1.1.3] - 2026-12-28
 

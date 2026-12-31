@@ -27,6 +27,8 @@ public static class CStrandedLand
 	/// as one stranded block (<see cref="Stranded"/>), kept where its side's ground in an area keeps any of it, and
 	/// otherwise handed over whole to an enemy whose land beside it is anchored - which the original does not do.</item>
 	/// </list>
+	/// Under an enhanced game's fix <see cref="Rules.EFix.RebelsLeaveStrandedLand"/> the rebels' ground beside it is passed
+	/// over by both rules, so none goes to them, and what they hold goes back (<see cref="FromRebels"/>).
 	/// The change has its consequences and is peaceful. Answers whether the province changed hands.
 	/// </summary>
 	public static bool Run(CGameState state, CProvince province)
@@ -39,6 +41,10 @@ public static class CStrandedLand
 		if (network.AreaOf(province.Id) is not null)
 		{
 			return false;
+		}
+		if (CRebelFactions.IsRebels(holder.Tag) && state.Rules.Has(Rules.EFix.RebelsLeaveStrandedLand))
+		{
+			return FromRebels(state, network, province);
 		}
 		if (BesideArea(state, network, holder, province, out _, out CCountryTag? taker))
 		{
@@ -61,6 +67,43 @@ public static class CStrandedLand
 		state.Profile?.Add(BlocksPart, System.Diagnostics.Stopwatch.GetTimestamp() - looked);
 		return changed;
 	}
+
+	/// <summary>
+	/// The fix's: a province in no area the rebels hold stays theirs while they hold a land neighbour in a real area, or a
+	/// land unit of theirs stands in it. Otherwise it goes back as if its owner had held it all along: to the owner's enemy
+	/// the original's rule would hand it to beside an area, and else to its owner - never to a neighbour at war with
+	/// neither, though the rebels are everybody's enemy. Answers whether the province changed hands.
+	/// </summary>
+	private static bool FromRebels(CGameState state, CSupplyNetwork network, CProvince province)
+	{
+		if (state.Country(province.Owner) is not { } owner || CRebelFactions.IsRebels(owner.Tag))
+		{
+			return false;
+		}
+		foreach (CProvinceEdge edge in province.Edges)
+		{
+			if (edge.Kind != EProvinceEdgeKind.Impassable && CRebelFactions.IsRebels(state.Province(edge.To).Controller)
+				&& network.AreaOf(edge.To) is not null)
+			{
+				return false;
+			}
+		}
+		foreach (Units.CUnit unit in state.Positions.Of(province.Id))
+		{
+			if (CMovementRules.IsLandUnit(unit) && CRebelFactions.IsRebels(unit.Owner))
+			{
+				return false;
+			}
+		}
+		BesideArea(state, network, owner, province, out _, out CCountryTag? taker);
+		CCountryTag to = taker ?? owner.Tag;
+		CProvinceHands.SetController(state, province, to, consequences: true, peaceful: true);
+		return province.Controller == to;
+	}
+
+	/// <summary>Whether the rebels' ground is passed over: the fix's, where the original hands them the land beside it.</summary>
+	private static bool PassesOver(CGameState state, CCountryTag? tag) =>
+		CRebelFactions.IsRebels(tag) && state.Rules.Has(Rules.EFix.RebelsLeaveStrandedLand);
 
 	/// <summary>The profile's parts: the week's walk of the blocks, and the original's look at land alone every hour.</summary>
 	private const string BlocksPart = CTickProfile.PartPrefix + "the stranded blocks walked";
@@ -89,6 +132,10 @@ public static class CStrandedLand
 				continue;
 			}
 			CCountryTag? tag = neighbour.Controller;
+			if (PassesOver(state, tag))
+			{
+				continue;
+			}
 			if (!any)
 			{
 				first = tag;
@@ -146,7 +193,8 @@ public static class CStrandedLand
 				taker = null;
 				return true;
 			}
-			if (CMovementRules.IsEnemy(state, holder.Tag, neighbour.Controller) && !CRebelFactions.IsRebels(holder.Tag))
+			if (CMovementRules.IsEnemy(state, holder.Tag, neighbour.Controller) && !CRebelFactions.IsRebels(holder.Tag)
+				&& !PassesOver(state, neighbour.Controller))
 			{
 				taker = neighbour.Controller;
 			}
