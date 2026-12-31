@@ -33,8 +33,8 @@ public partial class CUiSurface
 	/// <summary>How large that one is in its place.</summary>
 	private (double W, double H) _inPlace;
 
-	/// <summary>What was put over its neighbours for it, and what each stood after.</summary>
-	private readonly List<(Control Moved, Node? After)> _raisedOver = new();
+	/// <summary>What was put over its neighbours for it, and what each stood after, the nearest first: a neighbour may be let go meanwhile, a scroll's hold with its look.</summary>
+	private readonly List<(Control Moved, List<Node> After)> _raisedOver = new();
 
 	private CUiTreeNode? PanelOf(CUiWideWay way) => CUiWide.Find(_wides, way.Name, way.Window) is { } found
 		&& found.Window.Equals(way.Window, StringComparison.OrdinalIgnoreCase) ? found : null;
@@ -314,7 +314,7 @@ public partial class CUiSurface
 			}
 			if (last > from)
 			{
-				_raisedOver.Add((control, from > 0 ? holder.GetChild(from - 1) : null));
+				_raisedOver.Add((control, holder.GetChildren().Take(from).Reverse().ToList()));
 				holder.MoveChild(control, last);
 			}
 		}
@@ -323,11 +323,13 @@ public partial class CUiSurface
 	/// <summary>Whatever was put over its neighbours back where it stood among them.</summary>
 	private void Lower()
 	{
-		foreach ((Control moved, Node? after) in _raisedOver)
+		foreach ((Control moved, List<Node> stoodAfter) in _raisedOver)
 		{
 			if (IsInstanceValid(moved) && moved.GetParent() is { } holder)
 			{
-				int at = after is not null && IsInstanceValid(after) && after.GetParent() == holder ? after.GetIndex() + 1 : 0;
+				// What draws the page is among them, and is never let go: nothing is put back under it.
+				Node? after = stoodAfter.FirstOrDefault(node => IsInstanceValid(node) && node.GetParent() == holder);
+				int at = after is not null ? after.GetIndex() + 1 : 0;
 				if (at < moved.GetIndex())
 				{
 					holder.MoveChild(moved, at);
