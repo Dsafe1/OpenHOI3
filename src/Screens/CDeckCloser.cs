@@ -42,6 +42,9 @@ public sealed partial class CDeckCloser : Control
 		}
 	}
 
+	/// <summary>The place a pile's question stands in where it has a veil of its own up, the offers'; null for any other pile.</summary>
+	public Func<IReadOnlyList<IUiDeckHolder>, COfferStage?>? StageOf { get; set; }
+
 	private void Ask(string deck, IReadOnlyList<IUiDeckHolder> cards)
 	{
 		List<IUiDeckHolder> closing = cards.Where(card => card.MayClose).ToList();
@@ -51,7 +54,13 @@ public sealed partial class CDeckCloser : Control
 		}
 		var asked = new CDeckClosing(deck, closing.Count, cards.Count - closing.Count);
 		Func<string, string> localise = _context.Localisation.Localise;
-		_dialog = CConfirmDialog.Open(this, _context, "DefaultConfirm", asked.Head(localise), asked.Question(localise), new CDialogSubject(asked.Asks));
+		COfferStage? stage = StageOf?.Invoke(cards);
+		_dialog = CConfirmDialog.Open(stage is null ? this : stage.Question, _context, "DefaultConfirm", asked.Head(localise), asked.Question(localise),
+			new CDialogSubject(asked.Asks), overVeil: stage is not null);
+		if (_dialog is { } put)
+		{
+			stage?.Ask(() => put.IsOpen);
+		}
 		if (_dialog is not null)
 		{
 			_dialog.Agreed += () => Close(closing);

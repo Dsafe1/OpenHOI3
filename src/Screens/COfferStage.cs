@@ -33,6 +33,37 @@ public sealed partial class COfferStage : Control
 	/// <summary>Where the popups stand, the session puts it just over this.</summary>
 	public Control Popups { get; } = new() { Name = "OfferPopups", MouseFilter = MouseFilterEnum.Ignore };
 
+	/// <summary>Where the question of closing them all stands: over the veil, which lies over the popups meanwhile.</summary>
+	public Control Question { get; } = new() { Name = "OfferQuestion", MouseFilter = MouseFilterEnum.Ignore };
+
+	private Func<bool>? _asks;
+
+	/// <summary>Whether that question is open: Enter and Escape are its own.</summary>
+	public bool IsAsking => _asks is not null;
+
+	/// <summary>
+	/// The question put up, until it is answered: **the same veil goes over the popups and an event's window**, so that all but the top
+	/// bar is blurred, once. The bar is in use as it is under the popups.
+	/// </summary>
+	public void Ask(Func<bool> open)
+	{
+		_asks = open;
+		Rest();
+		Raise();
+		SetProcess(true);
+	}
+
+	/// <summary>The popups and their question seen, or out of the way of a screen.</summary>
+	public bool Shown
+	{
+		get => Popups.Visible;
+		set
+		{
+			Popups.Visible = value;
+			Question.Visible = value;
+		}
+	}
+
 	/// <summary>Told as the veil is asked for and as it is let go: what of the bar's window hangs over the map may go with the rest.</summary>
 	public Action<bool>? Veiled { get; set; }
 
@@ -55,6 +86,7 @@ public sealed partial class COfferStage : Control
 		ProcessMode = ProcessModeEnum.Always;
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		Popups.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		Question.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		AddChild(_veil);
 		_veil.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		Visible = false;
@@ -66,7 +98,7 @@ public sealed partial class COfferStage : Control
 	{
 		if (popup?.VeilUnderBar is not { } look)
 		{
-			if (_wanted)
+			if (_wanted && !IsAsking)                         // a question asked of offers that lapse under it keeps the veil till it is answered
 			{
 				_wanted = false;
 				Veiled?.Invoke(false);
@@ -115,6 +147,16 @@ public sealed partial class COfferStage : Control
 
 	public override void _Process(double delta)
 	{
+		if (_asks?.Invoke() == false)
+		{
+			_asks = null;
+			bool raised = IsRaised;
+			Rest();
+			if (raised)
+			{
+				Raise();
+			}
+		}
 		float step = !CInterfaceMotion.Animations ? 1f : (float)delta / (_wanted ? InTime : OutTime);
 		_amount = Mathf.Clamp(_amount + (_wanted ? step : -step), 0f, 1f);
 		Settle();
@@ -130,7 +172,7 @@ public sealed partial class COfferStage : Control
 			Rest();
 			Visible = false;
 		}
-		SetProcess(_amount != (_wanted ? 1f : 0f));
+		SetProcess(IsAsking || _amount != (_wanted ? 1f : 0f));
 	}
 
 	private void Raise()
@@ -161,6 +203,16 @@ public sealed partial class COfferStage : Control
 				last = node;
 			}
 		}
+		// The popups, and an event's window over them; both under the veil while the question stands over it.
+		Node bar = last;
+		if (!IsAsking)
+		{
+			After(layer, Popups, bar);
+		}
+		else if (Popups.GetIndex() > GetIndex())
+		{
+			layer.MoveChild(Popups, GetIndex());                // in the veil's place, which goes one up
+		}
 		last = Popups;
 		foreach (Node node in moving)
 		{
@@ -170,6 +222,7 @@ public sealed partial class COfferStage : Control
 				last = node;
 			}
 		}
+		After(layer, Question, IsAsking ? bar : last);
 	}
 
 	private void Rest()

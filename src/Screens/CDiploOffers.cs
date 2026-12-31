@@ -246,7 +246,7 @@ public sealed partial class CDiploOffers : Control
 		if (Stage is { } stage)
 		{
 			Opening?.Invoke();
-			stage.Popups.Visible = true;
+			stage.Shown = true;
 			stage.Popups.AddChild(dialog);
 			Stand();
 		}
@@ -274,19 +274,19 @@ public sealed partial class CDiploOffers : Control
 		}
 		if (aside)
 		{
-			if (stage.Popups.Visible)
+			if (stage.Shown)
 			{
-				stage.Popups.Visible = false;
+				stage.Shown = false;
 				stage.Drop();
 			}
 			return;
 		}
-		stage.Popups.Visible = true;
+		stage.Shown = true;
 		stage.Want(Top()?.Window?.OwnSurface);
 	}
 
-	/// <summary>Whether something is typed into, whose Enter and Escape they are.</summary>
-	private bool IsTyping => KeysElsewhere?.Invoke() == true || _context.KeyboardFocus is { HasKeyboard: true } || _context.TypingElsewhere?.Invoke() == true;
+	/// <summary>Whether something is typed into or asked, whose Enter and Escape they are.</summary>
+	private bool IsTyping => Stage?.IsAsking == true || KeysElsewhere?.Invoke() == true || _context.KeyboardFocus is { HasKeyboard: true } || _context.TypingElsewhere?.Invoke() == true;
 
 	private EOfferKey KeyNow(COfferAskDialog? top) => _keys.Of(top, top?.IsCovered == true, Time.GetTicksUsec() / 1_000_000.0);
 

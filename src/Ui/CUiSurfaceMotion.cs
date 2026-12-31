@@ -87,7 +87,19 @@ public partial class CUiSurface
 	public bool CoversScreen => VeilNow(_client.FindWindow(_type.Name, _within) ?? _declared) is { } veil && VeilCovers(veil) == "screen";
 
 	/// <summary>The veil a declaration of the window gives it; none for a window laid out by the one it stands in.</summary>
-	private CUiProps? VeilNow(CUiWindow declared) => VeilSaid(declared) is { } veil && veil.Text("covers") != UnderBar ? veil : null;
+	private CUiProps? VeilNow(CUiWindow declared) => VeilSaid(declared) is { } veil && !_leavesVeil && veil.Text("covers") != UnderBar ? veil : null;
+
+	private bool _leavesVeil;
+
+	/// <summary>
+	/// Its own veil given up, by a screen that has one under the top bar and puts the window over that: the question of closing a pile of
+	/// offers. Before it is put up (<see cref="CGuiWindow.PutUp"/>), which asks whether its veil covers the screen.
+	/// </summary>
+	public void LeaveVeil()
+	{
+		_leavesVeil = true;
+		TakeVeil();
+	}
 
 	private CUiProps? VeilSaid(CUiWindow declared) => _window.LaidBy is null ? declared.Props.Get("veil")?.Block : null;
 

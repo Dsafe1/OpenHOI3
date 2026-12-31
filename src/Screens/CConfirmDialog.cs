@@ -70,9 +70,15 @@ public sealed class CConfirmDialog
 	}
 
 	/// <param name="about">What it is asked of, for a mod that declares the window: its keys' words and what it shows under the question.</param>
-	public static CConfirmDialog? Open(Node parent, CGuiContext context, string windowName, string title, string text, CDialogSubject? about = null)
+	/// <param name="overVeil">Whether its opener has a veil up already that it stands over, in the place of its own.</param>
+	public static CConfirmDialog? Open(Node parent, CGuiContext context, string windowName, string title, string text, CDialogSubject? about = null,
+		bool overVeil = false)
 	{
 		CGuiWindow? window = CGuiWindow.Create(context, windowName);
+		if (overVeil)
+		{
+			window?.OwnSurface?.LeaveVeil();
+		}
 		return window is null ? null : new CConfirmDialog(parent, window, title, text, about);
 	}
 

@@ -1829,7 +1829,7 @@ public partial class CSession : Node
 			layer.AddChild(plans);
 			if (offers is not null && COfferAskDialog.IsPopup(gui) && _topBar is not null)
 			{
-				StandOffers(layer, offers);
+				StandOffers(layer, gui, offers);
 			}
 			foreach (Sim.Plans.CBattlePlan loaded in _simulation.State.LoadedBattlePlans)
 			{
@@ -2082,6 +2082,7 @@ public partial class CSession : Node
 		layer.AddChild(raised);
 		var closer = new CDeckCloser();
 		closer.Setup(gui);
+		closer.StageOf = cards => _offerStage is { IsRaised: true } stage && cards.Any(card => card is COfferAskDialog) ? stage : null;
 		layer.AddChild(closer);
 		if (_events is { } eventWindows)
 		{
@@ -2231,7 +2232,7 @@ public partial class CSession : Node
 	/// interface so far, the top bar and the offers' icons coming over that veil as it is up, and an event's window over the popups
 	/// (docs/mechanics/agreements.md, section 10).
 	/// </summary>
-	private void StandOffers(CanvasLayer layer, CDiploOffers offers)
+	private void StandOffers(CanvasLayer layer, CGuiContext gui, CDiploOffers offers)
 	{
 		var stage = new COfferStage();
 		var bar = new List<Node> { Gui.CHudPlane.Standing(_topBar!), Gui.CHudPlane.Standing(offers) };
@@ -2244,10 +2245,16 @@ public partial class CSession : Node
 			_events is { } events ? new Node[] { events.OverBar } : System.Array.Empty<Node>());
 		layer.AddChild(stage);
 		layer.AddChild(stage.Popups);
+		layer.AddChild(stage.Question);
 		_offerStage = stage;
 		stage.TreeExiting += () => _offerStage = null;
 		offers.Stage = stage;
-		offers.Opening = () => _events?.OfferOpened();
+		offers.Opening = () =>
+		{
+			_events?.OfferOpened();
+			// What was typed into lies under the veil from here on - the box that goes to a province -, and the keys are the offer's.
+			gui.KeyboardFocus = null;
+		};
 		offers.ScreenNow = ScreenUp;
 		offers.KeysElsewhere = () => _menu?.IsOpen == true || _endGame is not null;
 	}

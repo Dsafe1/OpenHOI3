@@ -380,7 +380,8 @@ original's, and so is the command that answers. What differs:
 - **A country screen opened from the top bar puts the popups aside**, veil and all, until it is shut: it was opened to be looked
   at. One that was open already as the offer was opened stays under the veil.
 - **The whole pile closed at once declines every offer in it**, and the player is asked first, with their number: the words are
-  the mod's (`OPENHOI_ASK_SAY_CLOSE_OFFERS_...`). One taken out of the pile is not touched.
+  the mod's (`OPENHOI_ASK_SAY_CLOSE_OFFERS_...`). That question stands over the same veil, the pile under it with the rest, so the
+  top bar is as sharp and in use as before; any other pile's question has its own veil over the whole screen. One taken out of the pile is not touched.
 
 ## 11. Diplomacy handed to the AI
 

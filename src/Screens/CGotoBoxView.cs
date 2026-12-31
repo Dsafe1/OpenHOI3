@@ -87,7 +87,7 @@ public sealed partial class CGotoBoxView : Control
 
 	public override void _Input(InputEvent input)
 	{
-		if (IsOpen && input is InputEventKey { Pressed: true, Keycode: Key.Enter or Key.KpEnter })
+		if (IsOpen && _edit?.HasKeyboard != false && input is InputEventKey { Pressed: true, Keycode: Key.Enter or Key.KpEnter })
 		{
 			Go(exact: false);
 			GetViewport().SetInputAsHandled();
