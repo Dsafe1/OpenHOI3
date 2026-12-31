@@ -872,7 +872,10 @@ never the font's own letters. So:
     descriptor does not give moves the pen nothing and draws nothing. Its kerning pairs are
     not applied, as the widths of the interface leave them out (`CFontDescriptor.Width`).
   - *Cost:* a font is made the first time it is asked for, in 14 to 280 ms on the
-    development machine (2026-11-18), the glyphs side by side.
+    development machine (2026-11-18), the glyphs side by side. The four of the map's country
+    names have their fields worked out beside the loading by one thread
+    (`CGuiFonts.BeginAhead`, `CDistanceFieldWork`; `docs/performance.md`, section 61); a font
+    asked for before that is done has the rest made on every core.
   - *Which fonts* - by the height of their H, and what they are declared as:
 
     | layer | drawn from its glyphs |

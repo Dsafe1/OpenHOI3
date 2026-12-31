@@ -417,6 +417,38 @@ public sealed class CGuiFonts
 
 	private readonly Dictionary<string, CFontDescriptor?> _descriptors = new(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>The large fonts begun before they are first drawn, by their font files, until each is made.</summary>
+	private readonly Dictionary<string, CFontAhead> _ahead = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// Ours, for the frame (<c>docs/performance.md</c>, section 61): the distance fields of those of these fonts that are drawn
+	/// from their own glyphs worked out on a thread of its own, one font after another, before anything is written in them.
+	/// The rest are made at once when they are asked for, and a font asked for before its fields are done has what is left of
+	/// them made then, on every core.
+	/// </summary>
+	public void BeginAhead(IEnumerable<string> names)
+	{
+		var begun = new List<CFontAhead>();
+		foreach (string name in names)
+		{
+			string file = FileOf(name);
+			if (!_ahead.ContainsKey(file) && !_files.ContainsKey(file)
+				&& Source(file) is { Kind: CFontSourceKind.OwnGlyphs, Descriptor: { } own, Page: { } page })
+			{
+				begun.Add(_ahead[file] = new CFontAhead(own, page));
+			}
+		}
+		if (begun.Count > 0)
+		{
+			System.Threading.Tasks.Task.Factory.StartNew(() => begun.ForEach(font => font.WorkAlone()), System.Threading.Tasks.TaskCreationOptions.LongRunning);
+		}
+	}
+
+	/// <summary>Whether a font can be had without its fields being worked out first: they are done, or it has none.</summary>
+	public bool IsAheadDone(string name) => !_ahead.TryGetValue(FileOf(name), out CFontAhead? begun) || begun.Done;
+
+	private string FileOf(string name) => _fonts.TryGetValue(name, out CGuiFont? font) ? font.FontName : name;
+
 	/// <summary>A font file made a font, a fault in it reported at <paramref name="namedIn"/> and <paramref name="line"/>, where the name is written.</summary>
 	private CGuiFont? Make(string fontName, string namedIn = "", int line = 0)
 	{
@@ -430,10 +462,10 @@ public sealed class CGuiFonts
 		if (source is { Kind: CFontSourceKind.OwnGlyphs, Descriptor: { } own, Page: { } page })
 		{
 			// Large enough to be drawn from its own glyphs, in the descriptor's own pixels.
-			CDistanceFieldAtlas atlas = CDistanceFieldAtlas.Build(own, page);
+			CFontAhead ahead = _ahead.Remove(fontName, out CFontAhead? begun) ? begun : new CFontAhead(own, page);
 			source.Page = null;
 			int size = own.LineHeight;
-			FontFile ownGlyphs = CDistanceFieldFont.Make(own, atlas, size);
+			FontFile ownGlyphs = CDistanceFieldFont.Make(own, ahead.Atlas, ahead.Pixels, size);
 			_shipped.GiveFallback(ownGlyphs);
 			var drawn = new CGuiFont
 			{

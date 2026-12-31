@@ -2677,3 +2677,31 @@ and 0.91 to 0.95 with; the garbage is 1,140 MB a day in both, and no such land c
 the build before beside the build with it, in turn, one run at a time: 14.0, 10.8 and 10.8 s before, 16.2, 11.4 and 10.4 with, the first
 of each on a cold disk - no slower beyond the spread of the runs. The recording is 275 KB where it was 267, and the hash is the same at 5 of 5
 midnights. A game that is not recorded does none of it.
+
+## 61. The first zoom far out (2027-01-01)
+
+The first time the countries' names came into view the game stood still for a third of a second: their four large fonts were
+made in that frame, about 275 ms with every core at work (`mechanics/interface.md`, section 6), and some eighty names laid
+over their countries, about 35 (`mechanics/mapnames.md`).
+
+**Both are done beforehand, beside the frames.** As a map view is made one thread begins the fields of the four fonts' glyphs
+(`CGuiFonts.BeginAhead`), one after another, while the rest is loaded; as each font's are done the font is made, one a frame,
+and then the names are laid out on a thread (`CCountryMapNames.Step`). Nothing of the game that changes is read there: a name
+rests on the raster, the provinces' boxes, which provinces are sea, and its piece of land, a set made on the main thread and never
+written to after. A name is taken over only where it is still wanted with the signature it was laid for.
+
+**Nothing waits for it, and nothing is missing without it.** A font asked for early has what is left of its fields made at once on every core
+(`CDistanceFieldWork`), and a name not laid out when it is drawn is laid out there: at worst the frame is what it was. The fonts are the
+interface's and so made once for as long as the program keeps it - the main menu's map begins them, and a second game or a loaded
+save finds them made; interface files read again begin them again. A font of a mod's that is not drawn from its own glyphs, a Chinese
+translation's among them, has nothing to begin, and its names are laid out ahead all the same.
+
+The longest frame of the way out from the height a game opens at, BlackICE, 1936, exports, 1920 x 1080, other programs beside:
+
+| | before | now |
+| --- | --- | --- |
+| the first way out, some ten seconds into the game | 361, 531 ms | 11.5, 20.7 |
+| at once, in the game's first frames | 398, 335 | 12.8, 18.8 |
+| from the start of the program to the game's first frame | 18.5, 16.6, 16.0, 16.4 s | 16.1, 21.4, 16.5, 18.2 |
+
+The loading is no longer beyond the spread of the runs; the second run of each pair now had other games running beside it.

@@ -458,6 +458,7 @@ public partial class CMapView : Node2D
 		{
 			return;
 		}
+		_names.Step(delta);
 		float target = NamesShown() && TextShown ? 1f : 0f;
 		float fade = LayerFade;
 		_namesAlpha = fade <= 0f ? target : Mathf.MoveToward(_namesAlpha, target, (float)delta / fade);

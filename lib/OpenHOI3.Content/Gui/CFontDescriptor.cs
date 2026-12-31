@@ -125,16 +125,17 @@ public sealed class CFontDescriptor
 						counts[advance] = counts.GetValueOrDefault(advance) + 1;
 					}
 				}
-				int most = 0;
-				_wideAdvance = 0;
+				int most = 0, widest = 0;
 				foreach ((int advance, int count) in counts)
 				{
-					if (count > most || (count == most && advance > _wideAdvance))
+					if (count > most || (count == most && advance > widest))
 					{
 						most = count;
-						_wideAdvance = advance;
+						widest = advance;
 					}
 				}
+				// Set once it is known: the map's names are laid out on a thread beside what draws them.
+				_wideAdvance = widest;
 			}
 			return _wideAdvance;
 		}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Godot;
 using OpenHOI3.Content.Gui;
 using OpenHOI3.Content.Map;
@@ -17,8 +18,8 @@ namespace OpenHOI3.Map;
 /// The far view's country names (<c>docs/mechanics/mapnames.md</c>): one for every country owning land but the rebels, laid
 /// over the land it controls joined to its capital by <see cref="CCountryMapNameLayout"/>, in the font of its faction's
 /// icon - its letters drawn from the typeface the font stands for, at the place and the size its glyphs have in the
-/// original. A name is laid out again only where its land, capital, faction or text has changed, and only once it is to
-/// be seen.
+/// original. A name is laid out again only where its land, capital, faction or text has changed: beside the frames, before it
+/// is to be seen (<see cref="Step"/>), or as it is drawn where it was not done by then.
 /// </summary>
 public partial class CCountryMapNames : Node2D
 {
@@ -51,6 +52,7 @@ public partial class CCountryMapNames : Node2D
 		_map = map;
 		_state = state;
 		_fonts = fonts;
+		_fonts.BeginAhead(FontNames);
 
 		ushort[] raster = map.Raster.ToArray();
 		_world = new CMapNameWorld
@@ -109,6 +111,7 @@ public partial class CCountryMapNames : Node2D
 		if (!_shown.SequenceEqual(_wanted.Select(wanted => (wanted.Key, wanted.Value.Signature))))
 		{
 			Redraw.Request();
+			_aheadDue = true;
 		}
 	}
 
@@ -215,6 +218,87 @@ public partial class CCountryMapNames : Node2D
 		return made;
 	}
 
+	/// <summary>Whether a name may be wanted that is not laid out yet.</summary>
+	private bool _aheadDue;
+
+	/// <summary>The names being laid out beside the frames, and the seconds since the last were taken over.</summary>
+	private Task<List<(CCountryTag Tag, int Signature, int Font, CCountryMapName? Name)>>? _ahead;
+	private double _sinceAhead = AheadInterval;
+
+	/// <summary>The least seconds between two layings ahead: at the top speed of a war hands change most hours.</summary>
+	private const double AheadInterval = 1.0;
+
+	/// <summary>
+	/// Ours, for the frame (<c>docs/performance.md</c>, section 61): each frame, what the names need before they can be drawn
+	/// made while nobody looks at them - the fonts of those wanted, one a frame as its fields are done, then every name not
+	/// laid out yet, on a thread beside. What a name is laid over does not change while a game is played - the raster, the
+	/// provinces' boxes, which are sea - and its piece of land is a set nothing writes to once made, so the hours may run.
+	/// A name is taken over only where it is still wanted as it was laid; one not done when it is drawn is laid out there.
+	/// </summary>
+	public void Step(double delta)
+	{
+		_sinceAhead += delta;
+		if (_ahead is { } laying)
+		{
+			if (!laying.IsCompleted)
+			{
+				return;
+			}
+			_ahead = null;
+			_sinceAhead = 0;
+			if (laying.IsCompletedSuccessfully)
+			{
+				foreach ((CCountryTag tag, int signature, int font, CCountryMapName? name) in laying.Result)
+				{
+					if (_wanted.TryGetValue(tag, out var wanted) && wanted.Signature == signature)
+					{
+						_names[tag] = (signature, font, name);
+					}
+				}
+			}
+		}
+		// Seen, they are laid out as they are drawn.
+		if (!_aheadDue || _sinceAhead < AheadInterval || Visible)
+		{
+			return;
+		}
+		var work = new List<(CCountryTag Tag, int Signature, int Font, HashSet<int> Piece, string Text, CFontDescriptor Descriptor)>();
+		foreach ((CCountryTag tag, (int signature, int fontIndex, HashSet<int> piece, string text)) in _wanted)
+		{
+			if (_names.TryGetValue(tag, out var laid) && laid.Signature == signature)
+			{
+				continue;
+			}
+			if (_fontCache[fontIndex] is null)
+			{
+				if (_fonts.IsAheadDone(FontNames[fontIndex]))
+				{
+					Font(fontIndex);
+				}
+				return;
+			}
+			(CGuiFont? font, CFontDescriptor? descriptor, Color _) = Font(fontIndex);
+			if (font?.Font is not null && descriptor is not null)
+			{
+				work.Add((tag, signature, fontIndex, piece, Written(text, font), descriptor));
+			}
+		}
+		_aheadDue = false;
+		if (work.Count > 0)
+		{
+			CMapNameWorld world = _world;
+			_ahead = Task.Run(() => work.ConvertAll(one => (one.Tag, one.Signature, one.Font,
+				CCountryMapNameLayout.Lay(world, one.Piece, one.Text, one.Descriptor))));
+		}
+	}
+
+	/// <summary>The name as it is drawn, before its letters are taken one by one (CGuiFonts.Shown).</summary>
+	private string Written(string text, CGuiFont font)
+	{
+		string shown = _fonts.Shown(text);
+		return font.Effect ? CCountryMapNameLayout.Upper(shown) : shown;
+	}
+
 	private Color? _ink;
 
 	/// <summary>The one colour every name is written in, a mod's map look's (mapdraw.md, section 9); null for each font's own.</summary>
@@ -270,10 +354,7 @@ public partial class CCountryMapNames : Node2D
 			}
 			if (!_names.TryGetValue(tag, out var laid) || laid.Signature != signature)
 			{
-				// The name as it is drawn, before its letters are taken one by one (CGuiFonts.Shown).
-				string shown = _fonts.Shown(text);
-				shown = font.Effect ? CCountryMapNameLayout.Upper(shown) : shown;
-				laid = (signature, fontIndex, CCountryMapNameLayout.Lay(_world, piece, shown, descriptor));
+				laid = (signature, fontIndex, CCountryMapNameLayout.Lay(_world, piece, Written(text, font), descriptor));
 				_names[tag] = laid;
 			}
 			if (laid.Name is { } name)

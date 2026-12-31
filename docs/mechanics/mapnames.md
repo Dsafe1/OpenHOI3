@@ -89,7 +89,11 @@ laid out again. A change of capital alone does mark nothing in the original (*in
 piece and so the name. *Ours, for the frame* (`CCountryMapNames.PieceOf`; `docs/performance.md`, section
 18): a country's piece and the hash of its provinces are kept until its capital changes or a province it controlled or
 now controls changes controller - all the flood from its capital reads - where every country's was flooded again at every
-colouring; and the names are drawn again only where the names wanted, their order or a signature changed.
+colouring; and the names are drawn again only where the names wanted, their order or a signature changed. *Ours, for the
+frame* (`CCountryMapNames.Step`; `docs/performance.md`, section 61): the four fonts are made and the names laid out before
+they are first seen, on threads beside the frames, and laid out again so, at most once a second, where what one rests on
+changes while they are out of sight. A name not done when it is drawn is laid out there and then, as before, so none is
+missing or old.
 
 ## 5. Checked
 
