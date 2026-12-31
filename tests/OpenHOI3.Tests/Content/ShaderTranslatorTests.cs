@@ -355,4 +355,20 @@ technique off { pass p { PixelShader = compile ps_2_0 PS(); } }";
 		Assert.Empty(CEngineDefines.For(true, OpenHOI3.Content.Settings.CEnhancedSettings.Default with { LegacyMap = true }));
 		Assert.Empty(CEngineDefines.For(false, OpenHOI3.Content.Settings.CEnhancedSettings.Default));
 	}
+
+	[Fact]
+	public void A_figure_and_a_texture_of_one_name_are_asked_for_apart()
+	{
+		CGodotShader shader = Translate(@"
+float Light = 1.05;
+texture Light < string ResourceName = ""Base.tga""; >;
+sampler LightMap = sampler_state { Texture = <Light>; };
+float4 PS( float2 uv : TEXCOORD0 ) : COLOR { return tex2D( LightMap, uv ) * Light; }
+technique t { pass p { PixelShader = compile ps_2_0 PS(); } }");
+
+		Assert.Empty(shader.Problems);
+		IReadOnlyDictionary<string, CShaderAsked> asked = shader.AskedFor();
+		Assert.Equal(new CShaderAsked("Light", Texture: false), asked["Light"]);
+		Assert.Equal(new CShaderAsked("Light", Texture: true), asked["LightMap"]);
+	}
 }

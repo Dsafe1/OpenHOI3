@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Godot;
 using OpenHOI3.Content.Map;
+using OpenHOI3.Content.Shaders;
 using OpenHOI3.Interface.Map;
 
 namespace OpenHOI3.Map;
@@ -160,7 +161,7 @@ public partial class CMapSurface
 		float shift = camera.Shift(middleX);
 		// How far the view's copy of the map lies from the one the game's camera has the mesh drawn at.
 		float moved = shift - (_camera?.Shift(middleX) ?? 0f);
-		foreach ((string name, StringName key, string? fxName) in MirrorUniforms(shader, game.Shader))
+		foreach ((string name, StringName key, CShaderAsked? asked) in MirrorUniforms(shader, game.Shader))
 		{
 			Variant value = name switch
 			{
@@ -172,7 +173,7 @@ public partial class CMapSurface
 			// What an enhanced mod's map look is handed of the live game (mapdraw.md, section 9) a view of another moment is
 			// not shown: every Wiki map mode is a colouring of the political style's; no night; the distance fields, made for
 			// the live game's borders, not fresh; every province known, none selected, no front.
-			if (fxName is not null && MirrorStandIn(fxName) is { } standIn)
+			if (asked is { } fx && (fx.Texture ? MirrorTexture(fx.FxName) : MirrorFigure(fx.FxName)) is { } standIn)
 			{
 				made.SetShaderParameter(key, standIn);
 				continue;
@@ -205,36 +206,22 @@ public partial class CMapSurface
 	/// Each shader's uniforms, by name, read once from the engine: a view of a whole world takes some thousands of meshes, and
 	/// the engine's list of a shader's uniforms, asked for each, was most of an aim's time.
 	/// </summary>
-	private readonly Dictionary<Shader, (string Name, StringName Key, string? FxName)[]> _mirrorUniforms = new();
+	private readonly Dictionary<Shader, (string Name, StringName Key, CShaderAsked? Asked)[]> _mirrorUniforms = new();
 
 	/// <summary>
 	/// A mirror's shader's uniforms, each with the effect's name for it where the translation it was made from has one - a
 	/// parameter's name, or the texture a sampler reads - so that a view swaps by what the effect asks for.
 	/// </summary>
-	private (string Name, StringName Key, string? FxName)[] MirrorUniforms(Shader shader, Shader original)
+	private (string Name, StringName Key, CShaderAsked? Asked)[] MirrorUniforms(Shader shader, Shader original)
 	{
 		if (!_mirrorUniforms.TryGetValue(shader, out var uniforms))
 		{
-			var fxNames = new Dictionary<string, string>(StringComparer.Ordinal);
-			if (_gui.Effects.TranslationOf(original) is { } translation)
-			{
-				foreach (Content.Shaders.CShaderUniform uniform in translation.Uniforms)
-				{
-					fxNames.TryAdd(uniform.Name, uniform.FxName);
-				}
-				foreach (Content.Shaders.CShaderTexture texture in translation.Textures)
-				{
-					if (texture.Texture is { } named)
-					{
-						fxNames.TryAdd(texture.Name, named);
-					}
-				}
-			}
-			var list = new List<(string, StringName, string?)>();
+			IReadOnlyDictionary<string, CShaderAsked>? askedFor = _gui.Effects.TranslationOf(original)?.AskedFor();
+			var list = new List<(string, StringName, CShaderAsked?)>();
 			foreach (Godot.Collections.Dictionary uniform in shader.GetShaderUniformList())
 			{
 				string name = uniform["name"].AsString();
-				list.Add((name, new StringName(name), fxNames.GetValueOrDefault(name)));
+				list.Add((name, new StringName(name), askedFor is not null && askedFor.TryGetValue(name, out CShaderAsked asked) ? asked : null));
 			}
 			_mirrorUniforms[shader] = uniforms = list.ToArray();
 		}
@@ -242,21 +229,25 @@ public partial class CMapSurface
 	}
 
 	/// <summary>
-	/// What a view gives an enhanced mod's map look in place of the live game's (mapdraw.md, sections 7 and 9), by the
-	/// effect's name for the parameter or texture; null for anything taken as the surface's material has it.
+	/// The figure a view gives an enhanced mod's map look in place of the live game's (mapdraw.md, sections 7 and 9), by the
+	/// effect's name for the parameter; null for one taken as the surface's material has it. Apart from the textures': an
+	/// effect may have a figure and a texture of one name, as BlackICE's land has its brightness and the lamp's light.
 	/// </summary>
-	private Variant? MirrorStandIn(string fxName)
+	private Variant? MirrorFigure(string fxName) => fxName switch
+	{
+		"OpenhoiPolitical" => 1f,
+		"OpenhoiSun" => Vector4.Zero,
+		"OpenhoiGlobe" => _globe,
+		FreshName => 0f,
+		LightShareName => 1f,
+		_ => null,
+	};
+
+	/// <summary>The texture a view gives it so, by the effect's name for the texture (<see cref="MirrorFigure"/>).</summary>
+	private Variant? MirrorTexture(string fxName)
 	{
 		switch (fxName)
 		{
-			case "OpenhoiPolitical":
-				return 1f;
-			case "OpenhoiSun":
-				return Vector4.Zero;
-			case "OpenhoiGlobe":
-				return _globe;
-			case FreshName:
-				return 0f;
 			case "OpenhoiCountryMap":
 				return _mirrorAllKnown ??= ImageTexture.CreateFromImage(
 					Image.CreateFromData(1, 1, false, Image.Format.Rgba8, new byte[] { 255, 255, 255, 255 }));
@@ -266,8 +257,6 @@ public partial class CMapSurface
 			case LightTexture:
 			case LightOfTexture:
 				return _mirrorAllLit ??= AllLit();
-			case LightShareName:
-				return 1f;
 			case FrontsTexture:
 				return _mirrorNoFronts ??= ImageTexture.CreateFromImage(
 					Image.CreateFromData(1, 1, false, Image.Format.R8, new byte[] { 255 }));
@@ -546,7 +535,7 @@ public partial class CMapSurface
 			}
 		}
 		_mirrorShaders.Clear();
-		foreach ((string _, StringName key, string? _) in _mirrorUniforms.Values.SelectMany(uniforms => uniforms))
+		foreach ((string _, StringName key, CShaderAsked? _) in _mirrorUniforms.Values.SelectMany(uniforms => uniforms))
 		{
 			key.Dispose();
 		}

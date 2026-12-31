@@ -493,7 +493,10 @@ while the game's map does not change for it. The original has nothing like it.
   its height. Every other texture is the surface's, read and never written. **What a mod's map look reads of the live
   game it is not handed** (section 9; the user's word, that the Wiki's maps and a video drawn on the
   political map look as the political map does): by the effect's name for each parameter or texture (the translation
-  the shader was made from, `CEffectShaders.TranslationOf`), `OpenhoiPolitical` is 1 - every Wiki map mode is a
+  the shader was made from, `CEffectShaders.TranslationOf`) and a parameter told apart from a texture
+  (`CGodotShader.AskedFor`), as an effect may have one of each under one name - BlackICE's land has its brightness and
+  the lamp's light both as `OpenhoiLight`, and the brightness given the texture read nought and left the Wiki's land black -
+  `OpenhoiPolitical` is 1 - every Wiki map mode is a
   colouring in the political style - `OpenhoiSun` nought (no night), `OpenhoiGlobe` the surface's, `OpenhoiFieldsFresh`
   nought - the distance fields are the live game's borders, wrong for another moment, so no border band is drawn in a
   view (making fields for each moment was declined for its cost) - `OpenhoiCountryMap` a white texel (every province
