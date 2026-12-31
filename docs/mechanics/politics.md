@@ -380,6 +380,10 @@ with the law's name. Ok posts `CChangeLawCommand` with the cost paid and the pla
 and closes the choice; the dialog goes by itself when the law's `allow` stops holding, whatever the money. The money is
 the stockpile's (section 9 for the price).
 
+*Ours, for a declared window*: each row of the country's laws tells `law_effects`, what its law does, a line a value - what the original says in
+the row's tooltip alone. BlackICE writes it on the rows where the laws are made as large as the page (`uilanguage.md`, section 10.4): its eight
+groups two beside each other, all in sight, each a key to its choice as in the short list.
+
 **Mobilisation.** `mobilize`, `demobilize` and `revolt` stand on one spot. A government in exile shows `revolt`
 alone; otherwise `demobilize` shows where the country is mobilised and `mobilize` where not, **both greyed at war,
 not hidden**. They post `CToggleMobilisationCommand`: mobilising gives the country `initial_mobilization` for

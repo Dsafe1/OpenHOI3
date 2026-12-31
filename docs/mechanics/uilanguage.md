@@ -2222,7 +2222,9 @@ material *looks* right is seen in the client.
   by the share in view, and drags it; the rail takes the pointer 4 units to either side of what is drawn. A list of rows of different heights scrolls by their heights
   (`ScrollFrom("")`); **`pin = "<a row's window>"`** keeps the rows over the first of that window in view and scrolls it and all
   under it together, each row as high as it is, the rail beside those alone (`ScrollFrom("window")`: the unit panel's; **`uneven = yes`** where none stay) - the list as
-  high as all it holds, no higher than its window lets it be. A list in such a row takes `scroll = none`: there is one scroll, and the wheel over the list is that scroll's, with `uneven = yes` too. Its
+  high as all it holds, no higher than its window lets it be. A list in such a row takes `scroll = none`: there is one scroll, and the wheel over the list is that scroll's, with `uneven = yes` too. **A look that gives a list no
+  rail, or has it as high as its rows, lets go of the rail and the strip the look before gave it**: BlackICE's "Classic" scrolls lists the other themes do not,
+  and its rail stood on over Politics after a switch, the parties in the width and the height it had there. Its
   rows well outside the view are hidden, and where its screen says so (`CGuiListBox.AddLater`) not made until they come near it - of a list of `uneven` rows too, a row not made reckoned as high as the first. A `scroll` container does the same for the mod's own content (down; `axis` `across` and `both` are not built): the wheel
   anywhere over it, `wheel` units a notch, a `rail` as a list's, and `fade = 24` with `fade_colour` where there is more past
   an edge, and `restart = "[fact.topic]"` for what it shows: once that is another it stands at its top again. What glides is its content's group: nothing in it is drawn again. Rows well outside the view are not drawn.
