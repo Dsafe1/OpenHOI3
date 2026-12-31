@@ -1016,7 +1016,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	}
 
 	/// <summary>Every row made: for what looks at each, whatever is in view.</summary>
-	private void MakeAll()
+	public void MakeAll()
 	{
 		for (int index = 0; index < _entries.Count && _slots > 0; index++)
 		{

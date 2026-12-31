@@ -78,7 +78,9 @@ public sealed partial class CDiplomacyView : CCountryView
 
 	// The country list: who it holds, and its rows in the order last made.
 	private readonly List<CCountry> _countries = new();
+	/// <summary>The countries' rows that are made (<see cref="MakeRows"/>), and every country in the order the list has them.</summary>
 	private readonly List<CDiplomacyCountryEntry> _rows = new();
+	private readonly List<CCountry> _listed = new();
 	private CGuiListBox? _countryList;
 	private bool _sortFlag;
 
@@ -523,7 +525,7 @@ public sealed partial class CDiplomacyView : CCountryView
 		{
 			return;
 		}
-		int at = _rows.FindIndex(row => row.Country == _chosen);
+		int at = _listed.IndexOf(_chosen);
 		if (at >= 0)
 		{
 			_countryList.ScrollTo(System.Math.Max(0, at - _countryList.Rows / 2));
@@ -671,15 +673,36 @@ public sealed partial class CDiplomacyView : CCountryView
 	/// <summary>
 	/// The list made of these countries' rows, at its top as the original's emptied and filled again is. A row the list already
 	/// holds is taken again, written as if made, and only given its new place (ours): made anew, the 130 rows of every
-	/// country stalled each sort and each filter.
+	/// country stalled each sort and each filter. In a list a mod declares the first filling makes only the rows that show, the others as they are
+	/// scrolled to (ours): all of them were 60 ms and more of the page's first opening.
 	/// </summary>
 	private void MakeRows(IReadOnlyList<CCountry> countries)
 	{
-		_rows.Clear();
 		if (_countryList is null)
 		{
+			_rows.Clear();
 			return;
 		}
+		_listed.Clear();
+		_listed.AddRange(countries);
+		if (_made.Count == 0 && Window is { IsDeclared: true } && countries.Count > 0 && Row(countries[0]) is { } first)
+		{
+			_countryList.Fill(() =>
+			{
+				_countryList.Clear();
+				_countryList.Add(first.Window);
+				float height = first.Window.Size.Y;
+				foreach (CCountry country in countries.Skip(1))
+				{
+					_countryList.AddLater(height, () => Row(country)?.Window);
+				}
+			});
+			_countryList.ScrollTo(0);
+			_search?.Narrow(_countryList, _rowNames);
+			return;
+		}
+		_countryList.MakeAll();
+		_rows.Clear();
 		var windows = new List<Control>(countries.Count);
 		var listed = new HashSet<CCountry>(countries);
 		foreach (CCountry gone in _made.Keys.Where(country => !listed.Contains(country)).ToList())
@@ -693,25 +716,34 @@ public sealed partial class CDiplomacyView : CCountryView
 			{
 				row.Renew();
 			}
-			else if (CDiplomacyCountryEntry.Create(Context, country, Player) is { } made)
+			if (Row(country) is { } listing)
 			{
-				row = made;
-				row.Chosen += Choose;
-				_made[country] = row;
+				windows.Add(listing.Window);
 			}
-			else
-			{
-				continue;
-			}
-			row.Mark(country == _chosen);
-			_rows.Add(row);
-			_rowNames[row.Window] = country.Name;
-			windows.Add(row.Window);
 		}
 		_countryList.Arrange(windows);
 		_countryList.ScrollTo(0);
 		_countryList.Relayout();
 		_search?.Narrow(_countryList, _rowNames);
+	}
+
+	/// <summary>A country's row, made where it has none, and listed; null where the files declare none.</summary>
+	private CDiplomacyCountryEntry? Row(CCountry country)
+	{
+		if (!_made.TryGetValue(country, out CDiplomacyCountryEntry? row))
+		{
+			row = CDiplomacyCountryEntry.Create(Context, country, Player);
+			if (row is null)
+			{
+				return null;
+			}
+			row.Chosen += Choose;
+			_made[country] = row;
+		}
+		row.Mark(country == _chosen);
+		_rows.Add(row);
+		_rowNames[row.Window] = country.Name;
+		return row;
 	}
 
 	/// <summary>A marker for each country of the list but the chosen one, and then the chosen one's, made last.</summary>
