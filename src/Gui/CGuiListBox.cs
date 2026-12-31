@@ -1127,18 +1127,14 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// where it was, as near as the new length lets it - what <see cref="ClearKeepingPlace"/> and filling it again shows,
 	/// without making a row that is still there anew. Ours, for a list that can run to hundreds of lines - the build
 	/// queue's: made again whole, a move of one line in a queue of 268 took three quarters of a second. An entry may be the place of a
-	/// row to be made as it comes near what the list shows (<see cref="Later"/>), kept as any other until then; where none is, the rows the
-	/// list still had to make are made first.
+	/// row to be made as it comes near what the list shows (<see cref="Later"/>), kept as any other until then. A row not made yet that is not
+	/// among them is never made: made only to be freed, its screen took it for one of its own (<c>CProductionView</c>'s lines, cancelled unseen).
 	/// </summary>
 	public void Arrange(IReadOnlyList<Control> entries)
 	{
 		if (_byHeights && !ScrollsWhole)
 		{
 			entries = entries.Select(entry => entry is CGuiListSlot slot && slot.Make() is { } made ? made : entry).ToList();
-		}
-		if (!entries.Any(entry => entry is CGuiListSlot))
-		{
-			MakeAll();
 		}
 		DropFilter();
 		var wanted = new HashSet<Control>(entries);
