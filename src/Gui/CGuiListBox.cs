@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using OpenHOI3.Content.Gui;
 using OpenHOI3.Gfx;
@@ -1015,6 +1016,9 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		Settle();
 	}
 
+	/// <summary>The place of a row so high, made once it comes near what the list shows: for <see cref="Arrange"/>, as <see cref="AddLater"/> is for a list filled.</summary>
+	public static Control Later(float height, Func<Control?> make) => new CGuiListSlot { Size = new Vector2(0f, height), Make = make };
+
 	/// <summary>Every row made: for what looks at each, whatever is in view.</summary>
 	public void MakeAll()
 	{
@@ -1109,28 +1113,43 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// row, one it does not is added, and one it holds that is not among them is taken out and freed. It stays scrolled
 	/// where it was, as near as the new length lets it - what <see cref="ClearKeepingPlace"/> and filling it again shows,
 	/// without making a row that is still there anew. Ours, for a list that can run to hundreds of lines - the build
-	/// queue's: made again whole, a move of one line in a queue of 268 took three quarters of a second.
+	/// queue's: made again whole, a move of one line in a queue of 268 took three quarters of a second. An entry may be the place of a
+	/// row to be made as it comes near what the list shows (<see cref="Later"/>), kept as any other until then; where none is, the rows the
+	/// list still had to make are made first.
 	/// </summary>
 	public void Arrange(IReadOnlyList<Control> entries)
 	{
-		MakeAll();
+		if (_byHeights && !ScrollsWhole)
+		{
+			entries = entries.Select(entry => entry is CGuiListSlot slot && slot.Make() is { } made ? made : entry).ToList();
+		}
+		if (!entries.Any(entry => entry is CGuiListSlot))
+		{
+			MakeAll();
+		}
 		DropFilter();
 		var wanted = new HashSet<Control>(entries);
 		foreach (Control entry in _entries)
 		{
 			if (!wanted.Contains(entry))
 			{
+				if (entry is CGuiListSlot)
+				{
+					entry.Free();                           // in no tree
+					continue;
+				}
 				LeaveOff(entry);
 				entry.GetParent()?.RemoveChild(entry);
 				entry.QueueFree();
 			}
 		}
+		_slots = entries.Count(entry => entry is CGuiListSlot);
 		var held = new HashSet<Control>(_entries);
 		bool wasEmpty = _entries.Count == 0;
 		_entries.Clear();
 		foreach (Control entry in entries)
 		{
-			if (!held.Contains(entry))
+			if (!held.Contains(entry) && entry is not CGuiListSlot)
 			{
 				Widen(entry);
 				_content.AddChild(entry);

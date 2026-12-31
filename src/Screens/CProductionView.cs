@@ -46,7 +46,9 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	private CGuiTextBox? _escorts;
 	private CGuiOverlappingBox? _strategicResources;
 	private CGuiListBox? _queueList;
-	private readonly List<CBuildQueueEntry> _queue = new();
+	/// <summary>The build queue as listed, and each line's row with its place in the list: one not made yet has none (<see cref="ShowQueue"/>).</summary>
+	private readonly List<CConstruction> _queue = new();
+	private Dictionary<CConstruction, (Godot.Control Place, CBuildQueueEntry? Line)> _queueRows = new(ReferenceEqualityComparer.Instance);
 	/// <summary>The lend-lease window and the four windows a unit is ordered from, the screen's own: made as it is (Build).</summary>
 	private CLendLeaseWindow _lendLease = null!;
 	private CGuiListBox? _tradeList;
@@ -501,7 +503,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		_tradesCountry = country;
 		List<Sim.Trade.CTradeRoute> routes = CTradeListText.Routes(state, country.Tag);
 		// With the fix also when the routes are others though as many: one ended as another began.
-		if (_tradesOf != country.Tag || routes.Count != _trades.Count
+		if (_tradesOf != country.Tag || routes.Count != _tradeRoutes.Count
 			|| state.Rules.Has(Sim.Rules.EFix.FreshScreens) && !routes.SequenceEqual(_tradeRoutes))
 		{
 			_tradesOf = country.Tag;
@@ -509,17 +511,18 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 			// Each of the screen's four lists the original puts back where it was (docs/mechanics/interface.md, section 2).
 			_tradeList.ClearKeepingPlace();
 			_trades.Clear();
-			foreach (Sim.Trade.CTradeRoute route in routes)
+			FillLater(_tradeList, routes, route =>
 			{
 				if (CTradeListEntry.Create(Context, state, route, country.Tag) is not { } line)
 				{
-					break;
+					return null;
 				}
 				CCountryTag player = country.Tag;
 				line.CancelPressed += () => OpenCancel(route, player);
-				_tradeList.Add(line.Window);
+				line.Update(player);
 				_trades.Add(line);
-			}
+				return line.Window;
+			});
 		}
 		foreach (CTradeListEntry line in _trades)
 		{
@@ -603,24 +606,59 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 			return;
 		}
 		List<Sim.Convoys.CConvoy> convoys = CConvoyWindowText.Rows(state, country);
-		if (convoys.Count != _convoyRows.Count)
+		if (convoys.Count != _convoysListed)
 		{
 			_convoyList.ClearKeepingPlace();
 			_convoyRows.Clear();
-			foreach (Sim.Convoys.CConvoy convoy in convoys)
+			_convoysListed = convoys.Count;
+			FillLater(_convoyList, convoys, convoy =>
 			{
 				if (CConvoyEntry.Create(Context, state, convoy, country.Tag, _convoyDialogs.ShowDetails) is not { } row)
 				{
-					break;
+					return null;
 				}
-				_convoyList.Add(row.Window);
+				row.Update();
 				_convoyRows.Add(row);
-			}
+				return row.Window;
+			});
 		}
 		foreach (CConvoyEntry row in _convoyRows)
 		{
 			row.Update();
 		}
+	}
+
+	/// <summary>How many convoys the list has a row for, made or not.</summary>
+	private int _convoysListed;
+
+	/// <summary>
+	/// An emptied list given a row for each of these: all of them made, or in a list a mod declares the first, the others as they come into view
+	/// (ours) - a long game's hundreds of trades, convoys and lines were a quarter of a second of the screen's first opening.
+	/// </summary>
+	private void FillLater<T>(CGuiListBox list, IReadOnlyList<T> what, System.Func<T, Godot.Control?> make)
+	{
+		bool later = Window is { IsDeclared: true };
+		list.Fill(() =>
+		{
+			float height = 0f;
+			for (int index = 0; index < what.Count; index++)
+			{
+				T one = what[index];
+				if (later && height > 0f)
+				{
+					list.AddLater(height, () => make(one));
+				}
+				else if (make(one) is { } row)
+				{
+					list.Add(row);
+					height = row.Size.Y;
+				}
+				else
+				{
+					break;
+				}
+			}
+		});
 	}
 
 	/// <summary>A line's cancel button: another confirmation each press, as in the original.</summary>
@@ -670,41 +708,62 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		}
 		_queueExecuted = Simulation.Executed;
 		_queueCountry = country;
-		if (!_queue.Select(line => line.Construction).SequenceEqual(country.Constructions))
+		if (!_queue.SequenceEqual(country.Constructions))
 		{
 			// A line still in the queue keeps its row, and only a new line is made: what shows is what making them all
 			// again shows, the list where it was scrolled to, but a move in a queue of hundreds is not hundreds of rows made.
-			var shown = new Dictionary<CConstruction, CBuildQueueEntry>(ReferenceEqualityComparer.Instance);
-			foreach (CBuildQueueEntry line in _queue)
-			{
-				shown[line.Construction] = line;
-			}
+			// In a list a mod declares a new line but the first is made as it comes into view (ours).
+			Dictionary<CConstruction, (Godot.Control Place, CBuildQueueEntry? Line)> shown = _queueRows;
+			_queueRows = new(ReferenceEqualityComparer.Instance);
 			_queue.Clear();
+			float height = shown.Values.FirstOrDefault(row => row.Line is not null).Line?.Window.Size.Y ?? 0f;
+			var places = new List<Godot.Control>(country.Constructions.Count);
 			foreach (CConstruction construction in country.Constructions)
 			{
-				string targetName = construction.Target != 0 ? OpenHOI3.Sim.Units.CUnitFinder.Find(Simulation.State, country.Tag, construction.Target)?.Name ?? "" : "";
-				if (shown.TryGetValue(construction, out CBuildQueueEntry? kept))
+				if (shown.TryGetValue(construction, out (Godot.Control Place, CBuildQueueEntry? Line) kept))
 				{
-					kept.ShowTarget(targetName);
-					_queue.Add(kept);
-					continue;
+					kept.Line?.ShowTarget(TargetName(country, construction));
+					_queueRows[construction] = kept;
 				}
-				if (CBuildQueueEntry.Create(Context, Simulation.State, country, construction, targetName) is not { } line)
+				else if (height > 0f && Window is { IsDeclared: true })
+				{
+					_queueRows[construction] = (CGuiListBox.Later(height, () => MakeLine(country, construction)), null);
+				}
+				else if (MakeLine(country, construction) is { } made)
+				{
+					height = made.Size.Y;
+				}
+				else
 				{
 					break;
 				}
-				int id = construction.Id;
-				CConstruction pressed = construction;
-				line.Cancelled += () => OpenConstructionCancel(pressed);
-				line.Moved += move => Simulation.Post(new CMoveConstructionCommand(Player.Tag, id, move));
-				_queue.Add(line);
+				_queue.Add(construction);
+				places.Add(_queueRows[construction].Place);
 			}
-			_queueList.Arrange(_queue.Select(line => (Godot.Control)line.Window).ToList());
+			_queueList.Arrange(places);
 		}
-		foreach (CBuildQueueEntry line in _queue)
+		foreach ((Godot.Control _, CBuildQueueEntry? line) in _queueRows.Values)
 		{
-			line.Update(state, Context.Localisation.Localise);
+			line?.Update(state, Context.Localisation.Localise);
 		}
+	}
+
+	private string TargetName(CCountry country, CConstruction construction) =>
+		construction.Target != 0 ? OpenHOI3.Sim.Units.CUnitFinder.Find(Simulation.State, country.Tag, construction.Target)?.Name ?? "" : "";
+
+	/// <summary>A line's row made and filled, and kept as the line's.</summary>
+	private CGuiWindow? MakeLine(CCountry country, CConstruction construction)
+	{
+		if (CBuildQueueEntry.Create(Context, Simulation.State, country, construction, TargetName(country, construction)) is not { } line)
+		{
+			return null;
+		}
+		int id = construction.Id;
+		line.Cancelled += () => OpenConstructionCancel(construction);
+		line.Moved += move => Simulation.Post(new CMoveConstructionCommand(Player.Tag, id, move));
+		line.Update(Simulation.State, Context.Localisation.Localise);
+		_queueRows[construction] = (line.Window, line);
+		return line.Window;
 	}
 
 	private void ShowSliders(CCountry country)
