@@ -836,6 +836,12 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		}
 		TakeLook();
 		Build(CUiAnimator.Now);
+		// A theme that has the window whole for itself has other nodes, and what they play as they come is begun by the build: with
+		// nothing else moving, no frame would be asked for and they stood at its first pose, unseen.
+		if (_active.Count > 0)
+		{
+			_client.Animator(this).Want(this);
+		}
 	}
 
 	/// <summary>The tree under the look as it is now, and everything kept for the old one let go: to be laid out next.</summary>
