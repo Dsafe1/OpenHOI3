@@ -90,6 +90,7 @@ public sealed partial class COfferAskDialog : Control, Ui.IUiDeckHolder
 		{
 			// The title alone says what is offered and not by whom, which a popup under others has to say by itself.
 			Window.Publish("from", COfferAskText.Name(state, _offer.Actor));
+			Window.KeepsEscape = () => Key?.Invoke() is EOfferKey.Answers or EOfferKey.Held;
 		}
 		if (Window.FindTextBox("Title") is { } title)
 		{

@@ -213,6 +213,9 @@ public partial class CGuiWindow
 		return true;
 	};
 
+	/// <summary>Whether an Escape it does nothing with is nobody's all the same: an offer that came up under the player's hand a moment ago.</summary>
+	public Func<bool>? KeepsEscape { get; set; }
+
 	/// <summary>
 	/// An Escape with nothing over the window (<see cref="CEscapeKey"/>): a panel of it that is wide goes back, or it is put away - as
 	/// its screen says, else as by a press on its veil, else by the button of it that has the key.
@@ -233,7 +236,7 @@ public partial class CGuiWindow
 			asked();
 			return Interface.Input.EEscapeAnswer.Taken;
 		}
-		return OwnSurface?.PressVeil() == true || shuts?.TakeKey(key) == true ? Interface.Input.EEscapeAnswer.Taken : Interface.Input.EEscapeAnswer.Passed;
+		return OwnSurface?.PressVeil() == true || shuts?.TakeKey(key) == true || KeepsEscape?.Invoke() == true ? Interface.Input.EEscapeAnswer.Taken : Interface.Input.EEscapeAnswer.Passed;
 	}
 
 	/// <summary>
