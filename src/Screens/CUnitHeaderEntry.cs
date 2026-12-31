@@ -222,6 +222,8 @@ public sealed class CUnitHeaderEntry : CUnitPanelEntry
 		}
 		_leaderTypes?.SetFrame(CUnitPanelText.LeaderTypeFrame(_unit));
 		Window.Publish("leader", _unit.Leader is null ? "no" : "yes");
+		// The strip's cross is of a unit that gets ready again after an attack and of one that has nothing to act with: which, for its word.
+		Window.Publish("regrouping", CUnitPanelText.IsRegrouping(_unit) ? "yes" : "no");
 	}
 
 	/// <summary>
