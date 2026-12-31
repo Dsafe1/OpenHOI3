@@ -554,7 +554,12 @@ density, and for a theme that is a look.
   declared for all as well: that is what has the engine draw one. Where the theme's has no `views` it has the one view.
 
 **An element lives on over a change of theme**: the window is laid out anew, its elements are the same nodes. So whatever one theme's declaration takes
-from an element - its own picture, by `draw = face` - the next gives back where it leaves the drawing to the element, said or not. What a theme leaves
+from an element - its own picture, by `draw = face` - the next gives back where it leaves the drawing to the element, said or not. **The engine takes
+from the theme before whatever this one does not name**, and never only what this one does: an edit's letters (`typed_in`) and colour are the element's own
+again, a flag (`as = flag`) its sprite's shield, turned as the file has it, a box's side (`from`) its file's; a list's way of scrolling, its rail and its
+bar; a table's rail; a marker's `lift` and `offset`; the window's `place`; and its `veil` is taken whole - what it covers, its blur, what a press on it does.
+An element its screen hides while a theme leaves it out stays hidden under the next:
+a screen says what it wishes by `CGuiObject.Visible`, or `CGuiObject.Show` for one it knows as a control only, each time and not only where the element is seen. What a theme leaves
 behind cannot be read in the files: a run's `--click=drawn:path` writes what every element shows, once in a theme and once in it again after another,
 and the two are the same.
 

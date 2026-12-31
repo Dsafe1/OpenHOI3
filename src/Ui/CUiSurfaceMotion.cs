@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Godot;
+using OpenHOI3.Content.Ui;
 using OpenHOI3.Content.Ui.Values;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Ui;
@@ -42,20 +43,9 @@ public partial class CUiSurface
 	private double _eachRow;
 	private int _row;
 
-	private void MakeVeil(CUiProps veil)
+	private void MakeVeil()
 	{
-		string covers = veil.Text("covers", "screen");
-		if (covers != "screen" && covers != "host" && covers != "view")
-		{
-			_client.NotBuilt("veil covers", "a veil covering a named window: it covers the screen");
-			covers = "screen";
-		}
-		_veil = new CUiVeil(covers, VeilDark(veil),
-			veil.Get("blur") is { } blur ? Look.NumberOf(blur) : 0);
-		if (veil.Get("press") is { } press)
-		{
-			_veil.Pressed = () => Act(press, _tree.Root);
-		}
+		_veil = new CUiVeil();
 		TakeVeil();
 		_window.AddChild(_veil);
 		_window.MoveChild(_veil, 0);
@@ -63,13 +53,16 @@ public partial class CUiSurface
 
 	private double VeilDark(CUiProps veil) => veil.Get("dark") is { } dark ? Look.NumberOf(dark) : 0.45;
 
-	/// <summary>The veil as the look has it: how dark, and towards the theme's <c>colour.veil</c> - black where it gives none.</summary>
+	/// <summary>
+	/// The veil as the look has it, the whole of it - what it covers, its blur, what a press on it does, how dark, and towards the theme's
+	/// <c>colour.veil</c>, black where it gives none: a theme with the window whole for itself may have another in each.
+	/// </summary>
 	private void TakeVeil()
 	{
-		CUiProps? said = _window.LaidBy is null ? _declared.Props.Get("veil")?.Block : null;
+		CUiProps? said = VeilNow(_declared);
 		if (_veil is null && said is not null)
 		{
-			MakeVeil(said);                                 // the theme taken now has the window with one, the last had not
+			MakeVeil();                                     // the theme taken now has the window with one, the last had not
 			return;
 		}
 		if (_veil is not null)
@@ -78,12 +71,23 @@ public partial class CUiSurface
 		}
 		if (_veil is not null && said is { } veil)
 		{
-			_veil.Take(VeilDark(veil), _client.VeilColour);
+			if (veil.Text("covers", "screen") is not ("screen" or "host" or "view"))
+			{
+				_client.NotBuilt("veil covers", "a veil covering a named window: it covers the screen");
+			}
+			_veil.Take(VeilCovers(veil), veil.Get("blur") is { } blur ? Look.NumberOf(blur) : 0, VeilDark(veil), _client.VeilColour);
+			_veil.Pressed = veil.Get("press") is { } press ? () => Act(press, _tree.Root) : null;
 		}
 	}
 
 	/// <summary>Whether its veil covers the whole screen: such a window stands over all the interface (<see cref="CGuiWindow.PutUp"/>).</summary>
-	public bool CoversScreen => _veil is { Covers: "screen" };
+	public bool CoversScreen => VeilNow(_client.FindWindow(_type.Name, _within) ?? _declared) is { } veil && VeilCovers(veil) == "screen";
+
+	/// <summary>The veil a declaration of the window gives it; none for a window laid out by the one it stands in.</summary>
+	private CUiProps? VeilNow(CUiWindow declared) => _window.LaidBy is null ? declared.Props.Get("veil")?.Block : null;
+
+	/// <summary>What a veil covers: the screen, but where it says the window's host or its view.</summary>
+	private static string VeilCovers(CUiProps veil) => veil.Text("covers") is var covers and ("host" or "view") ? covers : "screen";
 
 	/// <summary>The veil made the window's first child, under the surface and every element: called once the surface is in.</summary>
 	public void PutVeilUnder()

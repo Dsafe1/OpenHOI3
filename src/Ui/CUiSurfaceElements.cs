@@ -57,6 +57,19 @@ public partial class CUiSurface
 				seat.PutKeys = alone.OwnKeys;
 				continue;
 			}
+			CUiProps props = node.EffectiveProps(_conditions);
+			if (control is CGuiIcon turnable)
+			{
+				// Before it is fitted to its box: how it is turned, and how large it is of its own, the look before may have changed.
+				if (turnable.PlainFlag && props.Text("as") != "flag")
+				{
+					turnable.LetPlainFlag();
+				}
+				if (seat.Bare && Draws(props) != "face")
+				{
+					turnable.TurnAsFile();
+				}
+			}
 			(Control into, Vector2 origin) = StandsIn(node, control);
 			if (control.GetParent() != into && control.GetParent() is not null)
 			{
@@ -72,7 +85,6 @@ public partial class CUiSurface
 			control.OffsetTop = (float)rect.Y - origin.Y;
 			control.OffsetRight = (float)rect.Right - origin.X;
 			control.OffsetBottom = (float)rect.Bottom - origin.Y;
-			CUiProps props = node.EffectiveProps(_conditions);
 			Vector2 fitted = Vector2.One;
 			if (control is CGuiIcon own)
 			{
@@ -99,6 +111,10 @@ public partial class CUiSurface
 						"right" => EGuiTextFormat.Right, "centre" => EGuiTextFormat.Centre, _ => EGuiTextFormat.Left,
 					};
 				}
+				else
+				{
+					box_.FormatAsFile();
+				}
 			}
 			else if (control is CGuiWindow { OwnSurface: { } put })
 			{
@@ -107,7 +123,8 @@ public partial class CUiSurface
 				seat.PutKeys = put.OwnKeys;
 				// As wide as it asked to be, it is left to ask again: given that, it could never come narrower.
 				bool sized = props.Has("width") || props.Has("height");
-				if (!sized && seat.Sized)
+				bool wide = props.Has("width");
+				if ((!sized && seat.Sized) || (!wide && seat.SizedWide))
 				{
 					put.AskAgain();
 				}
@@ -116,18 +133,21 @@ public partial class CUiSurface
 				{
 					put.Give(rect.W, props.Has("height") ? rect.H : null);
 				}
-				seat.Sized = sized;
+				(seat.Sized, seat.SizedWide) = (sized, wide);
 				control.Position += put._motionDelta;       // coming or going meanwhile, it goes on from where it is
 			}
-			else if (control is CGuiTextBox { Editor: not null } edit && props.Text("style").Length > 0)
+			else if (control is CGuiTextBox { Editor: not null } edit)
 			{
-				edit.DrawsPicture = false;                  // its style draws what lies behind the line typed
-				if (props.Text("typed_in") is { Length: > 0 } named && _client.Context.Fonts.Find(named) is { } font && !ReferenceEquals(font, edit.Font))
+				bool styled = props.Text("style").Length > 0;
+				edit.DrawsPicture = !styled;                // its style draws what lies behind the line typed
+				seat.OwnFont ??= edit.Font;
+				if (((styled && props.Text("typed_in") is { Length: > 0 } named ? _client.Context.Fonts.Find(named) : null) ?? seat.OwnFont) is { } font
+					&& !ReferenceEquals(font, edit.Font))
 				{
 					edit.ChangeFont(font);
 				}
 				// What is typed is in the .gui font's own colour, but where the style says one: a theme whose fields are light.
-				Color? ink = _layout.Styles.GetValueOrDefault(node.Id) is { } typed && (typed.From.ContainsKey("text.colour") || typed.From.ContainsKey("text.as"))
+				Color? ink = styled && _layout.Styles.GetValueOrDefault(node.Id) is { } typed && (typed.From.ContainsKey("text.colour") || typed.From.ContainsKey("text.as"))
 					? new Color((float)typed.Text.Colour.R, (float)typed.Text.Colour.G, (float)typed.Text.Colour.B, (float)typed.Text.Colour.A) : null;
 				if (ink != seat.Ink)
 				{
@@ -157,6 +177,7 @@ public partial class CUiSurface
 				seat.Bare = false;                          // a theme's own window may show what the one before it did not
 				control.Modulate = Colors.White;
 				CGuiObject.UnmarkBare(control);
+				(control as CGuiButton)?.TurnShield();      // as its file has it again
 			}
 			else if (!seat.Bare && Draws(props) == "face"
 				&& control is not CGuiWindow and not CGuiListBox)
@@ -333,6 +354,10 @@ public partial class CUiSurface
 		{
 			list.ScrollFrom("");                            // every one scrolls, by its own height
 		}
+		else
+		{
+			list.ScrollByRows();
+		}
 		list.Space(props.Get("gap") is { } between ? (float)Look.NumberOf(between) : 0f,
 			props.Get("border") is { } border ? (float)Look.NumberOf(border) : null);
 		CUiValue? rail = props.Get("rail");
@@ -345,6 +370,10 @@ public partial class CUiSurface
 				gone.LetGo();                               // the look before had one beside it: it stood on over the rows of this
 			}
 			_strips.Remove(list);
+			if (scroll != "none")
+			{
+				list.TakeBar();
+			}
 		}
 		if (glides && rail is not null)
 		{

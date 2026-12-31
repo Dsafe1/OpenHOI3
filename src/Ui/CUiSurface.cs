@@ -176,10 +176,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 			}
 		}
 		_changedFacts.Clear();                              // what a fact begins with is no change of it: nothing plays, and sounds, for that
-		if (window.LaidBy is null && declared.Props.Get("veil")?.Block is { } veil)
-		{
-			MakeVeil(veil);
-		}
+		TakeVeil();
 		window.VisibilityChanged += WindowShownOrHidden;
 		window.ChildEnteredTree += PutIn;
 		Watch();
@@ -1443,6 +1440,9 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		}
 	}
 
+	/// <summary>Where its file and its screen had the window before a declaration gave it a <c>place</c>; null while none has.</summary>
+	private (Vector4 Anchors, Vector2 Corner)? _hadPlace;
+
 	private void PlaceWindow(CUiRect rect)
 	{
 		bool resized = rect.W != Placed.W || rect.H != Placed.H;
@@ -1467,6 +1467,13 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		}
 		if (_declared.Props.Get("place") is null)
 		{
+			if (_window.Surface is null && _hadPlace is { } own)
+			{
+				// The theme before gave it a place: back where its file and its screen had it.
+				(_window.AnchorLeft, _window.AnchorTop, _window.AnchorRight, _window.AnchorBottom) = (own.Anchors.X, own.Anchors.Y, own.Anchors.Z, own.Anchors.W);
+				(_window.OffsetLeft, _window.OffsetTop) = (own.Corner.X, own.Corner.Y);
+			}
+			_hadPlace = null;
 			// Where its file and its screen put it, as large as it lays out to - moved by its motion still, which stays in it.
 			_window.OffsetRight = _window.OffsetLeft + (float)rect.W;
 			_window.OffsetBottom = _window.OffsetTop + (float)rect.H;
@@ -1475,6 +1482,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		}
 		// Its place, moved by where its motion has it.
 		Vector2 off = _motionDelta - Within();
+		_hadPlace ??= (new Vector4(_window.AnchorLeft, _window.AnchorTop, _window.AnchorRight, _window.AnchorBottom), new Vector2(_window.OffsetLeft, _window.OffsetTop));
 		_window.AnchorLeft = _window.AnchorTop = _window.AnchorRight = _window.AnchorBottom = 0f;
 		_window.OffsetLeft = (float)rect.X + off.X;
 		_window.OffsetTop = (float)rect.Y + off.Y;

@@ -40,6 +40,16 @@ public partial class CGuiOverlappingBox : CGuiObject, Ui.IUiScrolled
 
 	private Content.Gui.EGuiTextFormat? _format;
 
+	/// <summary>The side its file names again, where a declaration had named another.</summary>
+	internal void FormatAsFile()
+	{
+		if (_format is not null)
+		{
+			_format = null;
+			Arrange();
+		}
+	}
+
 	/// <summary>Laid one under another by the same rule, left the top and right the foot: a mod's declaration may say so (uilanguage.md, section 10.3).</summary>
 	public bool Down
 	{

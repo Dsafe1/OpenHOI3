@@ -1779,13 +1779,14 @@ public partial class CSession : Node
 			// whole screen, its veil holding the pointer, stand over the top bar as a page's own window does. Drawn by the original's files they stay under it.
 			if (offers is not null)
 			{
-				foreach (Control? card in new Control?[] { _statistics is { OverAll: true } ? _statistics : null,
-					_warfare is { OverAll: true } ? _warfare : null })
+				Node bar = Gui.CHudPlane.Standing(offers);
+				System.Action stand = StandCards(layer, bar);
+				stand();
+				if (gui.UiLanguage is { } themes)
 				{
-					if (card is not null)
-					{
-						PutOver(layer, card, Gui.CHudPlane.Standing(offers));
-					}
+					// Another theme may have one of them a card and not the other.
+					themes.LookChanged += stand;
+					bar.TreeExiting += () => themes.LookChanged -= stand;
 				}
 				// A page's window whose veil covers the screen lies over the offers' icons too, which could be pressed through it,
 				// and an event's window that comes up meanwhile over that.
@@ -2901,6 +2902,42 @@ public partial class CSession : Node
 	/// <summary>The battle plan window, whose book the plans between machines go into.</summary>
 	private CBattlePlanWindow? _battlePlans;
 	private CGotoBoxView? _gotoBox;
+
+	/// <summary>
+	/// Puts the Statistics and the strategic warfare over the top bar where the theme chosen has them cards over the whole screen, and back
+	/// where they stood where it has not: called as the HUD is made and with each change of theme.
+	/// </summary>
+	private System.Action StandCards(Node layer, Node bar)
+	{
+		var cards = new List<(Control Card, Node Next, System.Func<bool> OverAll)>();
+		foreach ((Control? card, System.Func<bool> over) in new (Control?, System.Func<bool>)[]
+			{ (_statistics, () => _statistics!.OverAll), (_warfare, () => _warfare!.OverAll) })
+		{
+			if (card is not null)
+			{
+				cards.Add((card, layer.GetChild(card.GetIndex() + 1), over));
+			}
+		}
+		var moved = new HashSet<Control>();
+		return () =>
+		{
+			foreach ((Control card, Node next, System.Func<bool> overAll) in cards)
+			{
+				if (!IsInstanceValid(card) || !IsInstanceValid(next) || overAll() == moved.Contains(card))
+				{
+					continue;
+				}
+				if (moved.Add(card))
+				{
+					PutOver(layer, card, bar);
+					continue;
+				}
+				moved.Remove(card);
+				int at = next.GetIndex();
+				layer.MoveChild(card, card.GetIndex() < at ? at - 1 : at);
+			}
+		};
+	}
 
 	/// <summary>One of the HUD's put just over another of it.</summary>
 	private static void PutOver(Node layer, Node what, Node under)

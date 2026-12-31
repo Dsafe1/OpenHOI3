@@ -143,6 +143,12 @@ public partial class CUiTableView : Control, IUiMoving, IUiTips
 			_rail.Style(written.Track, written.Thumb);
 			_sideRail!.Style(written.Track, written.Thumb);
 		}
+		else if (_rail is not null)
+		{
+			_rail.LetGo();                                  // the look before had one
+			_sideRail!.LetGo();
+			_rail = _sideRail = null;
+		}
 		Wanted();
 	}
 

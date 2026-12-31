@@ -153,9 +153,6 @@ public sealed class CTechFinder
 			_list.ScrollTo(0);                              // what is found best stands first, wherever the last ones were scrolled to
 			_found.Publish(AnyFact, _count > 0 ? "yes" : "no");
 		}
-		if (_found.Visible != up)
-		{
-			_found.Visible = up;
-		}
+		_found.Visible = up;
 	}
 }

@@ -952,7 +952,7 @@ public sealed partial class CDiplomacyView : CCountryView
 	{
 		if (control is not null)
 		{
-			control.Visible = visible;
+			CGuiObject.Show(control, visible);
 		}
 	}
 

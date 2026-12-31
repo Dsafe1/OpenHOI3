@@ -161,6 +161,32 @@ public partial class CGuiIcon : CGuiObject
 		PivotOffset = Vector2.Zero;
 	}
 
+	/// <summary>Turned as its file has it, where a look draws it by its own picture again after one that did not (<see cref="StandUpright"/>).</summary>
+	internal void TurnAsFile() => Turn();
+
+	/// <summary>The plain flag let go (<see cref="PlainFlag"/>): what its sprite shows again - the shield of the country it was given, or its picture.</summary>
+	internal void LetPlainFlag()
+	{
+		_plainFlag = false;
+		_flagShown = null;
+		if (_rect is not null)
+		{
+			_rect.Material = null;
+		}
+		Turn();
+		if (_sprite is { IsMaskedShield: true })
+		{
+			ShowTexture(null);
+			if (Country is { } given)
+			{
+				SetCountry(given);
+			}
+			return;
+		}
+		_texture = _sprite is null ? null : _context.Textures.Load(_sprite);
+		ShowTexture(_texture);
+	}
+
 	/// <summary>In a declared window where its hit area is (uilanguage.md, section 16) - grown, or nowhere; else its rectangle.</summary>
 	public override bool _HasPoint(Vector2 point) => HitShape is { } shape ? shape(point) : new Rect2(Vector2.Zero, Size).HasPoint(point);
 

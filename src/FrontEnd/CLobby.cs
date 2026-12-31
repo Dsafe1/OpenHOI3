@@ -1067,7 +1067,7 @@ public partial class CLobby : Control
 	/// <summary>The chat's box shown, between machines, or hidden, in a game of one.</summary>
 	public void ShowChatEdit(bool shown)
 	{
-		if (_chatEdit is not null && _chatEdit.Visible != shown)
+		if (_chatEdit is not null)
 		{
 			_chatEdit.Visible = shown;
 		}

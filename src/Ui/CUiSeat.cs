@@ -53,6 +53,9 @@ public sealed class CUiSeat
 	/// <summary>The colour its style gave an edit's line, null where it says none: let off it where the next look's says none.</summary>
 	public Color? Ink { get; set; }
 
+	/// <summary>The letters an edit's line had before a look named others (<c>typed_in</c>): its own again under one that names none.</summary>
+	public Gfx.CGuiFont? OwnFont { get; set; }
+
 	/// <summary>The size an icon had of its own when it was last placed.</summary>
 	public Vector2 Natural { get; set; }
 
@@ -61,6 +64,9 @@ public sealed class CUiSeat
 
 	/// <summary>Whether a window put here was last given a width or a height its node says, which it is let off where the next look's node says none.</summary>
 	public bool Sized { get; set; }
+
+	/// <summary>Whether that was a width: a look that names the height alone leaves it to ask for its width again.</summary>
+	public bool SizedWide { get; set; }
 
 	/// <summary>The keys that window declared for where it stands, when it was last placed.</summary>
 	public Content.Ui.Values.CUiProps? PutKeys { get; set; }

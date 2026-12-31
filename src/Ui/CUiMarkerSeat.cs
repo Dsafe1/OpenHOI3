@@ -65,6 +65,7 @@ public partial class CUiMarkerSeat : Node2D
 		_way = new CUiToAndFro(_views?.Way.Time ?? 0, isOut: _way?.Out ?? true);
 		Reach = (float)(props.Get("reach") is { } reach ? client.Look.NumberOf(reach)
 			: double.Parse(DefaultReach, System.Globalization.CultureInfo.InvariantCulture));
+		(_lift, _offset) = (0f, Vector2.Zero);              // a theme's own marker may say neither
 		if (props.Get("lift") is { } lift && props.Get("lifts") is { Items.Count: 2 } lifts)
 		{
 			(_lift, _liftFrom, _liftTo) = ((float)client.Look.NumberOf(lift), (float)client.Look.NumberOf(lifts.Items[0]), (float)client.Look.NumberOf(lifts.Items[1]));
