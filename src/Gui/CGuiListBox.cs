@@ -649,6 +649,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		for (int index = 0; index < _entries.Count; index++)
 		{
 			Control entry = _entries[index];
+			if (Surface is not null && entry is not CGuiListSlot)
+			{
+				Follow(entry);                              // added before the list was one that scrolls so, it is heard of from now on
+			}
 			// Those above shown; those in the part scrolled shown or hidden by where they lie (CullScrolled).
 			if (index < split)
 			{
@@ -1000,7 +1004,8 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// and added as ever. A list scrolled whole by its rows' own heights takes the height as a reckoning until the row is
 	/// made; any other list of entries' own heights makes it at once.
 	/// </summary>
-	public void AddLater(float height, Func<Control?> make)
+	/// <param name="like">The row of this list it will be as high as, for a list of rows alike filled before the first is laid out; the height is a first reckoning then.</param>
+	public void AddLater(float height, Func<Control?> make, Control? like = null)
 	{
 		if (_byHeights && !ScrollsWhole)
 		{
@@ -1011,13 +1016,13 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			return;
 		}
 		DropFilter();
-		_entries.Add(new CGuiListSlot { Size = new Vector2(0f, height), Make = make });
+		_entries.Add(new CGuiListSlot { Size = new Vector2(0f, height), Make = make, Like = like });
 		_slots++;
 		Settle();
 	}
 
 	/// <summary>The place of a row so high, made once it comes near what the list shows: for <see cref="Arrange"/>, as <see cref="AddLater"/> is for a list filled.</summary>
-	public static Control Later(float height, Func<Control?> make) => new CGuiListSlot { Size = new Vector2(0f, height), Make = make };
+	public static Control Later(float height, Func<Control?> make, Control? like = null) => new CGuiListSlot { Size = new Vector2(0f, height), Make = make, Like = like };
 
 	/// <summary>Every row made: for what looks at each, whatever is in view.</summary>
 	public void MakeAll()
@@ -1081,27 +1086,35 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	}
 
 	/// <summary>The entries whose change of height the list hears of. Each once: a row may be taken out and put in again, or into another list.</summary>
-	private readonly HashSet<Control> _followed = new();
+	private readonly Dictionary<Control, Action> _heard = new();
 
 	private void Follow(Control entry)
 	{
-		if (_followed.Add(entry))
+		if (!_heard.ContainsKey(entry))
 		{
-			entry.Resized += EntryResized;
+			_heard[entry] = () => EntryResized(entry);
+			entry.Resized += _heard[entry];
 		}
 	}
 
 	/// <summary>An entry that leaves the list is no longer heard of, whoever has it next.</summary>
 	private void LeaveOff(Control entry)
 	{
-		if (_followed.Remove(entry) && IsInstanceValid(entry))
+		if (_heard.Remove(entry, out Action? heard) && IsInstanceValid(entry))
 		{
-			entry.Resized -= EntryResized;
+			entry.Resized -= heard;
 		}
 	}
 
-	private void EntryResized()
+	private void EntryResized(Control entry)
 	{
+		for (int index = 0; index < _entries.Count && _slots > 0; index++)
+		{
+			if (_entries[index] is CGuiListSlot { Like: { } like } slot && ReferenceEquals(like, entry))
+			{
+				slot.Size = new Vector2(0f, entry.Size.Y);
+			}
+		}
 		if (InPart || (Glides && !_byHeights))
 		{
 			Settle();

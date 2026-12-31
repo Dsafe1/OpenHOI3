@@ -641,17 +641,18 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		list.Fill(() =>
 		{
 			float height = 0f;
+			Godot.Control? first = null;
 			for (int index = 0; index < what.Count; index++)
 			{
 				T one = what[index];
 				if (later && height > 0f)
 				{
-					list.AddLater(height, () => make(one));
+					list.AddLater(height, () => make(one), first);
 				}
 				else if (make(one) is { } row)
 				{
 					list.Add(row);
-					height = row.Size.Y;
+					(first, height) = (row, row.Size.Y);
 				}
 				else
 				{
@@ -716,7 +717,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 			Dictionary<CConstruction, (Godot.Control Place, CBuildQueueEntry? Line)> shown = _queueRows;
 			_queueRows = new(ReferenceEqualityComparer.Instance);
 			_queue.Clear();
-			float height = shown.Values.FirstOrDefault(row => row.Line is not null).Line?.Window.Size.Y ?? 0f;
+			Godot.Control? like = shown.Values.FirstOrDefault(row => row.Line is not null).Line?.Window;
 			var places = new List<Godot.Control>(country.Constructions.Count);
 			foreach (CConstruction construction in country.Constructions)
 			{
@@ -725,13 +726,13 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 					kept.Line?.ShowTarget(TargetName(country, construction));
 					_queueRows[construction] = kept;
 				}
-				else if (height > 0f && Window is { IsDeclared: true })
+				else if (like is { Size.Y: > 0f } && Window is { IsDeclared: true })
 				{
-					_queueRows[construction] = (CGuiListBox.Later(height, () => MakeLine(country, construction)), null);
+					_queueRows[construction] = (CGuiListBox.Later(like.Size.Y, () => MakeLine(country, construction), like), null);
 				}
 				else if (MakeLine(country, construction) is { } made)
 				{
-					height = made.Size.Y;
+					like = made;
 				}
 				else
 				{

@@ -694,7 +694,7 @@ public sealed partial class CDiplomacyView : CCountryView
 				float height = first.Window.Size.Y;
 				foreach (CCountry country in countries.Skip(1))
 				{
-					_countryList.AddLater(height, () => Row(country)?.Window);
+					_countryList.AddLater(height, () => Row(country)?.Window, first.Window);
 				}
 			});
 			_countryList.ScrollTo(0);
