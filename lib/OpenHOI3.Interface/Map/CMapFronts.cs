@@ -11,7 +11,7 @@ namespace OpenHOI3.Interface.Map;
 /// for an effect to make the fronts glow. A byte a texel: the distance in map pixels as <see cref="Reach"/> times the
 /// byte over 255, squared; rows as the map's raster.
 /// <para>Held in squares (<see cref="CMapTiles"/>), and only those within reach of a front are worked out: nothing as large
-/// as the map is made for it (<c>docs/performance.md</c>, section 49).</para>
+/// as the map is made for it (<c>docs/performance.md</c>, section 58).</para>
 /// </summary>
 public sealed class CMapFronts
 {

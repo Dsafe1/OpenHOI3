@@ -503,11 +503,12 @@ public sealed class CUiCanvasPainter
 	/// <summary>
 	/// An outline filled. **As the renderer's primitives, of three or four corners each, where it can be**: a polygon has a vertex and an
 	/// index buffer of its own made for it on the card, five kilobytes of memory for a rectangle's four corners, and is drawn by
-	/// itself, where primitives are figures in the item's list and drawn together (<c>docs/performance.md</c>, section 49).
+	/// itself, where primitives are figures in the item's list and drawn together (<c>docs/performance.md</c>, section 58). Not a shaded outline but a
+	/// rectangle shaded straight across or down: between corners of other colours what is seen hangs on how it is cut into triangles.
 	/// </summary>
 	private static void Fill(Rid rid, Vector2[] points, Color[] colours, bool shaded)
 	{
-		if (points.Length > FewCorners || !BendsOneWay(points))
+		if (points.Length > FewCorners || (shaded && !Banded(colours)) || !BendsOneWay(points))
 		{
 			RenderingServer.CanvasItemAddPolygon(rid, points, shaded ? colours : new[] { colours[0] });
 			return;
@@ -520,6 +521,10 @@ public sealed class CUiCanvasPainter
 			RenderingServer.CanvasItemAddPrimitive(rid, corners, shades, System.Array.Empty<Vector2>(), new Rid());
 		}
 	}
+
+	/// <summary>Whether four corners' colours run one way alone, each the same as one beside it.</summary>
+	private static bool Banded(Color[] colours) => colours.Length == 4
+		&& ((colours[0] == colours[1] && colours[2] == colours[3]) || (colours[1] == colours[2] && colours[3] == colours[0]));
 
 	/// <summary>Whether an outline turns the same way at every corner, so that triangles from its first fill it.</summary>
 	private static bool BendsOneWay(Vector2[] points)

@@ -22,8 +22,8 @@ public partial class CGuiIcon : CGuiObject
 	private int _frame = 1;
 	private int _progress;
 
-	/// <summary>A progress bar's fill in hundredths; null for an icon that is no bar.</summary>
-	public int? Progress => _bar is null ? null : _progress;
+	/// <summary>A progress bar's fill in hundredths; null for an icon that is no bar. One whose face a declaration draws has no bar of its own made (<see cref="CGuiObject.Faced"/>), and its fill all the same.</summary>
+	public int? Progress => _bar is not null || (Faced && _sprite is { IsProgressBar: true }) ? _progress : null;
 	private System.Collections.Generic.IReadOnlyList<(int Percent, Color Colour)> _slices = System.Array.Empty<(int, Color)>();
 	private CGuiButton? _over;
 	private CGuiButton? _pressed;

@@ -8,7 +8,7 @@ namespace OpenHOI3.Map;
 /// <summary>
 /// An image as large as the map made of rows written where they are wanted, in memory of the system's that is given back at
 /// once: an array of .NET's as large would lie among its large objects until the next full collection, some hundreds of
-/// megabytes of them in a minute of war (<c>docs/performance.md</c>, section 49). Beside anything, on any thread.
+/// megabytes of them in a minute of war (<c>docs/performance.md</c>, section 58). Beside anything, on any thread.
 /// </summary>
 public static class CMapImages
 {

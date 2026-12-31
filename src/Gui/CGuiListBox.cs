@@ -1102,7 +1102,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 
 	private void EntryResized()
 	{
-		if (InPart)
+		if (InPart || (Glides && !_byHeights))
 		{
 			Settle();
 		}
@@ -1550,6 +1550,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	private void Glide()
 	{
 		_owes = false;
+		if (Surface is not null && _entries.Count > 0 && _entries[0] is not CGuiListSlot)
+		{
+			Follow(_entries[0]);                            // the first of rows alike says how high all are, those not made yet too
+		}
 		if (_glideClip is null)
 		{
 			_glideClip = new Control { Name = "GlideCut", MouseFilter = MouseFilterEnum.Ignore, ClipContents = true };

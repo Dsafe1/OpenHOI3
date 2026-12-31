@@ -708,7 +708,7 @@ public sealed class CGuiFonts
 	/// <summary>
 	/// What measuring a typeface at <see cref="ProbeSize"/> left in it let go: every letter measured was drawn for it, 200 pixels
 	/// high, into pictures of some megabytes a typeface, which nothing draws with and which stayed for the run
-	/// (<c>docs/performance.md</c>, section 49).
+	/// (<c>docs/performance.md</c>, section 58).
 	/// </summary>
 	private static void ForgetProbe(Font face)
 	{

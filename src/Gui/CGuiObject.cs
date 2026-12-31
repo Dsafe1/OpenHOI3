@@ -80,7 +80,7 @@ public partial class CGuiObject : Control
 	/// Told before it is made (<c>uilanguage.md</c>, section 11.1): the declaration draws its face, so the picture and the words of its
 	/// own - nodes of their own, a button's with a material - are not made, but where another look wants them
 	/// (<see cref="MakePicture"/>). They were a third of the nodes of BlackICE's screens, none of them ever seen
-	/// (<c>docs/performance.md</c>, section 49).
+	/// (<c>docs/performance.md</c>, section 58).
 	/// </summary>
 	internal bool Faced { get; set; }
 
