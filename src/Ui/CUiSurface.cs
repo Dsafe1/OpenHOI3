@@ -1075,6 +1075,10 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		{
 			seat.Words = IsInstanceValid(seat.Control) ? WordsOf(seat.Control) : null;
 			seat.Shown = !IsInstanceValid(seat.Control) || seat.Control.Visible || seat.HiddenByVariant;
+			if (_watched.TryGetValue(seat.Name, out bool pointer) && IsInstanceValid(seat.Control))
+			{
+				seat.Read = ReadOf(seat, pointer);          // what the window is laid out by from here on: a change is told from this, not from what it was before
+			}
 			if (NodeOf(seat) is { } node)
 			{
 				LifeOf(node.Id).States = StatesOf(seat.Control);
