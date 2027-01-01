@@ -1218,6 +1218,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		LayGroups();
 		LayTables();
 		LaySliders();
+		LayFields();
 		PlayShown(now);
 		_list = _drawer.Build();
 		TakeCut();

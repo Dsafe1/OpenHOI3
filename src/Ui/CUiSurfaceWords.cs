@@ -45,10 +45,10 @@ public partial class CUiSurface
 		return false;
 	}
 
-	/// <summary>The parts with a tooltip that are nothing to press: a key's and a slider's come by their own way.</summary>
+	/// <summary>The parts with a tooltip that are nothing to press: a key's, a slider's and a field's come by their own way.</summary>
 	private void FindWorded(CUiTreeNode node)
 	{
-		if (!node.IsElement && node.Kind.Name is not ("key" or "slider") && Gives(node, "tooltip"))
+		if (!node.IsElement && node.Kind.Name is not ("key" or "slider" or "field") && Gives(node, "tooltip"))
 		{
 			_worded.Add(node);
 		}

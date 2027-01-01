@@ -140,6 +140,59 @@ public partial class CGuiTextBox : CGuiObject
 		}
 	}
 
+	/// <summary>
+	/// An edit box no interface file declares, a <c>field</c> of a declared window's (<c>docs/mechanics/uilanguage.md</c>, section
+	/// 10.2): whole figures alone are typed in it, in the letters given. The press that gives it the keyboard selects what stands in
+	/// it; while it has it no key goes past it; Enter and a press anywhere else leave it with what was typed, Escape without.
+	/// </summary>
+	public void InitialiseField(CGuiContext context, CGuiFont font)
+	{
+		_context = context;
+		_font = font;
+		_isField = true;
+		Place(new CGuiTextBoxType { Keyword = "field", IsEdit = true, Format = EGuiTextFormat.Left }, Vector2.Zero);
+		MakeEditable();
+		Editor!.Accepts = char.IsAsciiDigit;
+		GivesUpKeyboard = true;
+		DrawsPicture = false;
+		CentresLine = true;
+	}
+
+	private bool _isField;
+
+	/// <summary>A field given the keyboard by a press.</summary>
+	public event System.Action? Begun;
+
+	/// <summary>A field that had the keyboard left: whether with what was typed.</summary>
+	public event System.Action<bool>? Left;
+
+	/// <summary>Leaves a field, where it has the keyboard.</summary>
+	public void Leave(bool takes)
+	{
+		if (_isField && _context?.KeyboardFocus == this)
+		{
+			_dragging = false;
+			LeaveKeyboard();
+			Left?.Invoke(takes);
+		}
+	}
+
+	/// <summary>A field's room at its left and its right, and where its line stands in what is between: nought at the left, one at the right.</summary>
+	public (float Left, float Right, float Share)? Insets
+	{
+		get => _insets;
+		set
+		{
+			if (_insets != value)
+			{
+				_insets = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	private (float Left, float Right, float Share)? _insets;
+
 	private void MakeClip()
 	{
 		_clip = new Control { Name = "Text", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
@@ -258,6 +311,7 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			_hadKeyboard = false;
 			TellSurface();
+			Leave(takes: false);
 		}
 	}
 
@@ -290,10 +344,18 @@ public partial class CGuiTextBox : CGuiObject
 		switch (@event)
 		{
 			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } press:
+				bool begins = _isField && _context?.KeyboardFocus != this;
 				TakeKeyboard();
 				AcceptEvent();
 				if (_readOnly)
 				{
+					return;
+				}
+				if (begins)
+				{
+					editor.SelectAll();
+					QueueRedraw();
+					Begun?.Invoke();
 					return;
 				}
 				editor.PlaceCaret(ColumnAt(press.Position.X), extend: press.ShiftPressed && !press.DoubleClick);
@@ -320,8 +382,10 @@ public partial class CGuiTextBox : CGuiObject
 		}
 	}
 
-	/// <summary>Where the edit line is drawn from across, the border in twice (CEditLinePlacement).</summary>
-	private float EditLeft => CEditLinePlacement.Left(((CGuiTextBoxType)GuiType).BorderSize.X);
+	/// <summary>Where a line of the edit box is drawn from across: the border in twice (CEditLinePlacement), a field's by its insets.</summary>
+	private float EditLeft(string shown) => _insets is { } room && _font is not null
+		? room.Left + Mathf.Max(0f, Size.X - room.Left - room.Right - ShownWidth(shown, shown.Length)) * room.Share
+		: CEditLinePlacement.Left(((CGuiTextBoxType)GuiType).BorderSize.X);
 
 	/// <summary>How wide the first characters of the shown line are drawn, colour escapes taking no room.</summary>
 	private float ShownWidth(string shown, int column)
@@ -337,7 +401,7 @@ public partial class CGuiTextBox : CGuiObject
 			return 0;
 		}
 		string shown = editor.ShownLine;
-		float left = EditLeft;
+		float left = EditLeft(shown);
 		int best = 0;
 		float nearest = float.MaxValue;
 		for (int column = 0; column <= shown.Length; column++)
@@ -363,6 +427,10 @@ public partial class CGuiTextBox : CGuiObject
 		if (GivesUpKeyboard && HasKeyboard && @event is InputEventMouseButton { Pressed: true } press
 			&& !GetGlobalRect().HasPoint(press.Position) && KeepsKeyboardOver?.Invoke(press.Position) != true && _context is not null)
 		{
+			if (_isField)
+			{
+				Leave(takes: true);
+			}
 			_context.KeyboardFocus = null;
 			QueueRedraw();
 		}
@@ -426,6 +494,12 @@ public partial class CGuiTextBox : CGuiObject
 			LeaveSearch();
 			return;
 		}
+		if (_isField && key.Keycode is (Key.Escape or Key.Enter or Key.KpEnter))
+		{
+			GetViewport().SetInputAsHandled();
+			Leave(takes: key.Keycode != Key.Escape);
+			return;
+		}
 		bool taken = key.Keycode switch
 		{
 			Key.Left => editor.Key(EEditKey.Left, shift, ctrl),
@@ -441,6 +515,10 @@ public partial class CGuiTextBox : CGuiObject
 		};
 		if (!taken)
 		{
+			if (_isField)
+			{
+				GetViewport().SetInputAsHandled();          // the space that stops the clock, a map mode's key, a tab's letter
+			}
 			return;
 		}
 		GetViewport().SetInputAsHandled();
@@ -902,6 +980,7 @@ public partial class CGuiTextBox : CGuiObject
 				// The box edits its text as the game holds it, a byte at a time; what it draws is that text as it is drawn,
 				// so a Chinese name shows as itself and the caret, counted in bytes, may stand inside a character.
 				string shown = CutText is null ? Editor.ShownLine : Shortened(_text, Size.X - left - type.BorderSize.X);
+				left = _insets is null ? left : EditLeft(shown);
 				// Ours: what is selected of the line, behind its letters, while the box has the keyboard.
 				if (HasKeyboard && Editor.ShownSelection is var (from, to))
 				{

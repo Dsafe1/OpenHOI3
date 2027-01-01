@@ -197,6 +197,7 @@ public partial class CUiSurface
 		_scrolls.Clear();
 		_tables.Clear();
 		_sliders.Clear();
+		_fields.Clear();
 		_views.Clear();
 		_groups.Clear();
 		_wides.Clear();
@@ -219,6 +220,10 @@ public partial class CUiSurface
 			if (node.Kind.Name == "slider")
 			{
 				_sliders.Add(node);
+			}
+			if (node.Kind.Name == "field")
+			{
+				_fields.Add(node);
 			}
 			if (node.Kind.Name == "view")
 			{
