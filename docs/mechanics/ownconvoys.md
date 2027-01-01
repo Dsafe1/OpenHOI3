@@ -441,17 +441,28 @@ reason by the rules the day goes by, in their order, and the provinces to blame:
     no sea joins its harbours
     no transports: the land it loads in yields nothing; the sharing out switched off; none free; or some to come
 
+**And why one with ships and a way carries nothing**, for those of the country's own supplies and resources: in yellow, as nothing is wrong with
+it. Nothing is said of one that carried anything at its last sailing, however little. Each reason is said only where the rules of the loading (`convoys.md`, sections 6
+and 8) hold it as things lie now:
+
+    nothing of what it carries lies where it loads, and what the land yields comes to nothing after its modifiers
+    the land's yield is brought to another of its harbours, by name: two lands each with a convoy became one, and the
+        first of the list takes all. The original keeps the second, its ships with it, and so does this
+    the land it supplies has no room for more (the room of a sailing), by the harbour's name
+    it was made today, after the sailing
+    any other, that it carried nothing today: its room opened since the morning, its ships came today, its goods are switched off
+
 It is looked for again only as an hour or a command has run, for a way may have to be. The giver of a lend-lease is not told what stops the receiver's convoy.
 
 **The list.** An own convoy has the icon `own`; its tooltip begins with whose it is, and for
-one that does not sail the reason in a line. Own ones stand first. Their arrow on the map is the type `convoyArrow1`, over the
+one that does not sail, or sails empty, the reason in a line. Own ones stand first. Their arrow on the map is the type `convoyArrow1`, over the
 others: `arrows.gfx` [mod] declares it, the original draws nothing with it, and BlackICE gives it the light grey arrow.
 Seen from so far that an arrow is a thread, under 1.9 pixels of the screen to one of the map [engine], the same layer draws an own convoy's
 way once more as a light line that keeps its width, with a head.
 
 **The details window.** The tick `own` posts `CSetConvoyOwnCommand`, greyed where that is refused, its tooltip saying why. The
 original's figures and steppers are as for any other convoy (section 2, *With the switch*). `note` says why the convoy does not
-sail; else that it is automatic or another's, and of an own one nothing, for the tick says it.
+sail or carries nothing; else that it is automatic or another's, and of an own one nothing, for the tick says it.
 
 **Texts**, every one a key of the mod's, with the original's `$NAME$` places:
 
@@ -473,6 +484,7 @@ sail; else that it is automatic or another's, and of an own one nothing, for the
     OPENHOI_CONVOY_STOPPED_PORT and _PORT_WAR $NAME$ $COUNTRY$, _PORT_NOBODY $NAME$, _CAPITAL, _SAME_LAND and _WAY $FROM$ $TO$,
         _NEVER and _NEVER_ANY $SEAS$, _CLOSED $WATERS$, _AGAIN $DAYS$, _AGAIN_SOON, _TRADE_OVER, _NOTHING $NAME$,
         _BY_HAND, _NONE_FREE $NEED$, _SHIPS
+    OPENHOI_CONVOY_EMPTY, _EMPTY_NOTHING, _EMPTY_ELSEWHERE and _EMPTY_ENOUGH $NAME$, _EMPTY_NEW     one that sails with nothing
     OPENHOI_CONVOY_ADVICE_PORT $NAME$, _CAPITAL, _NEVER, _NEVER_OWN, _NEVER_ANY, _CLOSED $COUNTRY$ $NAME$, _BY_HAND, _NONE_FREE
     OPENHOI_CONVOY_SEAS_OPEN, _BRUSH_AVOID, _BRUSH_NEVER, _BRUSH_CLEAR, _CLEAR_ALL      the buttons, each with _TIP
     OPENHOI_CONVOY_SEAS_PAINT, _SEAS_RUB_OUT, _SEAS_MARKED $AVOID$ $NEVER$, _SEAS_DARK, _SEAS_IN_BOX $NUM$

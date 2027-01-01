@@ -115,13 +115,17 @@ public static class COwnConvoyText
 	public static string Made(Func<string, string> localise, CGameState state, CConvoyLook look) =>
 		"§G" + Fill(localise, "MADE", ("WAY", Way(localise, state, look.From, look.To))) + "§!";
 
-	/// <summary>A convoy's ships, whose it is, and why it stands still where it does.</summary>
+	/// <summary>A convoy's ships, whose it is, and why it stands still or sails empty where it does.</summary>
 	public static string Standing(Func<string, string> localise, CGameState state, CConvoy convoy)
 	{
 		string line = Fill(localise, "ON_IT", ("TRA", CConvoyWindowText.TransportsValue(state, convoy)), ("ESC", Number(convoy.Escorts)))
 			+ "  " + Whose(localise, state, convoy);
-		return Stopped(localise, state, convoy) is { } stopped ? line + "\n§R" + stopped + "§!" : line;
+		CConvoyStop stop = CConvoyStop.Of(state, CSupplyNetworks.Refresh(state), convoy);
+		return Stopped(localise, state, convoy, stop) is { } stopped ? line + "\n" + Coloured(stop, stopped) : line;
 	}
+
+	/// <summary>Why it does not sail in red; why it sails empty, which is nothing wrong with it, in yellow.</summary>
+	private static string Coloured(CConvoyStop stop, string why) => (stop.IsEmptyOnly ? "§Y" : "§R") + why + "§!";
 
 	private static string Whose(Func<string, string> localise, CGameState state, CConvoy convoy)
 	{
@@ -259,7 +263,7 @@ public static class COwnConvoyText
 		}
 		if (Stopped(localise, state, convoy, stop) is { } why)
 		{
-			head.Add("§R" + why + "§!");
+			head.Add(Coloured(stop, why));
 			if (Advice(localise, state, convoy, stop) is { Length: > 0 } advice)
 			{
 				head.Add(advice);
@@ -268,7 +272,7 @@ public static class COwnConvoyText
 		return head.Count == 0 ? original : original with { Text = string.Join("\n", head) + "\n" + original.Text };
 	}
 
-	/// <summary>Why a convoy of any kind does not sail, or null where it does.</summary>
+	/// <summary>Why a convoy of any kind does not sail or sails empty, or null where it carries something.</summary>
 	public static string? Stopped(Func<string, string> localise, CGameState state, CConvoy convoy) =>
 		Stopped(localise, state, convoy, CConvoyStop.Of(state, CSupplyNetworks.Refresh(state), convoy));
 
@@ -293,6 +297,11 @@ public static class COwnConvoyText
 			EConvoyStop.NothingToLoad => Fill(localise, "STOPPED_NOTHING", ("NAME", first)),
 			EConvoyStop.ShipsByHand => Say(localise, "STOPPED_BY_HAND"),
 			EConvoyStop.NoShipsFree => Fill(localise, "STOPPED_NONE_FREE", ("NEED", Number(CConvoyRules.DesiredTransports(state, convoy)))),
+			EConvoyStop.NothingThere => Fill(localise, "EMPTY_NOTHING", ("NAME", first)),
+			EConvoyStop.LoadedElsewhere => Fill(localise, "EMPTY_ELSEWHERE", ("NAME", first)),
+			EConvoyStop.EnoughThere => Fill(localise, "EMPTY_ENOUGH", ("NAME", first)),
+			EConvoyStop.JustMade => Say(localise, "EMPTY_NEW"),
+			EConvoyStop.CarriedNothing => Say(localise, "EMPTY"),
 			_ => Say(localise, "STOPPED_SHIPS"),
 		};
 	}
@@ -330,13 +339,13 @@ public static class COwnConvoyText
 	// --- the details ---
 
 	/// <summary>
-	/// The line under a convoy's numbers: why it stands still, or else whose it is, which of an own one the tick says.
+	/// The line under a convoy's numbers: why it stands still or sails empty, or else whose it is, which of an own one the tick says.
 	/// </summary>
 	public static string Note(Func<string, string> localise, CGameState state, CConvoy convoy, CConvoyStop stop)
 	{
 		if (Stopped(localise, state, convoy, stop) is { } stopped)
 		{
-			return "§R" + stopped + "§!";
+			return Coloured(stop, stopped);
 		}
 		return COwnConvoys.IsOwn(state, convoy) ? "" : Whose(localise, state, convoy);
 	}
