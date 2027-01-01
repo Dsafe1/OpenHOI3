@@ -8,7 +8,7 @@ namespace OpenHOI3.Sim.Weather;
 /// year and moved by the year's and the spell's warmth and wetness, or its terrain's where it has none. It is made from
 /// the date, the seed, the map, the defines and the rules alone, never from the weather itself, so that it may be worked
 /// out once a day (<see cref="CClimateDays"/>) or at every asking, and is the same
-/// (<c>docs/mechanics/weather.md</c>, section 1a; <c>docs/performance.md</c>, section 43).
+/// (<c>docs/mechanics/weather.md</c>, section 1a; <c>docs/performance.md</c>, section 53).
 /// </summary>
 /// <param name="HasClimate">Whether the mod's climates name it.</param>
 /// <param name="Humidity">How fast its land gathers humidity.</param>
