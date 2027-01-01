@@ -19,6 +19,20 @@ public class TreeFieldTests
 		CTreeField.Build(terrain, Width, Height, province ?? ((x, _) => 1 + x / 25), id => id == 3, TypeOfIndex, RowOfIndex,
 			densities);
 
+	/// <summary>Packed (<c>docs/performance.md</c>, section 52), and a kind a mod's file makes beyond the sheet's rows still itself.</summary>
+	[Theory]
+	[InlineData(0, 0, 1, 0, 0, false)]
+	[InlineData(5616, 2160, 14200, 12, 3, true)]
+	[InlineData(65535, 65535, 65535, 255, -96, true)]
+	[InlineData(1, 2, 3, 4, -1, false)]
+	public void ATreeIsWhatItWasMadeOf(int x, int y, int province, int type, int kind, bool onLand)
+	{
+		var tree = new CTreePoint(x, y, province, type, kind, onLand);
+
+		Assert.Equal((x, y, province, type, kind, onLand), (tree.X, tree.Y, tree.Province, tree.Type, tree.Kind, tree.OnLand));
+		Assert.Equal(12, System.Runtime.CompilerServices.Unsafe.SizeOf<CTreePoint>());
+	}
+
 	[Fact]
 	public void DensityOfOneOrMorePlantsEveryPixelThatMay()
 	{

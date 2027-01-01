@@ -1351,6 +1351,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - land in no area kept from the rebels, and given back where they hold it, on the user's word after a player's report of rebels in provinces no unit can enter: the enhanced fix `rebels_leave_stranded_land` (`CStrandedLand.FromRebels`; `war.md`, section 11).
 - the army a released country starts with set by a mod, on the user's word: `common/openhoi_released_armies.txt` in place of three infantry brigades a province with industry (`CReleasedArmyReader`, `CReleasedArmies`; `rebels.md`, section 12.1; `SaveCheck release`).
 - the AI's front sectors kept in a recording, so that a save written from a playback or on a client holds them (`CSectorWatch`, `CSetSectorsCommand`; `replay.md`, section 3; `mechanics/sectors.md`, section 7).
+- the game's data held once: the kinds of a modifier, the names for new units, the raster the map's layers look pixels up in, the distances by sea one way, the historical models, and the trees in half the room - 160 MB less of BlackICE in 1936 and 300 in 1960 before the map's own, nothing played by changed (`performance.md`, section 52).
 
 ## The diary
 
