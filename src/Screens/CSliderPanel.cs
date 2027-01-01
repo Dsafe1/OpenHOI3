@@ -144,6 +144,10 @@ public sealed class CSliderPanel
 	/// </summary>
 	public void Follow(CFixedPoint total, ReadOnlySpan<CFixed15> shares, bool owned)
 	{
+		if (!owned)
+		{
+			_sent = null;                                    // the shares are the script's: nothing of the player's is waited for
+		}
 		if (_sent is not null && Same(shares, _sent))
 		{
 			_known = _sent;                                  // the game has what was sent
@@ -189,12 +193,13 @@ public sealed class CSliderPanel
 	/// <summary>
 	/// Holds a slider to a limit, as the original's production screen does each frame it is open: one over it is put down
 	/// and the free ones take up the rest, and what that makes is sent to the game as a setting of the player's would be
-	/// (<c>reversing/findings/FINDINGS-lendleaseslider.md</c>, section 3).
+	/// (<c>reversing/findings/FINDINGS-lendleaseslider.md</c>, section 3). Where the sliders are not the player's to send,
+	/// the limit is marked and nothing is moved.
 	/// </summary>
-	public void HoldToLimit(int share, CFixedPoint? limit)
+	public void HoldToLimit(int share, CFixedPoint? limit, bool owned)
 	{
 		_group.SetLimit(share, limit);
-		if (_group.ClampToLimits())
+		if (owned && _group.ClampToLimits())
 		{
 			_changed = true;
 		}

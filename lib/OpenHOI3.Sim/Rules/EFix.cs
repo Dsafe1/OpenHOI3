@@ -483,4 +483,12 @@ public enum EFix
 	/// neighbour over the date line lies west of it, and next to none crosses (docs/mechanics/weather.md, section 3).
 	/// </summary>
 	DateLineFronts,
+
+	/// <summary>
+	/// The production sliders a player's slider automation sets are weighed once every country has traded that midnight.
+	/// The original weighs them at the end of the player's own country's turn, before the later countries trade with it, so
+	/// the supplies those take are left out and the share comes out below the need the screen shows. The AI's countries
+	/// keep the original's order (docs/mechanics/ministers.md, section 5).
+	/// </summary>
+	SlidersAfterTrade,
 }
