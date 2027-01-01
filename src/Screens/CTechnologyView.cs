@@ -157,6 +157,10 @@ public partial class CTechnologyView : CCountryView
 			}
 		}
 		_sliders?.SetGreying(sliders ? EGreying.Greyed : usable);
+		if (_renew is not null)
+		{
+			_renew.Greying = CAutoRenew.LeftToAi(Simulation.State, Player.Tag) ? EGreying.Greyed : EGreying.Enabled;
+		}
 	}
 
 	protected override void Build(CGuiWindow window)
@@ -207,6 +211,7 @@ public partial class CTechnologyView : CCountryView
 			}
 		}
 		BuildHome(window);
+		BuildRenew(window);
 		BuildSkills();
 
 		CSliderPanel sliders = Sliders();
@@ -223,6 +228,31 @@ public partial class CTechnologyView : CCountryView
 		if (_leadership is not null)
 		{
 			_leadership.Tooltip = () => new CTooltip { Text = CTechnologyTooltips.LeadershipLabel(localise, Simulation.State, Player) };
+		}
+	}
+
+	/// <summary>
+	/// Ours: whether a finished level's next one stays on the queue, as the player's settings have it, and what keeps his
+	/// choice - the session's, which acts on it with the screen shut too (<see cref="CAutoRenew"/>).
+	/// </summary>
+	public Func<bool>? Renews { get; init; }
+
+	public Action<bool>? RenewsChanged { get; init; }
+
+	private CGuiButton? _renew;
+
+	/// <summary>The tick "Auto renew" beside the queue, where the mod declares its window (technologyscreen.md, section 6.1).</summary>
+	private void BuildRenew(CGuiWindow window)
+	{
+		if (Renews is not { } renews || CGuiWindow.CreateDeclared(Context, CAutoRenew.WindowName) is not { } holder)
+		{
+			return;
+		}
+		window.AddChild(holder);
+		_renew = holder.TryFindButton(CAutoRenew.BoxName);
+		if (_renew is not null)
+		{
+			_renew.Pressed += () => RenewsChanged?.Invoke(!renews());
 		}
 	}
 
@@ -774,6 +804,10 @@ public partial class CTechnologyView : CCountryView
 		CFixedPoint research = _sliders?.Group[(int)ELeadershipCategory.Research] ?? CFixedPoint.Zero;
 		Set(_projects, CTechnologyScreenText.ProjectsLabel(localise, country.ResearchQueue.Count, research));
 
+		if (_renew is not null)
+		{
+			_renew.Checked = Renews?.Invoke() != false;
+		}
 		ShowQueue(state, country, localise);
 		foreach (CTechTreeEntry entry in _tree)
 		{

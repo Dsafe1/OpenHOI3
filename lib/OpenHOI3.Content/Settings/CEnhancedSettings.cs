@@ -92,6 +92,10 @@ namespace OpenHOI3.Content.Settings;
 /// What the player last chose in an observer game's set-up window otherwise than the mod does, by event id: an option's
 /// name, or its place from 1 (observer.md, section 2). Null where every choice was the mod's.
 /// </param>
+/// <param name="AutoRenewResearch">
+/// Whether the next level of a technology stays on the player's research queue as a level is finished; false has the client
+/// take it off, where a mod declares the tick for it (technologyscreen.md, section 6.1).
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
@@ -101,7 +105,8 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled, bool LegacyMap = false, float InterfaceSway = CEnhancedSettings.DefaultInterfaceSway, float CameraSway = CEnhancedSettings.DefaultCameraSway,
 	string UiTheme = "", string UiDensity = "", bool UnitMotion = true,
 	bool BattleEffects = true, bool AlliedBattles = true, float InterfaceSpeed = CEnhancedSettings.UsualInterfaceSpeed, bool RightDrag = true,
-	IReadOnlyDictionary<string, int>? SoundVolumes = null, IReadOnlyDictionary<int, string>? ObserverChoices = null)
+	IReadOnlyDictionary<string, int>? SoundVolumes = null, IReadOnlyDictionary<int, string>? ObserverChoices = null,
+	bool AutoRenewResearch = true)
 {
 	/// <summary>A sound effect's volume where the player has set none: as loud as the game plays it.</summary>
 	public const int FullSoundVolume = 100;

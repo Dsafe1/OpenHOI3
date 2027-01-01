@@ -166,6 +166,9 @@ When a technology's progress reaches 1: `confirmed`
 (measured: Germany's `at_barrell_sights` finishes level 2 between 1 and 20 April, keeps
 0.00439 of progress, and is last in the queue in the later save.)
 
+The player may have that next level taken off again by an order of his own, where a mod declares the tick: *ours*, the client's alone, and this
+rule as it is (`technologyscreen.md`, section 6.1).
+
 ## 5. What may be researched
 
 A level of a technology may be researched when all of these hold: `confirmed`
