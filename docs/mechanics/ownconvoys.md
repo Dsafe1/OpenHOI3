@@ -44,6 +44,9 @@ names its own.
 
 ## 2. An own convoy
 
+**The player reads *Manual*** for it (the user's word), against *Automatic*: the words are the mod's. *Own* is the name here, in the
+choice, the save and the code.
+
 **What it is.** A `CConvoy` with `IsOwn`, and `IsByHand` where a player made it so (section 9). Only a supply or a resource convoy can be own, never a trade or a
 lend-lease one: a trade route and the giving of aid make and end theirs.
 
@@ -332,7 +335,7 @@ no button and the original's windows are as they are. Another look of the same m
 
 | window | where | elements |
 | --- | --- | --- |
-| `openhoi_convoy_tools` | over the map for as long as it is in the convoy mode, `moveable` | `new`, `remove`, `seas`, the first two shown with `own_convoys` and the third with `convoy_sea_marks`, each with an icon of its name and `_chosen` shown behind the one in hand; `hint`, a text; the icons `background`, `background_seas` and `background_shown` |
+| `openhoi_convoy_tools` | over the map for as long as it is in the convoy mode, `moveable` | `new`, `remove`, `seas`, the first two shown with `own_convoys` and the third with `convoy_sea_marks`, each with an icon of its name and `_chosen` shown behind the one in hand; `close`; `hint`, a text; the icons `background`, `background_seas` and `background_shown` |
 | `openhoi_convoy_map` | part of `openhoi_convoy_tools` while a convoy is shown | `title`, `hint`, `close`, `remove`, `details` |
 | `openhoi_convoy_settings` | part of `convoy_settings` | `draw` |
 | `openhoi_convoy_own` | part of `convoy_details` | `own`, a tick, with its words in the text `own_label`; `show`; `note` and `advice`, texts; `note_ground`, an icon shown while it does not sail, and `advice_ground`, one shown with the second |
@@ -347,8 +350,7 @@ no button and the original's windows are as they are. Another look of the same m
 - the fact `own_convoys`, `yes` in a game that has them, `no` in `convoy_settings` and `convoy_details` of one that has not, and on a `convoy_entry` only where the mark was put in:
   what makes room for the mod's part;
 - the tool and the brush in hand are `chosen`, so that their `_chosen` icons may be left out, and the three backgrounds too: the window is as high as what is open in it;
-- the tools' window comes and goes by its `enter` and `leave`; **Escape in it is a step back**, as the right button's click is;
-- with no tool in hand Escape, or a key of its own that does `close = yes`, leaves the mode for the one the map was in before, the window being there for as long as the mode is;
+- the tools' window comes and goes by its `enter` and `leave`; **Escape in it is a step back**, as the right button's click is, and with no tool in hand the map's;
 - the list a right click on a map mode's button opens is told by the fact `of` whether its rows are `shades` or `modes`, as the Naval button's are, and that button says
   nothing while its list is up, over which its tooltip would lie;
 - the question is made as it is asked and put over the whole interface where its `veil` covers the screen, as the game's other questions are. Its two
@@ -366,7 +368,8 @@ original has them, but for the faint lines of marked seas every mode has. In it:
   says its two harbours, what it carries, its ships and why it does not sail. A click shows it, and a click again at the same place
   the next one there. Over a sea without one the pointer says what the brushes say;
 - a tool is taken by its button and put down by the same button, a right click or Escape, and the map stays in the mode. Another mode or a screen
-  over the map lets go of everything.
+  over the map lets go of everything. `close` in the window's corner leaves the mode for the naval
+  one, whose button lists it, as the other listed modes go back to theirs.
 
 A convoy is under the pointer within 12 pixels of its disc or 6 of its line [engine] (`CConvoyPicker`): the disc first, then the nearest line.
 Supplies lie beside resources on the same way, by the three pixels their arrows are apart.

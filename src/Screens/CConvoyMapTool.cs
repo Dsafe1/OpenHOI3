@@ -87,6 +87,7 @@ public sealed partial class CConvoyMapTool : Control
 		Bind(_tools, "new", "NEW", () => Toggle(_drawing.Stage is EConvoyDrawing.PickStart or EConvoyDrawing.PickEnd, Begin));
 		Bind(_tools, "remove", "REMOVE", () => Toggle(_drawing.Stage == EConvoyDrawing.Remove, BeginRemove));
 		MakeSeas();
+		Bind(_tools, "close", null, Leave);
 		// Escape in a declared window is a step back, as the right button's click is (uilanguage.md, section 16), and with nothing to step back from the map's.
 		if (_tools is not null)
 		{
@@ -99,7 +100,6 @@ public sealed partial class CConvoyMapTool : Control
 				Back();
 				return true;
 			};
-			_tools.CloseAsked += LeaveTheMode;                // a mod's cross in its corner: the window is there for as long as the map is in the mode
 		}
 		Bind(_strip, "close", null, PutDown);
 		Bind(_strip, "details", "DETAILS", () =>
@@ -185,15 +185,6 @@ public sealed partial class CConvoyMapTool : Control
 
 	private bool InItsMode => _mapView.Mode == CMapView.MapMode.Convoy;
 
-	/// <summary>The map mode before this one; the Naval one, whose list has it, where the game came up in it.</summary>
-	private CMapView.MapMode _modeBefore = CMapView.MapMode.Naval;
-
-	private void LeaveTheMode()
-	{
-		_mapView.ClearCustom();
-		_mapView.Mode = _modeBefore;
-	}
-
 	/// <summary>A tool's button: the tool taken, or put down where it is in hand.</summary>
 	private void Toggle(bool inHand, Action take)
 	{
@@ -227,6 +218,13 @@ public sealed partial class CConvoyMapTool : Control
 		_made = "";
 		_drawing.Browse();
 		Show();
+	}
+
+	/// <summary>The mode left and its window with it, for the naval one, whose button lists it: as the other listed modes are left.</summary>
+	private void Leave()
+	{
+		PutAway();
+		_mapView.Mode = CMapView.MapMode.Naval;
 	}
 
 	/// <summary>A new convoy drawn, the map put in the convoy mode first where it is in another.</summary>
@@ -623,10 +621,6 @@ public sealed partial class CConvoyMapTool : Control
 	{
 		bool covered = ScreenOpen();
 		bool offered = HasMode;
-		if (!InItsMode)
-		{
-			_modeBefore = _mapView.Mode;
-		}
 		if (IsOut && (covered || !InItsMode || !offered))
 		{
 			PutAway();
