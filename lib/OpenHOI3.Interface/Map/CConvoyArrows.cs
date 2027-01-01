@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Aid;
@@ -46,6 +47,12 @@ public static class CConvoyArrows
 		foreach (CConvoy convoy in player.Convoys)
 		{
 			Add(arrows, state, convoy, navalBases, mapWidth);
+		}
+		// Ours: the convoys the player keeps as his own over the rest, where the game has any.
+		if (arrows.Exists(arrow => arrow.Type == CArrowTypes.OwnConvoy))
+		{
+			arrows = arrows.Where(arrow => arrow.Type != CArrowTypes.OwnConvoy)
+				.Concat(arrows.Where(arrow => arrow.Type == CArrowTypes.OwnConvoy)).ToList();
 		}
 		foreach (CConvoy convoy in Given(state, player))
 		{
@@ -109,7 +116,7 @@ public static class CConvoyArrows
 
 	private static void Add(List<CConvoyArrow> arrows, CGameState state, CConvoy convoy, IReadOnlyList<CMapPosition> navalBases, int mapWidth)
 	{
-		string type = TypeOf(convoy);
+		string type = COwnConvoys.IsOwn(state, convoy) ? CArrowTypes.OwnConvoy : TypeOf(convoy);
 		foreach (List<(int X, int Y)> piece in Pieces(state, convoy, navalBases, mapWidth))
 		{
 			arrows.Add(new CConvoyArrow(type, piece));

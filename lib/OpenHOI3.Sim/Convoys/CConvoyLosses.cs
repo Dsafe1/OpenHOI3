@@ -57,6 +57,8 @@ public static class CConvoyLosses
 					state.RaiseConvoyRaidMessage(new CConvoyRaidMessage(type, told, province, convoy.Owner, raider.Tag,
 						convoy.Start, convoy.End) { Transports = transportsLost, Escorts = escortsLost });
 				}
+				// What the owner was just told is what it knows of the danger there; the raider's side keeps nothing.
+				CConvoyDanger.NoteLoss(state, convoy.Owner, province, transportsLost + escortsLost);
 			}
 		}
 		convoy.LastAttackHour = state.TotalHours;

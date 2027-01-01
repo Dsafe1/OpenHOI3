@@ -49,7 +49,7 @@ public static class CArrivalEstimate
 		{
 			speed = speed * (Scale + CMovementSpeed.Adjuster(unit, terrain.Name)) / Scale;
 		}
-		speed = speed * (Scale + CWeatherEffects.Movement(state, province.Weather, country)) / Scale;
+		speed = speed * (Scale + CWeatherEffects.Movement(state, province, province.Weather, country)) / Scale;
 		speed = speed * state.Defines[Economy.CManpower.MilitarySection, CMovementSpeed.LandSpeedModifier].Raw / Scale;
 		if (speed <= 0)
 		{

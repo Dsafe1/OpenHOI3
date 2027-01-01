@@ -4,7 +4,7 @@ namespace OpenHOI3.Interface.Map;
 /// A tree the map plants: its pixel, x a column and y counted from the south; the province there, for the weather mode's
 /// snow; its tree type; its kind, the row of the type's sheet, 0 to 3 - or whatever else a mod's <c>terrain.txt</c> makes of
 /// it; and whether its province is land, which lifts it by 0.02 (<c>docs/mechanics/mapdraw.md</c>, section 4). Kept in
-/// twelve bytes, where a whole number for each took twenty-four: there are a million (<c>docs/performance.md</c>, section 52).
+/// twelve bytes, where a whole number for each took twenty-four: there are a million (<c>docs/performance.md</c>, section 57).
 /// </summary>
 public readonly record struct CTreePoint
 {

@@ -25,6 +25,7 @@ public sealed class CMapSources
 	private Dictionary<int, List<(string Name, int Line)>>? _regionsOf;
 	private Dictionary<int, int>? _continentLines;
 	private string[]? _adjacencies;
+	private Dictionary<string, int>? _climates;
 
 	public CMapSources(CMapFacts facts)
 	{
@@ -195,6 +196,18 @@ public sealed class CMapSources
 		}
 		return new CFilePlace(path, _continentLines.GetValueOrDefault(id));
 	}
+
+	/// <summary>Where <c>map/openhoi_climates.txt</c> declares a climate.</summary>
+	public CFilePlace Climate(string name)
+	{
+		string path = _directories.Resolve(CClimateSeasonReader.FileName);
+		_climates ??= ClausewitzParser.ParseFile(path).Children.Where(node => node.IsBlock && node.Key is not null)
+			.GroupBy(node => node.Key!, StringComparer.Ordinal).ToDictionary(group => group.Key, group => group.First().Line, StringComparer.Ordinal);
+		return new CFilePlace(path, _climates.GetValueOrDefault(name));
+	}
+
+	/// <summary>Where <c>map/openhoi_weather_regions.txt</c> has a weather region, or the file.</summary>
+	public CFilePlace WeatherRegion(CWeatherRegion? region) => new(_directories.Resolve(CWeatherRegionReader.FileName), region?.Line ?? 0);
 
 	/// <summary>The file of regions, where a province none lists is to be added.</summary>
 	public CFilePlace RegionFile => new(MapFile("region", "region.txt"));

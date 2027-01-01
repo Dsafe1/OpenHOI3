@@ -141,9 +141,15 @@ public static class CMovementRules
 	/// </summary>
 	public static bool IsClosedWater(CGameState state, CCountry country, CProvince province)
 	{
+		return ClosedFrom(state, province) is not 0 and int holder && IsEnemy(state, state.Province(holder).Controller, country.Tag);
+	}
+
+	/// <summary>The land whose holder closes a sea province to its enemies, or 0 for any other water.</summary>
+	public static int ClosedFrom(CGameState state, CProvince province)
+	{
 		if (!province.IsSea)
 		{
-			return false;
+			return 0;
 		}
 		// The canals as the defines name them, read once; by whichever thread asks first, two making the same.
 		CClosedWaters? waters = state.ClosedWaters;
@@ -151,8 +157,7 @@ public static class CMovementRules
 		{
 			state.ClosedWaters = waters = new CClosedWaters(state.Defines, MapSection, Canals);
 		}
-		return waters.TryHolder(province.Id, out long holder) && holder > 0 && holder < state.Provinces.Count
-			&& IsEnemy(state, state.Province((int)holder).Controller, country.Tag);
+		return waters.TryHolder(province.Id, out long holder) && holder > 0 && holder < state.Provinces.Count ? (int)holder : 0;
 	}
 
 	/// <summary>

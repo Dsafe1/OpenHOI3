@@ -13,9 +13,11 @@ public sealed class CConvoyEntry
 	private readonly CGuiContext _context;
 	private readonly CGameState _state;
 	private readonly CCountryTag _viewer;
+	private readonly COwnConvoyMark? _mark;
 
-	private CConvoyEntry(CGuiWindow window, CGuiContext context, CGameState state, CConvoy convoy, CCountryTag viewer, Action<CConvoy> chosen)
+	private CConvoyEntry(CGuiWindow window, CGuiContext context, CSimulation simulation, CConvoy convoy, CCountryTag viewer, Action<CConvoy> chosen, Action<CConvoy>? shown)
 	{
+		CGameState state = simulation.State;
 		Window = window;
 		Convoy = convoy;
 		_context = context;
@@ -25,23 +27,27 @@ public sealed class CConvoyEntry
 		{
 			select.Disabled = !CConvoyWindowText.MayOpen(convoy, viewer);
 			select.Pressed += () => chosen(convoy);
-			select.Tooltip = () => CConvoyWindowText.Tooltip(context.Localisation.Localise, state, convoy, viewer);
+			var stops = new CConvoyStopKept(simulation);
+			select.Tooltip = () => COwnConvoyText.RowTooltip(context.Localisation.Localise, state, convoy,
+				CConvoyWindowText.Tooltip(context.Localisation.Localise, state, convoy, viewer), viewer, () => stops.Of(convoy));
 		}
+		_mark = shown is null ? null : COwnConvoyMark.Add(window, context, state, convoy, shown);
 	}
 
 	public CGuiWindow Window { get; }
 
 	public CConvoy Convoy { get; }
 
-	public static CConvoyEntry? Create(CGuiContext context, CGameState state, CConvoy convoy, CCountryTag viewer, Action<CConvoy> chosen)
+	public static CConvoyEntry? Create(CGuiContext context, CSimulation simulation, CConvoy convoy, CCountryTag viewer, Action<CConvoy> chosen, Action<CConvoy>? shown = null)
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, CConvoyWindowText.RowName);
-		return window is null ? null : new CConvoyEntry(window, context, state, convoy, viewer, chosen);
+		return window is null ? null : new CConvoyEntry(window, context, simulation, convoy, viewer, chosen, shown);
 	}
 
 	/// <summary>Filled every frame the row is on the screen.</summary>
 	public void Update()
 	{
+		_mark?.Update();
 		if (Window.FindTextBox("convoy_name") is { } name)
 		{
 			name.Text = CConvoyWindowText.RowTitle(_state, Convoy);

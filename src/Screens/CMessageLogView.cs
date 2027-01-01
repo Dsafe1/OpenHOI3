@@ -228,11 +228,10 @@ public sealed partial class CMessageLogView : Control
 				button.RightPressed += () => ModeButtonRightPressed?.Invoke(pressed, button.GetGlobalRect());
 			}
 			string tooltip = _context.Localisation.Localise(Interface.Map.CMapModeButtons.TooltipKey(number));
-			if (ModeButtonHint?.Invoke(number) is { Length: > 0 } hint)
+			button.Tooltip = () => new Interface.Tooltips.CTooltip
 			{
-				tooltip += "\n" + hint;
-			}
-			button.Tooltip = () => new Interface.Tooltips.CTooltip { Text = tooltip };
+				Text = ModeButtonHint?.Invoke(pressed) is { Length: > 0 } hint ? tooltip + "\n" + hint : tooltip,
+			};
 			_modeButtons[number - 1] = button;
 		}
 		if (bar.TryFindButton("button_goto") is { } goTo)

@@ -42,6 +42,9 @@ public enum EInspectorView
 	/// <summary>climate.bmp, pixel by pixel.</summary>
 	ClimatePixels,
 
+	/// <summary>The weather region of an enhanced mod's each province is in.</summary>
+	WeatherRegions,
+
 	Continents,
 
 	/// <summary>The provinces of one region.</summary>

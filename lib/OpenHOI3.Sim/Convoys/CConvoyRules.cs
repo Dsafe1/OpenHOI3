@@ -75,9 +75,12 @@ public static class CConvoyRules
 	/// The transports a convoy would have: more the more provinces its way goes through
 	/// and the larger the harbour at its end, and never fewer than one.
 	/// </summary>
-	public static int DesiredTransports(CGameState state, CConvoy convoy)
+	public static int DesiredTransports(CGameState state, CConvoy convoy) => DesiredTransports(state, convoy, convoy.Path.Count);
+
+	/// <summary>The transports it would have on a way of so many provinces.</summary>
+	public static int DesiredTransports(CGameState state, CConvoy convoy, int provinces)
 	{
-		long length = convoy.Path.Count * CFixedPoint.Scale
+		long length = provinces * CFixedPoint.Scale
 			* state.Defines[EconomySection, PathLengthMult].Raw / CFixedPoint.Scale;
 		long harbour = CMovementRules.BuildingLevel(state, state.Province(convoy.End), CMovementRules.NavalBase).Raw
 			* CFixedPoint.Scale / (10 * CFixedPoint.Scale);
@@ -144,12 +147,18 @@ public static class CConvoyRules
 	/// How much of what it could carry a convoy carries, in thousandths: its transports
 	/// over those it would have. Not held to a whole - a convoy with ships to spare
 	/// carries more. A lend-lease convoy's is then multiplied by its own efficiency.
+	/// In a game with own convoys a run for supplies or resources is held to a whole, an automatic one too: it loads that
+	/// share of what lies there, and more than the whole of it is out of nothing (<c>ownconvoys.md</c>, section 2).
 	/// </summary>
 	public static long Efficiency(CGameState state, CConvoy convoy)
 	{
 		int wanted = DesiredTransports(state, convoy);
 		long efficiency = wanted == 0 ? CFixedPoint.Scale : convoy.Transports * CFixedPoint.Scale * CFixedPoint.Scale
 			/ (wanted * CFixedPoint.Scale);
+		if (COwnConvoys.HoldsLoads(state, convoy))
+		{
+			return Math.Min(efficiency, CFixedPoint.Scale);
+		}
 		return convoy.IsLendLease ? efficiency * convoy.LendLeaseEfficiency / CFixedPoint.Scale : efficiency;
 	}
 
@@ -171,12 +180,9 @@ public static class CConvoyRules
 		foreach (int port in area.Ports)
 		{
 			CProvince water = state.Province(state.Province(port).PortSea);
-			if (!CMovementRules.SeaConnected(state, country, water, targetWater))
-			{
-				continue;
-			}
 			long far = CMapDistance.Between(targetWater, water, state.MapWidth);
-			if (far < least)
+			// Whether the seas are connected is asked only of one that would be taken, being by far the dearer question.
+			if (far < least && CMovementRules.SeaConnected(state, country, water, targetWater))
 			{
 				least = far;
 				nearest = port;
@@ -205,6 +211,10 @@ public static class CConvoyRules
 		{
 			return false;
 		}
+		if (COwnConvoys.IsOwn(state, convoy) && !COwnConvoys.EndsHold(state, network, convoy))
+		{
+			return false;
+		}
 		if (!convoy.IsSupply && network.AreaOf(convoy.End) == network.AreaOf(convoy.Start))
 		{
 			return false;
@@ -226,7 +236,8 @@ public static class CConvoyRules
 
 	/// <summary>
 	/// Whether a convoy's way no longer holds: some water on it the owner may not enter, or not connected for the owner
-	/// with the harbour it sails from - closed straits shutting it out.
+	/// with the harbour it sails from - closed straits shutting it out - or, ours, that the owner marked as never to be used
+	/// (<see cref="CSeaMarks"/>).
 	/// </summary>
 	public static bool IsPathBroken(CGameState state, CConvoy convoy)
 	{
@@ -235,8 +246,17 @@ public static class CConvoyRules
 			return true;
 		}
 		CProvince start = state.Province(convoy.Start);
+		var marks = CSeaMarks.Of(state, convoy.Owner);
+		if (CSeaMarks.ClosesHarbour(state, marks, convoy.Start) || CSeaMarks.ClosesHarbour(state, marks, convoy.End))
+		{
+			return true;
+		}
 		foreach (int id in convoy.Path)
 		{
+			if (marks is not null && marks.TryGetValue(id, out ESeaMark mark) && mark == ESeaMark.Never)
+			{
+				return true;
+			}
 			CProvince province = state.Province(id);
 			if (!province.IsSea)
 			{

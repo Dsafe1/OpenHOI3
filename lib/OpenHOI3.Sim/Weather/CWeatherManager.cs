@@ -27,4 +27,49 @@ public sealed class CWeatherManager
 
 	/// <summary>One a zone, the direction its last front set off in, or nought for "draw one". Filled with the cooldowns.</summary>
 	public List<int> Headings { get; } = new();
+
+	/// <summary>What of the provinces' weather is the same all day, kept for the day: ours, and no part of the game.</summary>
+	public CClimateDays Climates { get; } = new();
+
+	private CFrozenGround? _frozenGround;
+
+	/// <summary>
+	/// <see cref="CWeatherEffects.FrozenGroundAt"/> as the defines have it, read again only when a define is set: supply
+	/// and every march ask it of a province at a time. Asked from several threads at once, each may read it for itself.
+	/// </summary>
+	internal CFixedPoint? FrozenGroundAt(CDefines defines)
+	{
+		CFrozenGround? kept = _frozenGround;
+		if (kept is null || kept.Version != defines.Version)
+		{
+			kept = new CFrozenGround(defines.Version, defines.Has(CWeatherEffects.WeatherSection, CWeatherEffects.FrozenGroundAt)
+				? defines[CWeatherEffects.WeatherSection, CWeatherEffects.FrozenGroundAt] : null);
+			_frozenGround = kept;
+		}
+		return kept.At;
+	}
+
+	private CMudRoads? _mudRoads;
+
+	/// <summary>
+	/// <see cref="CWeatherEffects.MudRoadsFrom"/> as the defines have it, in thousandths, read again only when a define is
+	/// set: none where the mod gives no define, or one below nothing or of ten levels or more, which leaves no roads to
+	/// relieve. Asked from several threads at once, each may read it for itself.
+	/// </summary>
+	internal long? MudRoadsFrom(CDefines defines)
+	{
+		CMudRoads? kept = _mudRoads;
+		if (kept is null || kept.Version != defines.Version)
+		{
+			long? from = null;
+			if (defines.Has(CWeatherEffects.WeatherSection, CWeatherEffects.MudRoadsFrom))
+			{
+				long raw = defines[CWeatherEffects.WeatherSection, CWeatherEffects.MudRoadsFrom].Raw;
+				from = raw >= 0 && raw < CFixedPoint.Scale ? raw : null;
+			}
+			kept = new CMudRoads(defines.Version, from);
+			_mudRoads = kept;
+		}
+		return kept.From;
+	}
 }

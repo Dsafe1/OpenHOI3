@@ -27,7 +27,7 @@ public static class CHistoricalModelReader
 	{
 		warn ??= CDiagnostics.Problem;
 
-		// BlackICE's files spell out 121,000 models of which 960 differ: each list once (docs/performance.md, section 52).
+		// BlackICE's files spell out 121,000 models of which 960 differ: each list once (docs/performance.md, section 57).
 		var met = new Dictionary<string, IReadOnlyDictionary<string, int>>(StringComparer.Ordinal);
 		var listed = new System.Text.StringBuilder();
 		// Each fault said once at its file and line, in the files' order (logs.md, section 4).

@@ -29,7 +29,7 @@ internal static class CReplayCheck
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck twomachines <install folder> [until date] [window] [tcp] [load=SAVE] [frames]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck twomachines <install folder> [until date] [window] [tcp] [load=SAVE] [frames] [client=TAG] [convoyorders=FILE] [clientorders=FILE]");
 			return 2;
 		}
 		CDate end = args.Length > 2 && CDate.TryParse(args[2], out CDate given) ? given : new CDate(1936, 2, 1);
@@ -113,6 +113,10 @@ internal static class CReplayCheck
 		});
 		bool parted = false;
 		host.Parted += _ => parted = true;
+		if (!TryOrders(args, out COrdersOfBoth? orders) || !orders.Assign(host, peer))
+		{
+			return 2;
+		}
 
 		var hostClock = new Stopwatch();
 		var clientClock = new Stopwatch();
@@ -125,6 +129,7 @@ internal static class CReplayCheck
 			frames++;
 			CDate before = hostState.Date;
 			long hoursBefore = hostState.TotalHours;
+			orders.Give(hostRun, clientRun);
 			hostClock.Start();
 			hostRun.Advance(1.0);
 			if (byFrames)
@@ -220,6 +225,7 @@ internal static class CReplayCheck
 				: differing.Length > 0
 					? "at the end they differ in " + string.Join(", ", differing)
 					: "every midnight's hash the same, and the two games alike at the end");
+		orders.Tell(hostState, clientState);
 		// The two games written as saves and set beside each other line by line: what a client would have to hold the
 		// same as the host for its own save to stand for the one the host would send (docs/multiplayer.md, section 14).
 		hostRun.Pump();
@@ -412,31 +418,36 @@ internal static class CReplayCheck
 	/// A machine joining a game that is running (docs/multiplayer.md, sections 2 and 4.1): a host plays a new game alone
 	/// to a date; there it saves, and the save's bytes are offered to a second machine and sent it line by line; **both
 	/// load that save, each with Lua states made afresh**, and play on as host and client to a second date. It says how
-	/// large the save was and how it travelled, and whether every midnight's hash after the load was the same.
+	/// large the save was and how it travelled, and whether every midnight's hash after the load was the same. With
+	/// <c>drops=DATE</c> the client is there from the start and is gone on that day, its country the AI's until it comes back
+	/// on the date joined: what its player had marked and made for his convoys is told as he left it and as he finds it.
 	/// </summary>
 	public static int RunJoin(string[] args)
 	{
 		if (args.Length < 4 || !CDate.TryParse(args[2], out CDate joinAt) || !CDate.TryParse(args[3], out CDate end))
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck joinmachines <install folder> <date joined> <until date>");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck joinmachines <install folder> <date joined> <until date> [drops=DATE] [load=SAVE] [client=TAG] [convoyorders=FILE] [clientorders=FILE]");
 			return 2;
 		}
 		string install = args[1];
-		(CGameState alone, CSimulation aloneRun, IDisposable aloneScripts) = Load(install);
-		while (alone.Date < joinAt)
+		// load=SAVE: the host's game is that save's, in place of a new one.
+		string? save = args.FirstOrDefault(a => a.StartsWith("load=", StringComparison.Ordinal))?["load=".Length..];
+		if (!TryOrders(args, out COrdersOfBoth? orders))
 		{
-			aloneRun.RunHours(1);
+			return 2;
 		}
-		// The orders the last hour's AI posted run in the next drain, which a save written now would leave out.
-		aloneRun.Pump();
-		var warnings = new List<string>();
-		CDirectorySettings directories = CToolDirectories.At(install);
-		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
+		if (!TryDrops(args, orders, joinAt, out CDate? drops))
+		{
+			return 2;
+		}
 		string hostPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "openhoi3_join_host.hoi3");
 		string clientPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "openhoi3_join_client.hoi3");
-		CSaveFiles.Write(alone, localisation.Localise, hostPath);
+		// The games played up to there are let go of before the two after it are loaded.
+		if (!PlayUntilJoined(install, save, joinAt, drops, orders, hostPath, out string? left))
+		{
+			return 1;
+		}
 		byte[] game = System.IO.File.ReadAllBytes(hostPath);
-		aloneScripts.Dispose();
 
 		// The save offered and sent, the lines handed across; the joining machine holds no copy of its own.
 		long sent = 0;
@@ -461,7 +472,7 @@ internal static class CReplayCheck
 		{
 			deflate.Write(game, 0, game.Length);
 		}
-		Console.WriteLine($"saved at {alone.Date}: {game.Length / 1024} KiB, sent as {lines} lines of {sent / 1024} KiB of text; " +
+		Console.WriteLine($"saved at {joinAt}: {game.Length / 1024} KiB, sent as {lines} lines of {sent / 1024} KiB of text; " +
 			$"compressed as the connection would, {deflated.Length / 1024} KiB");
 
 		// Every machine loads the one save, the host too, each with scripts of its own made now.
@@ -474,11 +485,108 @@ internal static class CReplayCheck
 		var host = new OpenHOI3.Sim.Multiplayer.CHostSession(hostRun);
 		var client = new OpenHOI3.Sim.Multiplayer.CClientSession(clientRun, toHost.Enqueue);
 		OpenHOI3.Sim.Multiplayer.CHostPeer peer = host.Add("client", toClient.Enqueue);
+		if (!orders.Assign(host, peer))
+		{
+			return 2;
+		}
+		if (left is not null && orders.Country is { } back)
+		{
+			string found = COrdersOfBoth.Kept(hostState, back);
+			Console.WriteLine($"  {back} as its player finds it again on {hostState.Date}: {(found == left ? "the same" : found)}");
+			Console.WriteLine($"  and the AI's beside it: {COrdersOfBoth.MadeByAi(hostState, back)}");
+		}
+		int days = PlayTogether(hostRun, host, peer, clientRun, client, toClient, toHost, orders, end);
+		ulong[] hostHash = CStateHash.Of(hostState);
+		ulong[] clientHash = CStateHash.Of(clientState);
+		string[] differing = CStateHash.Parts.Where((_, i) => hostHash[i] != clientHash[i]).ToArray();
+		Console.WriteLine(client.Parted
+			? $"{days} days after the load: the client's game parted from the host's at hour {clientState.TotalHours}, {clientState.Date}"
+			: differing.Length > 0
+				? $"{days} days after the load they differ in " + string.Join(", ", differing)
+				: $"{days} days after the load, to {hostState.Date}: every midnight's hash the same, and the two games alike at the end");
+		orders.Tell(hostState, clientState);
+		hostScripts.Dispose();
+		clientScripts.Dispose();
+		return client.Parted || differing.Length > 0 ? 1 : 0;
+	}
+
+	/// <summary>Whether the client drops out before the day it joins, and when: <c>drops=DATE</c>.</summary>
+	private static bool TryDrops(string[] args, COrdersOfBoth orders, CDate joinAt, out CDate? drops)
+	{
+		drops = null;
+		if (args.FirstOrDefault(a => a.StartsWith("drops=", StringComparison.Ordinal)) is not { } given)
+		{
+			return true;
+		}
+		if (!CDate.TryParse(given["drops=".Length..], out CDate day) || day >= joinAt || orders.Country is null)
+		{
+			Console.Error.WriteLine("drops= wants a day before the one joined, and client=TAG");
+			return false;
+		}
+		drops = day;
+		return true;
+	}
+
+	/// <summary>
+	/// The host's game up to the day a machine joins, written as a save: alone, or with the client there until it drops out,
+	/// what its player had then told. Answers false where the two had parted before.
+	/// </summary>
+	private static bool PlayUntilJoined(string install, string? save, CDate joinAt, CDate? drops, COrdersOfBoth orders, string hostPath, out string? left)
+	{
+		left = null;
+		(CGameState alone, CSimulation aloneRun, IDisposable aloneScripts) = save is null ? Load(install) : LoadSave(install, save);
+		if (drops is { } gone && orders.Country is { } his)
+		{
+			(CGameState firstState, CSimulation firstRun, IDisposable firstScripts) = save is null ? Load(install) : LoadSave(install, save);
+			var firstToClient = new Queue<string>();
+			var firstToHost = new Queue<string>();
+			var firstHost = new OpenHOI3.Sim.Multiplayer.CHostSession(aloneRun);
+			var first = new OpenHOI3.Sim.Multiplayer.CClientSession(firstRun, firstToHost.Enqueue);
+			OpenHOI3.Sim.Multiplayer.CHostPeer firstPeer = firstHost.Add("client", firstToClient.Enqueue);
+			if (!orders.Assign(firstHost, firstPeer))
+			{
+				return false;
+			}
+			int together = PlayTogether(aloneRun, firstHost, firstPeer, firstRun, first, firstToClient, firstToHost, orders, gone);
+			left = COrdersOfBoth.Kept(alone, his);
+			string leftThere = COrdersOfBoth.Kept(firstState, his);
+			Console.WriteLine($"{together} days together, {(first.Parted ? "the client's game parted" : "every midnight's hash the same")}; on {alone.Date} the client is gone");
+			Console.WriteLine($"  {his} as its player leaves it: {left}" + (left == leftThere ? "" : $"\n  and on his machine: {leftThere}"));
+			firstHost.Drop(firstPeer);
+			firstScripts.Dispose();
+			aloneRun.Pump();
+			alone.Replay = null;
+			Console.WriteLine($"  played now: {string.Join(" ", alone.Played.Select(tag => tag.Value))}{(alone.Played.Contains(his) ? "" : $"; {his} is the AI's")}");
+			if (first.Parted)
+			{
+				return false;
+			}
+		}
+		while (alone.Date < joinAt)
+		{
+			orders.Give(aloneRun, null);
+			aloneRun.RunHours(1);
+		}
+		// The orders the last hour's AI posted run in the next drain, which a save written now would leave out.
+		aloneRun.Pump();
+		var warnings = new List<string>();
+		CDirectorySettings directories = CToolDirectories.At(install);
+		CLocalisation localisation = CLocalisation.Load(directories, warn: warnings.Add);
+		CSaveFiles.Write(alone, localisation.Localise, hostPath);
+		aloneScripts.Dispose();
+		return true;
+	}
+
+	/// <summary>A host's game and a client's played on to a date, the lines handed across; answers the days run.</summary>
+	private static int PlayTogether(CSimulation hostRun, OpenHOI3.Sim.Multiplayer.CHostSession host, OpenHOI3.Sim.Multiplayer.CHostPeer peer,
+		CSimulation clientRun, OpenHOI3.Sim.Multiplayer.CClientSession client, Queue<string> toClient, Queue<string> toHost, COrdersOfBoth orders, CDate end)
+	{
 		int days = 0;
 		hostRun.Pace.Set(paused: false, CClock.SpeedCount - 1);
-		while (hostState.Date < end && !client.Parted)
+		while (hostRun.State.Date < end && !client.Parted)
 		{
-			CDate before = hostState.Date;
+			CDate before = hostRun.State.Date;
+			orders.Give(hostRun, clientRun);
 			hostRun.Advance(1.0);
 			host.Tell();
 			while (toClient.Count > 0)
@@ -490,22 +598,80 @@ internal static class CReplayCheck
 			{
 				host.Receive(peer, toHost.Dequeue());
 			}
-			if (hostState.Date != before)
+			if (hostRun.State.Date != before)
 			{
 				days++;
 			}
 		}
-		ulong[] hostHash = CStateHash.Of(hostState);
-		ulong[] clientHash = CStateHash.Of(clientState);
-		string[] differing = CStateHash.Parts.Where((_, i) => hostHash[i] != clientHash[i]).ToArray();
-		Console.WriteLine(client.Parted
-			? $"{days} days after the load: the client's game parted from the host's at hour {clientState.TotalHours}, {clientState.Date}"
-			: differing.Length > 0
-				? $"{days} days after the load they differ in " + string.Join(", ", differing)
-				: $"{days} days after the load, to {hostState.Date}: every midnight's hash the same, and the two games alike at the end");
-		hostScripts.Dispose();
-		clientScripts.Dispose();
-		return client.Parted || differing.Length > 0 ? 1 : 0;
+		return days;
+	}
+
+	/// <summary>
+	/// What the two sides order about convoys (<see cref="CConvoyOrders"/>): <c>convoyorders=FILE</c> the host, and
+	/// <c>clientorders=FILE</c> the client, whose player is given the country of <c>client=TAG</c>.
+	/// </summary>
+	private sealed class COrdersOfBoth
+	{
+		public CConvoyOrders? Host, Client;
+		public OpenHOI3.Sim.Countries.CCountryTag? Country;
+
+		public bool Assign(OpenHOI3.Sim.Multiplayer.CHostSession host, OpenHOI3.Sim.Multiplayer.CHostPeer peer)
+		{
+			if (Country is { } country && !host.Assign(peer, country))
+			{
+				Console.Error.WriteLine($"client=: {country} is no country the client may take");
+				return false;
+			}
+			return true;
+		}
+
+		/// <summary>What a country's player made for his convoys himself: his own convoys and what each keeps, and his marked seas.</summary>
+		public static string Kept(CGameState state, OpenHOI3.Sim.Countries.CCountryTag tag) => Of(state, tag, byHand: true);
+
+		/// <summary>The same of what the AI made for him.</summary>
+		public static string MadeByAi(CGameState state, OpenHOI3.Sim.Countries.CCountryTag tag) => Of(state, tag, byHand: false);
+
+		private static string Of(CGameState state, OpenHOI3.Sim.Countries.CCountryTag tag, bool byHand)
+		{
+			OpenHOI3.Sim.Countries.CCountry country = state.Country(tag)!;
+			IEnumerable<string> convoys = country.Convoys.Where(convoy => convoy.IsOwn && convoy.IsByHand == byHand).OrderBy(convoy => convoy.Id)
+				.Select(convoy => $"{(convoy.IsSupply ? "supplies" : "resources")} {convoy.Start}-{convoy.End}");
+			IEnumerable<string> seas = country.SeaMarks.Where(mark => country.SeaMarksByHand.Contains(mark.Key) == byHand)
+				.Select(mark => $"{mark.Key} {mark.Value}");
+			return $"own convoys [{string.Join("; ", convoys)}], seas [{string.Join(", ", seas)}]";
+		}
+
+		public void Give(CSimulation host, CSimulation? client)
+		{
+			Host?.Give(host);
+			if (client is not null)
+			{
+				Client?.Give(client);
+			}
+		}
+
+		public void Tell(CGameState host, CGameState client)
+		{
+			foreach ((string side, CGameState state) in new[] { ("host", host), ("client", client) })
+			{
+				Console.WriteLine($"the {side}'s: hash {CStateHash.Whole(CStateHash.Of(state)):x16}, {state.Countries.Sum(country => country.SeaMarks.Count)} seas marked, "
+					+ $"{state.Countries.Sum(country => country.Convoys.Count(convoy => convoy.IsOwn))} own convoys, of countries played "
+					+ string.Join(" ", state.Played.Select(tag => tag.Value)));
+			}
+		}
+	}
+
+	private static bool TryOrders(string[] args, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out COrdersOfBoth? orders)
+	{
+		string? Option(string name) => args.FirstOrDefault(a => a.StartsWith(name, StringComparison.Ordinal))?[name.Length..];
+		orders = new COrdersOfBoth { Country = Option("client=") is { } tag ? new OpenHOI3.Sim.Countries.CCountryTag(tag) : null };
+		if ((Option("convoyorders=") is { } ofHost && (orders.Host = CConvoyOrders.Read(ofHost)) is null)
+			|| (Option("clientorders=") is { } ofClient && (orders.Client = CConvoyOrders.Read(ofClient)) is null))
+		{
+			orders = null;
+			return false;
+		}
+		return true;
 	}
 
 	/// <summary>A save loaded as a game nobody plays, with scripts made for it, entered and ready for its first hour.</summary>

@@ -38,7 +38,7 @@ internal static class CHeadlessTrial
 	{
 		if (args.Length < 2)
 		{
-			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [arcade] [inspect=TAG] [refining=BUILDING] [attaches=TAG,TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [savedates=DATE,DATE,...] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
+			Console.Error.WriteLine("usage: OpenHOI3.SaveCheck headless <install folder> [until year or date] [from=DATE | load=FILE] [savegame ...] [arcade] [inspect=TAG] [refining=BUILDING] [convoys=FILE [convoyraids=FILE] [convoywatch=PROVINCE,...]] [convoyorders=FILE] [attaches=TAG,TAG] [journal=TAG [journalarea=PROVINCE]] [hash] [inturn | firstlate] [checkkept] [enhanced] [noplaythrough] [nostatistics] [without=FIX ...] [record=FILE | replay=FILE] [saves=FOLDER [quarterly=PREFIX] [savedates=DATE,DATE,...] [recordreplay] [compress]] [player=TAG | player=none] [setup=FILE] [decision=NAME ...] [answer=EVENT:OPTION ...]");
 			return 2;
 		}
 		// from=1941.6.22: the new game made at that date, as the lobby's bookmark of it makes it (bookmarks.md, section 3).
@@ -305,6 +305,16 @@ internal static class CHeadlessTrial
 		{
 			CToolStandIn.TakeDecisions(simulation, setup);
 		}
+		// define=NAME:VALUE: a figure of the military defines for this run (CConvoyAiLook).
+		CConvoyAiLook.SetDefines(state, args);
+		// losses: what the countries know of the danger at sea filled from the save's record of raids (CConvoyAiLook).
+		if (args.Contains("losses"))
+		{
+			CConvoyAiLook.Remember(state);
+		}
+		CConvoyMarksWatch? marksWatch = args.Contains("watchmarks") ? new CConvoyMarksWatch(state) : null;
+		// markseas: marked seas and own convoys given to every country with convoys (CToolSeaMarks).
+		CToolSeaMarks.Give(simulation, args);
 		int luaFailuresBefore = scripts.Failures;
 
 		Snapshot(state);
@@ -375,6 +385,20 @@ internal static class CHeadlessTrial
 		{
 			return 2;
 		}
+
+		// convoys=FILE: each month, how every country's convoys did. convoyorders=FILE: orders about convoys a player would
+		// give, each on its day.
+		using CConvoyFigures? convoyFigures = args.FirstOrDefault(a => a.StartsWith("convoys=", StringComparison.Ordinal)) is { } convoysArgument
+			? new CConvoyFigures(state, convoysArgument["convoys=".Length..],
+				args.FirstOrDefault(a => a.StartsWith("convoyraids=", StringComparison.Ordinal))?["convoyraids=".Length..],
+				args.FirstOrDefault(a => a.StartsWith("convoywatch=", StringComparison.Ordinal))?["convoywatch=".Length..]) : null;
+		CConvoyOrders? convoyOrders = null;
+		if (args.FirstOrDefault(a => a.StartsWith("convoyorders=", StringComparison.Ordinal)) is { } ordersArgument
+			&& (convoyOrders = CConvoyOrders.Read(ordersArgument["convoyorders=".Length..])) is null)
+		{
+			return 2;
+		}
+		convoyOrders?.Give(simulation);
 
 		int saveIndex = 0;
 		var toldStates = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -486,6 +510,9 @@ internal static class CHeadlessTrial
 						string.Join(" ", parts.Select((part, i) => $"{OpenHOI3.Sim.Replay.CStateHash.Parts[i]} {part:x16}")));
 				}
 				refining?.Midnight(state);
+				convoyFigures?.Midnight(state);
+				marksWatch?.Midnight(state);
+				convoyOrders?.Give(simulation);
 				Below(state, below);
 				Happenings(state, factions, wars, living, happenings);
 				if (state.Date.Day == 1 && (monthly || state.Date.Month is 1 or 7))
@@ -516,6 +543,7 @@ internal static class CHeadlessTrial
 					yearClock.Start();
 				}
 			}
+			marksWatch?.End();
 			// And where the run ends, unless that was a snapshot's day.
 			if (!(state.Date.Day == 1 && (monthly || state.Date.Month is 1 or 7)))
 			{

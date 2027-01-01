@@ -203,7 +203,7 @@ so its one triangle would serve.
 the later of its two places. A step is as long from either end, so the way back is as long as the way
 there wherever each step is there both ways - which is looked at as the table is made, and where a mod's
 map has a step one way alone the whole table is kept (`CNavalDistances.KeepsHalf`;
-`docs/performance.md`, section 52). On Their Finest Hour's map and on BlackICE's, whose 17,739,946
+`docs/performance.md`, section 57). On Their Finest Hour's map and on BlackICE's, whose 17,739,946
 agree with its own file too, all 35 million asked as a game asks them are the ones measured from the
 place asked from (1 January 2027).
 

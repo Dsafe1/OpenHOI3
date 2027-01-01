@@ -49,6 +49,7 @@ a picture's pixel - and a Ctrl and a click opens the file. What is amiss is oran
 | Terrain | in the game, by its history file, and by its paint: each terrain's pixels with the palette number most of them are |
 | Temperature | the base, from its climate and from its paint; its land neighbours' middle; what its history file's terrain would give |
 | Temperature by season | what the weather is drawn to in each season, by day and by night, from the rules the game uses |
+| the two, with climates of the mod's own | its climate by name, the number painted, its weather region and whether that gives the temperatures; the middle of its year before blending; then mid-January, April, July and October, blended as the game blends them, without the years' own warmth |
 | Places | the points of its units, its name, its port and every building; one the file does not give says what is taken instead |
 | Neighbours | each with its way - a strait, a canal and through what, a river between - and where that is said or met; a click goes there |
 | Belongs to | its continent and every region that lists it |
@@ -83,7 +84,7 @@ counted in, twenty pixels a side about its name's point (`CMapInspectorLayer`). 
 terrain:
 
 - **by province**: what the check found, where the paint and the history file differ, the terrain by each, the base
-  temperature, how far it is off the neighbours, the climate, the continents, one region;
+  temperature, how far it is off the neighbours, the climate, the continents, one region - and an enhanced mod's weather regions;
 - **the rivers**, by pixel, with the borders coloured by what they are to who crosses them (`maprivers.md`, section 2);
 - **by pixel**: `terrain.bmp` in the colours `terrain.txt` gives its palette numbers or in those of its own palette, and `climate.bmp`
   by the temperature it gives. A province's one colour hides what tips it over: 2046 is 42 pixels against 40.
@@ -109,6 +110,9 @@ The map's own drawing does the rest: province names and borders, the zoom, the m
 | `port_on_land` | a port whose point is no water, and so opens onto no sea | 1 | 34 |
 | `river_paint`, `units_on_river`, `river_one_way`, `river_elsewhere`, `river_uncounted` | the rivers and their crossings (`maprivers.md`, section 2) | 2, 1, 17, 8, 0 | 2, 16, 452, 283, 5 |
 | `map_files` | what the map's loader complains of | 5 | 16 |
+
+**`painted_temperature` finds nothing where the mod's climates name the province**: its base is then the middle of its climate's year, in
+which its paint has no part (`mechanics/weather.md`, section 1a), and *Mend* has nothing to do there.
 
 BlackICE's checkout `87ecd368c`, 2026-12-16: 422 of its own and 354 the base game has too, which is why those are put aside. (412 and
 314 before the two checks of the coast; 450 and 1,093 with the rivers'.)

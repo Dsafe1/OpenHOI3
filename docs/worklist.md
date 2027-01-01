@@ -45,6 +45,10 @@ watched game, it is a game of one machine, and an open country screen closes the
 with `SaveCheck cohesion` and `headless attaches=` (its section 10). BlackICE plays it. **Left**: the attack still picks
 single divisions (section 9); the theatre's own headquarters stands where the original puts it.
 
+**Own convoys and marked seas**, the choices `own_convoys`, `convoy_sea_marks` and `convoy_ai` (`mechanics/ownconvoys.md`): built, the
+player's side and the AI's. BlackICE plays all three. **Left**: the AI is measured over three months from single saves, and against orders its
+maker wrote, not a player's (section 10); nobody has played a long war with it yet.
+
 **The Arcade game mode** (`mechanics/supply.md`, section 19): built, every place the original asks the mode at, the
 lobby's row no longer greyed (`docs/compatibility.md`, entry 18, struck). Tested, played without a screen through the
 first year of the war, recorded and played back across two loads, and tried with `--click` in the lobby and in play.
@@ -2460,6 +2464,38 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **The year as a curve is tested and not played** (`weather.md`, section 1a): the climates of
+  `map/openhoi_climates.txt` and `smooth_seasons` have run in whole games only with nobody playing, to measure their
+  speed (`performance.md`, section 54) - the step of section 2 following the curve, and the attrition and the battles'
+  cold and heat over a year, are to be looked at in a running BlackICE game.
+- **A climate's weather is measured, not played** (`weather.md`, section 1a): its humidity, precipitation and wind,
+  `OPENHOI_LAND_RAIN_BAR`, `OPENHOI_LAND_LEAST_WARMTH`, `OPENHOI_CLIMATE_BLEND` and the mud defines
+  were checked by running the weather alone over BlackICE's map, not in a game. **Spring and autumn rain on land is
+  about half again the real figure**: a climate gives its summer and winter alone. **Mud builds far faster than cool
+  ground dries**: an hour of heavy rain adds up to 0.05 and an hour under 15 degrees takes off as little as 0.002, so
+  South China, Korea and France stay muddy through much of a mild, drizzly winter while the monsoon's warm months dry
+  between rains (BlackICE's monsoon climates have the rain in the right season). **The dry interiors are still too
+  wet**: with `OPENHOI_FRONT_LAND_HUMIDITY` and BlackICE's dry climates the low deserts are near the record, but
+  Tibet, the Taklamakan, the Great Basin, Iran, the US Southwest and inland Australia rain two to five times as often
+  as they did, from fronts that reach them nearly saturated and leave half a day of rain behind each pass.
+  `OPENHOI_FRONT_ARID_HUMIDITY`, with the dry lands' climates fitted for their rain over their cloud, brings them
+  near the record; the land's mean cloud is about five points under it, and Tibet is muddy some 24 weeks a year.
+  **BlackICE's Pacific regions are fitted to fronts that cross the date line** (`date_line_fronts`): 12 of 87 sea borders
+  over it stand more than 10 of `sea_precipitation` apart on 1 January, about as many in a hundred as of the borders
+  beside it, and rain, cloud and humidity step there 1.3 to 1.5 times as much as over those.
+  **What the world scan still finds off**, after the equator, the weather regions, the sea's cloud and rain bars,
+  `stuck_fronts`, the spring and autumn figures, `front_humidity` and `OPENHOI_COLD_PRECIPITATION_HALF` (fifteen years
+  from 1936, against the real): northern Australia's dry season rains in 10 to 14% of hours against 7 or 8, and
+  Mozambique's October in 13 against 5; northern Canada's July cloud is 51 against 62; the Pacific Northwest's ground
+  is frozen in 76% of January against 85; Siberia's winter sky is overcast in about nine hours of ten against eight. Over all twelve months, with the
+  months nudged where they were off (`jan_` to `dec_`), 29 of 360 region-month figures are off by more than 5 points or a
+  quarter: the oceans rain in about 29% of their spring and autumn hours against 21; Australia's and India's dry-season
+  skies are some ten points clearer than the record now that their rain is near it; Western Europe's March and December
+  rain 22 and 24 against 15 and 18. The year-to-year swing of rain and cloud is about 0.7 of the real, Western Europe's
+  half, India's and Australia's up to twice. Against some 6,300 weather stations of 1936 to 1950, with BlackICE's
+  temperature regions, the game's January and July daily highs and lows are within half a degree in Europe, Russia,
+  Siberia, North America, North Africa, Africa and Australia; the Middle East and Central Asia come out 1 to 2 degrees
+  cool, Mexico's July afternoons 1.4, and East Asia's winter about 3, from ten stations.
 - ~~**A player's game climbed to 40 GB of memory, also while paused, and nothing here shows it**~~ - found from his
   memory reports and his save, and mended (`performance.md`, section 33): the battle plans on his map, each frame
   adding entries to the map surface's table of the engine's names that were never found again. Left of it: the memory

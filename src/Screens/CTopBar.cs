@@ -168,7 +168,6 @@ public partial class CTopBar : Control
 		{
 			faceTexture = ImageTexture.CreateFromImage(faceImage);
 		}
-		ShaderMaterial material = _context.ButtonShader.Material(sprite);
 		var frame = new TextureRect
 		{
 			Name = "Sprite",
@@ -177,7 +176,7 @@ public partial class CTopBar : Control
 			StretchMode = TextureRect.StretchModeEnum.Scale,
 			MouseFilter = MouseFilterEnum.Ignore,
 			ShowBehindParent = true,
-			Material = material,
+			Material = _context.ButtonShader.Material(sprite),
 		};
 		frame.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		button.AddChild(frame);
@@ -195,7 +194,7 @@ public partial class CTopBar : Control
 		button.AddThemeColorOverride("font_hover_pressed_color", darker);
 		button.AddThemeFontSizeOverride("font_size", Mathf.RoundToInt(face.Height * 0.62f));
 		bool hovered = false, held = false;
-		void Look() => _context.ButtonShader.Set(material, held && hovered ? EButtonLook.Down : hovered ? EButtonLook.Over : EButtonLook.Up);
+		void Look() => frame.Material = _context.ButtonShader.Material(sprite, held && hovered ? EButtonLook.Down : hovered ? EButtonLook.Over : EButtonLook.Up);
 		button.MouseEntered += () => { hovered = true; Look(); };
 		button.MouseExited += () => { hovered = false; Look(); };
 		button.ButtonDown += () => { held = true; Look(); };

@@ -91,6 +91,13 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	/// </summary>
 	public bool DialogOpen => _convoyDialogs is { AnyOpen: true } || _confirmBuild is { IsOpen: true };
 
+	/// <summary>A new convoy is to be drawn on the map, or one of the list shown there (<c>ownconvoys.md</c>, section 7).</summary>
+	public event Action? ConvoyDrawn;
+	public event Action<Sim.Convoys.CConvoy>? ConvoyShown;
+
+	/// <summary>The details of a convoy brought up over the screen, which is open.</summary>
+	public void ShowConvoy(Sim.Convoys.CConvoy convoy) => _convoyDialogs?.ShowDetails(convoy);
+
 	protected override string WindowName => "country_production";
 	protected override string TopColourName => "topcolor_production";
 
@@ -189,6 +196,8 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		_convoyList = window.FindListBox("convoy_queue");
 		_needList = window.FindListBox("ai_need_queue");
 		_convoyDialogs = new CConvoyDialogs(this, Context, Simulation, Player);
+		_convoyDialogs.OwnConvoys.DrawAsked += () => ConvoyDrawn?.Invoke();
+		_convoyDialogs.OwnConvoys.MapAsked += convoy => ConvoyShown?.Invoke(convoy);
 		if (window.TryFindButton("convoy_button") is { } convoyButton)
 		{
 			convoyButton.Pressed += _convoyDialogs.ShowSettings;
@@ -298,6 +307,10 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		if (_convoyDialogs is { } convoys && Window is not null)
 		{
 			// While the settings are up nothing speaks; while a convoy's details are, only its four steppers (convoywindows.md, section 7).
+			if (convoys.OwnConvoys.Holds(element))
+			{
+				return null;
+			}
 			if (convoys.SettingsOpen && (convoys.Holds(element) || element == Window || Window.IsAncestorOf(element)))
 			{
 				return CTooltip.Empty;
@@ -558,14 +571,17 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		{
 			return;
 		}
-		List<Sim.Convoys.CConvoy> convoys = CConvoyWindowText.Rows(state, country);
-		if (convoys.Count != _convoyRows.Count)
+		List<Sim.Convoys.CConvoy> convoys = COwnConvoyText.OwnFirst(state, CConvoyWindowText.Rows(state, country));
+		// The country's own first, so the order may change with the length the same: where the game has them.
+		if (convoys.Count != _convoyRows.Count
+			|| CConvoyDrawing.IsOffered(state) && !convoys.SequenceEqual(_convoyRows.Select(row => row.Convoy)))
 		{
 			_convoyList.ClearKeepingPlace();
 			_convoyRows.Clear();
 			foreach (Sim.Convoys.CConvoy convoy in convoys)
 			{
-				if (CConvoyEntry.Create(Context, state, convoy, country.Tag, _convoyDialogs.ShowDetails) is not { } row)
+				if (CConvoyEntry.Create(Context, Simulation, convoy, country.Tag, _convoyDialogs.ShowDetails,
+					shown => ConvoyShown?.Invoke(shown)) is not { } row)
 				{
 					break;
 				}

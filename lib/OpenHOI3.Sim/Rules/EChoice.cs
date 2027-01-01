@@ -153,6 +153,16 @@ public enum EChoice
 	SouthernSeasons,
 
 	/// <summary>
+	/// The seasons turn along a curve, not in the original's five steps: a province's temperature is drawn from its
+	/// summer's to its winter's along the year, warmest on 15 July and coldest on 15 January, eased at both ends, and the
+	/// night's fall from two degrees to five with it - so that it never jumps on the day a season begins. The original's
+	/// base and the cold of its high latitudes stay; a province with no season in the original keeps none. A climate of the
+	/// mod's <c>map/openhoi_climates.txt</c> rides the same curve with or without it (<c>docs/mechanics/weather.md</c>,
+	/// section 1a).
+	/// </summary>
+	SmoothSeasons,
+
+	/// <summary>
 	/// A rising never frees a country of itself: a rebel faction's month never grants its independence. The original, once
 	/// the land wanted has been held its <c>defect_delay</c>, frees the country fifteen times in a hundred each month, with
 	/// a revolutionary war on each owner - BlackICE's Indochina freed from France in July 1937 - which the user found makes
@@ -235,4 +245,24 @@ public enum EChoice
 	/// (<c>docs/mechanics/battleplans.md</c>, section 12). Display only: nothing simulated reads a plan.
 	/// </summary>
 	ColouredPlanTexts,
+
+	/// <summary>
+	/// A supply or resource convoy can be marked as its country's own: the automatic upkeep never ends, moves or replaces it,
+	/// and it can be told how many transports and escorts to keep. The original marks nothing as made by hand
+	/// (<c>docs/mechanics/ownconvoys.md</c>, sections 2, 5 and 7).
+	/// </summary>
+	OwnConvoys,
+
+	/// <summary>
+	/// A country can mark sea provinces its convoys keep out of, in two levels, and its convoys' ways are looked for again
+	/// as a mark changes and as a war begins or ends. In the original a way is looked for again only once it is broken or a
+	/// ship was lost (<c>docs/mechanics/ownconvoys.md</c>, sections 3 and 4).
+	/// </summary>
+	ConvoySeaMarks,
+
+	/// <summary>
+	/// The AI's countries mark seas and keep convoys of their own, with whichever of <see cref="OwnConvoys"/> and
+	/// <see cref="ConvoySeaMarks"/> is chosen too (<c>docs/mechanics/ownconvoys.md</c>, section 9).
+	/// </summary>
+	ConvoyAi,
 }

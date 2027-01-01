@@ -99,11 +99,42 @@ public static class CConvoyMaker
 		return convoy;
 	}
 
+	/// <summary>
+	/// A convoy turned to other harbours: the same convoy under its number, with its ships, its age, the last attack on it
+	/// and what it serves, and no way yet (<c>docs/mechanics/ownconvoys.md</c>, sections 3 and 4).
+	/// </summary>
+	public static CConvoy BetweenOthers(CConvoy convoy, int start, int end)
+	{
+		var moved = new CConvoy
+		{
+			Id = convoy.Id,
+			Owner = convoy.Owner,
+			Start = start,
+			End = end,
+			StartHour = convoy.StartHour,
+			IsTrade = convoy.IsTrade,
+			IsLendLease = convoy.IsLendLease,
+			LendLeaseFrom = convoy.LendLeaseFrom,
+			LendLeaseEfficiency = convoy.LendLeaseEfficiency,
+			Transports = convoy.Transports,
+			Escorts = convoy.Escorts,
+			TransportsWanted = convoy.TransportsWanted,
+			EscortsWanted = convoy.EscortsWanted,
+			LastAttackHour = convoy.LastAttackHour,
+			IsOwn = convoy.IsOwn,
+			IsByHand = convoy.IsByHand,
+		};
+		convoy.Carries.CopyTo(moved.Carries, 0);
+		// What it last carried is what a trade convoy is ranked by in the sharing out.
+		moved.Daily.Add(convoy.Daily);
+		return moved;
+	}
+
 	/// <summary>Throws a convoy's way away and looks for it again.</summary>
 	public static void FindPath(CGameState state, CConvoy convoy)
 	{
 		convoy.Path.Clear();
-		List<int>? path = CConvoyRoute.Find(state, convoy.Start, convoy.End, convoy.Owner);
+		List<int>? path = CConvoyWays.Find(state, convoy.Start, convoy.End, convoy.Owner);
 		if (path is not null)
 		{
 			convoy.Path.AddRange(path);

@@ -26,6 +26,12 @@ public sealed class CArrowTypes
 	/// <summary>The arrow of a unit landing from the sea, on anybody's ground.</summary>
 	public const string Invasion = "unitInvasionArrow";
 
+	/// <summary>
+	/// The arrow of a convoy its country keeps as its own, an enhanced game's: a type the files declare and the original
+	/// draws nothing with (<c>docs/mechanics/ownconvoys.md</c>, section 7).
+	/// </summary>
+	public const string OwnConvoy = "convoyArrow1";
+
 	private static readonly HashSet<string> Keys = new(StringComparer.OrdinalIgnoreCase)
 	{
 		"name", "size", "textureFile", "bodytexture", "color", "colortwo", "endAt", "height", "type", "heading",

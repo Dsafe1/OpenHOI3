@@ -40,10 +40,16 @@ public static class CConvoyRoute
 	/// The provinces of the way, the start first and the end last, or null where there is
 	/// none.
 	/// </summary>
-	public static List<int>? Find(CGameState state, int from, int to, CCountryTag owner)
+	/// <param name="closed">Ours: sea provinces no way goes through, every one the owner marked (<see cref="CConvoyWays"/>).</param>
+	public static List<int>? Find(CGameState state, int from, int to, CCountryTag owner,
+		SortedDictionary<int, ESeaMark>? closed = null)
 	{
 		int count = state.Provinces.Count;
 		if (from <= 0 || to <= 0 || from >= count || to >= count)
+		{
+			return null;
+		}
+		if (CSeaMarks.ClosesHarbour(state, closed, from) || CSeaMarks.ClosesHarbour(state, closed, to))
 		{
 			return null;
 		}
@@ -81,9 +87,7 @@ public static class CConvoyRoute
 
 				CProvince here = state.Province(current);
 				long dearer = Dearer(state, here, owner);
-				bool attackedLately = here.LastConvoyAttackHour != CProvince.NoConvoyAttack
-					&& state.TotalHours / CGameState.HoursPerDay - here.LastConvoyAttackHour / CGameState.HoursPerDay
-						< DaysAnAttackIsRemembered;
+				bool attackedLately = WasAttackedLately(state, here);
 				foreach (CProvinceEdge edge in here.Edges)
 				{
 					if (edge.Kind == EProvinceEdgeKind.Impassable || edge.To <= 0 || edge.To >= count)
@@ -96,6 +100,10 @@ public static class CConvoyRoute
 						continue;
 					}
 					if (sailing is not null && CMovementRules.IsClosedWater(state, sailing, there))
+					{
+						continue;
+					}
+					if (closed is not null && closed.ContainsKey(there.Id))
 					{
 						continue;
 					}
@@ -132,6 +140,20 @@ public static class CConvoyRoute
 		{
 			scratch.Release();
 		}
+	}
+
+	/// <summary>Whether a raid fought a convoy in this water in the last five days.</summary>
+	private static bool WasAttackedLately(CGameState state, CProvince here)
+	{
+		return here.LastConvoyAttackHour != CProvince.NoConvoyAttack
+			&& state.TotalHours / CGameState.HoursPerDay - here.LastConvoyAttackHour / CGameState.HoursPerDay
+				< DaysAnAttackIsRemembered;
+	}
+
+	/// <summary>All a step out of a province is multiplied by, in thousandths: an enemy beside it and a raid lately.</summary>
+	internal static long TimesDearer(CGameState state, CProvince here, CCountryTag owner)
+	{
+		return Dearer(state, here, owner) * (WasAttackedLately(state, here) ? AfterAnAttack : 1);
 	}
 
 	/// <summary>

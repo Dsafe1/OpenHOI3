@@ -64,6 +64,11 @@ public partial class CMapView : Node2D
 		/// <summary>The player's fleets' missions, with the week's naval battles: <c>mapmodes.md</c>, section 11.</summary>
 		Naval,
 		/// <summary>
+		/// The player's convoys, drawn, removed and steered round seas: an enhanced game's, under a button of the mod's
+		/// (<c>docs/mechanics/ownconvoys.md</c>, section 7).
+		/// </summary>
+		Convoy,
+		/// <summary>
 		/// A unit or a building from the deploy menu being placed - the original's mode 14, which no button gives: the game
 		/// enters it by itself and leaves it for the mode it was in (<c>minimap.md</c>, section 4).
 		/// </summary>
@@ -764,7 +769,7 @@ public partial class CMapView : Node2D
 	private int Style(MapMode mode) => mode switch
 	{
 		MapMode.Terrain or MapMode.Weather => 0,
-		MapMode.Supply or MapMode.Infrastructure => 9,
+		MapMode.Supply or MapMode.Infrastructure or MapMode.Convoy => 9,
 		MapMode.Air => 18,
 		MapMode.Naval => 19,
 		MapMode.Diplomatic => 6,
@@ -1048,6 +1053,49 @@ public partial class CMapView : Node2D
 	/// </summary>
 	public Func<int, Color?>? Shading { get; set; }
 
+	private byte[]? _hatched;
+	private float _hatchStrength;
+	private CMapSurface? _hatchedOn;
+
+	/// <summary>
+	/// Seas hatched in colours of their own over whatever mode is up (<c>docs/mechanics/ownconvoys.md</c>, section 7), or none
+	/// of them; the flat map has no hatching. The caller says it again only as one changes.
+	/// </summary>
+	/// <param name="strength">How much of the lines is laid, nought to one.</param>
+	public void HatchSeas(IReadOnlyCollection<(int Sea, Color Colour)> seas, float strength)
+	{
+		_hatched = seas.Count == 0 ? null : new byte[_map.ProvinceCount * 4];
+		_hatchStrength = strength;
+		if (_hatched is { } bytes)
+		{
+			// Every other sea too, by half an alpha: the line round a marked one runs along those and not along the land.
+			foreach (CProvince province in _state.Provinces)
+			{
+				if (province.IsSea)
+				{
+					bytes[province.Id * 4 + 3] = 128;
+				}
+			}
+			foreach ((int sea, Color colour) in seas)
+			{
+				PutColour(bytes, sea, colour);
+			}
+		}
+		_hatchedOn = null;
+		ApplyHatch();
+	}
+
+	/// <summary>The hatching put on the surface, again where that is another one.</summary>
+	private void ApplyHatch()
+	{
+		CMapSurface? surface = _surface;
+		if (!ReferenceEquals(surface, _hatchedOn))
+		{
+			_hatchedOn = surface;
+			surface?.SetHatch(_hatched, _hatchStrength, _provinceIds);
+		}
+	}
+
 	private void RefreshTintCore()
 	{
 		if (_surface is null)
@@ -1247,6 +1295,10 @@ public partial class CMapView : Node2D
 				(CColor ground, CColor stripes) = CSupplyMapColours.Of(_state, province, viewer);
 				colour = ground.ToGodot();
 				stripe = stripes.ToGodot();
+			}
+			else if (_mode == MapMode.Convoy)
+			{
+				colour = CConvoyMapColours.Ground(_state, province, Subject).ToGodot();
 			}
 			else if (_mode == MapMode.Revolt)
 			{
@@ -2531,6 +2583,7 @@ public partial class CMapView : Node2D
 		}
 		// The surface follows the 2D camera wherever it was moved from; nothing is made again where it has not.
 		_surface?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size);
+		ApplyHatch();
 		_provinceNames?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, delta);
 		_mapTexts?.SetView(CameraHeight);
 		_sinceBorders += delta;
@@ -2591,7 +2644,7 @@ public partial class CMapView : Node2D
 	private readonly Dictionary<CCountryTag, int> _convoyChangesDrawn = new();
 
 	/// <summary>
-	/// Each frame, as the original's in-game screen does: outside the supply and naval modes the convoy arrows are taken
+	/// Each frame, as the original's in-game screen does: outside the supply and naval modes - and ours of convoys - the convoy arrows are taken
 	/// away; in them they are made again where fewer are hung than the player has convoys, or where his convoys have
 	/// changed since they were made - and not otherwise, so a convoy whose way is found again keeps its old arrow
 	/// (<c>docs/mechanics/convoyarrows.md</c>, section 3).
@@ -2602,7 +2655,7 @@ public partial class CMapView : Node2D
 		{
 			return;
 		}
-		if (Mode is not (MapMode.Supply or MapMode.Naval) || Subject is not { } played || _state.Country(played) is not { } player)
+		if (Mode is not (MapMode.Supply or MapMode.Naval or MapMode.Convoy) || Subject is not { } played || _state.Country(played) is not { } player)
 		{
 			_counters.ConvoyArrows = new List<CConvoyArrow>();
 			return;

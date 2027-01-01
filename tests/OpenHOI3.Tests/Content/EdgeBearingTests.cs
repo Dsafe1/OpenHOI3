@@ -25,4 +25,16 @@ public class EdgeBearingTests
 		Assert.Equal(0, Bearing(-900, 101));
 		Assert.Equal(999, Bearing(-900, 95));
 	}
+
+	[Fact]
+	public void The_short_bearing_goes_over_the_map_s_edge_and_is_the_same_elsewhere()
+	{
+		static int Short(int fromX, int toX, int toY) => CMapGraph.ShortBearing(new CMapPosition(fromX, 100), new CMapPosition(toX, toY), width: 1000);
+
+		Assert.Equal(500, Short(990, 10, 100));
+		Assert.Equal(1000, Short(10, 990, 100));
+		Assert.Equal(1000, CMapGraph.Bearing(new CMapPosition(990, 100), new CMapPosition(10, 100)));   // the original's
+		Assert.Equal(Bearing(120, 120), Short(990, 10, 120));
+		Assert.Equal(Bearing(110, 130), Short(100, 110, 130));
+	}
 }

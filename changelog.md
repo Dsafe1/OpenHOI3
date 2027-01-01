@@ -10,7 +10,6 @@ ones for testing and have no section of their own.
 
 ### Added
 
-- A mod's new version can take over the battle plans you saved in an earlier one.
 - In enhanced games, a mod can keep the AI from attacking or massing on stretches of front.
 - In enhanced games, a mod can have the AI line up along a border before a war.
 - In enhanced games, a mod can group the outliner's fleets and air units by command.
@@ -35,20 +34,45 @@ ones for testing and have no section of their own.
 - In enhanced games, a mod can have battle plan texts take the chosen colour.
 - In enhanced games, a mod can set the army a released country starts with.
 - The battle plans' icon tool shows the icon under the mouse before you place it.
+- In enhanced games, a mod can give the map its own climates and weather regions.
+- In enhanced games, a mod can have the seasons turn gradually instead of in steps.
+- In enhanced games, a mod can make the weather differ from year to year.
+- In enhanced games, a mod can set how rain, mud, frost and weather fronts behave.
+- In enhanced games, a mod can have good roads soften mud instead of preventing it.
+- The map editor paints a mod's own climates and shows its weather regions.
+- In enhanced games, a mod can add a convoy map mode to draw and remove convoys.
+- In enhanced games, a mod can let players mark seas their convoys avoid or never enter.
+- In enhanced games, a mod's convoy window can say why a convoy does not sail.
+- In enhanced games, a mod can have the AI steer its convoys around dangerous seas.
 
 ### Fixed
 
 - In enhanced games, events left open come back after a load or a multiplayer sync.
-- In enhanced games, the decision list updates shortly after a decision, also while paused.
 - In a game watched with nobody playing, units can be selected and the cursor is no longer stuck on busy.
 - A save of a game no longer recorded offers no replay that ends earlier.
 - Space no longer turns the debug menu's last clicked switch instead of pausing the game.
 - Pasting into a text box keeps letters such as Š, ž and œ.
-- In enhanced games, a province renamed by an event keeps its name after a load.
 - In enhanced games, an unplaced battle plan text goes when the window is closed.
+- In enhanced games, weather fronts cross the date line.
+- In enhanced games, low-pressure zones keep making new weather fronts after the first months.
+- In enhanced games, ground frozen hard no longer shows as muddy.
+- In enhanced games, "The game's own map mode" in a button's list switches to it.
+
+## [1.1.4] - 2027-01-01
+
+### Added
+
+- A mod's new version can take over the battle plans you saved in an earlier one.
+
+### Fixed
+
+- In enhanced games, the decision list updates shortly after a decision, also while paused.
+- In enhanced games, a province renamed by an event keeps its name after a load.
 - The message of a bombing of a province with no units in it can be closed again.
 - Texts on battle plans are black, as in the original, not red.
 - In enhanced games, rebels no longer gain and keep impassable provinces beside a rising.
+- Changing many leaders in a row no longer fills the video memory.
+- The leader window opens without a pause in countries with many leaders.
 
 ## [1.1.3] - 2026-12-28
 

@@ -178,9 +178,11 @@ public static class CSupplyFigures
 		}
 
 		long times = CFixedPoint.Scale;
-		if (province.Weather.Frozen == CFixedPoint.Zero)
+		if (!Weather.CWeatherEffects.MudFrozen(state, province.Weather))
 		{
-			times += province.Weather.Muddyness.Raw * state.Defines[WeatherSection, MudTax].Raw / CFixedPoint.Scale;
+			// An enhanced game's roads above OPENHOI_MUD_ROADS_FROM take their share off the mud's toll (weather.md, section 1a).
+			times += Weather.CWeatherEffects.AfterRoads(state, province,
+				province.Weather.Muddyness.Raw * state.Defines[WeatherSection, MudTax].Raw / CFixedPoint.Scale);
 		}
 		// Held by a country at war with its owner, partisans take their share, less what the suppression in and around the
 		// province takes off it - the figure its last day made, held between nothing and one (supply.md, section 8).

@@ -11,8 +11,8 @@ namespace OpenHOI3.Sim.Multiplayer;
 /// drops one that is not. **No more than that** - "in the grand scheme there is no need for a real trust model": it
 /// keeps one player's machine from ordering another's units by mistake or by a simple trick, and nothing cleverer.
 ///
-/// A command names the country it is for in a field called <c>_owner</c> or <c>_country</c> - 68 of the 107 commands
-/// do, by one or the other - and that is what is looked at. A command with neither is let through.
+/// A command names the country it is for in a field called <c>_owner</c> or <c>_country</c> - two commands in
+/// three do, by one or the other - and that is what is looked at. A command with neither is let through.
 /// </summary>
 public static class COrderCheck
 {

@@ -288,13 +288,13 @@ public class MovementTests
 		SetWeatherDefines(state);
 		CWeather weather = state.Province(Berlin).Weather;
 
-		Assert.Equal(0, CWeatherEffects.Movement(state, weather, country));
+		Assert.Equal(0, CWeatherEffects.Movement(state, state.Province(Berlin), weather, country));
 		weather.Muddyness = CFixedPoint.Parse("0.06");
-		Assert.Equal(-45, CWeatherEffects.Movement(state, weather, country));
+		Assert.Equal(-45, CWeatherEffects.Movement(state, state.Province(Berlin), weather, country));
 		weather.Muddyness = CFixedPoint.One;
-		Assert.Equal(-750, CWeatherEffects.Movement(state, weather, country));
+		Assert.Equal(-750, CWeatherEffects.Movement(state, state.Province(Berlin), weather, country));
 		weather.Frozen = CFixedPoint.Parse("0.001");
-		Assert.Equal(0, CWeatherEffects.Movement(state, weather, country));
+		Assert.Equal(0, CWeatherEffects.Movement(state, state.Province(Berlin), weather, country));
 	}
 
 	[Fact]
@@ -306,13 +306,13 @@ public class MovementTests
 		CWeather weather = state.Province(Berlin).Weather;
 
 		weather.Temperature = CFixedPoint.FromInt(-1);                 // not below it
-		Assert.Equal(0, CWeatherEffects.Movement(state, weather, country));
+		Assert.Equal(0, CWeatherEffects.Movement(state, state.Province(Berlin), weather, country));
 		weather.Temperature = CFixedPoint.Parse("-1.001");
-		Assert.Equal(-750, CWeatherEffects.Movement(state, weather, country));
+		Assert.Equal(-750, CWeatherEffects.Movement(state, state.Province(Berlin), weather, country));
 
 		// The base game's strategic resource for it gives 0.15.
 		country.Modifier.Set(CWeatherEffects.WinterEffects, CFixedPoint.Parse("0.15"));
-		Assert.Equal(-637, CWeatherEffects.Movement(state, weather, country));   // -750 x 0.85, cut
+		Assert.Equal(-637, CWeatherEffects.Movement(state, state.Province(Berlin), weather, country));   // -750 x 0.85, cut
 	}
 
 	[Fact]
@@ -325,7 +325,7 @@ public class MovementTests
 		weather.Muddyness = CFixedPoint.One;
 		weather.Temperature = CFixedPoint.FromInt(-10);
 
-		Assert.Equal(CWeatherEffects.MovementFloor, CWeatherEffects.Movement(state, weather, country));
+		Assert.Equal(CWeatherEffects.MovementFloor, CWeatherEffects.Movement(state, state.Province(Berlin), weather, country));
 	}
 
 	[Fact]

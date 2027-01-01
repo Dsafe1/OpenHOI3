@@ -1,6 +1,7 @@
 # The convoy arrows of the supply and naval map modes
 
-What the map draws along convoys' ways in the supply and the naval mode. Written as rules this project can implement. No
+What the map draws along convoys' ways in the supply and the naval mode, and in an enhanced game's convoy mode
+(`ownconvoys.md`, section 7). Written as rules this project can implement. No
 addresses and no offsets. Each rule says how sure it is - `confirmed`, `likely`, `inferred` - and where a figure lives:
 [exe] hardcoded in the original, [mod: file] changeable by a mod. Where this project chooses its own behaviour the paragraph
 is marked **Ours**.
@@ -33,6 +34,7 @@ draws them through `CPathArrows`, the effect every arrow type is drawn with (`mo
 | anything else - trade, resources | `moveArrow` |
 
 `arrows.gfx`'s own `convoyArrow1` and `convoyArrow2` are never used; a mod that changes them changes nothing. `confirmed`
+**Ours**: an enhanced game's own convoys are drawn with `convoyArrow1`, after all others (`ownconvoys.md`, section 7).
 
 **The points**, in whole map pixels with y counting north, starting from the convoy's start province and taking each
 province of its way in turn as the leg's end:

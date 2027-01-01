@@ -21,11 +21,19 @@ public static class CSaveConvoys
 	public const int IdType = 42;
 
 	/// <summary>
+	/// An enhanced save's line of ours in an own convoy's block: the transports and the escorts it is to keep, -1 for as the
+	/// game works it out (<c>savegame.md</c>, section 39), and a 1 after them where a player made it so. The line alone says
+	/// that it is own.
+	/// </summary>
+	public const string OwnKey = "openhoi_own";
+
+	/// <summary>
 	/// A convoy as the original writes it: its number, harbours, ships, way where it has one, last attack, start, what it
 	/// carried, whether it serves a trade, what it carries, and whether it serves a lend-lease and whose
 	/// (<c>savegame.md</c>, section 10).
 	/// </summary>
-	public static void Write(CSaveTextWriter writer, CConvoy convoy)
+	/// <param name="enhanced">Whether the save is an enhanced game's, which alone says that a convoy is its country's own.</param>
+	public static void Write(CSaveTextWriter writer, CConvoy convoy, bool enhanced = false)
 	{
 		writer.Begin("convoy");
 		writer.IdPair("id", convoy.Id, IdType);
@@ -46,6 +54,10 @@ public static class CSaveConvoys
 		if (convoy.LendLeaseFrom is { } giver)
 		{
 			writer.Quoted("lendlease_targets", giver.Value);
+		}
+		if (enhanced && convoy.IsOwn)
+		{
+			writer.Quoted(OwnKey, convoy.IsByHand ? "1" : "0");
 		}
 		writer.End();
 	}
@@ -118,6 +130,9 @@ public static class CSaveConvoys
 						convoy.Carries[i] = CSaveValues.Whole(entry.Children[i].Value) != 0;
 					}
 					break;
+				case OwnKey:
+					ReadOwn(convoy, entry.Value, report);
+					break;
 				default:
 					report.Unread("convoy", entry.Key);
 					break;
@@ -129,5 +144,17 @@ public static class CSaveConvoys
 		}
 		owner.Convoys.Add(convoy);
 		return convoy;
+	}
+
+	/// <summary>The line of an own convoy: whether a player made it. One that says neither leaves the convoy to automatic, and is reported.</summary>
+	private static void ReadOwn(CConvoy convoy, string? text, CSaveReport report)
+	{
+		string made = (text ?? "").Trim('"');
+		if (made is not ("0" or "1"))
+		{
+			report.Unread("convoy", OwnKey);
+			return;
+		}
+		(convoy.IsOwn, convoy.IsByHand) = (true, made == "1");
 	}
 }

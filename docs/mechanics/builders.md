@@ -337,7 +337,7 @@ type are names for divisions.**
   and takes its brigade's when it is finished (`buildqueue.md`, section 6).
 
 *Ours:* the lists are kept as the bytes of their names, a name made as it is asked for, and two lists of the same
-names are one (`CUnitNameList`; `docs/performance.md`, section 52). None is changed once it is read.
+names are one (`CUnitNameList`; `docs/performance.md`, section 57). None is changed once it is read.
 
 The patterns hold `$NUM$`, the number; `$ORDER$`, the text of `ST`, `ND` or `RD` for a
 number ending in 1, 2 or 3 and of `TH` for any other; and `$TYPE$`, the text of the type's

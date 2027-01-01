@@ -73,8 +73,14 @@ public static class CConvoyDelivery
 		}
 
 		long efficiency = CConvoyRules.Efficiency(state, convoy);
+		bool held = COwnConvoys.HoldsLoads(state, convoy);
 		for (int goods = 0; goods < load.Length; goods++)
 		{
+			// Where less than nothing lies nothing is loaded; the original carries the debt across.
+			if (held && load[goods] < 0)
+			{
+				load[goods] = 0;
+			}
 			load[goods] = load[goods] * efficiency / Scale;
 		}
 		if (fromHome)

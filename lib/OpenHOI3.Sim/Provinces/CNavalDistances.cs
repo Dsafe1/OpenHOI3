@@ -24,7 +24,7 @@ namespace OpenHOI3.Sim.Provinces;
 /// made from.
 ///
 /// The way back is as long as the way there, so the half of the table up to its diagonal is kept, as the original keeps
-/// one half - 34 MB less on BlackICE's map (section 52) - and a pair is looked up from the later of its two places. That
+/// one half - 34 MB less on BlackICE's map (section 57) - and a pair is looked up from the later of its two places. That
 /// rests on every step being there both ways, which is looked at as the steps are made (<see cref="KeepsHalf"/>): on a
 /// map where one is not, the whole table is kept and asked from the first place, as before.
 /// </summary>

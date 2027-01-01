@@ -23,14 +23,14 @@ public sealed class CButtonShader
 	/// <summary>The texture of the file the element's own is: what its techniques sample.</summary>
 	public const string DrawnTexture = "tex0";
 
-	/// <summary>The meta a material keeps the effect file it was made for under.</summary>
-	private const string FileMeta = "fx_file";
+	/// <summary>The meta that marks a material as one many elements are drawn with.</summary>
+	private const string SharedMeta = "fx_shared";
 
 	/// <summary>The techniques, in the order of <see cref="EButtonLook"/>.</summary>
 	private static readonly string[] Techniques = { "up", "over", "down", "disable" };
 
 	private readonly CEffectShaders _effects;
-	private readonly Dictionary<string, Shader?[]> _shaders = new(System.StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, ShaderMaterial[]> _materials = new(System.StringComparer.OrdinalIgnoreCase);
 
 	public CButtonShader(CEffectShaders effects)
 	{
@@ -38,27 +38,18 @@ public sealed class CButtonShader
 	}
 
 	/// <summary>
-	/// A material for one element, drawn up, through the effect its sprite names - <c>buttonstate.fx</c> where it names
-	/// none or there is no sprite. Each has its own, since each has its own look.
+	/// The material an element is drawn with in a look, through the effect its sprite names - <c>buttonstate.fx</c> where it
+	/// names none or there is no sprite. **One for each effect and look, whoever is drawn with it**: nothing in it is an
+	/// element's own, and an element changes its look by taking another. One to an element left thousands behind each time
+	/// the leader window was opened, a block of video memory each (docs/performance.md). Nothing may be set on it.
 	/// </summary>
-	public ShaderMaterial Material(CSpriteType? sprite = null)
+	public ShaderMaterial Material(CSpriteType? sprite = null, EButtonLook look = EButtonLook.Up)
 	{
-		string file = FileOf(sprite);
-		var material = new ShaderMaterial { Shader = Shaders(file)[(int)EButtonLook.Up] };
-		material.SetMeta(FileMeta, file);
-		return material;
+		return Materials(FileOf(sprite))[(int)look];
 	}
 
-	/// <summary>An element drawn the way a look is: that technique's shader of its effect on its material.</summary>
-	public void Set(ShaderMaterial material, EButtonLook look)
-	{
-		string file = material.HasMeta(FileMeta) ? material.GetMeta(FileMeta).AsString() : File;
-		Shader? shader = Shaders(file)[(int)look];
-		if (material.Shader != shader)
-		{
-			material.Shader = shader;
-		}
-	}
+	/// <summary>Whether a material is one of these, which other elements are drawn with too: it is not an element's to let go of.</summary>
+	public static bool IsShared(Material material) => material.HasMeta(SharedMeta);
 
 	/// <summary>The file of <c>gfx/FX</c> a sprite's <c>effectFile</c> names, written with either slash; the default where none.</summary>
 	private static string FileOf(CSpriteType? sprite)
@@ -68,17 +59,21 @@ public sealed class CButtonShader
 		return written.Split('\\', '/').LastOrDefault(part => part.Length > 0) ?? File;
 	}
 
-	private Shader?[] Shaders(string file)
+	private ShaderMaterial[] Materials(string file)
 	{
-		if (!_shaders.TryGetValue(file, out Shader?[]? shaders))
+		if (!_materials.TryGetValue(file, out ShaderMaterial[]? materials))
 		{
-			shaders = new Shader?[Techniques.Length];
+			materials = new ShaderMaterial[Techniques.Length];
 			for (int look = 0; look < Techniques.Length; look++)
 			{
-				shaders[look] = _effects.Get(file, Techniques[look], EShaderTarget.Canvas, DrawnTexture).Shader;
+				materials[look] = new ShaderMaterial
+				{
+					Shader = _effects.Get(file, Techniques[look], EShaderTarget.Canvas, DrawnTexture).Shader,
+				};
+				materials[look].SetMeta(SharedMeta, true);
 			}
-			_shaders[file] = shaders;
+			_materials[file] = materials;
 		}
-		return shaders;
+		return materials;
 	}
 }

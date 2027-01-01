@@ -45,8 +45,10 @@ public static class CConvoyDay
 
 	public static void Sail(CGameState state, CSupplyNetwork network, CCountry country)
 	{
-		foreach (CConvoy convoy in country.Convoys.ToArray())
+		bool looked = CConvoyLookAgain.RunDaily(state, network, country);
+		foreach (CConvoy listed in country.Convoys.ToArray())
 		{
+			CConvoy convoy = listed;
 			if (convoy.Path.Count != 0)
 			{
 				// A cancelled trade's convoy, carrying money, delivers nothing on its way out (ours).
@@ -60,11 +62,25 @@ public static class CConvoyDay
 					CConvoyMaker.FindPath(state, convoy);
 				}
 			}
+			else if (!looked && (COwnConvoys.LooksForAWay(state, network, convoy) || CConvoyLookAgain.LooksForAWay(state, convoy)))
+			{
+				// Turned to other harbours it is another in the list, and the day goes on with that.
+				convoy = CConvoyLookAgain.One(state, network, country, convoy);
+			}
 			// A lend-lease convoy regains LL_CONVOY_EFF_REGAIN a day of its own efficiency, to a whole (aid.md, section 3).
 			if (convoy.IsLendLease && convoy.LendLeaseEfficiency < CFixedPoint.Scale)
 			{
 				convoy.LendLeaseEfficiency = System.Math.Min(CFixedPoint.Scale,
 					convoy.LendLeaseEfficiency + state.Defines[Economy.CResources.EconomySection, LendLeaseRegain].Raw);
+			}
+			// An own convoy goes only with the last of its country's land, whatever becomes of its ends (ownconvoys.md, section 2).
+			if (COwnConvoys.IsOwn(state, convoy))
+			{
+				if (state.ControlledCount(country.Tag) == 0)
+				{
+					CConvoyMaker.Remove(country, convoy);
+				}
+				continue;
 			}
 			// A trade convoy is looked at in its owner's own day, before its trade (LookAtTradeConvoys).
 			if (!convoy.IsTrade && !convoy.IsLendLease

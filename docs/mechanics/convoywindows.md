@@ -4,6 +4,8 @@
 
 `CConvoyWindowText`, `CGotoBoxText` (`Interface/Screens`), `CConvoyDialogs`, `CConvoyEntry`, `CGotoBoxView` (`src/Screens`), the eight commands in `Sim/Commands`.
 
+What an enhanced game's mod adds to these windows for a country's own convoys is `ownconvoys.md`, section 7.
+
 ## 1. What there is
 
 The production screen has `convoy_settings`, with `convoy_creation_window` behind it, and `convoy_details`. None pauses the game. All three go when the screen does. A dialog comes up over the other as it opens (*ours*: the original's layering was not read).
@@ -42,7 +44,7 @@ A supply convoy is offered no port where a non-trade, non-lend-lease convoy for 
 | command | does |
 | --- | --- |
 | `CCreateConvoyCommand` | a convoy for whoever holds the origin, with the same making as the supply system's; asks nothing |
-| `CCancelConvoyCommand` | off the list, its ships back in the free pools |
+| `CCancelConvoyCommand` | off its country's list, its ships back in the free pools; names the country, and is refused for another's |
 | `CChangeEscortsInConvoyCommand`, `CChangeTransportsInConvoyCommand` | moves ships from or to the free pool; refused for more than there are |
 | `CChangeResourcesInConvoyCommand` | the seven goods at once |
 | the three toggles | turns a flag |

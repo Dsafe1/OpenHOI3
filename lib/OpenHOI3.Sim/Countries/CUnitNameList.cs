@@ -8,7 +8,7 @@ namespace OpenHOI3.Sim.Countries;
 /// <summary>
 /// The names a country's file gives new units of a type, in the file's order: the bytes of them all one after another and
 /// where each ends, a name made as it is asked for. BlackICE's files have 945,000 names, each of which was an object of its
-/// own for the few hundred a game takes (<c>docs/performance.md</c>, section 52).
+/// own for the few hundred a game takes (<c>docs/performance.md</c>, section 57).
 ///
 /// It is never changed once it is made, so countries and types that are given the same names may have the same list
 /// (<see cref="CUnitNameLists"/>).

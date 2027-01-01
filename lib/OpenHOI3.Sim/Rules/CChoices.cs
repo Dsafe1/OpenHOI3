@@ -33,6 +33,7 @@ public static class CChoices
 		(EChoice.AirDefenceCounts, "air_defence_counts"),
 		(EChoice.AmphibiousDefence, "amphibious_defence"),
 		(EChoice.SouthernSeasons, "southern_seasons"),
+		(EChoice.SmoothSeasons, "smooth_seasons"),
 		(EChoice.NoRebelIndependence, "no_rebel_independence"),
 		(EChoice.AirReserveRebase, "air_reserve_rebase"),
 		(EChoice.SimplifiedTerrainSea, "simplified_terrain_sea"),
@@ -44,6 +45,9 @@ public static class CChoices
 		(EChoice.QuickMissionDates, "quick_mission_dates"),
 		(EChoice.RefineryCapacity, "refinery_capacity"),
 		(EChoice.ColouredPlanTexts, "coloured_plan_texts"),
+		(EChoice.OwnConvoys, "own_convoys"),
+		(EChoice.ConvoySeaMarks, "convoy_sea_marks"),
+		(EChoice.ConvoyAi, "convoy_ai"),
 	};
 
 	/// <summary>

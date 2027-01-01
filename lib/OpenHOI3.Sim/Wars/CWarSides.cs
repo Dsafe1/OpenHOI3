@@ -64,6 +64,7 @@ public static class CWarSides
 		foreach (CCountryTag other in others.ToArray())
 		{
 			CPacts.PairWarSet(state, tag, other);
+			Convoys.CConvoyLookAgain.NoteWarChange(state, tag, other);
 			if (state.Country(other) is { } enemy)
 			{
 				BringUpToDate(state, joiner);
@@ -86,7 +87,11 @@ public static class CWarSides
 	/// all - the end of a new game's entry taking a landless country off its wars, and a puppet made, which tells only the
 	/// overlord and the vassal once it is done (politics.md, section 9).
 	/// </param>
-	public static void Leave(CGameState state, CWar war, CCountryTag tag, bool diplomacyChanged = true)
+	/// <param name="entering">
+	/// A game is being entered: no war has ended today, so no convoy's way is looked for again for it - a game loaded would
+	/// otherwise play on other than the one saved.
+	/// </param>
+	public static void Leave(CGameState state, CWar war, CCountryTag tag, bool diplomacyChanged = true, bool entering = false)
 	{
 		bool attacking = war.Attackers.Remove(tag);
 		if (!attacking && !war.Defenders.Remove(tag))
@@ -100,6 +105,10 @@ public static class CWarSides
 		foreach (CCountryTag other in (attacking ? war.Defenders : war.Attackers).ToArray())
 		{
 			CPacts.PairWarSet(state, tag, other);
+			if (!entering)
+			{
+				Convoys.CConvoyLookAgain.NoteWarChange(state, tag, other);
+			}
 			if (leaver is not null && state.Country(other) is { } enemy)
 			{
 				BringUpToDate(state, leaver);
@@ -253,7 +262,7 @@ public static class CWarSides
 			// war allowed stay (measured: the Baltic states' and Luxembourg's at both 1941 bookmarks).
 			foreach (CWar war in state.Wars.ToArray())
 			{
-				Leave(state, war, country.Tag, diplomacyChanged: false);
+				Leave(state, war, country.Tag, diplomacyChanged: false, entering: true);
 			}
 			if (COfferRules.RealFaction(country))
 			{

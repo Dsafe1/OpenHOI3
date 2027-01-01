@@ -8,7 +8,7 @@ namespace OpenHOI3.Sim.Modifiers;
 /// <summary>
 /// Which kinds a modifier holds, in what order and how each is spelt, without a value: one list for every modifier that
 /// was given the same kinds in the same order, where each of BlackICE's eleven thousand brigades had one of its own
-/// (<c>docs/performance.md</c>, section 52).
+/// (<c>docs/performance.md</c>, section 57).
 ///
 /// It is **never written to once it is made**: a modifier given one kind more goes on to the list that has it too
 /// (<see cref="With"/>), and the others stay where they are. Like <see cref="CModifierKey"/>'s table it is names alone,
