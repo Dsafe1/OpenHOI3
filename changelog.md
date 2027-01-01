@@ -22,6 +22,7 @@ ones for testing and have no section of their own.
 - Texts on battle plans are black, as in the original, not red.
 - In enhanced games, rebels no longer gain and keep impassable provinces beside a rising.
 - Changing many leaders in a row no longer fills the video memory.
+- The leader window opens without a pause in countries with many leaders.
 
 ## [1.1.3] - 2026-12-28
 

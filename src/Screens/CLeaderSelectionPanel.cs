@@ -46,6 +46,11 @@ public sealed class CLeaderSelectionPanel
 	private readonly CGuiWindow? _filterWindow;
 	private readonly CGuiListBox? _list;
 	private readonly CGuiIcon? _rank;
+
+	/// <summary>The leaders listed, in the list's order.</summary>
+	private List<CLeader> _listed = new();
+
+	/// <summary>The rows made, in the order they came into view: a leader's is made as the list first shows it.</summary>
 	private readonly List<CLeaderEntry> _rows = new();
 	private readonly List<CTraitFilterRow> _filterRows = new();
 	private readonly CLeaderSearch _search = new() { Names = s_searchNames, Traits = s_searchTraits, Deployed = s_searchDeployed };
@@ -175,7 +180,6 @@ public sealed class CLeaderSelectionPanel
 		if (_filterWindow is not null)
 		{
 			parent.AddChild(_filterWindow);
-			MakeFilterRows();
 			_filterWindow.Visible = false;
 		}
 		Update();
@@ -255,8 +259,8 @@ public sealed class CLeaderSelectionPanel
 	}
 
 	/// <summary>
-	/// The list made again from the leaders, keeping the rows whose leaders stay in
-	/// their places.
+	/// The list made again from the leaders, or its rows kept where it holds the same ones in the same order. A row is
+	/// made only as it comes into view: BlackICE's Germany lists hundreds, of which eight are seen.
 	/// </summary>
 	private void Fill()
 	{
@@ -268,10 +272,10 @@ public sealed class CLeaderSelectionPanel
 		List<CLeader> leaders = CLeaderWindowText.Leaders(_simulation.State, _unit, _filter, s_sort, s_reversed, deployed);
 		// After the sort, so that what the search keeps stands in the order the whole list has.
 		_search.Narrow(leaders, _context.Localisation.Localise);
-		bool same = leaders.Count == _rows.Count;
+		bool same = leaders.Count == _listed.Count;
 		for (int i = 0; same && i < leaders.Count; i++)
 		{
-			same = _rows[i].Leader == leaders[i];
+			same = _listed[i] == leaders[i];
 		}
 		if (same)
 		{
@@ -284,28 +288,44 @@ public sealed class CLeaderSelectionPanel
 		}
 		_list.Clear();
 		_rows.Clear();
+		_listed = leaders;
+		var places = new List<Control>(leaders.Count);
 		foreach (CLeader leader in leaders)
 		{
-			if (CLeaderEntry.Create(_context, leader, _unit, RowTooltip(leader),
-				CLeaderWindowText.Skill(_simulation.State, leader, _context.Localisation.Localise)) is { } row)
+			if (_context.Types.FindWindow(CLeaderWindowText.EntryName(leader)) is { } type)
 			{
-				row.Chosen += chosen =>
-				{
-					if (LooksOn)
-					{
-						return;
-					}
-					// A deployed leader, where the search lists them, is taken off what he commands (the command's own way).
-					Post(new CAssignLeaderCommand(_unit.Owner, _unit.Id, chosen.Id, onlyFree: !_search.ListsDeployed));
-					Close();
-				};
-				row.Promoted += Promote;
-				row.SetDeployed(_simulation.State, deployed);
-				_rows.Add(row);
-				_list.Add(row.Window);
+				places.Add(new CGuiLateRow(new Vector2(type.Size.X, type.Size.Y), () => MakeRow(leader)));
+			}
+			else
+			{
+				// No file declares the row's window: making one says so in the log, and there is no row.
+				MakeRow(leader);
 			}
 		}
-		_list.Relayout();
+		_list.Arrange(places);
+	}
+
+	private Control? MakeRow(CLeader leader)
+	{
+		if (CLeaderEntry.Create(_context, leader, _unit, RowTooltip(leader),
+			CLeaderWindowText.Skill(_simulation.State, leader, _context.Localisation.Localise)) is not { } row)
+		{
+			return null;
+		}
+		row.Chosen += chosen =>
+		{
+			if (LooksOn)
+			{
+				return;
+			}
+			// A deployed leader, where the search lists them, is taken off what he commands (the command's own way).
+			Post(new CAssignLeaderCommand(_unit.Owner, _unit.Id, chosen.Id, onlyFree: !_search.ListsDeployed));
+			Close();
+		};
+		row.Promoted += Promote;
+		row.SetDeployed(_simulation.State, _search.ListsDeployed);
+		_rows.Add(row);
+		return row.Window;
 	}
 
 	/// <summary>A row's tooltips: its own, and where it says nothing the window's.</summary>
@@ -319,9 +339,10 @@ public sealed class CLeaderSelectionPanel
 			leader, name);
 	}
 
+	/// <summary>The filter's rows, made as its window is first opened: most times the leader window is up it never is.</summary>
 	private void MakeFilterRows()
 	{
-		if (_filterWindow?.FindListBox("filterslist") is not { } list)
+		if (_filterRows.Count > 0 || _filterWindow?.FindListBox("filterslist") is not { } list)
 		{
 			return;
 		}
@@ -440,6 +461,7 @@ public sealed class CLeaderSelectionPanel
 	{
 		if (_filterWindow is not null)
 		{
+			MakeFilterRows();
 			_filterWindow.Visible = !_filterWindow.Visible;
 		}
 	}
