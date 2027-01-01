@@ -45,6 +45,10 @@ watched game, it is a game of one machine, and an open country screen closes the
 with `SaveCheck cohesion` and `headless attaches=` (its section 10). BlackICE plays it. **Left**: the attack still picks
 single divisions (section 9); the theatre's own headquarters stands where the original puts it.
 
+**Own convoys and marked seas**, the choices `own_convoys`, `convoy_sea_marks` and `convoy_ai` (`mechanics/ownconvoys.md`): built, the
+player's side and the AI's. BlackICE plays all three. **Left**: the AI is measured over three months from single saves, and against orders its
+maker wrote, not a player's (section 10); nobody has played a long war with it yet.
+
 **The Arcade game mode** (`mechanics/supply.md`, section 19): built, every place the original asks the mode at, the
 lobby's row no longer greyed (`docs/compatibility.md`, entry 18, struck). Tested, played without a screen through the
 first year of the war, recorded and played back across two loads, and tried with `--click` in the lobby and in play.

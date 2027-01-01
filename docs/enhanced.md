@@ -1093,6 +1093,12 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
 - ✅ **The choice `coloured_plan_texts`**, on the user's word: a battle plan's text sign takes the colour chosen in the
   window, where the original has every text in its font's ink, black (`mechanics/battleplans.md`, section 12). A choice,
   nothing of the original's being wrong. Display only.
+- ✅ **The choices `own_convoys`, `convoy_sea_marks` and `convoy_ai`**, on the user's word: convoys of a country's own beside the
+  automatic ones, seas its convoys avoid or never enter, and the AI's use of both (`mechanics/ownconvoys.md`). The first two
+  stand alone, the third uses whichever of them is on. Choices, nothing of the original's being wrong - but for one thing that
+  `own_convoys` changes for the automatic convoys too: the original's with more transports than it wants loads more than lies in its harbour,
+  for a day at most; an own one can be kept so, and would make goods out of nothing, so that with the choice no supply or
+  resource convoy does.
 - ✅ **A volume for each sound effect**, asked for by a player: set on a page of the mod's windows by `OpenHOI3.Sounds` and
   kept with the player's settings (`mechanics/sound.md`, section 9; `mechanics/modwindows.md`, section 6.12).
 
