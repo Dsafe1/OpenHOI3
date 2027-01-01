@@ -188,4 +188,30 @@ public class PoliticsScreenTests
 		Assert.Equal("2 attacks, §R-0.75§W; 1 beaten off, §G+0.40§W.",
 			CPoliticsTooltips.WarfareFigure(Localise, "POL_SW_CON", entries).Text);
 	}
+
+	[Fact]
+	public void AMinisterSaysHisPartyForTheCountryWithItsIdeologyInBrackets()
+	{
+		var texts = new Dictionary<string, string>
+		{
+			["national_socialist"] = "National Socialism", ["national_socialist_GER"] = "NSDAP",
+			["social_democrat"] = "Social Democracy", ["NO_REPLACE_MINISTER"] = "No other candidates.",
+		};
+		string Words(string key) => texts.GetValueOrDefault(key, key);
+		CGameState state = World();
+		CCountry germany = state.Country(Ger)!;
+		CMinister party = Minister(germany, 1, "national_socialist", "head_of_state");
+		string Says(CMinister? minister, string note = "", bool alone = false) =>
+			CPoliticsTooltips.Minister(Words, state, germany, minister, note, alone);
+
+		Assert.Equal("NSDAP (National Socialism)", Says(party));
+		Assert.Equal("NSDAP (National Socialism)\nBuilds\nNo other candidates.", Says(party, "Builds", alone: true));
+		// No party of the country's own: the ideology alone; no words for it either: its key as it is.
+		Assert.Equal("Social Democracy", Says(Minister(germany, 2, "social_democrat", "head_of_state")));
+		Assert.Equal("social_conservative", Says(Minister(germany, 3, "social_conservative", "head_of_state")));
+		// None, or an ideology the game does not hold, and nobody in the post: no empty line.
+		Assert.Equal("Builds", Says(Minister(germany, 4, "", "head_of_state"), "Builds"));
+		Assert.Equal("", Says(Minister(germany, 5, "unheard_of", "head_of_state")));
+		Assert.Equal("No other candidates.", Says(null, alone: true));
+	}
 }
