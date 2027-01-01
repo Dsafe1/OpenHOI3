@@ -1317,9 +1317,15 @@ public partial class CSession : Node
 			layer.AddChild(_production);
 			// Its sliders start by the production screen's locks as they stand now, the game being entered, and not as they
 			// stand when it is first opened (sliders.md, section 3).
-			_technology = new CTechnologyView { LocksAsEntered = (int[])(Player?.SliderLocks ?? System.Array.Empty<int>()).Clone() };
+			_technology = new CTechnologyView
+			{
+				LocksAsEntered = (int[])(Player?.SliderLocks ?? System.Array.Empty<int>()).Clone(),
+				Renews = () => EnhancedSettings.AutoRenewResearch,
+				RenewsChanged = KeepAutoRenew,
+			};
 			_technology.Setup(gui, _simulation, Player);
 			layer.AddChild(_technology);
+			FollowRenewals(gui);
 			_diplomacy = new CDiplomacyView();
 			_diplomacy.Setup(gui, _simulation, Player);
 			CMapView mapView = _mapView;
@@ -3348,6 +3354,53 @@ public partial class CSession : Node
 	/// <summary>The key of the notice an autosave is written under; no table of the original's has it, so it shows as itself.</summary>
 	private const string AutosavingKey = "AUTOSAVING";
 
+	/// <summary>Whether a renewed level was ordered off the queue in the hour last shown, and the order may not have run yet.</summary>
+	private bool _renewalsOrdered;
+
+	/// <summary>
+	/// Where a mod declares the tick "Auto renew" and the player has it off, each level the research renews taken off the
+	/// queue again by an order of his, as the hour that finished it is over - the screen up or not. Nothing in a game played
+	/// back, which has the order from its recording (technologyscreen.md, section 6.1).
+	/// </summary>
+	private void FollowRenewals(Gui.CGuiContext gui)
+	{
+		if (Player is null || gui.Types.FindWindow(CAutoRenew.WindowName) is null)
+		{
+			return;
+		}
+		var renewals = new CAutoRenew();
+		CCountryTag player = Player.Tag;
+		State.PactMessaged += message =>
+		{
+			if (CAutoRenew.Tells(message, player))
+			{
+				_simulation.OnMain(() => renewals.Hear(message));
+			}
+		};
+		_simulation.HourPassed += () =>
+		{
+			_renewalsOrdered = false;
+			if (State.Country(player) is not { } country)
+			{
+				return;
+			}
+			foreach (CCommand stop in renewals.Due(State, country, EnhancedSettings.AutoRenewResearch || !_simulation.TakesCommands))
+			{
+				_renewalsOrdered |= _simulation.Post(stop);
+			}
+		};
+	}
+
+	/// <summary>The player's tick kept with this engine's other settings, for this game and the next.</summary>
+	private void KeepAutoRenew(bool renews)
+	{
+		EnhancedSettings = EnhancedSettings with { AutoRenewResearch = renews };
+		if (_enhancedGame)
+		{
+			Content.Settings.CEnhancedSettingsFile.WriteFile(EnhancedSettings, Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories));
+		}
+	}
+
 	/// <summary>
 	/// An autosave wanted: the notice goes up, and the frame that shows it is drawn with no hour of the game started; the
 	/// save is then made beside the frames that follow in the hours' place (<see cref="StartHours"/>) - so the file still
@@ -3392,6 +3445,13 @@ public partial class CSession : Node
 		if (due.Count == 0)
 		{
 			return false;
+		}
+		// The day's finished levels taken off the queue run first: the save would hold them, and the game loaded from it has
+		// no order to take them off (technologyscreen.md, section 6.1). Only then, so that any other autosave is as it was.
+		if (_renewalsOrdered)
+		{
+			_renewalsOrdered = false;
+			_simulation.Pump();
 		}
 		string folder = System.IO.Path.Combine(_directories.UserFolder, Content.Saves.CSaveFiles.FolderFor(_directories));
 		// Compressed or not as the player's file says now (savegame.md, section 30).

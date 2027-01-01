@@ -47,7 +47,8 @@ namespace OpenHOI3.Content.Settings;
 /// </code>
 /// <c>sound_volumes</c> is an enhanced game's, set from a page of a mod's windows and written only where a sound is not
 /// at its full volume (sound.md, section 9). <c>observer_choices</c> is what the player last chose in an observer game's
-/// set-up window otherwise than the mod does (observer.md, section 2).
+/// set-up window otherwise than the mod does (observer.md, section 2). <c>auto_renew_research</c> is the tick of the
+/// technology screen's queue, set there where a mod declares it (technologyscreen.md, section 6.1).
 /// </summary>
 public static class CEnhancedSettingsFile
 {
@@ -77,6 +78,7 @@ public static class CEnhancedSettingsFile
 	private const string InterfaceSpeedKey = "interface_animation_speed";
 	private const string FormerInterfaceAnimationsKey = "interface_animations";
 	private const string RightDragKey = "right_drag";
+	private const string AutoRenewKey = "auto_renew_research";
 	private const string WikiThemeKey = "wiki_theme";
 	private const string FormerWikiGalleriesKey = "wiki_galleries";
 	private const string WikiFontSizeKey = "wiki_font_size";
@@ -194,6 +196,9 @@ public static class CEnhancedSettingsFile
 				case RightDragKey when value is "yes" or "no":
 					settings = settings with { RightDrag = value == "yes" };
 					break;
+				case AutoRenewKey when value is "yes" or "no":
+					settings = settings with { AutoRenewResearch = value == "yes" };
+					break;
 				case GameCursorsKey when value is "yes" or "no":
 					settings = settings with { GameCursors = value == "yes" };
 					break;
@@ -286,6 +291,8 @@ public static class CEnhancedSettingsFile
 		text.Append(CultureInfo.InvariantCulture, $"{AlliedBattlesKey} = {(held.AlliedBattles ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{InterfaceSpeedKey} = {held.InterfaceSpeed:0.###}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{RightDragKey} = {(held.RightDrag ? "yes" : "no")}\n");
+		// The research queue's tick, set on the technology screen where a mod declares it (technologyscreen.md, section 6.1).
+		text.Append(CultureInfo.InvariantCulture, $"{AutoRenewKey} = {(held.AutoRenewResearch ? "yes" : "no")}\n");
 		// The look of the Wiki window's own controls.
 		text.Append(CultureInfo.InvariantCulture, $"{WikiThemeKey} = {held.WikiTheme}\n");
 		// And the rest of its window's own: the text's size, the explanations, and where the window was left once it was.

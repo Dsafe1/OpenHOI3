@@ -183,6 +183,33 @@ Industry -, Political Integration likewise the 32nd, and the 40th with the 0.617
 the two `max` buttons all the way. Clicking the line chooses the technology and brings up
 its folder.
 
+### 6.1. Auto renew, the player's tick
+
+*Ours*, asked for by the user: the research puts the next level of a technology at the end of the queue as a level is finished
+(`research.md`, section 4), and the player may switch that off for himself. **The rule stands and the game holds nothing of the
+tick**: with it off, the client orders each such level off the queue again as the hour that finished it is over (`CAutoRenew`,
+`CSession.FollowRenewals`), by `CStopResearchCommand`, an order of the player's like any click. So it runs before the next day's research gives
+the level anything, goes to a host as his orders do, and is in the recording.
+
+- **Declared by the mod** [gui]: the window `openhoi_tech_renew` with the checkbox `auto_renew_checkbox`, put in the screen's window; its words
+  are the mod's. With none declared every level renews, whatever the player's file says.
+- **Only what finishing put back is taken off**: the technologies of the hour's `TECH_REPEAT` messages for his country (`research.md`, section 11),
+  where they are on the queue once the hour is over. A level he queues himself stays until it is finished in its turn; one ticked off later takes off nothing renewed before;
+  a technology with no level left, or whose next may not be researched, was never put back. A level an event gives renews nothing and takes nothing off.
+- **The progress carried over is kept**, as with `cancel`: what was over of the finished level stands with the technology, in the save too, and
+  the level goes on from there when it is queued again.
+- **Ticked is the default.** The choice is `auto_renew_research` in `openhoi_settings.txt`, written as it is pressed, and holds for the next game.
+- **With Ai Control, Research AI or Slider AI the tick does nothing and is greyed**, the mod's `off_tooltip` saying why: the country has a tech minister then, who
+  takes every finished level of a technology of several off himself (`ministers.md`, section 2).
+- **A game played back, or watched, orders nothing**: what was ordered is in the recording.
+- **An autosave of the same day runs those orders first** (`CSession.TakeHeldAutosaves`), for the game loaded from it would hold the renewed level and no
+  order to take it off. Any other autosave is made as it was.
+
+Between machines a client's order takes the way any of his does, so the level stands on the queue until it is back from the host.
+`measured`, BlackICE as Italy from 5 June 1936, the tick off: five levels finished by 13 June and three more on the 20th, the eight gone from the queue, the rest in
+their order, `mass_events` at level 1 with the 0.00104 carried over; the autosave of the 20th without the three. Ticked on again on the 19th, the levels finished on the 20th,
+the 22nd and the 23rd stood at the end as ever. The game's recordings, crossing two loads, played back to the same queue.
+
 ## 7. The panel for one technology
 
 `confirmed` unless said. Choosing a technology hides `tech_categories` and shows

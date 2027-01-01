@@ -475,7 +475,8 @@ original would draw, its contents never hidden.
   `window_theme`, the key and the look of a mod's own windows, set from a page of theirs (`modwindows.md`, section
   6.4); the rows are made from the file and Apply writes those two back as they were (`CEnhancedOptions`). And
   **`game_cursors`**, the original's own mouse cursors or the system's arrow, in any game, read as the
-  program starts and set by the Video tab's box where a mod declares it (section 3; `cursors.md`, section 4). (`wiki_galleries`, the
+  program starts and set by the Video tab's box where a mod declares it (section 3; `cursors.md`, section 4). And **`auto_renew_research`**, `yes` or
+  `no`, the tick by the technology screen's queue, set there and written as it is pressed (`technologyscreen.md`, section 6.1). (`wiki_galleries`, the
   Wiki's switch between galleries and tables, was in it for a day and is now read quietly
   and dropped; `wiki.md`, section 5, *Galleries*.) And **`wiki_theme`**, `classic`, `light`, `dark` (the default) or `army`, the look
 of the Wiki's window and its pages, in any game, set by its menu's *Theme* and written as it is chosen - `material`, the
