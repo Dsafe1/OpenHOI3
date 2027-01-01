@@ -15,6 +15,7 @@ src/Debug/              ours: the debug menu of developer switches, on Shift and
 src/Multiplayer/        this machine's part in a game between machines: a host's or a client's connections,
                         kept across the sessions of it
 src/Loading/            the loading screen, and the steps of the front end's and a game's making it runs
+src/Memory/             ours: the collector's spare room given back while nobody plays (docs/performance.md, section 61)
 src/MapInspector/       ours: the map inspector, a mod's map looked at and edited without a game (docs/mapinspector.md,
                         docs/mapeditor.md)
 src/Screenshots/        F11 and F12, the screen's picture and the whole map's
@@ -182,7 +183,7 @@ lib/OpenHOI3.Content/   reading an install: finding and layering it, localisatio
     Rules/              ours: common/openhoi_enhanced.txt, by which a mod turns the enhanced mode on
     Logs/               where the game's own log goes, in the player's folder's logs, and the runs kept
     Memory/             ours: what a load used and let go of given back to the system, after a load and on the
-                        way back to the menu (docs/performance.md, section 12)
+                        way back to the menu, and when it may be in play (docs/performance.md, sections 12 and 61)
     Messages/           the message types of interface/messagetypes.txt
     Mods/               a .mod file, the mods a command line selects and their order, the layering's rules
     Replays/            the recordings kept beside a game's saves: their folder, a new game's start and the chain that leads to a save

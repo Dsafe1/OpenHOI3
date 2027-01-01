@@ -2052,3 +2052,5 @@ wrong before the font's own arithmetic was read.
 - **The rows of several selected units scroll by the pixel, and each says what its unit is doing** (the user: "When selecting multiple units the selection scroll isn't smooth", "you can't tell their status, as in moving, regrouping, defending, attacking"):
   a list a mod declares (`openhoi_unit_rows`) holds them in place of the original's slider, kept where it was scrolled to as units leave the selection; and the original's activity sign, which BlackICE's themes but Classic had left out of the
   rows, with a word beside it ([`selection.md`](mechanics/selection.md), 9; [`unitpanel.md`](mechanics/unitpanel.md), 3).
+- **The collector's spare room given back while nobody plays** (the user: "If it can reset in specific moments without stuttering for the player"): the clock stopped, another window in front and nothing touched for a minute, never between
+  machines; 900 MB after five minutes at the top speed (`CSpareRoom`; [`performance.md`](performance.md), 61).

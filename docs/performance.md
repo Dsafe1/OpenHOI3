@@ -2690,3 +2690,31 @@ stood until the collector's next full collection, which may be minutes away. The
 (`CLoadingPicture._ExitTree`), and each decoded picture as soon as its texture is made. As the game comes up, by the engine's own count, two runs each: textures 435 and 444 MB
 before, 393 and 393 after. Nothing else of the count differs. The driver counts the card's memory by the blocks the engine has from it, 908 MB in all four: what is let go
 of is room for the next textures, not a smaller figure in a system monitor.
+
+### 61.2 The collector's spare room, while nobody plays
+
+A game at the top speed grows by some 700 MB in its first two minutes and by little after. Most of that is room: what the collector freed and holds for what comes next. One
+giving back (section 12) returns it and stops the frames for as long as it takes, 0.37 to 0.48 s here and 0.68 s with two other games running beside it. Behind the loading screen of every game, and of
+the way back to the menu, it is done already. **In play it is done only while nobody plays** (`CSpareRoom`, `CSpareRoomWatch`), all of it at once:
+
+- the system has said that the window lost the focus, and the clock is stopped, with no hour under way and no playback on its way to a place;
+- nothing has been touched for **60 seconds**, the pointer moved over the window counted as a touch;
+- the collector holds at least **256 MB more** than the last giving back left it, asked once for each time away;
+- **five minutes** have gone by since the last;
+- never in a game between machines, where one that stands holds up the others.
+
+A clock running under another window is no such moment: the player may be watching it on a second screen. Nor is the game menu, which moves. **What can be seen of it**: the map's water stands still for
+that half second, on a window nobody has touched for a minute. And a player who comes back in that very half second finds the game answering at its end; that is why the wait is a minute and not ten seconds.
+It is not impossible, only rare.
+
+| one run, Italy 1936, the finished thing with its own times | |
+| --- | --- |
+| another window in front for 70 s, the clock running at the top speed | nothing done |
+| the clock stopped for 70 s, the game's window in front | nothing done |
+| both, after 5 minutes at the top speed | once, after 60 s: own memory 3,105 MB to 2,215, fair share 3,631 to 2,730, 479 ms |
+| 25 s played on at the top speed after it; the 240 s before it | 99 of 100 pictures under 11.4 ms, the longest 35; 12.1 and 79 |
+
+**The music plays through it.** The engine mixes sound on a thread of its own, which the collector does not stop. Recorded from a sound system of the test's own: in a minute with twelve givings back, one
+every five seconds, no gap of 3 ms or more. Two more runs with other games beside them had four gaps of 11 ms, one buffer: three where nothing was given back, one within some tenths of a second of a giving back's beginning.
+
+Nothing of the game is read but whether it stands, and nothing changed. `SpareRoomWatchTests` has when it is due.

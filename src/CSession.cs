@@ -637,6 +637,10 @@ public partial class CSession : Node
 		{
 			RunDeveloperArguments();
 		}
+		// Between machines never: a machine that stands still holds up the others (docs/performance.md, section 61).
+		var spareRoom = new Memory.CSpareRoom { Name = "SpareRoom" };
+		spareRoom.Setup(() => Net is null && !GameBusy && _simulation.Pace is { Paused: true, Seeking: false });
+		AddChild(spareRoom);
 	}
 
 	/// <summary>
