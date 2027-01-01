@@ -2346,7 +2346,7 @@ midnights. A game that is not recorded does none of it.
 A player of BlackICE reported that changing the leaders of a large stack made the leader window open slower and slower, and that the
 game closed itself after about fifteen. Exports, Direct3D 12, a new BlackICE game as Germany, paused, three divisions selected: the
 window opened and a leader's row clicked 20 times over, a little more than half a second apart, the video memory and the process's own
-read from outside. One run of each.
+read from outside. One run of each, *after* being the shared materials alone.
 
 | | before | after |
 | --- | --- | --- |
@@ -2362,4 +2362,17 @@ it differs by nothing but the effect and the look, so there is one for each of t
 *Not seen here*: the crash, and the growing slowness. The card here has 16 GB, which 20 windows do not fill. That a smaller card's
 memory running out is what the player met is inferred from the growth.
 
-*Left*: the window makes a row for every leader, shown or not, which is the 0.3 s it takes to open.
+**And the window's rows are made as they come into view.** It made one for every leader listed, of which eight are seen, and the trait
+filter's with them, whose window is most times never opened. Now the list holds an empty place the size of a row for each leader, filled
+as the list first shows it (`CGuiLateRow`), and the filter's rows are made as it is first opened. The same script, one run of each, the
+worst frame of each of the 20 openings:
+
+| | the frame a window is made in |
+| --- | --- |
+| every row made | 272 to 353 ms |
+| the leaders' rows as they come into view | 53 to 75 ms |
+| the filter's rows too | 12 to 26 ms |
+
+The first opening of the filter has its rows to make, some 40 ms by the difference. Nothing on screen changed: the window sorted, a
+trait taken out of the filter, the list dragged to its middle and the mouse over a row, and a leader picked there and the window opened
+again, are the same pixel for pixel as the build before.
