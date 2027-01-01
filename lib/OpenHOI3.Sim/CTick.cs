@@ -734,15 +734,33 @@ public static class CTick
 			// original weighs them last in the country's day, after its later stretches too, none of which was found to
 			// change what the weighing reads.
 			Replay.CAiEntry.Prepare(state);
-			if (state.Replay is { } replay)
+			if (!Economy.CProductionAi.WeighedAfterTrade(state, country))
 			{
-				replay.RunCalledStep(state, "CProductionAi.BalanceCountry " + country.Tag.Value,
-					s => Economy.CProductionAi.BalanceCountry(s, country));
+				BalanceSliders(state, country);
 			}
-			else
+		}
+		// Ours, the enhanced fix sliders_after_trade: the sliders a player's slider automation sets, once every country has
+		// traded. Nothing is made ready again: the supply network was, in the last country's turn, and nothing since moved it.
+		foreach (Countries.CCountry country in state.Countries)
+		{
+			if (Economy.CProductionAi.WeighedAfterTrade(state, country))
 			{
-				Economy.CProductionAi.BalanceCountry(state, country);
+				BalanceSliders(state, country);
 			}
+		}
+	}
+
+	/// <summary>One country's sliders of the day, a decision of the AI's the economy calls (<c>docs/replay.md</c>, section 3).</summary>
+	private static void BalanceSliders(CGameState state, Countries.CCountry country)
+	{
+		if (state.Replay is { } replay)
+		{
+			replay.RunCalledStep(state, "CProductionAi.BalanceCountry " + country.Tag.Value,
+				s => Economy.CProductionAi.BalanceCountry(s, country));
+		}
+		else
+		{
+			Economy.CProductionAi.BalanceCountry(state, country);
 		}
 	}
 

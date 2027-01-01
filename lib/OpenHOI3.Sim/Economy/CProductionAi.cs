@@ -118,7 +118,7 @@ public static class CProductionAi
 	/// <summary>
 	/// One country's sliders, at the end of its own day: what the later countries' days trade with it is not counted yet,
 	/// as the original's call stands last in each country's daily pass (<c>reversing/findings/FINDINGS-liveread.md</c>,
-	/// section 141).
+	/// section 141). A player's slider automation waits for them in an enhanced game (<see cref="WeighedAfterTrade"/>).
 	/// </summary>
 	public static void BalanceCountry(CGameState state, CCountry country)
 	{
@@ -135,6 +135,18 @@ public static class CProductionAi
 		{
 			scripts.BalanceLendLeaseSliders(state, country);
 		}
+	}
+
+	/// <summary>
+	/// Whether the country's sliders wait until every country has traded, the enhanced fix
+	/// <see cref="Rules.EFix.SlidersAfterTrade"/>: those a player's slider automation sets. Asked of the game's state alone,
+	/// so that a playback and a machine that follows, which run no script, ask it with the same answer.
+	/// </summary>
+	public static bool WeighedAfterTrade(CGameState state, CCountry country)
+	{
+		return state.Rules.Has(Rules.EFix.SlidersAfterTrade)
+			&& !Settings.CAutomation.AiRuns(state, country, Settings.EAutomation.Production)
+			&& state.AutomationOf(country.Tag).Sliders > 0;
 	}
 
 	/// <summary>

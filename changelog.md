@@ -52,6 +52,7 @@ ones for testing and have no section of their own.
 - In enhanced games, weather fronts cross the date line.
 - In enhanced games, low-pressure zones keep making new weather fronts after the first months.
 - In enhanced games, ground frozen hard no longer shows as muddy.
+- In enhanced games, the slider automation counts the supplies other countries buy from you the same day.
 
 ## [1.1.4] - 2027-01-01
 

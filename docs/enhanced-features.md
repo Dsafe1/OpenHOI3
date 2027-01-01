@@ -129,6 +129,7 @@ A fix mends a fault of the original. **Every fix is on in an enhanced game unles
 | `historical_model_choice` | A historical model that asks for a level above the one held loses to every model that does not, so a country is not shown a model it has not researched. Display only. | [`units.md`](mechanics/units.md), section 5 |
 | `queued_historical_model` | A queued brigade's `historical_model` gives a level for every technology of its type, so no level lands on the technology before it. | [`buildqueue.md`](mechanics/buildqueue.md), section 5 |
 | `queue_prices_current` | Every line of the production queue is priced again each day, so its cost and days follow the country's practicals, technology and ministers as they are. In the original a line keeps its price until something in the queue is finished or a law changes - for a small queue, months. | [`buildqueue.md`](mechanics/buildqueue.md), section 2 |
+| `sliders_after_trade` | The production sliders your slider automation sets are weighed once every country has traded that midnight, by the supply need the screen then shows. In the original they are weighed in your own country's turn, before the later countries buy supplies of it, so a country that sells supplies makes too few. The AI's countries keep the original's order. | [`ministers.md`](mechanics/ministers.md), section 5 |
 
 ### Diplomacy and politics
 
