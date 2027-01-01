@@ -212,6 +212,9 @@ public sealed class CMap
 		return _raster[y * Width + wrapped];
 	}
 
+	/// <summary>The province at a place of <see cref="Raster"/>, for what asks pixel by pixel: no copy of the map for it.</summary>
+	public int RasterAt(int place) => _raster[place];
+
 	/// <summary>The row a north-counting y falls on when the map is drawn with north at the top.</summary>
 	public int DisplayRow(int y)
 	{

@@ -328,7 +328,6 @@ public partial class CMapView : Node2D
 
 	/// <summary>The corners the borders' passes visit, listed once for the cache (<see cref="CBorderCorners.ActiveCorners"/>).</summary>
 	private List<CBorderCorner>? _activeCorners;
-	private ushort[]? _pixels;
 	private int[]? _controllers;
 	private bool[]? _land;
 
@@ -370,10 +369,10 @@ public partial class CMapView : Node2D
 		if (_corners is not null && _state.ControlChanges != _bordersAt)
 		{
 			_bordersAt = _state.ControlChanges;
-			ushort[] pixels = _pixels ??= _map.Raster.ToArray();
-			int width = _map.Width;
+			CMap map = _map;
+			int width = map.Width;
 			_activeCorners ??= CBorderCorners.ActiveCorners(_corners, _map.Width, _map.Height);
-			CBorderCorners.Refresh(_activeCorners, _map.Width, _map.Height, (x, y) => pixels[y * width + x],
+			CBorderCorners.Refresh(_activeCorners, _map.Width, _map.Height, (x, y) => map.RasterAt(y * width + x),
 				id => id > 0 && id < land.Length && land[id], id => id < controllers.Length ? controllers[id] : 0);
 		}
 		_surface.SetBorders((a, b) => controllers[a] == controllers[b]);
