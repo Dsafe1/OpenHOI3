@@ -1066,7 +1066,9 @@ ships sunk and there before, and the raider; **`convoywatch=PROVINCE,...`** writ
 first file with `.days.csv` after its name: its ships, those wanted, its way and what it landed. `twomachines` and `joinmachines` take `convoyorders=FILE` for the host's orders, `client=TAG` for the country the
 client's player is given and `clientorders=FILE` for his; `joinmachines` takes `load=SAVE` too, and `drops=DATE`, a day before the one joined: the client is there from the start, gone on that day and back on the one joined, and what its player had made for his convoys is told before and after. All for `own_convoys` (`mechanics/ownconvoys.md`, section 10).
 
-On 2027-01-01, a copy of a headless BlackICE save of 1 January 1941 played on to 1 May, `hash`, about two and a half minutes each:
+On 2027-01-01, a headless BlackICE game's save of 1 January 1941 played on to 1 May, `hash`, about two and a half minutes each
+(how that game was played to its save - its start, its seed, its build - was not noted, nor for the other BlackICE saves of
+1 January 1940, 1942 and 1944 the convoys' checks name; any BlackICE game nobody plays, saved at that day, asks the same of the engine, with other figures):
 with the choice off and `convoys=` on, all 120 midnights the same in every part as the build of `main` it came from
 (b233d87c4); with `with=own_convoys` and no own convoy, the same but for the rules' part (before the loads were held, `ownconvoys.md`, section 2, which
 may move an automatic one too); with `convoyorders=`, a British own
@@ -1078,7 +1080,7 @@ British one's six, and it had them back only as ones came free: an attacked conv
 carried nothing, which is the harbours' doing and not its own: their room (`mechanics/convoys.md`, section 6) was below nought that
 day, as it was two days before with the automatic one.
 
-**Whether own convoys lose more ships** (the same day): that game to 1 May with `seed=` 1, 2 and 3, each with no own convoy; with
+**Whether own convoys lose more ships**: that game to 1 May with `seed=` 1, 2 and 3, each with no own convoy; with
 one of Britain's from Liverpool to Alexandria keeping 25 and 6, and one of Italy's from Taranto to Benghazi keeping 3;
 and with the automatic convoys to those two harbours marked own and given the same numbers. Transports sunk in the four months:
 
@@ -2899,18 +2901,18 @@ remembered its last making and 2.11 after, the digest `B678245040A4E4FD` both, a
 
 ## `convoyways`
 
-`OpenHOI3.SaveCheck convoyways <install> save=FILE [rounds=N]` (2027-01-01) times the search for convoys' ways by itself: a
+`OpenHOI3.SaveCheck convoyways <install> save=FILE [rounds=N]` times the search for convoys' ways by itself: a
 save loaded, every convoy's way of every country looked for again, ten rounds of it by default, and the middle round told
 for all countries and for the slowest eight. It gives a digest of every way the original's search finds, so two builds are
 set beside each other on one line; then the same with the choice `convoy_sea_marks` on and no mark made, **which has to be
 the same digest**; then each country avoiding the 40 seas it uses most, the home harbours, and the danger's day
-(`docs/mechanics/ownconvoys.md`, sections 3 and 4, which has the times). On BlackICE's saves of an unwatched game of 1
-January 1940 and 1944 the digests were `CA6B15BCFADD4D92` (982 convoys) and `5D927CD19B9B9A33` (773) before the search took
+(`docs/mechanics/ownconvoys.md`, sections 3 and 4; the times are in `docs/performance.md`, section 56). On 2027-01-01, on the saves
+of 1 January 1940 and 1944 of a BlackICE game nobody played, the digests were `CA6B15BCFADD4D92` (982 convoys) and `5D927CD19B9B9A33` (773) before the search took
 marks, after it, and with the choice on. Run it after touching `CConvoyRoute`, `CConvoyWays` or `CRouteScratch`.
 
 ## `convoylook`
 
-`OpenHOI3.SaveCheck convoylook <install> save=FILE [tags=TAG,TAG] [losses] [define=NAME:VALUE ...]` (2027-01-01) says in words
+`OpenHOI3.SaveCheck convoylook <install> save=FILE [tags=TAG,TAG] [losses] [define=NAME:VALUE ...]` says in words
 what the AI would do for its convoys today (`mechanics/ownconvoys.md`, section 9): the save loaded, the three convoy choices
 turned on, one look taken for each country and its commands run - the seas marked, by their names and danger, the convoys
 turned, from what way to what, the ships at risk before and after, what a second look at once would change, and how long each
@@ -2925,28 +2927,27 @@ danger and nearness, and every raid, to set an earlier save's danger beside a la
 **`watchmarks`**, with `headless`, writes a line for every midnight a country's marks or own convoys changed, and at the end
 how many came back within three months of being taken off, and what became of convoys held with a number of escorts.
 
-What they gave on that day is in `mechanics/ownconvoys.md`, sections 4, 9 and 10. The looks of every country together took 34
-to 107 ms on the saves of 1940, 1941 and 1942, a country's being one day in seven; the dearest was Britain's in January 1941,
-50 to 90 ms at 111 convoys on a machine in use, and its marks as they change another 20 to 40.
-**Recorded and played back**: BlackICE from 2 January to 11 February 1940 with the three choices and the AI marking seas,
+What they gave is in `mechanics/ownconvoys.md`, sections 4, 9 and 10, and the time the looks took in `docs/performance.md`,
+section 56.
+**Recorded and played back**, on 2027-01-01: BlackICE from 2 January to 11 February 1940 with the three choices and the AI marking seas,
 saved and loaded on 25 January, `recordreplay` and `replaysave ... hash`: 40 of 40 midnights the same; and again after
 who made a mark was kept, 2 to 25 January over a load on the 14th: 23 of 23. And without the three
 choices the games are still main's: 61 of 61 midnights of the base game and 59 of 59 of BlackICE's, as under `markseas` below.
 
 ## `markseas`, a switch of `headless` and `reload`
 
-`markseas` (2027-01-01; `CToolSeaMarks`) gives every country with convoys something of its own to keep, by the commands a
+`markseas` (`CToolSeaMarks`) gives every country with convoys something of its own to keep, by the commands a
 player's clicks post: the 30 seas most of its ways go through avoided, the next one never to be entered, and its first
 convoy its own, keeping 3 transports and 1 escort. It wants a game with `convoy_sea_marks` and `own_convoys` - `with=` each
 - and for a recording a save that has them already, since a playback starts from the save. Run it after touching what
 `ownconvoys.md`, section 6, has saved.
-On that day, `reload <install> 1936.1.20 48 enhanced with=convoy_sea_marks with=own_convoys markseas between`: 400 seas of
+On 2027-01-01, `reload <install> 1936.1.20 48 enhanced with=convoy_sea_marks with=own_convoys markseas between`: 400 seas of
 19 countries and 15 own convoys, Germany at war with Poland since that hour, and **not one path of them among those that
 differ as loaded** - what differs of the convoys, `TransportsWanted` and its like, is worked out again each day as before.
 And BlackICE's game of 1 January 1940, 1,498 seas of 50 countries and 23 own convoys, `recordreplay` from the 2nd, saved and
 loaded on the 11th and played to the 21st: played back by `replaysave ... hash`, **19 of 19 midnights the same**.
 
-**With orders given as the game runs** (the same day, build 7f0cbc410): BlackICE's game of 1 January 1941 with `markseas`, 1,367
+**With orders given as the game runs**: BlackICE's game of 1 January 1941 with `markseas`, 1,367
 seas of 47 countries and 21 own convoys, saved on the 3rd and played on from there with ten orders of `convoyorders=`
 in two months - own convoys made and ended, numbers changed, seas marked and cleared.
 Recorded with `recordreplay` and played back by `replaysave ... hash`: **60 of 60 midnights the same**; saved and loaded on 1
@@ -2955,7 +2956,7 @@ February between, the chain of two recordings **60 of 60** (a playback that cros
 of them refused, and the host giving Italy's and Japan's: **38 days, every midnight the same and alike at the end**; and
 `joinmachines ... 1941.1.16 1941.2.10 load=` with the same orders, the client joining with the 21 own convoys and the host's made: **25 days the same**.
 
-**The same with the AI's part too** (`with=convoy_ai`, later that day, a release build of the three pieces joined with the interface branch, b8b067ff5), the
+**The same with the AI's part too** (`with=convoy_ai`, a release build), the
 same game and orders, shorter: recorded for a month and played back, **30 of 30 midnights the same**; saved and loaded on 18 January between,
 the chain of two **30 of 30**; `twomachines` to 23 January, orders from both sides, **20 days the same**; `joinmachines`, the client joining
 on 12 January, **20 days the same**. The AI's countries took nearly all of the switch's marks and own convoys away again in their looks, 89 seas and 2 own
@@ -2963,7 +2964,7 @@ convoys being left; since then it leaves alone what a player made. With the thre
 event of `on_unit_lost` fired in an hour whose playthrough look is read beside the AI (`CTick.RunHour`: `COwnOnActions.RunHourly` comes before
 `EndLookAside`, and `CPlaythrough.Told` throws). It is no fault of the convoys: main has the same lines. A release build does not look.
 
-**The whole of it on the main of that day** (1e750f86e; release builds, the same game, BlackICE
+**The whole of it on main as of 2027-01-01** (1e750f86e; release builds, the same game, BlackICE
 on its master of the day, 348a6ccab5). *Without the choices*, each midnight beside a build of that main: the base game from 1 September 1939,
 faithful 45 of 45 and `enhanced` 30 of 30, BlackICE's game of 1 January 1941 31 of 31. *With all three*: a month recorded and played
 back 30 of 30, and the chain over a save and a load on 18 January 30 of 30; `twomachines ... frames` with orders from both sides 20
@@ -2972,7 +2973,7 @@ days and `joinmachines` from 12 January 20 days, every midnight the same. **A pl
 the AI's for seventeen days, and he back from the host's save: **all of it as he had left it**, the two games the same each midnight before and after, and his next
 orders taken. What he finds besides is what the AI added meanwhile, no convoy and 63 more seas to avoid, which are his to take off.
 
-**The games without it**: main's build of that day and this one, `headless ... hash`, each midnight alike - the base game
+**The games without it**, on 2027-01-01: main's build and this one, `headless ... hash`, each midnight alike - the base game
 from 1 September to 1 November 1939, faithful, 61 of 61, and `enhanced`, 61 of 61; BlackICE's save of 1 January 1940 to 1
 March, its own choices and none of these, 59 of 59.
 

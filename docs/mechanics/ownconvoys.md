@@ -1,11 +1,13 @@
 # Own convoys and marked seas
 
-*Built.* Asked for by the user: convoys of one's own beside the automatic ones, drawn on the map; seas convoys keep out of, in
+*Built*, on the user's word: convoys of one's own beside the automatic ones, drawn on the map; seas convoys keep out of, in
 two levels; and the AI's countries using both. What was measured of the AI, and what was not, is in section 10. **All of it is ours**: the original has none of it. What the original does, and
 what stays so wherever this says nothing, is `convoys.md`, `convoywindows.md`, `convoyarrows.md` and `navalmissions.md`, section 8.
 
-Figures marked *guess* are set by feel and not by a run. Where a figure lives: [defines] with the define's name, [engine] fixed
-here, [mod] a mod's file. Where a paragraph says *the other way*, that is what was considered and not built.
+**Where a figure or a rule lives**: [defines] a line of `common/defines.lua`, named, which a mod may set - for one of ours,
+`OPENHOI_...`, the figure given here is the engine's own, taken where the mod has no such line; [engine] fixed in this engine's
+code, out of a mod's reach; [mod] a mod's file; [exe] fixed in the original, and kept. **A rule or a figure with no mark is
+[engine].** Figures marked *guess* are set by feel and not by a run. Where a paragraph says *the other way*, that is what was considered and not built.
 
 ## 1. In short
 
@@ -80,7 +82,7 @@ the country's list:
 A run for resources whose block yields nothing is idle, as the original has it, only with -1; with a number it keeps its
 ships, and what lies in the harbour still goes home.
 
-**No convoy loads more than lies there.** The original loads `transports / wanted` of what lies there, unheld (`convoys.md`,
+**No convoy loads more than lies there.** The original loads `transports / wanted` of what lies there, unheld [exe] (`convoys.md`,
 section 2), and takes the rest out of a harbour that then holds less than nothing. There it lasts a day, the sharing out taking the
 ships too many away and the window giving none. An own convoy kept at three times what it wants landed 30, -30, 90, -150 and so on of 10 yielded
 a day. So in a game with `own_convoys` the share is held to a whole, and less than nothing loads nothing, for every supply and
@@ -88,7 +90,7 @@ resource convoy: an automatic one is too many for longer where a mark is taken o
 Trade and lend-lease convoys keep the original's. Without the choice nothing is held.
 
 **With -1 an own convoy is given what an automatic one on the same way is.** More than is wanted lands no more from a full
-stockpile, the harbour being the limit, and costs ships: a raid meets the convoy's ships over a fifth of its way, so with more on
+stockpile, the harbour being the limit, and costs ships: a raid meets the convoy's ships over a fifth of its way [exe], so with more on
 it there are more to hit. Measured in one game (`savecheck.md`, under `convoyorders`): about 25 transports and 6 escorts where 18
 transports are wanted landed no more than 18 and lost seven times as many.
 
@@ -134,7 +136,7 @@ In the Arcade game mode no own supply convoy can be made, and one of a game turn
 
 ## 3. Marked seas
 
-**Per sea province.** The map's `region.txt` is no basis: of BlackICE's 3,547 sea provinces its regions hold 1,019, many
+**Per sea province.** The map's `region.txt` [mod] is no basis: of BlackICE's 3,547 sea provinces its regions hold 1,019, many
 in two or three at once, and "pacific coast" is 215 provinces in one. So `CCountry.SeaMarks` is a sorted table of
 province to `avoid` or `never`, and the player paints with a box. *The other way*: whole regions by one click; can be
 added as a brush once the map data has regions worth it.
@@ -154,7 +156,7 @@ So **avoid means "only if there is no other way", and then as little of it as ca
 province as it is taken off the heap, not as a step first reaches it: the original's does the latter and may return a way
 that is not the cheapest (`convoys.md`, section 4), which here would cross more avoided water than needed. The first
 needs no such care, every marked sea being closed to it. The avoided provinces are counted before any cost and have no
-price of their own: a raided sea beside an enemy's coast costs 40 times as much itself, so that at any price a few such seas on the other
+price of their own: a raided sea beside an enemy's coast costs 40 times as much itself [exe], so that at any price a few such seas on the other
 way would send the convoy through one more that its owner avoids.
 
 **A way is broken** (`CConvoyRules.IsPathBroken`) also where it crosses a `never`. Crossing an `avoid` does not break it.
@@ -184,8 +186,7 @@ Of several the cheapest way decides, and the larger harbour of two alike. Both e
 connected for the owner, and for a lend-lease for its giver too. It stays **the same convoy**: its number, ships, escorts, age,
 what it last carried and a lend-lease's own efficiency, and the trade route it serves is told of it, so none is ended or made
 twice. It goes back to its rule's two harbours as a sea on that way is opened, and with the last mark gone in any case. One
-agreed on while seas are marked begins so. *Asked for by the user*, whom the map had told that Taranto to Phuket had no way
-left: with the Gulf of Taranto closed it sails from Reggio di Calabria, with the seas off Phuket from Brindisi to Singora, with
+agreed on while seas are marked begins so. Of a convoy from Taranto to Phuket: with the Gulf of Taranto closed it sails from Reggio di Calabria, with the seas off Phuket from Brindisi to Singora, with
 Suez round the Cape, and with Suez and Gibraltar not at all. A partner's own marks do not count.
 
 **An island that would starve.** `never` is taken at its word: the convoy stays on the list and does not sail. The player
@@ -198,7 +199,7 @@ For the same reason troops at sea are not touched.
 **A harbour's own sea.** A way may come to a harbour from any sea its province touches, as the original's does, and not only from the one the harbour opens
 onto. So **a sea marked never also closes each harbour that opens onto it** (`CSeaMarks.ClosesHarbour`), for every kind of convoy and at both ends: Rhodes opens
 onto the Dodecanese and touches the Aegean, and with the first marked its convoy sailed on by the second, its line drawn across the marked sea into the
-harbour (found by the user, 2027-01-01). One only to be avoided does not close it: the way by the other sea is then the better one.
+harbour. One only to be avoided does not close it: the way by the other sea is then the better one.
 
 ## 4. When ways are looked for again, and the danger known
 
@@ -224,47 +225,34 @@ war begins or ends only for a country with marks. Automatic is one whose kind's 
 list's order. `NoteConvoysChanged` is called once, so the arrows are redrawn. The weekly look is at the way alone, and is
 not taken on a day all were looked at.
 
-**What it costs** (`SaveCheck convoyways`, two BlackICE saves of an unwatched game, 2027-01-01,
-on a machine in use, so rather too long than too short):
-
-| | 1940.1.1, 982 convoys of 50 countries | 1944.1.1, 773 of 41 |
-| --- | --- | --- |
-| every way of every country, no marks | 29 ms; 113 as the first thing a process does | 36 ms; 107 |
-| of the worst country | Japan, 83 convoys: 4 ms, at the slowest 13 | Britain, 102 convoys: 13 ms, at the slowest 35 |
-| each country avoiding the 40 seas it uses most | 462 ms; the worst Britain, 39 | 357 ms; the worst Liberia, 27 |
-| the home harbour of every supply and resource convoy, with those marks | 98 ms; the worst Britain, 35 | 124 ms; the worst Britain, 72 |
-
-So a convoy's way is 0.02 to 0.2 ms, one through water it avoids 0.3 to 1 ms, and a home harbour up to 1 ms. **Nothing is
-spread**: with no marks even every country of the world at once is under the 50 ms [guess at what is felt], and a country's
-own marks changed are 0.1 s at the worst, and less since a mark turns only the convoys it concerns.
-
-**The AI's look comes on top, and is not spread within a day either.** Britain's takes 50 to 90 ms of the one day in seven
-that is its, and its marks as they change 20 to 40 more: that day is about twice as long as its neighbours at full speed. On the day a war begins every country in it looks at once: 34 to 107 ms for all countries
-together on the saves of 1940 to 1942 (section 9), and more where several great powers with many convoys go in on one day,
-which was not measured. Spreading those looks over the days after would be the mend, were it felt.
+**Nothing of it is spread over hours or days**, nor is the AI's look (section 9): a country's own marks changed cost 0.1 s at
+the worst, and Britain's look 50 to 90 ms of the one day in seven that is its. On the day a war begins every country in it
+looks at once; spreading those looks over the days after would be the mend, were it felt. The figures are in
+`docs/performance.md`, section 56.
 
 **The danger known.** `CCountry.ConvoyDanger`: sea province to a figure in thousandths, kept for **every** country of such
 a game, played or not, by the game's own day and not by an AI step. It holds only what the country was told or saw:
 
-- **a loss**: where a raid sinks ships of its convoy, `OPENHOI_CONVOY_DANGER_SUNK` (100 *guess*) a ship there, and half of
+- **a loss**: where a raid sinks ships of its convoy, `OPENHOI_CONVOY_DANGER_SUNK` [defines] (100 *guess*) a ship there, and half of
   it in each sea beside. The owner is told place and number today (`CConvoyLosses`). A raid beaten off is told to the
   raider alone, so it does not count; nor does a loss no message names a place for;
 - **a sighting**: each day, after what countries know is made again (`CProvinceIntel.Rebuild`), for each fleet of an enemy
   at sea in a province the country knows at 2 or more - what its map shows a unit at -
-  `OPENHOI_CONVOY_DANGER_SEEN` (20 *guess*), and half beside. Which ships they are is not asked: at 2 the map does not
+  `OPENHOI_CONVOY_DANGER_SEEN` [defines] (20 *guess*), and half beside. Which ships they are is not asked: at 2 the map does not
   say;
-- **fading**: each day less by `OPENHOI_CONVOY_DANGER_FADE` (30 of a thousand *guess*), what is left cut towards nought -
+- **fading**: each day less by `OPENHOI_CONVOY_DANGER_FADE` [defines] (30 of a thousand *guess*), what is left cut towards nought -
   so that a small figure goes by one a day and does not stay for ever; under 1 it is dropped. The fading comes before the
   day's sightings.
 
 Added when asked, and not kept: **an enemy's harbours**. The water an enemy-held port opens onto has
-`OPENHOI_CONVOY_DANGER_PORT` (300), and the danger falls in even steps to nothing `OPENHOI_CONVOY_DANGER_REACH` (2)
-provinces out: 300, 150, nothing. Of several harbours the nearest counts and they are not added up, or a coast of twenty
+`OPENHOI_CONVOY_DANGER_PORT` [defines] (300), and the danger falls in even steps to nothing `OPENHOI_CONVOY_DANGER_REACH`
+[defines] (2) provinces out: 300, 150, nothing. Of several harbours the nearest counts and they are not added up, or a coast of twenty
 ports would be worth thirty ships sunk. Who holds which land is on everybody's map. That there is a port is taken as known,
 **its level is not read**. This part is there on the first day of a war, before anything was lost.
 
-**Why two provinces.** At four, half the world's seas were dangerous and the word said nothing. Measured on a BlackICE game
-whose record holds 25,000 raids (`SaveCheck convoylook ... dump=`): raids of January 1942 for each hundred convoys passing a
+**Why two provinces.** At four, half the world's seas were dangerous and the word said nothing. *Measured* on a BlackICE
+game with 25,000 raids on its record, by `SaveCheck convoylook ... dump=` (what one game did; how it was
+played to that month was not noted): raids of January 1942 for each hundred convoys passing a
 sea, by the provinces to the nearest enemy harbour that day -
 
 | | 0 | 1 | 2 | 3 | 4-5 | 6-9 | 10 and more |
@@ -368,7 +356,7 @@ there are already show, and not in a map mode of its own.
 1. `new` in those two modes, or `draw` in the production screen's `convoy_settings`, which puts the screen away and goes to
    the supply mode. Both work with automatic on. The harbours it can start from are lit, a disc on each and its province
    coloured, gold for supplies and blue for resources; other land is darkened.
-2. A click on a lit harbour takes it as the start - on its province, on its disc or within 14 pixels of it, or on the sea in
+2. A click on a lit harbour takes it as the start - on its province, on its disc or within 14 pixels of it [engine], or on the sea in
    front, where only one lit one opens onto that sea. Now those it can go to are lit.
 3. With the pointer on one, the way is drawn and the pointer says: the two names; what the harbour lands in a day, or what
    the land yields; transports and escorts needed and free, those of a convoy it replaces with them; how many seas; how many
@@ -379,12 +367,12 @@ there are already show, and not in a map mode of its own.
    takes back the start, and with none taken puts the tool away; so do its `close`, another map mode and any screen. 1 click
    for the tool and 2 for the convoy.
 
-*The other way* for supplies: one click on the far port, the game choosing the start. Left out at first, the user having asked for start and end.
+*The other way* for supplies: one click on the far port, the game choosing the start. The user's word is that the player gives both ends.
 
 The discs are quads of one multimesh (`CConvoyHarbourDiscs`), which its shader keeps at their size on the screen, so that a zoom
 redraws none of them; the signs on marked seas are drawn so too (`CSeaSigns`). What it saves is in `docs/performance.md`, section 55.
 
-**Where the three windows over the map may stand**: under the top bar's picture. BlackICE's reaches down to y = 78, see-through in its
+**Where the three windows over the map may stand** [mod: `interface/openhoi/convoys.gui`]: under the top bar's picture. BlackICE's reaches down to y = 78, see-through in its
 lower part, and takes every click on it, so that a button under it is dead there though it is seen whole.
 
 The way under the pointer is looked for once for a pair of ports, and again as a command or an hour has run; the tool stands
@@ -400,13 +388,13 @@ shows a dot on each and says how many; the third brush takes marks off, and `cle
 the button is let go, and the arrows follow as it runs. A right click or Escape lets a box go, and with none puts the tool away.
 
 Yellow is avoid, red is never, told apart by how light they are as well. A sea is darker the more dangerous
-it is known to be: some from half of `OPENHOI_CONVOY_AI_AVOID`, high from that whole, and none in peace. The pointer says the sea's name and mark, where it is
+it is known to be: some from half of `OPENHOI_CONVOY_AI_AVOID` [defines], high from that whole, and none in peace. The pointer says the sea's name and mark, where it is
 dangerous why - an enemy's harbour near, or ships lost or enemy fleets seen there or beside it - and how many of our convoys pass, the first three by name. The
 strip has a line on darkened seas only while there is one.
 
-**A marked sea is hatched, not filled** (the user's word, 2027-01-01): slanted lines in the mark's colour and a fine line round each sea, the
+**A marked sea is hatched, not filled** (the user's word): slanted lines in the mark's colour and a fine line round each sea, the
 sea seen between, in **every** map mode - whole while seas are marked, 0.75 of it in the supply mode, 0.95 in the naval, whose sea has strong colours of
-its own, and 0.12 in every other (`CConvoyMapColours.Hatch`). Only the player's own marks. Drawn by the sea's quad once more over the water (`CMapSurfaceHatch`,
+its own, and 0.12 in every other [engine] (`CConvoyMapColours.Hatch`). Only the player's own marks. Drawn by the sea's quad once more over the water (`CMapSurfaceHatch`,
 `SeaHatch.gdshader`), made as the first is marked and hidden while none is. The lines lie on the map, so they stand still as it is moved; their distance goes by the zoom in
 steps of two, every second line fading in or out between two steps, and their width is the screen's. The line round a sea is the raster's border smoothed,
 and there is none along a coast. The flat map of an install without a quad cache has no hatching.
@@ -442,7 +430,7 @@ It is looked for again only as an hour or a command has run, for a way may have 
 **The list.** An own convoy has the icon `own`; its tooltip begins with whose it is and the numbers it keeps, and for
 one that does not sail the reason in a line. Own ones stand first. Their arrow on the map is the type `convoyArrow1`, over the
 others: `arrows.gfx` [mod] declares it, the original draws nothing with it, and BlackICE gives it the light grey arrow.
-Seen from so far that an arrow is a thread, under 1.9 pixels of the screen to one of the map, the same layer draws an own convoy's
+Seen from so far that an arrow is a thread, under 1.9 pixels of the screen to one of the map [engine], the same layer draws an own convoy's
 way once more as a light line that keeps its width, with a head.
 
 **The details window.** The tick `own` posts `CSetConvoyOwnCommand`, greyed where that is refused, its tooltip saying why. On an own
@@ -480,12 +468,18 @@ than it wants, which bring nothing more and are easier to hit; or whose it is. O
 
 A key the mod has no text for shows as the key.
 
-## 8. What is the original's and is kept
+## 8. What looks wrong and is built so
 
-Said here so that nobody mends it on the way: an automatic convoy is counted whole though empty; at peace every harbour
-gets one; the original's search is not always the shortest; sea beside an enemy's coast is 8 times as dear and more;
-a raided water 5 times for five days, **whoever's convoy was raided there**, which tells every country's search of
-raids it was not told of. The AI's rules below do not read that last figure.
+All the original's [exe] (`convoys.md`, sections 4 and 7), and kept with the three choices on too:
+
+- an automatic convoy is counted whole though empty (section 2, *Counts it*);
+- at peace every harbour gets one;
+- the search for a way does not always find the shortest;
+- sea beside an enemy's coast is 8 times as dear and more;
+- raided water is 5 times as dear for five days, **whoever's convoy was raided there**, which tells every country's search of
+  raids it was not told of. The AI's rules below do not read that figure.
+
+The first and the last are faults, and are listed in `docs/enhanced.md`.
 
 ## 9. The AI
 
@@ -518,11 +512,11 @@ With *exposure* of a way = the danger of its seas added up, the harbours' part w
 dangerous beside them.
 
 1. *The lanes.* For every convoy the way of the least provinces and danger together: a province more weighs 1000 / the
-   average way / `OPENHOI_CONVOY_AI_RISK` (0.5), which is what it costs in ships - dearer by as much as the country's transports
+   average way (ten at the least) / `OPENHOI_CONVOY_AI_RISK` [defines] (0.5), which is what it costs in ships - dearer by as much as the country's transports
    are short, at most three times - and a danger itself. A convoy whose home
    harbour automatic finds has its lane from whichever home harbour is best, so Britain's may leave the Thames for the west.
    One search outward for all of those and one for each harbour of the others.
-2. *The seas.* Those with a danger of `OPENHOI_CONVOY_AI_AVOID` (300) or more that the convoys go through and no lane does;
+2. *The seas.* Those with a danger of `OPENHOI_CONVOY_AI_AVOID` [defines] (300) or more that the convoys go through and no lane does;
    then, up to three times, those the convoys would go through instead. **The lanes stay open**, so every convoy keeps a
    clear way, and the second search of section 3 is never needed for these.
 3. *Opened again*, for all, is what sends one convoy so far round that it takes more ships than it spares.
@@ -533,36 +527,36 @@ dangerous beside them.
 
    the seas are marked where gain x `OPENHOI_CONVOY_AI_RISK` is at least a quarter of a ship and more than the cost.
 
-**A mark stays** until the danger known there is under `OPENHOI_CONVOY_AI_KEEP` (30), a tenth of what it took to make it:
+**A mark stays** until the danger known there is under `OPENHOI_CONVOY_AI_KEEP` [defines] (30), a tenth of what it took to make it:
 two months and a half with no ship lost there; or until a lane goes back through that sea though it weighs 1500 more for being
-marked [engine, five times what marks one]. So it takes clearly more to set one than to keep it. Of 928
-marks made in nine months of 1942 by all countries 37 came back within three months of coming off, 29 of them Britain's,
-whose convoys met new losses there.
+marked [engine, five times what marks one]. So it takes clearly more to set one than to keep it. *Measured* by
+`watchmarks` over nine months of 1942 of a headless BlackICE game (section 10): of 928 marks made by all countries 37 came
+back within three months of coming off, 29 of them Britain's, whose convoys met new losses there.
 All of it is one to three commands, and none where nothing
 changes. **It acts at the end of the day a war begins**, by the harbours alone, an enemy's harbour being as good as three
 ships lost.
 
 **c. Seas to never use.** Only to stop **resource** convoys with no way at all but through a sea with
-`OPENHOI_CONVOY_AI_GIVE_UP` (10) ships' worth of danger, where the stockpile has 90 days' [engine, *guess*] use of each good
+`OPENHOI_CONVOY_AI_GIVE_UP` [defines] (10) ships' worth of danger, where the stockpile has 90 days' [engine, *guess*] use of each good
 they bring. **Never where a supply convoy crosses that sea**: it starves nobody; nor where one a player made his own does.
 
-A sea given up stays so while the danger is half of that or more **and** 45 days of stock are left. The convoys that stand for it
+A sea given up stays so while the danger is half of that or more **and** 45 days of stock are left [engine]. The convoys that stand for it
 have no way, so it is judged by the way each would take with everything the AI gave up open at once: several such seas in
 a row are what one convoy stands for, and with one alone opened it would still have none.
 
 **d. A convoy along its own coast** (`CConvoyAiOwn`). Automatic never makes one inside the home block. Where units in the
-home block get under 800 of a thousand of their supplies, the home harbour nearest the most of them is looked at: if it
+home block get under 800 of a thousand of their supplies [engine], the home harbour nearest the most of them is looked at: if it
 holds less than a day's asking while more was asked of it today than passed through it, and an own convoy may run to it
 (section 5), one supply convoy is made to it from the harbour nearer the depot that the best way leads from. One a week at
 most, **and only with ten transports [engine] free and no convoy short of any**: an own convoy is filled before every other,
 and Germany in 1942 had given five of its harbours on the Black Sea the two ships that fetched its ore. Ended from its 21st
-day on where the harbour holds seven days' asking, and at once where the others go short. Given back to automatic where the
+day on where the harbour holds seven days' asking [engine], and at once where the others go short. Given back to automatic where the
 land around it changed so that it runs along the coast no more.
 
 **Escorts it leaves to automatic**, which sends them where a ship was lost lately. Sending them before the first loss was
 built, measured and taken out: raiders of 1940 and 1942 in BlackICE bring a convoy attack of 11 to 60 and more, so a way of
 thirty provinces would want two hundred escorts to turn one away, and escorts that do not turn a raid away are themselves sunk. In two runs of three months from
-January 1940 Britain's guarded convoys were raided three times, turned nobody away and lost 62 escorts and one transport.
+January 1940 of a BlackICE game Britain's guarded convoys were raided three times, turned nobody away and lost 62 escorts and one transport.
 A player who piles escorts on one convoy will see the same.
 
 **The raiders' side.** The original's AI hands its raiders every enemy convoy's way **with no sighting asked**
@@ -570,7 +564,7 @@ A player who piles escorts on one convoy will see the same.
 gains less than against a player. The exposure counts harbours for that reason. Whether the raiders should be blind to what
 they have not seen is another question, of `moving.md`, section 12.
 
-## 10. "Just as good": what was measured
+## 10. What was measured of the AI
 
 The AI has the same commands, the same danger figure and the same maps of who holds what as a player, and looks once a week.
 Whether it uses them as well as one was **measured against nothing ordered, on two saves, and against one
@@ -583,13 +577,18 @@ seeds (`seed=`); the wars part within weeks, so a difference smaller than the se
 `own_convoys` and `convoy_sea_marks`, which without the AI only look again as wars begin. What the countries knew of the danger on the first
 day was filled from the save's record of raids, the same for all.
 
+**The games.** Headless BlackICE games of this engine's, every country the AI's, saved at 1 January 1941 and 1942; the
+runs of a table start from one save. **How each was played to that day - its start, its seed, its build - was not noted**, so nobody
+makes these games again: the tables are what those games did. To repeat the comparison, play BlackICE with nobody playing to the day wanted,
+save, and run `headless` from that save with and without `convoy_ai`, the seeds named alike in both.
+
 **The list** (`convoyorders=FILE`) was made from the map, the losses of 1941 and the ways the convoys sailed: the North Sea,
 the Channel, the seas north of Scotland, the French and Spanish coast and the western Mediterranean closed to Britain's,
 with an own convoy to Alexandria; the strait of Formosa and the China coast to Japan's; Cape Matapan to Italy's, with own
 convoys to Tripoli and Durres. It was given on the first day and not touched again, where the AI looks every week. **The AI's
 maker made it, no player did.**
 
-BlackICE, a headless game's save of 1 January 1942, three months, seeds 21, 22 and 23, the average in brackets (2027-01-01):
+From 1 January 1942, three months, seeds 21, 22 and 23, the average in brackets:
 
 | | nothing | the AI | the list |
 | --- | --- | --- | --- |
@@ -658,12 +657,12 @@ for the lanes; the base game, its submarines weaker; anything set side by side f
 
 **Without the choices** `ConvoyTests` stands unchanged, and `headless ... hash` was set beside main's build: the base game from 1 September to
 1 November 1939, faithful and enhanced, and BlackICE from 1 January 1940 and 1941, every midnight the same. **With them**: recordings played
-back, also across a save and a load, `reload`, `twomachines` and `joinmachines`. The dates and figures are in `savecheck.md`
+back, also across a save and a load, `reload`, `twomachines` and `joinmachines`. The figures are in `savecheck.md`
 (`markseas`, `convoyorders`).
 
 ## 12. What a mod supplies
 
-The three names under `with`; the windows and texts of section 7; where it wants other figures, in `defines.lua`, `military`
+The three names under `with`; the windows and texts of section 7; where it wants other figures, in `common/defines.lua`, section `military`
 (the engine's own values stand where one is missing):
 
     OPENHOI_CONVOY_DANGER_SUNK, _SEEN, _FADE, _PORT, _REACH
