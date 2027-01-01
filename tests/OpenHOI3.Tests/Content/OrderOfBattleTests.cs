@@ -810,7 +810,7 @@ public class OrderOfBattleTests : IDisposable
 		Dictionary<string, CTechnology> technologies = Technologies(types);
 		CCountries countries = ReadModels(types, technologies);
 		CCountry a = countries.Find("AAA")!;
-		a.UnitNames["flat_top"] = new List<string> { "Taken", "Hessen", "Next" };
+		a.UnitNames["flat_top"] = new CUnitNameList(new[] { "Taken", "Hessen", "Next" });
 		a.UnitNamesInUse.Add("Taken");
 		var provinces = new List<OpenHOI3.Sim.Provinces.CProvince>();
 		for (int id = 0; id < 10; id++)

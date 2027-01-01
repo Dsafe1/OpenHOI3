@@ -336,6 +336,9 @@ type are names for divisions.**
 - **A unit of one** - any ship, any wing, a brigade ordered alone - has no name of its own
   and takes its brigade's when it is finished (`buildqueue.md`, section 6).
 
+*Ours:* the lists are kept as the bytes of their names, a name made as it is asked for, and two lists of the same
+names are one (`CUnitNameList`; `docs/performance.md`, section 52). None is changed once it is read.
+
 The patterns hold `$NUM$`, the number; `$ORDER$`, the text of `ST`, `ND` or `RD` for a
 number ending in 1, 2 or 3 and of `TH` for any other; and `$TYPE$`, the text of the type's
 key and `_short`. In English `DIVISION_NAME` is `$NUM$$ORDER$ $TYPE$ Division`: `1st Inf

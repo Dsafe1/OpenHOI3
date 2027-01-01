@@ -296,7 +296,7 @@ public class BuilderTests
 		CCountry country = Germany();
 		CSubUnitType infantry = Type("infantry_brigade");
 		CGameState state = State(country, new[] { infantry }, texts: English());
-		country.UnitNames["infantry_brigade"] = new List<string> { "1. Infanterie-Division", "5. Infanterie-Division", "6. Infanterie-Division" };
+		country.UnitNames["infantry_brigade"] = new CUnitNameList(new[] { "1. Infanterie-Division", "5. Infanterie-Division", "6. Infanterie-Division" });
 		CUnitNames.Register(country, "1. Infanterie-Division");
 
 		string first = CUnitNames.ForDivision(state, country, infantry);
@@ -338,8 +338,8 @@ public class BuilderTests
 		CSubUnitType infantry = Type("infantry_brigade");
 		CSubUnitType destroyer = Type("destroyer", EUnitBranch.Naval);
 		CGameState state = State(country, new[] { infantry, destroyer }, texts: English());
-		country.UnitNames["infantry_brigade"] = new List<string> { "1. Infanterie-Division" };
-		country.UnitNames["destroyer"] = new List<string> { "1. Zerstörergeschwader" };
+		country.UnitNames["infantry_brigade"] = new CUnitNameList(new[] { "1. Infanterie-Division" });
+		country.UnitNames["destroyer"] = new CUnitNameList(new[] { "1. Zerstörergeschwader" });
 
 		Assert.Equal("1st Inf Brigade", CUnitNames.ForSubUnit(state, country, infantry));
 		Assert.Equal("1. Zerstörergeschwader", CUnitNames.ForSubUnit(state, country, destroyer));
@@ -369,7 +369,7 @@ public class BuilderTests
 		CSubUnitType infantry = Type("infantry_brigade");
 		CSubUnitType destroyer = Type("destroyer", EUnitBranch.Naval);
 		CGameState state = State(country, new[] { infantry, destroyer }, texts: English());
-		country.UnitNames["infantry_brigade"] = new List<string> { "44. Infanterie-Division" };
+		country.UnitNames["infantry_brigade"] = new CUnitNameList(new[] { "44. Infanterie-Division" });
 		var simulation = new CSimulation(state);
 
 		simulation.Post(new COrderUnitCommand(Ger, new[] { ("infantry_brigade", ""), ("infantry_brigade", "") }));
