@@ -493,6 +493,11 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 				seat.Natural = new Vector2(0f, wanted);
 				layout = true;                              // its screen has it higher, or lower
 			}
+			if (seat.Control is CGuiOverlappingBox { Fits: true } fitting && fitting.WholeWidth != seat.Natural.X)
+			{
+				seat.Natural = new Vector2(fitting.WholeWidth, 0f);
+				layout = true;                              // as wide as what it holds, which is another thing now
+			}
 			string? words = WordsOf(seat.Control);
 			if (words != seat.Words)
 			{

@@ -819,20 +819,31 @@ public sealed class CUiDrawListBuilder
 				return;
 			}
 			default:
-				into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(rect), unlit));
+				bool up = props.Text("axis") == "up";
+				into.Add(new CUiDrawPolygon(id, style.Shape.Outline(rect), unlit));
 				if (value > 0)
 				{
-					into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(props.Text("axis") == "up"
-						? rect with { Y = rect.Y + rect.H * (1 - value), H = rect.H * value } : rect with { W = rect.W * value }), lit));
+					InShape(up ? rect with { Y = rect.Y + rect.H * (1 - value), H = rect.H * value } : rect with { W = rect.W * value }, lit);
 				}
 				if (props.Get("tip") is { } tip)
 				{
 					double past = Figure(props.Get("tip_past"), TipPast);
-					CUiRect line = props.Text("axis") == "up" ? new CUiRect(rect.X - past, rect.Y + rect.H * (1 - value) - 1, rect.W + 2 * past, 2)
+					CUiRect line = up ? new CUiRect(rect.X - past, rect.Y + rect.H * (1 - value) - 1, rect.W + 2 * past, 2)
 						: new CUiRect(rect.X + rect.W * value - 1, rect.Y - past, 2, rect.H + 2 * past);
-					into.Add(new CUiDrawPolygon(id, CUiShape.Rectangle.Outline(line), Colour(tip).TimesAlpha(alpha)));
+					InShape(line, Colour(tip).TimesAlpha(alpha));
 				}
 				return;
+		}
+
+		// A part of a bar cut at its style's shape - a card's cut corner -; whole where it has none.
+		void InShape(CUiRect part, CUiRgba colour)
+		{
+			List<Vector2> outline = style.Shape.Equals(CUiShape.Rectangle) ? CUiShape.Rectangle.Outline(part)
+				: CUiPolygon.Within(style.Shape.Outline(rect), part);
+			if (outline.Count > 2)
+			{
+				into.Add(new CUiDrawPolygon(id, outline, colour));
+			}
 		}
 	}
 

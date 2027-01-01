@@ -87,6 +87,30 @@ public partial class CGuiOverlappingBox : CGuiObject, Ui.IUiScrolled
 
 	private bool _glides;
 
+	/// <summary>
+	/// Ours, for a declared window (uilanguage.md, section 10.3, <c>width = fit</c>): as wide as its elements whole, and closed up evenly
+	/// where its row has less room for it.
+	/// </summary>
+	public bool Fits
+	{
+		get => _fits;
+		set
+		{
+			if (_fits != value)
+			{
+				_fits = value;
+				Arrange();
+			}
+		}
+	}
+
+	private bool _fits;
+
+	/// <summary>How wide its elements are beside one another, each whole.</summary>
+	public float WholeWidth => _elements.Count == 0 ? 0f : Interface.COverlappingLayout.Whole(_elements[0].Size.X, Spacing, _elements.Count);
+
+	private int Spacing => (int)(_type.Spacing.Raw / CFixedPoint.Scale);
+
 	/// <summary>The room between two elements of a box that glides.</summary>
 	public float Gap
 	{
@@ -216,11 +240,21 @@ public partial class CGuiOverlappingBox : CGuiObject, Ui.IUiScrolled
 			LayAlong();
 			return;
 		}
+		TellSurface();                                      // one as wide as what it holds is laid out again where that changed
+		if (_fits && !_down)
+		{
+			List<int> closed = Interface.COverlappingLayout.ClosedUp(Size.X, _elements[0].Size.X, Spacing, _elements.Count);
+			for (int index = 0; index < _elements.Count; index++)
+			{
+				_elements[index].Position = new Vector2(closed[index], 0f);
+			}
+			return;
+		}
 		// The original's figures are whole: the box's width, the first element's and the spacing.
 		// The box's own width, which is the file's unless a declared window has given it another.
 		List<int> places = Interface.COverlappingLayout.Places(Mathf.RoundToInt(_down ? Size.Y : Size.X),
 			(int)(_down ? _elements[0].Size.Y : _elements[0].Size.X),
-			(int)(_type.Spacing.Raw / CFixedPoint.Scale), _elements.Count, Format);
+			Spacing, _elements.Count, Format);
 		for (int index = 0; index < _elements.Count; index++)
 		{
 			_elements[index].Position = _down ? new Vector2(0f, places[index]) : new Vector2(places[index], 0f);

@@ -210,6 +210,29 @@ public static class CTechnologyScreenText
 		return (int)((progress.Raw * 100) >> CFixed15.Places);
 	}
 
+	/// <summary>
+	/// How the research of a technology of the tree stands, in one word for a declared window: <c>no</c>, not on the queue;
+	/// <c>held</c>, on it though its level may not be researched, so that it is passed over; <c>waits</c>, on it and given nothing,
+	/// the leadership having run out before it; <c>worked</c>, given leadership, a whole point or less.
+	/// </summary>
+	/// <param name="leadership">What the project is given of a day's research leadership (<c>CResearch.ShareOut</c>).</param>
+	public static string Research(bool queued, bool mayResearch, CFixedPoint leadership)
+	{
+		return !queued ? "no" : !mayResearch ? "held" : leadership.Raw > 0 ? "worked" : "waits";
+	}
+
+	/// <summary>How far a level has got as a share of one, to the thousandth, for a declared window's meter: finer than <see cref="QueueProgress"/>, and cut off as that is.</summary>
+	public static string QueueShare(CFixed15 progress)
+	{
+		return (((progress.Raw * 1000) >> CFixed15.Places) / 1000m).ToString("0.###", CultureInfo.InvariantCulture);
+	}
+
+	/// <summary>How many years before its time the level after the one the country has would be researched: nought once it is due, or where there is none.</summary>
+	public static int YearsAhead(CTechnology technology, int level, int year)
+	{
+		return level >= technology.HighestLevel ? 0 : Math.Max(0, YearDue(technology, level) - year);
+	}
+
 	/// <summary>Which background a project gets, from the leadership it is given a day.</summary>
 	public static EQueueBackground QueueBackground(CFixedPoint leadership)
 	{

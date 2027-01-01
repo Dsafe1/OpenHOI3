@@ -652,6 +652,9 @@ public partial class CTechnologyView : CCountryView
 		}
 	}
 
+	/// <summary>What each project on the queue is given of a day's research leadership, as this pass of the screen worked it out: for the queue's lines and the tree's cards alike.</summary>
+	private Dictionary<string, CFixedPoint> _given = new(StringComparer.OrdinalIgnoreCase);
+
 	/// <summary>A folder's entries - every technology of it, at the position named after it - made where they are not the ones that stand.</summary>
 	private List<CTechTreeEntry> Folder(string folder)
 	{
@@ -701,7 +704,7 @@ public partial class CTechnologyView : CCountryView
 			entry.DoublePressed += () => ToggleResearch(technology);
 			// The whole entry answers alike, whichever of its elements is under the mouse.
 			entry.Window.SetTooltips(_ => CTechnologyTooltips.TreeEntry(Context.Localisation.Localise, Simulation.State, Player, technology));
-			entry.Update(Simulation.State, Player, Context.Localisation.Localise);
+			entry.Update(Simulation.State, Player, Context.Localisation.Localise, _given);
 			tree.Add(entry);
 		}
 		return tree;
@@ -743,6 +746,7 @@ public partial class CTechnologyView : CCountryView
 		CCountry country = Player;
 		Func<string, string> localise = Context.Localisation.Localise;
 
+		_given = CResearch.ShareOut(state, country, CLeadership.Allocated(country, ELeadershipCategory.Research));
 		TakeArrangement();
 		// At a mod's home the last folder's picture stays where the tree was, unseen, for the tree to zoom back into.
 		string shown = _folder.Length > 0 || _home is null ? _folder : _treeFolder;
@@ -773,7 +777,7 @@ public partial class CTechnologyView : CCountryView
 		ShowQueue(state, country, localise);
 		foreach (CTechTreeEntry entry in _tree)
 		{
-			entry.Update(state, country, localise);
+			entry.Update(state, country, localise, _given);
 		}
 
 		// The panel for one technology stands where the skills do.
@@ -892,11 +896,9 @@ public partial class CTechnologyView : CCountryView
 			_queueList.Arrange(_queue.ConvertAll(line => (Control)line.Window));
 		}
 
-		Dictionary<string, CFixedPoint> given = CResearch.ShareOut(state, country,
-			CLeadership.Allocated(country, ELeadershipCategory.Research));
 		foreach (CCurrentResearchEntry line in _queue)
 		{
-			line.Update(state, country, given.GetValueOrDefault(line.Technology.Name), localise);
+			line.Update(state, country, _given.GetValueOrDefault(line.Technology.Name), localise);
 		}
 	}
 

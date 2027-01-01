@@ -330,7 +330,12 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
 - **What the screen says of itself** to a window a mod declares (`uilanguage.md`, 13.4), nothing of it shown by the original's: each entry of
   the tree the facts `technology`, its name, and `level`, the level worked towards of how many (`3/12`), the words for one had to its
   last, or nothing, `complete`, whether the country has all there is of it - the original shows one of many levels as one that
-  cannot be researched then -, and `looked_at`, the one the panel is about while it is open; the screen `tree_folder`, the folder whose
+  cannot be researched then -, `looked_at`, the one the panel is about while it is open, `standing`, the word a line of the search has (`queued`, `done`, `open`, `locked`), and how its research stands, `research`: `no`, not on the queue, `worked`, given leadership, `waits`,
+  on the queue and given none because it ran out before it, `held`, passed over because its `allow` has stopped holding (section 6). While it is on the queue an entry has **the figures of its line there, worked out by the
+  same routines from the same share of the day's leadership** (`CResearch.ShareOut`, once a pass for the queue and the tree together): `research_percent`, `progress`'s hundredths; `research_share`, the same to the thousandth as a share of
+  one, for a meter; `research_date`, `data`'s day as the line writes it, nothing where it has a question mark; `research_soon`, whether that is within a year, so that a day and a month say it; and `held_why`, while it is `held`, the sentence and the needs the
+  line's tooltip gives. `years_ahead` is how many years before its time the level worked towards is - what the year's penalty counts (`research.md`, section 3) -, nought once it is due. BlackICE's theme "Black ICE" draws the card as the bar of its
+  research from these (the user's choice, 2027-01-01); its other themes do not ask for them. **The card is never made again for them**: a day's progress is a fact that changes, and the bar runs on to it by its `change`; the screen `tree_folder`, the folder whose
   tree is up, which stays as a mod's home comes over it, `tech_page` (`tree`, `skills`), `tech_branch`, `tech_open`, whether a folder is, and
   `leadership`, the figure of the heading alone; a line of the queue `dated` (`yes`, `no`), whether there is a day it will be done, and `allowed` (section 6), where the
   original writes a question mark; a theory or practical `skill_name` and `skill_kind` (`theory`, `practical`). Each theory and practical is put at its `<category>_position` (`AddBeside`),

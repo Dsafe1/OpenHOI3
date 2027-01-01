@@ -128,6 +128,7 @@ public partial class CUiSurface
 		Vector2 size = element is CGuiWindow { OwnSurface: { } put } ? put.LaidSize
 			: element is CGuiTextBox { Text.Length: > 0 } written ? new Vector2(seat.DeclaredSize.X, written.DrawnHeight)
 			: element is CGuiIcon { NaturalSize: { X: > 0f } natural } ? natural
+			: element is CGuiOverlappingBox fitting && FitsAcross(node.EffectiveProps(_conditions)) ? new Vector2(fitting.WholeWidth, seat.DeclaredSize.Y)
 			: element is CGuiListBox { WantedHeight: { } wanted } ? new Vector2(seat.DeclaredSize.X, wanted) : seat.DeclaredSize;
 		return new CUiRect(type.Position.X, type.Position.Y, size.X, size.Y);
 	}

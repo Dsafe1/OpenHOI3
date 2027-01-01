@@ -45,4 +45,16 @@ public class OverlappingLayoutTests
 	{
 		Assert.Empty(COverlappingLayout.Places(255, 32, 3, 0, EGuiTextFormat.Centre));
 	}
+
+	/// <summary>Ours: a box as wide as what it holds has each whole, and given less closes them up evenly, the last ending at its edge.</summary>
+	[Fact]
+	public void AFittedBoxHasThemWholeAndClosesUpToItsEnd()
+	{
+		Assert.Equal(56f, COverlappingLayout.Whole(18, 1, 3));
+		Assert.Equal(new[] { 0, 19, 38 }, COverlappingLayout.ClosedUp(56, 18, 1, 3));
+		Assert.Equal(new[] { 0, 10, 20 }, COverlappingLayout.ClosedUp(38, 18, 1, 3));
+		Assert.Equal(new[] { 0, 0 }, COverlappingLayout.ClosedUp(10, 18, 1, 2));
+		Assert.Equal(new[] { 0 }, COverlappingLayout.ClosedUp(18, 18, 1, 1));
+		Assert.Equal(0f, COverlappingLayout.Whole(18, 1, 0));
+	}
 }

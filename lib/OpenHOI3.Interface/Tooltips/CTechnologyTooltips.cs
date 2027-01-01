@@ -218,7 +218,7 @@ public static class CTechnologyTooltips
 	/// <c>allow</c> has stopped holding, so it keeps its place and is given nothing (<c>docs/mechanics/research.md</c>, section 2):
 	/// the sentence, and the block's account of itself. Nothing for one that may be researched.
 	/// </summary>
-	private static string Held(Func<string, string> localise, CGameState state, CCountry country, CTechnology technology)
+	public static string Held(Func<string, string> localise, CGameState state, CCountry country, CTechnology technology)
 	{
 		return localise(HeldKey) == HeldKey || CResearch.MayResearchNext(state, country, technology) ? ""
 			: localise(HeldKey) + "\n" + WhyNot(localise, state, country, technology);

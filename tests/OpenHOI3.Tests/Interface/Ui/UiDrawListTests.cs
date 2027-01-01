@@ -98,6 +98,29 @@ public class UiDrawListTests
 	}
 
 	[Fact]
+	public void A_bar_with_a_style_is_cut_at_its_shape_and_its_tip_with_it()
+	{
+		static List<CUiDrawPolygon> Bar(string value)
+		{
+			var files = new UiFiles($$"""
+				style = { name = "card" shape = { cut = { lower_right = 8 } } }
+				window = { name = "w" column = {
+					meter = { name = "course" style = card value = {{value}} tip = "#FF0000" tip_past = 0 width = 100 height = 20 colours = { "#FFFFFF" "#000000" } }
+				} }
+				""");
+			(CUiTree tree, CUiLayoutBuilder layout, CUiBox root) = UiLayoutBuilderTests.Lay(files, "w");
+			files.NoProblems();
+			return new CUiDrawListBuilder(tree, root, layout.Styles, files.Look()).Build().Before(tree.Find("course")!.Id).Cast<CUiDrawPolygon>().ToList();
+		}
+		List<CUiDrawPolygon> half = Bar("0.5");
+		Assert.Equal(5, half[0].Points.Count);
+		Assert.Equal((0f, 50f, 20f), (half[1].Points.Min(p => p.X), half[1].Points.Max(p => p.X), half[1].Points.Max(p => p.Y)));
+		Assert.Equal((49f, 51f, 20f), (half[2].Points.Min(p => p.X), half[2].Points.Max(p => p.X), half[2].Points.Max(p => p.Y)));
+		// Near its end the cut corner takes its part of both: nothing is drawn past the shape.
+		Assert.All(Bar("0.97").SelectMany(part => part.Points), p => Assert.True(p.X + p.Y <= 112.001f, $"{p}"));
+	}
+
+	[Fact]
 	public void A_sweep_of_a_nodes_own_fills_its_meter_and_runs_its_number_up_in_its_own_form()
 	{
 		var files = new UiFiles("""

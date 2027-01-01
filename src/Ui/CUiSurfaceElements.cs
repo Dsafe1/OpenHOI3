@@ -503,6 +503,9 @@ public partial class CUiSurface
 
 	private readonly Dictionary<CGuiOverlappingBox, CUiRail> _boxRails = new();
 
+	/// <summary>Whether a box is said to be as wide as what it holds: <c>width = fit</c>, written - with none it has its file's.</summary>
+	private static bool FitsAcross(CUiProps props) => props.Get("width") is { Form: EUiValueForm.Fit };
+
 	/// <summary>
 	/// A box where layout puts it (section 10.3): with <c>scroll = glide</c> its elements whole beside one another and moved along
 	/// it, and with a <c>rail</c> a strip at its foot - at its right where it runs down - kept free for it.
@@ -510,6 +513,11 @@ public partial class CUiSurface
 	private void PlaceBox(CGuiOverlappingBox box, CUiProps props, Rect2 room)
 	{
 		bool glides = props.Text("scroll") == "glide";
+		box.Fits = !glides && FitsAcross(props);
+		if (_seatOf.TryGetValue(box, out CUiSeat? fitted))
+		{
+			fitted.Natural = new Vector2(box.WholeWidth, 0f);
+		}
 		box.Gap = glides && props.Get("gap") is { } gap ? (float)Look.NumberOf(gap) : 0f;
 		box.Glides = glides;
 		CUiProps? keys = glides ? props.Get("rail")?.Block : null;

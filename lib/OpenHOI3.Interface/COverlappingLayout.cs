@@ -54,6 +54,23 @@ public static class COverlappingLayout
 		return places;
 	}
 
+	/// <summary>How wide a row is with every element whole, <paramref name="spacing"/> apart: a declared window's box that is as wide as what it holds.</summary>
+	public static float Whole(float elementWidth, int spacing, int count) => count < 1 ? 0f : count * (elementWidth + spacing) - spacing;
+
+	/// <summary>
+	/// Ours, for such a box: the elements whole from its left, and closed up evenly where its row has given it less, the last ending at its right edge.
+	/// </summary>
+	public static List<int> ClosedUp(float boxWidth, float elementWidth, int spacing, int count)
+	{
+		float step = count < 2 ? 0f : Math.Max(0f, Math.Min(elementWidth + spacing, (boxWidth - elementWidth) / (count - 1)));
+		var places = new List<int>(Math.Max(0, count));
+		for (int index = 0; index < count; index++)
+		{
+			places.Add((int)(index * step + 0.01f));
+		}
+		return places;
+	}
+
 	/// <summary>The step times an element's number, plus a half, cut to a whole number: rounded, as the original places it.</summary>
 	private static int Offset(int index, float step)
 	{
