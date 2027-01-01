@@ -117,7 +117,7 @@ public class ConvoyWindowTests
 	{
 		CGameState state = World("a", "b");
 		Convoy(state, 7, transports: 2, escorts: 1);
-		new CCancelConvoyCommand(7).Execute(state);
+		new CCancelConvoyCommand(Eng, 7).Execute(state);
 		CCountry england = state.Country(Eng)!;
 		Assert.Empty(england.Convoys);
 		Assert.Equal(12, england.Transports);

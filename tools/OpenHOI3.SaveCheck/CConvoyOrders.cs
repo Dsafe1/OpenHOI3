@@ -129,7 +129,7 @@ internal sealed class CConvoyOrders
 				var keep = new CKeepConvoyShipsCommand(order.Country, found.Id, numbers[2], numbers[3]);
 				return Run(simulation, keep, keep.Refusal(state));
 			case "end":
-				return Run(simulation, new CCancelConvoyCommand(found.Id), EOwnConvoyRefusal.None);
+				return Run(simulation, new CCancelConvoyCommand(order.Country, found.Id), EOwnConvoyRefusal.None);
 			default:
 				var own = new CSetConvoyOwnCommand(order.Country, found.Id, order.Verb == "mark");
 				return Run(simulation, own, own.Refusal(state));

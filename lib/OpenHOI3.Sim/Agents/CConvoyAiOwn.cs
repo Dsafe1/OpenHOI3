@@ -56,7 +56,7 @@ internal static class CConvoyAiOwn
 			else if (country.TransportsAtSharing < country.TransportsNeeded
 				|| (state.TotalHours - convoy.StartHour >= CoastDays * CGameState.HoursPerDay && HoldsDays(state.Province(convoy.End), DaysHeld)))
 			{
-				yield return new CCancelConvoyCommand(convoy.Id);
+				yield return new CCancelConvoyCommand(country.Tag, convoy.Id);
 			}
 		}
 		// Only with ships to spare: an own convoy is filled before every other, and one along the coast must not take the

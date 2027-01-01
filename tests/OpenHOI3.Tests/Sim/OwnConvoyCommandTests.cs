@@ -273,12 +273,44 @@ public class OwnConvoyCommandTests : COwnConvoyWorld
 		own.Transports = 5;
 		own.Escorts = 2;
 
-		var cancel = new CCancelConvoyCommand(own.Id);
+		var cancel = new CCancelConvoyCommand(Ger, own.Id);
 		Assert.True(cancel.MayExecute(_state));
 		cancel.Execute(_state);
 
 		Assert.Empty(_germany.Convoys);
 		Assert.Equal((5, 2), (_germany.Transports, _germany.Escorts));
+	}
+
+	[Fact]
+	public void A_convoy_is_cancelled_only_for_the_country_that_has_it()
+	{
+		CConvoy own = Own(_kiel, _tsingtao);
+		var pol = new CCountryTag("POL");
+
+		var anothers = new CCancelConvoyCommand(pol, own.Id);
+		Assert.False(anothers.MayExecute(_state));
+		anothers.Execute(_state);
+		Assert.Single(_germany.Convoys);
+
+		// The host lets through its own country's, and not one that says it is for the convoy's owner.
+		var cancel = new CCancelConvoyCommand(Ger, own.Id);
+		Assert.True(COrderCheck.MayGive(cancel, Ger));
+		Assert.False(COrderCheck.MayGive(cancel, pol));
+	}
+
+	[Fact]
+	public void A_cancelling_recorded_without_its_country_still_plays_and_no_client_may_send_one()
+	{
+		CConvoy own = Own(_kiel, _tsingtao);
+		string named = CWire.Write(new CCancelConvoyCommand(Ger, own.Id));
+		string unnamed = System.Text.RegularExpressions.Regex.Replace(named, "\"_country\":(\"[^\"]*\"|\\{[^}]*\\}),?", "");
+		Assert.DoesNotContain("_country", unnamed);
+
+		CCommand old = CWire.Read(unnamed, _state);
+		Assert.False(COrderCheck.MayGive(old, Ger));
+		Assert.True(old.MayExecute(_state));
+		old.Execute(_state);
+		Assert.Empty(_germany.Convoys);
 	}
 
 	// --- recorded, and on another machine ---

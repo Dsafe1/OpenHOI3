@@ -294,8 +294,10 @@ cannot sail today still keeps a second one out.
 
 `COwnConvoyCommand` does not ask for a way: drawn to a place no way leads to, it stands there red, and the map has said so
 beforehand. The automatic one to that harbour then stays: taken away, the upkeep would make it again the same night with no
-ships. Ending one is the original's `CCancelConvoyCommand`. It names no country, so the host lets anybody's through:
-known, as it is for the other convoy commands of the original, and left.
+ships. Ending one is the original's `CCancelConvoyCommand`, which names its country here as the four above do, so that the
+host refuses one for somebody else's. An order of an older recording names none and is for whoever has the convoy; from a
+client the host refuses it. The original's other convoy commands - a convoy made in its window, ships and goods changed -
+name no country, so the host lets anybody's through: known, and left.
 
 What the original's ships and goods commands do is unchanged; the details window posts `CKeepConvoyShipsCommand` in
 their place for an own convoy.

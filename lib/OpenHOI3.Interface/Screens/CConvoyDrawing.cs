@@ -195,7 +195,7 @@ public sealed class CConvoyDrawing
 
 	/// <summary>The order that takes a convoy away, or null where it may not be.</summary>
 	public CCommand? Remove(int id) => _state.Country(_country) is { } country && COwnConvoyOrders.Find(country, id) is { } convoy
-		&& MayRemove(_state, convoy) == EConvoyRemoval.May ? new CCancelConvoyCommand(id) : null;
+		&& MayRemove(_state, convoy) == EConvoyRemoval.May ? new CCancelConvoyCommand(_country, id) : null;
 
 	/// <summary>What a convoy from a harbour carries, and why none may start there.</summary>
 	public (bool Supplies, EOwnConvoyRefusal Refusal) StartAt(int province)
