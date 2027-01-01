@@ -48,6 +48,7 @@ ones for testing and have no section of their own.
 - A save of a game no longer recorded offers no replay that ends earlier.
 - Space no longer turns the debug menu's last clicked switch instead of pausing the game.
 - Pasting into a text box keeps letters such as Š, ž and œ.
+- The production screen no longer overwrites the slider automation on days the IC changes.
 - In enhanced games, an unplaced battle plan text goes when the window is closed.
 - In enhanced games, weather fronts cross the date line.
 - In enhanced games, low-pressure zones keep making new weather fronts after the first months.
