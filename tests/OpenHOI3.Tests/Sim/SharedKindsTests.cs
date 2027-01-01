@@ -9,7 +9,7 @@ using Xunit;
 namespace OpenHOI3.Tests.Sim;
 
 /// <summary>
-/// Modifiers that share one list of their kinds (<c>docs/performance.md</c>, section 52), set beside plain lists of their
+/// Modifiers that share one list of their kinds (<c>docs/performance.md</c>, section 57), set beside plain lists of their
 /// own: a change of one must show in that one alone.
 /// </summary>
 public class SharedKindsTests
