@@ -57,7 +57,7 @@ public static class CSaveConvoys
 		}
 		if (enhanced && convoy.IsOwn)
 		{
-			writer.Quoted(OwnKey, string.Create(CultureInfo.InvariantCulture, $"{convoy.KeepTransports} {convoy.KeepEscorts}{(convoy.IsByHand ? " 1" : "")}"));
+			writer.Quoted(OwnKey, convoy.IsByHand ? "1" : "0");
 		}
 		writer.End();
 	}
@@ -146,16 +146,15 @@ public static class CSaveConvoys
 		return convoy;
 	}
 
-	/// <summary>The line of an own convoy. One that is not two numbers in their range leaves the convoy to automatic, and is reported.</summary>
+	/// <summary>The line of an own convoy: whether a player made it. One that says neither leaves the convoy to automatic, and is reported.</summary>
 	private static void ReadOwn(CConvoy convoy, string? text, CSaveReport report)
 	{
-		int[] keep = (text ?? "").Trim('"').Split(' ').Select(part => int.TryParse(part, NumberStyles.Integer,
-			CultureInfo.InvariantCulture, out int value) ? value : int.MinValue).ToArray();
-		if (keep.Length is not (2 or 3) || (keep.Length == 3 && keep[2] != 1) || keep.Any(value => value is < CConvoy.AsNeeded or > COwnConvoyOrders.MostKept))
+		string made = (text ?? "").Trim('"');
+		if (made is not ("0" or "1"))
 		{
 			report.Unread("convoy", OwnKey);
 			return;
 		}
-		(convoy.IsOwn, convoy.KeepTransports, convoy.KeepEscorts, convoy.IsByHand) = (true, keep[0], keep[1], keep.Length == 3);
+		(convoy.IsOwn, convoy.IsByHand) = (true, made == "1");
 	}
 }

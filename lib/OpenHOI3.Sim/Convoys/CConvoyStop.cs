@@ -215,13 +215,10 @@ public sealed class CConvoyStop
 		{
 			return null;
 		}
-		bool own = COwnConvoys.IsOwn(state, convoy);
-		bool told = own && convoy.KeepTransports != CConvoy.AsNeeded;
 		return new CConvoyStop
 		{
-			Reason = told && convoy.KeepTransports == 0 ? EConvoyStop.KeepsNone
-				: !own && !owner.AutoMaintainConvoys ? EConvoyStop.ShipsByHand
-				: !convoy.IsSupply && !told && !Yields(state, network, convoy) ? EConvoyStop.NothingToLoad
+			Reason = !owner.AutoMaintainConvoys ? EConvoyStop.ShipsByHand
+				: !convoy.IsSupply && !Yields(state, network, convoy) ? EConvoyStop.NothingToLoad
 				: owner.Transports <= 0 ? EConvoyStop.NoShipsFree
 				: EConvoyStop.ShipsToCome,
 			Provinces = new[] { convoy.Start },

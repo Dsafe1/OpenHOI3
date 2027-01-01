@@ -15,8 +15,8 @@ using OpenHOI3.Sim.Countries;
 namespace OpenHOI3.Screens;
 
 /// <summary>
-/// Convoys on the map: the strip of tools the supply and the naval map mode have, the drawing of a new convoy from
-/// harbour to harbour, and a convoy of the list shown. What is lit and said is <see cref="CConvoyDrawing"/>'s and
+/// The convoy map mode: the bar of its tools, a convoy clicked and shown, one drawn from harbour to harbour
+/// and one taken away. What is lit and said is <see cref="CConvoyDrawing"/>'s and
 /// <see cref="COwnConvoyText"/>'s; this finds the mod's windows, hands them the words and takes the mouse. In a game or a
 /// mod without them it does nothing. See <c>docs/mechanics/ownconvoys.md</c>, section 7.
 /// </summary>
@@ -24,6 +24,10 @@ public sealed partial class CConvoyMapTool : Control
 {
 	/// <summary>How far the pointer may move between a press and its release for a click, in pixels of the screen.</summary>
 	private const float ClickSlack = 6f;
+
+	/// <summary>How near the pointer has to be to a convoy's disc or its line to mean it, in pixels of the screen.</summary>
+	private const float DiscReach = 12f;
+	private const float LineReach = 6f;
 
 	private CGuiContext _context = null!;
 	private CSimulation _simulation = null!;
@@ -34,7 +38,10 @@ public sealed partial class CConvoyMapTool : Control
 	private CConvoyMapLayer? _layer;
 	private CGuiWindow? _tools;
 	private CGuiWindow? _strip;
-	private CGuiButton? _details;
+	private CGuiButton? _removeShown;
+	private readonly CConvoyPicker _picker = new();
+	private (EConvoyDrawing Stage, int Changes, long Day) _pickerMade = (EConvoyDrawing.Off, -1, -1);
+	private List<int> _under = new();
 	private Func<InputEvent, bool>? _plansInput;
 	private bool _holdsInput;
 	private Vector2? _press;
@@ -64,33 +71,57 @@ public sealed partial class CConvoyMapTool : Control
 
 	private Func<string, string> Localise => _context.Localisation.Localise;
 
+	/// <summary>Whether the map is in the mode and the tool has it.</summary>
 	public bool IsOut => _drawing.Stage != EConvoyDrawing.Off;
+
+	/// <summary>Whether a tool is in hand that takes the left button's every click.</summary>
+	private bool HasTool => _drawing.Stage is EConvoyDrawing.PickStart or EConvoyDrawing.PickEnd or EConvoyDrawing.Remove or EConvoyDrawing.Seas;
 
 	public override void _Ready()
 	{
 		Name = "ConvoyMapTool";
 		MouseFilter = MouseFilterEnum.Ignore;
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		_tools = Window(COwnConvoyText.ToolsName);
-		_strip = Window(COwnConvoyText.MapName);
-		Bind(_tools, "new", "NEW", Begin);
-		if (Bind(_tools, "close", null, () => _toolsShut = true) is { } shut)
-		{
-			shut.Tooltip = () => COwnConvoyText.Tip(Localise, "TOOLS_CLOSE");
-		}
+		_tools = Window(COwnConvoyText.ToolsName, null);
+		_strip = Window(COwnConvoyText.MapName, _tools);
+		Bind(_tools, "new", "NEW", () => Toggle(_drawing.Stage is EConvoyDrawing.PickStart or EConvoyDrawing.PickEnd, Begin));
+		Bind(_tools, "remove", "REMOVE", () => Toggle(_drawing.Stage == EConvoyDrawing.Remove, BeginRemove));
 		MakeSeas();
-		Bind(_strip, "close", null, PutAway);
-		// Escape in a declared window is a step back, as the right button's click is (uilanguage.md, section 16).
-		_strip?.PutAwayBy(Back);
-		_seas?.PutAwayBy(Back);
-		_details = Bind(_strip, "details", "DETAILS", () =>
+		// Escape in a declared window is a step back, as the right button's click is (uilanguage.md, section 16), and with nothing to step back from the map's.
+		if (_tools is not null)
+		{
+			_tools.PutsAway = () =>
+			{
+				if (!HasTool && _drawing.Stage != EConvoyDrawing.Shown)
+				{
+					return false;
+				}
+				Back();
+				return true;
+			};
+			_tools.CloseAsked += LeaveTheMode;                // a mod's cross in its corner: the window is there for as long as the map is in the mode
+		}
+		Bind(_strip, "close", null, PutDown);
+		Bind(_strip, "details", "DETAILS", () =>
 		{
 			if (_drawing.Shown is { } convoy)
 			{
-				PutAway();
+				PutDown();
 				DetailsAsked?.Invoke(convoy);
 			}
 		});
+		_removeShown = Bind(_strip, "remove", "REMOVE_THIS", () =>
+		{
+			if (_drawing.Shown is { } convoy)
+			{
+				TakeAway(convoy);
+			}
+		});
+		if (_removeShown is not null)
+		{
+			_removeShown.Tooltip = () => _drawing.Shown is { } convoy
+				? COwnConvoyText.RemovalTip(Localise, _simulation.State, convoy) : COwnConvoyText.Tip(Localise, "REMOVE_THIS");
+		}
 	}
 
 	public override void _ExitTree()
@@ -102,13 +133,14 @@ public sealed partial class CConvoyMapTool : Control
 		_signs = null;
 	}
 
-	private CGuiWindow? Window(string name)
+	/// <summary>A window of the mod's, put away; with another given it is a part of that one, at the place it declares there.</summary>
+	private CGuiWindow? Window(string name, CGuiWindow? of)
 	{
 		if (_context.Types.FindWindow(name) is null || CGuiWindow.Create(_context, name) is not { } window)
 		{
 			return null;
 		}
-		AddChild(window);
+		(of ?? (Control)this).AddChild(window);
 		window.ShowQuietly(false);
 		return window;
 	}
@@ -148,16 +180,56 @@ public sealed partial class CConvoyMapTool : Control
 	/// <summary>Whether a game and a mod have it: the choice, the windows, and a country that takes the player's orders.</summary>
 	public bool IsOffered => _strip is not null && _simulation.TakesCommands && CConvoyDrawing.IsOffered(_simulation.State);
 
-	/// <summary>Whether the player closed the small box of the two buttons: it stays away until he chooses one of its map modes again, or a tool is taken out.</summary>
-	private bool _toolsShut;
-	private bool _wasInItsMode;
+	/// <summary>Whether the game has the mode: one of its choices is on and the mod declares its tools.</summary>
+	public bool HasMode => _tools is not null && (IsOffered || OffersSeas);
 
-	/// <summary>A map mode chosen by its button, one that is on already too.</summary>
-	public void ModeChosen() => _toolsShut = false;
+	private bool InItsMode => _mapView.Mode == CMapView.MapMode.Convoy;
 
-	private bool InItsMode => _mapView.Mode is CMapView.MapMode.Supply or CMapView.MapMode.Naval;
+	/// <summary>The map mode before this one; the Naval one, whose list has it, where the game came up in it.</summary>
+	private CMapView.MapMode _modeBefore = CMapView.MapMode.Naval;
 
-	/// <summary>A new convoy drawn, in the supply map mode where the map is in neither of the two.</summary>
+	private void LeaveTheMode()
+	{
+		_mapView.ClearCustom();
+		_mapView.Mode = _modeBefore;
+	}
+
+	/// <summary>A tool's button: the tool taken, or put down where it is in hand.</summary>
+	private void Toggle(bool inHand, Action take)
+	{
+		if (inHand)
+		{
+			PutDown();
+		}
+		else
+		{
+			take();
+		}
+	}
+
+	/// <summary>Convoys taken away, each by a click.</summary>
+	private void BeginRemove()
+	{
+		if (!IsOffered)
+		{
+			return;
+		}
+		TakeTheMap();
+		_made = "";
+		_drawing.BeginRemove();
+		Show();
+	}
+
+	/// <summary>The tool put down, the map staying in its mode.</summary>
+	private void PutDown()
+	{
+		CloseWarning();
+		_made = "";
+		_drawing.Browse();
+		Show();
+	}
+
+	/// <summary>A new convoy drawn, the map put in the convoy mode first where it is in another.</summary>
 	public void Begin()
 	{
 		if (!IsOffered)
@@ -193,27 +265,31 @@ public sealed partial class CConvoyMapTool : Control
 		Show();
 	}
 
-	/// <summary>The tool put away, the map as its mode has it again.</summary>
+	/// <summary>The map let go, as it goes to another mode or under a screen.</summary>
 	public void PutAway()
 	{
 		_drawing.End();
 		LetGoOfTheMap();
 		CloseWarning();
 		Tint(force: true);
-		Put(_seas, false);
-		Put(_strip, false);
+		ShowPart();
 	}
 
 	private void TakeTheMap()
 	{
-		_toolsShut = false;
 		if (!InItsMode)
 		{
 			_mapView.ClearCustom();
-			_mapView.Mode = CMapView.MapMode.Supply;
+			_mapView.Mode = CMapView.MapMode.Convoy;
 		}
 		// A unit still selected would take the right click that is the tool's.
 		_mapView.ClearSelection();
+		HoldTheMap();
+	}
+
+	/// <summary>The mouse over the map and the layer that is drawn on, held for as long as the map is in the mode.</summary>
+	private void HoldTheMap()
+	{
 		if (!_holdsInput)
 		{
 			_holdsInput = true;
@@ -236,6 +312,10 @@ public sealed partial class CConvoyMapTool : Control
 		_pointed = 0;
 		_look = null;
 		_said = "";
+		_made = "";
+		_under = new List<int>();
+		_picker.Clear();
+		_pickerMade = (EConvoyDrawing.Off, -1, -1);
 		if (_holdsInput)
 		{
 			_holdsInput = false;
@@ -283,6 +363,19 @@ public sealed partial class CConvoyMapTool : Control
 			harbours.Add((shown.Start, PlaceOf(shown.Start), ToGodot(colour)));
 			harbours.Add((shown.End, PlaceOf(shown.End), ToGodot(colour)));
 		}
+		else if (_drawing.Stage is EConvoyDrawing.Browse or EConvoyDrawing.Remove)
+		{
+			// The country's own by the harbour that tells them apart; the automatic ones have their arrows alone.
+			foreach (CConvoy convoy in _drawing.Pickable.Where(convoy => CConvoyDrawing.MayRemove(_simulation.State, convoy) == EConvoyRemoval.May))
+			{
+				int far = CConvoyDrawing.FarEnd(convoy);
+				if (!harbours.Exists(port => port.Item1 == far))
+				{
+					harbours.Add((far, PlaceOf(far), ToGodot(CConvoyMapColours.Of(convoy.IsSupply))));
+				}
+			}
+		}
+		MakePicker();
 		_layer?.ShowHarbours(harbours, _drawing.Shown?.Start ?? _drawing.Start);
 		ShowStrip();
 		Point(force: true);
@@ -301,32 +394,184 @@ public sealed partial class CConvoyMapTool : Control
 
 	private void ShowStrip()
 	{
-		bool seas = _drawing.Stage == EConvoyDrawing.Seas;
-		Put(_seas, seas);
-		if (seas)
+		ShowTools();
+		ShowPart();
+		if (_drawing.Stage == EConvoyDrawing.Seas)
 		{
-			Put(_strip, false);
 			ShowSeasStrip();
-			return;
 		}
-		if (_strip is null)
+		if (_strip is null || _drawing.Shown is null)
 		{
 			return;
 		}
-		Put(_strip, true);
 		if (_strip.TryFindElement("title") is CGuiTextBox title)
 		{
 			title.Text = COwnConvoyText.Title(Localise, _simulation.State, _drawing);
 		}
 		if (_strip.TryFindElement("hint") is CGuiTextBox hint)
 		{
-			string next = COwnConvoyText.Hint(Localise, _simulation.State, _drawing);
-			hint.Text = _made.Length > 0 && _drawing.Stage == EConvoyDrawing.PickStart ? _made + "\n" + next : next;
+			hint.Text = COwnConvoyText.Hint(Localise, _simulation.State, _drawing);
 		}
-		if (_details is not null)
+		if (_removeShown is not null)
 		{
-			_details.Visible = _drawing.Shown is not null;
+			_removeShown.Visible = IsOffered;
+			_removeShown.Disabled = _drawing.Shown is { } shown && CConvoyDrawing.MayRemove(_simulation.State, shown) != EConvoyRemoval.May;
 		}
+	}
+
+	/// <summary>
+	/// The window as high as what is open in it: the brushes, the convoy shown or neither. The mod declares a background for
+	/// each, and the window has the size of the one shown - by which it is dragged, and held on the screen as it grows.
+	/// </summary>
+	private void ShowPart()
+	{
+		if (_tools is null)
+		{
+			return;
+		}
+		bool seas = _seas is not null && _drawing.Stage == EConvoyDrawing.Seas;
+		bool shown = _strip is not null && _drawing.Shown is not null;
+		if (_seas is not null)
+		{
+			Put(_seas, seas);
+		}
+		if (_strip is not null)
+		{
+			Put(_strip, shown);
+		}
+		string wanted = seas ? "background_seas" : shown ? "background_shown" : "background";
+		if (_tools.TryFindIcon(wanted) is not { } ground)
+		{
+			return;
+		}
+		foreach (string name in new[] { "background", "background_seas", "background_shown" })
+		{
+			if (_tools.TryFindIcon(name) is { } one)
+			{
+				one.Visible = one == ground;
+			}
+		}
+		if (_tools.Size != ground.Size)
+		{
+			_tools.Size = ground.Size;
+			_tools.DragTo(_tools.GlobalPosition);
+		}
+	}
+
+	/// <summary>The bar of the mode's tools: the one in hand framed, and where no strip stands under it what a click does, or what the last one did.</summary>
+	private void ShowTools()
+	{
+		if (_tools is null)
+		{
+			return;
+		}
+		ShowTool("new", IsOffered, _drawing.Stage is EConvoyDrawing.PickStart or EConvoyDrawing.PickEnd);
+		ShowTool("remove", IsOffered, _drawing.Stage == EConvoyDrawing.Remove);
+		ShowTool("seas", OffersSeas, _drawing.Stage == EConvoyDrawing.Seas);
+		if (_tools.TryFindElement("hint") is CGuiTextBox hint)
+		{
+			hint.Text = _made.Length > 0 && _drawing.Stage != EConvoyDrawing.PickEnd ? _made : COwnConvoyText.Next(Localise, _simulation.State, _drawing);
+		}
+	}
+
+	/// <summary>The lines and discs of the convoys a click may take, made again as the convoys, the tool or the day changes.</summary>
+	private void MakePicker()
+	{
+		(EConvoyDrawing, int, long) now = (_drawing.Stage, _player.ConvoyChanges, _simulation.State.TotalHours / CGameState.HoursPerDay);
+		if (now == _pickerMade)
+		{
+			return;
+		}
+		_pickerMade = now;
+		_picker.Clear();
+		foreach (CConvoy convoy in _drawing.Pickable)
+		{
+			// Supplies beside resources on the same way, as their arrows are.
+			int shift = convoy.IsSupply ? CConvoyArrows.SupplyShift : 0;
+			System.Numerics.Vector2 disc = CConvoyWayLine.PlaceOf(_simulation.State, CConvoyDrawing.FarEnd(convoy), _map.NavalBasePositions);
+			List<System.Numerics.Vector2> line = convoy.Path.Count < 2 ? new() : CConvoyWayLine.Through(
+				CConvoyWayLine.Corners(_simulation.State, convoy.Path, _map.NavalBasePositions, _map.Width));
+			_picker.Add(convoy.Id, disc, line.Select(point => point + new System.Numerics.Vector2(shift, shift)).ToList());
+		}
+	}
+
+	/// <summary>The convoys at a point of the screen, the one meant first.</summary>
+	private List<int> ConvoysAt(Vector2 screen)
+	{
+		float scale = _mapView.View.Zoom;
+		if (scale <= 0f || GetViewport().GuiGetHoveredControl() is not null)
+		{
+			return new List<int>();
+		}
+		(float x, float y) = _mapView.WorldAt(screen);
+		return _picker.At(new System.Numerics.Vector2(x - 0.5f, y - 0.5f), DiscReach / scale, LineReach / scale, _map.Width);
+	}
+
+	private CConvoy? Find(int id) => _player.Convoys.Find(convoy => convoy.Id == id);
+
+	/// <summary>The convoy under the pointer: lit, and what it is said.</summary>
+	private void PointAtConvoy(bool force)
+	{
+		List<int> under = ConvoysAt(_mouse);
+		int sea = under.Count == 0 && _drawing.Stage == EConvoyDrawing.Browse && OffersSeas && GetViewport().GuiGetHoveredControl() is null
+			? _mapView.HoveredProvince : 0;
+		if (!force && sea == _pointed && under.SequenceEqual(_under))
+		{
+			return;
+		}
+		_under = under;
+		_pointed = sea;
+		CConvoy? convoy = under.Count > 0 ? Find(under[0]) : null;
+		_said = convoy is not null ? COwnConvoyText.AtConvoy(Localise, _simulation.State, _drawing, convoy, under.Count - 1)
+			: sea != 0 ? CSeaMarkText.AtPointer(Localise, _simulation.State, _player, _drawing.DangerFrom(sea), sea) : "";
+		// One shown stays lit, whatever the pointer is on.
+		CConvoy? lit = _drawing.Shown ?? convoy;
+		CColor colour = _drawing.Stage == EConvoyDrawing.Remove ? CConvoyMapColours.Going : CConvoyMapColours.Way;
+		_layer?.ShowWay(LineOf(lit?.Path ?? (IReadOnlyList<int>)Array.Empty<int>()), ToGodot(colour), lit is null ? 0 : CConvoyDrawing.FarEnd(lit));
+	}
+
+	/// <summary>A click on the convoys at a place: taken away with that tool, otherwise shown - the next of them where one is already.</summary>
+	private void ClickConvoy()
+	{
+		if (_under.Count == 0)
+		{
+			_context.Sounds?.PlayUnlessPlaying(Interface.Sound.CSelectionSounds.Refused);
+			return;
+		}
+		if (_drawing.Stage == EConvoyDrawing.Remove)
+		{
+			if (Find(_under[0]) is { } going)
+			{
+				TakeAway(going);
+			}
+			return;
+		}
+		int next = (_under.IndexOf(_drawing.Stage == EConvoyDrawing.Shown ? _drawing.ShownId : 0) + 1) % _under.Count;
+		if (Find(_under[next]) is { } convoy)
+		{
+			_context.Sounds?.PlayUnlessPlaying("click");
+			_made = "";
+			_mapView.ClearSelection();
+			_drawing.Show(convoy);
+			Show();
+		}
+	}
+
+	private void TakeAway(CConvoy convoy)
+	{
+		if (_drawing.Remove(convoy.Id) is not { } command)
+		{
+			return;
+		}
+		_context.Sounds?.PlayUnlessPlaying("click");
+		string said = COwnConvoyText.Removed(Localise, _simulation.State, convoy);
+		_simulation.Post(command);
+		if (_drawing.Stage == EConvoyDrawing.Shown)
+		{
+			_drawing.Browse();
+		}
+		_made = said;
+		Show();
 	}
 
 	/// <summary>The harbour under the pointer: what it says and the way to it, worked out anew only as it changes.</summary>
@@ -335,6 +580,11 @@ public sealed partial class CConvoyMapTool : Control
 		if (_drawing.Stage == EConvoyDrawing.Seas)
 		{
 			PointAtSea(force);
+			return;
+		}
+		if (_drawing.Stage is EConvoyDrawing.Browse or EConvoyDrawing.Shown or EConvoyDrawing.Remove)
+		{
+			PointAtConvoy(force);
 			return;
 		}
 		CGameState state = _simulation.State;
@@ -351,30 +601,45 @@ public sealed partial class CConvoyMapTool : Control
 		_pointed = pointed;
 		_look = pointed != 0 && _drawing.Stage == EConvoyDrawing.PickEnd ? _drawing.LookAt(pointed) : null;
 		_said = COwnConvoyText.AtPointer(Localise, state, _player, _drawing, pointed, _look);
-		IReadOnlyList<int> path = _drawing.Shown?.Path ?? _look?.Path ?? Array.Empty<int>();
+		IReadOnlyList<int> path = _look?.Path ?? Array.Empty<int>();
 		Vector2[] way = LineOf(path);
 		CColor colour = _look is { } look && (look.Danger == EConvoyDanger.High || look.Avoided > 0) ? CConvoyMapColours.DangerousWay : CConvoyMapColours.Way;
 		_layer?.ShowWay(way, ToGodot(colour), pointed);
 	}
 
 	/// <summary>What the map says at the pointer while the tool is out, or null while it is not and the map speaks for itself.</summary>
-	public CTooltip? Tooltip => IsOut && _drawing.Stage != EConvoyDrawing.Shown ? new CTooltip { Text = _said } : null;
+	public CTooltip? Tooltip => HasTool || _said.Length > 0 ? new CTooltip { Text = _said } : null;
+
+	private static readonly int FrameSection = Debug.CFrameSections.Register("convoy tool");
 
 	public override void _Process(double delta)
 	{
+		var started = Debug.CFrameSections.Start();
+		Step();
+		Debug.CFrameSections.Stop(FrameSection, started);
+	}
+
+	private void Step()
+	{
 		bool covered = ScreenOpen();
-		bool seas = _drawing.Stage == EConvoyDrawing.Seas;
-		_toolsShut &= InItsMode == _wasInItsMode;
-		_wasInItsMode = InItsMode;
-		if (IsOut && (covered || !InItsMode || !(seas ? OffersSeas : IsOffered)))
+		bool offered = HasMode;
+		if (!InItsMode)
+		{
+			_modeBefore = _mapView.Mode;
+		}
+		if (IsOut && (covered || !InItsMode || !offered))
 		{
 			PutAway();
 		}
+		else if (!IsOut && !covered && InItsMode && offered)
+		{
+			HoldTheMap();
+			_drawing.Browse();
+			Show();
+		}
 		if (_tools is not null)
 		{
-			Put(_tools, !IsOut && !_toolsShut && !covered && InItsMode && (IsOffered || OffersSeas));
-			ShowTool("new", IsOffered);
-			ShowTool("seas", OffersSeas);
+			Put(_tools, IsOut);
 		}
 		if (!IsOut)
 		{
@@ -389,7 +654,7 @@ public sealed partial class CConvoyMapTool : Control
 		{
 			EConvoyDrawing before = _drawing.Stage;
 			_drawing.Refresh();
-			if (_drawing.Stage != before || !LitAsDrawn() || !SameMarks(Marking.Marks))
+			if (_drawing.Stage != before || !LitAsDrawn() || !SameMarks(Marking.Marks) || _pickerMade.Changes != _player.ConvoyChanges)
 			{
 				Show();
 				return;
@@ -397,6 +662,7 @@ public sealed partial class CConvoyMapTool : Control
 			// An hour that changed no harbour: the map's colours stand, and what is said of it is said anew.
 			_executed = _simulation.Executed;
 			Tint();
+			MakePicker();
 			ShowStrip();
 			Point(force: true);
 			return;
@@ -404,17 +670,22 @@ public sealed partial class CConvoyMapTool : Control
 		Point();
 	}
 
-	private void ShowTool(string name, bool offered)
+	private void ShowTool(string name, bool offered, bool inHand)
 	{
 		if (_tools?.TryFindButton(name) is { } button)
 		{
 			button.Visible = offered;
+			button.Chosen = offered && inHand;
+		}
+		if (_tools?.TryFindIcon(name + "_chosen") is { } frame)
+		{
+			frame.Visible = offered && inHand;
 		}
 	}
 
 	/// <summary>
-	/// The mouse over the map while the tool is out: the left button's clicks are its own, the right button and Escape
-	/// take a step back, and what moves the map is left to it.
+	/// The mouse over the map in the mode. With a tool in hand the left button's clicks are its own, and the right button and
+	/// Escape take a step back; with none only a click on a convoy is, and the rest goes to the map as ever.
 	/// </summary>
 	private bool MapInput(InputEvent @event)
 	{
@@ -432,10 +703,17 @@ public sealed partial class CConvoyMapTool : Control
 		{
 			return true;
 		}
+		if (@event is InputEventMouseMotion moved)
+		{
+			_mouse = moved.Position;
+		}
+		if (_drawing.Stage is EConvoyDrawing.Browse or EConvoyDrawing.Shown)
+		{
+			return BrowseInput(@event);
+		}
 		switch (@event)
 		{
-			case InputEventMouseMotion motion:
-				_mouse = motion.Position;
+			case InputEventMouseMotion:
 				return false;
 			case InputEventMouseButton { ButtonIndex: MouseButton.Right } right:
 				if (!right.Pressed)
@@ -446,7 +724,7 @@ public sealed partial class CConvoyMapTool : Control
 			case InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape }:
 				Back();
 				return true;
-			case InputEventMouseButton { ButtonIndex: MouseButton.Left } left when _drawing.Stage != EConvoyDrawing.Shown:
+			case InputEventMouseButton { ButtonIndex: MouseButton.Left } left:
 				if (left.Pressed)
 				{
 					_press = left.Position;
@@ -466,6 +744,41 @@ public sealed partial class CConvoyMapTool : Control
 		}
 	}
 
+	/// <summary>The mouse with no tool in hand.</summary>
+	private bool BrowseInput(InputEvent @event)
+	{
+		bool shown = _drawing.Stage == EConvoyDrawing.Shown;
+		switch (@event)
+		{
+			case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } left when ConvoysAt(left.Position).Count > 0:
+				_press = left.Position;
+				return true;
+			case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false } left when _press is { } down:
+				_press = null;
+				if (left.Position.DistanceTo(down) <= ClickSlack)
+				{
+					_mouse = left.Position;
+					Point();
+					ClickConvoy();
+				}
+				return true;
+			case InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } when shown:
+				// Beside every convoy: the one shown is let go, and the click is the map's.
+				PutDown();
+				break;
+			case InputEventMouseButton { ButtonIndex: MouseButton.Right } right when shown:
+				if (!right.Pressed)
+				{
+					PutDown();
+				}
+				return true;
+			case InputEventKey { Pressed: true, Echo: false, Keycode: Key.Escape } when shown:
+				PutDown();
+				return true;
+		}
+		return _plansInput?.Invoke(@event) ?? false;
+	}
+
 	private void Back()
 	{
 		// A box being drawn is let go first.
@@ -482,6 +795,11 @@ public sealed partial class CConvoyMapTool : Control
 	private void Click()
 	{
 		Point();
+		if (_drawing.Stage == EConvoyDrawing.Remove)
+		{
+			ClickConvoy();
+			return;
+		}
 		if (_pointed == 0)
 		{
 			return;

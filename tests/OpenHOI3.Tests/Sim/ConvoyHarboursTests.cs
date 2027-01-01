@@ -206,11 +206,11 @@ public class ConvoyHarboursTests
 	[Fact]
 	public void A_convoy_turned_to_other_harbours_keeps_what_it_was_told()
 	{
-		var convoy = new CConvoy { Id = 4, Owner = Eng, Start = _london, End = _newYork, IsOwn = true, IsByHand = true, KeepTransports = 9, KeepEscorts = 2 };
+		var convoy = new CConvoy { Id = 4, Owner = Eng, Start = _london, End = _newYork, IsOwn = true, IsByHand = true };
 
 		CConvoy moved = CConvoyMaker.BetweenOthers(convoy, _liverpool, _newYork);
 
-		Assert.Equal((_liverpool, true, true, 9, 2), (moved.Start, moved.IsOwn, moved.IsByHand, moved.KeepTransports, moved.KeepEscorts));
+		Assert.Equal((_liverpool, true, true), (moved.Start, moved.IsOwn, moved.IsByHand));
 	}
 
 	// --- the question before ---

@@ -22,7 +22,7 @@ public sealed class COwnConvoyPart
 	private readonly CGuiWindow? _settings;
 	private readonly CGuiWindow? _settingsPart;
 	private readonly CGuiWindow? _part;
-	private readonly CGuiButton? _own, _transportsAsNeeded, _escortsAsNeeded;
+	private readonly CGuiButton? _own;
 	private readonly CGuiWindow? _details;
 	private CConvoy? _convoy;
 	private readonly CConvoyStopKept _stops;
@@ -44,8 +44,6 @@ public sealed class COwnConvoyPart
 		_part = Part(details, COwnConvoyText.DetailsPartName);
 		Bind(_settingsPart, "draw", "DRAW", () => DrawAsked?.Invoke());
 		_own = Bind(_part, "own", "OWN", () => Order(convoy => new CSetConvoyOwnCommand(convoy.Owner, convoy.Id, !COwnConvoys.IsOwn(State, convoy))));
-		_transportsAsNeeded = Bind(_part, "as_needed_transports", "AS_NEEDED", () => SetAsNeeded(transports: true));
-		_escortsAsNeeded = Bind(_part, "as_needed_escorts", "AS_NEEDED", () => SetAsNeeded(transports: false));
 		Bind(_part, "show", "SHOW", () =>
 		{
 			if (_convoy is not null)
@@ -115,31 +113,11 @@ public sealed class COwnConvoyPart
 		}
 	}
 
-	private void SetAsNeeded(bool transports) => Order(convoy => COwnConvoyText.AsNeeded(State, convoy, transports,
-		on: (transports ? convoy.KeepTransports : convoy.KeepEscorts) != CConvoy.AsNeeded));
-
 	/// <summary>Whether an element is one of the mod's own, which speaks where the original's windows are silent.</summary>
 	public bool Holds(Godot.Control element) =>
 		_settingsPart is not null && _settingsPart.IsAncestorOf(element) || _part is not null && _part.IsAncestorOf(element);
 
-	/// <summary>
-	/// A press on a stepper of the details window. For an own convoy it is the number kept that changes, answering true,
-	/// and the ships follow at midnight; for any other the window's own order is given.
-	/// </summary>
-	public bool TakesStep(CConvoy convoy, bool transports, int by)
-	{
-		if (_part is null || !COwnConvoys.IsOwn(State, convoy))
-		{
-			return false;
-		}
-		if (COwnConvoyText.Step(State, convoy, transports, by) is { } command)
-		{
-			_simulation.Post(command);
-		}
-		return true;
-	}
-
-	/// <summary>Each frame the details are up, after the window has written its own: an own convoy's numbers over those.</summary>
+	/// <summary>Each frame the details are up, after the window has written its own.</summary>
 	public void Update(CConvoy convoy)
 	{
 		_convoy = convoy;
@@ -155,14 +133,11 @@ public sealed class COwnConvoyPart
 		{
 			return;
 		}
-		bool own = COwnConvoys.IsOwn(State, convoy);
 		if (_own is not null)
 		{
-			_own.Checked = own;
+			_own.Checked = COwnConvoys.IsOwn(State, convoy);
 			_own.Disabled = RefuseMark(convoy) != EOwnConvoyRefusal.None;
 		}
-		ShowTick(_transportsAsNeeded, "as_needed_transports_label", own, convoy.KeepTransports);
-		ShowTick(_escortsAsNeeded, "as_needed_escorts_label", own, convoy.KeepEscorts);
 		CConvoyStop stop = _stops.Of(convoy);
 		if (_part.TryFindElement("note") is CGuiTextBox note)
 		{
@@ -180,19 +155,6 @@ public sealed class COwnConvoyPart
 		{
 			ground.Visible = COwnConvoyText.Advice(Localise, State, convoy, stop).Length > 0;
 		}
-		if (!own)
-		{
-			return;
-		}
-		Set("transports_value", COwnConvoyText.TransportsValue(State, convoy));
-		Set("escorts_value", COwnConvoyText.EscortsValue(State, convoy));
-		foreach ((string name, bool transports, int by) in new[] { ("transports_plus", true, 1), ("transports_minus", true, -1), ("escorts_plus", false, 1), ("escorts_minus", false, -1) })
-		{
-			if (_details.TryFindButton(name) is { } stepper)
-			{
-				stepper.Disabled = COwnConvoyText.Step(State, convoy, transports, by) is null;
-			}
-		}
 	}
 
 	/// <summary>Each frame the settings are up: their part shown in a game that has it.</summary>
@@ -203,27 +165,6 @@ public sealed class COwnConvoyPart
 			bool offered = CConvoyDrawing.IsOffered(State);
 			_settingsPart.Visible = offered;
 			_settings?.Publish("own_convoys", offered ? "yes" : "no");
-		}
-	}
-
-	private void ShowTick(CGuiButton? tick, string label, bool own, int kept)
-	{
-		if (tick is not null)
-		{
-			tick.Visible = own;
-			tick.Checked = kept == CConvoy.AsNeeded;
-		}
-		if (_part?.TryFindElement(label) is { } words)
-		{
-			words.Visible = own;
-		}
-	}
-
-	private void Set(string box, string text)
-	{
-		if (_details?.TryFindElement(box) is CGuiTextBox found)
-		{
-			found.Text = text;
 		}
 	}
 }

@@ -89,6 +89,11 @@ public partial class CMapView : Node2D
 		/// <summary>The player's fleets' missions, with the week's naval battles: <c>mapmodes.md</c>, section 11.</summary>
 		Naval,
 		/// <summary>
+		/// The player's convoys, drawn, removed and steered round seas: an enhanced game's, under a button of the mod's
+		/// (<c>docs/mechanics/ownconvoys.md</c>, section 7).
+		/// </summary>
+		Convoy,
+		/// <summary>
 		/// A unit or a building from the deploy menu being placed - the original's mode 14, which no button gives: the game
 		/// enters it by itself and leaves it for the mode it was in (<c>minimap.md</c>, section 4).
 		/// </summary>
@@ -856,7 +861,7 @@ public partial class CMapView : Node2D
 	private int Style(MapMode mode) => mode switch
 	{
 		MapMode.Terrain or MapMode.Weather => 0,
-		MapMode.Supply or MapMode.Infrastructure => 9,
+		MapMode.Supply or MapMode.Infrastructure or MapMode.Convoy => 9,
 		MapMode.Air => 18,
 		MapMode.Naval => 19,
 		MapMode.Diplomatic => 6,
@@ -1410,6 +1415,10 @@ public partial class CMapView : Node2D
 				(CColor ground, CColor stripes) = CSupplyMapColours.Of(_state, province, viewer);
 				colour = ground.ToGodot();
 				stripe = stripes.ToGodot();
+			}
+			else if (_mode == MapMode.Convoy)
+			{
+				colour = CConvoyMapColours.Ground(_state, province, Subject).ToGodot();
 			}
 			else if (_mode == MapMode.Revolt)
 			{
@@ -3305,7 +3314,7 @@ public partial class CMapView : Node2D
 	private readonly Dictionary<CCountryTag, int> _convoyChangesDrawn = new();
 
 	/// <summary>
-	/// Each frame, as the original's in-game screen does: outside the supply and naval modes the convoy arrows are taken
+	/// Each frame, as the original's in-game screen does: outside the supply and naval modes - and ours of convoys - the convoy arrows are taken
 	/// away; in them they are made again where fewer are hung than the player has convoys, or where his convoys have
 	/// changed since they were made - and not otherwise, so a convoy whose way is found again keeps its old arrow
 	/// (<c>docs/mechanics/convoyarrows.md</c>, section 3).
@@ -3316,7 +3325,7 @@ public partial class CMapView : Node2D
 		{
 			return;
 		}
-		if (Mode is not (MapMode.Supply or MapMode.Naval) || Subject is not { } played || _state.Country(played) is not { } player)
+		if (Mode is not (MapMode.Supply or MapMode.Naval or MapMode.Convoy) || Subject is not { } played || _state.Country(played) is not { } player)
 		{
 			_counters.ConvoyArrows = new List<CConvoyArrow>();
 			return;

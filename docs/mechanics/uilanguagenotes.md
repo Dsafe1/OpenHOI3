@@ -1139,7 +1139,7 @@ victory conditions met, one kind of message's settings, unit deployment, the map
 already declared made of the files' own rows - a goal, a claim's flag, a strategic resource, a battle's modifier, what a brigade teaches, a line of the log and of the lobby's chat. No capability of the language
 was wanting but one. Where the text above proved silent or wrong:
 
-- **A window its screen puts by something of the screen's** - the map mode's button, the pointer - is told of it by facts before it is put up (`button_right`, `button_top`, `rows`; `pointer_x`, `pointer_y`), which its
+- **A window its screen puts by something of the screen's** - the map mode's button, the pointer - is told of it by facts before it is put up (`button_right`, `button_top`, `rows`, and `of`, `shades` or `modes`; `pointer_x`, `pointer_y`), which its
   `place` reads as any figure: `left = "fact.pointer_x"`. A position the screen sets on a declared window does nothing (11.1). What stands beside another *window* needs none: `window:openhoi_replay_bar.bottom`.
 - **A list drawn `face` still showed the ground its file gives it** (`backGround`), the console's white frame: it does not now (10.3).
 - **A `box` laid its entries by the width their file gave them**, a declared entry having its own only once laid out: tabs and signs stood over each other until something else laid the box again. It lays

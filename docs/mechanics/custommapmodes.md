@@ -17,14 +17,15 @@ Victory Points button as the DLL has it: "Yes do the first."
 
 A right click on the Political, Infrastructure, Resources, Supply or Weather map mode button opens a list; a row chosen, the mode
 shades every land province by that one figure in ten shades, with a legend; a left click on any map mode button is the
-game's own mode again. The weather's figures have colours of their own and may be laid over the terrain instead of in
+game's own mode again. The Naval button's list has one row besides the game's own, the convoy map mode, which shades nothing by a figure
+and is a mode with tools of its own (`ownconvoys.md`, section 7). The weather's figures have colours of their own and may be laid over the terrain instead of in
 its place (section 9). The Political button's one row colours the land by faction (section 10).
 
 ## 2. The list
 
-**In an enhanced game** a right click on one of five buttons opens `openhoi_mapmode_list`, its foot on the button
+**In an enhanced game** a right click on one of six buttons opens `openhoi_mapmode_list`, its foot on the button
 and its right edge on the button's, kept on the screen. A second right click on the same button shuts it, and so
-does a left click on any map mode button. Those five buttons' tooltips gain the line `OPENHOI_MAPMODE_TIP`.
+does a left click on any map mode button. Those buttons' tooltips gain the line `OPENHOI_MAPMODE_TIP`.
 
 | button | kind | its rows |
 | --- | --- | --- |
@@ -33,6 +34,7 @@ does a left click on any map mode button. Those five buttons' tooltips gain the 
 | Resources | a resource's amount | Energy, Metal, Rare Materials, Crude Oil, Manpower, Leadership |
 | Supply | a supply figure | the eleven of section 3 |
 | Weather | a figure of the weather | the eight of section 9 |
+| Naval | no figure | the convoy map mode, `OPENHOI_MAPMODE_CONVOYS`; no list in a game without it |
 
 The first row is always `OPENHOI_MAPMODE_GAME_OWN`, the mode as the game has it. A row pressed shuts the list, sets
 the button's mode and, but for that first row, the source.

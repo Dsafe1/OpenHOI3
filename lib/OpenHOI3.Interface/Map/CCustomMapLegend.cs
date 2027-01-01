@@ -24,6 +24,9 @@ public static class CCustomMapLegend
 	/// <summary>The row the list begins with: the map mode as the game has it.</summary>
 	public const string GameOwn = CCustomMapSources.TextPrefix + "GAME_OWN";
 
+	/// <summary>The row of the Naval button's list that is the convoy map mode (<c>docs/mechanics/ownconvoys.md</c>, section 7).</summary>
+	public const string Convoys = CCustomMapSources.TextPrefix + "CONVOYS";
+
 	/// <summary>What the palette button says, by the palette in use.</summary>
 	public static string PaletteKey(string palette) => CCustomMapSources.TextPrefix + "PALETTE_" + CCustomMapColours.Palette(palette).ToUpperInvariant();
 

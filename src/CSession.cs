@@ -2267,10 +2267,11 @@ public partial class CSession : Node
 		return new CMessageLogView
 		{
 			ModeButtonsTakeRightClicks = _enhancedGame,
-			// An enhanced game's: the five buttons with a list say so (custommapmodes.md, section 2).
-			ModeButtonHint = button => _enhancedGame && ModeOfButton(button) is { } listed && CCustomMapModes.KindOf(listed) is not null
+			// An enhanced game's: the buttons with a list say so (custommapmodes.md, section 2).
+			ModeButtonHint = button => ModeOfButton(button) is { } listed && _customMapModes?.HasList(listed) == true
 				? localise(Interface.Map.CCustomMapLegend.ListHint)
 				: null,
+			ModeButtonHasList = button => ModeOfButton(button) is { } up && _customMapModes?.ShowsList(up) == true,
 		};
 	}
 
@@ -2345,6 +2346,7 @@ public partial class CSession : Node
 			customModes.Setup(gui, _simulation, _mapView, EnhancedSettings.MapPalette, EnhancedSettings.WeatherDisplay != "full", () => GameBusy);
 			layer.AddChild(customModes);
 			_customMapModes = customModes;
+			customModes.HasConvoys = () => _convoyTool?.HasMode == true;
 			customModes.ScreenOpen = () => _production?.IsOpen == true || _technology?.IsOpen == true || _diplomacy?.IsOpen == true
 				|| _politics?.IsOpen == true || _espionage?.IsOpen == true || _theatres?.IsOpen == true || ModScreenOpen || _statistics?.IsOpen == true;
 			customModes.PaletteChanged += palette =>
@@ -2390,7 +2392,7 @@ public partial class CSession : Node
 		layer.AddChild(tool);
 		layer.MoveChild(tool, production.GetIndex());
 		_convoyTool = tool;
-		tool.ScreenOpen = () => _menu?.IsOpen == true || _statistics?.IsOpen == true
+		tool.ScreenOpen = () => _menu?.IsOpen == true || _statistics?.IsOpen == true || ModScreenOpen
 			|| new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres }.Any(view => view is { IsOpen: true });
 		production.ConvoyDrawn += () =>
 		{
@@ -3709,8 +3711,13 @@ public partial class CSession : Node
 		_ => null,
 	};
 
+	/// <summary>The button that is down in a mode: of the convoy map mode the Naval one, whose list it is in.</summary>
 	private static int MapModeButton(CMapView.MapMode mode)
 	{
+		if (mode == CMapView.MapMode.Convoy)
+		{
+			mode = CMapView.MapMode.Naval;
+		}
 		for (int button = 1; button <= Interface.Map.CMapModeButtons.Count; button++)
 		{
 			if (ModeOfButton(button) == mode)
@@ -3879,7 +3886,6 @@ public partial class CSession : Node
 				Sounds?.PlayUnlessPlaying("click");
 			}
 			_mapView.Mode = mode;
-			_convoyTool?.ModeChosen();
 		}
 	}
 
@@ -3970,7 +3976,7 @@ public partial class CSession : Node
 		// friends' land, which its colours ask (supplymap.md, section 2).
 		if (mode is CMapView.MapMode.Political or CMapView.MapMode.Diplomatic or CMapView.MapMode.Intel
 			or CMapView.MapMode.Theatre or CMapView.MapMode.Infrastructure or CMapView.MapMode.VictoryPoints
-			or CMapView.MapMode.Strength or CMapView.MapMode.Supply)
+			or CMapView.MapMode.Strength or CMapView.MapMode.Supply or CMapView.MapMode.Convoy)
 		{
 			// The figure walks every country beside every other: asked where a command has run since, and not each frame.
 			if (_diplomacyAskedAt != _simulation.Executed)
@@ -5218,7 +5224,7 @@ public partial class CSession : Node
 	/// left as it is (read as the map is made, not here),
 	/// <c>--zoom=4</c> sets the zoom, <c>--mode=terrain</c> starts on the terrain map (<c>--mode=weather</c> on the weather map,
 	/// <c>--mode=political</c> on the political)
-	/// (<c>supply</c>, <c>air</c> and <c>revolt</c> on those),
+	/// (<c>supply</c>, <c>air</c>, <c>revolt</c> and an enhanced game's <c>convoy</c> on those),
 	/// <c>--screen=production</c> or <c>--screen=technology</c> opens that screen and
 	/// <c>--screen=deploy</c> the menu a finished unit is placed from,
 	/// <c>--days=7</c> runs that many days before anything after it is done,

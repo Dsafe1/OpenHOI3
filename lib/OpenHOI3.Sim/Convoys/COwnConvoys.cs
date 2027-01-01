@@ -25,8 +25,8 @@ public static class COwnConvoys
 	/// <summary>
 	/// Whether a convoy loads no more than lies there: in a game with the choice each for supplies or resources, own or
 	/// automatic. The original holds none, and one with ships to spare takes more than there is and leaves the harbour owing
-	/// it. Its automatic ones have some to spare for a day at most and its window gives none more than it wants, where
-	/// an own one may keep three times that for good, and may be given back with them.
+	/// it - for a day where the ships are shared out, and for as long as the player leaves them where they are not: a way may
+	/// grow shorter under them, as a mark is taken off.
 	/// </summary>
 	public static bool HoldsLoads(CGameState state, CConvoy convoy)
 	{
@@ -58,7 +58,7 @@ public static class COwnConvoys
 			return capacity;
 		}
 		int wanted = CConvoyRules.DesiredTransports(state, convoy);
-		long manned = Math.Min(convoy.KeepTransports == CConvoy.AsNeeded ? wanted : convoy.KeepTransports, convoy.Transports + country.Transports);
+		long manned = Math.Min(wanted, convoy.Transports + country.Transports);
 		return capacity * Math.Min(manned * CFixedPoint.Scale / wanted, CFixedPoint.Scale) / CFixedPoint.Scale;
 	}
 

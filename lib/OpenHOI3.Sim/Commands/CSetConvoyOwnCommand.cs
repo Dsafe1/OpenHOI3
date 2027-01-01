@@ -4,8 +4,8 @@ using OpenHOI3.Sim.Countries;
 namespace OpenHOI3.Sim.Commands;
 
 /// <summary>
-/// A country's convoy marked as its own, or the mark taken off - which gives it back to the automatic upkeep, and the
-/// numbers it was to keep go with it. See <c>docs/mechanics/ownconvoys.md</c>, section 5.
+/// A country's convoy marked as its own, or the mark taken off - which gives it back to the automatic upkeep.
+/// See <c>docs/mechanics/ownconvoys.md</c>, section 5.
 /// </summary>
 public sealed class CSetConvoyOwnCommand : CCommand
 {
@@ -31,11 +31,6 @@ public sealed class CSetConvoyOwnCommand : CCommand
 		CConvoy convoy = COwnConvoyOrders.Find(country, _convoy)!;
 		convoy.IsOwn = _own;
 		convoy.IsByHand = _own;
-		if (!_own)
-		{
-			convoy.KeepTransports = CConvoy.AsNeeded;
-			convoy.KeepEscorts = CConvoy.AsNeeded;
-		}
 		country.NoteConvoysChanged();
 	}
 }

@@ -44,8 +44,8 @@ public partial class CCustomMapModes : Control
 	/// <summary>Raised when the legend's button changes how the weather's figures are drawn, shaded or in full: the player's setting.</summary>
 	public event Action<bool>? ShadedChanged;
 
-	/// <summary>Raised when the list chose: the host mode is to be shown, with the source set or cleared already.</summary>
-	public event Action<CMapView.MapMode>? Chosen;
+	/// <summary>Whether the convoy map mode is there, which the Naval button's list has.</summary>
+	public Func<bool>? HasConvoys { get; set; }
 
 	/// <param name="shaded">Whether the weather's figures are shaded over the terrain, or drawn in full (custommapmodes.md, section 9).</param>
 	public void Setup(CGuiContext context, CSimulation simulation, CMapView mapView, string palette, bool shaded, Func<bool> busy)
@@ -76,9 +76,12 @@ public partial class CCustomMapModes : Control
 		_ => null,
 	};
 
+	/// <summary>Whether a right click on a map mode's button opens a list.</summary>
+	public bool HasList(CMapView.MapMode host) => KindOf(host) is not null || host == CMapView.MapMode.Naval && HasConvoys?.Invoke() == true;
+
 	/// <summary>
 	/// The list of a map mode's sources, its foot at the button pressed: the game's own mode first, then a row a
-	/// source. A second right click on the same button shuts it.
+	/// source - and on the Naval button the convoy map mode. A second right click on the same button shuts it.
 	/// </summary>
 	public void ToggleList(CMapView.MapMode host, Rect2 button)
 	{
@@ -87,17 +90,18 @@ public partial class CCustomMapModes : Control
 		bool same = _list is not null && _listHost == host
 			|| _shutHost == host && Time.GetTicksMsec() - _shutAt < 500;
 		CloseList();
-		if (same || KindOf(host) is not { } kind || CGuiWindow.Create(_context, ListWindowName) is not { } window)
+		if (same || !HasList(host) || CGuiWindow.Create(_context, ListWindowName) is not { } window)
 		{
 			return;
 		}
 		_list = window;
 		_listHost = host;
 		Func<string, string> localise = _context.Localisation.Localise;
-		// For a mod's declaration: where the button stands, and how many rows there are.
+		// For a mod's declaration: where the button stands, how many rows there are, and whether they shade the map by something or are map modes.
 		window.Publish("button_right", Whole(button.End.X));
 		window.Publish("button_top", Whole(button.Position.Y));
-		window.Publish("rows", (CCustomMapSources.Of(_simulation.State, kind).Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+		window.Publish("of", KindOf(host) is null ? "modes" : "shades");
+		window.Publish("rows", ((KindOf(host) is { } listed ? CCustomMapSources.Of(_simulation.State, listed).Count : 1) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
 		AddChild(window);
 		if (window.TryFindButton("close") is { } shut)
 		{
@@ -106,10 +110,17 @@ public partial class CCustomMapModes : Control
 		window.PutAwayBy(CloseList);
 		if (window.FindListBox("list") is { } list)
 		{
-			AddRow(list, localise(CCustomMapLegend.GameOwn), host, null);
-			foreach (CCustomMapSource source in CCustomMapSources.Of(_simulation.State, kind))
+			AddRow(list, localise(CCustomMapLegend.GameOwn), () => ShowPlain(host));
+			if (KindOf(host) is { } kind)
 			{
-				AddRow(list, localise(source.Label), host, source);
+				foreach (CCustomMapSource source in CCustomMapSources.Of(_simulation.State, kind))
+				{
+					AddRow(list, localise(source.Label), () => _mapView.SetCustom(source, host, Palette));
+				}
+			}
+			else
+			{
+				AddRow(list, localise(CCustomMapLegend.Convoys), () => ShowPlain(CMapView.MapMode.Convoy));
 			}
 		}
 		if (window.IsDeclared)
@@ -129,7 +140,17 @@ public partial class CCustomMapModes : Control
 
 	private CMapView.MapMode _listHost;
 
-	private void AddRow(CGuiListBox list, string text, CMapView.MapMode host, CCustomMapSource? source)
+	/// <summary>Whether a button's list is up, which its tooltip would lie over.</summary>
+	public bool ShowsList(CMapView.MapMode host) => _list is not null && _listHost == host;
+
+	/// <summary>A mode with no source over it.</summary>
+	private void ShowPlain(CMapView.MapMode mode)
+	{
+		_mapView.ClearCustom();
+		_mapView.Mode = mode;
+	}
+
+	private void AddRow(CGuiListBox list, string text, Action choose)
 	{
 		if (CGuiWindow.CreateEntry(_context, ListEntryName) is not { } entry || entry.TryFindButton("pick") is not { } pick)
 		{
@@ -139,15 +160,7 @@ public partial class CCustomMapModes : Control
 		pick.Pressed += () =>
 		{
 			CloseList();
-			if (source is null)
-			{
-				_mapView.ClearCustom();
-			}
-			else
-			{
-				_mapView.SetCustom(source, host, Palette);
-			}
-			Chosen?.Invoke(host);
+			choose();
 		};
 		list.Add(entry);
 	}

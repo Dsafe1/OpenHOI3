@@ -154,14 +154,9 @@ public class ConvoyStopTests : COwnConvoyWorld
 		Assert.Equal(EConvoyStop.ShipsToCome, Of(own).Reason);
 		_germany.Transports = 0;
 		Assert.Equal(EConvoyStop.NoShipsFree, Of(own).Reason);
-		// The switch is the automatic ones': an own one goes on getting its ships at midnight.
+		// With the sharing out off it is the player's part, for an own one as for any other.
 		_germany.AutoMaintainConvoys = false;
-		Assert.Equal(EConvoyStop.NoShipsFree, Of(own).Reason);
-		CConvoy byHand = Make(_kiel, _second, supplies: true);
-		byHand.Transports = 0;
-		Assert.Equal(EConvoyStop.ShipsByHand, Of(byHand).Reason);
-		own.KeepTransports = 0;
-		Assert.Equal(EConvoyStop.KeepsNone, Of(own).Reason);
+		Assert.Equal(EConvoyStop.ShipsByHand, Of(own).Reason);
 	}
 
 	[Fact]

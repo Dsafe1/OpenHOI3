@@ -268,7 +268,7 @@ public sealed class CConvoyDialogs
 			{
 				if (_convoy is not null)
 				{
-					_simulation.Post(new CCancelConvoyCommand(_convoy.Id));
+					_simulation.Post(new CCancelConvoyCommand(_convoy.Owner, _convoy.Id));
 				}
 				_details.HideGoing();
 			};
@@ -298,10 +298,6 @@ public sealed class CConvoyDialogs
 		button.Pressed += () =>
 		{
 			if (_convoy is null)
-			{
-				return;
-			}
-			if (OwnConvoys.TakesStep(_convoy, transports, name.EndsWith("plus", StringComparison.Ordinal) ? Bundle() : -Bundle()))
 			{
 				return;
 			}

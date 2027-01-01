@@ -87,6 +87,9 @@ public sealed partial class CMessageLogView : Control
 	/// <summary>Asked with a map mode button's number for a line its tooltip gains, or none: that a right click lists more.</summary>
 	public Func<int, string?>? ModeButtonHint { get; set; }
 
+	/// <summary>Whether a map mode's button has its list up, over which its tooltip would lie: it says nothing then.</summary>
+	public Func<int, bool>? ModeButtonHasList { get; set; }
+
 	/// <summary>Raised when the bar's zoom-in button is pressed, or Page Down: <c>minimap.md</c>, section 4.</summary>
 	public event Action? ZoomInPressed;
 	public event Action? GotoPressed;
@@ -275,11 +278,10 @@ public sealed partial class CMessageLogView : Control
 				button.RightPressed += () => ModeButtonRightPressed?.Invoke(pressed, button.GetGlobalRect());
 			}
 			string tooltip = _context.Localisation.Localise(Interface.Map.CMapModeButtons.TooltipKey(number));
-			if (ModeButtonHint?.Invoke(number) is { Length: > 0 } hint)
+			button.Tooltip = () => new Interface.Tooltips.CTooltip
 			{
-				tooltip += "\n" + hint;
-			}
-			button.Tooltip = () => new Interface.Tooltips.CTooltip { Text = tooltip };
+				Text = ModeButtonHasList?.Invoke(pressed) == true ? "" : ModeButtonHint?.Invoke(pressed) is { Length: > 0 } hint ? tooltip + "\n" + hint : tooltip,
+			};
 			_modeButtons[number - 1] = button;
 		}
 		if (bar.TryFindButton("button_goto") is { } goTo)
