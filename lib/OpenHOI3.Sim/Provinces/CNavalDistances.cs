@@ -22,6 +22,11 @@ namespace OpenHOI3.Sim.Provinces;
 /// The table is the map's alone - the provinces' edges, centres and ports, none of which a game changes - so one table
 /// may serve every game on the map (<c>docs/performance.md</c>, section 27). It keeps nothing of the provinces it was
 /// made from.
+///
+/// The way back is as long as the way there, so the half of the table up to its diagonal is kept, as the original keeps
+/// one half - 34 MB less on BlackICE's map (section 52) - and a pair is looked up from the later of its two places. That
+/// rests on every step being there both ways, which is looked at as the steps are made (<see cref="KeepsHalf"/>): on a
+/// map where one is not, the whole table is kept and asked from the first place, as before.
 /// </summary>
 public sealed class CNavalDistances
 {
@@ -33,6 +38,9 @@ public sealed class CNavalDistances
 	private readonly Steps _steps;
 
 	private readonly ushort[]?[] _rows;
+
+	/// <summary>Whether half of the table stands for all of it: every step between two places is one both ways, and so every way is.</summary>
+	public bool KeepsHalf { get; }
 
 	/// <summary>Every row being measured side by side, once started (<see cref="MeasureAllBeside"/>).</summary>
 	private Task<TimeSpan>? _measuring;
@@ -61,6 +69,7 @@ public sealed class CNavalDistances
 		}
 		_rows = new ushort[count][];
 		_steps = MakeSteps(provinces, mapWidth, _provinceOfIndex);
+		KeepsHalf = GoesBothWays(_steps);
 	}
 
 	/// <summary>How many ports and sea provinces the table has.</summary>
@@ -106,11 +115,12 @@ public sealed class CNavalDistances
 		{
 			return 0;
 		}
-		return Row(from)[to];
+		return KeepsHalf && from < to ? Row(to)[from] : Row(from)[to];
 	}
 
 	/// <summary>
-	/// The distances from one place of the table to every place of it, measured by whichever thread asks first: a row is the
+	/// The distances from one place of the table to every place of it - where half of the table is kept
+	/// (<see cref="KeepsHalf"/>) to every place up to itself - measured by whichever thread asks first: a row is the
 	/// same whoever measures it, and of two measuring it at once the first to finish is kept.
 	/// </summary>
 	public ushort[] Row(int index)
@@ -120,12 +130,23 @@ public sealed class CNavalDistances
 			return row;
 		}
 		ushort[] measured = Measure(index);
-		if (Kept is { } kept && !kept.Row(index).AsSpan().SequenceEqual(measured))
+		if (KeepsHalf)
+		{
+			Array.Resize(ref measured, index + 1);
+		}
+		if (Kept is { } kept && !kept.Measured(index, measured.Length).SequenceEqual(measured))
 		{
 			throw new InvalidOperationException(
 				$"the distances by sea from province {ProvinceOf(index)}: the row kept is not the one measured again");
 		}
 		return Interlocked.CompareExchange(ref _rows[index], measured, null) ?? measured;
+	}
+
+	/// <summary>A row of this table up to a length, for one that is checked against it: what it keeps of it, or measured again where it keeps less.</summary>
+	private ReadOnlySpan<ushort> Measured(int index, int length)
+	{
+		ushort[] row = Row(index);
+		return (row.Length < length ? Measure(index) : row).AsSpan(0, length);
 	}
 
 	/// <summary>How many rows have been measured so far.</summary>
@@ -224,7 +245,32 @@ public sealed class CNavalDistances
 		return new Steps(first, to.ToArray(), length.ToArray());
 	}
 
-	private ushort[] Measure(int from)
+	/// <summary>
+	/// Whether each step has its like the other way. A step is as long from either end, the straight line between two centres,
+	/// so that is all there is to ask for the way back to be as long as the way there, sixteen bits or not.
+	/// </summary>
+	private static bool GoesBothWays(Steps steps)
+	{
+		var there = new HashSet<(int From, int To)>(steps.To.Length);
+		for (int from = 0; from + 1 < steps.First.Length; from++)
+		{
+			for (int k = steps.First[from]; k < steps.First[from + 1]; k++)
+			{
+				there.Add((from, steps.To[k]));
+			}
+		}
+		foreach ((int from, int to) in there)
+		{
+			if (!there.Contains((to, from)))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/// <summary>The distances from one place to every place of the table, worked out now and not kept.</summary>
+	public ushort[] Measure(int from)
 	{
 		Steps steps = _steps;
 		int count = _provinceOfIndex.Length;
