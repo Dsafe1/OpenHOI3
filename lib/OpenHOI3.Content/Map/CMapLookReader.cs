@@ -303,6 +303,7 @@ public static class CMapLookReader
 			GradeLights = block.Triple("grade_lights", over.GradeLights, 0f, 3f),
 			VignetteFrom = block.Float("vignette_from", over.VignetteFrom, 0f, 0.95f),
 			EffectFigures = EffectFigures(block, over.EffectFigures),
+			PoliticalBorders = block.Bool("political_borders", over.PoliticalBorders),
 			Lamp = Lamp(block.Block("lamp"), over.Lamp),
 			NameColour = block.Has("name_colour") ? block.Triple("name_colour", Vector3.One, 0f, 1f) : over.NameColour,
 			NameColourLit = block.Has("name_colour_lit") ? block.Triple("name_colour_lit", Vector3.One, 0f, 1f) : over.NameColourLit,

@@ -198,4 +198,22 @@ public class MapLookThemeTests
 		// Unless the look has it otherwise.
 		Assert.Equal(0.2f, CMapLight.On(state, Tag("FRA"), null, true, Lamp with { Nobody = 0.2f }));
 	}
+
+	/// <summary>The original's border lines over the political map: drawn where nothing is said, left out where a look says so, a theme's word over it.</summary>
+	[Fact]
+	public void The_political_maps_border_lines_are_drawn_unless_the_look_says_no()
+	{
+		var problems = new List<string>();
+		CMapLooks looks = CMapLookReader.ParseAll("""
+			map_look = { border_cutoff = 3000 political_borders = no }
+			map_look = { theme = restored political_borders = yes }
+			map_look = { theme = military vignette = 0.5 }
+			""", problems.Add);
+		Assert.Empty(problems);
+		Assert.False(looks.Plain.PoliticalBorders);
+		Assert.True(looks.For(new[] { "restored" }).PoliticalBorders);
+		Assert.False(looks.For(new[] { "military" }).PoliticalBorders);
+		Assert.True(CMapLookReader.Parse("map_look = { border_cutoff = 3000 }", problems.Add).PoliticalBorders);
+		Assert.True(CMapLook.None.PoliticalBorders);
+	}
 }

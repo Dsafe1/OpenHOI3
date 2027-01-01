@@ -170,7 +170,8 @@ As `FINDINGS-mapdraw.md` A.2 and B.1 have it, by parameter name:
   3,638 tiles: the borders between sea zones, and never the coast, which is the surf's. *Ours*: a vertex holds the map's
   own coordinates where the original's holds the tile's, the product with the world-view-projection the same, so three
   materials - a tile drawn a map's width west, where it is, a width east - serve every tile and a move of the camera sets
-  three matrices.
+  three matrices. *Ours* too: sixteen tiles, four by four, are one mesh (`CWaterBorderGroups`; `docs/performance.md`,
+  section 63).
 - **The highlight** (B.9): a selected land province's texels in both lookups lifted - in style 0 the green 25 and nought
   for any other province, in any other style red, green and blue +25 (255 from 230 up) and alpha full - so the land shader
   shows it +0.098 in the terrain modes and about +0.044 in the others, and the sea never [exe]. Which provinces is the
@@ -550,6 +551,7 @@ enhanced game alone from the frontmost layer whose file has one (`Content/Map/CM
     map_look = {
         near_at_every_height = yes   # the near view's ways, pictures and sea at every height
         border_cutoff = 3000         # the land borders drawn under this height, in place of default.map's
+        political_borders = no       # the original's border lines not drawn on the political map
         country_colours = { GER = { 86 109 95 } ... }
         tilt_close = 0.6             # the camera's lean when closest, in radians
         tilt_from = 220              # the height above which it does not lean
@@ -613,6 +615,12 @@ costs nothing: every figure is set as a material is made and as the look changes
   view (`CMapView.InFarView`).
 - **`border_cutoff`**: the land borders, the provinces' among them, drawn under this height; the picture they take by
   the height is default.map's as before.
+- **`political_borders`**, yes by default: whether the original's border lines are drawn over the political map. BlackICE's
+  effect files draw the borders there themselves, from the distance fields, and leave the original's lines wholly clear, so
+  its look says no and they are not drawn - half of all the map drew, for nothing (`docs/performance.md`, section 63); its
+  theme "Classic", which has the original's lines, says yes. It holds only while the political mode is shown and the effect
+  files draw the mod's map (the player's Legacy map off): every other mode has the lines, and so has the Legacy map. An
+  off-screen view (section 7) draws them as before.
 - **`country_colours`** - `GER = { 86 109 95 }`, a tag and its red, green and blue from 0 to 255: the colour a country
   is drawn in on the political map, in the lobby and in a game, **while the effect files draw the mod's map colours**
   (the player's Legacy map off; `shaders.md`, section 2) - a tag not given keeps its own. Only the map's
@@ -681,7 +689,9 @@ Also under the mod's look (the player's Legacy map off), *ours*, at the user's a
   the top sixth of the screen and the bottom twelfth, half as much there, at the user's word that it be "a very subtle
   effect on the margins" - by `tilt_shift` mipmap levels at the most lean, held out of focus as the lobby arrives
   (`CMapView.Focus`, `frontendlook.md`, section 7), and graded - a vignette, film grain, cold shadows and
-  warm lights. The map-mode fade's frame is laid over it, so it is not graded twice.
+  warm lights. The map-mode fade's frame is laid over it, so it is not graded twice. Where nothing is blurred the same
+  grading is drawn by `MapScreenFlat.gdshader`, which does not have the engine make the screen's halvings
+  (`docs/performance.md`, section 63); what both share is `MapScreen.gdshaderinc`.
 - **The names and the counters fade** (`layer_fade` in the map look, seconds, nought by default; the user's
   word: "I need both cases fading, not being instantaneous"): the province names fade in and out as a whole as the
   camera crosses the height that shows them (`CProvinceNames.FadeSeconds`) - each name still fading in over 1.5 seconds

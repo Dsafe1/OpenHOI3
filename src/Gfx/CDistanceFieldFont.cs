@@ -13,7 +13,18 @@ namespace OpenHOI3.Gfx;
 /// </summary>
 public static class CDistanceFieldFont
 {
-	public static FontFile Make(CFontDescriptor descriptor, CDistanceFieldAtlas atlas, int size)
+	/// <summary>The atlas's texels as the font's picture takes them, the field in each of three channels. Any thread may make them.</summary>
+	public static byte[] Pixels(CDistanceFieldAtlas atlas)
+	{
+		byte[] pixels = new byte[atlas.Field.Length * 3];
+		for (int i = 0; i < atlas.Field.Length; i++)
+		{
+			pixels[3 * i] = pixels[3 * i + 1] = pixels[3 * i + 2] = atlas.Field[i];
+		}
+		return pixels;
+	}
+
+	public static FontFile Make(CFontDescriptor descriptor, CDistanceFieldAtlas atlas, byte[] pixels, int size)
 	{
 		var font = new FontFile
 		{
@@ -24,11 +35,6 @@ public static class CDistanceFieldFont
 		};
 		var key = new Vector2I(size, 0);
 
-		byte[] pixels = new byte[atlas.Field.Length * 3];
-		for (int i = 0; i < atlas.Field.Length; i++)
-		{
-			pixels[3 * i] = pixels[3 * i + 1] = pixels[3 * i + 2] = atlas.Field[i];
-		}
 		font.SetTextureImage(0, key, 0, Image.CreateFromData(atlas.Width, atlas.Height, false, Image.Format.Rgb8, pixels));
 		font.SetCacheAscent(0, size, descriptor.Base);
 		font.SetCacheDescent(0, size, descriptor.LineHeight - descriptor.Base);

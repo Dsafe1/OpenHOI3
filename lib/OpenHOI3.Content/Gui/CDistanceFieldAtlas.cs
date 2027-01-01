@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 
 namespace OpenHOI3.Content.Gui;
 
@@ -58,19 +57,12 @@ public sealed class CDistanceFieldAtlas
 		return CapHeight(descriptor, page) >= LeastCapHeight;
 	}
 
-	public static CDistanceFieldAtlas Build(CFontDescriptor descriptor, CGlyphPage page)
-	{
-		KeyValuePair<int, CFontGlyph>[] glyphs = descriptor.Glyphs.ToArray();
-		var fields = new float[glyphs.Length][];
-		Parallel.For(0, glyphs.Length, index =>
-		{
-			CFontGlyph glyph = glyphs[index].Value;
-			if (glyph.Width > 0 && glyph.Height > 0 && page.InkHeight(glyph) > 0)
-			{
-				fields[index] = CDistanceField.Make(page, glyph, Padding, Range, Supersample);
-			}
-		});
+	/// <summary>The atlas made at once, on every core.</summary>
+	public static CDistanceFieldAtlas Build(CFontDescriptor descriptor, CGlyphPage page) => new CDistanceFieldWork(descriptor, page).Finish();
 
+	/// <summary>The atlas of the glyphs' fields, each worked out; null for a glyph with no ink (<see cref="CDistanceFieldWork"/>).</summary>
+	internal static CDistanceFieldAtlas Pack(KeyValuePair<int, CFontGlyph>[] glyphs, float[]?[] fields)
+	{
 		// Rows, tallest first and then in the descriptor's order, a texel apart.
 		int width = LeastWidth;
 		foreach (KeyValuePair<int, CFontGlyph> pair in glyphs)

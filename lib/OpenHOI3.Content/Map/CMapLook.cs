@@ -106,6 +106,12 @@ public sealed record CMapLook(bool NearAtEveryHeight = false, float? BorderCutof
 	/// <summary>The minimap's picture drawn from one colour in its darkest to another in its lightest; null as it is.</summary>
 	public (Vector3 Dark, Vector3 Light)? Minimap { get; init; }
 
+	/// <summary>
+	/// Whether the original's border lines are drawn over the political map while the effect files draw the mod's map: no where
+	/// they draw the borders there themselves and leave the original's lines wholly clear, which are then not drawn at all.
+	/// </summary>
+	public bool PoliticalBorders { get; init; } = true;
+
 	private static readonly IReadOnlyDictionary<string, IReadOnlyList<float>> NoFigures = new Dictionary<string, IReadOnlyList<float>>();
 
 	/// <summary>Nothing declared: the map as <c>default.map</c> says.</summary>

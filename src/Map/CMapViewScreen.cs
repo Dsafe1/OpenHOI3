@@ -28,8 +28,19 @@ public partial class CMapView
 	}
 
 	private CanvasLayer? _screenLayer;
-	private ColorRect? _screenRect;
-	private ShaderMaterial? _screenMaterial;
+
+	/// <summary>
+	/// The pass with its blur and the pass without, two rectangles one over the other of which one is seen: the first reads
+	/// the screen's halvings, which the engine makes for every frame it is drawn in, and the second only the screen
+	/// (<c>docs/performance.md</c>, section 63).
+	/// </summary>
+	private (ColorRect Rect, ShaderMaterial Material)? _blurredPass, _flatPass;
+
+	/// <summary>
+	/// The frames both passes are still drawn in, from the first: the one not wanted under the other and with nought for every
+	/// strength, so that it changes nothing and its shader is ready when the camera first leans.
+	/// </summary>
+	private int _passesWarm = 3;
 
 	/// <summary>The look whose colours and vignette's edge the pass was last given.</summary>
 	private CMapLook? _screenLook;
@@ -59,11 +70,9 @@ public partial class CMapView
 		}
 		if (_screenLayer is null)
 		{
-			_screenMaterial = new ShaderMaterial { Shader = GD.Load<Shader>("res://src/Map/MapScreen.gdshader") };
 			_screenLayer = new CanvasLayer { Name = "MapScreen", Layer = 1 };
-			_screenRect = new ColorRect { Name = "Pass", Material = _screenMaterial, MouseFilter = Control.MouseFilterEnum.Ignore };
-			_screenRect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
-			_screenLayer.AddChild(_screenRect);
+			_blurredPass = MakePass("Pass", "res://src/Map/MapScreen.gdshader");
+			_flatPass = MakePass("PassFlat", "res://src/Map/MapScreenFlat.gdshader");
 			AddChild(_screenLayer);
 			MoveChild(_screenLayer, 0);
 		}
@@ -71,18 +80,44 @@ public partial class CMapView
 		if (!ReferenceEquals(look, _screenLook))
 		{
 			_screenLook = look;
-			_screenMaterial!.SetShaderParameter(ShaderNamesMapViewScreen.N_grade_shadows, new Vector3(look.GradeShadows.X, look.GradeShadows.Y, look.GradeShadows.Z));
-			_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_grade_lights, new Vector3(look.GradeLights.X, look.GradeLights.Y, look.GradeLights.Z));
-			_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_vignette_from, look.VignetteFrom);
+			foreach ((_, ShaderMaterial material) in new[] { _blurredPass!.Value, _flatPass!.Value })
+			{
+				material.SetShaderParameter(ShaderNamesMapViewScreen.N_grade_shadows, new Vector3(look.GradeShadows.X, look.GradeShadows.Y, look.GradeShadows.Z));
+				material.SetShaderParameter(ShaderNamesMapViewScreen.N_grade_lights, new Vector3(look.GradeLights.X, look.GradeLights.Y, look.GradeLights.Z));
+				material.SetShaderParameter(ShaderNamesMapViewScreen.N_vignette_from, look.VignetteFrom);
+			}
 		}
 		float lean = Mathf.Clamp(ShownTilt / Mathf.Max(0.01f, look.TiltClose), 0f, 1f);
-		_screenMaterial!.SetShaderParameter(ShaderNamesMapViewScreen.N_tilt_shift, look.TiltShift * lean);
-		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_vignette, look.Vignette);
-		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_grain, look.Grain);
-		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_grain_moves, Gui.CInterfaceMotion.Animations ? 1f : 0f);
-		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_grade, look.Grade);
-		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_focus_blur, Focus.Blur);
-		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_focus_dark, Focus.Dark);
-		_screenMaterial.SetShaderParameter(ShaderNamesMapViewScreen.N_focus_grey, FocusGrey);
+		bool blurs = look.TiltShift * lean > 0f || Focus.Blur > 0f;
+		(ColorRect rect, ShaderMaterial pass) = blurs ? _blurredPass!.Value : _flatPass!.Value;
+		(ColorRect other, _) = blurs ? _flatPass!.Value : _blurredPass!.Value;
+		if (_passesWarm > 0)
+		{
+			_passesWarm--;
+			(other.ZIndex, rect.ZIndex) = (-1, 0);
+		}
+		rect.Visible = true;
+		other.Visible = _passesWarm > 0;
+		if (blurs)
+		{
+			pass.SetShaderParameter(ShaderNamesMapViewScreen.N_tilt_shift, look.TiltShift * lean);
+			pass.SetShaderParameter(ShaderNamesMapViewScreen.N_focus_blur, Focus.Blur);
+		}
+		pass.SetShaderParameter(ShaderNamesMapViewScreen.N_vignette, look.Vignette);
+		pass.SetShaderParameter(ShaderNamesMapViewScreen.N_grain, look.Grain);
+		pass.SetShaderParameter(ShaderNamesMapViewScreen.N_grain_moves, Gui.CInterfaceMotion.Animations ? 1f : 0f);
+		pass.SetShaderParameter(ShaderNamesMapViewScreen.N_grade, look.Grade);
+		pass.SetShaderParameter(ShaderNamesMapViewScreen.N_focus_dark, Focus.Dark);
+		pass.SetShaderParameter(ShaderNamesMapViewScreen.N_focus_grey, FocusGrey);
+	}
+
+	/// <summary>One of the two passes over the whole screen, its strengths all nought until they are given.</summary>
+	private (ColorRect Rect, ShaderMaterial Material) MakePass(string name, string shader)
+	{
+		var material = new ShaderMaterial { Shader = GD.Load<Shader>(shader) };
+		var rect = new ColorRect { Name = name, Material = material, MouseFilter = Control.MouseFilterEnum.Ignore };
+		rect.SetAnchorsPreset(Control.LayoutPreset.FullRect);
+		_screenLayer!.AddChild(rect);
+		return (rect, material);
 	}
 }
