@@ -2677,3 +2677,16 @@ and 0.91 to 0.95 with; the garbage is 1,140 MB a day in both, and no such land c
 the build before beside the build with it, in turn, one run at a time: 14.0, 10.8 and 10.8 s before, 16.2, 11.4 and 10.4 with, the first
 of each on a cold disk - no slower beyond the spread of the runs. The recording is 275 KB where it was 267, and the hash is the same at 5 of 5
 midnights. A game that is not recorded does none of it.
+
+## 61. What stands in memory unused
+
+Exports of 1 January 2027, BlackICE with its map look, a Ryzen 7 9800X3D and an NVIDIA card, other programs running beside them, so that the times are rough; what is
+counted is not.
+
+### 61.1 The loading screen's pictures
+
+A mod's slideshow shows some five or six pictures of 1920 by 1080 while a game loads. The screen's node went with the load, and the textures its code held
+stood until the collector's next full collection, which may be minutes away. They are let go of as the screen is taken away
+(`CLoadingPicture._ExitTree`), and each decoded picture as soon as its texture is made. As the game comes up, by the engine's own count, two runs each: textures 435 and 444 MB
+before, 393 and 393 after. Nothing else of the count differs. The driver counts the card's memory by the blocks the engine has from it, 908 MB in all four: what is let go
+of is room for the next textures, not a smaller figure in a system monitor.

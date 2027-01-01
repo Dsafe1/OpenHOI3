@@ -206,7 +206,7 @@ public partial class CLoadingPicture : Control
 				_lastShow = (_slides, _slideshow);
 				// The first picture at once, the screen being up from the first frame; the rest decoded ahead on threads.
 				int first = _slideshow.Current.Shown;
-				_slideTextures[first] = CTextureManager.DecodeFile(_slides[first]) is { } image ? ImageTexture.CreateFromImage(image) : null;
+				_slideTextures[first] = Made(CTextureManager.DecodeFile(_slides[first]));
 			}
 		}
 		if (_slideshow is not null)
@@ -406,9 +406,40 @@ public partial class CLoadingPicture : Control
 			return null;
 		}
 		_slideDecoding.Remove(index);
-		texture = decoding.Result is { } image ? ImageTexture.CreateFromImage(image) : null;
+		texture = Made(decoding.Result);
 		_slideTextures[index] = texture;
 		return texture;
+	}
+
+	/// <summary>A decoded picture on the card, the decoded one let go of.</summary>
+	private static Texture2D? Made(Image? decoded)
+	{
+		using Image? image = decoded;
+		return image is null ? null : ImageTexture.CreateFromImage(image);
+	}
+
+	/// <summary>
+	/// The pictures let go of with the screen, not at the collector's next full collection, which may be minutes away: each
+	/// covers a screen, some 8 MB on the card (<c>docs/performance.md</c>, section 61). Nothing draws them any more here, and nobody else
+	/// has them: the textures' manager is this screen's own.
+	/// </summary>
+	public override void _ExitTree()
+	{
+		SetProcess(false);
+		foreach (Texture2D? texture in _slideTextures.Values.Concat(_loaded.Values))
+		{
+			texture?.Dispose();
+		}
+		_slideTextures.Clear();
+		_loaded.Clear();
+		_files = Array.Empty<string>();
+		_slideshow = null;
+		// One still being decoded goes as it is done.
+		foreach (System.Threading.Tasks.Task<Image?> decoding in _slideDecoding.Values)
+		{
+			decoding.ContinueWith(done => done.Result?.Dispose(), System.Threading.Tasks.TaskContinuationOptions.OnlyOnRanToCompletion);
+		}
+		_slideDecoding.Clear();
 	}
 
 	public override void _Process(double delta)

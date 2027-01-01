@@ -100,6 +100,8 @@ menu - shows the folder's pictures one after another by the clock, in place of t
   was all done, some 5 s at the program's start.
 - **The next picture is read ahead** on a thread of its own, and made a texture while a picture holds, never in a fade;
   a picture not yet read holds the one before until it is.
+- **The pictures go with the screen**: each is some 6 to 8 MB on the card, and is let go of as the loading screen is taken away
+  (`CLoadingPicture._ExitTree`; `performance.md`, section 61).
 - **The size**: each picture **covers the screen** - scaled by the larger of the screen's width over its own and the
   screen's height over its own, centred, the overflow cut - where the original's square of the screen's width is kept for
   its own pictures. So a picture made at 16:9 is seen whole on a 16:9 screen.
