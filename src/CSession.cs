@@ -1665,6 +1665,17 @@ public partial class CSession : Node
 				// The Statistics is made anew as it opens, and so over every window that stood.
 				_statistics.Opening += events.ScreenOpened;
 			}
+			if (_warfare is { } warfare)
+			{
+				// A card over the whole screen is opened over an event's window as the Statistics is; drawn by the original's files it stays under it.
+				warfare.Opening += () =>
+				{
+					if (warfare.OverAll)
+					{
+						events.ScreenOpened();
+					}
+				};
+			}
 
 			System.Func<string, Texture2D?> pictureOf = PictureLookup(gui);
 
@@ -1796,7 +1807,6 @@ public partial class CSession : Node
 			{
 				Node bar = Gui.CHudPlane.Standing(offers);
 				System.Action cards = StandCards(layer, bar);
-				cards();
 				// An event up as the theme is changed has the bar over it, and the cards go by the bar's own place.
 				void stand()
 				{
@@ -1829,6 +1839,13 @@ public partial class CSession : Node
 						PutOver(layer, _events.OverBar, veiled);
 					}
 				}
+				else if (_events is not null && gui.UiLanguage is not null)
+				{
+					PutOver(layer, _events.OverBar, bar);
+				}
+				// Last, so just over the offers' icons and under all that was put there: an event's window comes up over the Statistics
+				// as over any screen.
+				cards();
 			}
 			// A playback's bar: that it is one, the country looked through, and the choice of another (docs/replay.md,
 			// section 16).

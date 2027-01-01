@@ -376,7 +376,7 @@ original's, and so is the command that answers. What differs:
 - **Enter accepts and Escape declines the one on top** - the shortcuts the window's file gives its buttons (`COfferKeys`). One
   press answers one offer; a key held down answers none after it. What came on top by itself - opened just now, or the one over
   it lapsed - takes no key for 0.35 s, and the press goes nowhere; after the player's own answer the next is his at once. While
-  something is typed into, the menu is up or another window lies over its buttons, the keys are not the offer's.
+  something is typed into, the menu is up or another window lies over its buttons, or an event or a report is in front of it at all, the keys are not the offer's.
 - **A country screen opened from the top bar puts the popups aside**, veil and all, until it is shut: it was opened to be looked
   at. One that was open already as the offer was opened stays under the veil.
 - **The whole pile closed at once declines every offer in it**, and the player is asked first, with their number: the words are

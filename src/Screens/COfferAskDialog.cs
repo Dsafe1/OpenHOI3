@@ -38,8 +38,8 @@ public sealed partial class COfferAskDialog : Control, Ui.IUiDeckHolder
 	/// <summary>Taken out of the pile, to stand beside it.</summary>
 	public bool IsApart => Window?.OwnSurface?.Apart == true;
 
-	/// <summary>Whether another window lies over one of its two buttons.</summary>
-	public bool IsCovered => Window?.OwnSurface is { } surface && (Covers(surface, "AgreeButton") || Covers(surface, "DeclineButton"));
+	/// <summary>Whether another window lies over one of its two buttons, or an event or a report is in front of it at all.</summary>
+	public bool IsCovered => Window?.OwnSurface is { } surface && (surface.UnderAnotherDeck || Covers(surface, "AgreeButton") || Covers(surface, "DeclineButton"));
 
 	private bool Covers(Ui.CUiSurface surface, string button) =>
 		Window?.TryFindButton(button) is { } found && found.IsVisibleInTree() && surface.LiesUnder(found.GetGlobalRect().GetCenter());

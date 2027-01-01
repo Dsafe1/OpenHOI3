@@ -141,12 +141,19 @@ public sealed partial class CWarfareView : Control
 		}
 	}
 
+	/// <summary>Told as it opens, before it is up.</summary>
+	public event Action? Opening;
+
 	public void Toggle()
 	{
 		Make();
 		if (_window is null)
 		{
 			return;
+		}
+		if (!_window.Visible)
+		{
+			Opening?.Invoke();
 		}
 		_window.Visible = !_window.Visible;
 		if (!_window.Visible)

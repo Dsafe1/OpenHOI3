@@ -87,6 +87,8 @@ public sealed partial class CMessagePopup : Control, Ui.IUiDeckHolder
 			if (Window.TryFindButton(name) is { } button)
 			{
 				button.RightPressed += AskSettings;
+				// Ours, where a mod declares the popup: Enter and Escape are for what lies on top, and not for a report under an event or an offer.
+				button.HearsKey = _ => Window?.OwnSurface?.UnderAnotherDeck != true;
 			}
 		}
 		if ((Window.FindChild("Background", recursive: false, owned: false) ?? Window.GetChild(0)) is Control background)

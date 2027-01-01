@@ -103,6 +103,8 @@ and the popup is then over the other popups, the panels, an event's window, an o
 something is made or raised after it. It is so of every window declared with `eu3dialogtype` that names a background,
 whatever its file says, and of no other window (`interface.md`, section 3). Built so for all of them alike
 (`CRaisedDialogs`), a country screen opened later going over the popup as over an event's window (`events.md`, section 10). Enter and Escape are the front popup's.
+*Ours*, where a mod declares the popup: of a report under an event's window or an offer's popup neither key presses anything, wherever on the
+screen the two stand (`CUiSurface.UnderAnotherDeck`); an event has no use for them, so they do there what they do with the event alone.
 
 **What looks wrong and is built so: the soft shadow around a popup takes the press too.** A cornered tile is see-through to
 the mouse nowhere, whatever its picture's alpha. The popups stand 10 apart and the shadow is some 13 wide, so the one

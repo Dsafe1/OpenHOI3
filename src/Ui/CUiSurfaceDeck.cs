@@ -43,6 +43,13 @@ public partial class CUiSurface
 	/// <summary>So deep in its deck that nothing of it is drawn, nor takes the pointer.</summary>
 	private bool Buried => _spec is { } spec && _depthTo >= 0 && spec.Hides(_depthTo);
 
+	/// <summary>
+	/// Whether a card of another deck that is up is drawn over this one, wherever on the screen: an event over a report or an offer. Enter
+	/// and Escape are then not for this one (<c>docs/mechanics/uilanguage.md</c>, section 16).
+	/// </summary>
+	public bool UnderAnotherDeck => _spec is { } own && _client.Surfaces.Any(other => other != this && IsInstanceValid(other) && other._spec is { } deck
+		&& deck.Name != own.Name && !other._leaving && other.IsVisibleInTree() && other.IsGreaterThan(this));
+
 	/// <summary>What stands in the interface's order for the card: the node its screen holds the window in.</summary>
 	public Node? CardHolder => IsInstanceValid(_window) ? _window.GetParent() : null;
 
