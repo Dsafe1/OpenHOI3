@@ -48,6 +48,7 @@ public sealed class CConvoyDialogs
 		_settings = Add(parent, CConvoyWindowText.SettingsName);
 		_creation = Add(parent, CConvoyWindowText.CreationName);
 		_ports = _creation?.FindListBox("list");
+		OwnConvoys = new COwnConvoyPart(context, simulation, _settings, _details);
 		BindSettings();
 		BindDetails();
 		if (_creation?.TryFindButton("cancel") is { } cancel)
@@ -94,6 +95,9 @@ public sealed class CConvoyDialogs
 	}
 
 	private string L(string key) => _context.Localisation.Localise(key);
+
+	/// <summary>The mod's parts of these windows for the country's own convoys (<c>ownconvoys.md</c>, section 7).</summary>
+	public COwnConvoyPart OwnConvoys { get; }
 
 	public bool SettingsOpen => _settings is { IsUp: true };
 
@@ -297,6 +301,10 @@ public sealed class CConvoyDialogs
 			{
 				return;
 			}
+			if (OwnConvoys.TakesStep(_convoy, transports, name.EndsWith("plus", StringComparison.Ordinal) ? Bundle() : -Bundle()))
+			{
+				return;
+			}
 			int by = amount(_convoy);
 			if (by == 0)
 			{
@@ -353,6 +361,7 @@ public sealed class CConvoyDialogs
 			{
 				createSupply.Disabled = !supply;
 			}
+			OwnConvoys.UpdateSettings();
 		}
 		if (DetailsOpen)
 		{
@@ -379,7 +388,9 @@ public sealed class CConvoyDialogs
 	private void UpdateDetails()
 	{
 		var state = _simulation.State;
-		if (_convoy is null || !state.Countries.Any(country => country.Convoys.Contains(_convoy)))
+		// By its number: one moved to another harbour is another object under the same.
+		_convoy = _convoy is { } shown ? state.Country(shown.Owner)?.Convoys.Find(convoy => convoy.Id == shown.Id) : null;
+		if (_convoy is null)
 		{
 			_details!.Visible = false;
 			return;
@@ -402,5 +413,6 @@ public sealed class CConvoyDialogs
 			Enable(box, mayChange);
 			Set(value, CNumberText.Format(convoy.Daily[goods], 0));
 		}
+		OwnConvoys.Update(convoy);
 	}
 }

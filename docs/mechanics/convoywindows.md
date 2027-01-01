@@ -4,6 +4,8 @@
 
 `CConvoyWindowText`, `CGotoBoxText` (`Interface/Screens`), `CConvoyDialogs`, `CConvoyEntry`, `CGotoBoxView` (`src/Screens`), the eight commands in `Sim/Commands`.
 
+What an enhanced game's mod adds to these windows for a country's own convoys is `ownconvoys.md`, section 7.
+
 ## 1. What there is
 
 The production screen has `convoy_settings`, with `convoy_creation_window` behind it, and `convoy_details`. None pauses the game. All three go when the screen does. A dialog comes up over the other as it opens (*ours*: the original's layering was not read).

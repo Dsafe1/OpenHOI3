@@ -18,7 +18,8 @@ Code: `lib/OpenHOI3.Sim/Convoys` - `CConvoy` is one run; `CConvoyRoute` finds it
 `CPathHeap`; `CConvoyRules` has what it wants and whether it can sail; `CConvoyMaker` makes and
 removes one; `CConvoyDelivery` is a sailing; `CSupplyConvoys` and `CResourceConvoys` make and
 unmake the two kinds; `CConvoyShips` shares the transports and escorts out; `CConvoyDay` is the
-day. `CResources.GatherCutOff` in `lib/OpenHOI3.Sim/Economy` puts cut-off yield in its harbour.
+day. `CResources.GatherCutOff` in `lib/OpenHOI3.Sim/Economy` puts cut-off yield in its harbour. What an enhanced game adds
+with the choice `own_convoys` - convoys the upkeep leaves alone - is `ownconvoys.md`; below only section 2 names it.
 
 ---
 
@@ -50,7 +51,8 @@ Indies have sixteen. `confirmed`; the original reads the base's **most** level, 
 building has one level.
 
 **How much it carries** is `transports / wanted`, and it is **not held to one**: a convoy with
-ships to spare carries more of what it loads. `confirmed`
+ships to spare carries more of what it loads. `confirmed`. *With the choice `own_convoys` it is held to one*
+(`ownconvoys.md`, section 2).
 
 **Escorts.** None while its owner is at peace. At war: half its transports and one, three more
 while it has fewer transports than it wants, four more with above ten, and for a convoy a raid

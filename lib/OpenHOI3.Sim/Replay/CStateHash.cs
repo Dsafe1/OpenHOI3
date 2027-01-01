@@ -259,6 +259,11 @@ public static class CStateHash
 					h.Add(setting.Target.Raw);
 				}
 			});
+			// Its own convoys, its marked seas and the danger it knows, only where there are any (ownconvoys.md, section 6).
+			if (Convoys.COwnConvoyHash.Has(state, country))
+			{
+				yield return Field(tag, "own convoys and marked seas", h => Convoys.COwnConvoyHash.Add(h, state, country));
+			}
 		}
 	}
 

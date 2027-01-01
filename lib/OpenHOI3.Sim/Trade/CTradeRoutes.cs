@@ -43,6 +43,11 @@ public static class CTradeRoutes
 			}
 		}
 		state.TradeRoutes.Add(route);
+		if (route.Convoy is { } made && state.Country(made.Owner) is { } owner)
+		{
+			// Ours: by the seas its owner marked (ownconvoys.md, section 3), the route told where that is another harbour.
+			CConvoyHarbours.SettleNew(state, network, owner, made);
+		}
 		return route;
 	}
 

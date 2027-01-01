@@ -43,6 +43,8 @@ public static class CSaveLoader
 		CSaveQuietDecisions.Key,
 		// And the player's own division names (CSaveDivisionNames).
 		CSaveDivisionNames.Key,
+		// And the seas it marked for its convoys and what it knows of the danger there (CSaveSeaMarks).
+		CSaveSeaMarks.AvoidKey, CSaveSeaMarks.NeverKey, CSaveSeaMarks.ByHandKey, CSaveSeaMarks.DangerKey, CSaveSeaMarks.WarChangeKey,
 	};
 
 	private static readonly HashSet<string> ProvinceKeys = new(StringComparer.Ordinal)
@@ -681,6 +683,7 @@ public static class CSaveLoader
 		CSaveEventCandidates.Read(state, country, node, report);
 		CSaveManpowerRecord.Read(country, node);
 		CSaveQuietDecisions.Read(state, country, node);
+		CSaveSeaMarks.Read(state, country, node, report);
 
 		foreach (ClausewitzNode child in node.Children)
 		{

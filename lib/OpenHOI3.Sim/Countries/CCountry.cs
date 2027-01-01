@@ -847,6 +847,30 @@ public sealed class CCountry
 
 	public bool AutoResourceConvoys { get; set; } = true;
 
+	/// <summary>
+	/// The sea provinces its convoys avoid or never enter, by province; one with no mark is not in it. An enhanced game's,
+	/// read only where the mod chose <see cref="Rules.EChoice.ConvoySeaMarks"/> (<c>docs/mechanics/ownconvoys.md</c>, section 3).
+	/// </summary>
+	public SortedDictionary<int, ESeaMark> SeaMarks { get; } = new();
+
+	/// <summary>Those of them a player made, which the AI leaves as they are (<c>docs/mechanics/ownconvoys.md</c>, section 9).</summary>
+	public SortedSet<int> SeaMarksByHand { get; } = new();
+
+	/// <summary>
+	/// How dangerous it knows sea provinces to be for its convoys, by province, in thousandths; none is nought
+	/// (<c>docs/mechanics/ownconvoys.md</c>, section 4).
+	/// </summary>
+	public SortedDictionary<int, int> ConvoyDanger { get; } = new();
+
+	/// <summary>What <see cref="LastWarChangeHour"/> is for a country in no war that began or ended.</summary>
+	public const long NoWarChange = long.MinValue;
+
+	/// <summary>
+	/// The hour a pair at war with it in it was last made or ended, after which its convoys' ways are looked for again
+	/// (<c>docs/mechanics/ownconvoys.md</c>, section 4).
+	/// </summary>
+	public long LastWarChangeHour { get; set; } = NoWarChange;
+
 	/// <summary>What its convoys carried out of its stockpile today to land across the sea.</summary>
 	public CGoodsPool ConvoyedOut { get; } = new();
 

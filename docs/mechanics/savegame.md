@@ -1618,3 +1618,29 @@ province's `flags`:
 Written for a province a script has renamed alone: every other's name is the localisation's, in the language the save is
 loaded in. A quotation mark or a backslash in it stands behind a backslash. The key is read in any save, as the original
 reads it. A save written before the fix has lost the name already, and the event that gave it does not fire again.
+
+## 39. An enhanced save's own convoys, marked seas and danger known
+
+**Ours** (`CSaveConvoys`, `CSaveSeaMarks`; `ownconvoys.md`, section 6). In an own convoy's block, after everything of the
+original's:
+
+    openhoi_own="9 4 1"
+
+the transports and the escorts it is to keep, -1 for as the game works it out, and a 1 where a player made it own and not the
+AI, left out otherwise; the line alone says that it is own. In a
+country's block, after the key of section 37:
+
+    openhoi_sea_avoid="10534 10535"
+    openhoi_sea_never="10536"
+    openhoi_sea_by_hand="10535"
+    openhoi_convoy_danger="10534 212 10535 96"
+    openhoi_last_war_change="1939.9.1.5"
+
+the provinces its convoys avoid and never enter; those of them a player marked, which the AI leaves alone; a province and its danger in thousandths, by turns; and the hour a pair at
+war with it in it was last made or ended, **only while that is no more than a day ago**, after which nothing reads it.
+
+**Each is one quoted text, no block, and no text holds more than sixteen numbers**: a longer list is several lines of the
+same key, read as one. How long a text the original takes was not read, nor whether it steps over an unknown line in a
+convoy's block. What there is none of is not written, and a faithful game writes none of it; an enhanced one whose
+choices were switched off keeps what it has. A province that is no sea on this map, a list that is not one and a number
+out of its range are left out and reported.

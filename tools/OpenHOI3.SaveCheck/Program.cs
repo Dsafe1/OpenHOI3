@@ -473,6 +473,18 @@ if (args.Length > 0 && args[0] == "supplybench")
 	return CSupplyBench.Run(args);
 }
 
+// Every convoy's way looked for again, timed.
+if (args.Length > 0 && args[0] == "convoyways")
+{
+	return CConvoyWayBench.Run(args);
+}
+
+// What the AI would do for its convoys today, in words, and how long it takes.
+if (args.Length > 0 && args[0] == "convoylook")
+{
+	return CConvoyAiLook.Run(args);
+}
+
 // Where the time of an hour goes.
 if (args.Length > 0 && args[0] == "profile")
 {

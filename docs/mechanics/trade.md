@@ -138,6 +138,9 @@ section 152). **A trade convoy is looked at in its owner's own day**, just befor
 so a route a country earlier in the order runs is paid on the day a later country's look takes its
 convoy away. A cancelled route's convoy stops being a trade convoy at once and goes the next day.
 
+*Ours*, in an enhanced game with `convoy_sea_marks`: where seas the buyer marked leave it no clear way, it takes other
+harbours of the same two blocks (`ownconvoys.md`, section 3).
+
 ## 6. The day
 
 `confirmed`. **Each country's day runs its routes after what its provinces produced reaches its

@@ -121,6 +121,8 @@ internal static class CReloadCheck
 		}
 		// The orders the last hour's AI posted run in the next drain, which a save written now would leave out.
 		runA.Pump();
+		// markseas: marked seas and own convoys for the save to keep (CToolSeaMarks).
+		CToolSeaMarks.Give(runA, rest);
 		// between: orders given as a paused player gives them, between two hours, which the record tells at the next hour.
 		if (rest.Contains("between"))
 		{

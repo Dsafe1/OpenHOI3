@@ -1403,6 +1403,7 @@ history: `git show 257ed568:CLAUDE.md`.
 - an enhanced game's winters and summers of the century, on the user's word: `OPENHOI_EXTREME_SEASON_CHANCE`, `OPENHOI_HARD_WINTER`, `OPENHOI_HOT_SUMMER` and `OPENHOI_EXTREME_SEASON_CELL`, each winter and each summer rolled for over large cells from the game's seed (`CExtremeSeasons`; `weather.md`, section 1a)
 - an enhanced game's fronts over the date line, on the user's word: a border's bearing by the short way round the map kept beside the original's (the fix `date_line_fronts`, `CMapGraph.ShortBearing`, `CWeatherFronts`; `weather.md`, section 3)
 - an enhanced game's roads that soften mud, on the user's word: `OPENHOI_MUD_ROADS_FROM`, the infrastructure above which roads stop making less mud and drying it faster and take their share off mud's toll on a march and a load of supplies instead (`CWeatherEffects.MudRoadRelief`, `CProvinceWeather`, `CSupplyFigures.Loss`; `weather.md`, section 1a)
+- convoys of a country's own beside the automatic ones, drawn on the map, and seas its convoys avoid or never enter, for the player and the AI, in an enhanced game, on the user's word: the choices `own_convoys`, `convoy_sea_marks` and `convoy_ai` (`COwnConvoys`, `CConvoyWays`, `CConvoyHarbours`, `CConvoyDanger`, `CConvoyAi`, `CConvoyDrawing`, `CConvoyMapTool`; `ownconvoys.md`; `savegame.md`, section 39; `SaveCheck headless convoys=`, `convoyorders=`, `markseas`, `convoyways` and `convoylook`).
 
 ## The diary
 

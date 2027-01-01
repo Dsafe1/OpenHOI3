@@ -245,4 +245,24 @@ public enum EChoice
 	/// (<c>docs/mechanics/battleplans.md</c>, section 12). Display only: nothing simulated reads a plan.
 	/// </summary>
 	ColouredPlanTexts,
+
+	/// <summary>
+	/// A supply or resource convoy can be marked as its country's own: the automatic upkeep never ends, moves or replaces it,
+	/// and it can be told how many transports and escorts to keep. The original marks nothing as made by hand
+	/// (<c>docs/mechanics/ownconvoys.md</c>, sections 2, 5 and 7).
+	/// </summary>
+	OwnConvoys,
+
+	/// <summary>
+	/// A country can mark sea provinces its convoys keep out of, in two levels, and its convoys' ways are looked for again
+	/// as a mark changes and as a war begins or ends. In the original a way is looked for again only once it is broken or a
+	/// ship was lost (<c>docs/mechanics/ownconvoys.md</c>, sections 3 and 4).
+	/// </summary>
+	ConvoySeaMarks,
+
+	/// <summary>
+	/// The AI's countries mark seas and keep convoys of their own, with whichever of <see cref="OwnConvoys"/> and
+	/// <see cref="ConvoySeaMarks"/> is chosen too (<c>docs/mechanics/ownconvoys.md</c>, section 9).
+	/// </summary>
+	ConvoyAi,
 }

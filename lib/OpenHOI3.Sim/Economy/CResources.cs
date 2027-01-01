@@ -167,6 +167,8 @@ public static class CResources
 	/// <summary>One holder's cut-off land gathered, in the holder's own day, over the land it holds in the map's order.</summary>
 	public static void GatherCutOff(CGameState state, Supply.CSupplyNetwork network, CCountry holder, List<CProvince> held)
 	{
+		// Where an own convoy loads in a block, its harbour first (ownconvoys.md, section 2); null where there are none.
+		Dictionary<Supply.CSupplyArea, int>? own = Convoys.COwnConvoys.LoadingPorts(state, network, holder);
 		foreach (CProvince province in held)
 		{
 			if (IsHome(network, holder, province))
@@ -179,7 +181,9 @@ public static class CResources
 			{
 				continue;
 			}
-			int port = Convoys.CResourceConvoys.LoadingPort(network, holder, area);
+			int port = own is not null && own.TryGetValue(area, out int chosen)
+				? chosen
+				: Convoys.CResourceConvoys.LoadingPort(network, holder, area);
 			if (port == 0 || port == province.Id)
 			{
 				continue;
