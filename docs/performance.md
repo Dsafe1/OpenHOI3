@@ -2693,3 +2693,15 @@ longer beyond the spread. The main menu is not touched: twenty seconds of it had
 *Behind the main menu itself* it was tried first, one or two windows a frame, and not kept: the technology screen's home takes some 45 ms to make and nine others over 7,
 none of which can be cut, and the garbage of all brought four to seven collections of 10 to 20 ms into a picture that moves all the time.
 
+**The builders made as they are opened.** The production screen made the division designer, the ship, air and brigade builders with itself, 11 ms of its first
+opening with their pictures and letters at hand and some 23 without; each is made as it is first opened now (`CBuilderWindow.Make`). The longest frame of a first
+opening in ms, Italy on 1 January 1936, the clock paused, three runs each, other work beside most of them, .NET's collections in them:
+
+| | Production | division | ship | air | brigade |
+| --- | --- | --- | --- | --- | --- |
+| before | 55, 64, 74 | 77, 91, 96 | 15, 17, 17 | 34, 10, 9 | 82, 53, 38 |
+| after | 77, 43, 41 | 65, 54, 98 | 41, 19, 34 | 67, 10, 47 | 50, 42, 159 |
+
+The first and the last of *after* had the most beside them (7.2 and 5.5 processors' worth; 2.2 in the middle one): what a builder's own making adds to its opening, 2 to 5 ms, is under that spread.
+The listing of the 23,000 portraits, which the first look for a picture that is not there makes off Windows, takes 9 to 17 ms and 6 more for the install's; for a game begun from the
+menu it was made before the game was, so it is not read ahead.
