@@ -1,9 +1,9 @@
 namespace OpenHOI3.Sim.Convoys;
 
-/// <summary>Why a convoy does not sail, as <see cref="CConvoyStop"/> finds it by the rules the day goes by.</summary>
+/// <summary>Why a convoy does not sail, or sails empty, as <see cref="CConvoyStop"/> finds it by the rules the day goes by.</summary>
 public enum EConvoyStop
 {
-	/// <summary>It sails.</summary>
+	/// <summary>It sails and carries something, however little.</summary>
 	None,
 
 	/// <summary>The trade it served was called off: it is taken away with the day.</summary>
@@ -50,4 +50,21 @@ public enum EConvoyStop
 
 	/// <summary>It has no transports yet; the day's sharing gives it some.</summary>
 	ShipsToCome,
+
+	// From here on it has ships and a way, and carries nothing.
+
+	/// <summary>Nothing of what it carries lies where it loads, and nothing is brought there.</summary>
+	NothingThere,
+
+	/// <summary>What the land it loads in yields is brought to another of its harbours, where another convoy loads.</summary>
+	LoadedElsewhere,
+
+	/// <summary>The land it supplies has no room for more.</summary>
+	EnoughThere,
+
+	/// <summary>It was made today, after the day's sailing.</summary>
+	JustMade,
+
+	/// <summary>It carried nothing today, and why cannot be told for certain.</summary>
+	CarriedNothing,
 }

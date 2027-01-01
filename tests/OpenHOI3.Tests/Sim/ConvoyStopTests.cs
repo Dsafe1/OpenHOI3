@@ -9,7 +9,7 @@ using OpenHOI3.Sim.Supply;
 
 namespace OpenHOI3.Tests.Sim;
 
-/// <summary>Why a convoy does not sail, a test a reason, against the rules the day goes by (<c>docs/mechanics/ownconvoys.md</c>, section 7).</summary>
+/// <summary>Why a convoy does not sail or sails empty, a test a reason, against the rules the day goes by (<c>docs/mechanics/ownconvoys.md</c>, section 7).</summary>
 public class ConvoyStopTests : COwnConvoyWorld
 {
 	public ConvoyStopTests()
@@ -20,9 +20,22 @@ public class ConvoyStopTests : COwnConvoyWorld
 
 	private CConvoyStop Of(CConvoy convoy) => CConvoyStop.Of(_state, CSupplyNetworks.Refresh(_state), convoy);
 
-	private CConvoy Manned(CConvoy convoy)
+	/// <summary>With ships on it, and something carried today.</summary>
+	private static CConvoy Manned(CConvoy convoy)
 	{
 		convoy.Transports = 2;
+		convoy.Daily[EGoods.Metal] = new CFixedPoint(1);
+		return convoy;
+	}
+
+	/// <summary>The same with nothing carried, and made before today.</summary>
+	private CConvoy Empty(CConvoy convoy)
+	{
+		Manned(convoy).Daily.Clear();
+		if (convoy.StartHour / CGameState.HoursPerDay == _state.TotalHours / CGameState.HoursPerDay)
+		{
+			_state.SetClock(_state.TotalHours + CGameState.HoursPerDay);
+		}
 		return convoy;
 	}
 
@@ -163,6 +176,96 @@ public class ConvoyStopTests : COwnConvoyWorld
 		Assert.Equal(EConvoyStop.ShipsToCome, Of(home).Reason);
 		Share();
 		Assert.True(home.Transports > 0);
+	}
+
+	[Fact]
+	public void One_that_carries_the_least_has_no_reason()
+	{
+		Yield(_inland, 1);
+		CConvoy home = Empty(Make(_tsingtao, _kiel, supplies: false));
+		Assert.Equal(EConvoyStop.CarriedNothing, Of(home).Reason);
+		Assert.True(Of(home).IsEmptyOnly);
+		home.Daily[EGoods.Energy] = new CFixedPoint(1);
+		Assert.Equal(EConvoyStop.None, Of(home).Reason);
+		Assert.False(Of(home).IsEmptyOnly);
+	}
+
+	/// <summary>A land of two harbours joined into one: the first convoy of the list takes what it yields.</summary>
+	[Fact]
+	public void The_harbour_that_takes_the_lands_goods_is_named()
+	{
+		Yield(_inland, 3);
+		CConvoy first = Empty(Make(_tsingtao, _kiel, supplies: false));
+		CConvoy second = Empty(Make(_second, _kiel, supplies: false));
+		Day();
+		first.Transports = second.Transports = 2;
+		Day();
+		Assert.Equal((3000, 0), (first.Daily[EGoods.Metal].Raw, second.Daily[EGoods.Metal].Raw));
+		Assert.Equal(EConvoyStop.None, Of(first).Reason);
+		CConvoyStop stop = Of(second);
+		Assert.Equal(EConvoyStop.LoadedElsewhere, stop.Reason);
+		Assert.Equal(new[] { _tsingtao }, stop.Provinces);
+		// An own one that can sail takes them before the first of the list.
+		second.IsOwn = true;
+		first.Daily.Clear();
+		_state.Province(_tsingtao).Pool.Clear();
+		Assert.Equal(new[] { _second }, Of(first).Provinces);
+	}
+
+	[Fact]
+	public void A_land_that_yields_nothing_after_its_modifiers_has_nothing_to_load()
+	{
+		CConvoy home = Empty(Make(_tsingtao, _kiel, supplies: false));
+		Assert.Equal((EConvoyStop.NothingThere, _tsingtao), (Of(home).Reason, Of(home).Provinces[0]));
+		Yield(_inland, 3);
+		_state.Province(_inland).Modifier.Set("local_resources", CFixedPoint.FromInt(-1));
+		Assert.Equal(EConvoyStop.NothingThere, Of(home).Reason);
+	}
+
+	/// <summary>There is something to load, and the player switched it off.</summary>
+	[Fact]
+	public void Goods_it_was_told_not_to_carry_are_not_said_to_be_missing()
+	{
+		Yield(_inland, 3);
+		CConvoy home = Empty(Make(_tsingtao, _kiel, supplies: false));
+		home.Carries[(int)EGoods.Metal] = false;
+		Assert.Equal(EConvoyStop.CarriedNothing, Of(home).Reason);
+	}
+
+	[Fact]
+	public void A_supply_convoy_says_whether_there_is_nothing_to_send_or_enough_there()
+	{
+		CConvoy out1 = Empty(Make(_kiel, _tsingtao, supplies: true));
+		Assert.Equal((EConvoyStop.NothingThere, _kiel), (Of(out1).Reason, Of(out1).Provinces[0]));
+		_state.Stockpile(_germany)![EGoods.Supplies] = CFixedPoint.FromInt(500);
+		Ask(1);
+		Assert.Equal(EConvoyStop.CarriedNothing, Of(out1).Reason);
+		// Fifteen days of what is asked lie there: no more is sent, and none is.
+		_state.Province(_tsingtao).Pool[EGoods.Supplies] = CFixedPoint.FromInt(15);
+		Assert.Equal((EConvoyStop.EnoughThere, _tsingtao), (Of(out1).Reason, Of(out1).Provinces[0]));
+		CConvoyDay.Sail(_state);
+		Assert.Equal(0, out1.Daily[EGoods.Supplies].Raw);
+	}
+
+	[Fact]
+	public void One_made_today_sails_tomorrow()
+	{
+		_state.Stockpile(_germany)![EGoods.Supplies] = CFixedPoint.FromInt(500);
+		Ask(1);
+		CConvoy made = Make(_kiel, _tsingtao, supplies: true);
+		made.Transports = 2;
+		Assert.Equal(EConvoyStop.JustMade, Of(made).Reason);
+		Day();
+		Assert.True(made.Daily[EGoods.Supplies] > CFixedPoint.Zero);
+		Assert.Equal(EConvoyStop.None, Of(made).Reason);
+	}
+
+	[Fact]
+	public void A_trade_or_an_aid_that_carries_nothing_is_left_to_its_own_rules()
+	{
+		CConvoy trade = Empty(Make(_kiel, _tsingtao, supplies: false));
+		trade.IsTrade = true;
+		Assert.Equal(EConvoyStop.None, Of(trade).Reason);
 	}
 
 	[Fact]
