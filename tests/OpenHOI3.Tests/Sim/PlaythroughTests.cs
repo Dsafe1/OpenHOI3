@@ -206,6 +206,35 @@ public class PlaythroughTests
 		state.Playthrough.Queued(unit.Id, EUnitRemoval.Sunk);
 	}
 
+	/// <summary>
+	/// An enhanced game's events for what the hour lost fire after the AI's phase and tell the record so: the check on the
+	/// look read aside is over by then, and the whole hour runs - on the hour itself, and on the ones after it.
+	/// </summary>
+	[Fact]
+	public void An_event_for_a_lost_ship_is_told_in_an_hour_whose_look_was_read_aside()
+	{
+		CGameState state = State();
+		Division(state, 1, 1);
+		state.Events = new[] { new OpenHOI3.Sim.Script.CEvent(isProvinceEvent: false, "events/test.txt", 1) { Id = 60800 } };
+		state.OnActions = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IReadOnlyList<int>>
+		{
+			[OpenHOI3.Sim.Events.COwnOnActions.UnitLost] = new[] { 60800 },
+		};
+		state.Playthrough.Start(state);
+		state.CheckKept = true;
+		state.LostThisHour.Add(new OpenHOI3.Sim.Events.CUnitLoss("Bismarck (BB)", Ger, 1));
+		// An ordinary hour, with nothing queued for removal: the look is read beside the AI's phase, and checked.
+		Assert.True(state.Playthrough.MayReadHourBeside(state, state.Date));
+		Assert.True(CPlaythrough.ChecksLookAside(state));
+
+		CTick.RunHour(state);
+
+		Assert.Equal(1, Rows(state, "event"));
+		Assert.Empty(state.LostThisHour);
+		CTick.RunHour(state);
+		Assert.Equal(1, Rows(state, "event"));
+	}
+
 	[Fact]
 	public void Strength_lost_is_written_a_month_per_unit_and_cause()
 	{
