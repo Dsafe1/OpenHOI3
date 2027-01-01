@@ -55,7 +55,7 @@ public class SaveOwnConvoyTests
 			britain.SeaMarksByHand.Add(seas[at * 7]);
 		}
 		britain.LastWarChangeHour = state.TotalHours - 9;
-		(britain.Convoys[1].IsOwn, britain.Convoys[1].KeepTransports, britain.Convoys[1].KeepEscorts) = (true, 9, 4);
+		britain.Convoys[1].IsOwn = true;
 		(britain.Convoys[2].IsOwn, britain.Convoys[2].IsByHand) = (true, true);
 	}
 
@@ -100,8 +100,8 @@ public class SaveOwnConvoyTests
 		Assert.Equal(britain.SeaMarksByHand, again.SeaMarksByHand);
 		Assert.Equal(britain.ConvoyDanger, again.ConvoyDanger);
 		Assert.Equal(britain.LastWarChangeHour, again.LastWarChangeHour);
-		Assert.Equal(britain.Convoys.Select(convoy => (convoy.IsOwn, convoy.IsByHand, convoy.KeepTransports, convoy.KeepEscorts)),
-			again.Convoys.Select(convoy => (convoy.IsOwn, convoy.IsByHand, convoy.KeepTransports, convoy.KeepEscorts)));
+		Assert.Equal(britain.Convoys.Select(convoy => (convoy.IsOwn, convoy.IsByHand)),
+			again.Convoys.Select(convoy => (convoy.IsOwn, convoy.IsByHand)));
 		Assert.Equal(CStateHash.Of(state), CStateHash.Of(loaded));
 
 		for (int day = 0; day < 10; day++)
@@ -131,8 +131,8 @@ public class SaveOwnConvoyTests
 
 		Assert.All(lines, line => Assert.Matches("^\\s*openhoi_[a-z_]+=\"[-0-9. ]+\"\\s*$", line));
 		Assert.All(lines, line => Assert.True(line.Length < 150, line));
-		Assert.Contains(lines, line => line.Contains("openhoi_own=\"9 4\""));
-		Assert.Contains(lines, line => line.Contains("openhoi_own=\"-1 -1 1\""));
+		Assert.Contains(lines, line => line.Contains("openhoi_own=\"0\""));
+		Assert.Contains(lines, line => line.Contains("openhoi_own=\"1\""));
 	}
 
 	[Fact]
@@ -160,7 +160,6 @@ public class SaveOwnConvoyTests
 	[InlineData("marks")]
 	[InlineData("danger")]
 	[InlineData("war")]
-	[InlineData("keep")]
 	[InlineData("ships")]
 	[InlineData("whose mark")]
 	[InlineData("whose convoy")]
@@ -177,25 +176,12 @@ public class SaveOwnConvoyTests
 			case "war": britain.LastWarChangeHour++; break;
 			case "whose mark": britain.SeaMarksByHand.Remove(seas[21]); break;
 			case "whose convoy": britain.Convoys[1].IsByHand = true; break;
-			case "keep": britain.Convoys[2].KeepEscorts = 1; break;
 			default: britain.Convoys[2].Transports++; break;
 		}
 
 		Assert.NotEqual(before, CStateHash.Whole(CStateHash.Of(state)));
 	}
 
-	[Fact]
-	public void A_save_of_before_it_was_kept_who_made_them_loads_on()
-	{
-		(CGameState state, CCountry britain, List<int> seas) = World(convoys: false);
-
-		CSaveReport report = Read(state, britain, $"openhoi_sea_avoid=\"{seas[0]}\" convoy={{ id={{ id=3 type=42 }} openhoi_own=\"9 4\" }}");
-
-		Assert.Empty(report.UnreadKeys);
-		Assert.Equal(ESeaMark.Avoid, britain.SeaMarks[seas[0]]);
-		Assert.Empty(britain.SeaMarksByHand);
-		Assert.Equal((true, false, 9, 4), (britain.Convoys[0].IsOwn, britain.Convoys[0].IsByHand, britain.Convoys[0].KeepTransports, britain.Convoys[0].KeepEscorts));
-	}
 
 	[Fact]
 	public void What_makes_no_sense_is_left_out_and_reported()
@@ -205,7 +191,7 @@ public class SaveOwnConvoyTests
 
 		CSaveReport report = Read(state, britain, $"openhoi_sea_avoid=\"{seas[0]} {port} 999999\" openhoi_sea_never=\"x\" "
 			+ $"openhoi_convoy_danger=\"{seas[0]} 5 {seas[1]}\" openhoi_convoy_danger=\"{seas[2]} 7\" "
-			+ "convoy={ id={ id=3 type=42 } openhoi_own=\"9\" } convoy={ id={ id=4 type=42 } openhoi_own=\"1000 2\" }");
+			+ "convoy={ id={ id=3 type=42 } openhoi_own=\"x\" } convoy={ id={ id=4 type=42 } openhoi_own=\"9 4\" }");
 
 		Assert.Equal(new[] { seas[0] }, britain.SeaMarks.Keys);
 		Assert.Equal(new[] { KeyValuePair.Create(seas[2], 7) }, britain.ConvoyDanger);

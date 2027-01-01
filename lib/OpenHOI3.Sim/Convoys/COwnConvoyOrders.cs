@@ -11,9 +11,6 @@ namespace OpenHOI3.Sim.Convoys;
 /// </summary>
 public static class COwnConvoyOrders
 {
-	/// <summary>The most ships of a kind an own convoy can be told to keep.</summary>
-	public const int MostKept = 999;
-
 	private const string SameAreaCutoff = "SUPPLY_SAME_AREA_DIST_CUTOFF";
 
 	/// <summary>Why an own convoy of a country's may not start in a harbour, whatever its end.</summary>
@@ -79,14 +76,6 @@ public static class COwnConvoyOrders
 		return HasOwnTo(state, country, to, except: null) ? EOwnConvoyRefusal.HarbourHasOne : EOwnConvoyRefusal.None;
 	}
 
-	/// <summary>Why a number of ships may not be kept.</summary>
-	public static EOwnConvoyRefusal RefuseNumbers(int transports, int escorts)
-	{
-		return transports is >= CConvoy.AsNeeded and <= MostKept && escorts is >= CConvoy.AsNeeded and <= MostKept
-			? EOwnConvoyRefusal.None
-			: EOwnConvoyRefusal.Number;
-	}
-
 	/// <summary>Why a convoy of a country's may not be given the mark of an own one, or have it taken off.</summary>
 	public static EOwnConvoyRefusal RefuseMark(CGameState state, CCountryTag tag, int id, bool own)
 	{
@@ -118,33 +107,17 @@ public static class COwnConvoyOrders
 		return HasOwnTo(state, country, convoy.End, convoy) ? EOwnConvoyRefusal.HarbourHasOne : EOwnConvoyRefusal.None;
 	}
 
-	/// <summary>Why a convoy of a country's may not be told how many ships to keep.</summary>
-	public static EOwnConvoyRefusal RefuseKeep(CGameState state, CCountryTag tag, int id, int transports, int escorts)
-	{
-		if (!state.Rules.Chooses(EChoice.OwnConvoys) || state.Country(tag) is not { } country)
-		{
-			return EOwnConvoyRefusal.NotInThisGame;
-		}
-		if (Find(country, id) is not { } convoy)
-		{
-			return EOwnConvoyRefusal.NoSuchConvoy;
-		}
-		return COwnConvoys.IsOwn(state, convoy) ? RefuseNumbers(transports, escorts) : EOwnConvoyRefusal.NotOwn;
-	}
-
 	/// <summary>
 	/// Makes an own convoy between two harbours <see cref="Refuse"/> has nothing against. An automatic one between the same
 	/// two becomes it. The others it stands in for - to the same harbour with supplies, out of the same block of land for
 	/// resources - go at once where it can sail, and their ships come over; where no way leads there they stay, as the
 	/// upkeep would make them again the same night.
 	/// </summary>
-	public static CConvoy Make(CGameState state, CCountry country, int from, int to, bool supplies, int transports, int escorts)
+	public static CConvoy Make(CGameState state, CCountry country, int from, int to, bool supplies)
 	{
 		CConvoy own = country.Convoys.Find(convoy => IsAutomatic(state, convoy, supplies) && convoy.Start == from && convoy.End == to)
 			?? CConvoyMaker.Create(state, country, from, to, supplies);
 		own.IsOwn = true;
-		own.KeepTransports = transports;
-		own.KeepEscorts = escorts;
 		CSupplyNetwork network = CSupplyNetworks.Refresh(state);
 		if (COwnConvoys.CanSail(state, network, own))
 		{

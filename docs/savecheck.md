@@ -1059,7 +1059,7 @@ trade's with them; supplies and fuel landed across the sea and the four resource
 stood for want of a way, for an end or a strait shut, or of ships; its land units in and out of the capital's block and how many
 of them got under 800 of a thousand of their supplies, as the average of the month's days; the average way; the seas
 marked. **`convoyorders=FILE`** gives orders about convoys as a player would, each line a day, a country and one of `own`,
-`keep`, `mark`, `automatic`, `end` and `list` with the kind, the two harbours and the numbers (`CConvoyOrders` has the form),
+`mark`, `automatic`, `end` and `list` with the kind and the two harbours (`CConvoyOrders` has the form),
 and prints what became of each, a refused one with its reason; `avoid`, `never` and `clear` with a list of seas mark them.
 **`convoyraids=FILE`**, with `convoys=`, writes each raid, one that sank nothing too: the day, whose convoy, its two harbours, the sea, the
 ships sunk and there before, and the raider; **`convoywatch=PROVINCE,...`** writes every day of each supply convoy that ends in those harbours, beside the
@@ -1080,7 +1080,8 @@ British one's six, and it had them back only as ones came free: an attacked conv
 carried nothing, which is the harbours' doing and not its own: their room (`mechanics/convoys.md`, section 6) was below nought that
 day, as it was two days before with the automatic one.
 
-**Whether own convoys lose more ships**: that game to 1 May with `seed=` 1, 2 and 3, each with no own convoy; with
+**Whether own convoys with a fixed number of ships lose more** (an own one could then be told how many to keep, which these runs
+helped to take out again; `ownconvoys.md`, section 2): that game to 1 May with `seed=` 1, 2 and 3, each with no own convoy; with
 one of Britain's from Liverpool to Alexandria keeping 25 and 6, and one of Italy's from Taranto to Benghazi keeping 3;
 and with the automatic convoys to those two harbours marked own and given the same numbers. Transports sunk in the four months:
 
@@ -2925,7 +2926,7 @@ convoy attack of every fleet and wing that raids or patrols today; `dump=PREFIX`
 danger and nearness, and every raid, to set an earlier save's danger beside a later save's raids.
 
 **`watchmarks`**, with `headless`, writes a line for every midnight a country's marks or own convoys changed, and at the end
-how many came back within three months of being taken off, and what became of convoys held with a number of escorts.
+how many came back within three months of being taken off, and how many raids met own convoys.
 
 What they gave is in `mechanics/ownconvoys.md`, sections 4, 9 and 10, and the time the looks took in `docs/performance.md`,
 section 56.
@@ -2938,9 +2939,11 @@ choices the games are still main's: 61 of 61 midnights of the base game and 59 o
 
 `markseas` (`CToolSeaMarks`) gives every country with convoys something of its own to keep, by the commands a
 player's clicks post: the 30 seas most of its ways go through avoided, the next one never to be entered, and its first
-convoy its own, keeping 3 transports and 1 escort. It wants a game with `convoy_sea_marks` and `own_convoys` - `with=` each
+convoy its own. It wants a game with `convoy_sea_marks` and `own_convoys` - `with=` each
 - and for a recording a save that has them already, since a playback starts from the save. Run it after touching what
 `ownconvoys.md`, section 6, has saved.
+The results below are of a build where an own convoy could also be told how many ships to keep, here 3 transports and 1 escort.
+
 On 2027-01-01, `reload <install> 1936.1.20 48 enhanced with=convoy_sea_marks with=own_convoys markseas between`: 400 seas of
 19 countries and 15 own convoys, Germany at war with Poland since that hour, and **not one path of them among those that
 differ as loaded** - what differs of the convoys, `TransportsWanted` and its like, is worked out again each day as before.
@@ -2972,6 +2975,10 @@ days and `joinmachines` from 12 January 20 days, every midnight the same. **A pl
 1941.2.8 drops=1941.1.14 client=ENG`, Britain's player gone after eleven days with three own convoys, the numbers they keep and 34 marked seas, Britain
 the AI's for seventeen days, and he back from the host's save: **all of it as he had left it**, the two games the same each midnight before and after, and his next
 orders taken. What he finds besides is what the AI added meanwhile, no convoy and 63 more seas to avoid, which are his to take off.
+
+**Without the numbers**, on 2027-01-01: a BlackICE game with the three choices, nobody playing, saved on 29 April 1942.
+`twomachines ... 1942.5.8 frames client=ENG` with orders from both sides, 9 days, and `joinmachines ... 1942.5.5 1942.5.9
+drops=1942.5.3`, Britain's player gone and back: every midnight the same and the two games alike at the end, his convoys and marks as he left them.
 
 **The games without it**, on 2027-01-01: main's build and this one, `headless ... hash`, each midnight alike - the base game
 from 1 September to 1 November 1939, faithful, 61 of 61, and `enhanced`, 61 of 61; BlackICE's save of 1 January 1940 to 1

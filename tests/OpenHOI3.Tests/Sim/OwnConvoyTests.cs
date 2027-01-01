@@ -59,18 +59,15 @@ public class OwnConvoyTests : COwnConvoyWorld
 	}
 
 	[Theory]
-	[InlineData(9, CConvoy.AsNeeded, true, 1)]
-	[InlineData(3, CConvoy.AsNeeded, true, 2)]
-	[InlineData(9, 3, true, 2)]
-	[InlineData(9, CConvoy.AsNeeded, false, 1)]
-	public void One_just_made_is_counted_by_the_ships_the_same_nights_sharing_gives_it(int free, int keep, bool shared, int convoys)
+	[InlineData(9, 1)]
+	[InlineData(3, 2)]
+	public void One_just_made_is_counted_by_the_ships_the_same_nights_sharing_gives_it(int free, int convoys)
 	{
 		var world = new OwnConvoyTests(24);
 		world.War();
 		world.Ask(50);
-		world.Own(world._kiel, world._tsingtao, transports: keep);
+		world.Own(world._kiel, world._tsingtao);
 		world._germany.Transports = free;
-		world._germany.AutoMaintainConvoys = shared;
 
 		world.MaintainSupplies();
 
@@ -82,7 +79,7 @@ public class OwnConvoyTests : COwnConvoyWorld
 	{
 		War();
 		Ask(50);
-		CConvoy own = Own(_kiel, _tsingtao, transports: 20);
+		CConvoy own = Own(_kiel, _tsingtao);
 		own.Transports = 2;
 		MaintainSupplies();
 		Assert.Single(_germany.Convoys);
@@ -172,12 +169,12 @@ public class OwnConvoyTests : COwnConvoyWorld
 		Assert.Same(own, _germany.Convoys[0]);
 		Assert.Equal(_second, _germany.Convoys[1].End);
 
-		// With the sharing out off the others keep what they have, and the own one still gets the number given.
+		// With the sharing out off nobody's ships are moved, an own one's neither: the player gives and takes them.
 		_germany.AutoMaintainConvoys = false;
-		int others = _germany.Convoys[1].Transports;
-		own.KeepTransports = 5;
+		(own.Transports, _germany.Convoys[1].Transports) = (1, 1);
+		own.Escorts = 3;
 		Day();
-		Assert.Equal((5, others), (own.Transports, _germany.Convoys[1].Transports));
+		Assert.Equal((1, 3, 1), (own.Transports, own.Escorts, _germany.Convoys[1].Transports));
 	}
 
 	// --- ships ---
@@ -185,63 +182,51 @@ public class OwnConvoyTests : COwnConvoyWorld
 	[Fact]
 	public void An_own_convoy_is_filled_first_and_left_short_keeps_what_it_has()
 	{
-		CConvoy own = Own(_kiel, _tsingtao, transports: 5);
-		CConvoy automatic = Make(_kiel, _second, supplies: true);
-		_germany.Transports = 3;
+		var world = new OwnConvoyTests(24);
+		CConvoy own = world.Own(world._kiel, world._tsingtao);
+		CConvoy automatic = world.Make(world._kiel, world._second, supplies: true);
+		world._germany.Transports = 3;
 
-		Share();
-		Assert.Equal((3, 0, 0), (own.Transports, automatic.Transports, _germany.Transports));
-		// The number kept is what it needs: five, and the one the other wants.
-		Assert.Equal(5 + automatic.TransportsWanted, _germany.TransportsNeeded);
+		world.Share();
+		Assert.Equal((3, 0, 0), (own.Transports, automatic.Transports, world._germany.Transports));
+		Assert.Equal(9 + automatic.TransportsWanted, world._germany.TransportsNeeded);
 
 		// One more day, one more ship: it goes to the own convoy, which was never emptied.
-		_germany.Transports = 1;
-		Share();
-		Assert.Equal((4, 0), (own.Transports, _germany.Transports));
+		world._germany.Transports = 1;
+		world.Share();
+		Assert.Equal((4, 0), (own.Transports, world._germany.Transports));
 
-		_germany.Transports = 4;
-		Share();
-		Assert.Equal((5, automatic.TransportsWanted), (own.Transports, automatic.Transports));
+		world._germany.Transports = 50;
+		world.Share();
+		Assert.Equal((9, automatic.TransportsWanted), (own.Transports, automatic.Transports));
 	}
 
 	[Fact]
 	public void Own_convoys_are_served_in_the_order_of_the_list()
 	{
-		CConvoy first = Own(_kiel, _tsingtao, transports: 4);
-		CConvoy second = Own(_kiel, _second, transports: 4);
-		_germany.Transports = 5;
+		CConvoy first = Own(_kiel, _tsingtao);
+		CConvoy second = Own(_kiel, _second);
+		_germany.Transports = 3;
 
 		Share();
 
-		Assert.Equal((4, 1), (first.Transports, second.Transports));
+		Assert.Equal((2, 1), (first.Transports, second.Transports));
 	}
 
 	[Fact]
-	public void One_over_its_number_gives_the_rest_back_and_may_keep_more_than_it_wants()
+	public void One_over_what_it_wants_gives_the_rest_back()
 	{
-		CConvoy own = Own(_kiel, _tsingtao, transports: 1);
+		CConvoy own = Own(_kiel, _tsingtao);
 		own.Transports = 7;
 		Share();
-		Assert.Equal((1, 6), (own.Transports, _germany.Transports));
-
-		own.KeepTransports = 6;
-		Share();
-		Assert.Equal((6, 1), (own.Transports, _germany.Transports));
-
-		own.KeepTransports = CConvoy.AsNeeded;
-		Share();
 		Assert.Equal((2, 5), (own.Transports, _germany.Transports));
-
-		own.KeepTransports = 0;
-		Share();
-		Assert.Equal((0, 7), (own.Transports, _germany.Transports));
 	}
 
 	[Theory]
 	[InlineData(4, false)]
 	[InlineData(24, false)]
 	[InlineData(24, true)]
-	public void As_needed_an_own_convoy_is_given_what_an_automatic_one_on_the_same_way_is(int seas, bool war)
+	public void An_own_convoy_is_given_what_an_automatic_one_on_the_same_way_is(int seas, bool war)
 	{
 		(int, int, int, int) Given(bool own)
 		{
@@ -268,7 +253,7 @@ public class OwnConvoyTests : COwnConvoyWorld
 		Yield(_inland, 3);
 		CConvoy resources = Make(_tsingtao, _kiel, supplies: false);
 		resources.Transports = 2;
-		CConvoy own = Own(_kiel, _tsingtao, transports: 2);
+		CConvoy own = Own(_kiel, _tsingtao);
 
 		Share();
 
@@ -276,181 +261,17 @@ public class OwnConvoyTests : COwnConvoyWorld
 	}
 
 	[Fact]
-	public void A_run_for_resources_with_nothing_to_load_keeps_its_number_and_without_one_is_idle()
+	public void A_run_for_resources_with_nothing_to_load_is_idle()
 	{
-		CConvoy own = Own(_tsingtao, _kiel, supplies: false, transports: 3);
-		_germany.Transports = 3;
-		Share();
-		Assert.Equal(3, own.Transports);
-
-		own.KeepTransports = CConvoy.AsNeeded;
+		CConvoy own = Own(_tsingtao, _kiel, supplies: false);
+		own.Transports = 3;
 		Share();
 		Assert.Equal((0, 3), (own.Transports, _germany.Transports));
 	}
 
-	[Fact]
-	public void Escorts_given_a_number_sail_in_peace_and_go_on_as_a_war_ends()
-	{
-		CConvoy own = Own(_kiel, _tsingtao, escorts: 4);
-		_germany.Transports = 2;
-		_germany.Escorts = 6;
-		Share();
-		Assert.Equal((4, 2), (own.Escorts, _germany.Escorts));
 
-		CWar war = War();
-		Share();
-		Assert.Equal((4, 2), (own.Escorts, _germany.Escorts));
 
-		_state.Wars.Remove(war);
-		Share();
-		Assert.Equal((2, 4), (own.Transports, own.Escorts));
 
-		own.KeepEscorts = 1;
-		Share();
-		Assert.Equal((1, 5), (own.Escorts, _germany.Escorts));
-
-		// With none said it has the original's rule: none in peace.
-		own.KeepEscorts = CConvoy.AsNeeded;
-		Share();
-		Assert.Equal((0, 6), (own.Escorts, _germany.Escorts));
-	}
-
-	[Fact]
-	public void The_escorts_an_own_convoy_keeps_are_not_the_others_to_share()
-	{
-		War();
-		CConvoy own = Own(_kiel, _tsingtao, escorts: 8);
-		CConvoy attacked = Make(_kiel, _second, supplies: true);
-		attacked.LastAttackHour = _state.TotalHours;
-		_germany.Transports = 10;
-		_germany.Escorts = 10;
-
-		Share();
-
-		// Eight are kept, and the two left are shared as they are in a country that has two and no own convoy.
-		Assert.Equal(8, own.Escorts);
-		Assert.Equal(10, AllEscorts);
-		var without = new OwnConvoyTests(4);
-		without.War();
-		CConvoy alone = without.Make(without._kiel, without._second, supplies: true);
-		alone.LastAttackHour = without._state.TotalHours;
-		without._germany.Transports = 10;
-		without._germany.Escorts = 2;
-		without.Share();
-		Assert.True(alone.Escorts > 0);
-		Assert.Equal((alone.Escorts, without._germany.Escorts), (attacked.Escorts, _germany.Escorts));
-	}
-
-	[Fact]
-	public void Escorts_another_convoy_gives_back_reach_an_own_one_the_same_day()
-	{
-		CConvoy automatic = Make(_kiel, _second, supplies: true);
-		automatic.Escorts = 5;
-		CConvoy own = Own(_kiel, _tsingtao, escorts: 3);
-		_germany.Transports = 10;
-
-		Share();
-
-		Assert.Equal((3, 0, 2), (own.Escorts, automatic.Escorts, _germany.Escorts));
-	}
-
-	[Fact]
-	public void An_own_convoy_with_no_transports_holds_no_escorts()
-	{
-		CConvoy own = Own(_kiel, _tsingtao, escorts: 3);
-		_germany.Escorts = 3;
-		Share();
-		Assert.Equal((0, 0, 3), (own.Transports, own.Escorts, _germany.Escorts));
-
-		_germany.Transports = 1;
-		Share();
-		Assert.Equal((1, 3, 0), (own.Transports, own.Escorts, _germany.Escorts));
-	}
-
-	// --- with the sharing out switched off (Auto-Maintain) ---
-
-	[Fact]
-	public void With_the_sharing_out_off_an_own_convoy_gets_the_number_set_from_the_free_ships_and_no_others_are_moved()
-	{
-		_germany.AutoMaintainConvoys = false;
-		_germany.AutoSupplyConvoys = false;
-		CConvoy byHand = Make(_hamburg, _second, supplies: true);
-		byHand.Transports = 7;
-		byHand.Escorts = 2;
-		CConvoy own = Own(_kiel, _tsingtao, transports: 4, escorts: 3);
-		_germany.Transports = 3;
-		_germany.Escorts = 5;
-		int needed = _germany.TransportsNeeded;
-
-		Day();
-		Assert.Equal((3, 3), (own.Transports, own.Escorts));
-		_germany.Transports = 5;
-		Day();
-		Assert.Equal((4, 3, 4, 2), (own.Transports, own.Escorts, _germany.Transports, _germany.Escorts));
-
-		// Turned down it gives back, and the one made by hand keeps its seven and two throughout.
-		own.KeepTransports = 1;
-		own.KeepEscorts = 0;
-		Day();
-		Assert.Equal((1, 0, 7, 5), (own.Transports, own.Escorts, _germany.Transports, _germany.Escorts));
-		Assert.Equal((7, 2), (byHand.Transports, byHand.Escorts));
-		// What the production script reads is the sharing's alone.
-		Assert.Equal(needed, _germany.TransportsNeeded);
-	}
-
-	[Fact]
-	public void With_the_sharing_out_off_as_needed_is_what_it_wants_and_escorts_only_after_a_loss()
-	{
-		_germany.AutoMaintainConvoys = false;
-		War();
-		Ask(5);
-		CConvoy own = Own(_kiel, _tsingtao);
-		_germany.Transports = 10;
-		_germany.Escorts = 10;
-		Day();
-		Assert.Equal((2, 0), (own.Transports, own.Escorts));
-
-		own.LastAttackHour = _state.TotalHours;
-		Day();
-		Assert.True(own.EscortsWanted > 0);
-		Assert.Equal((own.EscortsWanted, 10), (own.Escorts, own.Escorts + _germany.Escorts));
-
-		_state.Wars.Clear();
-		Day();
-		Assert.Equal((2, 0, 10), (own.Transports, own.Escorts, _germany.Escorts));
-	}
-
-	[Fact]
-	public void With_the_sharing_out_off_one_that_cannot_sail_gives_its_ships_back_and_is_filled_again()
-	{
-		_germany.AutoMaintainConvoys = false;
-		CConvoy own = Own(_hamburg, _tsingtao, transports: 3, escorts: 1);
-		_germany.Transports = 3;
-		_germany.Escorts = 1;
-		Day();
-		Assert.Equal((3, 1), (own.Transports, own.Escorts));
-
-		_state.Province(_hamburg).Controller = Pol;
-		Day();
-		Assert.Equal((0, 0, 3, 1), (own.Transports, own.Escorts, _germany.Transports, _germany.Escorts));
-
-		_state.Province(_hamburg).Controller = Ger;
-		Day();
-		Assert.Equal((3, 1), (own.Transports, own.Escorts));
-	}
-
-	[Fact]
-	public void With_the_sharing_out_off_and_no_choice_nobodys_ships_are_moved()
-	{
-		var world = new OwnConvoyTests(4, chosen: false);
-		world._germany.AutoMaintainConvoys = false;
-		CConvoy marked = world.Own(world._kiel, world._tsingtao, transports: 4, escorts: 3);
-		world._germany.Transports = 9;
-
-		world.Day();
-
-		Assert.Equal((0, 9), (marked.Transports, world._germany.Transports));
-	}
 
 	// --- when things go wrong ---
 
@@ -460,9 +281,8 @@ public class OwnConvoyTests : COwnConvoyWorld
 		_state.Province(_berlin).Pool[EGoods.Supplies] = CFixedPoint.FromInt(1000);
 		Ask(5);
 		CWar war = War();
-		CConvoy own = Own(_kiel, _tsingtao, transports: 2, escorts: 1);
+		CConvoy own = Own(_kiel, _tsingtao);
 		_germany.Transports = 2;
-		_germany.Escorts = 1;
 		Day();
 		Day();
 		Assert.True(own.Daily[EGoods.Supplies] > CFixedPoint.Zero);
@@ -473,15 +293,14 @@ public class OwnConvoyTests : COwnConvoyWorld
 			Day();
 		}
 		Assert.Contains(own, _germany.Convoys);
-		Assert.Equal((0, 0), (own.Transports, own.Escorts));
-		Assert.Equal((2, 1), (AllTransports, AllEscorts));
+		Assert.Equal((0, 2), (own.Transports, AllTransports));
 
-		// Won back: manned again with its numbers the same night, and the next day it sails.
+		// Won back: manned again the same night, and the next day it sails.
 		_state.Province(_tsingtao).Controller = Ger;
 		_state.Province(_tsingtao).Pool[EGoods.Supplies] = CFixedPoint.Zero;
 		Ask(5);
 		Day();
-		Assert.Equal((2, 1), (own.Transports, own.Escorts));
+		Assert.Equal(2, own.Transports);
 		Day();
 		Assert.True(own.Daily[EGoods.Supplies] > CFixedPoint.Zero);
 
@@ -489,7 +308,7 @@ public class OwnConvoyTests : COwnConvoyWorld
 		_state.Wars.Remove(war);
 		Day();
 		Assert.Contains(own, _germany.Convoys);
-		Assert.Equal((2, 1), (own.Transports, own.Escorts));
+		Assert.Equal(2, own.Transports);
 	}
 
 	[Fact]
@@ -529,7 +348,7 @@ public class OwnConvoyTests : COwnConvoyWorld
 		Yield(_inland, 3);
 		_germany.AutoSupplyConvoys = false;
 		_germany.Transports = 1;
-		CConvoy own = Own(_tsingtao, _kiel, supplies: false, transports: 1);
+		CConvoy own = Own(_tsingtao, _kiel, supplies: false);
 		Day();
 		Assert.Equal(1, own.Transports);
 
@@ -543,22 +362,22 @@ public class OwnConvoyTests : COwnConvoyWorld
 	public void With_the_capital_moved_neither_kind_sails_the_wrong_way_about()
 	{
 		Yield(_inland, 3);
-		CConvoy supplies = Own(_kiel, _tsingtao, transports: 1);
-		CConvoy resources = Own(_tsingtao, _kiel, supplies: false, transports: 1);
-		_germany.Transports = 2;
+		CConvoy supplies = Own(_kiel, _tsingtao);
+		CConvoy resources = Own(_tsingtao, _kiel, supplies: false);
+		_germany.Transports = 4;
 		Share();
-		Assert.Equal((1, 1), (supplies.Transports, resources.Transports));
+		Assert.Equal((2, 2), (supplies.Transports, resources.Transports));
 
 		_germany.Capital = _tsingtao;
 		CSupplyNetwork network = CSupplyNetworks.Refresh(_state);
 		Assert.False(COwnConvoys.CanSail(_state, network, supplies));
 		Assert.False(COwnConvoys.CanSail(_state, network, resources));
 		Share();
-		Assert.Equal((0, 0, 2), (supplies.Transports, resources.Transports, _germany.Transports));
+		Assert.Equal((0, 0, 4), (supplies.Transports, resources.Transports, _germany.Transports));
 
 		_germany.Capital = _berlin;
 		Share();
-		Assert.Equal((1, 1, 0), (supplies.Transports, resources.Transports, _germany.Transports));
+		Assert.Equal((2, 2, 0), (supplies.Transports, resources.Transports, _germany.Transports));
 	}
 
 	[Fact]
@@ -670,7 +489,7 @@ public class OwnConvoyTests : COwnConvoyWorld
 	// --- the choice ---
 
 	[Fact]
-	public void Without_the_choice_the_mark_and_the_numbers_are_not_read()
+	public void Without_the_choice_the_mark_is_not_read()
 	{
 		var marked = new OwnConvoyTests(4, chosen: false);
 		var plain = new OwnConvoyTests(4, chosen: false);
@@ -681,8 +500,8 @@ public class OwnConvoyTests : COwnConvoyWorld
 			world.Yield(world._inland, 3);
 			world._germany.Transports = 5;
 			world._germany.Escorts = 5;
-			world.Make(world._kiel, world._tsingtao, supplies: true, own, own ? 7 : -1, own ? 4 : -1);
-			world.Make(world._second, world._hamburg, supplies: false, own, own ? 1 : -1, own ? 1 : -1);
+			world.Make(world._kiel, world._tsingtao, supplies: true, own);
+			world.Make(world._second, world._hamburg, supplies: false, own);
 			for (int day = 0; day < 10; day++)
 			{
 				world.Ask(day < 5 ? 50 : 0);

@@ -36,9 +36,6 @@ public enum EConvoyStop
 	/// <summary>No water joins its harbours.</summary>
 	NoWay,
 
-	/// <summary>An own one was told to keep no transports.</summary>
-	KeepsNone,
-
 	/// <summary>The land it loads in yields nothing, and it is given no ships for that.</summary>
 	NothingToLoad,
 

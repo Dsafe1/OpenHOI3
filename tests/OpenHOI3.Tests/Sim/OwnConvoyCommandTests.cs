@@ -37,9 +37,9 @@ public class OwnConvoyCommandTests : COwnConvoyWorld
 		return _germany.Convoys.Last(convoy => convoy.IsOwn);
 	}
 
-	private EOwnConvoyRefusal Supplies(int from, int to, int transports = -1, int escorts = -1)
+	private EOwnConvoyRefusal Supplies(int from, int to)
 	{
-		var command = new COwnConvoyCommand(Ger, from, to, supply: true, transports, escorts);
+		var command = new COwnConvoyCommand(Ger, from, to, supply: true);
 		Assert.Equal(command.Refusal(_state) == EOwnConvoyRefusal.None, command.MayExecute(_state));
 		return command.Refusal(_state);
 	}
@@ -53,12 +53,12 @@ public class OwnConvoyCommandTests : COwnConvoyWorld
 	{
 		_germany.Transports = 5;
 		_germany.Escorts = 5;
-		CConvoy own = Run(new COwnConvoyCommand(Ger, _kiel, _tsingtao, supply: true, transports: 3, escorts: 2));
+		CConvoy own = Run(new COwnConvoyCommand(Ger, _kiel, _tsingtao, supply: true));
 
 		Assert.Equal((Ger, _kiel, _tsingtao, true), (own.Owner, own.Start, own.End, own.IsSupply));
 		Assert.Equal((0, 0), (own.Transports, own.Escorts));
 		Day();
-		Assert.Equal((3, 2), (own.Transports, own.Escorts));
+		Assert.Equal(2, own.Transports);
 	}
 
 	[Fact]
@@ -68,11 +68,11 @@ public class OwnConvoyCommandTests : COwnConvoyWorld
 		automatic.Transports = 2;
 		int changes = _germany.ConvoyChanges;
 
-		CConvoy own = Run(new COwnConvoyCommand(Ger, _kiel, _tsingtao, supply: true, transports: 4));
+		CConvoy own = Run(new COwnConvoyCommand(Ger, _kiel, _tsingtao, supply: true));
 
 		Assert.Same(automatic, own);
 		Assert.Single(_germany.Convoys);
-		Assert.Equal((2, 4, CConvoy.AsNeeded), (own.Transports, own.KeepTransports, own.KeepEscorts));
+		Assert.Equal((true, 2), (own.IsOwn, own.Transports));
 		Assert.True(_germany.ConvoyChanges > changes);
 	}
 
@@ -171,20 +171,6 @@ public class OwnConvoyCommandTests : COwnConvoyWorld
 		Assert.Equal(EOwnConvoyRefusal.BlockHasOne, Resources(_second, _kiel));
 	}
 
-	[Fact]
-	public void Numbers_outside_their_bounds_are_refused()
-	{
-		Assert.Equal(EOwnConvoyRefusal.None, Supplies(_kiel, _tsingtao, 999, 999));
-		Assert.Equal(EOwnConvoyRefusal.None, Supplies(_kiel, _tsingtao, 0, 0));
-		Assert.Equal(EOwnConvoyRefusal.Number, Supplies(_kiel, _tsingtao, 1000, 0));
-		Assert.Equal(EOwnConvoyRefusal.Number, Supplies(_kiel, _tsingtao, 0, 1000));
-		Assert.Equal(EOwnConvoyRefusal.Number, Supplies(_kiel, _tsingtao, -2, 0));
-		Assert.Equal(EOwnConvoyRefusal.Number, Supplies(_kiel, _tsingtao, 0, -2));
-
-		CConvoy own = Own(_kiel, _tsingtao);
-		Assert.Equal(EOwnConvoyRefusal.Number, new CKeepConvoyShipsCommand(Ger, own.Id, 1000, 0).Refusal(_state));
-		Assert.Equal(EOwnConvoyRefusal.Number, new CKeepConvoyShipsCommand(Ger, own.Id, 0, -2).Refusal(_state));
-	}
 
 	[Fact]
 	public void Arcade_has_no_own_supply_convoy_and_may_have_one_for_resources()
@@ -205,56 +191,40 @@ public class OwnConvoyCommandTests : COwnConvoyWorld
 
 		Assert.Equal(EOwnConvoyRefusal.NotInThisGame, world.Supplies(world._kiel, world._second));
 		Assert.Equal(EOwnConvoyRefusal.NotInThisGame, new CSetConvoyOwnCommand(Ger, convoy.Id, own: false).Refusal(world._state));
-		Assert.Equal(EOwnConvoyRefusal.NotInThisGame, new CKeepConvoyShipsCommand(Ger, convoy.Id, 1, 1).Refusal(world._state));
 		Assert.Equal(EOwnConvoyRefusal.NotInThisGame,
 			new COwnConvoyCommand(new CCountryTag("XXX"), _kiel, _tsingtao, supply: true).Refusal(_state));
 	}
 
-	// --- the mark and the numbers ---
+	// --- the mark ---
 
 	[Fact]
-	public void A_convoy_is_marked_and_given_back_with_its_numbers_gone()
+	public void A_convoy_is_marked_and_given_back()
 	{
 		CConvoy convoy = Make(_kiel, _tsingtao, supplies: true);
 		new CSetConvoyOwnCommand(Ger, convoy.Id, own: true).Execute(_state);
 		Assert.True(COwnConvoys.IsOwn(_state, convoy));
 
-		new CKeepConvoyShipsCommand(Ger, convoy.Id, 7, 3).Execute(_state);
-		Assert.Equal((7, 3), (convoy.KeepTransports, convoy.KeepEscorts));
-		_germany.Transports = 7;
-		_germany.Escorts = 3;
-		Share();
-		Assert.Equal((7, 3), (convoy.Transports, convoy.Escorts));
-
 		Assert.True(new CSetConvoyOwnCommand(Ger, convoy.Id, own: false).MayExecute(_state));
 		new CSetConvoyOwnCommand(Ger, convoy.Id, own: false).Execute(_state);
 		Assert.False(convoy.IsOwn);
-		Assert.Equal((CConvoy.AsNeeded, CConvoy.AsNeeded), (convoy.KeepTransports, convoy.KeepEscorts));
-		Share();
-		Assert.Equal((2, 0), (convoy.Transports, convoy.Escorts));
 	}
 
 	[Fact]
-	public void Every_refusal_about_the_mark_and_the_numbers_has_its_reason()
+	public void Every_refusal_about_the_mark_has_its_reason()
 	{
 		EOwnConvoyRefusal Mark(CCountryTag country, int id, bool own = true) => new CSetConvoyOwnCommand(country, id, own).Refusal(_state);
-		EOwnConvoyRefusal Keep(CCountryTag country, int id) => new CKeepConvoyShipsCommand(country, id, 1, 1).Refusal(_state);
 
 		CConvoy trade = CConvoyMaker.CreateTrade(_state, _germany, _tsingtao, _kiel, new bool[CGoodsPool.Count]);
 		CConvoy aid = CConvoyMaker.CreateLendLease(_state, _germany, Pol, _tsingtao, _kiel);
 		Assert.Equal(EOwnConvoyRefusal.ServesAnother, Mark(Ger, trade.Id));
 		Assert.Equal(EOwnConvoyRefusal.ServesAnother, Mark(Ger, aid.Id));
 		Assert.Equal(EOwnConvoyRefusal.NoSuchConvoy, Mark(Ger, 999));
-		Assert.Equal(EOwnConvoyRefusal.NoSuchConvoy, Keep(Ger, 999));
 
 		CConvoy plain = Make(_kiel, _tsingtao, supplies: true);
-		Assert.Equal(EOwnConvoyRefusal.NotOwn, Keep(Ger, plain.Id));
 		// Somebody else's is as good as not there.
 		Assert.Equal(EOwnConvoyRefusal.NoSuchConvoy, Mark(Pol, plain.Id));
-		Assert.Equal(EOwnConvoyRefusal.NoSuchConvoy, Keep(Pol, plain.Id));
 
 		CConvoy own = Own(_hamburg, _tsingtao);
-		Assert.Equal(EOwnConvoyRefusal.None, Keep(Ger, own.Id));
 		Assert.Equal(EOwnConvoyRefusal.HarbourHasOne, Mark(Ger, plain.Id));
 		Assert.Equal(EOwnConvoyRefusal.None, Mark(Ger, plain.Id, own: false));
 		// The one that has the mark is not in its own way.
@@ -269,7 +239,7 @@ public class OwnConvoyCommandTests : COwnConvoyWorld
 	[Fact]
 	public void Cancelling_ends_an_own_convoy_and_gives_its_ships_back()
 	{
-		CConvoy own = Own(_kiel, _tsingtao, transports: 5, escorts: 2);
+		CConvoy own = Own(_kiel, _tsingtao);
 		own.Transports = 5;
 		own.Escorts = 2;
 
@@ -317,10 +287,9 @@ public class OwnConvoyCommandTests : COwnConvoyWorld
 
 	private CCommand[] Orders(int plain) => new CCommand[]
 	{
-		new COwnConvoyCommand(Ger, _hamburg, _tsingtao, supply: true, transports: 4, escorts: 2),
+		new COwnConvoyCommand(Ger, _hamburg, _tsingtao, supply: true),
 		new COwnConvoyCommand(Ger, _second, _kiel, supply: false),
 		new CSetConvoyOwnCommand(Ger, plain, own: true),
-		new CKeepConvoyShipsCommand(Ger, plain, 1, 1),
 		// Refused on every machine alike: the harbour has one.
 		new COwnConvoyCommand(Ger, _kiel, _tsingtao, supply: true),
 	};
@@ -336,7 +305,7 @@ public class OwnConvoyCommandTests : COwnConvoyWorld
 	}
 
 	private string Told() => string.Join("; ", _germany.Convoys.Select(convoy =>
-		$"{convoy.Id} {convoy} {convoy.Escorts} own {convoy.IsOwn} {convoy.KeepTransports} {convoy.KeepEscorts} by {string.Join(" ", convoy.Path)}"))
+		$"{convoy.Id} {convoy} {convoy.Escorts} own {convoy.IsOwn} by {string.Join(" ", convoy.Path)}"))
 		+ $" | {_germany.Transports} {_germany.Escorts} {_state.LastConvoyId}";
 
 	private static void Same(OwnConvoyCommandTests one, OwnConvoyCommandTests other)

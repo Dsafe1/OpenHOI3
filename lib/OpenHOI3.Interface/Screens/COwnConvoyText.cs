@@ -118,7 +118,7 @@ public static class COwnConvoyText
 	/// <summary>A convoy's ships, whose it is, and why it stands still where it does.</summary>
 	public static string Standing(Func<string, string> localise, CGameState state, CConvoy convoy)
 	{
-		string line = Fill(localise, "ON_IT", ("TRA", TransportsValue(state, convoy)), ("ESC", EscortsValue(state, convoy)))
+		string line = Fill(localise, "ON_IT", ("TRA", CConvoyWindowText.TransportsValue(state, convoy)), ("ESC", Number(convoy.Escorts)))
 			+ "  " + Whose(localise, state, convoy);
 		return Stopped(localise, state, convoy) is { } stopped ? line + "\n§R" + stopped + "§!" : line;
 	}
@@ -129,7 +129,7 @@ public static class COwnConvoyText
 		{
 			return Say(localise, "IS_ANOTHERS");
 		}
-		return COwnConvoys.IsOwn(state, convoy) ? Keeps(localise, convoy) : Say(localise, "IS_AUTOMATIC");
+		return COwnConvoys.IsOwn(state, convoy) ? "§Y" + Say(localise, "IS_OWN") + "§!" : Say(localise, "IS_AUTOMATIC");
 	}
 
 	/// <summary>What the pointer says over the map: of a harbour one may start from what would sail, of one it may go to what the convoy would be, and of any other why not.</summary>
@@ -255,7 +255,7 @@ public static class COwnConvoyText
 		var head = new List<string>();
 		if (!convoy.IsTrade && !convoy.IsLendLease)
 		{
-			head.Add((COwnConvoys.IsOwn(state, convoy) ? "§Y" + Say(localise, "IS_OWN") + "§! " : "") + Whose(localise, state, convoy));
+			head.Add(Whose(localise, state, convoy));
 		}
 		if (Stopped(localise, state, convoy, stop) is { } why)
 		{
@@ -266,18 +266,6 @@ public static class COwnConvoyText
 			}
 		}
 		return head.Count == 0 ? original : original with { Text = string.Join("\n", head) + "\n" + original.Text };
-	}
-
-	/// <summary>The numbers an own convoy keeps.</summary>
-	public static string Keeps(Func<string, string> localise, CConvoy convoy)
-	{
-		if (convoy.KeepTransports == CConvoy.AsNeeded && convoy.KeepEscorts == CConvoy.AsNeeded)
-		{
-			return Say(localise, "KEEPS_AS_NEEDED");
-		}
-		string asNeeded = Say(localise, "AS_MANY");
-		return Fill(localise, "KEEPS", ("TRA", convoy.KeepTransports == CConvoy.AsNeeded ? asNeeded : Number(convoy.KeepTransports)),
-			("ESC", convoy.KeepEscorts == CConvoy.AsNeeded ? asNeeded : Number(convoy.KeepEscorts)));
 	}
 
 	/// <summary>Why a convoy of any kind does not sail, or null where it does.</summary>
@@ -302,10 +290,9 @@ public static class COwnConvoyText
 			EConvoyStop.Never => Fill(localise, stop.MayMove ? "STOPPED_NEVER_ANY" : "STOPPED_NEVER", ("SEAS", Names(localise, state, stop.Provinces))),
 			EConvoyStop.ClosedWater => Fill(localise, "STOPPED_CLOSED", ("WATERS", Names(localise, state, stop.Provinces))),
 			EConvoyStop.NoWay => Fill(localise, "STOPPED_WAY", ("FROM", state.Province(convoy.Start).Name), ("TO", state.Province(convoy.End).Name)),
-			EConvoyStop.KeepsNone => Say(localise, "STOPPED_KEEPS_NONE"),
 			EConvoyStop.NothingToLoad => Fill(localise, "STOPPED_NOTHING", ("NAME", first)),
 			EConvoyStop.ShipsByHand => Say(localise, "STOPPED_BY_HAND"),
-			EConvoyStop.NoShipsFree => Fill(localise, "STOPPED_NONE_FREE", ("NEED", Number(Kept(state, convoy, transports: true)))),
+			EConvoyStop.NoShipsFree => Fill(localise, "STOPPED_NONE_FREE", ("NEED", Number(CConvoyRules.DesiredTransports(state, convoy)))),
 			_ => Say(localise, "STOPPED_SHIPS"),
 		};
 	}
@@ -342,75 +329,15 @@ public static class COwnConvoyText
 
 	// --- the details ---
 
-	/// <summary>The transports on an own convoy over the number it keeps, as on any other over those wanted.</summary>
-	public static string TransportsValue(CGameState state, CConvoy convoy) => COwnConvoys.IsOwn(state, convoy) && convoy.KeepTransports != CConvoy.AsNeeded
-		? Number(convoy.Transports) + "/" + Number(convoy.KeepTransports)
-		: CConvoyWindowText.TransportsValue(state, convoy);
-
-	/// <summary>The escorts on it, over the number it keeps where it was given one.</summary>
-	public static string EscortsValue(CGameState state, CConvoy convoy) => COwnConvoys.IsOwn(state, convoy) && convoy.KeepEscorts != CConvoy.AsNeeded
-		? Number(convoy.Escorts) + "/" + Number(convoy.KeepEscorts)
-		: Number(convoy.Escorts);
-
 	/// <summary>
-	/// The line under a convoy's numbers: what keeping none means, why it stands still, or that it keeps more
-	/// transports than it wants; else whose a convoy is.
+	/// The line under a convoy's numbers: why it stands still, or else whose it is, which of an own one the tick says.
 	/// </summary>
 	public static string Note(Func<string, string> localise, CGameState state, CConvoy convoy, CConvoyStop stop)
 	{
-		bool own = COwnConvoys.IsOwn(state, convoy);
-		if (own && convoy.KeepTransports == 0)
-		{
-			return "§Y" + Fill(localise, convoy.IsSupply ? "KEEPS_NONE" : "KEEPS_NONE_LAND",
-				("NAME", state.Province(convoy.IsSupply ? convoy.End : convoy.Start).Name)) + "§!";
-		}
 		if (Stopped(localise, state, convoy, stop) is { } stopped)
 		{
 			return "§R" + stopped + "§!";
 		}
-		// Ships to spare bring nothing more and give a raid more to sink (ownconvoys.md, section 7).
-		int wanted = CConvoyRules.DesiredTransports(state, convoy);
-		if (own && convoy.KeepTransports > wanted)
-		{
-			return "§Y" + Fill(localise, "KEEPS_TOO_MANY", ("NEED", Number(wanted))) + "§!";
-		}
-		return own ? "" : Whose(localise, state, convoy);
-	}
-
-	/// <summary>
-	/// The order a stepper of an own convoy's gives: one more or fewer to keep, with Ctrl ten. One that keeps as many as
-	/// are needed goes on from what that is today. Null where it is at its end already.
-	/// </summary>
-	public static CKeepConvoyShipsCommand? Step(CGameState state, CConvoy convoy, bool transports, int by)
-	{
-		int kept = Kept(state, convoy, transports);
-		int wanted = Math.Clamp(kept + by, 0, COwnConvoyOrders.MostKept);
-		if (wanted == (transports ? convoy.KeepTransports : convoy.KeepEscorts))
-		{
-			return null;
-		}
-		return transports
-			? new CKeepConvoyShipsCommand(convoy.Owner, convoy.Id, wanted, convoy.KeepEscorts)
-			: new CKeepConvoyShipsCommand(convoy.Owner, convoy.Id, convoy.KeepTransports, wanted);
-	}
-
-	/// <summary>The order of an "as needed" tick: the number left to the game, or held at what that is today.</summary>
-	public static CKeepConvoyShipsCommand AsNeeded(CGameState state, CConvoy convoy, bool transports, bool on)
-	{
-		int number = on ? CConvoy.AsNeeded : Kept(state, convoy, transports);
-		return transports
-			? new CKeepConvoyShipsCommand(convoy.Owner, convoy.Id, number, convoy.KeepEscorts)
-			: new CKeepConvoyShipsCommand(convoy.Owner, convoy.Id, convoy.KeepTransports, number);
-	}
-
-	/// <summary>The number it keeps, or where that is the game's affair what it would be today.</summary>
-	public static int Kept(CGameState state, CConvoy convoy, bool transports)
-	{
-		int kept = transports ? convoy.KeepTransports : convoy.KeepEscorts;
-		if (kept != CConvoy.AsNeeded)
-		{
-			return kept;
-		}
-		return transports ? CConvoyRules.DesiredTransports(state, convoy) : Math.Max(convoy.Escorts, CConvoyRules.DesiredEscorts(state, convoy));
+		return COwnConvoys.IsOwn(state, convoy) ? "" : Whose(localise, state, convoy);
 	}
 }

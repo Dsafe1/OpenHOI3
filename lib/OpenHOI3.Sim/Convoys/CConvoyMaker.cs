@@ -123,8 +123,6 @@ public static class CConvoyMaker
 			LastAttackHour = convoy.LastAttackHour,
 			IsOwn = convoy.IsOwn,
 			IsByHand = convoy.IsByHand,
-			KeepTransports = convoy.KeepTransports,
-			KeepEscorts = convoy.KeepEscorts,
 		};
 		convoy.Carries.CopyTo(moved.Carries, 0);
 		// What it last carried is what a trade convoy is ranked by in the sharing out.

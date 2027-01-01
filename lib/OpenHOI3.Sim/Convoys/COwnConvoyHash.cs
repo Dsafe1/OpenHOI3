@@ -36,7 +36,7 @@ internal static class COwnConvoyHash
 		hash.Add(CConvoyLookAgain.IsWarChangeFresh(state, country) ? country.LastWarChangeHour : 0);
 		foreach (CConvoy convoy in country.Convoys.Where(convoy => convoy.IsOwn))
 		{
-			foreach (int figure in new[] { convoy.Id, convoy.Start, convoy.End, convoy.Transports, convoy.Escorts, convoy.KeepTransports, convoy.KeepEscorts })
+			foreach (int figure in new[] { convoy.Id, convoy.Start, convoy.End, convoy.Transports, convoy.Escorts })
 			{
 				hash.Add(figure);
 			}

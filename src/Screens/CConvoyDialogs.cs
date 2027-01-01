@@ -260,10 +260,6 @@ public sealed class CConvoyDialogs
 			{
 				return;
 			}
-			if (OwnConvoys.TakesStep(_convoy, transports, name.EndsWith("plus", StringComparison.Ordinal) ? Bundle() : -Bundle()))
-			{
-				return;
-			}
 			int by = amount(_convoy);
 			if (by == 0)
 			{

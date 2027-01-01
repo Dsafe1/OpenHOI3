@@ -58,7 +58,7 @@ public class ConvoyDrawingTests : COwnConvoyWorld
 		CCommand command = Assert.IsType<COwnConvoyCommand>(_drawing.Click(_tsingtao));
 		command.Execute(_state);
 		CConvoy made = Assert.Single(_germany.Convoys);
-		Assert.Equal((_kiel, _tsingtao, true, true, -1, -1), (made.Start, made.End, made.IsOwn, made.IsSupply, made.KeepTransports, made.KeepEscorts));
+		Assert.Equal((_kiel, _tsingtao, true, true), (made.Start, made.End, made.IsOwn, made.IsSupply));
 		Assert.Equal((EConvoyDrawing.PickStart, 0), (_drawing.Stage, _drawing.Start));
 	}
 

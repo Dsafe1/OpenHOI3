@@ -298,7 +298,6 @@ public class ConvoyAiTests
 		new CMarkSeasCommand(Eng, new[] { _round[0] }, ESeaMark.Never).Execute(_state);
 		new CMarkSeasCommand(Eng, new[] { _round[1] }, ESeaMark.Avoid).Execute(_state);
 		new CSetConvoyOwnCommand(Eng, _supply.Id, true).Execute(_state);
-		new CKeepConvoyShipsCommand(Eng, _supply.Id, 9, 4).Execute(_state);
 		_state.Played.Add(Eng);
 		CConvoyAi.RunDaily(_state);
 		Assert.Empty(_state.Outbox);
@@ -322,7 +321,7 @@ public class ConvoyAiTests
 
 		Assert.Equal(new[] { KeyValuePair.Create(_round[0], ESeaMark.Never), KeyValuePair.Create(_round[1], ESeaMark.Avoid) }, _britain.SeaMarks);
 		CConvoy his = _britain.Convoys.Single(convoy => convoy.Id == _supply.Id);
-		Assert.Equal((true, true, 9, 4), (his.IsOwn, his.IsByHand, his.KeepTransports, his.KeepEscorts));
+		Assert.Equal((true, true), (his.IsOwn, his.IsByHand));
 	}
 
 	[Fact]
@@ -462,11 +461,11 @@ public class ConvoyAiTests
 	public void It_gives_a_players_commands_and_no_others()
 	{
 		_britain.SeaMarks[_round[3]] = ESeaMark.Never;                     // and one of its own to take off
-		(_supply.IsOwn, _supply.KeepTransports) = (true, 3);               // nor is this a player's
+		_supply.IsOwn = true;                                              // nor is this a player's
 		List<CCommand> commands = Look();
 
 		Assert.True(commands.Count > 2);
-		Assert.All(commands, command => Assert.True(command is CMarkSeasCommand or CSetConvoyOwnCommand or CKeepConvoyShipsCommand
+		Assert.All(commands, command => Assert.True(command is CMarkSeasCommand or CSetConvoyOwnCommand
 			or COwnConvoyCommand or CCancelConvoyCommand));
 		Assert.All(commands, command => Assert.True(OpenHOI3.Sim.Multiplayer.COrderCheck.MayGive(command, Eng)));
 	}

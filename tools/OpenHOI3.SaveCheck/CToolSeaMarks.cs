@@ -9,7 +9,7 @@ using OpenHOI3.Sim.Countries;
 /// <summary>
 /// <c>markseas</c> among a trial's arguments: every country with convoys given something of its own to keep, as a player's
 /// clicks would give it, so that a save, a recording or a playback has it to lose - the seas most of its ways go through
-/// avoided, the one most used after those never to be entered, and its first convoy its own with numbers to keep. Wants a
+/// avoided, the one most used after those never to be entered, and its first convoy its own. Wants a
 /// game with the choices <c>convoy_sea_marks</c> and <c>own_convoys</c> (<c>docs/mechanics/ownconvoys.md</c>, section 6).
 /// </summary>
 internal static class CToolSeaMarks
@@ -47,7 +47,6 @@ internal static class CToolSeaMarks
 			if (country.Convoys.FirstOrDefault(convoy => new CSetConvoyOwnCommand(country.Tag, convoy.Id, true).MayExecute(state)) is { } own)
 			{
 				Post(new CSetConvoyOwnCommand(country.Tag, own.Id, true));
-				Post(new CKeepConvoyShipsCommand(country.Tag, own.Id, 3, 1));
 			}
 		}
 		Console.WriteLine($"{Switch}: {state.Countries.Sum(country => country.SeaMarks.Count)} seas marked by {state.Countries.Count(country => country.SeaMarks.Count > 0)} countries, "
