@@ -723,7 +723,7 @@ public sealed class CUiDrawListBuilder
 		string shown = change?.Shown ?? RunUp(box.Node, box.Text);
 		into.Add(new CUiDrawText(box.Node, shown, inner, style.Text, size, box.Lines, colour.TimesAlpha(alpha * (change?.ShownAlpha ?? 1)))
 		{
-			Cut = box.TextCut, Offset = change?.ShownOffset ?? (0, 0), Scale = wordsScale, Over = over, Room = Math.Max(0, box.W - box.Pad.Across),
+			Cut = box.TextCut, Offset = change?.ShownOffset ?? (0, 0), Scale = wordsScale, Over = over, Room = box.TextRoom,
 		});
 		if (change?.Cursor is { A: > 0 } cursor && Measure is not null)
 		{

@@ -392,4 +392,51 @@ public class UiLayoutTests
 		Assert.Equal(new CUiRect(30, 0, 100, 40), text.Exact);
 		Assert.Equal(2, text.Lines);
 	}
+
+	/// <summary>
+	/// A place as high as a name needs, and the window that stands in it with the same name: at a scale that is no whole number the
+	/// place's width is rounded to the screen's pixels, and the window given it broke a name that just fitted there onto a second line
+	/// the place was not high enough for.
+	/// </summary>
+	[Fact]
+	public void A_window_that_stands_in_a_place_breaks_its_words_as_the_place_measured_them_at_every_scale()
+	{
+		for (int width = 300; width < 330; width++)
+		{
+			for (double scale = 0.6; scale < 2.1; scale += 0.0137)
+			{
+				foreach (string name in new[] { "aaaaa aaaaa aaaaaaaa aaaaaaaaaa", "aaaa aaaaa aaaaaaaa aaaaaaaaaa", "aaaaa aaaaa aaaaaaaa aaaaaaaaaaa" })
+				{
+					CUiBox measured = Text(name);
+					CUiBox place = Box(EUiBoxKind.Stack, measured);
+					(place.Width, measured.Width, place.Margin) = (CUiLength.Fill, CUiLength.Fill, new CUiEdges(0, 0, 0, 7.3));
+					CUiBox column = Box(EUiBoxKind.Column, place);
+					column.Width = CUiLength.Units(width + 7.3);
+					CUiLayout.Run(column, Options(scale), 1000, 1000);
+					CUiBox drawn = Text(name);
+					drawn.Width = CUiLength.Fill;
+					CUiBox window = Box(EUiBoxKind.Stack, drawn);
+					window.Width = CUiLength.Units(place.Rect.W);
+					CUiWindowPlace.Lay(window, Options(scale), new CUiRect(0, 0, 1000, 1000), false, () => new CUiRect(0, 0, window.W, window.H), place.WholeW - place.Rect.W);
+					Assert.Equal((measured.Lines, place.H), (drawn.Lines, window.H));
+					Assert.Equal(place.Rect.W, window.W, 9);        // and it is drawn as wide as the place is
+				}
+			}
+		}
+	}
+
+	[Fact]
+	public void An_element_of_its_own_size_that_yields_gives_way_down_to_the_least_it_says()
+	{
+		foreach ((double room, double ofSigns, double ofWords) in new[] { (200.0, 52.0, 90.0), (120.0, 30.0, 90.0), (90.0, 16.0, 74.0) })
+		{
+			CUiBox signs = new() { IntrinsicWidth = 52, LeastWidth = 16, Yields = true };
+			CUiBox words = Text("aaaa aaaa", fit: EUiTextFit.Ellipsis);
+			CUiBox row = Box(EUiBoxKind.Row, signs, words);
+			row.Width = CUiLength.Units(room);
+			CUiLayout.Run(row, Options(), 1000, 1000);
+			Assert.Equal((ofSigns, ofWords), (signs.W, words.W));
+			Assert.False(row.Overflows);
+		}
+	}
 }

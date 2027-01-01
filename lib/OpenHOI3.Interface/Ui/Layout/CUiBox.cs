@@ -130,6 +130,12 @@ public sealed class CUiBox
 
 	public double H { get; internal set; }
 
+	/// <summary>Its width before the window it is in was rounded to the screen's pixels: what its words were broken at, and what a window that stands in it is told.</summary>
+	public double WholeW { get; internal set; }
+
+	/// <summary>The room its words were broken into lines in, its pad taken off: they are drawn in the same lines.</summary>
+	public double TextRoom { get; internal set; }
+
 	/// <summary>Its rectangle in the window's coordinates, unrounded: where a moving node is drawn.</summary>
 	public CUiRect Exact { get; internal set; }
 

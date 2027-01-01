@@ -44,21 +44,22 @@ public static class CUiWindowPlace
 	/// </summary>
 	/// <param name="where">Where the window stands, its root as last laid out.</param>
 	/// <param name="sized">Whether that says its height whatever it holds.</param>
-	public static CUiRect Lay(CUiBox root, CUiLayoutOptions options, CUiRect screen, bool sized, System.Func<CUiRect> where)
+	/// <param name="lost">What the rounding to pixels took of the width it was given (<see cref="CUiLayout.Run"/>).</param>
+	public static CUiRect Lay(CUiBox root, CUiLayoutOptions options, CUiRect screen, bool sized, System.Func<CUiRect> where, double lost = 0)
 	{
-		CUiLayout.Run(root, options, screen.W, screen.H);
+		CUiLayout.Run(root, options, screen.W, screen.H, lost: lost);
 		CUiRect placed = where();
 		if (!sized && System.Math.Abs(placed.W - root.W) > 1e-6)
 		{
 			root.Width = CUiLength.Units(placed.W);
-			CUiLayout.Run(root, options, placed.W, screen.H);
+			CUiLayout.Run(root, options, placed.W, screen.H, lost: lost);
 			placed = where();
 		}
 		if (System.Math.Abs(placed.W - root.W) > 1e-6 || System.Math.Abs(placed.H - root.H) > 1e-6)
 		{
 			root.Width = CUiLength.Units(placed.W);
 			root.Height = CUiLength.Units(placed.H);
-			CUiLayout.Run(root, options, placed.W, placed.H);
+			CUiLayout.Run(root, options, placed.W, placed.H, lost: lost);
 		}
 		return placed;
 	}

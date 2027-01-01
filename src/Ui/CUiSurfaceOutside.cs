@@ -17,6 +17,7 @@ public partial class CUiSurface
 {
 	private double? _given;
 	private double? _givenHeight;
+	private double _givenLost;
 	private bool _factChanged;
 	private bool _follow;
 
@@ -39,15 +40,17 @@ public partial class CUiSurface
 	/// The width last given a window of the name is what the next one is first laid out in, so a row is laid out once.
 	/// </summary>
 	/// <param name="tall">The height too, where what it stands in says one: laid out that high, whatever it holds.</param>
-	public void Give(double width, double? tall = null)
+	/// <param name="lost">What the rounding to pixels took of the width: its words are broken as at the width before it (<see cref="CUiLayout.Run"/>).</param>
+	public void Give(double width, double? tall = null, double lost = 0)
 	{
-		if (_given is { } known && Math.Abs(known - width) < 0.01 && Math.Abs((_givenHeight ?? -1) - (tall ?? -1)) < 0.01)
+		if (_given is { } known && Math.Abs(known - width) < 0.01 && Math.Abs(_givenLost - lost) < 1e-6 && Math.Abs((_givenHeight ?? -1) - (tall ?? -1)) < 0.01)
 		{
 			return;
 		}
 		_given = width;
 		_givenHeight = tall;
-		_client.LastGiven[_type.Name] = width;
+		_givenLost = lost;
+		_client.LastGiven[_type.Name] = (width, lost);
 		if (OwnHeight() is { } height)
 		{
 			Size_(width, height);
@@ -124,7 +127,8 @@ public partial class CUiSurface
 		}
 		_given = width;
 		_givenHeight = null;
-		_client.LastGiven[_type.Name] = width;
+		_givenLost = 0;
+		_client.LastGiven[_type.Name] = (width, 0);
 		Size_(width, known < 0 ? Placed.H : _heights[known].Height);
 		_rebuild = true;
 		MayWait = wait;
@@ -137,6 +141,7 @@ public partial class CUiSurface
 	private void AskAgain()
 	{
 		_given = _givenHeight = null;
+		_givenLost = 0;
 		_client.LastGiven.Remove(_type.Name);
 		_rebuild = true;
 		_client.Animator(this).Want(this);

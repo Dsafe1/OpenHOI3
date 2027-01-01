@@ -179,7 +179,7 @@ public sealed class CUiClient
 	internal Dictionary<string, (double X, double Y)> Remembered { get; } = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>The width last given a window of a name by what holds it (<see cref="CUiSurface.Give"/>).</summary>
-	internal Dictionary<string, double> LastGiven { get; } = new(StringComparer.OrdinalIgnoreCase);
+	internal Dictionary<string, (double Width, double Lost)> LastGiven { get; } = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>Every surface made and not yet let go, the first made first.</summary>
 	public IReadOnlyList<CUiSurface> Surfaces => _surfaces;

@@ -36,15 +36,17 @@ public static class CUiLayout
 	/// What scrolls beside a rail (<see cref="CUiBox.Strip"/>) is laid out as it was before, and all once more where that
 	/// shows its strip wanted or not wanted: it is known only once its content's height is.
 	/// </remarks>
-	public static void Run(CUiBox root, CUiLayoutOptions options, double width, double height, double x = 0, double y = 0)
+	/// <param name="lost">What the rounding to the screen's pixels took of the width it is given, or added: its texts are broken into lines as
+	/// at the width before it, so that what was measured for it where it stands - a place as high as its name needs - is what it draws.</param>
+	public static void Run(CUiBox root, CUiLayoutOptions options, double width, double height, double x = 0, double y = 0, double lost = 0)
 	{
-		Once(root, options, width, height, x, y);
+		Once(root, options, width, height, x, y, lost);
 		if (Settle(root, false))
 		{
-			Once(root, options, width, height, x, y);
+			Once(root, options, width, height, x, y, lost);
 			if (Settle(root, true))
 			{
-				Once(root, options, width, height, x, y);
+				Once(root, options, width, height, x, y, lost);
 			}
 		}
 	}
@@ -66,19 +68,36 @@ public static class CUiLayout
 		return changed;
 	}
 
-	private static void Once(CUiBox root, CUiLayoutOptions options, double width, double height, double x, double y)
+	private static void Once(CUiBox root, CUiLayoutOptions options, double width, double height, double x, double y, double lost)
 	{
 		var run = new Pass(options);
 		Clear(root);
 		run.Up(root, true);
-		root.W = RootSize(root, true, width);
+		double wide = RootSize(root, true, width);
+		root.W = Math.Max(0, wide + lost);
 		run.Down(root, true);
 		run.Wrap(root);
+		Whole(root);
+		if (Math.Abs(lost) > Epsilon)
+		{
+			root.W = wide;
+			run.Down(root, true);
+		}
 		run.Up(root, false);
 		root.H = RootSize(root, false, height);
 		run.Down(root, false);
 		run.Place(root, x, y);
 		run.Snap(root);
+	}
+
+	/// <summary>Every box's width as its words were broken at, kept beside the one it is drawn at.</summary>
+	private static void Whole(CUiBox box)
+	{
+		box.WholeW = box.W;
+		foreach (CUiBox child in box.Children)
+		{
+			Whole(child);
+		}
 	}
 
 	/// <summary>What a run before found gone: a window is laid out at the canvas's size and again at its place's.</summary>
@@ -108,7 +127,7 @@ public static class CUiLayout
 	}
 
 	/// <summary>The same for a node known to be as large whatever it holds, though its own keys do not fix it: one that fills a parent that is.</summary>
-	public static void Within(CUiBox held, CUiLayoutOptions options) => Run(held, options, held.W, held.H, held.Exact.X, held.Exact.Y);
+	public static void Within(CUiBox held, CUiLayoutOptions options) => Run(held, options, held.W, held.H, held.Exact.X, held.Exact.Y, held.WholeW - held.W);
 
 	private static double RootSize(CUiBox root, bool h, double available)
 	{
@@ -271,8 +290,8 @@ public static class CUiLayout
 						return (wish, Math.Min(least, wish));
 					}
 					double own = (h ? box.IntrinsicWidth : box.IntrinsicHeight) ?? 0;
-					// Told to fill, it gives way to less than its picture is large.
-					return (own, Len(box, h).Kind == EUiLength.Fill ? 0 : own);
+					// Told to fill, it gives way to less than its picture is large; and so does one that yields, to the least it says.
+					return (own, Len(box, h).Kind == EUiLength.Fill || (box.Yields && Lo(box, h) > 0) ? 0 : own);
 				case EUiBoxKind.Row:
 				case EUiBoxKind.Column:
 					if (children.Count == 0)
@@ -786,7 +805,8 @@ public static class CUiLayout
 			}
 			IUiTextMeasure measure = _options.Measure;
 			CUiTextStyle style = box.TextStyle;
-			double room = style.ColumnWidth(Math.Max(0, box.W - box.Pad.Across));
+			box.TextRoom = Math.Max(0, box.W - box.Pad.Across);
+			double room = style.ColumnWidth(box.TextRoom);
 			bool raised = style.Size < Floor - Epsilon;
 			double size = DrawSize(style);
 			box.TextCut = false;

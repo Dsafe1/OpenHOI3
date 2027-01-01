@@ -314,7 +314,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	{
 		// A window as high as it says, in a width it was given - a row - is laid out once it is first seen: a list of a
 		// hundred and fifty shows ten. What holds it needs only its size.
-		if (OwnHeight() is { } height && (_given ??= _client.LastGiven.TryGetValue(_type.Name, out double last) ? last : null) is { } width)
+		if (OwnHeight() is { } height && (_given ??= _client.LastGiven.TryGetValue(_type.Name, out (double Width, double Lost) last) ? last.Width : null) is { } width)
 		{
 			Size_(width, height);
 			_rebuild = true;
@@ -1127,9 +1127,12 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		};
 		_root = _layout.Build(_tree);
 		_targets.Clear();                                   // every face computed again in the states it is in
-		if (_window.LaidBy is null && (_given ?? (_client.LastGiven.TryGetValue(_type.Name, out double last) ? last : null)) is { } given)
+		if (_window.LaidBy is null && _given is null && _client.LastGiven.TryGetValue(_type.Name, out (double Width, double Lost) last))
 		{
-			_given ??= given;
+			(_given, _givenLost) = last;
+		}
+		if (_window.LaidBy is null && _given is { } given)
+		{
 			_root.Width = CUiLength.Units(given);
 			if (_givenHeight is { } tall)
 			{
@@ -1142,7 +1145,7 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 		CUiRect screen = Screen();
 		_laidFor = (screen.W, screen.H, scale);
 		bool sized = Under || FillsScreen || _givenHeight is not null || CUiWindowPlace.SizesHeight(_declared.Props.Get("place")?.Block);
-		CUiRect placed = CUiWindowPlace.Lay(_root, options, screen, sized, () => PlaceOf(screen));
+		CUiRect placed = CUiWindowPlace.Lay(_root, options, screen, sized, () => PlaceOf(screen), _window.LaidBy is null && _given is not null ? _givenLost : 0);
 		_layout.PlaceWide(_root, options);
 		double needed = _givenLeast > 0 ? _root.NeededHeight : 0;
 		bool needs = Math.Abs(needed - Needed) > 0.01;

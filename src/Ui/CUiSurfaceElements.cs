@@ -147,7 +147,7 @@ public partial class CUiSurface
 				// On whole pixels a width is up to one off what was asked, in a small window a unit and a third: that is no width given.
 				else if (put._given is not null || sized || Math.Abs(rect.W - put.LaidSize.X) > 1.01 / Math.Max(0.01, PixelScale()))
 				{
-					put.Give(rect.W, props.Has("height") ? rect.H : null);
+					put.Give(rect.W, props.Has("height") ? rect.H : null, box.WholeW - rect.W);
 				}
 				(seat.Sized, seat.SizedWide) = (sized, wide);
 				control.Position += put._motionDelta;       // coming or going meanwhile, it goes on from where it is
