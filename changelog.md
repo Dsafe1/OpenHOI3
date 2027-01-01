@@ -10,7 +10,6 @@ ones for testing and have no section of their own.
 
 ### Added
 
-- A mod's new version can take over the battle plans you saved in an earlier one.
 - In enhanced games, a mod can keep the AI from attacking or massing on stretches of front.
 - In enhanced games, a mod can have the AI line up along a border before a war.
 - In enhanced games, a mod can group the outliner's fleets and air units by command.
@@ -39,13 +38,22 @@ ones for testing and have no section of their own.
 ### Fixed
 
 - In enhanced games, events left open come back after a load or a multiplayer sync.
-- In enhanced games, the decision list updates shortly after a decision, also while paused.
 - In a game watched with nobody playing, units can be selected and the cursor is no longer stuck on busy.
 - A save of a game no longer recorded offers no replay that ends earlier.
 - Space no longer turns the debug menu's last clicked switch instead of pausing the game.
 - Pasting into a text box keeps letters such as Š, ž and œ.
-- In enhanced games, a province renamed by an event keeps its name after a load.
 - In enhanced games, an unplaced battle plan text goes when the window is closed.
+
+## [1.1.4] - 2027-01-01
+
+### Added
+
+- A mod's new version can take over the battle plans you saved in an earlier one.
+
+### Fixed
+
+- In enhanced games, the decision list updates shortly after a decision, also while paused.
+- In enhanced games, a province renamed by an event keeps its name after a load.
 - The message of a bombing of a province with no units in it can be closed again.
 - Texts on battle plans are black, as in the original, not red.
 - In enhanced games, rebels no longer gain and keep impassable provinces beside a rising.
