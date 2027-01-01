@@ -170,8 +170,8 @@ public sealed class CCounterGlide
 		}
 	}
 
-	/// <summary>Not there yet: it fades in.</summary>
-	internal void Appear(float seconds) => _shown.Start(new Vector2(-1f, 0f), seconds);
+	/// <summary>Not there yet, or only so much of it, 0 to 1: it fades in.</summary>
+	internal void Appear(float seconds, float from = 0f) => _shown.Start(new Vector2(from - 1f, 0f), seconds);
 
 	/// <summary>No longer there: it fades out from as much of it as there is.</summary>
 	internal void Go(float seconds)

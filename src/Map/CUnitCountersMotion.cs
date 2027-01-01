@@ -84,8 +84,14 @@ public partial class CUnitCounters
 	/// <summary>Which of the counters' items were tinted, and are to be plain when they are next filled.</summary>
 	private readonly List<bool> _tinted = new();
 
-	/// <summary>Where each unit's counter was before the counters were last worked out again.</summary>
+	/// <summary>Where each unit's counter was before the counters were last worked out again: as they were last drawn.</summary>
 	private Dictionary<CUnit, CListPlace> _listPlacesBefore = new();
+
+	/// <summary>
+	/// Whether the counters have been drawn since they were last worked out. Worked out twice between two drawings - an order and
+	/// an hour in one frame - what the first found new is new still, and is not to be taken for a counter that was there.
+	/// </summary>
+	private bool _placesDrawn = true;
 
 	/// <summary>The stacks out of the view a counter still in it is on its way to, and where that is.</summary>
 	private readonly Dictionary<int, Vector2> _following = new();
@@ -132,7 +138,20 @@ public partial class CUnitCounters
 		{
 			TakeMotion();
 		}
-		(_listPlaces, _listPlacesBefore) = (_listPlacesBefore, _listPlaces);
+		if (_placesDrawn)
+		{
+			_placesDrawn = false;
+			(_listPlaces, _listPlacesBefore) = (_listPlacesBefore, _listPlaces);
+		}
+	}
+
+	/// <summary>The counters worked out, told to their motion: after a jump of the game's, or at the first, all count as drawn and none as new.</summary>
+	private void TellLooked()
+	{
+		if (_motion?.Looked(Time.GetTicksMsec() / 1000.0, _state.TotalHours) == false)
+		{
+			_placesDrawn = true;
+		}
 	}
 
 	private static System.Numerics.Vector2 Told(Vector2 point) => new(point.X, point.Y);

@@ -803,6 +803,7 @@ as the original's.
         move = 0.30     # the seconds a counter takes to its new place, at the most
         turn = 0.24     # a pointer's turning, coming out and going in
         fade = 0.18     # a counter appearing or going, its flag and figures too
+        appear = 0.30   # a counter new to the map fading in, by the wall's clock at every speed; without it, fade
         touch = 0.22    # a counter answering as it is selected
         way = 160       # over a longer way than so many map pixels nothing travels
     }
@@ -826,6 +827,13 @@ A counter selected grows by a fourteenth and brightens, for a fifth of a second.
 - **The game's speed cuts the times**: up to six hours a second not at all - the four slower speeds run at most two - and
   beyond by the root of it, to 0.45 at the least; and a unit's way to another province takes no more than 0.6 of the time since
   its last, so that **no counter is on its way to a province its unit has left**. Under a thirtieth of a second it is not made.
+- **But a counter new to the map fades in over `appear`, which no speed cuts** (the user: "when you view units that appear
+  (were not rendered) they should fade in ... playing the game kinda breaks it and makes it instant. Like due to high speed"):
+  cut, the 0.18 seconds were 0.08 at the top speed, three to five frames of which the last two are all but whole. New is a unit that
+  had no counter as the counters were last *drawn*: seen through the fog, deployed, split off, out of port or off an airfield.
+  One that moves, is selected, takes another place in its stack or has other figures is not, nor is one the camera comes upon,
+  one the zoom shows again or any of a game just loaded: those are there at once. One gone that is back while it still fades
+  out comes up from as much of it as there is. Without the key it is `fade`, cut as the rest. Going stays `fade`.
 - **A jump is not travelled**: over a longer way than `way` the counter fades out here and in there, and where the game itself
   jumped - backwards, or more than 48 hours between two looks - everything is where it is.
 - **Only counters in view have a motion**, one on its way out of the view among them; one the camera comes upon is simply

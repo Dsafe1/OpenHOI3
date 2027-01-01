@@ -69,19 +69,19 @@ public sealed class CCounterMotion
 
 	/// <summary>
 	/// The counters have been worked out again, at a moment of the clock on the wall in seconds and an hour of the game. A
-	/// jump of the game's - a save, a playback gone back - lets everything be where it is at once.
+	/// jump of the game's - a save, a playback gone back - lets everything be where it is at once. Answers whether the game
+	/// went on as it plays: false for such a jump and for the first look.
 	/// </summary>
-	public void Looked(double now, long hour)
+	public bool Looked(double now, long hour)
 	{
 		_now = now;
 		if (Pace.Look(now, hour))
 		{
 			HasLooked = true;
+			return true;
 		}
-		else
-		{
-			Clear();
-		}
+		Clear();
+		return false;
 	}
 
 	/// <summary>Nothing on its way and nothing kept: the next drawing is as if the first.</summary>
@@ -128,6 +128,13 @@ public sealed class CCounterMotion
 		{
 			glide.Point(frame, heading, 0f);
 			glide.Wear(top, 0f);
+			// Gone a moment ago and back while it still fades out: it comes up again from where and as much of it as there is.
+			float left = 0f;
+			if (_look.Appear > 0f && TakeLeaving(counter.Unit.Id) is { } leaving)
+			{
+				left = leaving.Shown;
+				from = leaving.Goal + leaving.Offset;
+			}
 			if (HasLooked)
 			{
 				bool far = false;
@@ -138,7 +145,11 @@ public sealed class CCounterMotion
 					glide.LastLeg = _now;
 					glide.Send(goal, far ? Vector2.Zero : way, Way(way, null), crosses: true);
 				}
-				if (appears || far)
+				if (appears || left > 0f)
+				{
+					glide.Appear(AppearSeconds(fade), left);
+				}
+				else if (far)
 				{
 					glide.Appear(fade);
 				}
@@ -157,6 +168,30 @@ public sealed class CCounterMotion
 		glide.Province = province;
 		List(glide);
 		return glide;
+	}
+
+	/// <summary>
+	/// The seconds a counter new to the map fades in over. The mod's <c>appear</c> is the wall's and not cut by the game's speed:
+	/// unlike a way from province to province, no next one waits for its end, and cut it was over in three or four frames at the
+	/// top speed, which looks like none.
+	/// </summary>
+	private float AppearSeconds(float fade) => _look.Appear <= 0f ? fade : _running.Count >= Most ? 0f : _look.Appear;
+
+	/// <summary>A unit's counter that is fading out, taken from among those; null where it has none.</summary>
+	private CCounterGlide? TakeLeaving(int unit)
+	{
+		for (int index = _leaving.Count - 1; index >= 0; index--)
+		{
+			CCounterGlide glide = _leaving[index];
+			if (glide.Counter.Unit.Id == unit)
+			{
+				_leaving.RemoveAt(index);
+				_running.Remove(glide);
+				glide.Listed = false;
+				return glide;
+			}
+		}
+		return null;
 	}
 
 	private void Move(CCounterGlide glide, int province, Vector2 goal, float fade)

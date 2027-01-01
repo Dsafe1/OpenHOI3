@@ -233,7 +233,7 @@ public static class CMapLookReader
 		return minimap;
 	}
 
-	/// <summary><c>openhoi_counter_motion = { move = 0.28 turn = 0.22 fade = 0.18 touch = 0.2 way = 160 }</c>; null where it is not written.</summary>
+	/// <summary><c>openhoi_counter_motion = { move = 0.28 turn = 0.22 fade = 0.18 appear = 0.3 touch = 0.2 way = 160 }</c>; null where it is not written.</summary>
 	private static CCounterMotionLook? CounterMotion(CFrontEndLookReader.CBlock? block, CCounterMotionLook? over)
 	{
 		if (block is null)
@@ -242,7 +242,8 @@ public static class CMapLookReader
 		}
 		over ??= CCounterMotionLook.None;
 		var motion = new CCounterMotionLook(block.Float("move", over.Move, 0f, 2f), block.Float("turn", over.Turn, 0f, 2f),
-			block.Float("fade", over.Fade, 0f, 2f), block.Float("touch", over.Touch, 0f, 2f), block.Float("way", over.Way, 0f, 5000f));
+			block.Float("fade", over.Fade, 0f, 2f), block.Float("touch", over.Touch, 0f, 2f), block.Float("way", over.Way, 0f, 5000f),
+			block.Float("appear", over.Appear, 0f, 2f));
 		block.Done();
 		return motion;
 	}

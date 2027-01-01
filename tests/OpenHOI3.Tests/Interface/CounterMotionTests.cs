@@ -248,6 +248,82 @@ public class CounterMotionTests
 		Assert.Equal((0f, -10f), (made.Shown, made.Offset.X));
 	}
 
+	/// <summary>The hours run on at so many a second, a look and a drawing each frame, the unit's counter told as new in the first.</summary>
+	private List<float> ShownAtSpeed(CCounterMotionLook look, int hoursAFrame, out CCounterGlide standing, out bool standingMoved)
+	{
+		var motion = new CCounterMotion(look, Width);
+		CMapCounter old = Counter(1), made = Counter(2);
+		standingMoved = false;
+		motion.Looked(_now, _hour);
+		standing = Draw(motion, old, 7, new Vector2(100, 100));
+		for (int frame = 0; frame < 120; frame++)
+		{
+			Later(motion, Frame, hoursAFrame);
+			Draw(motion, old, 7, new Vector2(100, 100));
+			motion.Step(Frame);
+			standingMoved |= standing.Moves;
+		}
+		var shown = new List<float>();
+		for (int frame = 0; frame < 60; frame++)
+		{
+			Later(motion, Frame, hoursAFrame);
+			motion.Begin();
+			motion.Take(old, 7, new Vector2(100, 100), null, 0f, true);
+			CCounterGlide glide = motion.Take(made, 8, new Vector2(130, 100), null, 0f, true, null, appears: frame == 0);
+			motion.End(_ => true, _ => null);
+			shown.Add(glide.Shown);
+			standingMoved |= standing.Moves || standing.Shown != 1f;
+			motion.Step(Frame);
+		}
+		return shown;
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(1)]
+	[InlineData(4)]
+	public void A_counter_new_to_the_map_fades_in_by_the_wall_s_clock_once_however_fast_the_game_runs(int hoursAFrame)
+	{
+		List<float> shown = ShownAtSpeed(Look with { Appear = 0.3f }, hoursAFrame, out CCounterGlide standing, out bool moved);
+		Assert.Equal(0f, shown[0]);
+		for (int frame = 1; frame < shown.Count; frame++)
+		{
+			Assert.True(shown[frame] >= shown[frame - 1]);       // never back: an hour passed is no new fade
+		}
+		Assert.InRange(shown.FindIndex(part => part >= 1f), 17, 19);
+		Assert.False(moved);
+		Assert.Equal(1f, standing.Shown);
+	}
+
+	[Fact]
+	public void Without_the_mod_s_appear_it_fades_as_the_game_s_speed_cuts_it()
+	{
+		Assert.InRange(ShownAtSpeed(Look, 0, out _, out _).FindIndex(part => part >= 1f), 10, 12);
+		Assert.InRange(ShownAtSpeed(Look, 4, out _, out _).FindIndex(part => part >= 1f), 4, 6);
+	}
+
+	[Fact]
+	public void A_counter_back_while_it_still_fades_out_comes_up_from_as_much_as_there_is()
+	{
+		var motion = new CCounterMotion(Look with { Appear = 0.3f }, Width);
+		motion.Looked(_now, _hour);
+		CMapCounter counter = Counter(1);
+		Draw(motion, counter, 7, new Vector2(100, 100));
+		Later(motion);
+		motion.Begin();
+		motion.End(_ => true, _ => null);
+		Run(motion, 0.05f);
+		float left = Assert.Single(motion.Leaving).Shown;
+		Assert.InRange(left, 0.3f, 0.99f);
+		Later(motion, 0.05f);
+		CCounterGlide back = Draw(motion, counter, 7, new Vector2(100, 100), appears: true);
+		Assert.Empty(motion.Leaving);
+		Assert.Equal(left, back.Shown, 4);
+		Run(motion, 0.4f);
+		Assert.Equal(1f, back.Shown);
+		Assert.False(motion.Runs);
+	}
+
 	[Fact]
 	public void A_jump_of_the_game_puts_everything_where_it_is()
 	{
@@ -390,10 +466,12 @@ public class CounterMotionTests
 	{
 		var problems = new List<string>();
 		CMapLook look = CMapLookReader.Parse("""
-			map_look = { layer_fade = 0.4 openhoi_counter_motion = { move = 0.3 turn = 0.25 fade = 9 wobble = 1 } }
+			map_look = { layer_fade = 0.4 openhoi_counter_motion = { move = 0.3 turn = 0.25 fade = 9 appear = 0.28 wobble = 1 } }
 			""", problems.Add);
 		Assert.Equal((0.3f, 0.25f, 2f, 0f, 160f), (look.CounterMotion!.Move, look.CounterMotion.Turn, look.CounterMotion.Fade,
 			look.CounterMotion.Touch, look.CounterMotion.Way));
+		Assert.Equal(0.28f, look.CounterMotion.Appear);
+		Assert.Equal(0f, CCounterMotionLook.None.Appear);
 		Assert.True(look.CounterMotion.Any);
 		Assert.Equal(2, problems.Count);                         // a fade held to its most, and a key not known
 		Assert.Null(CMapLookReader.Parse("map_look = { }", problems.Add).CounterMotion);

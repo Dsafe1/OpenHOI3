@@ -531,7 +531,7 @@ public partial class CUnitCounters : Node2D
 				_listPlaces[counter.Unit] = new CListPlace(stack.Province, counter.ListIndex, stack.Kind, index);
 			}
 		}
-		_motion?.Looked(Time.GetTicksMsec() / 1000.0, _state.TotalHours);
+		TellLooked();
 		LookAtHours();
 		_cursors = null;
 		_pathsStale = true;
@@ -1097,6 +1097,7 @@ public partial class CUnitCounters : Node2D
 	private void DrawLayer()
 	{
 		ClearItems();
+		_placesDrawn = true;
 		_drawnStacks.Clear();
 		ClearRuns();
 		_arrows.Clear();

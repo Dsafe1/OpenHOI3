@@ -9,7 +9,7 @@ namespace OpenHOI3.Debug;
 /// <summary>
 /// Ours: where the unit counters are drawn from frame to frame, for judging how even they move: a <c>--click=</c> script's
 /// <c>units:/path.csv</c> starts it and <c>units:end</c> writes the file - for each frame and each counter in view that is
-/// not where it comes to stand, or was not the frame before, the clock on the wall, the unit, its counter's place and the
+/// not where it comes to stand, or was not the frame before, or was not drawn at all the frame before, the clock on the wall, the unit, its counter's place and the
 /// place it goes to in map pixels, the way its pointer looks in degrees, and how much of the pointer and of the counter is
 /// there. Kept in memory until the end, so that the writing is no part of a frame.
 /// </summary>
@@ -19,6 +19,8 @@ public partial class CUnitsLog : Node
 
 	private readonly StringBuilder _lines = new("at,hour,unit,x,y,goalx,goaly,looks,pointer,shown,dress,touch\n");
 	private readonly System.Collections.Generic.HashSet<int> _moved = new();
+	private System.Collections.Generic.HashSet<int> _drawn = new();
+	private System.Collections.Generic.HashSet<int> _drawnBefore = new();
 	private readonly string _path;
 	private int _frames;
 
@@ -53,11 +55,14 @@ public partial class CUnitsLog : Node
 			return;
 		}
 		_frames++;
+		(_drawn, _drawnBefore) = (_drawnBefore, _drawn);
+		_drawn.Clear();
 		double at = Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
 		counters.Log((unit, place, glide) =>
 		{
 			bool moves = glide.Moves;
-			if (!moves && !_moved.Contains(unit.Id))
+			_drawn.Add(unit.Id);
+			if (!moves && !_moved.Contains(unit.Id) && _drawnBefore.Contains(unit.Id))
 			{
 				return;
 			}
