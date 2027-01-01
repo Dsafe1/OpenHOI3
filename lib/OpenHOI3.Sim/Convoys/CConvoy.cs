@@ -67,6 +67,27 @@ public sealed class CConvoy
 	/// <summary>The escorts it would have, as the sharing out last worked it out.</summary>
 	public int EscortsWanted { get; set; }
 
+	/// <summary>What <see cref="KeepTransports"/> and <see cref="KeepEscorts"/> are for "as the game works it out".</summary>
+	public const int AsNeeded = -1;
+
+	/// <summary>
+	/// It is its country's own, which the automatic upkeep leaves alone: an enhanced game's, read only where the mod chose
+	/// <see cref="Rules.EChoice.OwnConvoys"/> (<c>docs/mechanics/ownconvoys.md</c>, section 2).
+	/// </summary>
+	public bool IsOwn { get; set; }
+
+	/// <summary>
+	/// A player made it his country's own, or gave it its numbers: the AI leaves it as it is, should the country come to be
+	/// its to play (<c>docs/mechanics/ownconvoys.md</c>, section 9).
+	/// </summary>
+	public bool IsByHand { get; set; }
+
+	/// <summary>The transports an own convoy is to keep, from 0 to 999, or <see cref="AsNeeded"/>.</summary>
+	public int KeepTransports { get; set; } = AsNeeded;
+
+	/// <summary>The escorts an own convoy is to keep, from 0 to 999, or <see cref="AsNeeded"/>.</summary>
+	public int KeepEscorts { get; set; } = AsNeeded;
+
 	/// <summary>What <see cref="LastAttackHour"/> is for a convoy nothing has attacked.</summary>
 	public const long NeverAttacked = long.MinValue;
 

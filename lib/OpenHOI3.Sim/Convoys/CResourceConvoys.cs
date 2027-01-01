@@ -30,6 +30,8 @@ public static class CResourceConvoys
 			return;
 		}
 
+		COwnConvoys.GiveWay(state, network, country, supplies: false);
+
 		foreach (CSupplyArea area in areas)
 		{
 			if (area == home || area.Ports.Count == 0)
@@ -39,7 +41,7 @@ public static class CResourceConvoys
 			CProvince port = state.Province(area.Ports[0]);
 			// The harbour's pool is also the stockpile of a country whose capital it is,
 			// so a ship is sent where that is all that lies there.
-			if (!HoldsResources(port.Pool) || HasResourceConvoyFrom(network, country, area))
+			if (!HoldsResources(port.Pool) || HasResourceConvoyFrom(state, network, country, area))
 			{
 				continue;
 			}
@@ -73,7 +75,7 @@ public static class CResourceConvoys
 
 		foreach (CConvoy convoy in country.Convoys.ToArray())
 		{
-			if (convoy.IsTrade || convoy.IsLendLease || convoy.IsSupply)
+			if (convoy.IsTrade || convoy.IsLendLease || convoy.IsSupply || COwnConvoys.IsOwn(state, convoy))
 			{
 				continue;
 			}
@@ -117,11 +119,11 @@ public static class CResourceConvoys
 		return false;
 	}
 
-	private static bool HasResourceConvoyFrom(CSupplyNetwork network, CCountry country, CSupplyArea area)
+	private static bool HasResourceConvoyFrom(CGameState state, CSupplyNetwork network, CCountry country, CSupplyArea area)
 	{
 		foreach (CConvoy convoy in country.Convoys)
 		{
-			if (!convoy.IsSupply && network.AreaOf(convoy.Start) == area)
+			if (!convoy.IsSupply && network.AreaOf(convoy.Start) == area && COwnConvoys.IsReckonedWith(state, network, convoy))
 			{
 				return true;
 			}
@@ -135,7 +137,7 @@ public static class CResourceConvoys
 		{
 			foreach (CConvoy convoy in owner.Convoys)
 			{
-				if (network.AreaOf(convoy.Start) == area)
+				if (network.AreaOf(convoy.Start) == area && COwnConvoys.IsReckonedWith(state, network, convoy))
 				{
 					return true;
 				}

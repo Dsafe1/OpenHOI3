@@ -46,6 +46,8 @@ public static class CSupplyConvoys
 			return;
 		}
 
+		COwnConvoys.GiveWay(state, network, country, supplies: true);
+
 		// What each block still needs once its convoys are counted; below nothing is room to spare.
 		var stillNeeded = new Dictionary<CSupplyArea, long>();
 		// The Arcade game mode has no supply convoys: none is made, and below every one four days old goes.
@@ -68,9 +70,9 @@ public static class CSupplyConvoys
 			{
 				foreach (CConvoy convoy in country.Convoys)
 				{
-					if (convoy.IsSupply && network.AreaOf(convoy.End) == area)
+					if (convoy.IsSupply && network.AreaOf(convoy.End) == area && COwnConvoys.IsReckonedWith(state, network, convoy))
 					{
-						need -= CConvoyRules.PortCapacity(state, state.Province(convoy.End));
+						need -= COwnConvoys.Meets(state, country, convoy, CConvoyRules.PortCapacity(state, state.Province(convoy.End)));
 						reachesDepot |= convoy.End == depot.Id;
 					}
 				}
@@ -84,7 +86,7 @@ public static class CSupplyConvoys
 				int harbour = 0;
 				foreach (int port in area.Ports)
 				{
-					if (HasSupplyConvoyTo(country, port))
+					if (HasSupplyConvoyTo(state, network, country, port))
 					{
 						continue;
 					}
@@ -116,7 +118,7 @@ public static class CSupplyConvoys
 			{
 				continue;
 			}
-			if (arcade || !IsStillWanted(state, network, country, home, convoy, stillNeeded))
+			if (arcade || !COwnConvoys.IsOwn(state, convoy) && !IsStillWanted(state, network, country, home, convoy, stillNeeded))
 			{
 				CConvoyMaker.Remove(country, convoy);
 				country.NoteConvoysChanged();
@@ -176,11 +178,11 @@ public static class CSupplyConvoys
 		return areas;
 	}
 
-	private static bool HasSupplyConvoyTo(CCountry country, int port)
+	private static bool HasSupplyConvoyTo(CGameState state, CSupplyNetwork network, CCountry country, int port)
 	{
 		foreach (CConvoy convoy in country.Convoys)
 		{
-			if (convoy.IsSupply && convoy.End == port)
+			if (convoy.IsSupply && convoy.End == port && COwnConvoys.IsReckonedWith(state, network, convoy))
 			{
 				return true;
 			}

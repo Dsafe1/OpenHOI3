@@ -53,6 +53,8 @@ public static class CConvoyShips
 		int escortsOwned = country.Escorts;
 		int escortsWanted = 0;
 		int shortOf = 0;
+		// Own convoys go by rules of their own, before every other (ownconvoys.md, section 2); null where there are none.
+		COwnConvoyShips? own = COwnConvoyShips.Of(state, country);
 		country.TransportsNeeded = 0;
 		// What the production script reads of its transports, as the sharing finds them (ministers.md, section 7).
 		country.TransportsOnConvoysAtSharing = 0;
@@ -71,9 +73,19 @@ public static class CConvoyShips
 				continue;
 			}
 
-			MeasureLoading(state, network, convoy);
-			convoy.TransportsWanted = CConvoyRules.DesiredTransports(state, convoy);
-			convoy.EscortsWanted = CConvoyRules.DesiredEscorts(state, convoy);
+			Measure(state, network, convoy);
+			if (own is not null && COwnConvoys.IsOwn(state, convoy))
+			{
+				if (!own.Take(convoy))
+				{
+					idle.Add(convoy);
+				}
+				else if (!COwnConvoyShips.KeepsEscorts(convoy))
+				{
+					escortsWanted += convoy.EscortsWanted;
+				}
+				continue;
+			}
 			if (convoy.IsSupply)
 			{
 				first.AddFirst(convoy);
@@ -115,6 +127,7 @@ public static class CConvoyShips
 			convoy.Escorts = 0;
 		}
 
+		shortOf += own?.GiveBackTransports(country) ?? 0;
 		shortOf -= country.Transports;
 		for (LinkedListNode<CConvoy>? node = last.Last; node is not null; node = node.Previous)
 		{
@@ -144,6 +157,7 @@ public static class CConvoyShips
 			}
 		}
 
+		country.TransportsNeeded += own?.FillTransports(country) ?? 0;
 		Fill(country, first);
 		Fill(country, last);
 
@@ -151,11 +165,19 @@ public static class CConvoyShips
 		{
 			return;
 		}
+		if (own is not null)
+		{
+			escortsOwned = Math.Max(escortsOwned - own.ShareEscorts(country), 0);
+		}
 		long ratio = escortsWanted == 0
 			? 0
 			: Math.Min(escortsOwned * Scale * Scale / (escortsWanted * Scale), Scale);
 		foreach (CConvoy convoy in country.Convoys)
 		{
+			if (own is not null && COwnConvoys.IsOwn(state, convoy) && COwnConvoyShips.KeepsEscorts(convoy))
+			{
+				continue;
+			}
 			int due = (int)((convoy.EscortsWanted * Scale * ratio / Scale - convoy.Escorts * Scale) / Scale);
 			// More escorts go only to a convoy a raid sank a ship of in the last hundred
 			// days - and such a convoy gives none back.
@@ -179,12 +201,14 @@ public static class CConvoyShips
 				convoy.Escorts = 0;
 			}
 		}
+		// And what the others gave back just now.
+		own?.ShareEscorts(country);
 	}
 
 	/// <summary>The days within which an attack still brings a convoy escorts.</summary>
 	private const int DaysEscortsFollowAnAttack = 100;
 
-	private static bool WasAttackedLately(CGameState state, CConvoy convoy)
+	internal static bool WasAttackedLately(CGameState state, CConvoy convoy)
 	{
 		return convoy.LastAttackHour != CConvoy.NeverAttacked
 			&& state.TotalHours / CGameState.HoursPerDay - convoy.LastAttackHour / CGameState.HoursPerDay
@@ -209,6 +233,14 @@ public static class CConvoyShips
 	{
 		country.Transports += transports;
 		convoy.Transports -= transports;
+	}
+
+	/// <summary>What a convoy that can sail is measured by before the sharing out: what the land it loads in yields, and the ships it wants.</summary>
+	internal static void Measure(CGameState state, CSupplyNetwork network, CConvoy convoy)
+	{
+		MeasureLoading(state, network, convoy);
+		convoy.TransportsWanted = CConvoyRules.DesiredTransports(state, convoy);
+		convoy.EscortsWanted = CConvoyRules.DesiredEscorts(state, convoy);
 	}
 
 	/// <summary>What the land a convoy loads in yields in a day, all of it together.</summary>

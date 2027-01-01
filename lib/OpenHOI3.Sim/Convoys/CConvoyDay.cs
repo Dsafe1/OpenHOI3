@@ -60,11 +60,24 @@ public static class CConvoyDay
 					CConvoyMaker.FindPath(state, convoy);
 				}
 			}
+			else if (COwnConvoys.LooksForAWay(state, network, convoy))
+			{
+				CConvoyMaker.FindPath(state, convoy);
+			}
 			// A lend-lease convoy regains LL_CONVOY_EFF_REGAIN a day of its own efficiency, to a whole (aid.md, section 3).
 			if (convoy.IsLendLease && convoy.LendLeaseEfficiency < CFixedPoint.Scale)
 			{
 				convoy.LendLeaseEfficiency = System.Math.Min(CFixedPoint.Scale,
 					convoy.LendLeaseEfficiency + state.Defines[Economy.CResources.EconomySection, LendLeaseRegain].Raw);
+			}
+			// An own convoy goes only with the last of its country's land, whatever becomes of its ends (ownconvoys.md, section 2).
+			if (COwnConvoys.IsOwn(state, convoy))
+			{
+				if (state.ControlledCount(country.Tag) == 0)
+				{
+					CConvoyMaker.Remove(country, convoy);
+				}
+				continue;
 			}
 			// A trade convoy is looked at in its owner's own day, before its trade (LookAtTradeConvoys).
 			if (!convoy.IsTrade && !convoy.IsLendLease
@@ -122,6 +135,10 @@ public static class CConvoyDay
 		if (country.AutoMaintainConvoys)
 		{
 			CConvoyShips.Distribute(state, network, country);
+		}
+		else
+		{
+			COwnConvoyShips.ShareAlone(state, network, country);
 		}
 	}
 

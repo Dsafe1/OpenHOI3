@@ -45,6 +45,9 @@ public static class CChoices
 		(EChoice.QuickMissionDates, "quick_mission_dates"),
 		(EChoice.RefineryCapacity, "refinery_capacity"),
 		(EChoice.ColouredPlanTexts, "coloured_plan_texts"),
+		(EChoice.OwnConvoys, "own_convoys"),
+		(EChoice.ConvoySeaMarks, "convoy_sea_marks"),
+		(EChoice.ConvoyAi, "convoy_ai"),
 	};
 
 	/// <summary>
