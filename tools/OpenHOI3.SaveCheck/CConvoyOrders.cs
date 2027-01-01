@@ -14,8 +14,7 @@ using OpenHOI3.Sim.Supply;
 /// For <c>headless ... convoyorders=FILE</c>, and <c>twomachines</c> and <c>joinmachines</c>: orders about convoys a player would give, each on its day, posted as the
 /// commands a player's click posts. A line an order, in any order of days, and what follows a # left out:
 ///
-///     1941.1.5 ENG own supplies 1964 5359 [transports escorts]     an own convoy made; the numbers it keeps, -1 as needed
-///     1941.1.5 ENG keep supplies 1964 5359 9 4                     what the convoy between those two keeps
+///     1941.1.5 ENG own supplies 1964 5359                         an own convoy made
 ///     1941.1.5 ENG mark supplies 1964 5359                         that convoy made the country's own
 ///     1941.1.5 ENG automatic supplies 1964 5359                    and given back
 ///     1941.1.5 ENG end supplies 1964 5359                          and ended
@@ -67,9 +66,7 @@ internal sealed class CConvoyOrders
 		{
 			"list" => rest.Length <= 1,
 			"avoid" or "never" or "clear" => rest.Length > 0,
-			"own" => rest.Length is 3 or 5 && IsKind(rest[0]),
-			"keep" => rest.Length == 5 && IsKind(rest[0]),
-			"mark" or "automatic" or "end" => rest.Length == 3 && IsKind(rest[0]),
+			"own" or "mark" or "automatic" or "end" => rest.Length == 3 && IsKind(rest[0]),
 			_ => false,
 		};
 	}
@@ -114,8 +111,7 @@ internal sealed class CConvoyOrders
 		bool supplies = order.Rest[0] == "supplies";
 		if (order.Verb == "own")
 		{
-			var make = new COwnConvoyCommand(order.Country, numbers[0], numbers[1], supplies,
-				numbers.Length > 2 ? numbers[2] : CConvoy.AsNeeded, numbers.Length > 2 ? numbers[3] : CConvoy.AsNeeded);
+			var make = new COwnConvoyCommand(order.Country, numbers[0], numbers[1], supplies);
 			return Run(simulation, make, make.Refusal(state));
 		}
 		if (country.Convoys.Find(convoy => convoy.IsSupply == supplies && !convoy.IsTrade && !convoy.IsLendLease
@@ -125,11 +121,8 @@ internal sealed class CConvoyOrders
 		}
 		switch (order.Verb)
 		{
-			case "keep":
-				var keep = new CKeepConvoyShipsCommand(order.Country, found.Id, numbers[2], numbers[3]);
-				return Run(simulation, keep, keep.Refusal(state));
 			case "end":
-				return Run(simulation, new CCancelConvoyCommand(found.Id), EOwnConvoyRefusal.None);
+				return Run(simulation, new CCancelConvoyCommand(order.Country, found.Id), EOwnConvoyRefusal.None);
 			default:
 				var own = new CSetConvoyOwnCommand(order.Country, found.Id, order.Verb == "mark");
 				return Run(simulation, own, own.Refusal(state));
@@ -162,7 +155,7 @@ internal sealed class CConvoyOrders
 	private static string Tell(CGameState state, CSupplyNetwork network, CConvoy convoy)
 	{
 		string Place(int id) => $"{id} {state.Province(id).Name} ({state.Province(id).Controller})";
-		string own = !COwnConvoys.IsOwn(state, convoy) ? "automatic" : $"own, keeps {convoy.KeepTransports} {convoy.KeepEscorts}";
+		string own = !COwnConvoys.IsOwn(state, convoy) ? "automatic" : "own";
 		string stands = convoy.Path.Count < 2 ? ", no way" : !CConvoyRules.IsRouteUsable(state, network, convoy) ? ", cannot sail" : "";
 		string load = string.Join(" ", Enum.GetValues<EGoods>().Where(goods => convoy.Daily[goods].Raw != 0)
 			.Select(goods => $"{goods} {convoy.Daily[goods]}"));

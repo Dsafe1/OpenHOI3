@@ -37,12 +37,15 @@ public static class CConvoyAi
 		}
 	}
 
-	/// <summary>Whether a country looks today: its day of the week, or a war of its began or ended since yesterday's end.</summary>
+	/// <summary>
+	/// Whether a country looks today: its day of the week, or a war of its began or ended in the last day, the hour of
+	/// yesterday's look among it - a command run while the clock stood there came after that look. One of that hour from
+	/// before the look is met twice, which finds nothing more to do.
+	/// </summary>
 	public static bool IsDue(CGameState state, CCountry country)
 	{
 		return (state.TotalHours / CGameState.HoursPerDay + country.Index) % DaysBetweenLooks == 0
-			|| (country.LastWarChangeHour != CCountry.NoWarChange
-				&& state.TotalHours - country.LastWarChangeHour < CGameState.HoursPerDay);
+			|| CConvoyLookAgain.IsWarChangeFresh(state, country);
 	}
 
 	/// <summary>The commands one look comes to, none where nothing is to change.</summary>

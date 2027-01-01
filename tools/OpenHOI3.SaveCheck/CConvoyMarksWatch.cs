@@ -18,21 +18,21 @@ internal sealed class CConvoyMarksWatch
 	private readonly Dictionary<(string Tag, string What), int> _gone = new();
 	private readonly SortedDictionary<string, (int On, int Off, int Back)> _counts = new(StringComparer.Ordinal);
 
-	private readonly SortedDictionary<string, (int Raids, int Off, int Transports, int Escorts)> _guarded = new(StringComparer.Ordinal);
+	private readonly SortedDictionary<string, (int Raids, int Off, int Transports, int Escorts)> _raided = new(StringComparer.Ordinal);
 
-	/// <summary>Counts, from now on, the raids on convoys held with a number of escorts: those beaten off, and what the others sank.</summary>
+	/// <summary>Counts, from now on, the raids on a country's own convoys: those beaten off, and what the others sank.</summary>
 	public CConvoyMarksWatch(CGameState state)
 	{
 		state.ConvoyRaidMessaged += message =>
 		{
 			bool off = message.Type == CConvoyRaidMessage.TooStrong;
 			if ((!off && message.Type != CConvoyRaidMessage.Lost) || state.Country(off ? message.Second : message.Told) is not { } owner
-				|| !owner.Convoys.Exists(convoy => convoy.IsOwn && convoy.KeepEscorts > 0 && convoy.Start == message.ConvoyStart && convoy.End == message.ConvoyEnd))
+				|| !owner.Convoys.Exists(convoy => convoy.IsOwn && convoy.Start == message.ConvoyStart && convoy.End == message.ConvoyEnd))
 			{
 				return;
 			}
-			(int raids, int beaten, int transports, int escorts) = _guarded.GetValueOrDefault(owner.Tag.Value);
-			_guarded[owner.Tag.Value] = (raids + 1, beaten + (off ? 1 : 0), transports + (off ? 0 : message.Transports), escorts + (off ? 0 : message.Escorts));
+			(int raids, int beaten, int transports, int escorts) = _raided.GetValueOrDefault(owner.Tag.Value);
+			_raided[owner.Tag.Value] = (raids + 1, beaten + (off ? 1 : 0), transports + (off ? 0 : message.Transports), escorts + (off ? 0 : message.Escorts));
 		};
 	}
 
@@ -69,9 +69,9 @@ internal sealed class CConvoyMarksWatch
 
 	public void End()
 	{
-		foreach ((string tag, (int raids, int off, int transports, int escorts)) in _guarded)
+		foreach ((string tag, (int raids, int off, int transports, int escorts)) in _raided)
 		{
-			Console.WriteLine($"GUARDED convoys of {tag}: {raids} raids told of, {off} beaten off, the others sank {transports} transports and {escorts} escorts");
+			Console.WriteLine($"OWN convoys of {tag}: {raids} raids told of, {off} beaten off, the others sank {transports} transports and {escorts} escorts");
 		}
 		foreach ((string tag, (int on, int off, int back)) in _counts)
 		{

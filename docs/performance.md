@@ -2428,3 +2428,55 @@ Files were being searched on the machine during part of the runs.
 The fix `date_line_fronts`, the weather of BlackICE's first sixty days alone, in turn: 17.8, 21.3 and 19.3 ms a day without it and
 19.2, 25.0 and 19.0 with it, more fronts being alive over the Pacific - a millisecond or two of the day above. A border's
 record is the 32 bytes it was.
+
+## 55. What the convoy tool's harbours and signs cost a zoom
+
+The harbours lit while a convoy is drawn were two smoothed circles each, three times over for the map's copies beside it, and
+all of them were drawn anew at every step of a zoom, as were the signs on marked seas. Both are one multimesh now, whose
+shader keeps their size on the screen. `--perf=` on optimised code from the editor's build, a new BlackICE game as Britain from the bookmark of 1 September 1939, its clock not started, on the supply map,
+the zoom swung by 0.3 of itself without a stop, a run of each:
+
+| a frame, median and 95th hundredth | before | after |
+| --- | --- | --- |
+| the supply map, no tool | 9.2 and 11.1 ms | 8.1 and 10.4 ms |
+| a convoy drawn, its harbours lit | 23.7 and 26.8 ms | 9.5 and 11.1 ms |
+
+With the seas of a box over most of the North Atlantic marked and the brushes out, the 95th hundredth was 20.5 ms before and 11.9 after;
+with the brushes away, which shows no signs, 12.1 and 12.2. The view stood still for a part of those runs, so their medians say nothing.
+
+## 56. What own convoys and marked seas cost
+
+**The game's day** (`mechanics/ownconvoys.md`). `profile <install> 7 warm=1 hash`, Release builds, one run at a time and the three
+set-ups in turn, three runs of each, from a BlackICE game with Ireland played, saved on 28 April 1942 (how it was played to that
+day was not noted): 13 wars, 47 countries at war, 807 convoys.
+
+| | a day | an ordinary hour | an hour that turns a day | allocated a day |
+| --- | --- | --- | --- | --- |
+| before | 2,205, 2,234, 2,187 ms | 74 to 75 ms | 486 to 497 ms | 929 MB |
+| after, the three choices off | 2,218, 2,212, 2,207 ms | 75 ms | 492 ms | 928 MB |
+| after, `own_convoys`, `convoy_sea_marks` and `convoy_ai` on | 2,272, 2,213, 2,319 ms | 75 to 79 ms | 491 to 508 ms | 946 MB |
+
+With the choices off the hash is the same as before, and the cost within the runs' spread. With them on it is some 3 in a hundred,
+the spreads touching: the AI's looks take 13 to 17 ms a day and the danger's day 0.8 ms; the rest is another game being played.
+
+**The convoy map mode.** Britain on 1 September 1939 in BlackICE, a build with the debugger, `--perf=`, the map still: 2.90 ms the
+middle frame in the naval mode, 3.04 in the convoy mode and 2.97 with convoys pointed at. With the clock at top speed the tool takes
+about 1 ms in the frame after an hour and nothing in the others (`convoy tool` among the parts timed), 17 at the worst, as the mode is entered.
+
+**The searches by themselves.** `SaveCheck convoyways`, from the saves of 1 January 1940 and 1944 of a BlackICE game
+nobody played (how it was made was not noted), on a machine in use, so rather too long than too short:
+
+| | 1940, 982 convoys of 50 countries | 1944, 773 of 41 |
+| --- | --- | --- |
+| every way of every country, no marks | 29 ms; 113 as the first thing a process does | 36 ms; 107 |
+| of the worst country | Japan, 83 convoys: 4 ms, at the slowest 13 | Britain, 102 convoys: 13 ms, at the slowest 35 |
+| each country avoiding the 40 seas it uses most | 462 ms; the worst Britain, 39 | 357 ms; the worst Liberia, 27 |
+| the home harbour of every supply and resource convoy, with those marks | 98 ms; the worst Britain, 35 | 124 ms; the worst Britain, 72 |
+
+So a convoy's way is 0.02 to 0.2 ms, one through water it avoids 0.3 to 1 ms, and a home harbour up to 1 ms. A country's own marks
+changed are 0.1 s at the worst, and less since a mark turns only the convoys it concerns.
+
+**The AI's looks by themselves.** `SaveCheck convoylook`, from such saves of 1940, 1941 and 1942: 34 to 107 ms for every country
+together, which a day of war beginning for all would cost; a country looks on one day in seven. The dearest was Britain's in
+January 1941, 50 to 90 ms at 111 convoys, and its marks as they change another 20 to 40: at full speed that day is about twice as
+long as its neighbours. Several great powers with many convoys going to war on one day were not measured.

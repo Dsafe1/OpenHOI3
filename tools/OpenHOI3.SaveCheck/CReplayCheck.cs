@@ -635,7 +635,7 @@ internal static class CReplayCheck
 		{
 			OpenHOI3.Sim.Countries.CCountry country = state.Country(tag)!;
 			IEnumerable<string> convoys = country.Convoys.Where(convoy => convoy.IsOwn && convoy.IsByHand == byHand).OrderBy(convoy => convoy.Id)
-				.Select(convoy => $"{(convoy.IsSupply ? "supplies" : "resources")} {convoy.Start}-{convoy.End} keeping {convoy.KeepTransports} {convoy.KeepEscorts}");
+				.Select(convoy => $"{(convoy.IsSupply ? "supplies" : "resources")} {convoy.Start}-{convoy.End}");
 			IEnumerable<string> seas = country.SeaMarks.Where(mark => country.SeaMarksByHand.Contains(mark.Key) == byHand)
 				.Select(mark => $"{mark.Key} {mark.Value}");
 			return $"own convoys [{string.Join("; ", convoys)}], seas [{string.Join(", ", seas)}]";

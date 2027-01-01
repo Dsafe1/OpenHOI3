@@ -144,7 +144,7 @@ public static class CConvoyAiLook
 				}
 				Console.WriteLine($"   {(convoy.IsTrade ? "trade" : convoy.IsSupply ? "supplies" : "resources")} {Name(convoy.Start)} - {Name(convoy.End)}"
 					+ (turned && was.Count > 0 ? $": from {Name(was[0])} - {Name(was[^1])}, {was.Count} provinces and danger {CConvoyDanger.Exposure(known, was)}, to {convoy.Path.Count} and {CConvoyDanger.Exposure(known, convoy.Path)}" : $": {convoy.Path.Count} provinces, danger {CConvoyDanger.Exposure(known, convoy.Path)}")
-					+ $", wants {CConvoyRules.DesiredTransports(state, convoy)} transports" + (convoy.IsOwn ? $", {(convoy.IsByHand ? "a player's" : "the AI's")} own, keeps {convoy.KeepTransports} {convoy.KeepEscorts}" : ""));
+					+ $", wants {CConvoyRules.DesiredTransports(state, convoy)} transports" + (convoy.IsOwn ? $", {(convoy.IsByHand ? "a player's" : "the AI's")} own" : ""));
 			}
 			if (CConvoyAi.Look(state, network, country) is { Count: > 0 } again)
 			{

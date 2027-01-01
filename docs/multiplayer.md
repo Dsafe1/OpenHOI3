@@ -299,7 +299,7 @@ other machines reach it by.
   pieces of 48,000 bytes as base64 (`b`), then the end (`G`), and checks them against the hash; it says when it has
   loaded them (`r`). Making the save and loading it are the caller's, the simulation knowing neither.
 - **The host drops an order that is not its sender's country's** (`COrderCheck`), by the field a command names its
-  country in - `_owner` or `_country`, which 68 of the 107 commands have; one with neither is let through.
+  country in - `_owner` or `_country`, which two commands in three have; one with neither is let through.
 - **An order that is the host's alone is no client's to give** (`IHostOrder`): the same check drops
   it whoever sent it, and the host's own orders are posted without passing that check. The one such order was
   `CSetFixCommand`, a fix of an enhanced game switched while it runs (`enhanced.md`, *What is built*) - decided

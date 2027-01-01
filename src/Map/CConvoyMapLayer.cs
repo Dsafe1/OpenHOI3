@@ -11,30 +11,27 @@ namespace OpenHOI3.Map;
 /// </summary>
 public sealed partial class CConvoyMapLayer : Node2D
 {
-	/// <summary>A harbour's disc, in pixels of the screen; the one pointed at and the start are larger.</summary>
-	private const float Disc = 6f;
-	private const float LargeDisc = 9f;
-
 	/// <summary>How near the pointer has to be to a disc to mean it, in pixels of the screen.</summary>
 	private const float Reach = 14f;
 
 	private static readonly Color Edge = new(0.05f, 0.05f, 0.05f, 0.9f);
 
 	private readonly List<(int Harbour, Vector2 At, Color Colour)> _harbours = new();
+	private readonly CConvoyHarbourDiscs _discs = new();
 	private Vector2[] _way = System.Array.Empty<Vector2>();
 	private Color _wayColour = Colors.White;
 	private Rect2? _box;
 	private Vector2[] _inBox = System.Array.Empty<Vector2>();
 	private Color _boxColour;
 	private float _mapWidth;
-	private int _start;
-	private int _pointed;
 	private float _scale;
 
 	public void Setup(float mapWidth)
 	{
 		Name = "ConvoyMapLayer";
 		_mapWidth = mapWidth;
+		// Over the way and the box, which the layer draws itself.
+		AddChild(_discs);
 	}
 
 	/// <summary>How many pixels of the screen one of the map is now.</summary>
@@ -44,16 +41,19 @@ public sealed partial class CConvoyMapLayer : Node2D
 	{
 		_harbours.Clear();
 		_harbours.AddRange(harbours);
-		_start = start;
-		QueueRedraw();
+		_discs.ShowHarbours(_harbours, start, _mapWidth);
 	}
 
 	/// <summary>The way to be seen, or none, and the harbour pointed at, or 0.</summary>
 	public void ShowWay(Vector2[] way, Color colour, int pointed)
 	{
+		_discs.Point(pointed);
+		if (_way.Length == 0 && way.Length == 0)
+		{
+			return;
+		}
 		_way = way;
 		_wayColour = colour;
-		_pointed = pointed;
 		QueueRedraw();
 	}
 
@@ -86,10 +86,10 @@ public sealed partial class CConvoyMapLayer : Node2D
 		return nearest;
 	}
 
-	/// <summary>Drawn again as the map is zoomed, its lines keeping their width.</summary>
+	/// <summary>A way or a box drawn again as the map is zoomed, its lines keeping their width; the discs keep their size by themselves.</summary>
 	public override void _Process(double delta)
 	{
-		if (!Mathf.IsEqualApprox(Scaled, _scale))
+		if ((_way.Length > 0 || _box is not null) && !Mathf.IsEqualApprox(Scaled, _scale))
 		{
 			QueueRedraw();
 		}
@@ -107,17 +107,6 @@ public sealed partial class CConvoyMapLayer : Node2D
 			DrawSetTransform(new Vector2(copy * _mapWidth, 0f));
 			DrawWay();
 			DrawBox();
-			foreach ((int harbour, Vector2 at, Color colour) in _harbours)
-			{
-				bool large = harbour == _start || harbour == _pointed;
-				float size = (large ? LargeDisc : Disc) / _scale;
-				DrawCircle(at, size + 2f / _scale, large ? Colors.White : Edge, antialiased: true);
-				DrawCircle(at, size, colour, antialiased: true);
-				if (harbour == _start)
-				{
-					DrawCircle(at, size * 0.45f, Edge, antialiased: true);
-				}
-			}
 		}
 	}
 

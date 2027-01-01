@@ -1624,10 +1624,9 @@ reads it. A save written before the fix has lost the name already, and the event
 **Ours** (`CSaveConvoys`, `CSaveSeaMarks`; `ownconvoys.md`, section 6). In an own convoy's block, after everything of the
 original's:
 
-    openhoi_own="9 4 1"
+    openhoi_own="1"
 
-the transports and the escorts it is to keep, -1 for as the game works it out, and a 1 where a player made it own and not the
-AI, left out otherwise; the line alone says that it is own. In a
+1 where a player made it own, 0 where the AI did; the line alone says that it is own. In a
 country's block, after the key of section 37:
 
     openhoi_sea_avoid="10534 10535"

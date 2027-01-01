@@ -80,7 +80,7 @@ public static class CConvoyShips
 				{
 					idle.Add(convoy);
 				}
-				else if (!COwnConvoyShips.KeepsEscorts(convoy))
+				else
 				{
 					escortsWanted += convoy.EscortsWanted;
 				}
@@ -165,19 +165,11 @@ public static class CConvoyShips
 		{
 			return;
 		}
-		if (own is not null)
-		{
-			escortsOwned = Math.Max(escortsOwned - own.ShareEscorts(country), 0);
-		}
 		long ratio = escortsWanted == 0
 			? 0
 			: Math.Min(escortsOwned * Scale * Scale / (escortsWanted * Scale), Scale);
 		foreach (CConvoy convoy in country.Convoys)
 		{
-			if (own is not null && COwnConvoys.IsOwn(state, convoy) && COwnConvoyShips.KeepsEscorts(convoy))
-			{
-				continue;
-			}
 			int due = (int)((convoy.EscortsWanted * Scale * ratio / Scale - convoy.Escorts * Scale) / Scale);
 			// More escorts go only to a convoy a raid sank a ship of in the last hundred
 			// days - and such a convoy gives none back.
@@ -201,8 +193,6 @@ public static class CConvoyShips
 				convoy.Escorts = 0;
 			}
 		}
-		// And what the others gave back just now.
-		own?.ShareEscorts(country);
 	}
 
 	/// <summary>The days within which an attack still brings a convoy escorts.</summary>

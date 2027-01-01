@@ -14,7 +14,7 @@ namespace OpenHOI3.Screens;
 
 /// <summary>
 /// The convoy tool's other half, seas marked for convoys to avoid or never to enter: the brushes, the box, the question
-/// before a mark that would stop convoys, and the marks' tint in the two map modes. See
+/// before a mark that would stop convoys, and the marks' lines on the map. See
 /// <c>docs/mechanics/ownconvoys.md</c>, section 7.
 /// </summary>
 public sealed partial class CConvoyMapTool
@@ -48,10 +48,9 @@ public sealed partial class CConvoyMapTool
 
 	private void MakeSeas()
 	{
-		_seas = Window(CSeaMarkText.SeasName);
-		_warning = Window(CSeaMarkText.WarningName);
-		Bind(_tools, "seas", "SEAS_OPEN", BeginSeas);
-		Bind(_seas, "close", null, PutAway);
+		_seas = Window(CSeaMarkText.SeasName, _tools);
+		_warning = Window(CSeaMarkText.WarningName, null);
+		Bind(_tools, "seas", "SEAS_OPEN", () => Toggle(_drawing.Stage == EConvoyDrawing.Seas, BeginSeas));
 		Bind(_seas, "clear_all", "CLEAR_ALL", () => Give(Marking.ClearAll()));
 		foreach ((string button, string words, ESeaMark mark) in Brushes)
 		{
@@ -71,7 +70,7 @@ public sealed partial class CConvoyMapTool
 		Bind(_warning, "cancel", "STOPS_CANCEL", CloseWarning);
 	}
 
-	/// <summary>The brushes taken out, over the supply map mode where the map is in neither of the two.</summary>
+	/// <summary>The brushes taken out.</summary>
 	public void BeginSeas()
 	{
 		if (!OffersSeas)
@@ -88,10 +87,6 @@ public sealed partial class CConvoyMapTool
 		if (_seas is null)
 		{
 			return;
-		}
-		if (_seas.TryFindElement("title") is CGuiTextBox title)
-		{
-			title.Text = COwnConvoyText.Say(Localise, "SEAS_TITLE");
 		}
 		if (_seas.TryFindElement("hint") is CGuiTextBox hint)
 		{
@@ -226,7 +221,7 @@ public sealed partial class CConvoyMapTool
 		CGameState state = _simulation.State;
 		IReadOnlyDictionary<int, ESeaMark> marks = Marking.Marks;
 		ShowStanding(marks);
-		float hatch = CConvoyMapColours.Hatch(_drawing.Stage == EConvoyDrawing.Seas, _mapView.Mode == CMapView.MapMode.Supply, _mapView.Mode == CMapView.MapMode.Naval);
+		float hatch = CConvoyMapColours.Hatch(InItsMode);
 		if (!SameMarks(marks) || marks.Count > 0 && hatch != _hatched)
 		{
 			_hatched = hatch;
@@ -245,7 +240,7 @@ public sealed partial class CConvoyMapTool
 	}
 
 	/// <summary>
-	/// The signs on the marked seas while seas are marked, and in the two map modes the country's own ways for the far view;
+	/// The signs on the marked seas while seas are marked, and in the convoy map mode the country's own ways for the far view;
 	/// made again as the marks or the convoys change, as the arrows are.
 	/// </summary>
 	private void ShowStanding(IReadOnlyDictionary<int, ESeaMark> marks)

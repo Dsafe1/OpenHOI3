@@ -29,9 +29,6 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 		"OPENHOI_CONVOY_SEAS" => "seas $NUM$",
 		"OPENHOI_CONVOY_YIELDS" => "yields $GOODS$",
 		"OPENHOI_CONVOY_REPLACES" => "instead of $WAY$ with $NUM$",
-		"OPENHOI_CONVOY_KEEPS" => "keeps $TRA$ and $ESC$",
-		"OPENHOI_CONVOY_KEEPS_NONE" => "none to $NAME$",
-		"OPENHOI_CONVOY_KEEPS_TOO_MANY" => "more than $NEED$",
 		"OPENHOI_CONVOY_STOPPED_PORT" => "$NAME$ lost to $COUNTRY$",
 		"OPENHOI_CONVOY_STOPPED_NEVER" => "never $SEAS$",
 		"OPENHOI_CONVOY_EMPTY_ELSEWHERE" => "all go to $NAME$",
@@ -53,6 +50,50 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 			drawing.Click(start);
 		}
 		return COwnConvoyText.AtPointer(Localise, _state, _germany, drawing, harbour, start == 0 ? null : drawing.LookAt(harbour));
+	}
+
+	[Fact]
+	public void A_convoy_pointed_at_says_its_way_what_a_click_does_and_what_lies_under_it()
+	{
+		CConvoy own = Own(_kiel, _tsingtao);
+		var drawing = new CConvoyDrawing(_state, Ger);
+		drawing.Browse();
+		string[] browsed = COwnConvoyText.AtConvoy(Localise, _state, drawing, own, 2).Split('\n');
+		Assert.Equal($"§YP{_kiel}>P{_tsingtao}§!", browsed[0]);
+		Assert.Equal("KIND_SUPPLIES", browsed[1]);
+		Assert.Equal("MORE_HERE_CLICK", browsed[^1]);
+		drawing.BeginRemove();
+		string[] removed = COwnConvoyText.AtConvoy(Localise, _state, drawing, own, 0).Split('\n');
+		Assert.Equal(new[] { "§RREMOVE_CLICK§!", "REMOVE_AUTOMATIC" }, removed[^2..]);
+	}
+
+	[Fact]
+	public void The_bar_says_what_a_click_does()
+	{
+		Own(_kiel, _tsingtao);
+		var drawing = new CConvoyDrawing(_state, Ger);
+		string Next() => COwnConvoyText.Next(Localise, _state, drawing);
+		drawing.Browse();
+		Assert.Equal("BROWSE", Next());
+		drawing.BeginRemove();
+		Assert.Equal("REMOVE_PICK", Next());
+		drawing.Begin();
+		Assert.Equal("PICK_START", Next());
+		drawing.Click(_kiel);
+		Assert.Equal("FROM PICK_END_SUPPLIES", Next());
+		drawing.Show(_germany.Convoys[0]);
+		Assert.Equal("", Next());
+	}
+
+	[Fact]
+	public void The_button_that_removes_says_why_it_may_not()
+	{
+		CConvoy automatic = Make(_hamburg, _second, supplies: true);
+		Assert.Equal("REMOVE_NOT_OWN", COwnConvoyText.RemovalTip(Localise, _state, automatic).Text);
+		_germany.AutoSupplyConvoys = false;
+		Assert.Equal("REMOVE_THIS_TIP", COwnConvoyText.RemovalTip(Localise, _state, automatic).Text);
+		automatic.IsTrade = true;
+		Assert.Equal("NO_ANOTHERS", COwnConvoyText.RemovalTip(Localise, _state, automatic).Text);
 	}
 
 	[Fact]
@@ -93,21 +134,21 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 	{
 		EOwnConvoyRefusal[] bare = Enum.GetValues<EOwnConvoyRefusal>()
 			.Where(refusal => COwnConvoyText.Refusal(Localise, _state, refusal, _kiel, _tsingtao) == "NO").ToArray();
-		Assert.Equal(new[] { EOwnConvoyRefusal.NotInThisGame, EOwnConvoyRefusal.Number, EOwnConvoyRefusal.StartNotHome,
-			EOwnConvoyRefusal.StartAtHome, EOwnConvoyRefusal.NoSuchConvoy, EOwnConvoyRefusal.NotOwn }, bare);
+		Assert.Equal(new[] { EOwnConvoyRefusal.NotInThisGame, EOwnConvoyRefusal.StartNotHome,
+			EOwnConvoyRefusal.StartAtHome, EOwnConvoyRefusal.NoSuchConvoy }, bare);
 	}
 
 	[Fact]
-	public void The_own_ones_stand_first_and_say_what_they_keep()
+	public void The_own_ones_stand_first_and_say_that_they_are()
 	{
 		CConvoy automatic = Make(_kiel, _second, supplies: true);
-		CConvoy own = Own(_kiel, _tsingtao, transports: 4);
+		CConvoy own = Own(_kiel, _tsingtao);
 		Ready(own);
 		Ready(automatic);
 		Assert.Equal(new[] { own, automatic }, COwnConvoyText.OwnFirst(_state, CConvoyWindowText.Rows(_state, _germany)));
 
 		var original = new CTooltip { Text = "original" };
-		Assert.Equal("§YIS_OWN§! keeps 4 and AS_MANY\noriginal", Row(own, original, Ger).Text);
+		Assert.Equal("§YIS_OWN§!\noriginal", Row(own, original, Ger).Text);
 		Assert.Equal("IS_AUTOMATIC\noriginal", Row(automatic, original, Ger).Text);
 	}
 
@@ -129,6 +170,7 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 		_state.Province(_tsingtao).Controller = Pol;
 		Assert.Equal($"P{_tsingtao} lost to POL", COwnConvoyText.Stopped(Localise, _state, own));
 		Assert.Equal($"§RP{_tsingtao} lost to POL§!", Note(own));
+		Assert.Equal("IS_AUTOMATIC", Note(Ready(Make(_kiel, _second, supplies: true))));
 	}
 
 	[Fact]
@@ -142,7 +184,7 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 		Assert.Equal($"never S{_seas[0]}, S{_seas[1]}, and 1", COwnConvoyText.Stopped(Localise, _state, own, stop));
 		Assert.Equal("ADVICE_NEVER_OWN", COwnConvoyText.Advice(Localise, _state, own, stop));
 		var original = new CTooltip { Text = "original" };
-		Assert.Equal($"§YIS_OWN§! KEEPS_AS_NEEDED\n§Rnever S{_seas[0]}, S{_seas[1]}, and 1§!\nADVICE_NEVER_OWN\noriginal",
+		Assert.Equal($"§YIS_OWN§!\n§Rnever S{_seas[0]}, S{_seas[1]}, and 1§!\nADVICE_NEVER_OWN\noriginal",
 			Row(own, original, Ger).Text);
 		Assert.Same(original, Row(own, original, Pol));
 	}
@@ -169,42 +211,7 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 		Assert.Equal("§YEMPTY§!", Note(supplies));
 	}
 
-	[Fact]
-	public void Keeping_none_is_said_to_keep_automatic_out_as_well()
-	{
-		CConvoy own = Own(_kiel, _tsingtao, transports: 0);
-		Assert.Equal($"§Ynone to P{_tsingtao}§!", Note(own));
-		Assert.Equal("0/0", COwnConvoyText.TransportsValue(_state, own));
-		Assert.Equal("IS_AUTOMATIC", Note(Ready(Make(_kiel, _second, supplies: true))));
-	}
 
-	[Fact]
-	public void Keeping_more_than_it_wants_is_said_to_bring_nothing()
-	{
-		CConvoy own = Ready(Own(_kiel, _tsingtao));
-		Assert.Equal(2, CConvoyRules.DesiredTransports(_state, own));
-		foreach ((int kept, string note) in new[] { (CConvoy.AsNeeded, ""), (1, ""), (2, ""), (3, "§Ymore than 2§!") })
-		{
-			own.KeepTransports = kept;
-			Assert.Equal(note, Note(own));
-		}
-		// One that does not sail says that first.
-		own.Transports = 0;
-		Assert.Equal("§RSTOPPED_NONE_FREE§!", Note(own));
-	}
-
-	[Fact]
-	public void One_just_drawn_keeps_both_kinds_of_ship_as_needed()
-	{
-		Make(_kiel, _tsingtao, supplies: true).KeepTransports = 7;
-		var drawing = new CConvoyDrawing(_state, Ger);
-		drawing.Begin();
-		drawing.Click(_kiel);
-		drawing.Click(_tsingtao)!.Execute(_state);
-		CConvoy own = Assert.Single(_germany.Convoys);
-		Assert.Equal((true, CConvoy.AsNeeded, CConvoy.AsNeeded), (own.IsOwn, own.KeepTransports, own.KeepEscorts));
-		Assert.Equal("KEEPS_AS_NEEDED", COwnConvoyText.Keeps(Localise, own));
-	}
 
 	/// <summary>With a ship on it, and something carried today.</summary>
 	private static CConvoy Ready(CConvoy convoy)
@@ -212,29 +219,6 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 		convoy.Transports = 1;
 		convoy.Daily[OpenHOI3.Sim.Economy.EGoods.Supplies] = new CFixedPoint(1);
 		return convoy;
-	}
-
-	[Fact]
-	public void A_step_goes_on_from_what_is_needed_and_stops_at_none()
-	{
-		CConvoy own = Own(_kiel, _tsingtao);
-		Run(COwnConvoyText.Step(_state, own, transports: true, 1)!);
-		Assert.Equal((3, -1), (own.KeepTransports, own.KeepEscorts));
-		Run(COwnConvoyText.Step(_state, own, transports: true, -10)!);
-		Assert.Equal(0, own.KeepTransports);
-		Assert.Null(COwnConvoyText.Step(_state, own, transports: true, -1));
-		Run(COwnConvoyText.Step(_state, own, transports: false, 2)!);
-		Assert.Equal((0, 2), (own.KeepTransports, own.KeepEscorts));
-		Run(COwnConvoyText.AsNeeded(_state, own, transports: true, on: true));
-		Assert.Equal((-1, 2), (own.KeepTransports, own.KeepEscorts));
-		Run(COwnConvoyText.AsNeeded(_state, own, transports: true, on: false));
-		Assert.Equal(2, own.KeepTransports);
-	}
-
-	private void Run(CKeepConvoyShipsCommand command)
-	{
-		Assert.Equal(EOwnConvoyRefusal.None, command.Refusal(_state));
-		command.Execute(_state);
 	}
 
 	[Fact]

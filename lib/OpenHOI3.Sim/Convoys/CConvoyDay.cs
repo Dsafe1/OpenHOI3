@@ -139,10 +139,6 @@ public static class CConvoyDay
 		{
 			CConvoyShips.Distribute(state, network, country);
 		}
-		else
-		{
-			COwnConvoyShips.ShareAlone(state, network, country);
-		}
 	}
 
 	/// <summary>

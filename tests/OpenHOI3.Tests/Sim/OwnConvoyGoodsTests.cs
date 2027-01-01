@@ -34,13 +34,16 @@ public class OwnConvoyGoodsTests : COwnConvoyWorld
 	private void Sail(CConvoy convoy) => CConvoyDelivery.Run(_state, CSupplyNetworks.Refresh(_state), convoy);
 
 	[Fact]
-	public void A_run_for_resources_kept_at_three_times_its_ships_brings_home_what_was_yielded_and_no_more()
+	public void A_run_for_resources_with_three_times_its_ships_brings_home_what_was_yielded_and_no_more()
 	{
 		_germany.AutoSupplyConvoys = false;
 		_germany.Transports = 6;
 		Yield(_inland, 10);
-		CConvoy own = Own(_tsingtao, _kiel, supplies: false, transports: 6);
+		CConvoy own = Own(_tsingtao, _kiel, supplies: false);
 		Day();
+		// With the sharing out switched off nobody takes the four too many off it.
+		_germany.AutoMaintainConvoys = false;
+		own.Transports = 6;
 		Assert.Equal((6, 2), (own.Transports, CConvoyRules.DesiredTransports(_state, own)));
 
 		for (int day = 2; day < 12; day++)
@@ -57,7 +60,7 @@ public class OwnConvoyGoodsTests : COwnConvoyWorld
 	[InlineData(EGoods.Fuel)]
 	public void Supplies_and_fuel_out_of_a_small_stockpile_empty_it_and_go_no_further(EGoods goods)
 	{
-		CConvoy own = Own(_kiel, _tsingtao, transports: 6);
+		CConvoy own = Own(_kiel, _tsingtao);
 		own.Transports = 6;
 		Put(_berlin, goods, 10);
 		_state.Province(_tsingtao).SupplyDrawn[goods] = CFixedPoint.FromInt(100);
@@ -70,7 +73,7 @@ public class OwnConvoyGoodsTests : COwnConvoyWorld
 	[Fact]
 	public void A_raided_convoy_carries_by_the_ships_it_has_left_and_leaves_the_rest()
 	{
-		CConvoy own = Own(_tsingtao, _kiel, supplies: false, transports: 6);
+		CConvoy own = Own(_tsingtao, _kiel, supplies: false);
 		own.Transports = 6;
 		Put(_tsingtao, EGoods.Metal, 10);
 
@@ -89,7 +92,7 @@ public class OwnConvoyGoodsTests : COwnConvoyWorld
 	[Fact]
 	public void From_a_harbour_that_holds_less_than_nothing_nothing_is_loaded()
 	{
-		CConvoy own = Own(_tsingtao, _kiel, supplies: false, transports: 6);
+		CConvoy own = Own(_tsingtao, _kiel, supplies: false);
 		own.Transports = 6;
 		Put(_tsingtao, EGoods.Metal, -5);
 		Put(_berlin, EGoods.Metal, 50);
@@ -127,8 +130,9 @@ public class OwnConvoyGoodsTests : COwnConvoyWorld
 		_germany.AutoSupplyConvoys = false;
 		_germany.Transports = 6;
 		Yield(_inland, 10);
-		CConvoy own = Own(_tsingtao, _kiel, supplies: false, transports: 6);
+		CConvoy own = Own(_tsingtao, _kiel, supplies: false);
 		Day();
+		own.Transports = 6;
 		// With the sharing out switched off nobody takes the four too many off it.
 		_germany.AutoMaintainConvoys = false;
 		new CSetConvoyOwnCommand(Ger, own.Id, own: false).Execute(_state);
@@ -150,15 +154,15 @@ public class OwnConvoyGoodsTests : COwnConvoyWorld
 		Put(_berlin, EGoods.Fuel, 40);
 		Yield(_inland, 10);
 		_state.Province(_second).CurrentProducing[EGoods.Energy] = CFixedPoint.FromInt(7);
-		CConvoy supplies = Own(_kiel, _tsingtao, transports: 8);
-		CConvoy resources = Own(_second, _hamburg, supplies: false, transports: 9);
+		CConvoy supplies = Own(_kiel, _tsingtao);
+		CConvoy resources = Own(_second, _hamburg, supplies: false);
 		long[] held = goods.Select(InTheWorld).ToArray();
-		int[] kept = { 8, 1, 0, 20, CConvoy.AsNeeded, 5 };
+		int[] manned = { 8, 1, 0, 20, 2, 5 };
 
 		for (int day = 0; day < 60; day++)
 		{
-			supplies.KeepTransports = kept[day / 4 % kept.Length];
-			resources.KeepTransports = kept[day / 3 % kept.Length];
+			supplies.Transports = manned[day / 4 % manned.Length];
+			resources.Transports = manned[day / 3 % manned.Length];
 			Ask(day % 9);
 			_state.Province(_hamburg).Controller = day % 20 < 3 ? Pol : Ger;
 			Day();

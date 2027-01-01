@@ -167,7 +167,7 @@ public class ConvoyArrowTests
 		Assert.Equal(before + 1, england.ConvoyChanges);
 
 		england.Convoys.Add(new CConvoy { Id = 9, Owner = Eng, Start = 1, End = 4 });
-		new CCancelConvoyCommand(9).Execute(state);
+		new CCancelConvoyCommand(Eng, 9).Execute(state);
 		Assert.Equal(before + 2, england.ConvoyChanges);
 	}
 }

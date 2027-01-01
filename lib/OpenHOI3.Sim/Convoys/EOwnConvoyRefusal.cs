@@ -15,9 +15,6 @@ public enum EOwnConvoyRefusal
 	/// <summary>The Arcade game mode has no supply convoys.</summary>
 	Arcade,
 
-	/// <summary>A number of ships that is neither "as needed" nor from 0 to 999.</summary>
-	Number,
-
 	/// <summary>The start is no harbour: no sea beside it, or no naval base.</summary>
 	StartNoHarbour,
 
@@ -56,7 +53,4 @@ public enum EOwnConvoyRefusal
 
 	/// <summary>A trade or a lend-lease convoy, which what it serves makes and ends.</summary>
 	ServesAnother,
-
-	/// <summary>The convoy is not an own one, and only those keep a number.</summary>
-	NotOwn,
 }

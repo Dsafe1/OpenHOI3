@@ -120,17 +120,14 @@ public abstract class COwnConvoyWorld
 
 	// --- what the tests do with the world ---
 
-	protected CConvoy Make(int from, int to, bool supplies, bool own = false, int transports = CConvoy.AsNeeded, int escorts = CConvoy.AsNeeded)
+	protected CConvoy Make(int from, int to, bool supplies, bool own = false)
 	{
 		CConvoy convoy = CConvoyMaker.Create(_state, _germany, from, to, supplies);
 		convoy.IsOwn = own;
-		convoy.KeepTransports = transports;
-		convoy.KeepEscorts = escorts;
 		return convoy;
 	}
 
-	protected CConvoy Own(int from, int to, bool supplies = true, int transports = CConvoy.AsNeeded, int escorts = CConvoy.AsNeeded) =>
-		Make(from, to, supplies, own: true, transports, escorts);
+	protected CConvoy Own(int from, int to, bool supplies = true) => Make(from, to, supplies, own: true);
 
 	protected void Share() => CConvoyShips.Distribute(_state, CSupplyNetworks.Refresh(_state), _germany);
 

@@ -1,16 +1,18 @@
 # Own convoys and marked seas
 
-*Built.* Asked for by the user: convoys of one's own beside the automatic ones, drawn on the map; seas convoys keep out of, in
+*Built*, on the user's word: convoys of one's own beside the automatic ones, drawn on the map; seas convoys keep out of, in
 two levels; and the AI's countries using both. What was measured of the AI, and what was not, is in section 10. **All of it is ours**: the original has none of it. What the original does, and
 what stays so wherever this says nothing, is `convoys.md`, `convoywindows.md`, `convoyarrows.md` and `navalmissions.md`, section 8.
 
-Figures marked *guess* are set by feel and not by a run. Where a figure lives: [defines] with the define's name, [engine] fixed
-here, [mod] a mod's file. Where a paragraph says *the other way*, that is what was considered and not built.
+**Where a figure or a rule lives**: [defines] a line of `common/defines.lua`, named, which a mod may set - for one of ours,
+`OPENHOI_...`, the figure given here is the engine's own, taken where the mod has no such line; [engine] fixed in this engine's
+code, out of a mod's reach; [mod] a mod's file; [exe] fixed in the original, and kept. **A rule or a figure with no mark is
+[engine].** Figures marked *guess* are set by feel and not by a run. Where a paragraph says *the other way*, that is what was considered and not built.
 
 ## 1. In short
 
-- A convoy can be marked **own**. The automatic upkeep never ends, moves or replaces it, and it can be told how many
-  transports and escorts to keep.
+- A convoy can be marked **own**. The automatic upkeep never ends, moves or replaces it, and it comes first
+  for transports.
 - A country can mark a sea province **avoid** - its convoys go there only where there is no other way - or **never** -
   they do not go there, and one with no other way does not sail.
 - Ways are looked for again as a mark changes and as a war begins or ends, not only after a loss.
@@ -20,7 +22,7 @@ Three choices of an enhanced game (`docs/enhanced.md`, *The shape*), each off un
 
 | choice | what it turns on |
 | --- | --- |
-| `own_convoys` | sections 2, 5 and 7: the mark, the numbers kept, drawing on the map |
+| `own_convoys` | sections 2, 5 and 7: the mark, first in line for transports, drawing on the map |
 | `convoy_sea_marks` | sections 3 and 4: the marks, the danger known, ways looked for again |
 | `convoy_ai` | section 9: the AI's use of whichever of the two above is on |
 
@@ -36,14 +38,13 @@ distance to a port before it asks whether the seas are connected, and asks only 
 
 Code: `lib/OpenHOI3.Sim/Convoys` - `COwnConvoys` and `COwnConvoyShips` (section 2), `CSeaMarks`, `CConvoyWays` and
 `CConvoyHarbours` (section 3), `CConvoyLookAgain` and `CConvoyDanger` (section 4), `COwnConvoyOrders` (section 5),
-`CConvoyStop` and `CSeaMarkLook` (section 7); `lib/OpenHOI3.Sim/Commands`, the four of section 5; `lib/OpenHOI3.Sim/Agents`,
+`CConvoyStop` and `CSeaMarkLook` (section 7); `lib/OpenHOI3.Sim/Commands`, the three of section 5; `lib/OpenHOI3.Sim/Agents`,
 `CConvoyAi` and its like (section 9); `lib/OpenHOI3.Content/Saves/CSaveSeaMarks`. What section 7 says of the player's side
 names its own.
 
 ## 2. An own convoy
 
-**What it is.** A `CConvoy` with `IsOwn`, and two figures: `KeepTransports` and `KeepEscorts`, each -1 for "as the game
-works it out" or a number from 0 to 999 [engine]. Only a supply or a resource convoy can be own, never a trade or a
+**What it is.** A `CConvoy` with `IsOwn`, and `IsByHand` where a player made it so (section 9). Only a supply or a resource convoy can be own, never a trade or a
 lend-lease one: a trade route and the giving of aid make and end theirs.
 
 **Ends.** A supply convoy runs from a harbour of the home block - the block the country's capital stands on - to a
@@ -51,18 +52,18 @@ harbour the country holds outside it, or inside it more than `SUPPLY_SAME_AREA_D
 depot. A resource convoy runs from a harbour the country holds outside the home block to one inside. These are the
 original's window's own rules (`convoywindows.md`, section 4); only its "no port that has one already" is left out.
 
-**What automatic may not do with it:** end it, move it to another harbour, or take ships off it below what it is to keep.
+**What automatic may not do with it:** end it, move it to another harbour, or take transports off it that it wants.
 
 **What automatic still does:**
 
 - *Counts it.* The need of a block (`convoys.md`, section 7) is less by what the own convoy's harbour lands **times how
   fully it is manned, at most one**. An automatic one is counted whole, manned or not, as the original does. Without the
   difference an own convoy of 3 ships of 9 would starve a block whose need it seems to meet. Manned means with the free
-  transports it can be given the same night, up to its number: counted empty, one just made would have automatic
-  send a convoy to the next harbour as well, which then stays.
+  transports it can be given: counted empty, one just made would have automatic
+  send a convoy to the next harbour as well, which then stays. So it is with the switch `auto_maintain_convoy` off too, where
+  the player gives them and another automatic one would get none either.
 - *Gives way to it.* While an own supply convoy **can sail** to a harbour, no automatic one is made to that harbour and
-  one that is there goes, the same night and not after four days. That holds with no ships on it too: one told to keep 0
-  keeps automatic out of its harbour. While it cannot sail it is as if it were not there, so automatic may feed the harbour instead.
+  one that is there goes, the same night and not after four days. That holds with no ships on it too. While it cannot sail it is as if it were not there, so automatic may feed the harbour instead.
 - *For resources*, the yield of a cut-off block is gathered in one harbour (`convoys.md`, section 8). An own resource
   convoy that can sail is asked first for that harbour, and an automatic one in the same block goes. What waits in the
   old harbour is moved by the day's gathering as it is today. Two own resource convoys from one block are refused.
@@ -70,42 +71,35 @@ original's window's own rules (`convoywindows.md`, section 4); only its "no port
 **Ships.** In the day's sharing out (`convoys.md`, section 9) the own convoys come before everything, in the order of
 the country's list:
 
-1. one over its number gives the rest back; with -1, over what it wants;
+1. one over what it wants gives the rest back;
 2. what the own ones are short of is added to what the supply convoys are short of, so the poorest resource runs give
    theirs up for it as they do for supply;
-3. each own one is filled from the free transports to its number, or with -1 to what it wants. **One left short keeps
+3. each own one is filled from the free transports to what it wants. **One left short keeps
    what it has** - where the original empties a convoy under strength and fills it again in its turn;
 4. then the original's sharing, for all the others, with what is left.
 
-A run for resources whose block yields nothing is idle, as the original has it, only with -1; with a number it keeps its
-ships, and what lies in the harbour still goes home.
+A run for resources whose block yields nothing is idle, as the original has it, and gives its ships back.
 
-**No convoy loads more than lies there.** The original loads `transports / wanted` of what lies there, unheld (`convoys.md`,
+**No convoy loads more than lies there.** The original loads `transports / wanted` of what lies there, unheld [exe] (`convoys.md`,
 section 2), and takes the rest out of a harbour that then holds less than nothing. There it lasts a day, the sharing out taking the
-ships too many away and the window giving none. An own convoy kept at three times what it wants landed 30, -30, 90, -150 and so on of 10 yielded
+ships too many away and the window giving none. A convoy with three times what it wants landed 30, -30, 90, -150 and so on of 10 yielded
 a day. So in a game with `own_convoys` the share is held to a whole, and less than nothing loads nothing, for every supply and
-resource convoy: an automatic one is too many for longer where a mark is taken off with the sharing out switched off.
+resource convoy: with the sharing out switched off one whose way grew shorter has too many for as long as the player leaves them there.
 Trade and lend-lease convoys keep the original's. Without the choice nothing is held.
 
-**With -1 an own convoy is given what an automatic one on the same way is.** More than is wanted lands no more from a full
-stockpile, the harbour being the limit, and costs ships: a raid meets the convoy's ships over a fifth of its way, so with more on
-it there are more to hit. Measured in one game (`savecheck.md`, under `convoyorders`): about 25 transports and 6 escorts where 18
+**Escorts** an own one has by the same rule as every other: a share of those the country has on its convoys, more only after a
+loss of the last hundred days, and none with no transports on it. `TransportsNeeded` counts what it wants, so the AI's Lua builds
+ships for it.
+
+**With the switch `auto_maintain_convoy` off** the original's sharing does not run, and nobody moves any convoy's ships, an own one's
+neither: the player gives and takes them with the steppers of the details window, which act at once and go no higher than what it wants. One just drawn stands empty
+until he does. With the switch on the next midnight undoes what he set there, as the original does for every convoy.
+
+*The other way*: a number of transports and of escorts the player fixes for an own convoy. It was built, and **taken out on the
+user's word**, for it brought nothing. What a convoy can land is held by the harbour it runs to (`convoys.md`, section 6), so
+ships over what it wants land no more, and they cost: a raid meets the convoy's ships over a fifth of its way [exe], so with more
+on it there are more to hit. Measured in one game (`savecheck.md`, under `convoyorders`): about 25 transports and 6 escorts where 18
 transports are wanted landed no more than 18 and lost seven times as many.
-
-Escorts the same: an own one with a number is filled to it or gives back down to it, in peace as in war - sending them
-*before* trouble is the point. It is left out of the original's share on both sides, owned and wanted: what it is to
-have is not the others' to share, and what they give back reaches it the same night. With no transports on it it has no
-escorts either, which the original says of every convoy. With -1 it has the original's rule.
-
-`TransportsNeeded` counts the number kept, so the AI's Lua builds ships for it.
-
-**With the switch `auto_maintain_convoy` off** the original's sharing does not run, and nobody moves the ships of the automatic
-convoys or of those made by hand. **An own one still gets its number**, or with -1 what it needs: the switch is about leaving
-the automatic ones to the game, and a number the player set is his own word. It is filled at midnight from the free ships alone - no
-other convoy gives any up - and gives back what is over, and all it has while it cannot sail (`COwnConvoyShips.ShareAlone`).
-Escorts with -1 are given only after a loss of the last hundred days, as by the original. *The other way*: the steppers of the window
-moving its ships at once, as they do for the others with the switch off; then a number kept would mean one thing with
-the switch on and nothing with it off, and a convoy just drawn would wait for ships for good.
 
 **When things go wrong:**
 
@@ -113,7 +107,7 @@ the switch on and nothing with it off, and a convoy just drawn would wait for sh
 | --- | --- |
 | a port is lost or handed to a puppet, the capital's block changes, or there is no way | it stays on the list, does not sail, and its ships go back to the free ones at the next sharing. It sails again by itself when it can; one with no way at all is looked at on one day in seven (section 4) |
 | no ships are left | it stays, empty, and is first in line for the next ones |
-| peace | nothing: it goes on, with the numbers it was given |
+| peace | nothing: it goes on, and its escorts go back as every convoy's do |
 | the country holds no land any more | its own convoys go, as all its convoys |
 | the country is handed to the AI, or its player drops out | what he made own stays as he left it, and so do his marks (section 9); what the AI makes meanwhile is its own to end |
 | it is taken back by a player | he finds his own as they were, and beside them what the AI made, which he may end, change or take over |
@@ -134,7 +128,7 @@ In the Arcade game mode no own supply convoy can be made, and one of a game turn
 
 ## 3. Marked seas
 
-**Per sea province.** The map's `region.txt` is no basis: of BlackICE's 3,547 sea provinces its regions hold 1,019, many
+**Per sea province.** The map's `region.txt` [mod] is no basis: of BlackICE's 3,547 sea provinces its regions hold 1,019, many
 in two or three at once, and "pacific coast" is 215 provinces in one. So `CCountry.SeaMarks` is a sorted table of
 province to `avoid` or `never`, and the player paints with a box. *The other way*: whole regions by one click; can be
 added as a brush once the map data has regions worth it.
@@ -154,7 +148,7 @@ So **avoid means "only if there is no other way", and then as little of it as ca
 province as it is taken off the heap, not as a step first reaches it: the original's does the latter and may return a way
 that is not the cheapest (`convoys.md`, section 4), which here would cross more avoided water than needed. The first
 needs no such care, every marked sea being closed to it. The avoided provinces are counted before any cost and have no
-price of their own: a raided sea beside an enemy's coast costs 40 times as much itself, so that at any price a few such seas on the other
+price of their own: a raided sea beside an enemy's coast costs 40 times as much itself [exe], so that at any price a few such seas on the other
 way would send the convoy through one more that its owner avoids.
 
 **A way is broken** (`CConvoyRules.IsPathBroken`) also where it crosses a `never`. Crossing an `avoid` does not break it.
@@ -184,8 +178,7 @@ Of several the cheapest way decides, and the larger harbour of two alike. Both e
 connected for the owner, and for a lend-lease for its giver too. It stays **the same convoy**: its number, ships, escorts, age,
 what it last carried and a lend-lease's own efficiency, and the trade route it serves is told of it, so none is ended or made
 twice. It goes back to its rule's two harbours as a sea on that way is opened, and with the last mark gone in any case. One
-agreed on while seas are marked begins so. *Asked for by the user*, whom the map had told that Taranto to Phuket had no way
-left: with the Gulf of Taranto closed it sails from Reggio di Calabria, with the seas off Phuket from Brindisi to Singora, with
+agreed on while seas are marked begins so. Of a convoy from Taranto to Phuket: with the Gulf of Taranto closed it sails from Reggio di Calabria, with the seas off Phuket from Brindisi to Singora, with
 Suez round the Cape, and with Suez and Gibraltar not at all. A partner's own marks do not count.
 
 **An island that would starve.** `never` is taken at its word: the convoy stays on the list and does not sail. The player
@@ -198,7 +191,7 @@ For the same reason troops at sea are not touched.
 **A harbour's own sea.** A way may come to a harbour from any sea its province touches, as the original's does, and not only from the one the harbour opens
 onto. So **a sea marked never also closes each harbour that opens onto it** (`CSeaMarks.ClosesHarbour`), for every kind of convoy and at both ends: Rhodes opens
 onto the Dodecanese and touches the Aegean, and with the first marked its convoy sailed on by the second, its line drawn across the marked sea into the
-harbour (found by the user, 2027-01-01). One only to be avoided does not close it: the way by the other sea is then the better one.
+harbour. One only to be avoided does not close it: the way by the other sea is then the better one.
 
 ## 4. When ways are looked for again, and the danger known
 
@@ -224,47 +217,34 @@ war begins or ends only for a country with marks. Automatic is one whose kind's 
 list's order. `NoteConvoysChanged` is called once, so the arrows are redrawn. The weekly look is at the way alone, and is
 not taken on a day all were looked at.
 
-**What it costs** (`SaveCheck convoyways`, two BlackICE saves of an unwatched game, 2027-01-01,
-on a machine in use, so rather too long than too short):
-
-| | 1940.1.1, 982 convoys of 50 countries | 1944.1.1, 773 of 41 |
-| --- | --- | --- |
-| every way of every country, no marks | 29 ms; 113 as the first thing a process does | 36 ms; 107 |
-| of the worst country | Japan, 83 convoys: 4 ms, at the slowest 13 | Britain, 102 convoys: 13 ms, at the slowest 35 |
-| each country avoiding the 40 seas it uses most | 462 ms; the worst Britain, 39 | 357 ms; the worst Liberia, 27 |
-| the home harbour of every supply and resource convoy, with those marks | 98 ms; the worst Britain, 35 | 124 ms; the worst Britain, 72 |
-
-So a convoy's way is 0.02 to 0.2 ms, one through water it avoids 0.3 to 1 ms, and a home harbour up to 1 ms. **Nothing is
-spread**: with no marks even every country of the world at once is under the 50 ms [guess at what is felt], and a country's
-own marks changed are 0.1 s at the worst, and less since a mark turns only the convoys it concerns.
-
-**The AI's look comes on top, and is not spread within a day either.** Britain's takes 50 to 90 ms of the one day in seven
-that is its, and its marks as they change 20 to 40 more: that day is about twice as long as its neighbours at full speed. On the day a war begins every country in it looks at once: 34 to 107 ms for all countries
-together on the saves of 1940 to 1942 (section 9), and more where several great powers with many convoys go in on one day,
-which was not measured. Spreading those looks over the days after would be the mend, were it felt.
+**Nothing of it is spread over hours or days**, nor is the AI's look (section 9): a country's own marks changed cost 0.1 s at
+the worst, and Britain's look 50 to 90 ms of the one day in seven that is its. On the day a war begins every country in it
+looks at once; spreading those looks over the days after would be the mend, were it felt. The figures are in
+`docs/performance.md`, section 56.
 
 **The danger known.** `CCountry.ConvoyDanger`: sea province to a figure in thousandths, kept for **every** country of such
 a game, played or not, by the game's own day and not by an AI step. It holds only what the country was told or saw:
 
-- **a loss**: where a raid sinks ships of its convoy, `OPENHOI_CONVOY_DANGER_SUNK` (100 *guess*) a ship there, and half of
+- **a loss**: where a raid sinks ships of its convoy, `OPENHOI_CONVOY_DANGER_SUNK` [defines] (100 *guess*) a ship there, and half of
   it in each sea beside. The owner is told place and number today (`CConvoyLosses`). A raid beaten off is told to the
   raider alone, so it does not count; nor does a loss no message names a place for;
 - **a sighting**: each day, after what countries know is made again (`CProvinceIntel.Rebuild`), for each fleet of an enemy
   at sea in a province the country knows at 2 or more - what its map shows a unit at -
-  `OPENHOI_CONVOY_DANGER_SEEN` (20 *guess*), and half beside. Which ships they are is not asked: at 2 the map does not
+  `OPENHOI_CONVOY_DANGER_SEEN` [defines] (20 *guess*), and half beside. Which ships they are is not asked: at 2 the map does not
   say;
-- **fading**: each day less by `OPENHOI_CONVOY_DANGER_FADE` (30 of a thousand *guess*), what is left cut towards nought -
+- **fading**: each day less by `OPENHOI_CONVOY_DANGER_FADE` [defines] (30 of a thousand *guess*), what is left cut towards nought -
   so that a small figure goes by one a day and does not stay for ever; under 1 it is dropped. The fading comes before the
   day's sightings.
 
 Added when asked, and not kept: **an enemy's harbours**. The water an enemy-held port opens onto has
-`OPENHOI_CONVOY_DANGER_PORT` (300), and the danger falls in even steps to nothing `OPENHOI_CONVOY_DANGER_REACH` (2)
-provinces out: 300, 150, nothing. Of several harbours the nearest counts and they are not added up, or a coast of twenty
+`OPENHOI_CONVOY_DANGER_PORT` [defines] (300), and the danger falls in even steps to nothing `OPENHOI_CONVOY_DANGER_REACH`
+[defines] (2) provinces out: 300, 150, nothing. Of several harbours the nearest counts and they are not added up, or a coast of twenty
 ports would be worth thirty ships sunk. Who holds which land is on everybody's map. That there is a port is taken as known,
 **its level is not read**. This part is there on the first day of a war, before anything was lost.
 
-**Why two provinces.** At four, half the world's seas were dangerous and the word said nothing. Measured on a BlackICE game
-whose record holds 25,000 raids (`SaveCheck convoylook ... dump=`): raids of January 1942 for each hundred convoys passing a
+**Why two provinces.** At four, half the world's seas were dangerous and the word said nothing. *Measured* on a BlackICE
+game with 25,000 raids on its record, by `SaveCheck convoylook ... dump=` (what one game did; how it was
+played to that month was not noted): raids of January 1942 for each hundred convoys passing a
 sea, by the provinces to the nearest enemy harbour that day -
 
 | | 0 | 1 | 2 | 3 | 4-5 | 6-9 | 10 and more |
@@ -293,24 +273,24 @@ All are in `Sim/Commands`, name their country in `_country` - which is how the h
 
 | command | carries | `MayExecute`, else it is dropped | does |
 | --- | --- | --- | --- |
-| `COwnConvoyCommand` | country, from, to, supplies or resources, transports, escorts | `own_convoys`; both ends harbours the country holds, and as section 2 has them; not Arcade for supplies; no own convoy of that kind already ending at `to` (supplies) or loading in `from`'s block (resources); numbers -1 to 999 | makes it. An automatic one between the same two becomes it; one to the same harbour (supplies) or from the same block (resources) goes and its ships come over, where the new one can sail. Else it starts empty and is filled at midnight, as any made in play |
-| `CSetConvoyOwnCommand` | country, convoy, own or not | `own_convoys`; the country's; neither trade nor lend-lease; for own, what the first refuses for two, and for supplies not Arcade | sets or takes off the mark; off, the two numbers go back to -1 and automatic has it |
-| `CKeepConvoyShipsCommand` | country, convoy, transports, escorts | `own_convoys`; the country's own convoy; numbers -1 to 999 | sets the two; ships move at midnight, whatever the switch `auto_maintain_convoy` says |
+| `COwnConvoyCommand` | country, from, to, supplies or resources | `own_convoys`; both ends harbours the country holds, and as section 2 has them; not Arcade for supplies; no own convoy of that kind already ending at `to` (supplies) or loading in `from`'s block (resources) | makes it. An automatic one between the same two becomes it; one to the same harbour (supplies) or from the same block (resources) goes and its ships come over, where the new one can sail. Else it starts empty and is filled at midnight, as any made in play |
+| `CSetConvoyOwnCommand` | country, convoy, own or not | `own_convoys`; the country's; neither trade nor lend-lease; for own, what the first refuses for two, and for supplies not Arcade | sets or takes off the mark; off, automatic has it |
 | `CMarkSeasCommand` | country, provinces, none / avoid / never | `convoy_sea_marks`; the country there; at least one of the provinces a sea and no lake | each that is a sea and no lake is marked or unmarked, the others passed over as a box holds land too; where anything changed the ways are looked for again, section 4 |
 
 **Each refusal has its reason**, an `EOwnConvoyRefusal`, which the command gives for itself (`Refusal`) and
-`COwnConvoyOrders` before there is one: `RefuseStart` for a start alone, `Refuse` for two ends, `RefuseMark` and
-`RefuseKeep` for a convoy. So the map and the windows can say why, and never say other than what the command then does.
+`COwnConvoyOrders` before there is one: `RefuseStart` for a start alone, `Refuse` for two ends, `RefuseMark` for
+a convoy. So the map and the windows can say why, and never say other than what the command then does.
 For the two ends the start is looked at first. A harbour of a puppet's or an ally's is "not ours". An own convoy that
 cannot sail today still keeps a second one out.
 
 `COwnConvoyCommand` does not ask for a way: drawn to a place no way leads to, it stands there red, and the map has said so
 beforehand. The automatic one to that harbour then stays: taken away, the upkeep would make it again the same night with no
-ships. Ending one is the original's `CCancelConvoyCommand`. It names no country, so the host lets anybody's through:
-known, as it is for the other convoy commands of the original, and left.
+ships. Ending one is the original's `CCancelConvoyCommand`, which names its country here as the three above do, so that the
+host refuses one for somebody else's. An order of an older recording names none and is for whoever has the convoy; from a
+client the host refuses it. The original's other convoy commands - a convoy made in its window, ships and goods changed -
+name no country, so the host lets anybody's through: known, and left.
 
-What the original's ships and goods commands do is unchanged; the details window posts `CKeepConvoyShipsCommand` in
-their place for an own convoy.
+What the original's ships and goods commands do is unchanged, and the details window posts them for an own convoy as for any other.
 
 ## 6. Saves, the hash, replay and several machines
 
@@ -318,23 +298,23 @@ their place for an own convoy.
 `openhoi_automation` is, and never a block, so a reader that does not know the key steps over one value
 (`savegame.md`, section 39, which has the rest; a long list is several lines of its key, sixteen numbers each):
 
-    in a convoy's block:    openhoi_own="9 4 1"                      transports and escorts kept, -1 for none said; 1 where a player made it
+    in a convoy's block:    openhoi_own="1"                          1 where a player made it own, 0 where the AI did
     in a country's block:   openhoi_sea_avoid="10534 10535"
                             openhoi_sea_never="10536"
                             openhoi_sea_by_hand="10535"              those of the two a player marked
                             openhoi_convoy_danger="10534 212 10535 96"       province, thousandths
                             openhoi_last_war_change="1939.9.1.5"     only while under a day old
 
-A save of before who made them was kept has neither the 1 nor the third list, and loads: what is in it counts as the AI's,
-so it stays while the country is played and is the AI's to change where it is not.
+A save without the third list loads: its marks count as the AI's, so they stay while the country is played and are the
+AI's to change where it is not. Any other value of the first is reported and leaves the convoy to automatic.
 
 `CSaveConvoys` reads and writes the first and `CSaveSeaMarks` the rest. That the original steps over an unknown
 line inside a convoy's block was not tried; no enhanced save is loaded by it (`docs/enhanced-features.md`). A province a
 newer map no longer has as sea is left out and reported.
 
-**The hash** (`CStateHash`, the countries' part) takes in the marks and whose they are, the danger, the last war's hour and each own convoy's numbers
+**The hash** (`CStateHash`, the countries' part) takes in the marks and whose they are, the danger, the last war's hour and each own convoy
 **only where there are any** (`COwnConvoyHash`), as the events ordered for later do. Convoys themselves are not in the hash. That is
-left, so that the faithful game's hash stays what it is; an own convoy's two ends, goods and ships go in with its numbers.
+left, so that the faithful game's hash stays what it is; an own convoy's two ends, goods and ships go in, and whether a player made it.
 
 **Replay and several machines.** Everything of sections 2 to 4 is the game's own day or a command, worked out from saved
 state, so it is the same on every machine. The AI's part is an `AiStep` that only posts. It keeps nothing for itself: what
@@ -352,55 +332,89 @@ no button and the original's windows are as they are. Another look of the same m
 
 | window | where | elements |
 | --- | --- | --- |
-| `openhoi_convoy_tools` | over the map in the supply and the naval mode | `new`, `seas`, each shown with its choice alone; `close` |
-| `openhoi_convoy_map` | over the map while the tool is out, in its place | `title`, `hint`, `close`, `details` |
+| `openhoi_convoy_tools` | over the map for as long as it is in the convoy mode, `moveable` | `new`, `remove`, `seas`, the first two shown with `own_convoys` and the third with `convoy_sea_marks`, each with an icon of its name and `_chosen` shown behind the one in hand; `hint`, a text; the icons `background`, `background_seas` and `background_shown` |
+| `openhoi_convoy_map` | part of `openhoi_convoy_tools` while a convoy is shown | `title`, `hint`, `close`, `remove`, `details` |
 | `openhoi_convoy_settings` | part of `convoy_settings` | `draw` |
-| `openhoi_convoy_own` | part of `convoy_details` | `own`, `as_needed_transports`, `as_needed_escorts`, ticks, each with its words in a text of its name and `_label`; `show`; `note` and `advice`, texts; `note_ground`, an icon shown while it does not sail, and `advice_ground`, one shown with the second |
+| `openhoi_convoy_own` | part of `convoy_details` | `own`, a tick, with its words in the text `own_label`; `show`; `note` and `advice`, texts; `note_ground`, an icon shown while it does not sail, and `advice_ground`, one shown with the second |
 | `openhoi_convoy_mark` | part of a `convoy_entry` | `own`, an icon; `show` |
-| `openhoi_convoy_seas` | over the map while seas are marked | `title`, `hint`, `close`; the brushes `avoid`, `never`, `clear`, each with an icon of its name and `_chosen` shown behind the one in hand; `clear_all` |
+| `openhoi_convoy_seas` | part of `openhoi_convoy_tools` while seas are marked | `hint`; the brushes `avoid`, `never`, `clear`, each with an icon of its name and `_chosen` shown behind the one in hand; `clear_all` |
 | `openhoi_convoy_warning` | over the map | `text`, `accept`, `cancel` |
 
-**Drawing a convoy. One button, and in the map mode itself.** The
-start says which kind it is - a harbour at home sends supplies and fuel out, one overseas brings its land's resources home -
-so nobody is asked; and the tool lies over the supply or the naval mode as a tint (`CMapView.Shading`), where the convoys
-there are already show, and not in a map mode of its own.
+**The convoy map mode** (`MapMode.Convoy`; the user's word is that it is a mode of its own and no part of the naval one). It is there
+with either choice, where the mod declares `openhoi_convoy_tools`, and is reached as an enhanced game's other map modes are: a right click
+on the Naval map mode button lists it under the game's own (`custommapmodes.md`, section 2), and that button is down in it. The supply and the naval mode are as the
+original has them, but for the faint lines of marked seas every mode has. In it:
 
-1. `new` in those two modes, or `draw` in the production screen's `convoy_settings`, which puts the screen away and goes to
-   the supply mode. Both work with automatic on. The harbours it can start from are lit, a disc on each and its province
+- the land is coloured by who holds it: the country itself, its faction, an enemy, anyone else; a sea is darker the more dangerous it
+  is known to be; the arrows are the supply mode's (`convoyarrows.md`), and each convoy the player may remove has a disc at its far
+  harbour, gold for supplies and blue for resources [engine: `CConvoyMapColours`];
+- with no tool in hand the mouse is the map's as ever, but for a convoy under it: its way is drawn over the others and the pointer
+  says its two harbours, what it carries, its ships and why it does not sail. A click shows it, and a click again at the same place
+  the next one there. Over a sea without one the pointer says what the brushes say;
+- a tool is taken by its button and put down by the same button, a right click or Escape, and the map stays in the mode. Another mode or a screen
+  over the map lets go of everything.
+
+A convoy is under the pointer within 12 pixels of its disc or 6 of its line [engine] (`CConvoyPicker`): the disc first, then the nearest line.
+Supplies lie beside resources on the same way, by the three pixels their arrows are apart.
+
+**It is all one window** (the user's word): the brushes and the convoy shown open inside the tools' window, at the place their own
+windows declare, and the window is as high as the background shown - one for each of the two and one for neither. It is dragged by
+any part that is no button and stays where it was put until the game is left; grown past the foot of the screen it is moved up.
+
+**Drawing a convoy.** The start says which kind it is - a harbour at home sends supplies and fuel out, one overseas brings its land's
+resources home - so nobody is asked.
+
+1. `new`, or `draw` in the production screen's `convoy_settings`, which puts the screen away and goes to
+   the convoy mode. Both work with automatic on. The harbours it can start from are lit, a disc on each and its province
    coloured, gold for supplies and blue for resources; other land is darkened.
-2. A click on a lit harbour takes it as the start - on its province, on its disc or within 14 pixels of it, or on the sea in
+2. A click on a lit harbour takes it as the start - on its province, on its disc or within 14 pixels of it [engine], or on the sea in
    front, where only one lit one opens onto that sea. Now those it can go to are lit.
 3. With the pointer on one, the way is drawn and the pointer says: the two names; what the harbour lands in a day, or what
    the land yields; transports and escorts needed and free, those of a convoy it replaces with them; how many seas; how many
    of them are dangerous and how much, and how many its owner avoids, the way then orange; which automatic one's place it takes.
    Where it cannot be: why, in a line - whose the harbour is, by land already, one of ours there already, no way.
    *So a convoy no way leads to is not made from the map*, though the command would.
-4. A click makes it, both numbers -1, the strip says so, and the start is asked again for the next. A right click or Escape
-   takes back the start, and with none taken puts the tool away; so do its `close`, another map mode and any screen. 1 click
-   for the tool and 2 for the convoy.
+4. A click makes it, the bar's line says so, and the start is asked again for the next. A right click or Escape
+   takes back the start, and with none taken puts the tool down. 1 click for the tool and 2 for the convoy.
 
-*The other way* for supplies: one click on the far port, the game choosing the start. Left out at first, the user having asked for start and end.
+**Removing a convoy.** `remove` in the bar, and each click on a convoy removes it at once: its way is red under the pointer, which says
+what the click does, and nothing is asked, for two clicks draw it again. Only these can be picked; or `remove` in the strip of one
+shown, which for any other is greyed and says why:
+
+- one of the player's own;
+- with the automatic upkeep of its kind switched off, any supply or resource convoy, which is then one he made in the original's window.
+
+One the upkeep made would be made again the same midnight, and one of a trade or lend-lease ends with that, so neither can be. The
+command is the original's own for a convoy cancelled (`CCancelConvoyCommand`), and the ships go back to the free ones. **With the upkeep on it may send one of
+its own there at midnight**, since the place is no longer taken; the pointer says so.
+
+*The other way* for supplies: one click on the far port, the game choosing the start. The user's word is that the player gives both ends.
+
+The discs are quads of one multimesh (`CConvoyHarbourDiscs`), which its shader keeps at their size on the screen, so that a zoom
+redraws none of them; the signs on marked seas are drawn so too (`CSeaSigns`). What it saves is in `docs/performance.md`, section 55.
+
+**Where the windows over the map may stand** [mod: `interface/openhoi/convoys.gui`]: under the top bar's picture. BlackICE's reaches down to y = 78, see-through in its
+lower part, and takes every click on it, so that a button under it is dead there though it is seen whole.
 
 The way under the pointer is looked for once for a pair of ports, and again as a command or an hour has run; the tool stands
 under the HUD and so asks nothing while hours run.
 
-**A convoy shown.** `show` in a row of the list or in the details closes the screen and shows the convoy on the supply map:
+**A convoy shown.** `show` in a row of the list or in the details closes the screen and shows the convoy in the convoy mode:
 all of its way in view and drawn over the others, its ends lit, and the strip with its ships, whose it is and why it does not
 sail where it does not. `details` there goes back to its window.
 
-**Marking seas.** `seas` brings the same tool out with the brushes (`CSeaMarking`, `CSeaMarkText`). A click on a sea gives it the
+**Marking seas.** `seas` takes out the brushes (`CSeaMarking`, `CSeaMarkText`). A click on a sea gives it the
 brush's mark, and on one that has that mark takes it off; a left drag paints every sea whose middle lies in the box, which
 shows a dot on each and says how many; the third brush takes marks off, and `clear_all` every one. The command is posted as
-the button is let go, and the arrows follow as it runs. A right click or Escape lets a box go, and with none puts the tool away.
+the button is let go, and the arrows follow as it runs. A right click or Escape lets a box go, and with none puts the brushes down.
 
 Yellow is avoid, red is never, told apart by how light they are as well. A sea is darker the more dangerous
-it is known to be: some from half of `OPENHOI_CONVOY_AI_AVOID`, high from that whole, and none in peace. The pointer says the sea's name and mark, where it is
+it is known to be: some from half of `OPENHOI_CONVOY_AI_AVOID` [defines], high from that whole, and none in peace. The pointer says the sea's name and mark, where it is
 dangerous why - an enemy's harbour near, or ships lost or enemy fleets seen there or beside it - and how many of our convoys pass, the first three by name. The
 strip has a line on darkened seas only while there is one.
 
-**A marked sea is hatched, not filled** (the user's word, 2027-01-01): slanted lines in the mark's colour and a fine line round each sea, the
-sea seen between, in **every** map mode - whole while seas are marked, 0.75 of it in the supply mode, 0.95 in the naval, whose sea has strong colours of
-its own, and 0.12 in every other (`CConvoyMapColours.Hatch`). Only the player's own marks. Drawn by the sea's quad once more over the water (`CMapSurfaceHatch`,
+**A marked sea is hatched, not filled** (the user's word): slanted lines in the mark's colour and a fine line round each sea, the
+sea seen between, in **every** map mode - whole in the convoy mode and 0.12 of it in every other [engine] (`CConvoyMapColours.Hatch`). Only the player's own marks. Drawn by the sea's quad once more over the water (`CMapSurfaceHatch`,
 `SeaHatch.gdshader`), made as the first is marked and hidden while none is. The lines lie on the map, so they stand still as it is moved; their distance goes by the zoom in
 steps of two, every second line fading in or out between two steps, and their width is the screen's. The line round a sea is the raster's border smoothed,
 and there is none along a coast. The flat map of an install without a quad cache has no hatching.
@@ -414,9 +428,6 @@ that would sail between other harbours instead; where none would stop nothing is
 **The signs** - a yellow triangle, a red disc with a white bar (`CConvoySignLayer`) - stand on the marked seas while seas are marked and in no
 other case: the hatching tells the two apart by itself.
 
-**The small box of the two buttons has a `close`.** Closed, it stays away until a map mode's button is pressed again - the one of the mode that is on too - or
-a convoy is drawn or seas are marked from elsewhere; its tooltip says so (`TOOLS_CLOSE_TIP`).
-
 **Why a convoy does not sail** is said for every kind, trade and lend-lease too, in its window (`note`, and what can be done about it in `advice`, with
 `advice_ground` behind it where a window wants one) and in the tooltip of its row, which is red. `CConvoyStop` in `Sim/Convoys` finds the
 reason by the rules the day goes by, in their order, and the provinces to blame:
@@ -428,8 +439,7 @@ reason by the rules the day goes by, in their order, and the provinces to blame:
         move, and between its two for an own one, which keeps them because the player chose them
     its way goes through water closed to it, and who closes it from where: of Gibraltar and Suez both, where both are
     no sea joins its harbours
-    no transports: none to be kept; the land it loads in yields nothing; the automatic upkeep off, for one that is not an
-        own one; none free; or some to come
+    no transports: the land it loads in yields nothing; the sharing out switched off; none free; or some to come
 
 **And why one with ships and a way carries nothing**, for those of the country's own supplies and resources: in yellow, as nothing is wrong with
 it. Nothing is said of one that carried anything at its last sailing, however little. Each reason is said only where the rules of the loading (`convoys.md`, sections 6
@@ -444,23 +454,24 @@ and 8) hold it as things lie now:
 
 It is looked for again only as an hour or a command has run, for a way may have to be. The giver of a lend-lease is not told what stops the receiver's convoy.
 
-**The list.** An own convoy has the icon `own`; its tooltip begins with whose it is and the numbers it keeps, and for
+**The list.** An own convoy has the icon `own`; its tooltip begins with whose it is, and for
 one that does not sail, or sails empty, the reason in a line. Own ones stand first. Their arrow on the map is the type `convoyArrow1`, over the
 others: `arrows.gfx` [mod] declares it, the original draws nothing with it, and BlackICE gives it the light grey arrow.
-Seen from so far that an arrow is a thread, under 1.9 pixels of the screen to one of the map, the same layer draws an own convoy's
+Seen from so far that an arrow is a thread, under 1.9 pixels of the screen to one of the map [engine], the same layer draws an own convoy's
 way once more as a light line that keeps its width, with a head.
 
-**The details window.** The tick `own` posts `CSetConvoyOwnCommand`, greyed where that is refused, its tooltip saying why. On an own
-convoy the steppers change the number kept and not the ships of the day, and the figure is the ships on it over that number, as
-every other row has them. An `as_needed` tick leaves the number to the game, and taken off holds it at what that is today; a
-stepper does the same and goes on from there. **Where the number of transports is set to 0 `note` says** what that means: the convoy carries nothing, and
-automatic still sends none to that harbour (section 2). Else it says why the convoy does not sail or carries nothing; that more transports are kept
-than it wants, which bring nothing more and are easier to hit; or whose it is. One just drawn keeps both kinds of ship as needed.
+**The details window.** The tick `own` posts `CSetConvoyOwnCommand`, greyed where that is refused, its tooltip saying why. The
+original's figures and steppers are as for any other convoy (section 2, *With the switch*). `note` says why the convoy does not
+sail or carries nothing; else that it is automatic or another's, and of an own one nothing, for the tick says it.
 
 **Texts**, every one a key of the mod's, with the original's `$NAME$` places:
 
-    OPENHOI_CONVOY_NEW, _DRAW, _SHOW, _DETAILS                        the buttons, each with _TIP
-    OPENHOI_CONVOY_FROM, _WAY, _MADE                                  the strip's head, a way, one just made
+    OPENHOI_MAPMODE_CONVOYS                                           the map mode, in the Naval button's list
+    OPENHOI_CONVOY_NEW, _REMOVE, _DRAW, _SHOW, _DETAILS, _REMOVE_THIS the buttons, each with _TIP
+    OPENHOI_CONVOY_FROM $FROM$, _WAY, _MADE and _REMOVED $WAY$        the start taken, a way, one just made or removed
+    OPENHOI_CONVOY_BROWSE, _BROWSE_SEAS                               the bar's line with no tool in hand, the second without own_convoys
+    OPENHOI_CONVOY_REMOVE_PICK, _REMOVE_NOTHING, _REMOVE_CLICK, _REMOVE_AUTOMATIC, _REMOVE_NOT_OWN
+    OPENHOI_CONVOY_KIND_SUPPLIES, _KIND_RESOURCES, _KIND_TRADE, _MORE_HERE and _MORE_HERE_CLICK $NUM$    a convoy pointed at
     OPENHOI_CONVOY_PICK_START, _PICK_NOTHING, _PICK_END_SUPPLIES, _PICK_END_RESOURCES, _PICK_NO_END    what comes next
     OPENHOI_CONVOY_STARTS_SUPPLIES, _STARTS_RESOURCES, _YIELDS $GOODS$, _YIELDS_NOTHING
     OPENHOI_CONVOY_LANDS $VALUE$, _TRANSPORTS and _ESCORTS $NEED$ $FREE$, _SEAS $NUM$, _CLICK
@@ -468,17 +479,15 @@ than it wants, which bring nothing more and are easier to hit; or whose it is. O
     OPENHOI_CONVOY_REPLACES, _BECOMES                                 $WAY$ $NUM$
     OPENHOI_CONVOY_NO, _NO_NOT_OURS $COUNTRY$, _NO_PORT, _NO_SAME, _NO_BY_LAND, _NO_NOT_HOME, _NO_TWICE, _NO_TWICE_LAND,
         _NO_ARCADE, _NO_ANOTHERS, _NO_WAY
-    OPENHOI_CONVOY_OWN, _AS_NEEDED                                    the ticks, each with _TIP
-    OPENHOI_CONVOY_IS_OWN, _IS_AUTOMATIC, _IS_ANOTHERS, _ON_IT $TRA$ $ESC$, _KEEPS $TRA$ $ESC$, _KEEPS_AS_NEEDED, _AS_MANY
-    OPENHOI_CONVOY_KEEPS_NONE, _KEEPS_NONE_LAND $NAME$, _KEEPS_TOO_MANY $NEED$
+    OPENHOI_CONVOY_OWN                                                the tick, with _TIP
+    OPENHOI_CONVOY_IS_OWN, _IS_AUTOMATIC, _IS_ANOTHERS, _ON_IT $TRA$ $ESC$
     OPENHOI_CONVOY_STOPPED_PORT and _PORT_WAR $NAME$ $COUNTRY$, _PORT_NOBODY $NAME$, _CAPITAL, _SAME_LAND and _WAY $FROM$ $TO$,
-        _NEVER and _NEVER_ANY $SEAS$, _CLOSED $WATERS$, _AGAIN $DAYS$, _AGAIN_SOON, _TRADE_OVER, _KEEPS_NONE, _NOTHING $NAME$,
+        _NEVER and _NEVER_ANY $SEAS$, _CLOSED $WATERS$, _AGAIN $DAYS$, _AGAIN_SOON, _TRADE_OVER, _NOTHING $NAME$,
         _BY_HAND, _NONE_FREE $NEED$, _SHIPS
     OPENHOI_CONVOY_EMPTY, _EMPTY_NOTHING, _EMPTY_ELSEWHERE and _EMPTY_ENOUGH $NAME$, _EMPTY_NEW     one that sails with nothing
     OPENHOI_CONVOY_ADVICE_PORT $NAME$, _CAPITAL, _NEVER, _NEVER_OWN, _NEVER_ANY, _CLOSED $COUNTRY$ $NAME$, _BY_HAND, _NONE_FREE
-    OPENHOI_CONVOY_TOOLS_CLOSE_TIP
     OPENHOI_CONVOY_SEAS_OPEN, _BRUSH_AVOID, _BRUSH_NEVER, _BRUSH_CLEAR, _CLEAR_ALL      the buttons, each with _TIP
-    OPENHOI_CONVOY_SEAS_TITLE, _SEAS_PAINT, _SEAS_RUB_OUT, _SEAS_MARKED $AVOID$ $NEVER$, _SEAS_DARK, _SEAS_IN_BOX $NUM$
+    OPENHOI_CONVOY_SEAS_PAINT, _SEAS_RUB_OUT, _SEAS_MARKED $AVOID$ $NEVER$, _SEAS_DARK, _SEAS_IN_BOX $NUM$
     OPENHOI_CONVOY_SEA_OPEN, _SEA_AVOID, _SEA_NEVER, _SEA_DANGER $DANGER$, _SEA_DANGER_HARBOUR, _SEA_DANGER_MET, _SEA_CONVOYS $NUM$
     OPENHOI_CONVOY_SEA_SUPPLY, _SEA_RESOURCES, _SEA_TRADE $WAY$, _AND_MORE $NUM$
     OPENHOI_CONVOY_STOPS_TITLE, _STOPS $NUM$, _STOPS_WHAT, _STOPS_ELSEWHERE $NUM$; _STOPS_ACCEPT and _STOPS_CANCEL, each with _TIP
@@ -486,12 +495,18 @@ than it wants, which bring nothing more and are easier to hit; or whose it is. O
 
 A key the mod has no text for shows as the key.
 
-## 8. What is the original's and is kept
+## 8. What looks wrong and is built so
 
-Said here so that nobody mends it on the way: an automatic convoy is counted whole though empty; at peace every harbour
-gets one; the original's search is not always the shortest; sea beside an enemy's coast is 8 times as dear and more;
-a raided water 5 times for five days, **whoever's convoy was raided there**, which tells every country's search of
-raids it was not told of. The AI's rules below do not read that last figure.
+All the original's [exe] (`convoys.md`, sections 4 and 7), and kept with the three choices on too:
+
+- an automatic convoy is counted whole though empty (section 2, *Counts it*);
+- at peace every harbour gets one;
+- the search for a way does not always find the shortest;
+- sea beside an enemy's coast is 8 times as dear and more;
+- raided water is 5 times as dear for five days, **whoever's convoy was raided there**, which tells every country's search of
+  raids it was not told of. The AI's rules below do not read that figure.
+
+The first and the last are faults, and are listed in `docs/enhanced.md`.
 
 ## 9. The AI
 
@@ -502,7 +517,7 @@ asked for each country; it can be added over the same step if a mod wants rules 
 
 **When.** `AiStep(CConvoyAi.RunDaily)` at the end of the day, after the danger's day. It looks at a country nobody plays
 on one day in seven, by (day + its place in the list), and on the day a war began or ended with it in it
-(`LastWarChangeHour` 0 to 23 hours back). Not while a new game is being made. It posts commands and changes nothing.
+(`LastWarChangeHour` 0 to 24 hours back: a war declared while the clock stands at the hour of the look comes after it, and is met the next day). Not while a new game is being made. It posts commands and changes nothing.
 
 **What it may read**: its own state, its own convoys, its danger table with the enemy's harbours, who holds what land. It
 does not read enemy fleets, `LastConvoyAttackHour`, a convoy of another's or an enemy port's level. A test holds it to
@@ -512,9 +527,9 @@ that (section 11). The ways it tries are found by the convoys' own search, which
 (`CCountry.SeaMarksByHand`, `CConvoy.IsByHand`): who gives the order is part of the command, so it is the same on every
 machine and in a recording. Where the AI comes to play the country - handed over, or its player gone from a game
 between machines - it never changes, adds to or takes off a mark of his, whatever the danger and in peace too, and never ends
-his convoys or their numbers. It works round them: no lane of its goes through a sea he closed, nor through one he avoids
+his convoys. It works round them: no lane of its goes through a sea he closed, nor through one he avoids
 while there is another way, and a harbour he closed is no home harbour. What it makes itself meanwhile it may take back,
-and he, once he is back, may too: marking a sea of the AI's again makes it his. The automatic convoys are nobody's.
+and he, once he is back, may too: painting a box over seas the AI marked makes their marks his, and a click takes one off. The automatic convoys are nobody's.
 
 With *exposure* of a way = the danger of its seas added up, the harbours' part with it:
 
@@ -524,11 +539,11 @@ With *exposure* of a way = the danger of its seas added up, the harbours' part w
 dangerous beside them.
 
 1. *The lanes.* For every convoy the way of the least provinces and danger together: a province more weighs 1000 / the
-   average way / `OPENHOI_CONVOY_AI_RISK` (0.5), which is what it costs in ships - dearer by as much as the country's transports
+   average way (ten at the least) / `OPENHOI_CONVOY_AI_RISK` [defines] (0.5), which is what it costs in ships - dearer by as much as the country's transports
    are short, at most three times - and a danger itself. A convoy whose home
    harbour automatic finds has its lane from whichever home harbour is best, so Britain's may leave the Thames for the west.
    One search outward for all of those and one for each harbour of the others.
-2. *The seas.* Those with a danger of `OPENHOI_CONVOY_AI_AVOID` (300) or more that the convoys go through and no lane does;
+2. *The seas.* Those with a danger of `OPENHOI_CONVOY_AI_AVOID` [defines] (300) or more that the convoys go through and no lane does;
    then, up to three times, those the convoys would go through instead. **The lanes stay open**, so every convoy keeps a
    clear way, and the second search of section 3 is never needed for these.
 3. *Opened again*, for all, is what sends one convoy so far round that it takes more ships than it spares.
@@ -539,36 +554,36 @@ dangerous beside them.
 
    the seas are marked where gain x `OPENHOI_CONVOY_AI_RISK` is at least a quarter of a ship and more than the cost.
 
-**A mark stays** until the danger known there is under `OPENHOI_CONVOY_AI_KEEP` (30), a tenth of what it took to make it:
+**A mark stays** until the danger known there is under `OPENHOI_CONVOY_AI_KEEP` [defines] (30), a tenth of what it took to make it:
 two months and a half with no ship lost there; or until a lane goes back through that sea though it weighs 1500 more for being
-marked [engine, five times what marks one]. So it takes clearly more to set one than to keep it. Of 928
-marks made in nine months of 1942 by all countries 37 came back within three months of coming off, 29 of them Britain's,
-whose convoys met new losses there.
+marked [engine, five times what marks one]. So it takes clearly more to set one than to keep it. *Measured* by
+`watchmarks` over nine months of 1942 of a headless BlackICE game (section 10): of 928 marks made by all countries 37 came
+back within three months of coming off, 29 of them Britain's, whose convoys met new losses there.
 All of it is one to three commands, and none where nothing
 changes. **It acts at the end of the day a war begins**, by the harbours alone, an enemy's harbour being as good as three
 ships lost.
 
 **c. Seas to never use.** Only to stop **resource** convoys with no way at all but through a sea with
-`OPENHOI_CONVOY_AI_GIVE_UP` (10) ships' worth of danger, where the stockpile has 90 days' [engine, *guess*] use of each good
+`OPENHOI_CONVOY_AI_GIVE_UP` [defines] (10) ships' worth of danger, where the stockpile has 90 days' [engine, *guess*] use of each good
 they bring. **Never where a supply convoy crosses that sea**: it starves nobody; nor where one a player made his own does.
 
-A sea given up stays so while the danger is half of that or more **and** 45 days of stock are left. The convoys that stand for it
+A sea given up stays so while the danger is half of that or more **and** 45 days of stock are left [engine]. The convoys that stand for it
 have no way, so it is judged by the way each would take with everything the AI gave up open at once: several such seas in
 a row are what one convoy stands for, and with one alone opened it would still have none.
 
 **d. A convoy along its own coast** (`CConvoyAiOwn`). Automatic never makes one inside the home block. Where units in the
-home block get under 800 of a thousand of their supplies, the home harbour nearest the most of them is looked at: if it
+home block get under 800 of a thousand of their supplies [engine], the home harbour nearest the most of them is looked at: if it
 holds less than a day's asking while more was asked of it today than passed through it, and an own convoy may run to it
 (section 5), one supply convoy is made to it from the harbour nearer the depot that the best way leads from. One a week at
 most, **and only with ten transports [engine] free and no convoy short of any**: an own convoy is filled before every other,
 and Germany in 1942 had given five of its harbours on the Black Sea the two ships that fetched its ore. Ended from its 21st
-day on where the harbour holds seven days' asking, and at once where the others go short. Given back to automatic where the
+day on where the harbour holds seven days' asking [engine], and at once where the others go short. Given back to automatic where the
 land around it changed so that it runs along the coast no more.
 
 **Escorts it leaves to automatic**, which sends them where a ship was lost lately. Sending them before the first loss was
 built, measured and taken out: raiders of 1940 and 1942 in BlackICE bring a convoy attack of 11 to 60 and more, so a way of
 thirty provinces would want two hundred escorts to turn one away, and escorts that do not turn a raid away are themselves sunk. In two runs of three months from
-January 1940 Britain's guarded convoys were raided three times, turned nobody away and lost 62 escorts and one transport.
+January 1940 of a BlackICE game Britain's guarded convoys were raided three times, turned nobody away and lost 62 escorts and one transport.
 A player who piles escorts on one convoy will see the same.
 
 **The raiders' side.** The original's AI hands its raiders every enemy convoy's way **with no sighting asked**
@@ -576,7 +591,7 @@ A player who piles escorts on one convoy will see the same.
 gains less than against a player. The exposure counts harbours for that reason. Whether the raiders should be blind to what
 they have not seen is another question, of `moving.md`, section 12.
 
-## 10. "Just as good": what was measured
+## 10. What was measured of the AI
 
 The AI has the same commands, the same danger figure and the same maps of who holds what as a player, and looks once a week.
 Whether it uses them as well as one was **measured against nothing ordered, on two saves, and against one
@@ -589,13 +604,18 @@ seeds (`seed=`); the wars part within weeks, so a difference smaller than the se
 `own_convoys` and `convoy_sea_marks`, which without the AI only look again as wars begin. What the countries knew of the danger on the first
 day was filled from the save's record of raids, the same for all.
 
+**The games.** Headless BlackICE games of this engine's, every country the AI's, saved at 1 January 1941 and 1942; the
+runs of a table start from one save. **How each was played to that day - its start, its seed, its build - was not noted**, so nobody
+makes these games again: the tables are what those games did. To repeat the comparison, play BlackICE with nobody playing to the day wanted,
+save, and run `headless` from that save with and without `convoy_ai`, the seeds named alike in both.
+
 **The list** (`convoyorders=FILE`) was made from the map, the losses of 1941 and the ways the convoys sailed: the North Sea,
 the Channel, the seas north of Scotland, the French and Spanish coast and the western Mediterranean closed to Britain's,
 with an own convoy to Alexandria; the strait of Formosa and the China coast to Japan's; Cape Matapan to Italy's, with own
 convoys to Tripoli and Durres. It was given on the first day and not touched again, where the AI looks every week. **The AI's
 maker made it, no player did.**
 
-BlackICE, a headless game's save of 1 January 1942, three months, seeds 21, 22 and 23, the average in brackets (2027-01-01):
+From 1 January 1942, three months, seeds 21, 22 and 23, the average in brackets:
 
 | | nothing | the AI | the list |
 | --- | --- | --- | --- |
@@ -664,12 +684,12 @@ for the lanes; the base game, its submarines weaker; anything set side by side f
 
 **Without the choices** `ConvoyTests` stands unchanged, and `headless ... hash` was set beside main's build: the base game from 1 September to
 1 November 1939, faithful and enhanced, and BlackICE from 1 January 1940 and 1941, every midnight the same. **With them**: recordings played
-back, also across a save and a load, `reload`, `twomachines` and `joinmachines`. The dates and figures are in `savecheck.md`
+back, also across a save and a load, `reload`, `twomachines` and `joinmachines`. The figures are in `savecheck.md`
 (`markseas`, `convoyorders`).
 
 ## 12. What a mod supplies
 
-The three names under `with`; the windows and texts of section 7; where it wants other figures, in `defines.lua`, `military`
+The three names under `with`; the windows and texts of section 7; where it wants other figures, in `common/defines.lua`, section `military`
 (the engine's own values stand where one is missing):
 
     OPENHOI_CONVOY_DANGER_SUNK, _SEEN, _FADE, _PORT, _REACH

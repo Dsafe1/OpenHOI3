@@ -1,6 +1,7 @@
 # The convoy arrows of the supply and naval map modes
 
-What the map draws along convoys' ways in the supply and the naval mode. Written as rules this project can implement. No
+What the map draws along convoys' ways in the supply and the naval mode, and in an enhanced game's convoy mode
+(`ownconvoys.md`, section 7). Written as rules this project can implement. No
 addresses and no offsets. Each rule says how sure it is - `confirmed`, `likely`, `inferred` - and where a figure lives:
 [exe] hardcoded in the original, [mod: file] changeable by a mod. Where this project chooses its own behaviour the paragraph
 is marked **Ours**.
