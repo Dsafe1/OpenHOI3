@@ -496,7 +496,7 @@ asked for each country; it can be added over the same step if a mod wants rules 
 
 **When.** `AiStep(CConvoyAi.RunDaily)` at the end of the day, after the danger's day. It looks at a country nobody plays
 on one day in seven, by (day + its place in the list), and on the day a war began or ended with it in it
-(`LastWarChangeHour` 0 to 23 hours back). Not while a new game is being made. It posts commands and changes nothing.
+(`LastWarChangeHour` 0 to 24 hours back: a war declared while the clock stands at the hour of the look comes after it, and is met the next day). Not while a new game is being made. It posts commands and changes nothing.
 
 **What it may read**: its own state, its own convoys, its danger table with the enemy's harbours, who holds what land. It
 does not read enemy fleets, `LastConvoyAttackHour`, a convoy of another's or an enemy port's level. A test holds it to
@@ -508,7 +508,7 @@ machine and in a recording. Where the AI comes to play the country - handed over
 between machines - it never changes, adds to or takes off a mark of his, whatever the danger and in peace too, and never ends
 his convoys or their numbers. It works round them: no lane of its goes through a sea he closed, nor through one he avoids
 while there is another way, and a harbour he closed is no home harbour. What it makes itself meanwhile it may take back,
-and he, once he is back, may too: marking a sea of the AI's again makes it his. The automatic convoys are nobody's.
+and he, once he is back, may too: painting a box over seas the AI marked makes their marks his, and a click takes one off. The automatic convoys are nobody's.
 
 With *exposure* of a way = the danger of its seas added up, the harbours' part with it:
 

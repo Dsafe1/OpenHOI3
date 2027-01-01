@@ -438,6 +438,11 @@ public class ConvoyAiTests
 		_britain.LastWarChangeHour = _state.TotalHours - 7;
 		CConvoyAi.RunDaily(_state);
 		Assert.NotEmpty(_state.Outbox);
+		// One begun by a command while the clock stood at yesterday's look came after it, and is not left for the week's.
+		_britain.LastWarChangeHour = _state.TotalHours - CGameState.HoursPerDay;
+		Assert.True(CConvoyAi.IsDue(_state, _britain));
+		_britain.LastWarChangeHour--;
+		Assert.False(CConvoyAi.IsDue(_state, _britain));
 		_state.Outbox.Clear();
 
 		_state.Played.Add(Eng);

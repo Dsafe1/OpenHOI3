@@ -51,12 +51,18 @@ public sealed class CSeaMarking
 			.Select(sea => sea.Id).ToArray();
 	}
 
-	/// <summary>The brush laid over seas: those it changes, or null where it changes none.</summary>
+	/// <summary>
+	/// The brush laid over seas: those it changes, or null where it changes none. A mark of the AI's that is the brush's is
+	/// among them, as painting it makes it the player's (<c>docs/mechanics/ownconvoys.md</c>, section 9).
+	/// </summary>
 	public CSeaOrder? Paint(IEnumerable<int> seas)
 	{
-		int[] changed = seas.Where(sea => CanMark(sea) && CSeaMarks.At(_state, _country, sea) != Brush).ToArray();
+		int[] changed = seas.Where(sea => CanMark(sea) && (At(sea) != Brush || IsTheAis(sea))).ToArray();
 		return changed.Length == 0 ? null : new CSeaOrder(changed, Brush);
 	}
+
+	/// <summary>Whether a sea has a mark the AI put there.</summary>
+	private bool IsTheAis(int sea) => At(sea) != ESeaMark.None && _state.Country(_country)?.SeaMarksByHand.Contains(sea) == false;
 
 	/// <summary>A click on one sea: the brush's mark put on it, or taken off where it has that very mark.</summary>
 	public CSeaOrder? Click(int sea)

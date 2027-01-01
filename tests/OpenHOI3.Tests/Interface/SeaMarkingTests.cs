@@ -4,6 +4,7 @@ using System.Linq;
 using OpenHOI3.Interface.Map;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Convoys;
 using OpenHOI3.Sim.Rules;
 using OpenHOI3.Tests.Sim;
@@ -76,6 +77,21 @@ public class SeaMarkingTests : COwnConvoyWorld
 		Give(_seasMarked.Paint(_seas));
 		Assert.Empty(_seasMarked.Marks);
 		Assert.Null(_seasMarked.ClearAll());
+	}
+
+	[Fact]
+	public void Painting_over_marks_of_the_AIs_makes_them_the_players_and_a_click_takes_one_off()
+	{
+		new CMarkSeasCommand(Ger, _seas[..2], ESeaMark.Avoid, byAi: true).Execute(_state);
+		Assert.Empty(_germany.SeaMarksByHand);
+
+		Give(_seasMarked.Paint(_seas[..1]));
+		Assert.Equal(_seas[..1], _germany.SeaMarksByHand);
+		Assert.Equal(ESeaMark.Avoid, _seasMarked.At(_seas[0]));
+		Assert.Null(_seasMarked.Paint(_seas[..1]));
+
+		Give(_seasMarked.Click(_seas[1]));
+		Assert.Equal(ESeaMark.None, _seasMarked.At(_seas[1]));
 	}
 
 	[Fact]
