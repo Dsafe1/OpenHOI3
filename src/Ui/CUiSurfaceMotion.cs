@@ -35,6 +35,9 @@ public partial class CUiSurface
 	/// <summary>Whether the tooltips of its buttons stand beside the window, off its choices (<c>tooltips = beside</c>).</summary>
 	public bool TipsBeside => _declared.Props.Text("tooltips") == "beside";
 
+	/// <summary>Whether the top bar stands over the window and all it draws about itself while it is up (<c>top_bar = over</c>), which is its screen's to see to.</summary>
+	public bool BarOver => _window.LaidBy is null && _declared.Props.Text("top_bar") == "over";
+
 	/// <summary>One of the window's own animations, as its conditions have it now: an order given goes another way than one put away.</summary>
 	private CUiAnimationPlay.Spec? Animation(string key) => CUiAnimationPlay.Read(Own(key), Look);
 

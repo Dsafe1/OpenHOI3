@@ -12,6 +12,9 @@ namespace OpenHOI3.Screens;
 /// veil: while it is up the top bar itself, and what hangs from it, is put over it in the interface's order - so its edge is
 /// whatever a theme draws, and it is read and pressed as ever - and put back once the veil has gone. The popups' own place,
 /// <see cref="Popups"/>, is over both. It reads nothing of the game and eases on while hours run.
+/// <para>It keeps the top bar clear of the events' and the reports' windows too, by the same way and with no veil: while one is up whose
+/// declaration says <c>top_bar = over</c> - a theme darkens the map about it - the bar stands over the place that window is in
+/// (<see cref="Follow"/>; <c>docs/mechanics/events.md</c>, section 10).</para>
 /// </summary>
 public sealed partial class COfferStage : Control
 {
@@ -25,6 +28,12 @@ public sealed partial class COfferStage : Control
 
 	/// <summary>Where each node put over the veil stood: just after which other, in the order they stood in.</summary>
 	private readonly List<(Node Node, Node? After)> _stood = new();
+
+	/// <summary>Where the events' and the reports' windows stand, the lowest first.</summary>
+	private readonly List<Control> _places = new();
+
+	/// <summary>What the interface's order was last made for: the veil up, its question open, and the place the bar stands over for a window in it.</summary>
+	private (bool Veiled, bool Asking, Control? Place) _order;
 
 	private (double Blur, double Dark, Color Into) _look;
 	private bool _wanted;
@@ -48,8 +57,7 @@ public sealed partial class COfferStage : Control
 	public void Ask(Func<bool> open)
 	{
 		_asks = open;
-		Rest();
-		Raise();
+		Order();
 		SetProcess(true);
 	}
 
@@ -68,7 +76,27 @@ public sealed partial class COfferStage : Control
 	public Action<bool>? Veiled { get; set; }
 
 	/// <summary>Whether the top bar stands over the veil now.</summary>
-	public bool IsRaised => _stood.Count > 0;
+	public bool IsRaised => _order.Veiled;
+
+	/// <summary>Whether a card lies over the whole screen, the top bar with it: an event's window that comes up over that leaves the bar where it is.</summary>
+	public Func<bool>? Covered { get; set; }
+
+	/// <summary>A place windows of events and reports come up in, over those told before it: the bar is kept over it while one that asks for that is there.</summary>
+	public void Follow(Control place)
+	{
+		_places.Add(place);
+		place.ChildOrderChanged += WindowsChanged;
+	}
+
+	/// <summary>Seen to before the frame is drawn, and not at once: the place is being changed.</summary>
+	private void WindowsChanged()
+	{
+		if (IsInsideTree())
+		{
+			SetProcess(true);
+			CallDeferred(MethodName.Order);
+		}
+	}
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
 	/// <param name="bar">The top bar and what hangs from it: over the veil and under the popups.</param>
@@ -91,6 +119,18 @@ public sealed partial class COfferStage : Control
 		_veil.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		Visible = false;
 		SetProcess(false);
+	}
+
+	public override void _ExitTree()
+	{
+		foreach (Control place in _places)
+		{
+			if (IsInstanceValid(place))
+			{
+				place.ChildOrderChanged -= WindowsChanged;
+			}
+		}
+		_places.Clear();
 	}
 
 	/// <summary>The veil asked for, as the popup on top declares it - the same again changes nothing - or let go.</summary>
@@ -116,7 +156,7 @@ public sealed partial class COfferStage : Control
 		{
 			_wanted = true;
 			Veiled?.Invoke(true);
-			Raise();
+			Order();
 			SetProcess(true);
 		}
 	}
@@ -136,13 +176,9 @@ public sealed partial class COfferStage : Control
 	/// <summary>Something done to the interface's order as it is without the veil: the bar put back for it, and over the veil again.</summary>
 	public void AtRest(Action change)
 	{
-		bool raised = IsRaised;
 		Rest();
 		change();
-		if (raised)
-		{
-			Raise();
-		}
+		Raise();
 	}
 
 	public override void _Process(double delta)
@@ -150,12 +186,6 @@ public sealed partial class COfferStage : Control
 		if (_asks?.Invoke() == false)
 		{
 			_asks = null;
-			bool raised = IsRaised;
-			Rest();
-			if (raised)
-			{
-				Raise();
-			}
 		}
 		float step = !CInterfaceMotion.Animations ? 1f : (float)CInterfaceMotion.Step(delta) / (_wanted ? InTime : OutTime);
 		_amount = Mathf.Clamp(_amount + (_wanted ? step : -step), 0f, 1f);
@@ -169,23 +199,85 @@ public sealed partial class COfferStage : Control
 		_veil.MouseFilter = _wanted ? MouseFilterEnum.Stop : MouseFilterEnum.Ignore;
 		if (_amount <= 0f && !_wanted)
 		{
-			Rest();
 			Visible = false;
 		}
-		SetProcess(IsAsking || _amount != (_wanted ? 1f : 0f));
+		Order();
+		SetProcess(IsAsking || _amount != (_wanted ? 1f : 0f) || _places.Exists(place => place.GetChildCount() > 0));
+	}
+
+	/// <summary>The interface's order as it is wanted now: nothing done where it is so already.</summary>
+	private void Order()
+	{
+		if (!IsInsideTree())
+		{
+			return;
+		}
+		bool veiled = _wanted || _amount > 0f;
+		(bool, bool, Control?) order = (veiled, veiled && IsAsking, PlaceUnderBar(veiled));
+		// The dialogs in front of everything are put in front anew as one is pressed, over the bar that stood over them.
+		if (order == _order && (_order.Place is not { } place || _stood.TrueForAll(each => !_before.Contains(each.Node) || each.Node.GetIndex() > place.GetIndex())))
+		{
+			return;
+		}
+		Rest();
+		_order = order;
+		Raise();
+	}
+
+	/// <summary>The highest place with a window in it that has the top bar over it; null for none. Those the veil lies over do not count.</summary>
+	private Control? PlaceUnderBar(bool veiled)
+	{
+		if (Covered?.Invoke() == true)
+		{
+			return null;
+		}
+		for (int i = _places.Count - 1; i >= 0; i--)
+		{
+			bool underVeil = veiled && (_over.Contains(_places[i]) ? IsAsking : _places[i].GetIndex() < GetIndex());
+			if (!underVeil && HasWindowUnderBar(_places[i]))
+			{
+				return _places[i];
+			}
+		}
+		return null;
+	}
+
+	/// <summary>A window on its way out counts until it has gone: what it darkens fades with it.</summary>
+	private static bool HasWindowUnderBar(Control place)
+	{
+		for (int i = 0, cards = place.GetChildCount(); i < cards; i++)
+		{
+			if (place.GetChild(i) is not Control { Visible: true } card)
+			{
+				continue;
+			}
+			if (card is CGuiWindow { OwnSurface.BarOver: true })
+			{
+				return true;
+			}
+			for (int j = 0, parts = card.GetChildCount(); j < parts; j++)
+			{
+				if (card.GetChild(j) is CGuiWindow { OwnSurface.BarOver: true })
+				{
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private void Raise()
 	{
-		if (IsRaised || GetParent() is not { } layer)
+		(bool veiled, bool asking, Control? place) = _order;
+		if (_stood.Count > 0 || !veiled && place is null || GetParent() is not { } layer)
 		{
 			return;
 		}
-		Visible = true;
+		Visible = veiled;
 		var moving = new List<Node>();
 		foreach (Node node in layer.GetChildren())
 		{
-			if (_before.Contains(node) || _over.Contains(node))
+			if (_before.Contains(node) || veiled && _over.Contains(node))
 			{
 				moving.Add(node);
 			}
@@ -194,18 +286,14 @@ public sealed partial class COfferStage : Control
 		{
 			_stood.Add((node, node.GetIndex() is > 0 and var at ? layer.GetChild(at - 1) : null));
 		}
-		Node last = this;
-		foreach (Node node in moving)
+		if (!veiled)
 		{
-			if (_before.Contains(node))
-			{
-				After(layer, node, last);
-				last = node;
-			}
+			StandBar(layer, moving, place!);
+			return;
 		}
 		// The popups, and an event's window over them; both under the veil while the question stands over it.
-		Node bar = last;
-		if (!IsAsking)
+		Node bar = place is null ? StandBar(layer, moving, this) : this;
+		if (!asking)
 		{
 			After(layer, Popups, bar);
 		}
@@ -213,7 +301,7 @@ public sealed partial class COfferStage : Control
 		{
 			layer.MoveChild(Popups, GetIndex());                // in the veil's place, which goes one up
 		}
-		last = Popups;
+		Node last = Popups;
 		foreach (Node node in moving)
 		{
 			if (_over.Contains(node))
@@ -222,7 +310,25 @@ public sealed partial class COfferStage : Control
 				last = node;
 			}
 		}
-		After(layer, Question, IsAsking ? bar : last);
+		if (place is not null)
+		{
+			bar = StandBar(layer, moving, place);               // over the popups and the event's window over them
+		}
+		After(layer, Question, asking ? bar : last);
+	}
+
+	/// <summary>The bar and what hangs from it put just over a node, in the order they stood in. Answers the last of them.</summary>
+	private Node StandBar(Node layer, List<Node> moving, Node over)
+	{
+		foreach (Node node in moving)
+		{
+			if (_before.Contains(node))
+			{
+				After(layer, node, over);
+				over = node;
+			}
+		}
+		return over;
 	}
 
 	private void Rest()

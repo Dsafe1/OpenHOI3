@@ -368,7 +368,11 @@ and with either the offers' icons and the top bar; and the offers' icons and the
 screen is shut. Built so, in three places of the HUD (`CEventWindows`): a window comes up over the
 top bar, goes under it once a screen has been shut, and under the screens once one has been opened.
 A message's popup comes up the other way, under everything, and stands where a new event's window does
-once it is pressed (`messages.md`, section 4). *Ours*, an enhanced game's
+once it is pressed (`messages.md`, section 4). *Ours*: where a mod's declaration of the window says `top_bar = over`, a message's too,
+**the top bar stands over it all the same** (`COfferStage`, as over an offer's popup, `agreements.md`, section 10): while one is up in front of the bar, the
+bar, the alerts and the offers' icons are put over the place it stands in, and back once it has gone - so a theme that darkens the map
+about an event (BlackICE's Cold War and Military) leaves the bar clear. Nothing else changes: no veil, what lies behind takes its presses as
+before, a screen opened goes over the window as ever. The bar stays where it is under a card that covers the whole screen, the Statistics or a page. *Ours*, an enhanced game's
 interface: where a mod declares the window in the interface language
 (`uilanguage.md`, section 11.8), its options are put in its place of the options' name, the option taken is marked `chosen`, the window told `answered`, and it goes by its own
 `leave` as it is answered - and while it goes, some 0.4 seconds, no card of another event is made, and after it one a

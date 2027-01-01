@@ -1795,8 +1795,20 @@ public partial class CSession : Node
 			if (offers is not null)
 			{
 				Node bar = Gui.CHudPlane.Standing(offers);
-				System.Action stand = StandCards(layer, bar);
-				stand();
+				System.Action cards = StandCards(layer, bar);
+				cards();
+				// An event up as the theme is changed has the bar over it, and the cards go by the bar's own place.
+				void stand()
+				{
+					if (_offerStage is { } stage)
+					{
+						stage.AtRest(cards);
+					}
+					else
+					{
+						cards();
+					}
+				}
 				if (gui.UiLanguage is { } themes)
 				{
 					// Another theme may have one of them a card and not the other.
@@ -1841,7 +1853,7 @@ public partial class CSession : Node
 				Content.BattlePlans.CBattlePlanCarry.SavedFolder(_directories), _mapView,
 				Content.BattlePlans.CBattlePlanSettings.Load(_directories), planTypes);
 			layer.AddChild(plans);
-			if (offers is not null && COfferAskDialog.IsPopup(gui) && _topBar is not null)
+			if (offers is not null && (COfferAskDialog.IsPopup(gui) || gui.UiLanguage is not null) && _topBar is not null)
 			{
 				StandOffers(layer, gui, offers);
 			}
@@ -2103,6 +2115,7 @@ public partial class CSession : Node
 		if (_events is { } eventWindows)
 		{
 			eventWindows.Raised = raised;
+			_offerStage?.Follow(raised);                        // a report's window, once it is pressed
 			_menu.Opening += () => raised.Lower(eventWindows.OverBar);
 		}
 		// The arrow keys scroll the map only where nothing before it takes them (interface.md, section 8; ingamemenu.md,
@@ -2246,7 +2259,7 @@ public partial class CSession : Node
 	/// <summary>
 	/// Ours, where a mod has an offer as a popup: the place of the popups and of the veil under them, over all that stands in the
 	/// interface so far, the top bar and the offers' icons coming over that veil as it is up, and an event's window over the popups
-	/// (docs/mechanics/agreements.md, section 10).
+	/// (docs/mechanics/agreements.md, section 10). And the bar over an event's or a report's window that asks for it (events.md, section 10).
 	/// </summary>
 	private void StandOffers(CanvasLayer layer, CGuiContext gui, CDiploOffers offers)
 	{
@@ -2262,6 +2275,13 @@ public partial class CSession : Node
 		layer.AddChild(stage);
 		layer.AddChild(stage.Popups);
 		layer.AddChild(stage.Question);
+		if (_events is { } windows)
+		{
+			stage.Follow(windows.OverScreens);
+			stage.Follow(windows.OverBar);
+		}
+		stage.Covered = () => _statistics is { IsOpen: true, OverAll: true } || _warfare is { IsOpen: true, OverAll: true }
+			|| _nativePages?.Veiled is { } pages && pages.GetChildCount() > 0;
 		_offerStage = stage;
 		stage.TreeExiting += () => _offerStage = null;
 		offers.Stage = stage;
