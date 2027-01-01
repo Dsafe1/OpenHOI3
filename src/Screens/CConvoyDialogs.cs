@@ -411,7 +411,7 @@ public sealed class CConvoyDialogs
 		foreach ((Sim.Economy.EGoods goods, string box, string value) in CConvoyWindowText.Goods)
 		{
 			Enable(box, mayChange);
-			Set(value, CNumberText.Format(convoy.Daily[goods], 0));
+			Set(value, CConvoyWindowText.Shipped(convoy.Daily[goods], 0, _details!.IsDeclared));
 		}
 		OwnConvoys.Update(convoy);
 	}

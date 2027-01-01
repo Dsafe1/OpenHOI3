@@ -101,8 +101,25 @@ public static class CConvoyWindowText
 	/// <summary>Only a lend-lease convoy of somebody else's may not be opened.</summary>
 	public static bool MayOpen(CConvoy convoy, CCountryTag viewer) => !convoy.IsLendLease || convoy.Owner == viewer;
 
+	/// <summary>Less than this is written as less than it: two places would have it nought.</summary>
+	private const string Least = "0.01";
+
+	/// <summary>
+	/// What a convoy shipped of a good, to so many places as the original writes it; and in a window of a mod's own look,
+	/// <paramref name="small"/>, an amount above nought and under one to two, cut as every figure is, so that none reads as nought.
+	/// </summary>
+	public static string Shipped(CFixedPoint amount, int decimals, bool small)
+	{
+		if (!small || amount <= CFixedPoint.Zero || amount >= CFixedPoint.One)
+		{
+			return CNumberText.Format(amount, decimals);
+		}
+		return amount < CFixedPoint.Parse(Least) ? "<" + Least : CNumberText.Format(amount, 2);
+	}
+
 	/// <summary>What a row says when the mouse is on it.</summary>
-	public static CTooltip Tooltip(Func<string, string> localise, CGameState state, CConvoy convoy, CCountryTag viewer)
+	/// <param name="small">Whether amounts under one are written as <see cref="Shipped"/> has them.</param>
+	public static CTooltip Tooltip(Func<string, string> localise, CGameState state, CConvoy convoy, CCountryTag viewer, bool small = false)
 	{
 		long efficiency = CConvoyRules.Efficiency(state, convoy);
 		if (convoy.IsLendLease && convoy.LendLeaseFrom is { } giver)
@@ -128,7 +145,7 @@ public static class CConvoyWindowText
 		{
 			if (convoy.Daily[goods].Raw > 0)
 			{
-				ships.Add(CTextTemplate.Fill(localise("CONV_SHIP_IRO"), ("VALUE", CNumberText.Format(convoy.Daily[goods], 1)), ("NAME", localise(CTradeWindowText.GoodsName(goods)))));
+				ships.Add(CTextTemplate.Fill(localise("CONV_SHIP_IRO"), ("VALUE", Shipped(convoy.Daily[goods], 1, small)), ("NAME", localise(CTradeWindowText.GoodsName(goods)))));
 			}
 		}
 		string carried = ships.Count > 0 ? string.Join(" ", ships) : localise("NO_CONVOY_SHIP");

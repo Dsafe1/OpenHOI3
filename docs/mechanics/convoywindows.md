@@ -39,7 +39,7 @@ A supply convoy is offered no port where a non-trade, non-lend-lease convoy for 
 
 ## 5. `convoy_details` and the commands
 
-`convoys_running`, `convoys_available`, both ports; each good's figure is what it **shipped the day before**, not what it may carry. `transports_value` is transports over those wanted. Steppers, one or Ctrl's ten: transports up to what is wanted and free, escorts up to what is free, down to none; a stepper greys with nothing to move. The six boxes are set **only as it opens**; a change of any posts all six, money always off. The boxes and `cancel` are greyed on a trade or lend-lease convoy. It closes itself when its convoy goes.
+`convoys_running`, `convoys_available`, both ports; each good's figure is what it **shipped the day before**, not what it may carry, in whole numbers, cut. *Ours*, in a window a mod declares (`uilanguage.md`): an amount above nought and under one is written to two places there and in the row's tooltip, and one under 0.01 as `<0.01` (`CConvoyWindowText.Shipped`). `transports_value` is transports over those wanted. Steppers, one or Ctrl's ten: transports up to what is wanted and free, escorts up to what is free, down to none; a stepper greys with nothing to move. The six boxes are set **only as it opens**; a change of any posts all six, money always off. The boxes and `cancel` are greyed on a trade or lend-lease convoy. It closes itself when its convoy goes.
 
 | command | does |
 | --- | --- |

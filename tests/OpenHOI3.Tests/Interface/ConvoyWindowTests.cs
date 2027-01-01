@@ -236,4 +236,19 @@ public class ConvoyWindowTests
 		Assert.Equal(2, CGotoBoxText.Target(state, "bern", exact: true));
 		Assert.Equal(0, CGotoBoxText.Target(state, "zzz", exact: false));
 	}
+
+	/// <summary>The original's whole number and its tooltip's one place; in a mod's own look what is under one is never nought.</summary>
+	[Theory]
+	[InlineData("0.895", "0", "0.8", "0.89", "0.89")]
+	[InlineData("0.026", "0", "0.0", "0.02", "0.02")]
+	[InlineData("0.009", "0", "0.0", "<0.01", "<0.01")]
+	[InlineData("0", "0", "0.0", "0", "0.0")]
+	[InlineData("1", "1", "1.0", "1", "1.0")]
+	[InlineData("9.593", "9", "9.5", "9", "9.5")]
+	public void What_was_shipped_is_cut_and_a_little_of_it_still_shown(string shipped, string figure, string tooltip, string ownFigure, string ownTooltip)
+	{
+		CFixedPoint amount = CFixedPoint.Parse(shipped);
+		Assert.Equal((figure, tooltip), (CConvoyWindowText.Shipped(amount, 0, small: false), CConvoyWindowText.Shipped(amount, 1, small: false)));
+		Assert.Equal((ownFigure, ownTooltip), (CConvoyWindowText.Shipped(amount, 0, small: true), CConvoyWindowText.Shipped(amount, 1, small: true)));
+	}
 }

@@ -29,7 +29,7 @@ public sealed class CConvoyEntry
 			select.Pressed += () => chosen(convoy);
 			var stops = new CConvoyStopKept(simulation);
 			select.Tooltip = () => COwnConvoyText.RowTooltip(context.Localisation.Localise, state, convoy,
-				CConvoyWindowText.Tooltip(context.Localisation.Localise, state, convoy, viewer), viewer, () => stops.Of(convoy));
+				CConvoyWindowText.Tooltip(context.Localisation.Localise, state, convoy, viewer, window.IsDeclared), viewer, () => stops.Of(convoy));
 		}
 		_mark = shown is null ? null : COwnConvoyMark.Add(window, context, state, convoy, shown);
 	}
