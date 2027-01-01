@@ -178,6 +178,9 @@ again twenty days on. **The original does not save it**, and a convoy read from 
 every lend-lease route its full efficiency back (`docs/enhanced.md`, *A whole game's replay*). Built
 (`CConvoy.LendLeaseEfficiency`).
 
+*Ours*, in an enhanced game with `convoy_sea_marks`: where seas the receiver marked leave its convoy no clear way, it takes
+other harbours of the same two blocks (`ownconvoys.md`, section 3).
+
 **The most a country may give**, `TotalIC * (LOW + (HIGH - LOW) * (1 - min(1, EffectiveNeutrality /
 LIMIT)))` - 0.90 at neutrality nought to 0.05 at 60 in Their Finest Hour - **is enforced by nothing**:
 it is the slider's marker, the top bar's tooltip and the AI's aim.
