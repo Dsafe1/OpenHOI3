@@ -53,12 +53,12 @@ ones for testing and have no section of their own.
 - Space no longer turns the debug menu's last clicked switch instead of pausing the game.
 - Pasting into a text box keeps letters such as Š, ž and œ.
 - The production screen no longer overwrites the slider automation on days the IC changes.
+- In enhanced games, the slider automation counts the supplies other countries buy from you the same day.
 - In enhanced games, an unplaced battle plan text goes when the window is closed.
 - In enhanced games, weather fronts cross the date line.
 - In enhanced games, low-pressure zones keep making new weather fronts after the first months.
 - In enhanced games, ground frozen hard no longer shows as muddy.
 - In enhanced games, "The game's own map mode" in a button's list switches to it.
-- In enhanced games, the slider automation counts the supplies other countries buy from you the same day.
 
 ## [1.1.4] - 2027-01-01
 

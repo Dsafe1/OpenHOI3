@@ -693,7 +693,8 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		_sliders.Follow(CFixedPoint.FromInt(country.TotalIc), country.ProductionShares, SlidersOwned);
 		// Lend-lease may hold no more than the country may give - nought while it gives to nobody, which the open screen puts
 		// back each time it is drawn, the IC going to the free sliders (FINDINGS-lendleaseslider.md).
-		_sliders.HoldToLimit((int)EProductionCategory.LendLease, CLendLease.SliderLimit(Simulation.State, country));
+		// Only the player's own sliders: put back and sent while the script sets them, an older day's shares would go over its.
+		_sliders.HoldToLimit((int)EProductionCategory.LendLease, CLendLease.SliderLimit(Simulation.State, country), SlidersOwned);
 		foreach (int share in SliderOrder)
 		{
 			var category = (EProductionCategory)share;
