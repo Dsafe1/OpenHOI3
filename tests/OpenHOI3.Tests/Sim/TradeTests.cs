@@ -1,10 +1,14 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Agreements;
 using OpenHOI3.Sim.Ai;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
+using OpenHOI3.Sim.Rules;
+using OpenHOI3.Sim.Settings;
 using OpenHOI3.Sim.Trade;
 
 namespace OpenHOI3.Tests.Sim;
@@ -36,6 +40,9 @@ public class TradeTests
 	{
 		public readonly Dictionary<string, CFixedPoint> TradedFor = new();
 
+		/// <summary>The countries asked of, in the order they were.</summary>
+		public readonly List<string> Asked = new();
+
 		public int DiploScore(CGameState state, string function, CCountry actor, CCountry recipient, CCountry observer) => 0;
 
 		public int? NonHistoricalRelation(CGameState state, CCountry country, CCountry other) => null;
@@ -43,6 +50,7 @@ public class TradeTests
 		public bool BalanceProductionSliders(CGameState state, CCountry country, int level = 0, double lendLease = 0)
 		{
 			TradedFor[country.Tag.Value] = country.TradedFor[EGoods.Metal];
+			Asked.Add(country.Tag.Value);
 			return true;
 		}
 	}
@@ -336,5 +344,40 @@ public class TradeTests
 		CTick.RunEconomy(state);
 		Assert.Equal(CFixedPoint.FromInt(10), scripts.TradedFor["GER"]);
 		Assert.Equal(CFixedPoint.FromInt(20), C(state, Ger).TradedFor[EGoods.Metal]);
+	}
+
+	[Theory]
+	[InlineData(true, true, 2, 20)]
+	[InlineData(true, false, 2, 10)]      // the fix named under without
+	[InlineData(false, true, 2, 10)]      // a faithful game
+	[InlineData(true, true, 0, 0)]        // manual: nothing weighs a player's sliders
+	public void Under_the_fix_a_players_slider_automation_waits_for_every_countrys_trade(bool enhanced, bool fix, int level, int tradedFor)
+	{
+		// As above, Germany played: 10 metal traded in Germany's turn, 10 more in Poland's.
+		CGameState state = World();
+		if (enhanced)
+		{
+			state.Rules.CopyFrom(new CRules(fix ? Array.Empty<EFix>() : new[] { EFix.SlidersAfterTrade }));
+		}
+		state.Played.Add(Ger);
+		state.Automation.Sliders = level;
+		var scripts = new WeighingScripts();
+		state.AiScripts = scripts;
+		CTradeRoutes.Make(state, BuyMetal(state, Pol, "10").Deal!, state.TotalHours);
+		CTradeTerms sale = CTradeRules.SetTrading(state, CTradeTerms.None, C(state, Pol), C(state, Ger),
+			-CFixedPoint.FromInt(10).Raw, EGoods.Metal);
+		CTradeRoutes.Make(state, new CTradeDeal(Pol, Ger, sale), state.TotalHours);
+
+		CTick.RunEconomy(state);
+
+		Assert.Equal(level > 0, scripts.TradedFor.ContainsKey("GER"));
+		Assert.Equal(CFixedPoint.FromInt(tradedFor), scripts.TradedFor.GetValueOrDefault("GER"));
+		// Each country is asked of once, the AI's in their own turn as the original's.
+		Assert.Equal(scripts.Asked.Count, scripts.Asked.Distinct().Count());
+		Assert.Equal(level > 0 && enhanced && fix, scripts.Asked[^1] == "GER");
+
+		// Production handed to the AI: its country's own turn again, whatever the fix.
+		state.Automation.Flags[(int)EAutomation.Production] = 1;
+		Assert.False(CProductionAi.WeighedAfterTrade(state, C(state, Ger)));
 	}
 }

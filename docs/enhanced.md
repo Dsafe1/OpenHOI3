@@ -1134,6 +1134,17 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   a load leave every line's price and the need as played straight on (`reload ... enhanced`). A running game may
   switch it. Both arms tested (`BuildQueueTests`), a faithful game's and one without the fix among them.
 
+- ✅ **`sliders_after_trade`**: with the slider automation on, a country that sells many supplies ran
+  out of them. The original weighs a country's six shares at the end of its own turn (`mechanics/ministers.md`, section
+  5), and the countries after it buy of it only then. Under the fix the sliders **a player's slider automation** sets are
+  weighed once every country has traded (`CProductionAi.WeighedAfterTrade`, `CTick.RunEconomy`) - asked once as before,
+  only later, as the same called step for a recording. *Measured* on a BlackICE save, Italy in July 1939, over 14 days: the
+  script asked at 44.6 IC where the need ended at 55.7, and 54.6 given; with the fix asked at 55.7 and 66.8 given, the
+  player's own rule being a fifth over the need, which the production share then goes without. **A country that buys
+  supplies of later countries is given less**: Britain 28.9 IC for 35.9. **The AI's countries have the same gap and keep
+  it**: in 52 of 1,022 country days one whose need rose after its turn was left under it. Nothing of its own is kept, a save and a load
+  play on the same, and a running game may switch it.
+
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
 
@@ -1568,6 +1579,7 @@ What the enhanced engine's own save would have to hold, and what its load would 
 - ❌ **Building orders are barely checked,** and a new line's size is never capped. `buildinglines.md`, "What looks wrong". *Oversight.* Risk: small.
 - ❌ **A line's price ignores its size,** and an order joining a line is not priced again. `buildinglines.md`, "What looks wrong". *Oversight.* Risk: moderate.
 - ✅ **A queued line keeps an old price.** **Mended by the fix `queue_prices_current`.** A line is priced again only when something of the queue is finished, for a series' next unit, at a new game or on a change of law, so a queue that finishes nothing pays and counts months-old prices - a practical's decay reaching it late, a technology or a minister's efficiency not at all. `buildqueue.md`, 2. *Oversight.* Risk: small - the need and the days follow the country day by day.
+- ✅ **The daily sliders miss what later countries trade.** **Mended by the fix `sliders_after_trade`** for a player's slider automation; the AI's countries keep it. A country's shares are weighed at the end of its own turn, and a route is exchanged in its `from`'s turn, so supplies later countries buy of it that midnight are not in the need the script is handed, though the screen shows them. `ministers.md`, 5. *Oversight.* Risk: small - a played country's six shares; mended for the AI it would change every game.
 - ❌ **The escort rule is enforced by a button only.** `convoylines.md`, "What looks wrong", 1 and 2. *Oversight.* Risk: small.
 - ❌ **A trade's cancel cost is shown and never charged.** `trade.md`, 15. *Display.* Risk: small if charged.
 - ❌ **A route with no convoy is accepted and dies the next day.** `trade.md`, 3 and 15. *Oversight.* Risk: small.

@@ -178,6 +178,13 @@ his lend-lease share as it stands** - its fifteen binary places as a number, nev
 at level 0. The production screen's arrow that sets a level above nought sets the sliders by it at once, the
 clock running or not - here too (`CSetSliderAutomationCommand`; `frontend.md`, section 4.4).
 
+**Ours, the enhanced fix `sliders_after_trade`: these wait until every country has traded** - asked after the last
+country's turn of the economy, in the countries' order, so the supply need handed over holds the routes the later countries
+run with it. The other needs are the same at both moments, and nothing is counted again for it: the supply need is worked
+out as it is asked for. A technology finished that midnight still comes after it (measured: under a tenth of an IC, for
+that day). The AI's countries, and a played one whose production is handed over, keep their own turn
+(`CProductionAi.WeighedAfterTrade`; `docs/enhanced.md`).
+
 Their Finest Hour's script raises consumer goods for dissent, scales supplies by the stockpile, sets lend-lease to a
 "preferred" share where the country gives any, and hands the six to **`CAI.FastNormalizeByPriority(level, ...)`**:
 

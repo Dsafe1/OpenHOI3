@@ -76,6 +76,7 @@ public static class CFixes
 		(EFix.RebelsLeaveStrandedLand, "rebels_leave_stranded_land"),
 		(EFix.StuckFronts, "stuck_fronts"),
 		(EFix.DateLineFronts, "date_line_fronts"),
+		(EFix.SlidersAfterTrade, "sliders_after_trade"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>
