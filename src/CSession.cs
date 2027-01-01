@@ -1740,12 +1740,13 @@ public partial class CSession : Node
 			tooltips.KeepOnScreen = () => State.Rules.Has(Sim.Rules.EFix.TooltipsOnScreen);
 			tooltips.Scrolls = () => State.Rules.Has(Sim.Rules.EFix.TooltipScroll);
 			// Over a counter the map's tooltip is the unit's own, else the province's (tooltips.md, section 7.1).
-			tooltips.MapTooltip = _ => _mapView.HoveredBase is { } hoveredBase
+			// While a convoy is drawn the map speaks of it alone, at the pointer (ownconvoys.md, section 7).
+			tooltips.MapTooltip = _ => _convoyTool?.Tooltip is { } drawn ? drawn : _mapView.HoveredBase is { } hoveredBase
 				? new CTooltip { Text = CBaseTooltip.Build(_localisation.Localise, State, hoveredBase.Province, hoveredBase.Kind, Player?.Tag) }
 				: _mapView.HoveredUnit is { } unit
 					? new CTooltip { Text = CUnitCounterTooltip.Build(_localisation.Localise, State, unit, Player?.Tag) }
 					: ProvinceTooltip(_mapView.HoveredProvince);
-			tooltips.MapTooltipAnchor = () => _minimap?.Corner;
+			tooltips.MapTooltipAnchor = () => _convoyTool?.Tooltip is null ? _minimap?.Corner : null;
 			AddChild(tooltips);
 		}
 
@@ -1888,11 +1889,45 @@ public partial class CSession : Node
 				}
 			};
 		}
+		AddConvoyTool(layer, gui);
 		var gotoBox = new CGotoBoxView();
 		gotoBox.Setup(gui, _simulation.State);
 		gotoBox.ProvinceChosen += province => _mapView.CentreOn(province);
 		layer.AddChild(gotoBox);
 		bar.GotoPressed += gotoBox.Show;
+	}
+
+	private CConvoyMapTool? _convoyTool;
+
+	/// <summary>Convoys drawn and shown on the map, and the production screen's ways to it and back (docs/mechanics/ownconvoys.md, section 7).</summary>
+	private void AddConvoyTool(CanvasLayer layer, CGuiContext gui)
+	{
+		if (!_enhancedGame || Player is null || _production is not { } production)
+		{
+			return;
+		}
+		var tool = new CConvoyMapTool();
+		tool.Setup(gui, _simulation, _mapView, Map, Player);
+		layer.AddChild(tool);
+		layer.MoveChild(tool, production.GetIndex());
+		_convoyTool = tool;
+		tool.ScreenOpen = () => _menu?.IsOpen == true || _statistics?.IsOpen == true
+			|| new CCountryView?[] { _production, _technology, _diplomacy, _politics, _espionage, _theatres }.Any(view => view is { IsOpen: true });
+		production.ConvoyDrawn += () =>
+		{
+			production.Close();
+			tool.Begin();
+		};
+		production.ConvoyShown += convoy =>
+		{
+			production.Close();
+			tool.ShowConvoy(convoy);
+		};
+		tool.DetailsAsked += convoy =>
+		{
+			production.Open();
+			production.ShowConvoy(convoy);
+		};
 	}
 
 	/// <summary>
@@ -3010,6 +3045,7 @@ public partial class CSession : Node
 				Sounds?.PlayUnlessPlaying("click");
 			}
 			_mapView.Mode = mode;
+			_convoyTool?.ModeChosen();
 		}
 	}
 

@@ -629,6 +629,7 @@ public partial class CMapSurface : Node3D
 			}
 		}
 		ApplyTintView();
+		ApplyHatchView();
 		ApplyBorderHeight(_camera.Height);
 		ApplyWaterBorderView(_camera);
 		ApplyCopies(_camera);
@@ -720,6 +721,7 @@ public partial class CMapSurface : Node3D
 		}
 		SetSelection(_ => false);
 		SetTint(null);
+		SetHatch(null, 0f, null);
 		ClearHierarchy();
 		SetRings(new List<CAirBaseCircle>());
 		ClearMarks();
@@ -779,6 +781,7 @@ public partial class CMapSurface : Node3D
 		_riverBodies = _riverMouths = null;
 		_copied.Clear();
 		ReleaseTint();
+		ReleaseHatch();
 		// The ways' instances share each tile's meshes, which are given back once, after them.
 		foreach (Node3D? way in _wayNodes)
 		{

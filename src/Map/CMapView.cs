@@ -1049,6 +1049,49 @@ public partial class CMapView : Node2D
 	/// </summary>
 	public Func<int, Color?>? Shading { get; set; }
 
+	private byte[]? _hatched;
+	private float _hatchStrength;
+	private CMapSurface? _hatchedOn;
+
+	/// <summary>
+	/// Seas hatched in colours of their own over whatever mode is up (<c>docs/mechanics/ownconvoys.md</c>, section 7), or none
+	/// of them; the flat map has no hatching. The caller says it again only as one changes.
+	/// </summary>
+	/// <param name="strength">How much of the lines is laid, nought to one.</param>
+	public void HatchSeas(IReadOnlyCollection<(int Sea, Color Colour)> seas, float strength)
+	{
+		_hatched = seas.Count == 0 ? null : new byte[_map.ProvinceCount * 4];
+		_hatchStrength = strength;
+		if (_hatched is { } bytes)
+		{
+			// Every other sea too, by half an alpha: the line round a marked one runs along those and not along the land.
+			foreach (CProvince province in _state.Provinces)
+			{
+				if (province.IsSea)
+				{
+					bytes[province.Id * 4 + 3] = 128;
+				}
+			}
+			foreach ((int sea, Color colour) in seas)
+			{
+				PutColour(bytes, sea, colour);
+			}
+		}
+		_hatchedOn = null;
+		ApplyHatch();
+	}
+
+	/// <summary>The hatching put on the surface, again where that is another one.</summary>
+	private void ApplyHatch()
+	{
+		CMapSurface? surface = _surface;
+		if (!ReferenceEquals(surface, _hatchedOn))
+		{
+			_hatchedOn = surface;
+			surface?.SetHatch(_hatched, _hatchStrength, _provinceIds);
+		}
+	}
+
 	private void RefreshTintCore()
 	{
 		if (_surface is null)
@@ -2532,6 +2575,7 @@ public partial class CMapView : Node2D
 		}
 		// The surface follows the 2D camera wherever it was moved from; nothing is made again where it has not.
 		_surface?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size);
+		ApplyHatch();
 		_provinceNames?.SetView(_camera.Position, _camera.Zoom.X, GetViewportRect().Size, delta);
 		_mapTexts?.SetView(CameraHeight);
 		_sinceBorders += delta;
