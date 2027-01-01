@@ -422,16 +422,11 @@ public partial class CGuiIcon : CGuiObject
 		{
 			return;
 		}
-		if (_rect.Material is not ShaderMaterial material)
+		if (_rect.Material is null && look == EButtonLook.Up)
 		{
-			if (look == EButtonLook.Up)
-			{
-				return;
-			}
-			material = _context.ButtonShader.Material(_sprite);
-			_rect.Material = material;
+			return;
 		}
-		_context.ButtonShader.Set(material, look);
+		_rect.Material = _context.ButtonShader.Material(_sprite, look);
 	}
 
 	/// <summary>How much of a progress bar is filled, in hundredths. Nothing to any other icon.</summary>

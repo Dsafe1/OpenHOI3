@@ -2341,6 +2341,42 @@ the build before beside the build with it, in turn, one run at a time: 14.0, 10.
 of each on a cold disk - no slower beyond the spread of the runs. The recording is 275 KB where it was 267, and the hash is the same at 5 of 5
 midnights. A game that is not recorded does none of it.
 
+## 52. What the leader window left behind each time it was opened
+
+A player of BlackICE reported that changing the leaders of a large stack made the leader window open slower and slower, and that the
+game closed itself after about fifteen. Exports, Direct3D 12, a new BlackICE game as Germany, paused, three divisions selected: the
+window opened and a leader's row clicked 20 times over, a little more than half a second apart, the video memory and the process's own
+read from outside. One run of each, *after* being the shared materials alone.
+
+| | before | after |
+| --- | --- | --- |
+| video memory, before the first and after the last | 3,106 and 5,346 MB | 3,042 and 3,042 MB |
+| the process's own memory | 5,169 and 7,947 MB | 5,173 and 5,216 MB |
+| the frame a window is made in | 286 to 378 ms | 272 to 353 ms |
+
+The cause is that of section 48: every button had a material of its own, with a row for every leader of the kind and three buttons
+to a row, and a closed window's were held by their .NET wrappers until a full collection. **A button's material is now everybody's**:
+it differs by nothing but the effect and the look, so there is one for each of those, and a button that changes its look takes another
+(`CButtonShader`). That holds for every window, list and scrollbar. A bar's and a shield's are still each their own.
+
+*Not seen here*: the crash, and the growing slowness. The card here has 16 GB, which 20 windows do not fill. That a smaller card's
+memory running out is what the player met is inferred from the growth.
+
+**And the window's rows are made as they come into view.** It made one for every leader listed, of which eight are seen, and the trait
+filter's with them, whose window is most times never opened. Now the list holds an empty place the size of a row for each leader, filled
+as the list first shows it (`CGuiLateRow`), and the filter's rows are made as it is first opened. The same script, one run of each, the
+worst frame of each of the 20 openings:
+
+| | the frame a window is made in |
+| --- | --- |
+| every row made | 272 to 353 ms |
+| the leaders' rows as they come into view | 53 to 75 ms |
+| the filter's rows too | 12 to 26 ms |
+
+The first opening of the filter has its rows to make, some 40 ms by the difference. Nothing on screen changed: the window sorted, a
+trait taken out of the filter, the list dragged to its middle and the mouse over a row, and a leader picked there and the window opened
+again, are the same pixel for pixel as the build before.
+
 ## 53. An enhanced game's climates worked out once a day
 
 A mod's climates and weather regions (`mechanics/weather.md`, section 1a) made the weather's hour three to four times
