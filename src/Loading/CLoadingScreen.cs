@@ -238,6 +238,9 @@ public partial class CLoadingScreen : CanvasLayer
 		}
 	}
 
+	/// <summary>Whether a picture of a mod's slideshow is coming in over the last.</summary>
+	public bool Fading => _picture.Fading;
+
 	/// <summary>
 	/// Waits for a mod's slideshow to finish the fade under way, so that what stops the frames stops it on a picture that
 	/// holds (<c>docs/mechanics/frontendlook.md</c>, section 2). At once where none is.

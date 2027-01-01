@@ -2597,6 +2597,7 @@ of the engine's and takes 77, a line of the production queue 190 and 100, a buil
 **The declared windows drawn once behind the loading screen** (`CUiClient.ShowUnseen`) were all 336 made at once, 155 MB of the engine's, and let go
 together; the C library keeps such room and little fits into its pieces. They go twenty-four at a time, and the front end's - the lobby alone kept 19 MB,
 the end screen 37 - are declared `prepare = never` and left out.
+Since 2027-01-01 most of it is done before the main menu (section 61).
 
 **What the top bar did in every frame of a game at its top speed.** Of 11.8 GB allocated in 25 seconds there the interface made 2.0, and it had 11 of a minute's
 seconds of the main thread, nearly all for one window: the stocks' figures roll over as they change, once a day, and at that speed some always are. Three things, each measured by window:
@@ -2677,3 +2678,18 @@ and 0.91 to 0.95 with; the garbage is 1,140 MB a day in both, and no such land c
 the build before beside the build with it, in turn, one run at a time: 14.0, 10.8 and 10.8 s before, 16.2, 11.4 and 10.4 with, the first
 of each on a cold disk - no slower beyond the spread of the runs. The recording is 275 KB where it was 267, and the hash is the same at 5 of 5
 midnights. A game that is not recorded does none of it.
+
+## 61. The declared windows drawn once before the main menu, and the builders as they are opened (2027-01-01)
+
+Exports of BlackICE in its first theme, 1920 x 1080, hidden, no limit on the frames; the build before beside the build with them.
+
+**The declared windows drawn once** (`mechanics/loadingscreen.md`, section 4) took 0.68 s of each entry into a game with the computer quiet and 0.85 to 1.03
+beside other work. Two thirds of that is what each window first needs - 549 pictures, five shaders, its tree, its letters - and the rest the making of 319
+windows nobody sees, which a second game of a run paid again for nothing. They are drawn while the front end's files are read on their own threads, 0.9 s to
+6 s from the program's start, and the client keeps what was drawn. From Play to the map ready, one quiet run each: **7.5 s before, 6.8 after**; in a second and a
+third game of the run likewise nothing is drawn. From the start to the loading's end, three runs each in turn: 11.3 to 11.8 s before, 11.0 to 12.3 after, the last beside other work: no
+longer beyond the spread. The main menu is not touched: twenty seconds of it had a middle frame of 2.7 ms and a longest of 7.7 before, 2.7 and 10.3 after.
+
+*Behind the main menu itself* it was tried first, one or two windows a frame, and not kept: the technology screen's home takes some 45 ms to make and nine others over 7,
+none of which can be cut, and the garbage of all brought four to seven collections of 10 to 20 ms into a picture that moves all the time.
+

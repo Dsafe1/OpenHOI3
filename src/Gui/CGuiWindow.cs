@@ -251,7 +251,7 @@ public partial class CGuiWindow : CGuiObject
 			VisibilityChanged += () =>
 			{
 				string sound = IsVisibleInTree() ? type.UpSound : type.DownSound;
-				if (sound.Length > 0)
+				if (sound.Length > 0 && !(IsInsideTree() && Ui.CUiUnseenView.Holds(this)))
 				{
 					context.Sounds?.Play(sound);
 				}

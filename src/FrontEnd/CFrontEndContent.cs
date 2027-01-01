@@ -51,9 +51,10 @@ public sealed class CFrontEndContent
 
 	/// <summary>Everything read, each step's line on the loading screen as it runs.</summary>
 	/// <param name="surfaces">The keeper of the map's surface, whose borders' corners are read here, off the main thread.</param>
+	/// <param name="interfaceRead">Told on the main thread once the interface's files are read, the rest being read beside it.</param>
 	/// <param name="language">The language the tables are read in: the settings' as the run began (<c>localisation.md</c>, section 1).</param>
 	public static async Task<CFrontEndContent> Load(CLoadingScreen screen, CDirectorySettings directories, CMapSurfaceKeeper surfaces,
-		CLocalisation.Language language)
+		CLocalisation.Language language, System.Action<CGuiContext>? interfaceRead = null)
 	{
 		var clock = Stopwatch.StartNew();
 		CUserSettings settings = Screens.CGameOptionsWindow.ReadSettings(CUserSettingsReader.DefaultPath(directories));
@@ -68,6 +69,7 @@ public sealed class CFrontEndContent
 		CGuiContext gui = kept?.Gui!;
 		await screen.OnMain(CLoadingSteps.MapSprites, () => gui ??= CGuiContext.Load(directories, localisation), steps: 1);
 		gui.KeyboardFocus = null;
+		interfaceRead?.Invoke(gui);
 		CCountries countries = await screen.Work(CLoadingSteps.Databases, () => CCountries.Load(directories, localisation));
 		// The map's cache with the map logic, as the original checks and builds it there, the checksum reading two of its files.
 		(CMap map, CMapCache cache) = await screen.Work(CLoadingSteps.MapLogic, () =>

@@ -217,7 +217,7 @@ public sealed class CUiClient
 	/// <summary>A surface put in the tree, or read again there: kept among those told where it stands by another; gone from it, let go.</summary>
 	internal void KeepStandsBy(CUiSurface surface, bool inTree)
 	{
-		bool keep = inTree && surface.StandsBy;
+		bool keep = inTree && surface.StandsBy && !surface.Unseen;
 		if (keep == surface.KeptByStanding)
 		{
 			return;
@@ -297,7 +297,7 @@ public sealed class CUiClient
 	/// </summary>
 	private void Rest()
 	{
-		if (_surfaces.Count > 0)
+		if (_surfaces.Count > 0 || _unseen > 0)
 		{
 			return;                                         // one was only moved from one place in the tree to another
 		}
@@ -335,6 +335,11 @@ public sealed class CUiClient
 
 	internal void Made(CUiSurface surface)
 	{
+		if (surface.Unseen)
+		{
+			_unseen++;
+			return;                                         // no window of the screen's: nothing there is measured from it, or lies under it
+		}
 		_surfaces.Add(surface);
 		KeepWords(surface);
 		double width = surface.CanvasWidth();
@@ -349,8 +354,16 @@ public sealed class CUiClient
 		}
 	}
 
+	/// <summary>How many surfaces there are that nobody sees (<see cref="CUiUnseenView"/>).</summary>
+	private int _unseen;
+
 	internal void Gone(CUiSurface surface)
 	{
+		if (surface.Unseen)
+		{
+			_unseen--;
+			return;                                         // what it was advanced by stays for the next of them, and goes with the screen's own windows
+		}
 		_surfaces.Remove(surface);
 		KeepStandsBy(surface, inTree: false);
 		if (surface.KeptByWords)
@@ -372,7 +385,7 @@ public sealed class CUiClient
 	/// <summary>A surface laid out, or put back in the tree: kept among those where it has any.</summary>
 	internal void KeepWords(CUiSurface surface)
 	{
-		bool keep = surface.HasWords && surface.IsInsideTree();
+		bool keep = surface.HasWords && surface.IsInsideTree() && !surface.Unseen;
 		if (keep == surface.KeptByWords)
 		{
 			return;
@@ -514,6 +527,7 @@ public sealed class CUiClient
 		CUiOlderMeans.Check(set, _context.WindowMotions, CDiagnostics.Problem);
 		Set = set;
 		_notBuilt.Clear();
+		_drawnOnce.Clear();
 		Materials.Forget();
 		Pictures.Forget();
 		Look = CUiLook.Resolve(Set, _chosen, _canvasWidth, nation: _nation, still: Still, scale: _scale);
@@ -535,12 +549,73 @@ public sealed class CUiClient
 			+ (kept > 0 ? $", {kept} kept as they were" : "") + ".");
 	}
 
+	/// <summary>What has been drawn once, by what it was drawn under, for the run: a window drawn again under the same look has all it needs.</summary>
+	private readonly Dictionary<CUiUnseenUnder, HashSet<string>> _drawnOnce = new();
+	private (CUiLook? Look, Vector2 Canvas, double Scale) _underFor;
+	private CUiUnseenUnder? _underNow;
+
+	/// <summary>What a window drawn now is drawn under, on the program's window as it is.</summary>
+	internal CUiUnseenUnder UnseenUnder(Window root)
+	{
+		(CUiLook Look, Vector2 Canvas, double Scale) now = (Look, root.GetVisibleRect().Size, root.GetFinalTransform().Scale.X);
+		if (_underNow is null || now != _underFor)
+		{
+			_underFor = now;
+			_underNow = new CUiUnseenUnder(string.Join(" ", Look.Themes), Look.Density, Look.Still, Mathf.RoundToInt(now.Canvas.X), Mathf.RoundToInt(now.Canvas.Y),
+				Math.Round(now.Scale, 4));
+		}
+		return _underNow;
+	}
+
+	/// <summary>
+	/// Every declared window of the files' top level, and every marker, that has not been drawn once under this look. One a mod declares
+	/// <c>prepare = never</c>, a window of the front end's, is left out.
+	/// </summary>
+	internal List<CUiUnseen> StillUnseen(CUiUnseenUnder under)
+	{
+		HashSet<string>? drawn = _drawnOnce.GetValueOrDefault(under);
+		return Set.Windows.Values.Where(declared => declared.Within.Length == 0 && declared.Props.Text("prepare") != "never" && _context.Types.FindWindow(declared.Window) is not null)
+			.Select(declared => new CUiUnseen(declared.Window, IsMarker: false))
+			.Concat(Set.Markers.Values.Where(marker => !marker.Failed).Select(marker => new CUiUnseen(marker.Name, IsMarker: true)))
+			.Where(what => drawn?.Contains(what.Name) != true).ToList();
+	}
+
+	/// <summary>One of them made, and not put up; null where nothing can be made of it, which was reported.</summary>
+	internal Node? MakeUnseen(CUiUnseen what) => what.IsMarker ? CUiMarkerSeat.Make(_context, what.Name) : CGuiWindow.Create(_context, what.Name);
+
+	/// <summary>It put up in a place where it is drawn and nobody sees it, and the sounds it may play read.</summary>
+	internal static void PutUnseen(CUiUnseen what, Node made, Node place)
+	{
+		if (made is CUiMarkerSeat seat)
+		{
+			seat.Seen = true;
+			place.AddChild(seat);
+			seat.Stand(new Vector2(200f, 200f), 1f);
+			return;
+		}
+		var window = (CGuiWindow)made;
+		window.MotionHeld = true;                           // no way in: drawn at once, not from nothing
+		place.AddChild(window);
+		window.OwnSurface?.LoadSounds();
+	}
+
+	/// <summary>It has been drawn, under this look.</summary>
+	internal void NoteDrawn(CUiUnseen what, CUiUnseenUnder under)
+	{
+		if (!_drawnOnce.TryGetValue(under, out HashSet<string>? drawn))
+		{
+			_drawnOnce[under] = drawn = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		}
+		drawn.Add(what.Name);
+	}
+
 	/// <summary>
 	/// One of every declared window of the files' top level made and shown in a place behind the loading screen, to be drawn
 	/// there and freed: a material's shader is compiled, a typeface and a picture read, as a window is first drawn, which
 	/// held the frame it first opened in - 25 ms for the leader window. **A few at a time**, each lot answered by how many there have
 	/// been, for the caller to draw and free before the next: the three hundred of BlackICE's at once took 155 MB, and left as
-	/// much of that as nothing else fitted into. One a mod declares <c>prepare = never</c>, a window of the front end's, is left out.
+	/// much of that as nothing else fitted into. What was drawn already under the look there is - before the main menu came
+	/// up (<see cref="CUiUnseenAhead"/>), or as an earlier game of the run was entered - is not drawn again.
 	/// </summary>
 	public IEnumerable<int> ShowUnseen(Node place)
 	{
@@ -550,30 +625,28 @@ public sealed class CUiClient
 		{
 			Pictures.Find(picture);
 		}
-		foreach (CUiWindow declared in Set.Windows.Values)
+		CUiUnseenUnder under = UnseenUnder(place.GetTree().Root);
+		var lot = new List<CUiUnseen>();
+		foreach (CUiUnseen what in StillUnseen(under))
 		{
-			if (declared.Within.Length > 0 || declared.Props.Text("prepare") == "never" || _context.Types.FindWindow(declared.Window) is null
-				|| CGuiWindow.Create(_context, declared.Window) is not { } window)
+			if (MakeUnseen(what) is { } made)
 			{
-				continue;
+				PutUnseen(what, made, place);
+				shown++;
 			}
-			window.MotionHeld = true;                       // no way in: drawn at once, not from nothing
-			place.AddChild(window);
-			window.OwnSurface?.LoadSounds();
-			if (++shown % UnseenAtATime == 0)
+			lot.Add(what);
+			if (lot.Count == UnseenAtATime)
 			{
 				yield return shown;
+				lot.ForEach(drawn => NoteDrawn(drawn, under));
+				lot.Clear();
 			}
 		}
-		foreach (CUiMarker declared in Set.Markers.Values.Where(marker => !marker.Failed))
+		if (lot.Count > 0)
 		{
-			CUiMarkerSeat seat = CUiMarkerSeat.Make(_context, declared.Name)!;
-			seat.Seen = true;
-			place.AddChild(seat);
-			seat.Stand(new Vector2(200f, 200f), 1f);
-			shown++;
+			yield return shown;
+			lot.ForEach(drawn => NoteDrawn(drawn, under));
 		}
-		yield return shown;
 		Faces.FieldsMade();
 	}
 

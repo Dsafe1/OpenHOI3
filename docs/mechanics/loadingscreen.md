@@ -122,6 +122,21 @@ their windows as each is first opened (`countryviews.md`, section 1), where maki
 largest, costs some 80 ms at its first opening. With both, from Play on a new game as Germany: the main thread held under
 `LOAD_GFX` **0.42 s**, and `LOAD_GFX` to the screen going **0.60 s** - from 2.34 and 4.34 s before the surface was kept.
 
+**Each window declared in the interface language is drawn once before a player can have it** (*ours*, `uilanguage.md`, section 19): its
+shaders are compiled, its letters drawn at their size and its pictures read as it is first drawn, which held the frame it first opened in.
+Until 2027-01-01 the end of every game's loading did that for all of them, some 0.7 to 0.9 s of each. The client keeps now what has been drawn
+and **under what** - the theme with those it stands on, the density, whether anything moves, the canvas and its pixels (`CUiUnseenUnder`) - and
+each is drawn once under each:
+
+- **While the front end is read** (`CUiUnseenAhead`): from `LOADING_DATABASES` on its steps run on threads of their own, and the main thread has only
+  the loading screen's picture to draw. Windows are made there for a few milliseconds in one frame and put up in the next, in a viewport of
+  their own nothing shows (`CUiUnseenView`) - as large as the screen, not processed, hearing no key and no pointer, making no sound, and none of them
+  counted among the screen's windows - and are let go after two drawings. It rests while a slideshow's picture comes in, as every piece that holds a frame does.
+  Nothing waits for it, and nothing of it runs behind the main menu, whose pictures move all the time: what is left as the loading ends is left to the game's.
+- **At the end of a game's loading** (`CSession.PrepareMapModes`) what is still not drawn under the look the game has: all of them for a game started
+  from a switch, for which no front end was read, and after another theme, density or scale was chosen in the menu's options; a nation's own theme's; for a
+  second game of a run, under the look of the first, nothing.
+
 ## 5. Developer switch
 
 `--loadingshot=path.png` saves the first loading screen with a line on it, a second and a half after that line, to look at - with a `*` in the path one every second and a half while it is up, numbered; nothing else
