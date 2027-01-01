@@ -45,7 +45,7 @@ public static class CResourceConvoys
 			{
 				continue;
 			}
-			CProvince to = state.Province(CConvoyRules.NearestPort(state, country, home, port.Id));
+			CProvince to = state.Province(CConvoyWays.HomePort(state, country, home, port.Id, homeward: true));
 			if (CConvoyRules.IsHarbour(state, port) && CConvoyRules.IsHarbour(state, to))
 			{
 				CConvoyMaker.Create(state, country, port.Id, to.Id, forSupplies: false);
@@ -66,7 +66,7 @@ public static class CResourceConvoys
 				continue;
 			}
 			CProvince port = state.Province(theirs.Ports[0]);
-			CProvince to = state.Province(CConvoyRules.NearestPort(state, country, home, port.Id));
+			CProvince to = state.Province(CConvoyWays.HomePort(state, country, home, port.Id, homeward: true));
 			if (CConvoyRules.IsHarbour(state, port) && CConvoyRules.IsHarbour(state, to))
 			{
 				CConvoyMaker.Create(state, country, port.Id, to.Id, forSupplies: false);

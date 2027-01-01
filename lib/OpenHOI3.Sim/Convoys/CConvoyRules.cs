@@ -236,7 +236,8 @@ public static class CConvoyRules
 
 	/// <summary>
 	/// Whether a convoy's way no longer holds: some water on it the owner may not enter, or not connected for the owner
-	/// with the harbour it sails from - closed straits shutting it out.
+	/// with the harbour it sails from - closed straits shutting it out - or, ours, that the owner marked as never to be used
+	/// (<see cref="CSeaMarks"/>).
 	/// </summary>
 	public static bool IsPathBroken(CGameState state, CConvoy convoy)
 	{
@@ -245,8 +246,17 @@ public static class CConvoyRules
 			return true;
 		}
 		CProvince start = state.Province(convoy.Start);
+		var marks = CSeaMarks.Of(state, convoy.Owner);
+		if (CSeaMarks.ClosesHarbour(state, marks, convoy.Start) || CSeaMarks.ClosesHarbour(state, marks, convoy.End))
+		{
+			return true;
+		}
 		foreach (int id in convoy.Path)
 		{
+			if (marks is not null && marks.TryGetValue(id, out ESeaMark mark) && mark == ESeaMark.Never)
+			{
+				return true;
+			}
 			CProvince province = state.Province(id);
 			if (!province.IsSea)
 			{

@@ -413,6 +413,7 @@ public static class CTick
 		// (events.md, section 2).
 		Step(state, s => CEventPass.RunDaily(s), "CEventPass.RunDaily");
 		Step(state, Intelligence.CProvinceIntel.Rebuild);         // late in the original's day: what countries know
+		Step(state, Convoys.CConvoyDanger.RunDaily);              // ours, a choice: what they know of the danger at sea (ownconvoys.md, 4)
 		Step(state, Wars.CVictoryConditions.RunDaily);            // and last, the victory conditions (factions.md, section 8)
 	}
 

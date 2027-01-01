@@ -101,7 +101,7 @@ public static class CSupplyConvoys
 				{
 					break;
 				}
-				int from = CConvoyRules.NearestPort(state, country, home, harbour);
+				int from = CConvoyWays.HomePort(state, country, home, harbour, homeward: false);
 				if (!CConvoyRules.IsHarbour(state, state.Province(from)))
 				{
 					break;

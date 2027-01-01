@@ -171,7 +171,7 @@ public static class CLendLease
 				CConvoy? convoy = receiver.Convoys.Find(c => c.IsLendLease && c.LendLeaseFrom == giver.Tag);
 				if (convoy is null && ConvoyEnds(state, network, giver, receiver) is (int start, int end))
 				{
-					convoy = CConvoyMaker.CreateLendLease(state, receiver, giver.Tag, start, end);
+					convoy = CConvoyHarbours.SettleNew(state, network, receiver, CConvoyMaker.CreateLendLease(state, receiver, giver.Tag, start, end));
 				}
 				gift.Effectiveness = convoy is null ? 0 : CConvoyRules.Efficiency(state, convoy);
 			}

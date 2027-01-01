@@ -91,7 +91,7 @@ public static class COwnConvoys
 	public static bool LooksForAWay(CGameState state, CSupplyNetwork network, CConvoy convoy)
 	{
 		return convoy.Path.Count == 0 && IsOwn(state, convoy)
-			&& (state.TotalHours / CGameState.HoursPerDay + convoy.Id) % 7 == 0
+			&& CConvoyLookAgain.IsItsDay(state, convoy)
 			&& EndsHold(state, network, convoy);
 	}
 
