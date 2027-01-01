@@ -162,7 +162,7 @@ public static class CUnitCardText
 		rows.Add(("", ""));
 		Row(Cost, "");
 		Row(Officers, Fig(Made(CSubUnitType.Officers, EHow.Sum), 0));
-		Row(Manpower, Fig(Made(CSubUnitStats.BuildCostManpower, EHow.Sum), 2));
+		Row(Manpower, CManpowerText.Format(Made(CSubUnitStats.BuildCostManpower, EHow.Sum), 2));
 		Row(BuildCost, Fig(Made(CSubUnitStats.BuildCostIc, EHow.Sum), 2));
 		Row(BuildTime, Fig(Made(CSubUnitStats.BuildTime, EHow.Best), 0));
 

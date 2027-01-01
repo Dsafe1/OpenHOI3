@@ -416,9 +416,9 @@ public static class CTopBarTooltips
 	{
 		CManpowerRecord record = country.ManpowerRecord;
 		bool whole = record.NeedLand + record.NeedAir + record.NeedNavy == country.ReinforcementManpowerNeeded.Raw;
-		string Part(long part) => whole ? CNumberText.Format(new CFixedPoint(part), needDecimals) : "";
+		string Part(long part) => whole ? CManpowerText.Format(new CFixedPoint(part), needDecimals) : "";
 		string AMonth(long? figure) => figure is { } value
-			? CNumberText.Format(new CFixedPoint(value), value < ManpowerInTenths.Raw ? 2 : 1)
+			? CManpowerText.Format(new CFixedPoint(value), value < ManpowerInTenths.Raw ? 2 : 1)
 			: "";
 		yield return ("LAND", Part(record.NeedLand));
 		yield return ("AIR", Part(record.NeedAir));
@@ -441,8 +441,8 @@ public static class CTopBarTooltips
 		int decimals = country.ReinforcementManpowerNeeded < ManpowerInTenths ? 2 : 1;
 		var values = new List<(string, string)>
 		{
-			("NEED", CNumberText.Format(country.ReinforcementManpowerNeeded, decimals)),
-			("USED", CNumberText.Format(country.ReinforcementManpowerUsed, decimals)),
+			("NEED", CManpowerText.Format(country.ReinforcementManpowerNeeded, decimals)),
+			("USED", CManpowerText.Format(country.ReinforcementManpowerUsed, decimals)),
 		};
 		if (state is { Rules.Enhanced: true })
 		{
@@ -452,7 +452,7 @@ public static class CTopBarTooltips
 
 		CFixedPoint technology = country.Technology[TechnologyManpower];
 		var delayed = new StringBuilder(CTextTemplate.Fill(localise("MANPOWER_DETAILS_DRO"),
-			("MONTHLY", CNumberText.Format(country.MonthlyManpower, 1)),
+			("MONTHLY", CManpowerText.Format(country.MonthlyManpower, 1)),
 			("BASE", Base(country.MaxManpower, country.Modifier[GlobalManpowerModifier], technology))));
 
 		var list = new StringBuilder(CModifierText.Sources(localise, country.ModifierSources, GlobalManpower));
@@ -481,6 +481,8 @@ public static class CTopBarTooltips
 		float most = (float)((float)maxManpower.Raw / 1000.0);
 		float over = (float)(most * 0.5);
 		float value = (float)(over / (double)under);
-		return ((double)value).ToString("F3", CultureInfo.InvariantCulture);
+		return CManpowerText.Short
+			? CManpowerText.Format(new CFixedPoint((long)Math.Round((double)value * CFixedPoint.Scale)), 3)
+			: ((double)value).ToString("F3", CultureInfo.InvariantCulture);
 	}
 }

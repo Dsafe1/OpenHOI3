@@ -303,7 +303,8 @@ public static class CTechnologyEffectsText
 			{
 				value *= 100;
 			}
-			text.Append(StatLine(localise, label, value, better, places, unit == "%" || unit.Length == 0 ? unit : localise(unit), plus));
+			text.Append(StatLine(localise, label, value, better, places, unit == "%" || unit.Length == 0 ? unit : localise(unit), plus,
+				manpower: key == CSubUnitStats.BuildCostManpower));
 		}
 		foreach ((string adjuster, string label) in Circumstances)
 		{
@@ -321,7 +322,7 @@ public static class CTechnologyEffectsText
 	/// green or red by whether it helps, a plus above nothing, nothing at all for nothing.
 	/// </summary>
 	public static string StatLine(Func<string, string> localise, string label, long value, bool better, int places, string unit,
-		bool plus = true)
+		bool plus = true, bool manpower = false)
 	{
 		if (value == 0)
 		{
@@ -329,7 +330,8 @@ public static class CTechnologyEffectsText
 		}
 		long colour = better ? value : -value;
 		return localise(label) + (colour > 0 ? " §G" : " §R") + (value > 0 && plus ? "+" : "")
-			+ CNumberText.Format(new CFixedPoint(value), places) + "§W " + unit + " \n";
+			+ (manpower ? CManpowerText.Format(new CFixedPoint(value), places) : CNumberText.Format(new CFixedPoint(value), places))
+			+ "§W " + unit + " \n";
 	}
 
 	private static void AdjusterLine(Func<string, string> localise, StringBuilder text, CSubUnitStats stats, string adjuster,

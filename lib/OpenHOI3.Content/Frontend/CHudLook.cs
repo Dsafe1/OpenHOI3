@@ -8,7 +8,10 @@ public sealed record CHudLook
 {
 	public static readonly CHudLook None = new();
 
-	/// <summary>The top bar's manpower in men, short - 2.58M, 850K - not in the thousands the original writes.</summary>
+	/// <summary>
+	/// Manpower in men, short - 2.58M, 850K - not in the thousands the original writes: the top bar's, and every other
+	/// screen's where the theme does not keep the original's.
+	/// </summary>
 	public bool ShortManpower { get; init; }
 
 	/// <summary>The interface leaning with the map's camera; null where not chosen, and it stands still.</summary>

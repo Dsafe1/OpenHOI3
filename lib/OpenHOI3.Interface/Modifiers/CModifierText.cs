@@ -102,6 +102,7 @@ public static class CModifierText
 		string sign = raw > 0 ? "+" : "";
 		string figure = kind.Percent
 			? CNumberText.Format(new CFixedPoint(raw * 100), 1) + "%"
+			: kind.IsManpower ? CManpowerText.Format(value, 2)
 			: CNumberText.Format(value, 2);
 		return CColouredText.In(colour) + sign + figure + White;
 	}

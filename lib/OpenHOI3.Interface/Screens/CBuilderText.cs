@@ -83,7 +83,7 @@ public static class CBuilderText
 	/// <summary>The men the order takes: one unit's for every unit of every line, to two decimals.</summary>
 	public static string ManpowerCost(CFixedPoint one, int serial, int parallel)
 	{
-		return CNumberText.Format(Total(one, serial * parallel), 2);
+		return CManpowerText.Format(Total(one, serial * parallel), 2);
 	}
 
 	/// <summary>

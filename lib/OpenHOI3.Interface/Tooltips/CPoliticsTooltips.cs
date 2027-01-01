@@ -171,7 +171,7 @@ public static class CPoliticsTooltips
 		{
 			Text = localise(state.IsAtWar(country.Tag) ? "POL_MOBILIZE_WAR_IRO" : "POL_MOBILIZE_IRO"),
 			Delayed = CTextTemplate.Fill(localise("POL_MOBILIZE_DRO_V2"), ("DAYS", days.ToString(CultureInfo.InvariantCulture))) + "\n"
-				+ CTextTemplate.Fill(localise("POL_MOBILIZE_DRO_V3"), ("MP", CNumberText.Format(new CFixedPoint(men), 1))),
+				+ CTextTemplate.Fill(localise("POL_MOBILIZE_DRO_V3"), ("MP", CManpowerText.Format(new CFixedPoint(men), 1))),
 		};
 	}
 

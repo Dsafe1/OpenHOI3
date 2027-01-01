@@ -114,7 +114,7 @@ public sealed class CDesignTotals
 		yield return ("total_str", CBuilderText.WithSuffix(totals.Strength * 100));
 		yield return ("total_off", CNumberText.Format(totals.Sum(Officers), 0));
 		yield return ("total_ic", CNumberText.Format(quote?.Cost ?? CFixedPoint.Zero, 2));
-		yield return ("total_mp", CNumberText.Format(quote?.Manpower ?? CFixedPoint.Zero, 2));
+		yield return ("total_mp", CManpowerText.Format(quote?.Manpower ?? CFixedPoint.Zero, 2));
 		yield return ("total_time", CNumberText.Format(quote?.Duration ?? CFixedPoint.Zero, 0));
 	}
 

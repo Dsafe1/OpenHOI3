@@ -356,7 +356,7 @@ public sealed class CLedgerPages
 			rows.Add(new CLedgerRow(province.Name, new[]
 			{
 				CLedgerCell.Of(province.Name), Figure(province.CurrentProducing[EGoods.Energy]), Figure(province.CurrentProducing[EGoods.Metal]),
-				Figure(province.CurrentProducing[EGoods.RareMaterials]), Figure(province.CurrentProducing[EGoods.CrudeOil]), Figure(province.Manpower),
+				Figure(province.CurrentProducing[EGoods.RareMaterials]), Figure(province.CurrentProducing[EGoods.CrudeOil]), Men(province.Manpower),
 				Figure(province.Leadership),
 			}));
 		}
@@ -368,6 +368,10 @@ public sealed class CLedgerPages
 		_figures.TryGetValue(value.Raw, out CLedgerCell? cell) ? cell : _figures[value.Raw] = CLedgerCell.Float(value.Raw / 1000f);
 
 	private readonly Dictionary<long, CLedgerCell> _figures = new();
+
+	/// <summary>A cell of manpower, sorted as a figure and written as the theme has it (<see cref="Text.CManpowerText"/>).</summary>
+	private CLedgerCell Men(CFixedPoint value) =>
+		Text.CManpowerText.Short ? Figure(value) with { Text = Text.CManpowerText.Format(value, 1) } : Figure(value);
 
 	private CLedgerPage Buildings()
 	{

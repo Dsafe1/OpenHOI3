@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using OpenHOI3.Interface.Events;
+using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
@@ -161,12 +162,12 @@ public static class CConditionLines
 			case "faction_progress": return Figure("FACTION_PROGRESS_MORE", "FACTION_PROGRESS_LESS", CScriptWords.Cut(value.Amount, 1));
 			case "enemy_ic_ratio":
 				return Text("ENEMY_IC_RATIO_DESC", "ENEMY_IC_RATIO_NOT_DESC", ("RATIO", CScriptWords.Cut(CScriptWords.Percent(value.Amount), 2))) + "\n";
-			case "manpower": return Figure("HAVE_MORE_MANPOWER_THAN", "HAVE_LESS_MANPOWER_THAN", CScriptWords.Cut(value.Amount, 1));
+			case "manpower": return Figure("HAVE_MORE_MANPOWER_THAN", "HAVE_LESS_MANPOWER_THAN", CManpowerText.Format(value.Amount, 1));
 			case "max_manpower":
 				// The key itself, never looked up, the wrong way round, and a percent sign after men.
 				return (redWhen ? "HAVE_MORE_MANPOWER_THEN_MAXIMUM" : "HAVE_LESS_MANPOWER_THEN_MAXIMUM") + Y + CScriptWords.Cut(value.Amount, 1) + "%" + W + "\n";
 			case "max_manpower_greater_than":
-				return Figure("HAVE_MAX_MANPOWER_GREATER_THAN", "HAVE_MAX_MANPOWER_LESS_THAN", CScriptWords.Cut(value.Amount, 1));
+				return Figure("HAVE_MAX_MANPOWER_GREATER_THAN", "HAVE_MAX_MANPOWER_LESS_THAN", CManpowerText.Format(value.Amount, 1));
 			case "manpower_percentage":
 				return Pick("HAVE_MORE_MANPOWERPERCENT_THAN", "HAVE_LESS_MANPOWERPERCENT_THAN", redWhen)
 					+ Y + CScriptWords.Cut(CScriptWords.Percent(value.Amount), 1) + "%" + W + "\n";

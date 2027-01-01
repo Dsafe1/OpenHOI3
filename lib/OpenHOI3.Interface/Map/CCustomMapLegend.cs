@@ -46,9 +46,14 @@ public static class CCustomMapLegend
 			ECustomMapUnit.Cost => start >= CSupplyNetwork.Unreached ? localise(CutOff) : start.ToString(CultureInfo.InvariantCulture),
 			ECustomMapUnit.Percent => (start / 10).ToString(CultureInfo.InvariantCulture) + "%",
 			ECustomMapUnit.Degrees => Math.Round(start / 1000.0, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture) + "°",
-			_ => Amount(start),
+			_ => Written(source, start),
 		};
 	}
+
+	/// <summary>An amount of a source: manpower as the theme has it written, anything else as <see cref="Amount"/>.</summary>
+	private static string Written(CCustomMapSource source, long thousandths) => source.Unit == ECustomMapUnit.Manpower && CManpowerText.Short
+		? CManpowerText.Format(new Sim.CFixedPoint(thousandths), 2)
+		: Amount(thousandths);
 
 	/// <summary>
 	/// Thousandths to about three figures: no decimals from a hundred, one from ten, two from one and three below, with
@@ -88,7 +93,7 @@ public static class CCustomMapLegend
 		{
 			Line(scale.Starts is { } starts
 				? CTextTemplate.Fill(localise(MapNote), ("COUNT", scale.Count.ToString(CultureInfo.InvariantCulture)),
-					("TOP", Amount(starts[CCustomMapScale.Shades - 1])))
+					("TOP", Written(source, starts[CCustomMapScale.Shades - 1])))
 				: localise(NoneHasAny));
 		}
 		else if (source.Scale == ECustomMapScale.Level)

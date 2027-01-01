@@ -97,12 +97,13 @@ public static class CCustomMapSources
 	/// <summary>What a province yields of each of four goods today, and its manpower and leadership.</summary>
 	private static List<CCustomMapSource> Resources()
 	{
-		static CCustomMapSource Resource(string key, Func<CProvince, long> read) => new()
+		static CCustomMapSource Resource(string key, Func<CProvince, long> read, ECustomMapUnit unit = ECustomMapUnit.Amount) => new()
 		{
 			Kind = ECustomMapKind.Resources,
 			Key = key,
 			Label = TextPrefix + key.ToUpperInvariant(),
 			Scale = ECustomMapScale.Map,
+			Unit = unit,
 			Value = (_, province) =>
 			{
 				long amount = read(province);
@@ -115,7 +116,7 @@ public static class CCustomMapSources
 			Resource("metal", province => province.CurrentProducing[EGoods.Metal].Raw),
 			Resource("rare_materials", province => province.CurrentProducing[EGoods.RareMaterials].Raw),
 			Resource("crude_oil", province => province.CurrentProducing[EGoods.CrudeOil].Raw),
-			Resource("manpower", province => province.Manpower.Raw),
+			Resource("manpower", province => province.Manpower.Raw, ECustomMapUnit.Manpower),
 			Resource("leadership", province => province.Leadership.Raw),
 		};
 	}

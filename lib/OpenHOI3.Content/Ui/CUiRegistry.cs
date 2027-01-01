@@ -95,6 +95,7 @@ public sealed class CUiRegistry
 			CUiKeys.Block("by_nation", _ => Open("a theme's nations")) with { Doc = "the theme had in its place while a nation is played: `{ SOV = poster_brick }`", Capability = "theme_by_nation" },
 			CUiKeys.List("prepare", CUiValueTypes.Text) with { Doc = "pictures read while a game loads: those its styles draw only under a condition, which would be read as a page first opens", Capability = "theme_prepare" },
 			CUiKeys.Word("dates", "as_written", "day_first") with { Doc = "every date a window or a tooltip shows: as the game writes it, or as the top bar's, `15 February 1936`" },
+			CUiKeys.Word("manpower", "as_top_bar", "as_written") with { Default = "as_top_bar", Doc = "manpower on every screen and tooltip, where `hud.txt` has the top bar write it short: as the top bar does, or as the original writes it", Capability = "theme_manpower" },
 			CUiKeys.Block("tokens", r => r.TokensSchema),
 			CUiKeys.Block("style", r => r.StyleSchema) with { Repeats = true, Doc = "a style standing, under this theme, before the top level's" },
 			CUiKeys.Block("density", r => r.DensitySchema) with { Repeats = true, Doc = "what a density changes under this theme alone" },

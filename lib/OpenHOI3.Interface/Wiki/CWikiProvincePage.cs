@@ -112,7 +112,7 @@ public static class CWikiProvincePage
 		}
 		if (!province.IsSea && province.Manpower > CFixedPoint.Zero && !r.Past)
 		{
-			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_MANPOWER", "Manpower"), Value = Plain(CNumberText.Format(CManpower.OfProvince(r.State, province), 2)) });
+			page.Infobox.Add(new CWikiInfoRow { Label = w.Text("WIKI_INFO_MANPOWER", "Manpower"), Value = Plain(CManpowerText.Format(CManpower.OfProvince(r.State, province), 2)) });
 		}
 		if (!province.IsSea && province.Leadership > CFixedPoint.Zero && !r.Past)
 		{
