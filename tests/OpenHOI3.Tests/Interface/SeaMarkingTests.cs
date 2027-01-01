@@ -176,13 +176,10 @@ public class SeaMarkingTests : COwnConvoyWorld
 	}
 
 	[Fact]
-	public void The_marks_lines_are_whole_under_the_brush_and_dimmed_in_every_other_mode()
+	public void The_marks_lines_are_whole_in_the_convoy_mode_and_faint_in_every_other()
 	{
-		float marking = CConvoyMapColours.Hatch(marking: true, supply: true, naval: false);
-		float inMode = CConvoyMapColours.Hatch(marking: false, supply: true, naval: false);
-		float elsewhere = CConvoyMapColours.Hatch(marking: false, supply: false, naval: false);
-		Assert.Equal(1f, marking);
-		Assert.InRange(inMode, 2f * elsewhere, marking - 0.1f);
+		Assert.Equal(1f, CConvoyMapColours.Hatch(inMode: true));
+		Assert.InRange(CConvoyMapColours.Hatch(inMode: false), 0.01f, 0.3f);
 		Assert.NotEqual(CConvoyMapColours.Of(ESeaMark.Avoid), CConvoyMapColours.Of(ESeaMark.Never));
 	}
 
@@ -199,11 +196,23 @@ public class SeaMarkingTests : COwnConvoyWorld
 	}
 
 	[Fact]
+	public void The_mode_darkens_dangerous_seas_and_leaves_land_to_its_own_colours()
+	{
+		War();
+		_germany.ConvoyDanger[_seas[0]] = 300;
+		_drawing.Browse();
+		Assert.NotNull(CConvoyMapColours.Over(_drawing, _state.Province(_seas[0])));
+		Assert.Null(CConvoyMapColours.Over(_drawing, _state.Province(_berlin)));
+		CColor ours = CConvoyMapColours.Ground(_state, _state.Province(_berlin), Ger);
+		Assert.NotEqual(ours, CConvoyMapColours.Ground(_state, _state.Province(_warsaw), Ger));
+	}
+
+	[Fact]
 	public void A_game_without_the_choice_has_no_brushes()
 	{
 		_state.Rules.CopyFrom(new CRules(Array.Empty<EFix>(), new[] { EChoice.OwnConvoys }));
 		Assert.False(CSeaMarking.IsOffered(_state));
 		_drawing.BeginSeas();
-		Assert.Equal(EConvoyDrawing.Off, _drawing.Stage);
+		Assert.Equal(EConvoyDrawing.Browse, _drawing.Stage);
 	}
 }

@@ -27,13 +27,19 @@ public static class CConvoyMapColours
 	public static readonly CColor Never = new(0.95f, 0.07f, 0.07f);
 
 	/// <summary>
-	/// How much of the marks' lines is laid while seas are marked, otherwise in the supply and the naval map mode - whose sea
-	/// has strong colours of its own - and in every other.
+	/// How much of the marks' lines is laid in the convoy map mode, and in every other.
 	/// </summary>
-	public const float HatchMarking = 1f;
-	public const float HatchSupply = 0.75f;
-	public const float HatchNaval = 0.95f;
+	public const float HatchInMode = 1f;
 	public const float HatchElsewhere = 0.12f;
+
+	/// <summary>A convoy about to be taken away.</summary>
+	public static readonly CColor Going = new(1f, 0.25f, 0.2f);
+
+	/// <summary>The land by who holds it: the country itself, its faction, an enemy and anyone else.</summary>
+	private static readonly CColor Ours = new(0.44f, 0.58f, 0.42f);
+	private static readonly CColor Friends = new(0.40f, 0.50f, 0.62f);
+	private static readonly CColor Enemies = new(0.62f, 0.33f, 0.30f);
+	private static readonly CColor Others = new(0.50f, 0.48f, 0.44f);
 
 	/// <summary>The darker a sea, the more dangerous it is known to be.</summary>
 	private const float SomeDanger = 0.3f;
@@ -50,8 +56,26 @@ public static class CConvoyMapColours
 	/// <summary>The colour of a mark's lines.</summary>
 	public static CColor Of(ESeaMark mark) => mark == ESeaMark.Never ? Never : Avoid;
 
-	/// <summary>How much of the lines is laid, by whether seas are being marked and by the map mode.</summary>
-	public static float Hatch(bool marking, bool supply, bool naval) => marking ? HatchMarking : naval ? HatchNaval : supply ? HatchSupply : HatchElsewhere;
+	/// <summary>How much of the lines is laid, by whether the map is in the convoy map mode.</summary>
+	public static float Hatch(bool inMode) => inMode ? HatchInMode : HatchElsewhere;
+
+	/// <summary>The colour of a land province in the convoy map mode.</summary>
+	public static CColor Ground(CGameState state, CProvince province, CCountryTag? player)
+	{
+		if (province.Controller is not { } held || player is not { } us)
+		{
+			return Others;
+		}
+		if (held == us)
+		{
+			return Ours;
+		}
+		if (held.Value == "REB" || CCountryLists.AtWar(state, held, us))
+		{
+			return Enemies;
+		}
+		return state.Country(held) is { Faction.Length: > 0 } theirs && theirs.Faction == state.Country(us)?.Faction ? Friends : Others;
+	}
 
 	/// <summary>What is laid over a province, or null for nothing.</summary>
 	public static CColor? Over(CConvoyDrawing drawing, CProvince province)
@@ -60,9 +84,9 @@ public static class CConvoyMapColours
 		{
 			return null;
 		}
-		if (drawing.Stage == EConvoyDrawing.Seas)
+		if (province.IsSea)
 		{
-			return province.IsSea && province.Id != 0 ? drawing.DangerAt(province.Id) switch
+			return province.Id != 0 ? drawing.DangerAt(province.Id) switch
 			{
 				EConvoyDanger.High => new CColor(0f, 0f, 0f, HighDanger),
 				EConvoyDanger.Some => new CColor(0f, 0f, 0f, SomeDanger),
@@ -81,6 +105,6 @@ public static class CConvoyMapColours
 		{
 			return Of(supplies) with { A = Lit };
 		}
-		return province.IsSea ? null : new CColor(0f, 0f, 0f, Shade);
+		return new CColor(0f, 0f, 0f, Shade);
 	}
 }

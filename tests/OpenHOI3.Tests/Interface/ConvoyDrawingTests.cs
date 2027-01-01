@@ -73,14 +73,14 @@ public class ConvoyDrawingTests : COwnConvoyWorld
 	}
 
 	[Fact]
-	public void Back_lets_the_start_go_and_then_puts_it_away()
+	public void Back_lets_the_start_go_and_then_puts_the_tool_down()
 	{
 		_drawing.Begin();
 		_drawing.Click(_kiel);
 		_drawing.Back();
 		Assert.Equal((EConvoyDrawing.PickStart, 0), (_drawing.Stage, _drawing.Start));
 		_drawing.Back();
-		Assert.Equal(EConvoyDrawing.Off, _drawing.Stage);
+		Assert.Equal(EConvoyDrawing.Browse, _drawing.Stage);
 		Assert.Empty(_drawing.Lit);
 	}
 
@@ -183,7 +183,44 @@ public class ConvoyDrawingTests : COwnConvoyWorld
 		Assert.Same(own, _drawing.Shown);
 		_germany.Convoys.Clear();
 		_drawing.Refresh();
-		Assert.Equal(EConvoyDrawing.Off, _drawing.Stage);
+		Assert.Equal(EConvoyDrawing.Browse, _drawing.Stage);
+	}
+
+	[Fact]
+	public void Only_what_the_player_made_may_be_taken_away()
+	{
+		CConvoy own = Own(_kiel, _tsingtao);
+		CConvoy automatic = Make(_hamburg, _second, supplies: true);
+		_drawing.Browse();
+		Assert.Equal(new[] { own, automatic }, _drawing.Pickable);
+		_drawing.BeginRemove();
+		Assert.Equal(new[] { own }, _drawing.Pickable);
+		Assert.Equal(EConvoyRemoval.Automatic, CConvoyDrawing.MayRemove(_state, automatic));
+		Assert.Null(_drawing.Remove(automatic.Id));
+
+		_drawing.Remove(own.Id)!.Execute(_state);
+		Assert.Equal(new[] { automatic }, _germany.Convoys);
+		Assert.Null(_drawing.Remove(own.Id));
+		Assert.Equal(EConvoyDrawing.Remove, _drawing.Stage);
+	}
+
+	[Fact]
+	public void With_the_automatic_convoys_off_any_of_their_kind_may_be_taken_away_but_a_trades_never()
+	{
+		CConvoy supplies = Make(_hamburg, _second, supplies: true);
+		CConvoy resources = Make(_tsingtao, _kiel, supplies: false);
+		_germany.AutoSupplyConvoys = false;
+		Assert.Equal(EConvoyRemoval.May, CConvoyDrawing.MayRemove(_state, supplies));
+		Assert.Equal(EConvoyRemoval.Automatic, CConvoyDrawing.MayRemove(_state, resources));
+		supplies.IsTrade = true;
+		Assert.Equal(EConvoyRemoval.Anothers, CConvoyDrawing.MayRemove(_state, supplies));
+	}
+
+	[Fact]
+	public void The_far_end_tells_a_convoy_from_the_others()
+	{
+		Assert.Equal(_second, CConvoyDrawing.FarEnd(Make(_hamburg, _second, supplies: true)));
+		Assert.Equal(_tsingtao, CConvoyDrawing.FarEnd(Make(_tsingtao, _kiel, supplies: false)));
 	}
 
 	[Fact]

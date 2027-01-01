@@ -340,21 +340,40 @@ no button and the original's windows are as they are. Another look of the same m
 
 | window | where | elements |
 | --- | --- | --- |
-| `openhoi_convoy_tools` | over the map in the supply and the naval mode | `new`, `seas`, each shown with its choice alone; `close` |
-| `openhoi_convoy_map` | over the map while the tool is out, in its place | `title`, `hint`, `close`, `details` |
+| `openhoi_convoy_tools` | over the map for as long as it is in the convoy mode, `moveable` | `new`, `remove`, `seas`, the first two shown with `own_convoys` and the third with `convoy_sea_marks`, each with an icon of its name and `_chosen` shown behind the one in hand; `hint`, a text; the icons `background`, `background_seas` and `background_shown` |
+| `openhoi_convoy_map` | part of `openhoi_convoy_tools` while a convoy is shown | `title`, `hint`, `close`, `remove`, `details` |
 | `openhoi_convoy_settings` | part of `convoy_settings` | `draw` |
 | `openhoi_convoy_own` | part of `convoy_details` | `own`, `as_needed_transports`, `as_needed_escorts`, ticks, each with its words in a text of its name and `_label`; `show`; `note` and `advice`, texts; `note_ground`, an icon shown while it does not sail, and `advice_ground`, one shown with the second |
 | `openhoi_convoy_mark` | part of a `convoy_entry` | `own`, an icon; `show` |
-| `openhoi_convoy_seas` | over the map while seas are marked | `title`, `hint`, `close`; the brushes `avoid`, `never`, `clear`, each with an icon of its name and `_chosen` shown behind the one in hand; `clear_all` |
+| `openhoi_convoy_seas` | part of `openhoi_convoy_tools` while seas are marked | `hint`; the brushes `avoid`, `never`, `clear`, each with an icon of its name and `_chosen` shown behind the one in hand; `clear_all` |
 | `openhoi_convoy_warning` | over the map | `text`, `accept`, `cancel` |
 
-**Drawing a convoy. One button, and in the map mode itself.** The
-start says which kind it is - a harbour at home sends supplies and fuel out, one overseas brings its land's resources home -
-so nobody is asked; and the tool lies over the supply or the naval mode as a tint (`CMapView.Shading`), where the convoys
-there are already show, and not in a map mode of its own.
+**The convoy map mode** (`MapMode.Convoy`; the user's word is that it is a mode of its own and no part of the naval one). It is there
+with either choice, where the mod declares `openhoi_convoy_tools`, and is reached as an enhanced game's other map modes are: a right click
+on the Naval map mode button lists it under the game's own (`custommapmodes.md`, section 2), and that button is down in it. The supply and the naval mode are as the
+original has them, but for the faint lines of marked seas every mode has. In it:
 
-1. `new` in those two modes, or `draw` in the production screen's `convoy_settings`, which puts the screen away and goes to
-   the supply mode. Both work with automatic on. The harbours it can start from are lit, a disc on each and its province
+- the land is coloured by who holds it: the country itself, its faction, an enemy, anyone else; a sea is darker the more dangerous it
+  is known to be; the arrows are the supply mode's (`convoyarrows.md`), and each convoy the player may remove has a disc at its far
+  harbour, gold for supplies and blue for resources [engine: `CConvoyMapColours`];
+- with no tool in hand the mouse is the map's as ever, but for a convoy under it: its way is drawn over the others and the pointer
+  says its two harbours, what it carries, its ships and why it does not sail. A click shows it, and a click again at the same place
+  the next one there. Over a sea without one the pointer says what the brushes say;
+- a tool is taken by its button and put down by the same button, a right click or Escape, and the map stays in the mode. Another mode or a screen
+  over the map lets go of everything.
+
+A convoy is under the pointer within 12 pixels of its disc or 6 of its line [engine] (`CConvoyPicker`): the disc first, then the nearest line.
+Supplies lie beside resources on the same way, by the three pixels their arrows are apart.
+
+**It is all one window** (the user's word): the brushes and the convoy shown open inside the tools' window, at the place their own
+windows declare, and the window is as high as the background shown - one for each of the two and one for neither. It is dragged by
+any part that is no button and stays where it was put until the game is left; grown past the foot of the screen it is moved up.
+
+**Drawing a convoy.** The start says which kind it is - a harbour at home sends supplies and fuel out, one overseas brings its land's
+resources home - so nobody is asked.
+
+1. `new`, or `draw` in the production screen's `convoy_settings`, which puts the screen away and goes to
+   the convoy mode. Both work with automatic on. The harbours it can start from are lit, a disc on each and its province
    coloured, gold for supplies and blue for resources; other land is darkened.
 2. A click on a lit harbour takes it as the start - on its province, on its disc or within 14 pixels of it [engine], or on the sea in
    front, where only one lit one opens onto that sea. Now those it can go to are lit.
@@ -363,29 +382,39 @@ there are already show, and not in a map mode of its own.
    of them are dangerous and how much, and how many its owner avoids, the way then orange; which automatic one's place it takes.
    Where it cannot be: why, in a line - whose the harbour is, by land already, one of ours there already, no way.
    *So a convoy no way leads to is not made from the map*, though the command would.
-4. A click makes it, both numbers -1, the strip says so, and the start is asked again for the next. A right click or Escape
-   takes back the start, and with none taken puts the tool away; so do its `close`, another map mode and any screen. 1 click
-   for the tool and 2 for the convoy.
+4. A click makes it, both numbers -1, the bar's line says so, and the start is asked again for the next. A right click or Escape
+   takes back the start, and with none taken puts the tool down. 1 click for the tool and 2 for the convoy.
+
+**Removing a convoy.** `remove` in the bar, and each click on a convoy removes it at once: its way is red under the pointer, which says
+what the click does, and nothing is asked, for two clicks draw it again. Only these can be picked; or `remove` in the strip of one
+shown, which for any other is greyed and says why:
+
+- one of the player's own;
+- with the automatic upkeep of its kind switched off, any supply or resource convoy, which is then one he made in the original's window.
+
+One the upkeep made would be made again the same midnight, and one of a trade or lend-lease ends with that, so neither can be. The
+command is the original's own for a convoy cancelled (`CCancelConvoyCommand`), and the ships go back to the free ones. **With the upkeep on it may send one of
+its own there at midnight**, since the place is no longer taken; the pointer says so.
 
 *The other way* for supplies: one click on the far port, the game choosing the start. The user's word is that the player gives both ends.
 
 The discs are quads of one multimesh (`CConvoyHarbourDiscs`), which its shader keeps at their size on the screen, so that a zoom
 redraws none of them; the signs on marked seas are drawn so too (`CSeaSigns`). What it saves is in `docs/performance.md`, section 55.
 
-**Where the three windows over the map may stand** [mod: `interface/openhoi/convoys.gui`]: under the top bar's picture. BlackICE's reaches down to y = 78, see-through in its
+**Where the windows over the map may stand** [mod: `interface/openhoi/convoys.gui`]: under the top bar's picture. BlackICE's reaches down to y = 78, see-through in its
 lower part, and takes every click on it, so that a button under it is dead there though it is seen whole.
 
 The way under the pointer is looked for once for a pair of ports, and again as a command or an hour has run; the tool stands
 under the HUD and so asks nothing while hours run.
 
-**A convoy shown.** `show` in a row of the list or in the details closes the screen and shows the convoy on the supply map:
+**A convoy shown.** `show` in a row of the list or in the details closes the screen and shows the convoy in the convoy mode:
 all of its way in view and drawn over the others, its ends lit, and the strip with its ships, whose it is and why it does not
 sail where it does not. `details` there goes back to its window.
 
-**Marking seas.** `seas` brings the same tool out with the brushes (`CSeaMarking`, `CSeaMarkText`). A click on a sea gives it the
+**Marking seas.** `seas` takes out the brushes (`CSeaMarking`, `CSeaMarkText`). A click on a sea gives it the
 brush's mark, and on one that has that mark takes it off; a left drag paints every sea whose middle lies in the box, which
 shows a dot on each and says how many; the third brush takes marks off, and `clear_all` every one. The command is posted as
-the button is let go, and the arrows follow as it runs. A right click or Escape lets a box go, and with none puts the tool away.
+the button is let go, and the arrows follow as it runs. A right click or Escape lets a box go, and with none puts the brushes down.
 
 Yellow is avoid, red is never, told apart by how light they are as well. A sea is darker the more dangerous
 it is known to be: some from half of `OPENHOI_CONVOY_AI_AVOID` [defines], high from that whole, and none in peace. The pointer says the sea's name and mark, where it is
@@ -393,8 +422,7 @@ dangerous why - an enemy's harbour near, or ships lost or enemy fleets seen ther
 strip has a line on darkened seas only while there is one.
 
 **A marked sea is hatched, not filled** (the user's word): slanted lines in the mark's colour and a fine line round each sea, the
-sea seen between, in **every** map mode - whole while seas are marked, 0.75 of it in the supply mode, 0.95 in the naval, whose sea has strong colours of
-its own, and 0.12 in every other [engine] (`CConvoyMapColours.Hatch`). Only the player's own marks. Drawn by the sea's quad once more over the water (`CMapSurfaceHatch`,
+sea seen between, in **every** map mode - whole in the convoy mode and 0.12 of it in every other [engine] (`CConvoyMapColours.Hatch`). Only the player's own marks. Drawn by the sea's quad once more over the water (`CMapSurfaceHatch`,
 `SeaHatch.gdshader`), made as the first is marked and hidden while none is. The lines lie on the map, so they stand still as it is moved; their distance goes by the zoom in
 steps of two, every second line fading in or out between two steps, and their width is the screen's. The line round a sea is the raster's border smoothed,
 and there is none along a coast. The flat map of an install without a quad cache has no hatching.
@@ -407,9 +435,6 @@ that would sail between other harbours instead; where none would stop nothing is
 
 **The signs** - a yellow triangle, a red disc with a white bar (`CConvoySignLayer`) - stand on the marked seas while seas are marked and in no
 other case: the hatching tells the two apart by itself.
-
-**The small box of the two buttons has a `close`.** Closed, it stays away until a map mode's button is pressed again - the one of the mode that is on too - or
-a convoy is drawn or seas are marked from elsewhere; its tooltip says so (`TOOLS_CLOSE_TIP`).
 
 **Why a convoy does not sail** is said for every kind, trade and lend-lease too, in its window (`note`, and what can be done about it in `advice`, with
 `advice_ground` behind it where a window wants one) and in the tooltip of its row, which is red. `CConvoyStop` in `Sim/Convoys` finds the
@@ -442,8 +467,12 @@ than it wants, which bring nothing more and are easier to hit; or whose it is. O
 
 **Texts**, every one a key of the mod's, with the original's `$NAME$` places:
 
-    OPENHOI_CONVOY_NEW, _DRAW, _SHOW, _DETAILS                        the buttons, each with _TIP
-    OPENHOI_CONVOY_FROM, _WAY, _MADE                                  the strip's head, a way, one just made
+    OPENHOI_MAPMODE_CONVOYS                                           the map mode, in the Naval button's list
+    OPENHOI_CONVOY_NEW, _REMOVE, _DRAW, _SHOW, _DETAILS, _REMOVE_THIS the buttons, each with _TIP
+    OPENHOI_CONVOY_FROM $FROM$, _WAY, _MADE and _REMOVED $WAY$        the start taken, a way, one just made or removed
+    OPENHOI_CONVOY_BROWSE, _BROWSE_SEAS                               the bar's line with no tool in hand, the second without own_convoys
+    OPENHOI_CONVOY_REMOVE_PICK, _REMOVE_NOTHING, _REMOVE_CLICK, _REMOVE_AUTOMATIC, _REMOVE_NOT_OWN
+    OPENHOI_CONVOY_KIND_SUPPLIES, _KIND_RESOURCES, _KIND_TRADE, _MORE_HERE and _MORE_HERE_CLICK $NUM$    a convoy pointed at
     OPENHOI_CONVOY_PICK_START, _PICK_NOTHING, _PICK_END_SUPPLIES, _PICK_END_RESOURCES, _PICK_NO_END    what comes next
     OPENHOI_CONVOY_STARTS_SUPPLIES, _STARTS_RESOURCES, _YIELDS $GOODS$, _YIELDS_NOTHING
     OPENHOI_CONVOY_LANDS $VALUE$, _TRANSPORTS and _ESCORTS $NEED$ $FREE$, _SEAS $NUM$, _CLICK
@@ -458,9 +487,8 @@ than it wants, which bring nothing more and are easier to hit; or whose it is. O
         _NEVER and _NEVER_ANY $SEAS$, _CLOSED $WATERS$, _AGAIN $DAYS$, _AGAIN_SOON, _TRADE_OVER, _KEEPS_NONE, _NOTHING $NAME$,
         _BY_HAND, _NONE_FREE $NEED$, _SHIPS
     OPENHOI_CONVOY_ADVICE_PORT $NAME$, _CAPITAL, _NEVER, _NEVER_OWN, _NEVER_ANY, _CLOSED $COUNTRY$ $NAME$, _BY_HAND, _NONE_FREE
-    OPENHOI_CONVOY_TOOLS_CLOSE_TIP
     OPENHOI_CONVOY_SEAS_OPEN, _BRUSH_AVOID, _BRUSH_NEVER, _BRUSH_CLEAR, _CLEAR_ALL      the buttons, each with _TIP
-    OPENHOI_CONVOY_SEAS_TITLE, _SEAS_PAINT, _SEAS_RUB_OUT, _SEAS_MARKED $AVOID$ $NEVER$, _SEAS_DARK, _SEAS_IN_BOX $NUM$
+    OPENHOI_CONVOY_SEAS_PAINT, _SEAS_RUB_OUT, _SEAS_MARKED $AVOID$ $NEVER$, _SEAS_DARK, _SEAS_IN_BOX $NUM$
     OPENHOI_CONVOY_SEA_OPEN, _SEA_AVOID, _SEA_NEVER, _SEA_DANGER $DANGER$, _SEA_DANGER_HARBOUR, _SEA_DANGER_MET, _SEA_CONVOYS $NUM$
     OPENHOI_CONVOY_SEA_SUPPLY, _SEA_RESOURCES, _SEA_TRADE $WAY$, _AND_MORE $NUM$
     OPENHOI_CONVOY_STOPS_TITLE, _STOPS $NUM$, _STOPS_WHAT, _STOPS_ELSEWHERE $NUM$; _STOPS_ACCEPT and _STOPS_CANCEL, each with _TIP

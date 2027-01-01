@@ -5,9 +5,8 @@ using Godot;
 namespace OpenHOI3.Map;
 
 /// <summary>
-/// What stands on the sea in the supply and the naval map mode for a country's own convoys: a sign on each sea it marked -
-/// a yellow triangle to avoid, a red disc with a white bar never to enter, since the naval mode colours the sea red,
-/// yellow and green for reasons of its own - and, seen from so far that the arrows' band is a thread, the ways of its own
+/// What stands on the sea in the convoy map mode for a country's own convoys: a sign on each sea it marked -
+/// a yellow triangle to avoid, a red disc with a white bar never to enter - and, seen from so far that the arrows' band is a thread, the ways of its own
 /// convoys once more as a line that keeps its width. Told what to draw, it reads nothing of the game. See
 /// <c>docs/mechanics/ownconvoys.md</c>, section 7.
 /// </summary>

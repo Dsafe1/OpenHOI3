@@ -40,7 +40,7 @@ ones for testing and have no section of their own.
 - In enhanced games, a mod can set how rain, mud, frost and weather fronts behave.
 - In enhanced games, a mod can have good roads soften mud instead of preventing it.
 - The map editor paints a mod's own climates and shows its weather regions.
-- In enhanced games, a mod can let players draw convoys of their own beside the automatic ones.
+- In enhanced games, a mod can add a convoy map mode to draw and remove convoys.
 - In enhanced games, a mod can let players mark seas their convoys avoid or never enter.
 - In enhanced games, a mod's convoy window can say why a convoy does not sail.
 - In enhanced games, a mod can have the AI steer its convoys around dangerous seas.
@@ -56,6 +56,7 @@ ones for testing and have no section of their own.
 - In enhanced games, weather fronts cross the date line.
 - In enhanced games, low-pressure zones keep making new weather fronts after the first months.
 - In enhanced games, ground frozen hard no longer shows as muddy.
+- In enhanced games, "The game's own map mode" in a button's list switches to it.
 
 ## [1.1.4] - 2027-01-01
 

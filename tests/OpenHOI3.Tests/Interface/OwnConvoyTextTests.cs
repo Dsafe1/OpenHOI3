@@ -53,6 +53,50 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 	}
 
 	[Fact]
+	public void A_convoy_pointed_at_says_its_way_what_a_click_does_and_what_lies_under_it()
+	{
+		CConvoy own = Own(_kiel, _tsingtao);
+		var drawing = new CConvoyDrawing(_state, Ger);
+		drawing.Browse();
+		string[] browsed = COwnConvoyText.AtConvoy(Localise, _state, drawing, own, 2).Split('\n');
+		Assert.Equal($"§YP{_kiel}>P{_tsingtao}§!", browsed[0]);
+		Assert.Equal("KIND_SUPPLIES", browsed[1]);
+		Assert.Equal("MORE_HERE_CLICK", browsed[^1]);
+		drawing.BeginRemove();
+		string[] removed = COwnConvoyText.AtConvoy(Localise, _state, drawing, own, 0).Split('\n');
+		Assert.Equal(new[] { "§RREMOVE_CLICK§!", "REMOVE_AUTOMATIC" }, removed[^2..]);
+	}
+
+	[Fact]
+	public void The_bar_says_what_a_click_does()
+	{
+		Own(_kiel, _tsingtao);
+		var drawing = new CConvoyDrawing(_state, Ger);
+		string Next() => COwnConvoyText.Next(Localise, _state, drawing);
+		drawing.Browse();
+		Assert.Equal("BROWSE", Next());
+		drawing.BeginRemove();
+		Assert.Equal("REMOVE_PICK", Next());
+		drawing.Begin();
+		Assert.Equal("PICK_START", Next());
+		drawing.Click(_kiel);
+		Assert.Equal("FROM PICK_END_SUPPLIES", Next());
+		drawing.Show(_germany.Convoys[0]);
+		Assert.Equal("", Next());
+	}
+
+	[Fact]
+	public void The_button_that_removes_says_why_it_may_not()
+	{
+		CConvoy automatic = Make(_hamburg, _second, supplies: true);
+		Assert.Equal("REMOVE_NOT_OWN", COwnConvoyText.RemovalTip(Localise, _state, automatic).Text);
+		_germany.AutoSupplyConvoys = false;
+		Assert.Equal("REMOVE_THIS_TIP", COwnConvoyText.RemovalTip(Localise, _state, automatic).Text);
+		automatic.IsTrade = true;
+		Assert.Equal("NO_ANOTHERS", COwnConvoyText.RemovalTip(Localise, _state, automatic).Text);
+	}
+
+	[Fact]
 	public void A_harbour_to_start_from_says_what_would_sail()
 	{
 		Yield(_inland, 3);

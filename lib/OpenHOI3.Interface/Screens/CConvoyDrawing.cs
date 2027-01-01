@@ -53,6 +53,25 @@ public sealed class CConvoyDrawing
 	/// <summary>Whether the country may draw convoys in this game at all.</summary>
 	public static bool IsOffered(CGameState state) => state.Rules.Chooses(EChoice.OwnConvoys);
 
+	/// <summary>Whether the country has anything to do in the convoy map mode, and so has the mode.</summary>
+	public static bool HasMode(CGameState state) => IsOffered(state) || CSeaMarking.IsOffered(state);
+
+	/// <summary>The map mode entered, or a tool put down in it.</summary>
+	public void Browse()
+	{
+		Stage = HasMode(_state) ? EConvoyDrawing.Browse : EConvoyDrawing.Off;
+		Start = 0;
+		Refresh();
+	}
+
+	/// <summary>Convoys to be taken away.</summary>
+	public void BeginRemove()
+	{
+		Stage = EConvoyDrawing.Remove;
+		Start = 0;
+		Refresh();
+	}
+
 	/// <summary>The first harbour asked for.</summary>
 	public void Begin()
 	{
@@ -85,7 +104,7 @@ public sealed class CConvoyDrawing
 		_lit.Clear();
 	}
 
-	/// <summary>A step back: the start let go, or with none the whole put away.</summary>
+	/// <summary>A step back: the start let go, or with none the tool put down.</summary>
 	public void Back()
 	{
 		if (Stage == EConvoyDrawing.PickEnd)
@@ -93,42 +112,37 @@ public sealed class CConvoyDrawing
 			Begin();
 			return;
 		}
-		End();
+		Browse();
 	}
 
 	/// <summary>
 	/// What is lit worked out again, as the game goes on under the tool: a start lost is asked for again, and a convoy
-	/// shown that is there no more puts the tool away.
+	/// shown that is there no more lets the tool go.
 	/// </summary>
 	public void Refresh()
 	{
 		_lit.Clear();
-		if (Stage == EConvoyDrawing.Shown && Shown is null)
+		if (Stage == EConvoyDrawing.Off)
 		{
-			End();
-		}
-		if (Stage == EConvoyDrawing.Seas)
-		{
-			if (_state.Country(_country) is { } marking && CSeaMarking.IsOffered(_state))
-			{
-				Look(marking);
-			}
-			else
-			{
-				End();
-			}
 			return;
 		}
+		if (_state.Country(_country) is not { } country || !HasMode(_state))
+		{
+			End();
+			return;
+		}
+		if (Stage == EConvoyDrawing.Shown && Shown is null
+			|| Stage == EConvoyDrawing.Seas && !CSeaMarking.IsOffered(_state)
+			|| Stage is EConvoyDrawing.PickStart or EConvoyDrawing.PickEnd or EConvoyDrawing.Remove && !IsOffered(_state))
+		{
+			Stage = EConvoyDrawing.Browse;
+			Start = 0;
+		}
+		Look(country);
 		if (Stage is not (EConvoyDrawing.PickStart or EConvoyDrawing.PickEnd))
 		{
 			return;
 		}
-		if (_state.Country(_country) is not { } country || !IsOffered(_state))
-		{
-			End();
-			return;
-		}
-		Look(country);
 		if (Stage == EConvoyDrawing.PickEnd && StartAt(Start).Refusal != EOwnConvoyRefusal.None)
 		{
 			Stage = EConvoyDrawing.PickStart;
@@ -158,6 +172,30 @@ public sealed class CConvoyDrawing
 
 	/// <summary>The convoy shown, or null.</summary>
 	public CConvoy? Shown => Stage == EConvoyDrawing.Shown && _state.Country(_country) is { } country ? COwnConvoyOrders.Find(country, ShownId) : null;
+
+	/// <summary>Whether the automatic upkeep sees to a convoy's kind in its owner's country.</summary>
+	public static bool IsSeenTo(CGameState state, CConvoy convoy) =>
+		state.Country(convoy.Owner) is { } owner && (convoy.IsSupply ? owner.AutoSupplyConvoys : owner.AutoResourceConvoys);
+
+	/// <summary>
+	/// Whether the player may take a convoy away: his own, and with the automatic upkeep of its kind off any he made in the
+	/// original's window. One the upkeep made would be made again the same night.
+	/// </summary>
+	public static EConvoyRemoval MayRemove(CGameState state, CConvoy convoy) =>
+		convoy.IsTrade || convoy.IsLendLease ? EConvoyRemoval.Anothers
+		: COwnConvoys.IsOwn(state, convoy) || !IsSeenTo(state, convoy) ? EConvoyRemoval.May : EConvoyRemoval.Automatic;
+
+	/// <summary>The convoys a click may take now: those that may be taken away while that is the tool, otherwise every one.</summary>
+	public List<CConvoy> Pickable => Stage is not (EConvoyDrawing.Browse or EConvoyDrawing.Shown or EConvoyDrawing.Remove)
+		|| _state.Country(_country) is not { } country ? new List<CConvoy>()
+		: country.Convoys.Where(convoy => Stage != EConvoyDrawing.Remove || MayRemove(_state, convoy) == EConvoyRemoval.May).ToList();
+
+	/// <summary>The end of a convoy that is not at home, which tells it from the others: where supplies go to or resources come from.</summary>
+	public static int FarEnd(CConvoy convoy) => convoy.IsSupply ? convoy.End : convoy.Start;
+
+	/// <summary>The order that takes a convoy away, or null where it may not be.</summary>
+	public CCommand? Remove(int id) => _state.Country(_country) is { } country && COwnConvoyOrders.Find(country, id) is { } convoy
+		&& MayRemove(_state, convoy) == EConvoyRemoval.May ? new CCancelConvoyCommand(id) : null;
 
 	/// <summary>What a convoy from a harbour carries, and why none may start there.</summary>
 	public (bool Supplies, EOwnConvoyRefusal Refusal) StartAt(int province)

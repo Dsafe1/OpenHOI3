@@ -2,7 +2,7 @@
 
 The ten map modes built together, beside the six built before them - terrain and political (`map.md`, section 10),
 weather (`weather.md`, section 6), revolt risk (`revolt.md`, section 7), supply (`supplymap.md`) and air (`airmap.md`).
-Each is chosen by its button by the minimap (`minimap.md`, section 4) or with `--mode=` and the mode's name. Read out of
+An enhanced game's convoy mode is in `ownconvoys.md`, section 7. Each is chosen by its button by the minimap (`minimap.md`, section 4) or with `--mode=` and the mode's name. Read out of
 the original in `reversing/findings/FINDINGS-mapmodesfigures.md` (infrastructure, victory points, strength, resources),
 `reversing/findings/FINDINGS-mapmodescountries.md` (political, diplomatic, intel, theatre) and
 `reversing/findings/FINDINGS-mapmodesrest.md` (simplified terrain, region, naval); where a resource icon stands is

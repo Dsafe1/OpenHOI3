@@ -2459,6 +2459,10 @@ day was not noted): 13 wars, 47 countries at war, 807 convoys.
 With the choices off the hash is the same as before, and the cost within the runs' spread. With them on it is some 3 in a hundred,
 the spreads touching: the AI's looks take 13 to 17 ms a day and the danger's day 0.8 ms; the rest is another game being played.
 
+**The convoy map mode.** Britain on 1 September 1939 in BlackICE, a build with the debugger, `--perf=`, the map still: 2.90 ms the
+middle frame in the naval mode, 3.04 in the convoy mode and 2.97 with convoys pointed at. With the clock at top speed the tool takes
+about 1 ms in the frame after an hour and nothing in the others (`convoy tool` among the parts timed), 17 at the worst, as the mode is entered.
+
 **The searches by themselves.** `SaveCheck convoyways`, from the saves of 1 January 1940 and 1944 of a BlackICE game
 nobody played (how it was made was not noted), on a machine in use, so rather too long than too short:
 

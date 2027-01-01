@@ -44,12 +44,16 @@ public static class COwnConvoyText
 
 	// --- the map ---
 
-	/// <summary>The head of the strip over the map while the tool is out.</summary>
-	public static string Title(Func<string, string> localise, CGameState state, CConvoyDrawing drawing) => drawing.Stage switch
+	/// <summary>The head of the strip over the map while a convoy is shown.</summary>
+	public static string Title(Func<string, string> localise, CGameState state, CConvoyDrawing drawing) =>
+		drawing.Shown is { } convoy ? Way(localise, state, convoy.Start, convoy.End) : "";
+
+	/// <summary>The line in the bar of the tools: what a click does now, with a start taken after where from. Nothing where a strip under it speaks.</summary>
+	public static string Next(Func<string, string> localise, CGameState state, CConvoyDrawing drawing) => drawing.Stage switch
 	{
-		EConvoyDrawing.PickEnd => Fill(localise, "FROM", ("FROM", state.Province(drawing.Start).Name)),
-		EConvoyDrawing.Shown when drawing.Shown is { } convoy => Way(localise, state, convoy.Start, convoy.End),
-		_ => Say(localise, "NEW"),
+		EConvoyDrawing.Shown or EConvoyDrawing.Seas => "",
+		EConvoyDrawing.PickEnd => Fill(localise, "FROM", ("FROM", state.Province(drawing.Start).Name)) + " " + Hint(localise, state, drawing),
+		_ => Hint(localise, state, drawing),
 	};
 
 	/// <summary>What to do next, or of a convoy shown how it stands.</summary>
@@ -59,8 +63,49 @@ public static class COwnConvoyText
 		EConvoyDrawing.PickEnd when drawing.Lit.Count == 0 => Say(localise, "PICK_NO_END"),
 		EConvoyDrawing.PickEnd => Say(localise, drawing.StartAt(drawing.Start).Supplies ? "PICK_END_SUPPLIES" : "PICK_END_RESOURCES"),
 		EConvoyDrawing.Shown when drawing.Shown is { } convoy => Standing(localise, state, convoy),
+		EConvoyDrawing.Remove => Say(localise, drawing.Pickable.Count == 0 ? "REMOVE_NOTHING" : "REMOVE_PICK"),
+		EConvoyDrawing.Browse => Say(localise, CConvoyDrawing.IsOffered(state) ? "BROWSE" : "BROWSE_SEAS"),
 		_ => "",
 	};
+
+	/// <summary>
+	/// A convoy pointed at: its way, its ships and why it stands still; with the tool that takes convoys away what a click
+	/// does; and how many more are at the same place.
+	/// </summary>
+	public static string AtConvoy(Func<string, string> localise, CGameState state, CConvoyDrawing drawing, CConvoy convoy, int more)
+	{
+		var lines = new List<string> { "§Y" + Way(localise, state, convoy.Start, convoy.End) + "§!", Say(localise, Kind(convoy)), Standing(localise, state, convoy) };
+		if (drawing.Stage == EConvoyDrawing.Remove)
+		{
+			lines.Add("§R" + Say(localise, "REMOVE_CLICK") + "§!");
+			if (CConvoyDrawing.IsSeenTo(state, convoy))
+			{
+				lines.Add(Say(localise, "REMOVE_AUTOMATIC"));
+			}
+		}
+		if (more > 0)
+		{
+			lines.Add(Fill(localise, drawing.Stage == EConvoyDrawing.Remove ? "MORE_HERE" : "MORE_HERE_CLICK", ("NUM", Number(more))));
+		}
+		return string.Join("\n", lines);
+	}
+
+	private static string Kind(CConvoy convoy) => convoy.IsTrade || convoy.IsLendLease ? "KIND_TRADE" : convoy.IsSupply ? "KIND_SUPPLIES" : "KIND_RESOURCES";
+
+	/// <summary>The tooltip of the button that takes the convoy shown away: what it does, or why it may not be.</summary>
+	public static CTooltip RemovalTip(Func<string, string> localise, CGameState state, CConvoy convoy) => new()
+	{
+		Text = CConvoyDrawing.MayRemove(state, convoy) switch
+		{
+			EConvoyRemoval.Anothers => Say(localise, "NO_ANOTHERS"),
+			EConvoyRemoval.Automatic => Say(localise, "REMOVE_NOT_OWN"),
+			_ => Say(localise, "REMOVE_THIS_TIP") + (CConvoyDrawing.IsSeenTo(state, convoy) ? "\n" + Say(localise, "REMOVE_AUTOMATIC") : ""),
+		},
+	};
+
+	/// <summary>What is said of a convoy just taken away.</summary>
+	public static string Removed(Func<string, string> localise, CGameState state, CConvoy convoy) =>
+		"§G" + Fill(localise, "REMOVED", ("WAY", Way(localise, state, convoy.Start, convoy.End))) + "§!";
 
 	/// <summary>A convoy by its two harbours.</summary>
 	public static string Way(Func<string, string> localise, CGameState state, int from, int to) =>
