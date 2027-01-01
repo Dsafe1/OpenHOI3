@@ -242,7 +242,9 @@ landing on one hour. `confirmed` A second per-country gate fires at the hour equ
    its shares, and an exile's pool held, all of one country's before the next's - so a country's trade
    finds the money the countries before it made that day and not the money of those after, as the
    running game showed: the Soviet Union's money at each country's turn of one midnight
-   (`reversing/findings/FINDINGS-liveread.md`, section 140). What every country's day reads of the
+   (`reversing/findings/FINDINGS-liveread.md`, section 140). Each country's daily sliders are weighed last in its turn of
+   it, but for a player's slider automation under the enhanced fix `sliders_after_trade`, which waits for the last
+   country's (`ministers.md`, section 5). What every country's day reads of the
    provinces - each country's production and IC summed, the land each holds, the supply network - is
    made once, before the first country's day, nothing in the stretch changing it. The later stretch
    from its shares of leadership to its cabinet is built so as well, and the alignment's step (`alignment.md`, section 3): it is taken beside

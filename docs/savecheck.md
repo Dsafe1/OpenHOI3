@@ -1644,6 +1644,15 @@ the countries' theatres has of the divisions it needs (`mechanics/sectors.md`, s
 line's positions beside an enemy where nobody stands; and at the end, by what the AI has each division for - the line, a garrison, held back -
 how far it stands from its corps' sector, or without the choice `front_sectors` from the middle of its corps. It changes nothing.
 
+**The sliders weighed after every country's trade** (`sliders_after_trade`; `mechanics/ministers.md`, section 5; 2027-01-01),
+on copies of these tools that keep a save's played country, where they clear it, its slider automation on: with no
+player's slider automation nothing differs, so a check as they stand shows nothing of it. **Without the fix, main's**: the base game with Germany
+played, 31 of 31 midnights faithful, and 30 of 30 enhanced with `without=sliders_after_trade`, every part but the rules';
+BlackICE with Italy played, 30 of 30 from 2 March 1939; the base game enhanced with nobody playing, 19 of 19 with the
+fix on. **With it**, Italy and Britain played: `replayload`, a save and a load in the middle, 31 of 31 days, 1 of 1
+crossings the start kept and 16 of 16 from it; `twomachines ... frames`, ten days, the same each midnight and no line of
+the two saves differing; `joinmachines`, ten days after the load, the same.
+
 **An observer game** (`mechanics/observer.md`), BlackICE from its checkout with the new `common/openhoi_headless.txt`. The
 taking of the set-up's decisions moved from the tool into the library: `headless <install> 1936.1.7 hash seed=7 "mod=BlackICE
 GitHub"` on main's build and on this one gave the same 6 of 6 midnights, and Their Finest Hour's `headless <install>

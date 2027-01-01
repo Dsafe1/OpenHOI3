@@ -57,6 +57,7 @@ ones for testing and have no section of their own.
 - In enhanced games, low-pressure zones keep making new weather fronts after the first months.
 - In enhanced games, ground frozen hard no longer shows as muddy.
 - In enhanced games, "The game's own map mode" in a button's list switches to it.
+- In enhanced games, the slider automation counts the supplies other countries buy from you the same day.
 
 ## [1.1.4] - 2027-01-01
 
