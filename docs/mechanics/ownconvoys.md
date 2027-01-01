@@ -381,6 +381,12 @@ there are already show, and not in a map mode of its own.
 
 *The other way* for supplies: one click on the far port, the game choosing the start. Left out at first, the user having asked for start and end.
 
+The discs are quads of one multimesh (`CConvoyHarbourDiscs`), which its shader keeps at their size on the screen, so that a zoom
+redraws none of them; the signs on marked seas are drawn so too (`CSeaSigns`). What it saves is in `docs/performance.md`, section 55.
+
+**Where the three windows over the map may stand**: under the top bar's picture. BlackICE's reaches down to y = 78, see-through in its
+lower part, and takes every click on it, so that a button under it is dead there though it is seen whole.
+
 The way under the pointer is looked for once for a pair of ports, and again as a command or an hour has run; the tool stands
 under the HUD and so asks nothing while hours run.
 

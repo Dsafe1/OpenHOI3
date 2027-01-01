@@ -2428,3 +2428,18 @@ Files were being searched on the machine during part of the runs.
 The fix `date_line_fronts`, the weather of BlackICE's first sixty days alone, in turn: 17.8, 21.3 and 19.3 ms a day without it and
 19.2, 25.0 and 19.0 with it, more fronts being alive over the Pacific - a millisecond or two of the day above. A border's
 record is the 32 bytes it was.
+
+## 55. What the convoy tool's harbours and signs cost a zoom
+
+The harbours lit while a convoy is drawn were two smoothed circles each, three times over for the map's copies beside it, and
+all of them were drawn anew at every step of a zoom, as were the signs on marked seas. Both are one multimesh now, whose
+shader keeps their size on the screen. `--perf=` on optimised code from the editor's build, a BlackICE game as Britain on 1 September 1939, paused on the supply map,
+the zoom swung by 0.3 of itself without a stop, a run of each:
+
+| a frame, median and 95th hundredth | before | after |
+| --- | --- | --- |
+| the supply map, no tool | 9.2 and 11.1 ms | 8.1 and 10.4 ms |
+| a convoy drawn, its harbours lit | 23.7 and 26.8 ms | 9.5 and 11.1 ms |
+
+With the seas of a box over most of the North Atlantic marked and the brushes out, the 95th hundredth was 20.5 ms before and 11.9 after;
+with the brushes away, which shows no signs, 12.1 and 12.2. The view stood still for a part of those runs, so their medians say nothing.
