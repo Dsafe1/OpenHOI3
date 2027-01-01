@@ -2340,3 +2340,26 @@ and 0.91 to 0.95 with; the garbage is 1,140 MB a day in both, and no such land c
 the build before beside the build with it, in turn, one run at a time: 14.0, 10.8 and 10.8 s before, 16.2, 11.4 and 10.4 with, the first
 of each on a cold disk - no slower beyond the spread of the runs. The recording is 275 KB where it was 267, and the hash is the same at 5 of 5
 midnights. A game that is not recorded does none of it.
+
+## 52. What the leader window left behind each time it was opened
+
+A player of BlackICE reported that changing the leaders of a large stack made the leader window open slower and slower, and that the
+game closed itself after about fifteen. Exports, Direct3D 12, a new BlackICE game as Germany, paused, three divisions selected: the
+window opened and a leader's row clicked 20 times over, a little more than half a second apart, the video memory and the process's own
+read from outside. One run of each.
+
+| | before | after |
+| --- | --- | --- |
+| video memory, before the first and after the last | 3,106 and 5,346 MB | 3,042 and 3,042 MB |
+| the process's own memory | 5,169 and 7,947 MB | 5,173 and 5,216 MB |
+| the frame a window is made in | 286 to 378 ms | 272 to 353 ms |
+
+The cause is that of section 48: every button had a material of its own, with a row for every leader of the kind and three buttons
+to a row, and a closed window's were held by their .NET wrappers until a full collection. **A button's material is now everybody's**:
+it differs by nothing but the effect and the look, so there is one for each of those, and a button that changes its look takes another
+(`CButtonShader`). That holds for every window, list and scrollbar. A bar's and a shield's are still each their own.
+
+*Not seen here*: the crash, and the growing slowness. The card here has 16 GB, which 20 windows do not fill. That a smaller card's
+memory running out is what the player met is inferred from the growth.
+
+*Left*: the window makes a row for every leader, shown or not, which is the 0.3 s it takes to open.

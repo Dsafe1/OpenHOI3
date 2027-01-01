@@ -449,13 +449,13 @@ public partial class CSession : Node
 	}
 
 	/// <summary>
-	/// The materials of an interface that has left the tree let go of now, each element having its own (CButtonShader,
-	/// CProgressBars). An interface has near a thousand, and each holds a block of video memory until the collector comes to
+	/// The materials of an interface that has left the tree let go of now, a bar and a shield having its own each
+	/// (CProgressBars, CShieldView) - a button's are everybody's and stay (CButtonShader). Each holds a block of video memory until the collector comes to
 	/// its wrapper - which in a game standing still may be never: 40 changes of country kept 3 GB (docs/performance.md).
 	/// </summary>
 	private static void ReleaseMaterials(Node of)
 	{
-		if (of is CanvasItem { Material: ShaderMaterial material })
+		if (of is CanvasItem { Material: ShaderMaterial material } && !CButtonShader.IsShared(material))
 		{
 			material.Dispose();
 		}
