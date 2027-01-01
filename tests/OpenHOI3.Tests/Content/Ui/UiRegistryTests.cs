@@ -108,7 +108,7 @@ public class UiRegistryTests
 		// The last four as stage 1's windows were built: a press done, a shield drawn, a list gliding, a fact published.
 		foreach (string capability in new[] { "row", "meter", "meter_blocks", "fill", "hover", "brushed",
 			"roll", "element", "ramp", "mix", "window", "theme", "density", "press", "shield", "glide", "fact", "deck", "scroll", "shut", "shade", "urgent", "node", "view", "print", "embolden",
-			"item", "slider", "field", "act", "openhoi_battle_marker" })
+			"item", "slider", "field", "press_right", "act", "openhoi_battle_marker" })
 		{
 			Assert.True(Registry.Has(capability), capability);
 		}

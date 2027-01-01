@@ -27,6 +27,9 @@ public sealed class CUiViewPane
 	/// <summary>Whether the pointer held on it moves it.</summary>
 	public bool Drags { get; set; } = true;
 
+	/// <summary>What a click of the right button on it does as the window stands now; null, or answering null, for nothing.</summary>
+	public Func<Action?>? RightPress { get; set; }
+
 	/// <summary>What its rails move, down and across.</summary>
 	public CUiViewAxis Down { get; }
 

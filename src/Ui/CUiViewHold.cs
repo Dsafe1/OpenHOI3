@@ -13,15 +13,10 @@ namespace OpenHOI3.Ui;
 /// </summary>
 public partial class CUiViewHold : Control
 {
-	/// <summary>How far the pointer goes, in the screen's pixels, before a press becomes a drag.</summary>
-	private const float DragThreshold = 6f;
-
 	private readonly CUiViewPane _pane;
 	private readonly Control _surface;
 	private readonly Control _cut;
-	private bool _down;
-	private bool _dragging;
-	private Vector2 _from;
+	private readonly CUiGrip _grip = new();
 	private Vector2 _last;
 
 	/// <param name="surface">The surface the view is of: the pointer over its ground is over the view.</param>
@@ -87,7 +82,7 @@ public partial class CUiViewHold : Control
 	{
 		if (!IsVisibleInTree() || Modulate.A < 0.9f)
 		{
-			_down = _dragging = false;
+			_grip.LetGo();
 			return;
 		}
 		if (@event is InputEventMouseButton button)
@@ -102,28 +97,44 @@ public partial class CUiViewHold : Control
 					GetViewport().SetInputAsHandled();
 				}
 			}
-			else if (_pane.Drags && button.ButtonIndex is MouseButton.Left or MouseButton.Right or MouseButton.Middle)
+			else if (button.ButtonIndex is MouseButton.Left or MouseButton.Right or MouseButton.Middle)
 			{
-				_down = button.Pressed && inside;
-				_from = _last = button.Position;
-				// The left button is the elements' own until the pointer moves; the others drag at once.
-				_dragging = _down && button.ButtonIndex != MouseButton.Left;
-				if (_dragging)
+				Action? click = button.ButtonIndex == MouseButton.Right ? _pane.RightPress?.Invoke() : null;
+				if (!button.Pressed)
 				{
-					GetViewport().SetInputAsHandled();
+					if (_grip.Release((int)button.ButtonIndex, button.Position.X, button.Position.Y) && click is not null && inside)
+					{
+						GetViewport().SetInputAsHandled();
+						click();
+					}
+				}
+				else if (inside && (_pane.Drags || click is not null))
+				{
+					// The left button is the elements' own until the pointer moves, and the right one a click until then where the view has
+					// something for it; else they drag at once.
+					bool left = button.ButtonIndex == MouseButton.Left;
+					_grip.Press((int)button.ButtonIndex, button.Position.X, button.Position.Y, atOnce: !left && click is null);
+					_last = button.Position;
+					if (!left)
+					{
+						GetViewport().SetInputAsHandled();
+					}
+				}
+				else
+				{
+					_grip.LetGo();
 				}
 			}
 		}
-		else if (@event is InputEventMouseMotion motion && _down)
+		else if (@event is InputEventMouseMotion motion && _grip.Held)
 		{
-			if (!_dragging)
+			if (_grip.Move(motion.Position.X, motion.Position.Y))
 			{
-				if (motion.Position.DistanceTo(_from) < DragThreshold)
-				{
-					return;
-				}
-				_dragging = true;
 				CancelHolds(Content);
+			}
+			if (!_grip.Dragging || !_pane.Drags)
+			{
+				return;
 			}
 			// From where the pointer last was, not the event's own relative motion, which a scripted drag leaves at nought.
 			Vector2 moved = (motion.Position - _last) / GetGlobalTransformWithCanvas().Scale;

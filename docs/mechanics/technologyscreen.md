@@ -296,6 +296,9 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
     that page to themselves and the panel for one technology no longer takes their place**: the mod lays it over the screen, and
     Escape shuts it first (`CTechnologyView.HasPages`). A double press of a tree's entry starts or stops its research as ever:
     the panel its first press brought up goes with the second.
+  - **A click of the right button on an open folder's tree, on a technology of it too, goes back to the home** as the back key does, by the
+    declaration's `press_right` (`uilanguage.md`, section 16; asked for by the user); with the button held and moved the tree is dragged, as ever. With the panel for one
+    technology over the screen - a technology found by the search brings it up - the click shuts that first, as Escape does, and the next goes back.
   - A branch's window is told of each of its folders `<folder>_open`, how many of its technologies may be researched now,
     `<folder>_queued`, how many are, and `<folder>_known`, the share of all its levels the country has (`CTechBranch`). Counted
     behind the loading screen, and again as a day turns or the queue changes, **a folder a frame**, those in sight first.

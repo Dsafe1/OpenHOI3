@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using OpenHOI3.Interface.Ui.Layout;
 
 namespace OpenHOI3.Ui;
 
@@ -38,6 +39,11 @@ void fragment() {
 
 	/// <summary>What a press on it does; nothing where the declaration says nothing.</summary>
 	public Action? Pressed { get; set; }
+
+	/// <summary>What a click of the right button on it does, a press that became a drag being none; nothing where the declaration says nothing.</summary>
+	public Action? RightPressed { get; set; }
+
+	private readonly CUiGrip _right = new();
 
 	/// <summary>What it covers: <c>screen</c>, <c>host</c> or <c>view</c>.</summary>
 	public string Covers { get; private set; } = "screen";
@@ -105,6 +111,21 @@ void fragment() {
 		if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: false })
 		{
 			Pressed?.Invoke();
+		}
+		else if (@event is InputEventMouseButton { ButtonIndex: MouseButton.Right } right)
+		{
+			if (right.Pressed)
+			{
+				_right.Press((int)MouseButton.Right, right.Position.X, right.Position.Y);
+			}
+			else if (_right.Release((int)MouseButton.Right, right.Position.X, right.Position.Y))
+			{
+				RightPressed?.Invoke();
+			}
+		}
+		else if (@event is InputEventMouseMotion moved)
+		{
+			_right.Move(moved.Position.X, moved.Position.Y);
 		}
 		AcceptEvent();
 	}

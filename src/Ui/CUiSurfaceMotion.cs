@@ -80,6 +80,7 @@ public partial class CUiSurface
 			}
 			_veil.Take(VeilCovers(veil), veil.Get("blur") is { } blur ? Look.NumberOf(blur) : 0, VeilDark(veil), _client.VeilColour);
 			_veil.Pressed = veil.Get("press") is { } press ? () => Act(press, _tree.Root) : null;
+			_veil.RightPressed = veil.Get("press_right") is { } right ? () => Act(right, _tree.Root) : null;
 		}
 	}
 

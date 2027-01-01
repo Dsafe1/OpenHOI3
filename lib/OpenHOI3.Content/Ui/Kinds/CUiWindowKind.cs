@@ -40,6 +40,7 @@ public static class CUiWindowKind
 		CUiKeys.Number("dark", 0, 1),
 		CUiKeys.Length("blur"),
 		CUiSharedKeys.Press("press", done: true),
+		CUiSharedKeys.Press("press_right", done: true) with { Doc = "the same for a click of the right button", Capability = "press_right" },
 	});
 
 	/// <summary>A window's own keys (section 11.3).</summary>

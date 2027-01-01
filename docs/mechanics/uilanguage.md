@@ -780,7 +780,7 @@ a style, not a kind of its own - and `pad`, `gap`, `clip` (yes to cut its childr
 | `stack` | all in the same rectangle, later over earlier | `align`, `valign` |
 | `free` | each where it says | a child's `at`, `from` and `size`, or its `left`, `right`, `top`, `bottom`; `turn` |
 | `scroll` | its children one under another, larger than itself, moved | `axis`, `rail`, `wheel`, `fade`, `fade_colour` (section 16) |
-| `view` | its children where a `free` puts them, larger than itself, enlarged and moved | `zoom = { least most }`, `drag`, `wheel`, `rail`, `rail_across` (section 16) - the technology tree's |
+| `view` | its children where a `free` puts them, larger than itself, enlarged and moved | `zoom = { least most }`, `drag`, `press_right`, `wheel`, `rail`, `rail_across` (section 16) - the technology tree's |
 | `group` | its children drawn together through an effect | `effect` (section 15) |
 
 **A child's own keys**, read by its parent: `width`, `height`, `least_width`, `most_width`, `least_height`,
@@ -2276,7 +2276,10 @@ material *looks* right is seen in the client.
   whatever a screen has put in a window there - **enlarged to fill the view's width, between the `zoom`'s least and its most**, begun at
   its pad, in the middle where it is narrower. The wheel sends it down, across with Shift, eased as a `scroll` is; the pointer held on it
   moves it at once (`drag`, `yes`), over what it holds too: **a press is an element's own until the pointer has gone six pixels with the
-  button down, and then counts for nothing**. `rail` at its right and `rail_across` at its foot are a list's. All it holds goes by
+  button down, and then counts for nothing**. **`press_right`** (the capability `press_right`) is what a click of the right button on it does, an action as a
+  key's `press`, over what it holds too: let go within those six pixels of where it went down (`CUiGrip`), else it was a drag. Without it the right button
+  drags from the first pixel, as the middle one does. By a `when` it is there only as the window stands so: BlackICE's technology tree has the key back to the categories
+  pressed by it while a category is open. What lies over the view - another window, its veil, a list - has the click and not the view. `rail` at its right and `rail_across` at its foot are a list's. All it holds goes by
   one transform and is faded as one, none of it laid out or drawn again; words in it are drawn from distance fields. A screen that
   shows something else in the window puts it back at its corner (`CGuiWindow.ResetView`), a `scroll`'s place with it. It is
   kept as it is through a switch of look.
@@ -2290,7 +2293,7 @@ material *looks* right is seen in the client.
   `covers` is `screen`, `host` (what holds the window: the page it stands in), `view` (the country screen whole, its page and the map
   beside it, for a window made inside the page) or a named window; under the window, what is
   covered is darkened and blurred and takes no pointer; `press` names what a press on the veil does, an action, or
-  nothing. The engine copies the screen for it at the right moment, puts a veiled window over the top bar where it
+  nothing; `press_right` the same for a click of the right button, which else does nothing there. The engine copies the screen for it at the right moment, puts a veiled window over the top bar where it
   covers the screen, and keeps it out of any group. **With no `blur` it is darkness alone and reads nothing back**; with one it
   takes the screen afresh where it is drawn - a country screen's backdrop has read it before, and the veil showed the map in
   place of the page. A window inside a window may have one too, `covers = host` lying over the window it stands in. The backdrop under a country screen (`screens_blur`,

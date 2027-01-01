@@ -103,6 +103,7 @@ public partial class CUiSurface
 			CUiProps props = node.EffectiveProps(_conditions);
 			pane.Notch = props.Get("wheel") is { } wheel ? Look.NumberOf(wheel) : 72;
 			pane.Drags = props.Get("drag") is not { } drag || drag.IsTrue;
+			pane.RightPress = () => node.EffectiveProps(_conditions).Get("press_right") is { } press ? () => Act(press, node) : null;
 			(double least, double most) = props.Get("zoom") is { Items.Count: 2 } zoom ? (Look.NumberOf(zoom.Items[0]), Look.NumberOf(zoom.Items[1])) : (1, 1);
 			pane.Place.Laid(HeldBy(node, box), box.W, box.H, box.Pad, least, most);
 			CoverHold(node, box, pane);
