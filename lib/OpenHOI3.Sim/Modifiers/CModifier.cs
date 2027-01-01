@@ -15,20 +15,31 @@ namespace OpenHOI3.Sim.Modifiers;
 ///
 /// The kinds are held by their keys (<see cref="CModifierKey"/>), in the order they were first given, each with the
 /// spelling it was first given: a few are found by looking along them, more by an index of the keys. What asks every
-/// hour asks by key; asking by name is the same answer, the name matched without case.
+/// hour asks by key; asking by name is the same answer, the name matched without case. Which kinds and in what order is
+/// shared between modifiers that have the same (<see cref="CSharedKinds"/>); what each is worth never is.
 /// </summary>
 public sealed class CModifier
 {
-	/// <summary>Up to this many kinds are found by looking along them; past it an index by key is made.</summary>
-	private const int LookedAlong = 8;
+	/// <summary>
+	/// The list of kinds it shares with every modifier given the same kinds in the same order, whose arrays
+	/// <see cref="_ids"/>, <see cref="_keys"/> and <see cref="_places"/> then are: **read and never written**. Null where
+	/// it holds none, and where its kinds are its own (<see cref="_apart"/>). The values are always its own.
+	/// </summary>
+	private CSharedKinds? _shared;
+
+	/// <summary>Whether it has come to hold more kinds than are shared, or kinds no list is made for: from then on its arrays are its own.</summary>
+	private bool _apart;
 
 	private int[] _ids = Array.Empty<int>();
 	private string[] _keys = Array.Empty<string>();
 	private CFixedPoint[] _values = Array.Empty<CFixedPoint>();
 	private int _count;
 
-	/// <summary>Each key's place plus one, nought where it is not held: made once more than a few kinds are held.</summary>
+	/// <summary>Each key's place plus one, nought where it is not held: made once more than a few kinds of its own are held.</summary>
 	private int[]? _slots;
+
+	/// <summary>The same for the kinds it shares.</summary>
+	private byte[]? _places;
 
 	private CValues? _view;
 
@@ -114,8 +125,21 @@ public sealed class CModifier
 	/// <summary>Adds every value of another modifier to this one, in its order.</summary>
 	public void Add(CModifier other)
 	{
+		// A copy, which is what most are: the same kinds, and values of its own.
+		if (_count == 0 && !_apart && other._shared is { } kinds)
+		{
+			if (_values.Length < other._count)
+			{
+				_values = new CFixedPoint[other._count];
+			}
+			Array.Copy(other._values, _values, other._count);
+			_count = other._count;
+			Share(kinds);
+			Version++;
+			return;
+		}
 		// Room for all of them at once, where it would otherwise grow a doubling at a time.
-		if (_count + other._count > _ids.Length)
+		if (_apart && _count + other._count > _ids.Length)
 		{
 			int size = Math.Max(_count + other._count, _ids.Length * 2);
 			Array.Resize(ref _ids, size);
@@ -131,6 +155,15 @@ public sealed class CModifier
 
 	public void Clear()
 	{
+		if (!_apart)
+		{
+			// The list is others' too: let go of, not emptied.
+			Share(CSharedKinds.None);
+			Array.Clear(_values, 0, _count);
+			_count = 0;
+			Version++;
+			return;
+		}
 		if (_slots is not null)
 		{
 			for (int i = 0; i < _count; i++)
@@ -153,6 +186,10 @@ public sealed class CModifier
 	/// <summary>A kind's place, or -1 where it is not held.</summary>
 	private int Find(int id)
 	{
+		if (_places is { } places)
+		{
+			return id < places.Length ? places[id] - 1 : -1;
+		}
 		if (_slots is not null)
 		{
 			return id < _slots.Length ? _slots[id] - 1 : -1;
@@ -177,6 +214,21 @@ public sealed class CModifier
 			_values[slot] = value;
 			return;
 		}
+		spelling ??= key.ToString();
+		if (!_apart)
+		{
+			if ((_shared ?? CSharedKinds.None).With(key.Id, spelling) is { } kinds)
+			{
+				if (_values.Length == _count)
+				{
+					Array.Resize(ref _values, Math.Max(4, _count * 2));
+				}
+				Share(kinds);
+				_values[_count++] = value;
+				return;
+			}
+			TakeApart();
+		}
 		if (_count == _ids.Length)
 		{
 			int size = Math.Max(8, _count * 2);
@@ -185,13 +237,33 @@ public sealed class CModifier
 			Array.Resize(ref _values, size);
 		}
 		_ids[_count] = key.Id;
-		_keys[_count] = spelling ?? key.ToString();
+		_keys[_count] = spelling;
 		_values[_count] = value;
 		_count++;
-		if (_slots is not null || _count > LookedAlong)
+		if (_slots is not null || _count > CSharedKinds.LookedAlong)
 		{
 			Index(key.Id);
 		}
+	}
+
+	private void Share(CSharedKinds kinds)
+	{
+		_shared = kinds;
+		_ids = kinds.Ids;
+		_keys = kinds.Spellings;
+		_places = kinds.Places;
+	}
+
+	/// <summary>Its kinds copied out of the list it shares, to be written to from now on.</summary>
+	private void TakeApart()
+	{
+		int size = Math.Max(8, _count * 2);
+		Array.Resize(ref _ids, size);
+		Array.Resize(ref _keys, size);
+		Array.Resize(ref _values, size);
+		_places = null;
+		_shared = null;
+		_apart = true;
 	}
 
 	/// <summary>The index made, or grown to take a new key, and the last kind added put in it.</summary>
