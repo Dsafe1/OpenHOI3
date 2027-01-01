@@ -23,6 +23,8 @@ namespace OpenHOI3.Interface.Screens;
 /// </summary>
 public static class CMapModeText
 {
+	private const string ManpowerKey = "MANPOWER_IRO";
+
 	/// <summary>The four goods the resources mode lists, in its order: crude oil last.</summary>
 	private static readonly (EGoods Good, string Key)[] Goods =
 	{
@@ -66,9 +68,13 @@ public static class CMapModeText
 		// behind the goods' own test (custommapmodes.md, section 7).
 		if (state.Rules.Enhanced && Known(state, province, player) >= 1)
 		{
-			foreach ((long figure, string key) in new[] { (province.Manpower.Raw, "MANPOWER_IRO"), (province.Leadership.Raw, "PV_LEADERSHIP") })
+			foreach ((long figure, string key) in new[] { (province.Manpower.Raw, ManpowerKey), (province.Leadership.Raw, "PV_LEADERSHIP") })
 			{
-				if (figure > 0)
+				if (figure > 0 && key == ManpowerKey && CManpowerText.Short)
+				{
+					text.Append('\n').Append(localise(key)).Append(": ").Append(CManpowerText.Format(province.Manpower, 2));
+				}
+				else if (figure > 0)
 				{
 					long hundredths = (figure + 5) / 10;
 					text.Append('\n').Append(localise(key)).Append(": ").Append(hundredths / 100).Append('.')

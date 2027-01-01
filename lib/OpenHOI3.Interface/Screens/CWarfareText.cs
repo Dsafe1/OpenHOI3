@@ -88,6 +88,9 @@ public static class CWarfareText
 
 	public static string Figure(long fixed15, int decimals) => CNumberText.Format(new CFixed15(fixed15).ToThousandths(), decimals);
 
+	/// <summary>As <see cref="Figure"/>, of manpower: as the theme has it written.</summary>
+	public static string Manpower(long fixed15, int decimals) => CManpowerText.Format(new CFixed15(fixed15).ToThousandths(), decimals);
+
 	/// <summary>The naval comparators: equal within eight IC; otherwise the second frame where the first figure is the less.</summary>
 	public static int NavalFrame(long first, long second) => Math.Abs(first - second) <= ComparedIc ? 3 : first < second ? 2 : 1;
 

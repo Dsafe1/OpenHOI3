@@ -234,6 +234,12 @@ public sealed class CUiLook
 	public bool DayFirst => _dayFirst ??= Chain("theme").Reverse().Select(context => (context.Declaration as CUiTheme)?.Props.Text("dates"))
 		.FirstOrDefault(written => !string.IsNullOrEmpty(written)) == "day_first";
 
+	private bool? _manpowerAsWritten;
+
+	/// <summary>Whether the theme keeps the original's figures of manpower outside the top bar (<c>manpower</c>, section 8.2): the nearest of its chain that says.</summary>
+	public bool ManpowerAsWritten => _manpowerAsWritten ??= Chain("theme").Reverse().Select(context => (context.Declaration as CUiTheme)?.Props.Text("manpower"))
+		.FirstOrDefault(written => !string.IsNullOrEmpty(written)) == "as_written";
+
 	/// <summary>Whether a context is chosen on an axis, a child counting as its parent (section 13.2).</summary>
 	public bool Is(string axis, string name) => Chain(axis).Any(context => context.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 

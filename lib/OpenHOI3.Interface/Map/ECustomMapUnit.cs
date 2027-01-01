@@ -9,6 +9,9 @@ public enum ECustomMapUnit
 	/// <summary>Thousandths, written to about three figures.</summary>
 	Amount,
 
+	/// <summary>Manpower, in thousandths of a thousand men: an amount, or as the theme has manpower written.</summary>
+	Manpower,
+
 	/// <summary>Thousandths of a day, written as an amount.</summary>
 	Days,
 

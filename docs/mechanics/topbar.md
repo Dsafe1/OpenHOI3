@@ -416,7 +416,14 @@ IC with a minister's and a law's lines, and manpower's delayed half.
   `short_manpower = yes` (the frontmost layer's file; `CHudLookReader`) has the bar write the manpower - held in
   thousands, so its raw figure is the men - as men to three figures, cut down as the original cuts its figures: 2.58M,
   25.8M, 258M, 850K, 9.56K, and men under a thousand (`CTopBarText.ShortManpower`). The original writes the thousands,
-  2580; the tooltip is unchanged. Tested by `TopBarTextTests`. The same file's `map_tooltip_offset = { x y }` moves the
+  2580. Tested by `TopBarTextTests`. **Every other screen, tooltip and message then writes manpower alike**
+  (`CManpowerText`; the user: "some say mp 2000. which doesn't say anything"): the bar's tooltip, a province's view, tooltip and
+  Wiki page, the builders' columns, order and totals, a unit's card, a licence's need, a technology's and a unit type's
+  manpower cost, mobilising's need, the modifiers `local_manpower` and `global_manpower`, effects and conditions, the
+  estimates of another country, the ledger's provinces, the strategic warfare's losses and the map mode's legend. A
+  percentage stays one, and so does a brigade's strength, which the original writes in men already. `change_manpower`,
+  which the original writes as a hundred times its figure, is then the men it gives. A theme keeps the original's figures
+  outside the bar with `manpower = as_written` (`uilanguage.md`, section 8.2). Tested by `ManpowerTextTests`. The same file's `map_tooltip_offset = { x y }` moves the
   map's tooltip from over the minimap's corner (`tooltips.md`, section 7). Its `plane = { pitch pitch_sway yaw_sway push sway }`
   leans the in-game interface with the map's camera (`uilanguage.md`, section 15.3).
 - **A mod's window `openhoi_topbar`**, declared in its own interface files, is made and laid over the bar

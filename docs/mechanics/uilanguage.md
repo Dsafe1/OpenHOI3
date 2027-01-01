@@ -485,6 +485,9 @@ chooses how to draw it - outlines, or distance fields where the text is drawn sc
 - **`dates = day_first`** has every date a declared window or a tooltip shows written as the top bar writes it, "15 February 1936" (`CDayFirst`,
   `CUiClient.Drawn`): the original writes "1936 Feb 15", "15 February, 1936", "15, February 1936", "February 15, 1936" and "1936.2.15". The month's own word stays, long or
   short. **What the game holds and what a binding reads stay as they were**: the words are changed as they are drawn. A line of more than 160 letters is the mod's prose, and left.
+- **`manpower = as_written`** keeps every figure of manpower outside the top bar as the original writes it, in thousands, where the mod's `hud.txt`
+  has the bar write it short (`topbar.md`, section 15); `as_top_bar`, the default, writes it everywhere as the bar does. A child has its parent's
+  where it says none (`CUiLook.ManpowerAsWritten`; capability `theme_manpower`).
 - **A token no theme of the chain gives** is reported where it is used, once, and a visible stand-in taken - magenta
   for a colour, 16 for a length, the engine's shipped typeface for a font - so a hole is seen and found, not guessed at.
 

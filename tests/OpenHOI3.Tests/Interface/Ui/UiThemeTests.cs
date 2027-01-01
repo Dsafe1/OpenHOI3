@@ -225,6 +225,24 @@ public class UiThemeTests
 		Assert.Equal(cursors, CUiLook.Resolve(files.Set, new Dictionary<string, string> { ["theme"] = theme }).Cursors);
 	}
 
+	/// <summary>Manpower outside the top bar: as the bar has it, where neither the theme nor a parent keeps the original's.</summary>
+	[Theory]
+	[InlineData("plain", false)]
+	[InlineData("old", true)]
+	[InlineData("old_dark", true)]
+	[InlineData("new", false)]
+	public void A_theme_may_keep_the_originals_figures_of_manpower(string theme, bool asWritten)
+	{
+		var files = new UiFiles("""
+			requires = { theme_manpower }
+			theme = { name = "plain" default = yes }
+			theme = { name = "old" parent = "plain" manpower = as_written }
+			theme = { name = "old_dark" parent = "old" }
+			theme = { name = "new" parent = "old" manpower = as_top_bar }
+			""");
+		Assert.Equal(asWritten, CUiLook.Resolve(files.Set, new Dictionary<string, string> { ["theme"] = theme }).ManpowerAsWritten);
+	}
+
 	private static readonly UiFiles Nations = new("""
 		theme = { name = "dark" default = yes tokens = { colour = { ink = "#000001" } } }
 		theme = { name = "poster" parent = "dark" prepare = { "gfx/a.png" "gfx/b.png" } by_nation = { SOV = brick den = brick FRA = nowhere } tokens = { colour = { ink = "#0000FF" } } }

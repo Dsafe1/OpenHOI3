@@ -141,6 +141,13 @@ public sealed class CGuiContext
 	}
 
 	/// <summary>
+	/// Manpower on every screen as the top bar has it, where the mod has that short and the theme now in force does not
+	/// keep the original's figures (<c>docs/mechanics/topbar.md</c>, section 15).
+	/// </summary>
+	private void TakeManpower() =>
+		Interface.Text.CManpowerText.Short = HudLook.ShortManpower && UiLanguage?.Look.ManpowerAsWritten != true;
+
+	/// <summary>
 	/// A mod's motions for its windows as they are shown and hidden, <c>interface/openhoi/windows.txt</c>
 	/// (<c>docs/mechanics/frontendlook.md</c>, section 8); none in a faithful game.
 	/// </summary>
@@ -250,9 +257,11 @@ public sealed class CGuiContext
 		context.UiLanguage = Ui.CUiClient.Load(directories, context);
 		// The map as the player's theme has it, and taken anew with each switch.
 		context.TakeMapLook();
+		context.TakeManpower();
 		if (context.UiLanguage is { } language)
 		{
 			language.LookChanged += context.TakeMapLook;
+			language.LookChanged += context.TakeManpower;
 		}
 		// Which fonts are drawn from their own glyphs and which by a stand-in, into the run's log once (interface.md, section 6).
 		context.Fonts.Report();

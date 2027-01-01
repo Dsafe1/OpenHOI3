@@ -156,6 +156,6 @@ public static class CLicenceText
 	{
 		return hasMen
 			? localise(type.Key)
-			: CTextTemplate.Fill(localise("BUYLICENCE_MPCOST"), ("COST", CNumberText.Format(ManpowerOfOne(buyer, type), 1)));
+			: CTextTemplate.Fill(localise("BUYLICENCE_MPCOST"), ("COST", CManpowerText.Format(ManpowerOfOne(buyer, type), 1)));
 	}
 }

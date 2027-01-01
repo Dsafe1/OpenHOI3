@@ -328,6 +328,8 @@ public sealed partial class CWarfareView : Control
 
 	private string Filled(string key, string name, long value, int decimals) => CTextTemplate.Fill(L(key), (name, CWarfareText.Figure(value, decimals)));
 
+	private string FilledMen(string key, string name, long value) => CTextTemplate.Fill(L(key), (name, CWarfareText.Manpower(value, 2)));
+
 	private void Draw(string chart, IReadOnlyList<CWarfareSeries> lines, long scale)
 	{
 		if (_lineIcons.TryGetValue(chart, out CGuiIcon? icon))
@@ -350,14 +352,14 @@ public sealed partial class CWarfareView : Control
 	}
 
 	private void Pair(string first, int firstColumn, string second, int secondColumn, int category, string maxBox, string maxKey,
-		out List<CWarfareSeries> a, out List<CWarfareSeries> b)
+		out List<CWarfareSeries> a, out List<CWarfareSeries> b, bool manpower = false)
 	{
 		a = Lines(category, firstColumn);
 		b = Lines(category, secondColumn);
 		long scale = CWarfareText.Scale(a, b);
 		Draw(first, a, scale);
 		Draw(second, b, scale);
-		Text(maxBox, Filled(maxKey, "MAX", scale, 2));
+		Text(maxBox, manpower ? FilledMen(maxKey, "MAX", scale) : Filled(maxKey, "MAX", scale, 2));
 	}
 
 	private void Lone(string chart, int column, string maxBox, string maxKey, out List<CWarfareSeries> a)
@@ -409,15 +411,15 @@ public sealed partial class CWarfareView : Control
 	private void RefreshLand()
 	{
 		Pair("linechart_ic_loss_to_us", 0, "linechart_ic_loss_to_them", 1, CWarfareRecord.Land, "ic_loss_max_val", "SWM_GRAPH_MAX_IC_VAL", out var icUs, out var icThem);
-		Pair("linechart_man_loss_to_us", 2, "linechart_man_loss_to_them", 3, CWarfareRecord.Land, "man_loss_max_val", "SWM_GRAPH_MAX_MAN_VAL", out var menUs, out var menThem);
+		Pair("linechart_man_loss_to_us", 2, "linechart_man_loss_to_them", 3, CWarfareRecord.Land, "man_loss_max_val", "SWM_GRAPH_MAX_MAN_VAL", out var menUs, out var menThem, manpower: true);
 		long iu = CWarfareText.Total(icUs);
 		long it = CWarfareText.Total(icThem);
 		long mu = CWarfareText.Total(menUs);
 		long mt = CWarfareText.Total(menThem);
 		Text("ic_loss_avg_us", Filled("SWM_GRAPH_TOTAL_VAL", "TOT", iu, 2));
 		Text("ic_loss_avg_them", Filled("SWM_GRAPH_TOTAL_VAL", "TOT", it, 2));
-		Text("man_loss_avg_us", Filled("SWM_GRAPH_TOTAL_VAL", "TOT", mu, 2));
-		Text("man_loss_avg_them", Filled("SWM_GRAPH_TOTAL_VAL", "TOT", mt, 2));
+		Text("man_loss_avg_us", FilledMen("SWM_GRAPH_TOTAL_VAL", "TOT", mu));
+		Text("man_loss_avg_them", FilledMen("SWM_GRAPH_TOTAL_VAL", "TOT", mt));
 		Frame("comparator_ic", CWarfareText.LandIcFrame(iu, it));
 		Frame("comparator_man", CWarfareText.LandMenFrame(mu, mt));
 	}
