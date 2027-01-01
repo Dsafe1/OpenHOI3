@@ -14,7 +14,7 @@ namespace OpenHOI3.Screens;
 /// <see cref="Popups"/>, is over both. It reads nothing of the game and eases on while hours run.
 /// <para>It keeps the top bar clear of the events' and the reports' windows too, by the same way and with no veil: while one is up whose
 /// declaration says <c>top_bar = over</c> - a theme darkens the map about it - the bar stands over the place that window is in
-/// (<see cref="Follow"/>; <c>docs/mechanics/events.md</c>, section 10).</para>
+/// (<see cref="Follow"/>; <c>docs/mechanics/events.md</c>, section 10) - a page's window over a country screen among them.</para>
 /// </summary>
 public sealed partial class COfferStage : Control
 {

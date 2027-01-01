@@ -2084,3 +2084,5 @@ wrong before the font's own arithmetic was read.
   machines; 900 MB after five minutes at the top speed (`CSpareRoom`; [`performance.md`](performance.md), 61).
 - **Auto renew, a tick by the research queue** (the user: "Rn the game renews the research once it's finished, it goes for the next level. I want the possibility to disable it"): off, the client orders
   each level the research renewed off the queue again as the day that finished the one before is over; the rule, the save and the hash as they were (`CAutoRenew`; [`technologyscreen.md`](mechanics/technologyscreen.md), 6.1).
+- **How the production sliders are automated, for a mod's own controls** (the user: "It should be manual/auto, and auto shows a settings button that takes you to a modal"): a page reads and orders the level (`OpenHOI3.SliderAutomation`,
+  `SetSliderAutomation`), shows at the next frame what it ordered, and its window over a screen leaves the top bar clear; a slider or a typed figure whose entry is gone goes with it. First used for BlackICE's IC Spending ([`nativepages.md`](mechanics/nativepages.md), 6 and 7).

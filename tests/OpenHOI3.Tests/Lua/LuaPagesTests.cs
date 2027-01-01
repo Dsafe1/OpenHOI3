@@ -1003,6 +1003,45 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void APageReadsThePlayersSliderAutomationAndOrdersALevel()
+	{
+		Page("sliders", "return { window = 'w', "
+			+ "Collect = function(player) return { mine = OpenHOI3.SliderAutomation(player), "
+			+ "nobodys = tostring(OpenHOI3.SliderAutomation('XXX')) } end, "
+			+ "Act = function(action, value, player) Answered = tostring(OpenHOI3.SetSliderAutomation(player, value)) end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			CGameState state = State();
+			CModPage page = windows.Pages[0];
+
+			// Nobody plays it: it has no automation of a player's.
+			windows.Collect(state, page, Ger);
+			Assert.DoesNotContain("mine", windows.Shown(page));
+
+			state.Played.Add(Ger);
+			state.AutomationOf(Ger).Sliders = 2;
+			windows.Collect(state, page, Ger);
+			Assert.Contains("\"level\":2", windows.Shown(page));
+			Assert.Contains("\"delegated\":false", windows.Shown(page));
+			Assert.Contains("\"nobodys\":\"nil\"", windows.Shown(page));
+
+			// A level there is none of is no order; one there is waits for the screen to post it, and sets that level.
+			windows.Act(state, page, Ger, "set", "4");
+			windows.Act(state, page, Ger, "set", "1.5");
+			windows.Act(state, page, Ger, "set", "-1");
+			Assert.Empty(windows.TakePosted());
+			windows.Act(state, page, Ger, "set", "0");
+			OpenHOI3.Sim.Commands.CCommand order = Assert.Single(windows.TakePosted());
+			Assert.Equal(2, state.AutomationOf(Ger).Sliders);
+			Assert.True(order.MayExecute(state));
+			order.Execute(state);
+			Assert.Equal(0, state.AutomationOf(Ger).Sliders);
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
 	public void APageReadsTheGamesRulesAndSwitchesAFixWhereItsMachineMay()
 	{
 		Page("fixes", "local ImGui = OpenHOI3.ImGui return { "

@@ -67,7 +67,7 @@ public static class CUiWindowKind
 			Doc = "where the tooltips of what is in it stand: at the element, over the minimap's corner, or a choice's beside the window",
 			WordCapabilities = new Dictionary<string, string> { ["beside"] = "tooltips_beside" } },
 		CUiKeys.Word("top_bar", "as_made", "over") with { Default = "as_made", Capability = "top_bar_over",
-			Doc = "whether the top bar stands over an event's or a report's window while it is up, clear of what a theme darkens about it" },
+			Doc = "whether the top bar stands over an event's, a report's or a page's window while it is up, clear of what a theme darkens about it" },
 		CUiKeys.Word("prepare", "at_load", "when_opened", "never") with { Default = "when_opened" },
 		CUiKeys.Number("sample_width", least: 1) with { Doc = "how wide the check lays out a row, or a window put in another" },
 		CUiKeys.Name("controller") with { Since = CUiVersion.Later },

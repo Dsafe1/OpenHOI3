@@ -2298,6 +2298,10 @@ public partial class CSession : Node
 			stage.Follow(windows.OverScreens);
 			stage.Follow(windows.OverBar);
 		}
+		if (_nativePages is { } hosted)
+		{
+			stage.Follow(hosted);                               // a page's window over its screen, whose veil leaves the bar clear
+		}
 		stage.Covered = () => _statistics is { IsOpen: true, OverAll: true } || _warfare is { IsOpen: true, OverAll: true }
 			|| _nativePages?.Veiled is { } pages && pages.GetChildCount() > 0;
 		_offerStage = stage;

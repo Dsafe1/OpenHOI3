@@ -499,15 +499,16 @@ public partial class CNativePages : Control
 				{
 					_simulation.Post(command);
 				}
-				// Gathered again once the orders have reached the game.
-				page.CollectedAt = Time.GetTicksMsec() - (ulong)((CollectEvery - AfterAnOrder) * 1000.0);
+				// Gathered again once the orders have reached the game - or at the next frame, where the page asked for that.
+				page.CollectedAt = pages.TakeRefresh() ? 0 : Time.GetTicksMsec() - (ulong)((CollectEvery - AfterAnOrder) * 1000.0);
 			}
 			// Gathered after the frame's filling, for the next - and not while the game's hours run beside the frame.
 			if (!_busy() && (!page.Gathered || Time.GetTicksMsec() - page.CollectedAt >= CollectEvery * 1000.0))
 			{
 				pages.Collect(_simulation.State, page.Page, _player);
 				page.Gathered = true;
-				page.CollectedAt = Time.GetTicksMsec();
+				// A Refresh asked for as it gathers is this page's: what it ordered has not reached the game yet.
+				page.CollectedAt = pages.TakeRefresh() ? 0 : Time.GetTicksMsec();
 				// A window drawn by its declaration is handed what was gathered, where it changed.
 				if (page.Window.OwnSurface is { } surface && pages.Shown(page.Page) is { } json && json != page.Handed)
 				{

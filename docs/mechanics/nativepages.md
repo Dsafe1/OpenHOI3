@@ -124,6 +124,16 @@ screen opens - BlackICE's two openers wait for its production page to have dropp
 
 **A window of the screen's own that stands over part of it puts the openers away**: the production screen's convoy windows - the convoys' settings, a convoy's details, the making of one - and the dialog an order is confirmed in. An opener is drawn in the pages' layer, over the country screens, so it showed through those windows where it stood: BlackICE's Sliders AI and Trade AI buttons lay on the convoy settings' three boxes. While one is up the openers are hidden and come back as it shuts; a page's window that is open stays as it is (`CProductionView.DialogOpen`, `CSession.HostScreenCovered`). Seen under BlackICE with `--click`: both buttons gone with the settings and with a convoy's details up, and back after Close.
 
+**IC Spending** has taken the place of Prod. Sliders AI where the mod's windows are declared (`uilanguage.md`): a page docked in the
+production screen, `country_info/icspending.lua`, is its switch - Manual or Auto, where the original has the two arrows - and
+`country_info/prodsliders.lua` the window of Auto's settings: one of the game's own ways, or Custom, the rules the form set, a row a
+category in the order it is served. Both are `script/openhoi/icspending.lua`'s. There is no Enable and no Apply: Custom is the level
+Prioritize Upgrades with the mod's own rules switched on, posted together. A game that stands on that level with them off shows the
+game's own third way as what is in force, until another is chosen. **What it says each category gets today is asked of the function the
+day's setting of the sliders posts from**, `ProductionSliderShares` of `script/ai_production_minister.lua`, and never summed a second time.
+The form is kept, as `script/openhoi/prodslidersform.lua`, for an engine with no declared windows, which has no
+`OpenHOI3.SliderAutomation` either: that is what the page asks.
+
 ## 7. A page whose window the mod declares, docked in a screen
 
 Asked by the user, for BlackICE's utility to be "integrated into our new UI ... native": the Insert key's
@@ -139,8 +149,11 @@ Country Info pages shown in the country screens and the top bar. BlackICE's ten 
   the whole game. Where the host places no such window it stands over the screen at its own position.
   A docked page has no opener and no close. It reads the facts its host publishes: the diplomacy and the intelligence screens their
   `chosen_country`, the page having gathered for every country it may be.
+- **`top_bar = over`** on a page's window keeps the top bar clear of its veil and in use while it is up, as on an event's (`uilanguage.md`, section 11.3).
 - **`Act(action, value, player)`**: a key's `press = { act = <action> value = ... }` asks it. It is done where the game may be read, as a
-  `Collect` is - what the mod's Lua posts there is the player's order - and the page gathers again a quarter of a second later.
+  `Collect` is - what the mod's Lua posts there is the player's order - and the page gathers again a quarter of a second later, or at the
+  next frame where its `Act` calls `OpenHOI3.Refresh()`. One called in a `Collect` is that page's own too: so a page shows what it ordered
+  at once and gathers each frame until the game has it.
 
 A page with a window needs a `Fill`, a `Collect` or an `Act`: one whose window only shows what it gathers needs only its `Collect`. A
 declared window opens a country screen by the name a host is given (`open_screen`), as its tab would, and opens or shuts a native page's

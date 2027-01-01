@@ -82,6 +82,15 @@ public partial class CUiSurface
 				}
 			}
 		}
+		// One whose entry the page's data has no more, with what was being typed into it.
+		foreach ((string name, CUiTyped box) in _typed)
+		{
+			if (box.Visible && FieldNamed(name) is null)
+			{
+				box.Leave(takes: false);
+				box.Visible = false;
+			}
+		}
 	}
 
 	private CUiTyped MakeField(string name, CUiTextStyle style)

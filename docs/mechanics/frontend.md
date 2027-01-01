@@ -250,7 +250,10 @@ The theatre screen has no line. **The production screen's second selector**, `sl
 AUTOMATE_PRODUCTION, AUTOMATE_UPGRADES, AUTOMATE_REINFORCEMENT - the left arrow up, the right down, wrapping, a level above
 nought setting the sliders by it (`CSetSliderAutomationCommand`) [exe]; **while it is above Manual Control the sliders
 are greyed** and cannot be moved, and **handing production to the AI puts it back to Manual Control** - both ours, the
-original's sliders staying as they are and its level kept (`docs/compatibility.md`, entry 19). Its
+original's sliders staying as they are and its level kept (`docs/compatibility.md`, entry 19). **A mod may have controls of its own in
+the arrows' place** - *ours* -: its declared window leaves the three elements out, and a page of its reads and sets the level
+(`OpenHOI3.SliderAutomation`, `SetSliderAutomation`, `modwindows.md`, section 6), BlackICE's Manual and Auto (`nativepages.md`, section
+6); where nothing declares one the arrows stand as they are. Its
 **`auto_deployment_checkbox`** is the
 seventh flag, the finished units placed every hour while it is ticked [exe]. **The sliders are not sent** while the AI runs
 production, nor the technology screen's under Ai Control or Slider AI [exe]. `CAutomationText` in `Interface/Screens`

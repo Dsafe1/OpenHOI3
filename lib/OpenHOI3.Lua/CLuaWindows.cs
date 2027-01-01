@@ -159,8 +159,10 @@ end";
 			// Playthrough
 			global.Add(new CLuaPlaythrough(_game, localise));
 
-			// A read and the order that changes what it reads: Conversion, SetConversion; Rules, SetFix; Seed, Reseed.
+			// A read and the order that changes what it reads: Conversion, SetConversion; SliderAutomation, SetSliderAutomation;
+			// Rules, SetFix; Seed, Reseed.
 			global.Add(new CLuaConversions(_game));
+			global.Add(new CLuaSliderAutomation(_game));
 			global.Add(_fixes);
 			global.Add(_reseed);
 

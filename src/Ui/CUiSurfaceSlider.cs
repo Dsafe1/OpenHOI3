@@ -62,6 +62,7 @@ public partial class CUiSurface
 			}
 			bar.Position = new Vector2((float)box.Rect.X, (float)box.Rect.Y) - origin;
 			bar.Size = new Vector2((float)box.Rect.W, (float)box.Rect.H);
+			bool back = !bar.Visible;
 			bar.Visible = true;
 			CUiProps props = node.EffectiveProps(_conditions);
 			bar.Face.Style(props);
@@ -72,10 +73,22 @@ public partial class CUiSurface
 			if (other)
 			{
 				_barSaid[name] = says!.Value;
+			}
+			// One that comes back tells its fact too: another entry's slider of the name has told its own meanwhile.
+			if (other || back)
+			{
 				if (_window.FactOf(node.Name) != Written(bar.Value))
 				{
 					_window.Publish(node.Name, Written(bar.Value));
 				}
+			}
+		}
+		// One whose entry the page's data has no more.
+		foreach ((string name, CUiBar bar) in _bars)
+		{
+			if (bar.Visible && NodeNamed(name) is null)
+			{
+				bar.Visible = false;
 			}
 		}
 	}

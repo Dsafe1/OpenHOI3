@@ -26,6 +26,7 @@ ones for testing and have no section of their own.
 - A game watched with nobody playing has the minimap and the map mode buttons.
 - In enhanced games, the lobby can start and record an observer game, watched without fog.
 - In enhanced games, a mod's page can set the volume of each sound effect.
+- In enhanced games, a mod's page can read and set how the production sliders are automated.
 - In enhanced games, a mod can stop a battle's sound when its window is closed.
 - In enhanced games, events and decisions can ask for a minister's type.
 - In enhanced games, a mission's dates take the mouse wheel and bigger steps.
