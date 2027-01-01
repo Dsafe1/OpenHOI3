@@ -2718,3 +2718,20 @@ It is not impossible, only rare.
 every five seconds, no gap of 3 ms or more. Two more runs with other games beside them had four gaps of 11 ms, one buffer: three where nothing was given back, one within some tenths of a second of a giving back's beginning.
 
 Nothing of the game is read but whether it stands, and nothing changed. `SpareRoomWatchTests` has when it is due.
+
+### 61.3 Tried and not taken: a smaller buffer for what goes to the card
+
+What goes to the card passes through a buffer of the engine's that grows to 128 MB at most and is never given back (`rendering_device/staging_buffer/max_size_mb`). Held to
+32 MB the game holds 110 to 130 MB less. But whenever the political map's borders are made again - a province changing hands, a change of the map mode - 46 MB go through it at once, and what
+does not fit waits for the card. BlackICE's war of 1942: 32 changes of the map mode, the map zoomed out and in ten times, six great countries annexed by the console (9,911 provinces changed hands, 3,060 at most in one
+frame); three runs of each size in turn, two of 64, other games beside them.
+
+| | 128 MB | 64 MB | 32 MB |
+| --- | --- | --- | --- |
+| the borders' 46 MB handed over, the middle of 27 in each run | 3.4, 3.8 ms | 3.7, 3.7 | 8.7, 9.3, 14.5 |
+| the longest of them | 5.9 | 6.3 | 35.6 |
+| zooming: pictures over 16.7 ms | 1, 1, 2 | 1, 3 | 10, 19, 22 |
+| memory the driver holds in common with the program | 340 to 354 MB | 340 to 354 | 203 to 226 |
+
+So 32 MB makes pictures longer each time the borders change, and 64 gives nothing back. It may be asked again if what goes to the card for the borders becomes less. In the first run at 128 MB the map modes were not pressed,
+so its borders are not in the table. Not tried: a size between, and a second game loaded.
