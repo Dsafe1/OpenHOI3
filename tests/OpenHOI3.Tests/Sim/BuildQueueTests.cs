@@ -197,7 +197,7 @@ public class BuildQueueTests
 		// The original's, and not what it does for a unit already in the field.
 		CSubUnitType type = HeavyCruiser();
 		CCountry country = Germany();
-		country.HistoricalModels[type.Key] = new SortedDictionary<int, Dictionary<string, int>>
+		country.HistoricalModels[type.Key] = new SortedDictionary<int, IReadOnlyDictionary<string, int>>
 		{
 			[0] = new Dictionary<string, int> { ["cruiser_technology_1"] = 4, ["cruiser_technology_3"] = 2 },
 		};
@@ -217,7 +217,7 @@ public class BuildQueueTests
 	{
 		CSubUnitType type = HeavyCruiser();
 		CCountry country = Germany();
-		country.HistoricalModels[type.Key] = new SortedDictionary<int, Dictionary<string, int>>
+		country.HistoricalModels[type.Key] = new SortedDictionary<int, IReadOnlyDictionary<string, int>>
 		{
 			[0] = new Dictionary<string, int> { ["cruiser_technology_1"] = 4, ["cruiser_technology_3"] = 2 },
 		};
@@ -270,7 +270,7 @@ public class BuildQueueTests
 	{
 		CSubUnitType type = HeavyCruiser();
 		CCountry country = Germany();
-		country.HistoricalModels[type.Key] = new SortedDictionary<int, Dictionary<string, int>>();
+		country.HistoricalModels[type.Key] = new SortedDictionary<int, IReadOnlyDictionary<string, int>>();
 		var construction = new CConstruction(country.Tag) { Duration = CFixedPoint.FromInt(6) };
 		construction.Brigades.Add(new CBrigadeOrder(type) { HistoricalModel = 2 });
 		country.Constructions.Add(construction);

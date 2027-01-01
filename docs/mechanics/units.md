@@ -341,7 +341,8 @@ blocks are named `<unit type>.<number>`: `confirmed`
 - A number past the models the country has must be exactly the next one, which adds a
   model. Any other is refused.
 - A technology with nothing for that type is refused.
-- **Ours**: each refusal is reported, as the original logs it.
+- **Ours**: each refusal is reported, as the original logs it. And models that list the same are one list, which
+  nothing may change (`docs/performance.md`, section 52).
 
 `measured`: where a country's file has the model, all 3,215 levels on its brigades are
 the file's.

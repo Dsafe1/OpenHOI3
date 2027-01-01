@@ -379,12 +379,27 @@ public class OrderOfBattleTests : IDisposable
 
 		CCountries countries = ReadModels(types, Technologies(types));
 
-		Dictionary<string, int> model = countries.Find("AAA")!.HistoricalModels["foot_brigade"][1];
+		IReadOnlyDictionary<string, int> model = countries.Find("AAA")!.HistoricalModels["foot_brigade"][1];
 		Assert.Equal(3, model["rifles"]);
 		Assert.Equal(1, model["drill"]);
 		Assert.False(model.ContainsKey("goggles"));
 		Assert.Empty(countries.Find("BBB")!.HistoricalModels);
 		Assert.Empty(_warnings);
+	}
+
+	[Fact]
+	public void ModelsThatListTheSameAreOneList()
+	{
+		Write("units/models/AAA.txt", "foot_brigade.1 = { rifles = 3 drill = 1 }\nfoot_brigade.2 = { rifles = 3 drill = 2 }\n");
+		Write("units/models/BBB.txt", "foot_brigade.1 = { rifles = 3 drill = 1 }\n");
+		Dictionary<string, CSubUnitType> types = Types();
+
+		CCountries countries = ReadModels(types, Technologies(types));
+
+		IReadOnlyDictionary<string, int> one = countries.Find("AAA")!.HistoricalModels["foot_brigade"][1];
+		Assert.Same(one, countries.Find("BBB")!.HistoricalModels["foot_brigade"][1]);
+		Assert.Equal(2, countries.Find("AAA")!.HistoricalModels["foot_brigade"][2]["drill"]);
+		Assert.Equal(1, one["drill"]);
 	}
 
 	[Fact]
@@ -428,7 +443,7 @@ public class OrderOfBattleTests : IDisposable
 
 		CCountries countries = ReadModels(types, Technologies(types), defaultCount: 2);
 
-		SortedDictionary<int, Dictionary<string, int>> models = countries.Find("AAA")!.HistoricalModels["foot_brigade"];
+		SortedDictionary<int, IReadOnlyDictionary<string, int>> models = countries.Find("AAA")!.HistoricalModels["foot_brigade"];
 		Assert.Equal(new[] { 2, 3 }, models.Keys);
 		Assert.Contains(_warnings, warning => warning.Contains("foot_brigade.4"));
 	}
@@ -441,7 +456,7 @@ public class OrderOfBattleTests : IDisposable
 
 		CCountries countries = ReadModels(types, Technologies(types));
 
-		Dictionary<string, int> model = countries.Find("AAA")!.HistoricalModels["staff_brigade"][0];
+		IReadOnlyDictionary<string, int> model = countries.Find("AAA")!.HistoricalModels["staff_brigade"][0];
 		Assert.Equal(new[] { "drill" }, model.Keys);
 		Assert.Contains(_warnings, warning => warning.Contains("AAA.txt:1: 'rifles' is not a technology of the unit type staff_brigade"));
 		Assert.Contains(_warnings, warning => warning.Contains("AAA.txt:1: 'nonsense' is not a technology of the unit type staff_brigade"));

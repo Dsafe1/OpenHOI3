@@ -234,9 +234,9 @@ public class UnitTests
 		CTechnology smallarms = Technology("smallarms", type);
 		CTechnology support = Technology("support", type);
 		CCountry country = Country();
-		country.HistoricalModels[type.Key] = new SortedDictionary<int, Dictionary<string, int>>
+		country.HistoricalModels[type.Key] = new SortedDictionary<int, IReadOnlyDictionary<string, int>>
 		{
-			[1] = new() { ["smallarms"] = 4 },
+			[1] = new Dictionary<string, int> { ["smallarms"] = 4 },
 		};
 		CGameState state = State(country);
 
@@ -251,9 +251,9 @@ public class UnitTests
 		CSubUnitType type = Infantry();
 		CTechnology smallarms = Technology("smallarms", type);
 		CCountry country = Country();
-		country.HistoricalModels[type.Key] = new SortedDictionary<int, Dictionary<string, int>>
+		country.HistoricalModels[type.Key] = new SortedDictionary<int, IReadOnlyDictionary<string, int>>
 		{
-			[10] = new() { ["smallarms"] = 12 },
+			[10] = new Dictionary<string, int> { ["smallarms"] = 12 },
 		};
 		CGameState state = State(country, models: 10);
 

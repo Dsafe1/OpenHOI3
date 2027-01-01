@@ -580,9 +580,9 @@ public sealed class CCountry
 	/// <summary>
 	/// The historical models its files spell out, by unit type and then by number: the
 	/// level of each technology the model lists. A model no file gives is worked out by
-	/// <see cref="CHistoricalModels"/>.
+	/// <see cref="CHistoricalModels"/>. Models that list the same are one list, which nothing may change.
 	/// </summary>
-	public Dictionary<string, SortedDictionary<int, Dictionary<string, int>>> HistoricalModels { get; } =
+	public Dictionary<string, SortedDictionary<int, IReadOnlyDictionary<string, int>>> HistoricalModels { get; } =
 		new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>

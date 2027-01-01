@@ -27,6 +27,9 @@ public static class CHistoricalModelReader
 	{
 		warn ??= CDiagnostics.Problem;
 
+		// BlackICE's files spell out 121,000 models of which 960 differ: each list once (docs/performance.md, section 52).
+		var met = new Dictionary<string, IReadOnlyDictionary<string, int>>(StringComparer.Ordinal);
+		var listed = new System.Text.StringBuilder();
 		// Each fault said once at its file and line, in the files' order (logs.md, section 4).
 		foreach (string file in directories.ListFiles(ModelDirectory, "*.txt"))
 		{
@@ -77,9 +80,9 @@ public static class CHistoricalModelReader
 					warn(CDiagnostics.Located(file, block.Line, $"{block.Key} is no whole number of a model; read as model 0"));
 				}
 
-				if (!country.HistoricalModels.TryGetValue(type.Key, out SortedDictionary<int, Dictionary<string, int>>? models))
+				if (!country.HistoricalModels.TryGetValue(type.Key, out SortedDictionary<int, IReadOnlyDictionary<string, int>>? models))
 				{
-					country.HistoricalModels[type.Key] = models = new SortedDictionary<int, Dictionary<string, int>>();
+					country.HistoricalModels[type.Key] = models = new SortedDictionary<int, IReadOnlyDictionary<string, int>>();
 				}
 				// A number past the models there are has to be the very next one.
 				int count = defaultCount;
@@ -117,7 +120,18 @@ public static class CHistoricalModelReader
 					}
 					levels[technology.Name] = level;
 				}
-				models[number] = levels;
+				listed.Clear();
+				foreach ((string technology, int level) in levels)
+				{
+					listed.Append(technology).Append('=').Append(level).Append('\n');
+				}
+				string content = listed.ToString();
+				if (!met.TryGetValue(content, out IReadOnlyDictionary<string, int>? same))
+				{
+					levels.TrimExcess();
+					met[content] = same = levels;
+				}
+				models[number] = same;
 			}
 		}
 	}
