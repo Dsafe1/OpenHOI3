@@ -44,6 +44,9 @@ names its own.
 
 ## 2. An own convoy
 
+**The player reads *Manual*** for it (the user's word), against *Automatic*: the words are the mod's. *Own* is the name here, in the
+choice, the save and the code.
+
 **What it is.** A `CConvoy` with `IsOwn`, and `IsByHand` where a player made it so (section 9). Only a supply or a resource convoy can be own, never a trade or a
 lend-lease one: a trade route and the giving of aid make and end theirs.
 
