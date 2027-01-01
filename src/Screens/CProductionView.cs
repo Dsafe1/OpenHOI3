@@ -134,8 +134,13 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		{
 			if (window.TryFindButton(name) is { } arrow)
 			{
-				arrow.Pressed += () => Simulation.Post(new CSetSliderAutomationCommand(Player.Tag, CAutomationText.Step(
-					Simulation.State.AutomationOf(Player.Tag).Sliders, left, Sim.Settings.CPlayerAutomation.SliderLevels)));
+				arrow.Pressed += () =>
+				{
+					// What the player set within the last second goes first, or it would be sent after the script's shares.
+					Send(_sliders?.Flush());
+					Simulation.Post(new CSetSliderAutomationCommand(Player.Tag, CAutomationText.Step(
+						Simulation.State.AutomationOf(Player.Tag).Sliders, left, Sim.Settings.CPlayerAutomation.SliderLevels)));
+				};
 			}
 		}
 		_autoDeployment = window.TryFindButton("auto_deployment_checkbox");
@@ -800,8 +805,11 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		return _sliders;
 	}
 
-	/// <summary>Whether what the sliders hold is the player's to send: not while the AI runs production, and not a game played back.</summary>
-	private bool SlidersOwned => Simulation.TakesCommands && !Simulation.State.AutomationOf(Player.Tag).Has(Sim.Settings.EAutomation.Production);
+	/// <summary>
+	/// Whether what the sliders hold is the player's to send: not while the AI runs production or the slider automation sets
+	/// them, whose day's shares a change of the IC would overwrite with the day before's, and not a game played back.
+	/// </summary>
+	private bool SlidersOwned => Simulation.TakesCommands && Simulation.State.AutomationOf(Player.Tag).SetsProductionSliders;
 
 	/// <summary>Closing the screen sends what the player had set and not yet sent.</summary>
 	protected override void Closing()

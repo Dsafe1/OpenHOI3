@@ -144,6 +144,10 @@ public sealed class CSliderPanel
 	/// </summary>
 	public void Follow(CFixedPoint total, ReadOnlySpan<CFixed15> shares, bool owned)
 	{
+		if (!owned)
+		{
+			_sent = null;                                    // the shares are the script's: nothing of the player's is waited for
+		}
 		if (_sent is not null && Same(shares, _sent))
 		{
 			_known = _sent;                                  // the game has what was sent

@@ -152,6 +152,23 @@ public class AutomationTests
 	}
 
 	[Fact]
+	public void The_production_sliders_are_the_players_only_at_Manual_Control_with_production_his()
+	{
+		var automation = new CPlayerAutomation();
+		Assert.True(automation.SetsProductionSliders);
+
+		for (int level = 1; level < CPlayerAutomation.SliderLevels; level++)
+		{
+			automation.Sliders = level;
+			Assert.False(automation.SetsProductionSliders);
+		}
+
+		automation.Sliders = 0;
+		automation.Flags[(int)EAutomation.Production] = 1;
+		Assert.False(automation.SetsProductionSliders);
+	}
+
+	[Fact]
 	public void Production_handed_to_the_AI_puts_the_slider_automation_back_to_Manual_Control()
 	{
 		CGameState state = World(out CCountry _, out CCountry _);

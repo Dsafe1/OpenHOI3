@@ -168,7 +168,10 @@ was seen of the running game.
 **Ours** (`docs/compatibility.md`, entry 57, the user's choice): **the open screen's rule whether the screen is open or
 not**. The sliders' amounts and locks stand from the game's first frame, before either screen is first opened, and each
 screen follows its total every frame it is not up as it does while it is, sending what that makes - except while the AI
-holds the sliders, and in a game played back, where the sliders are put back by the shares. The amounts are the
+holds the sliders, and in a game played back, where the sliders are put back by the shares. **The production screen's
+slider automation above Manual Control holds them too** (`CPlayerAutomation.SetsProductionSliders`): at first it was not
+asked, and on a day the IC changed the screen, open or not, sent the day before's amounts over the shares the script had
+just set. The amounts are the
 sliders' own, as the original's screen keeps its own, so a locked slider keeps its amount to the thousandth - put back
 from the game's shares at each change, cut off at a part of the whole in 32768, it lost up to that much every time.
 **A save and a load do not quite reproduce them**: a load makes the sliders again from the shares, so a locked slider

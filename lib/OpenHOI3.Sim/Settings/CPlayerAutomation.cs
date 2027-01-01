@@ -30,6 +30,13 @@ public sealed class CPlayerAutomation
 	/// </summary>
 	public int Sliders { get; set; }
 
+	/// <summary>
+	/// Whether the production sliders are the player's to set: production his and the slider automation at Manual Control.
+	/// Otherwise the install's script sets them each day, and what a screen holds of them is not sent
+	/// (<c>docs/mechanics/sliders.md</c>, section 3).
+	/// </summary>
+	public bool SetsProductionSliders => !Has(EAutomation.Production) && Sliders == 0;
+
 	public bool Has(EAutomation area) => Flags[(int)area] == 1;
 
 	/// <summary>The levels of the slider automation.</summary>
