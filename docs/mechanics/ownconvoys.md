@@ -332,7 +332,7 @@ no button and the original's windows are as they are. Another look of the same m
 
 | window | where | elements |
 | --- | --- | --- |
-| `openhoi_convoy_tools` | over the map for as long as it is in the convoy mode, `moveable` | `new`, `remove`, `seas`, the first two shown with `own_convoys` and the third with `convoy_sea_marks`, each with an icon of its name and `_chosen` shown behind the one in hand; `hint`, a text; the icons `background`, `background_seas` and `background_shown` |
+| `openhoi_convoy_tools` | over the map for as long as it is in the convoy mode, `moveable` | `new`, `remove`, `seas`, the first two shown with `own_convoys` and the third with `convoy_sea_marks`, each with an icon of its name and `_chosen` shown behind the one in hand; `close`; `hint`, a text; the icons `background`, `background_seas` and `background_shown` |
 | `openhoi_convoy_map` | part of `openhoi_convoy_tools` while a convoy is shown | `title`, `hint`, `close`, `remove`, `details` |
 | `openhoi_convoy_settings` | part of `convoy_settings` | `draw` |
 | `openhoi_convoy_own` | part of `convoy_details` | `own`, a tick, with its words in the text `own_label`; `show`; `note` and `advice`, texts; `note_ground`, an icon shown while it does not sail, and `advice_ground`, one shown with the second |
@@ -352,7 +352,8 @@ original has them, but for the faint lines of marked seas every mode has. In it:
   says its two harbours, what it carries, its ships and why it does not sail. A click shows it, and a click again at the same place
   the next one there. Over a sea without one the pointer says what the brushes say;
 - a tool is taken by its button and put down by the same button, a right click or Escape, and the map stays in the mode. Another mode or a screen
-  over the map lets go of everything.
+  over the map lets go of everything. `close` in the window's corner leaves the mode for the naval
+  one, whose button lists it, as the other listed modes go back to theirs.
 
 A convoy is under the pointer within 12 pixels of its disc or 6 of its line [engine] (`CConvoyPicker`): the disc first, then the nearest line.
 Supplies lie beside resources on the same way, by the three pixels their arrows are apart.

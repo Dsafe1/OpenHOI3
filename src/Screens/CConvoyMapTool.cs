@@ -87,6 +87,7 @@ public sealed partial class CConvoyMapTool : Control
 		Bind(_tools, "new", "NEW", () => Toggle(_drawing.Stage is EConvoyDrawing.PickStart or EConvoyDrawing.PickEnd, Begin));
 		Bind(_tools, "remove", "REMOVE", () => Toggle(_drawing.Stage == EConvoyDrawing.Remove, BeginRemove));
 		MakeSeas();
+		Bind(_tools, "close", null, Leave);
 		Bind(_strip, "close", null, PutDown);
 		Bind(_strip, "details", "DETAILS", () =>
 		{
@@ -187,6 +188,13 @@ public sealed partial class CConvoyMapTool : Control
 		_made = "";
 		_drawing.Browse();
 		Show();
+	}
+
+	/// <summary>The mode left and its window with it, for the naval one, whose button lists it: as the other listed modes are left.</summary>
+	private void Leave()
+	{
+		PutAway();
+		_mapView.Mode = CMapView.MapMode.Naval;
 	}
 
 	/// <summary>A new convoy drawn, the map put in the convoy mode first where it is in another.</summary>
