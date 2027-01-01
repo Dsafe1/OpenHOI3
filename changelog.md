@@ -8,7 +8,7 @@ ones for testing and have no section of their own.
 
 ## [Unreleased]
 
-## [1.1.4] - 2026-12-31
+## [1.1.4] - 2027-01-01
 
 ### Added
 
