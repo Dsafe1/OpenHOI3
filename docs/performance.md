@@ -2705,3 +2705,41 @@ The longest frame of the way out from the height a game opens at, BlackICE, 1936
 | from the start of the program to the game's first frame | 18.5, 16.6, 16.0, 16.4 s | 16.1, 21.4, 16.5, 18.2 |
 
 The loading is no longer beyond the spread of the runs; the second run of each pair now had other games running beside it.
+
+## 62. What the map drew that nobody sees (2027-01-01)
+
+Three things, found by taking one part of the map after another out of the picture:
+
+- **The original's border lines on a political map that has none of them.** BlackICE's effect files draw the borders there
+  from the distance fields and give the original's lines an alpha of nought, and they were drawn all the same: about half of all
+  the map's draw calls. A map look says so now (`political_borders = no`; `mechanics/mapdraw.md`, section 9), and the
+  camera's mask leaves their layer out (`CMapSurface.BordersDrawn`). Their meshes, materials and lookup stay as they are and follow the
+  game, so another map mode has them by one change of the mask: nothing is made, and nothing put into or taken out of the
+  engine's tree, which is what made showing thousands of nodes slow (section 2).
+- **The sea zones' borders, a mesh a tile**, over 900 drawn one after another with the map far out. Four by four tiles are a
+  mesh now (`CWaterBorderGroups`). They are made once, with the surface; no change of hands touches them. A mesh is drawn in
+  one copy of the map as a whole, so they are no larger: on a screen wider than some 2.5 to 1 with the whole map's height in view
+  a piece at the far edge may stand in the other copy up to 100 map pixels sooner than a tile did.
+- **The screen's halvings, made for every frame** because the screen pass's shader names them for its blur, though nothing is
+  blurred but by a leaning camera and the game's opening. The pass is two shaders, one without
+  (`MapScreenFlat.gdshader`), and the one that is needed is shown. Both are drawn in the pass's first three frames, the one not
+  needed under the other with nought for every strength, so that neither is first compiled as the camera comes down.
+
+BlackICE, 1936, the clock stopped, exports, 1920 x 1080, one run each beside other programs; the median frame, the draw calls, the card's and
+the drawing processor's time, ms:
+
+| | before | now |
+| --- | --- | --- |
+| political, the height a game opens at | 1.31; 1,859; 0.58; 0.57 | 1.00; 915; 0.37; 0.37 |
+| political, near, the camera leaning | 1.52; 1,381; 0.51; 0.47 | 1.03; 554; 0.37; 0.29 |
+| political, far out | 3.33; 7,307; 0.97; 1.92 | 2.03; 3,387; 0.68; 0.95 |
+| terrain, the height a game opens at | 1.38; 1,859; 0.51; 0.58 | 1.24; 1,821; 0.45; 0.55 |
+| terrain, far out | 3.39; 7,295; 0.85; 1.93 | 2.68; 5,049; 0.78; 1.38 |
+
+A change of map mode has a frame or two of 15 to 60 ms in both, the colours and the borders' lookup made again and a collection where one falls in;
+coming near, where the other pass takes over, the longest was 66 before and 26 now.
+
+**The pictures are the same.** A hundred and eleven set beside each other, the water held and the camera not moved: at four heights every map mode, a unit
+chosen, a page and the menu open in Black ICE, and map modes in Classic and Cold War; and seven under the Legacy map. 107 have no pixel
+that differs. Two, of a unit chosen nearer the ground, differ in the running dashes of the lines to its headquarters, and two in Classic by one step of colour in
+two and three pixels of the interface. Two runs of the build before, set beside each other at one of these heights, differ in the same ways.

@@ -821,7 +821,7 @@ public partial class CMapView : Node2D
 			{
 				_surface.Style = SurfaceStyle;
 				_surface.TreeSnow = value == MapMode.Weather ? Snowed : null;
-				CMapSurface.PoliticalShown = PoliticalShown;
+				_surface.PoliticalShown = PoliticalShown;
 			}
 			RefreshColours();
 		}
@@ -895,7 +895,7 @@ public partial class CMapView : Node2D
 		{
 			_surface.Style = SurfaceStyle;
 			_surface.PreparesTint = _state.Rules.Enhanced;
-			CMapSurface.PoliticalShown = PoliticalShown;
+			_surface.PoliticalShown = PoliticalShown;
 		}
 		_material = new ShaderMaterial { Shader = GD.Load<Shader>(ShaderPath) };
 		_provinceIds = BuildProvinceTexture();
@@ -1231,7 +1231,7 @@ public partial class CMapView : Node2D
 			if (_surface is not null)
 			{
 				_surface.Style = SurfaceStyle;
-				CMapSurface.PoliticalShown = PoliticalShown;
+				_surface.PoliticalShown = PoliticalShown;
 			}
 			RefreshColours();
 		}

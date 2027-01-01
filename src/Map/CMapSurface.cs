@@ -57,14 +57,30 @@ public partial class CMapSurface : Node3D
 	private const string SharedPolitical = "fx_map_political";
 
 	/// <summary>Whether the political map mode is shown, handed to every effect that reads <c>OpenhoiPolitical</c>.</summary>
-	public static bool PoliticalShown
+	public bool PoliticalShown
 	{
 		set
 		{
 			RegisterShared();
 			RenderingServer.GlobalShaderParameterSet(SharedPolitical, value ? 1f : 0f);
+			_politicalShown = value;
+			if (_camera is { } camera)
+			{
+				ApplyBorderHeight(camera.Height);
+			}
 		}
 	}
+
+	private bool _politicalShown = true;
+
+	/// <summary>
+	/// Whether the land borders are drawn: under the height that shows them, and not on the political map where the mod's look
+	/// says its effect files leave them clear there (<see cref="CMapLook.PoliticalBorders"/>) - half of all the map drew,
+	/// for nothing (<c>docs/performance.md</c>, section 62). They are left out by the camera's mask, so a change of map mode
+	/// makes and moves nothing.
+	/// </summary>
+	private bool BordersDrawn(float height) =>
+		height < BorderCutoff && !(_politicalShown && !_gui.MapLook.PoliticalBorders && KnowledgeInAlpha);
 
 	private static readonly Dictionary<string, string> TimedShared = new(Shared) { ["vTime"] = SharedTime };
 
@@ -1145,14 +1161,24 @@ public partial class CMapSurface : Node3D
 	/// <summary>The three materials, for a tile drawn a map's width west, where it is, and a width east.</summary>
 	private readonly ShaderMaterial[] _waterBorderMaterials = new ShaderMaterial[3];
 
-	/// <summary>Each tile's water-border mesh with the middle of its tile and the copy of the map it was last given.</summary>
+	/// <summary>
+	/// How many tiles a mesh of water borders is wide and high, 200 map pixels: a mesh a tile was over 900 drawn one after
+	/// another with the whole map in view. Not wider, for a mesh is drawn in one copy of the map as a whole.
+	/// </summary>
+	private const int WaterBorderSide = 4;
+
+	/// <summary>The most quads a mesh of them holds, whose four corners each are numbered in 16 bits.</summary>
+	private const int WaterBorderQuads = ushort.MaxValue / 4;
+
+	/// <summary>Each water-border mesh with the middle of its tiles and the copy of the map it was last given.</summary>
 	private readonly List<(MeshInstance3D Instance, int MiddleX, int Copy)> _waterBorderTiles = new();
 
 	private readonly Node3D _waterBorders = new() { Name = "WaterBorders" };
 
 	/// <summary>
-	/// The sea zones' borders: for each tile of the corner cache's quads a mesh, each quad four vertices and six indices as the
-	/// original builds them (B.8). *Ours*: the vertices hold the map's own coordinates and not the tile's - the original's
+	/// The sea zones' borders: for each four by four tiles (<see cref="WaterBorderSide"/>) of the corner cache's quads a mesh,
+	/// each quad four vertices and six indices as the original builds them (B.8), a tile at a time there. They are made once,
+	/// with the surface: nothing in play changes them. *Ours*: the vertices hold the map's own coordinates and not the tile's - the original's
 	/// world-view-projection is the tile's middle less the camera's place, and the product is the same - so that three
 	/// materials, one for each copy of the map, serve every tile, and moving the camera sets three matrices.
 	/// </summary>
@@ -1177,13 +1203,8 @@ public partial class CMapSurface : Node3D
 		}
 		_waterBorderAll = translations;
 		int columns = _map.Width / CQuadTile.Size + 1;
-		for (int index = 0; index < cache.WaterBorders.Length; index++)
+		foreach ((int column, IReadOnlyList<CWaterBorderQuad> quads) in CWaterBorderGroups.Of(cache.WaterBorders, columns, WaterBorderSide, WaterBorderQuads))
 		{
-			IReadOnlyList<CWaterBorderQuad> quads = cache.WaterBorders[index];
-			if (quads.Count == 0)
-			{
-				continue;
-			}
 			// The four corners of each pixel's quad: (x − 1, y − 1), (x − 1, y), (x, y), (x, y − 1), uv (0,1), (0,0), (1,0), (1,1).
 			var indices = new ushort[quads.Count * 6];
 			for (int q = 0; q < quads.Count; q++)
@@ -1196,9 +1217,9 @@ public partial class CMapSurface : Node3D
 				indices[q * 6 + 4] = (ushort)(n + 3);
 				indices[q * 6 + 5] = (ushort)n;
 			}
-			int middle = index % columns * CQuadTile.Size + CQuadTile.Size / 2;
+			int middle = column * CQuadTile.Size + WaterBorderSide * CQuadTile.Size / 2;
 			int slot = SlotAt(middle);
-			MeshInstance3D instance = MakeMesh($"WaterBorder{index}", indices, quads.Count * 4, effect.Translation,
+			MeshInstance3D instance = MakeMesh($"WaterBorder{_waterBorderTiles.Count}", indices, quads.Count * 4, effect.Translation,
 				_waterBorderMaterials[slot],
 				(semantic, v) =>
 				{
@@ -1223,7 +1244,7 @@ public partial class CMapSurface : Node3D
 				z0 = MathF.Min(z0, quad.Y - 1);
 				z1 = MathF.Max(z1, quad.Y);
 			}
-			_culling.Add(instance, x0, z0, x1, z1, index % columns * CQuadTile.Size + CQuadTile.Size / 2);
+			_culling.Add(instance, x0, z0, x1, z1, middle);
 		}
 	}
 
@@ -2346,7 +2367,7 @@ public partial class CMapSurface : Node3D
 	/// <summary>The land borders shown only under `border_cutoff`, so never in the far view, with the picture the height takes.</summary>
 	private void ApplyBorderHeight(float height)
 	{
-		bool shown = height < BorderCutoff;
+		bool shown = BordersDrawn(height);
 		if (shown != _bordersShown)
 		{
 			_bordersShown = shown;
