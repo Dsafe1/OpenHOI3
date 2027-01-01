@@ -2597,6 +2597,7 @@ of the engine's and takes 77, a line of the production queue 190 and 100, a buil
 **The declared windows drawn once behind the loading screen** (`CUiClient.ShowUnseen`) were all 336 made at once, 155 MB of the engine's, and let go
 together; the C library keeps such room and little fits into its pieces. They go twenty-four at a time, and the front end's - the lobby alone kept 19 MB,
 the end screen 37 - are declared `prepare = never` and left out.
+Since 2027-01-01 most of it is done before the main menu (section 64).
 
 **What the top bar did in every frame of a game at its top speed.** Of 11.8 GB allocated in 25 seconds there the interface made 2.0, and it had 11 of a minute's
 seconds of the main thread, nearly all for one window: the stocks' figures roll over as they change, once a day, and at that speed some always are. Three things, each measured by window:
@@ -2801,3 +2802,30 @@ coming near, where the other pass takes over, the longest was 66 before and 26 n
 chosen, a page and the menu open in Black ICE, and map modes in Classic and Cold War; and seven under the Legacy map. 107 have no pixel
 that differs. Two, of a unit chosen nearer the ground, differ in the running dashes of the lines to its headquarters, and two in Classic by one step of colour in
 two and three pixels of the interface. Two runs of the build before, set beside each other at one of these heights, differ in the same ways.
+
+## 64. The declared windows drawn once before the main menu, and the builders as they are opened (2027-01-01)
+
+Exports of BlackICE in its first theme, 1920 x 1080, hidden, no limit on the frames; the build before beside the build with them.
+
+**The declared windows drawn once** (`mechanics/loadingscreen.md`, section 4) took 0.68 s of each entry into a game with the computer quiet and 0.85 to 1.03
+beside other work. Two thirds of that is what each window first needs - 549 pictures, five shaders, its tree, its letters - and the rest the making of 319
+windows nobody sees, which a second game of a run paid again for nothing. They are drawn while the front end's files are read on their own threads, 0.9 s to
+6 s from the program's start, and the client keeps what was drawn. From Play to the map ready, one quiet run each: **7.5 s before, 6.8 after**; in a second and a
+third game of the run likewise nothing is drawn. From the start to the loading's end, three runs each in turn: 11.3 to 11.8 s before, 11.0 to 12.3 after, the last beside other work: no
+longer beyond the spread. The main menu is not touched: twenty seconds of it had a middle frame of 2.7 ms and a longest of 7.7 before, 2.7 and 10.3 after.
+
+*Behind the main menu itself* it was tried first, one or two windows a frame, and not kept: the technology screen's home takes some 45 ms to make and nine others over 7,
+none of which can be cut, and the garbage of all brought four to seven collections of 10 to 20 ms into a picture that moves all the time.
+
+**The builders made as they are opened.** The production screen made the division designer, the ship, air and brigade builders with itself, 11 ms of its first
+opening with their pictures and letters at hand and some 23 without; each is made as it is first opened now (`CBuilderWindow.Make`). The longest frame of a first
+opening in ms, Italy on 1 January 1936, the clock paused, three runs each, other work beside most of them, .NET's collections in them:
+
+| | Production | division | ship | air | brigade |
+| --- | --- | --- | --- | --- | --- |
+| before | 55, 64, 74 | 77, 91, 96 | 15, 17, 17 | 34, 10, 9 | 82, 53, 38 |
+| after | 77, 43, 41 | 65, 54, 98 | 41, 19, 34 | 67, 10, 47 | 50, 42, 159 |
+
+The first and the last of *after* had the most beside them (7.2 and 5.5 processors' worth; 2.2 in the middle one): what a builder's own making adds to its opening, 2 to 5 ms, is under that spread.
+The listing of the 23,000 portraits, which the first look for a picture that is not there makes off Windows, takes 9 to 17 ms and 6 more for the install's; for a game begun from the
+menu it was made before the game was, so it is not read ahead.

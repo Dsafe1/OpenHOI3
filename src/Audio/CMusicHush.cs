@@ -30,7 +30,7 @@ public static class CMusicHush
 				Windows.RemoveAt(i);
 				continue;
 			}
-			if (shown is null && window.IsInsideTree() && window.IsVisibleInTree() && window.IsUp)
+			if (shown is null && window.IsInsideTree() && window.IsVisibleInTree() && window.IsUp && !Ui.CUiUnseenView.Holds(window))
 			{
 				shown = look;
 			}

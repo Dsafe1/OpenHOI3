@@ -347,10 +347,14 @@ public partial class CUiSurface : Control, IUiMoving, IUiTips, Interface.Ui.Layo
 	private (double W, double H, double Scale) _laidFor;
 	private bool _repaint;
 
+	/// <summary>Whether it is only drawn once where nobody sees it (<see cref="CUiUnseenView"/>), and is no window of the screen's.</summary>
+	internal bool Unseen { get; private set; }
+
 	public override void _EnterTree()
 	{
 		_painter ??= new CUiCanvasPainter(_client, GetCanvasItem());
 		TellPainter();
+		Unseen = CUiUnseenView.Holds(this);
 		_client.Made(this);
 		_inView = CUiViewHold.Holds(this);
 		JoinDeck();

@@ -64,7 +64,7 @@ public partial class CUiSurface
 	/// <summary>Up and in the tree: one of its deck's cards from here on.</summary>
 	private void JoinDeck()
 	{
-		_spec = _leaving ? null : CUiDeckSpec.Of(_declared.Props, Look);
+		_spec = _leaving || Unseen ? null : CUiDeckSpec.Of(_declared.Props, Look);
 		if (_spec is null)
 		{
 			return;

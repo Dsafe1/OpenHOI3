@@ -44,7 +44,7 @@ public abstract partial class CBuilderWindow : Control
 	protected CGuiContext Context { get; private set; } = null!;
 	protected CSimulation Simulation { get; private set; } = null!;
 
-	/// <summary>The window, or null when no file declares it.</summary>
+	/// <summary>The window, or null while it is not made (<see cref="Make"/>) or when no file declares it.</summary>
 	protected CGuiWindow? Window { get; private set; }
 
 	/// <summary>The country ordering.</summary>
@@ -95,7 +95,23 @@ public abstract partial class CBuilderWindow : Control
 		MouseFilter = MouseFilterEnum.Ignore;
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		Visible = false;
+	}
 
+	/// <summary>Whether the window is made: on its first opening.</summary>
+	private bool _made;
+
+	/// <summary>
+	/// The window made and its elements found, once, as it is first opened - not with the production screen, whose first opening the
+	/// four of them held up by some 20 ms for a player who had asked for none (docs/performance.md, section 64). *Ours*, as the
+	/// screens' own windows are (<see cref="CCountryView"/>).
+	/// </summary>
+	private void Make()
+	{
+		if (_made)
+		{
+			return;
+		}
+		_made = true;
 		Window = CGuiWindow.Create(Context, WindowName);
 		if (Window is null)
 		{
@@ -158,6 +174,7 @@ public abstract partial class CBuilderWindow : Control
 
 	public void Open()
 	{
+		Make();
 		if (Window is null || IsOpen)
 		{
 			return;
@@ -179,6 +196,7 @@ public abstract partial class CBuilderWindow : Control
 	/// </summary>
 	public void FillUnseen()
 	{
+		Make();
 		if (Window is null || IsOpen)
 		{
 			return;

@@ -34,7 +34,7 @@ public sealed partial class CEscapeKey : Node
 	/// <summary>What stands in a node and is seen: a window on its way out is gone for the key, and a list's rows are no windows over it.</summary>
 	private static IReadOnlyList<Node> Shown(Node node)
 	{
-		if (node is CGuiListBox or CGuiButton or CGuiIcon or CGuiTextBox || node.GetChildCount() == 0)
+		if (node is CGuiListBox or CGuiButton or CGuiIcon or CGuiTextBox or Ui.CUiUnseenView || node.GetChildCount() == 0)
 		{
 			return Nothing;
 		}

@@ -558,7 +558,8 @@ public partial class CSession : Node
 			province.DrawUnseen(false, null);
 			await screen.Breathe();
 		}
-		// And one of each window declared in the interface language (CUiClient.ShowUnseen).
+		// And one of each window declared in the interface language that was not drawn behind the main menu, or for a game before
+		// (CUiClient.ShowUnseen).
 		if (_gui?.UiLanguage is { } language)
 		{
 			var declared = Stopwatch.StartNew();
@@ -575,7 +576,10 @@ public partial class CSession : Node
 				}
 				drawn = _unseen!.GetChildren().Where(one => !one.IsQueuedForDeletion()).ToList();
 			}
-			await screen.Drawn();
+			if (shown > 0)
+			{
+				await screen.Drawn();
+			}
 			_unseen?.QueueFree();
 			_unseen = null;
 			GD.Print($"Declared windows drawn once: {shown} in {declared.ElapsedMilliseconds} ms.");

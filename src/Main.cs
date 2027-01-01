@@ -706,9 +706,17 @@ public partial class Main : Control
 		}
 		Ui.CUiEarly.Nation = "";
 		CLoadingScreen screen = OpenLoadingScreen(known);
-		FrontEnd.CFrontEndContent content = await FrontEnd.CFrontEndContent.Load(screen, _directories, _surfaces, _language);
-		content.Gui.Sounds = _sounds;
-		_sounds.InPlace = name => content.Gui.UiLanguage?.Look.Heard(name) ?? name;
+		Ui.CUiUnseenAhead? ahead = null;
+		FrontEnd.CFrontEndContent content = await FrontEnd.CFrontEndContent.Load(screen, _directories, _surfaces, _language, gui =>
+		{
+			gui.Sounds = _sounds;
+			_sounds.InPlace = name => gui.UiLanguage?.Look.Heard(name) ?? name;
+			// The declared windows drawn once while the rest is read, so that no game's loading has to (loadingscreen.md, section 4).
+			if (gui.UiLanguage is { } language && DisplayServer.GetName() != "headless")
+			{
+				AddChild(ahead = new Ui.CUiUnseenAhead(language, screen));
+			}
+		});
 		content.Gui.Cursors = _cursors;
 		var frontEnd = new FrontEnd.CFrontEnd { Name = "FrontEnd", Surfaces = _surfaces, Look = _look };
 		frontEnd.Setup(_directories, content, first: !_frontEndShown);
@@ -753,6 +761,10 @@ public partial class Main : Control
 		}
 		await screen.Drawn();
 		frontEnd.DrawLobbyUnseen(false);
+		if (IsInstanceValid(ahead))
+		{
+			ahead!.QueueFree();                             // what it has not come to is left to the game's loading: nothing of it runs behind the menu
+		}
 		GD.Print($"Front end's map ways made in {ways.ElapsedMilliseconds} ms.");
 		// What the loading let go of collected behind the loading screen - and a game left, its session freed by now and
 		// nothing of it reached (docs/performance.md, section 12). Left to the collector, the first collection came as the

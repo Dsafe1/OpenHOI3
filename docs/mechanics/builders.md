@@ -378,6 +378,9 @@ otherwise `likely`, read in decompiled C.
 - **A list does not cut its lines off at the side.** The files give lists 533 wide lines
   whose columns run past 850, so the original cannot either; it was not read.
 - **A ticked box is the second frame of its sprite.** Not read.
+- **Each window is made as it is first opened** (2027-01-01), not with the production screen, as that screen's own are made on its first opening
+  (`countryviews.md`, section 1): the four held that up for a player who had asked for none of them (`docs/performance.md`, section 64). Until then there is
+  nothing of it in the tree for a key, a theme or a density to reach, and it is made under the look there is.
 - **The windows keep their counts and what is picked while the game runs**, as the
   original's do; a type the country may no longer build is dropped when the window opens.
 - **A country can be given every unit to try.** `CUnlockEveryUnitCommand` lifts the two
