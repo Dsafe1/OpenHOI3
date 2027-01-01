@@ -21,6 +21,7 @@ ones for testing and have no section of their own.
 - The message of a bombing of a province with no units in it can be closed again.
 - Texts on battle plans are black, as in the original, not red.
 - In enhanced games, rebels no longer gain and keep impassable provinces beside a rising.
+- Changing many leaders in a row no longer fills the video memory.
 
 ## [1.1.3] - 2026-12-28
 
