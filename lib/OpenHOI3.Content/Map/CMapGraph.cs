@@ -205,7 +205,11 @@ public static class CMapGraph
 				kind = EProvinceEdgeKind.River;
 			}
 		}
-		return edge with { Kind = kind, Distance = new CFixedPoint(distance), Bearing = Bearing(start, end) };
+		int bearing = Bearing(start, end);
+		return edge with
+		{
+			Kind = kind, Distance = new CFixedPoint(distance), Bearing = bearing, BearingOff = ShortBearing(start, end, width) - bearing,
+		};
 	}
 
 	/// <summary>Whether a pixel of the river bitmap is a river's to a walk: any number under 254, y counting north.</summary>
@@ -231,10 +235,24 @@ public static class CMapGraph
 	/// half turn added, and a thousandth's half, and floored - so due west is 1000. Nothing is wrapped round the map, so
 	/// an edge across the seam points the long way round (<c>docs/mechanics/weather.md</c>, section 3).
 	/// </summary>
-	public static int Bearing(CMapPosition from, CMapPosition to)
+	public static int Bearing(CMapPosition from, CMapPosition to) => BearingOf(to.X - from.X, from.Y - to.Y);
+
+	/// <summary>
+	/// The same, by the short way round a map <paramref name="width"/> pixels wide, which no part of the original's works
+	/// out: the enhanced fix <c>date_line_fronts</c> has the fronts go by it.
+	/// </summary>
+	public static int ShortBearing(CMapPosition from, CMapPosition to, int width)
 	{
-		float y = from.Y - to.Y;
-		float x = to.X - from.X;
+		int x = to.X - from.X;
+		if (width > 0 && 2 * System.Math.Abs(x) > width)
+		{
+			x -= System.Math.Sign(x) * width;
+		}
+		return BearingOf(x, from.Y - to.Y);
+	}
+
+	private static int BearingOf(float x, float y)
+	{
 		float angle = (float)Math.Atan2(y, x);
 		float turn = (float)(angle / 6.2831854820251465);
 		float half = (float)(turn + 0.5);

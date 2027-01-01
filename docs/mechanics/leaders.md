@@ -580,10 +580,9 @@ original draws for frame 0 was not read.
    round, another starts it the right way. **The key outlives the window and the game**: every
    run starts by name, ascending.
 
-*Ours:* the rows are made for the first fourteen leaders as the window opens and for the rest eight a frame after, and
-the trait filter's rows eight a frame once those are made - all of them at once where the filter is opened first.
-Made all at once, a hundred and fifty generals and the filter's hundred traits held the frame the window opened in for a
-third of a second (BlackICE's Italy); the list is the same, only made over a few frames.
+*Ours:* a leader's row is made as it comes into view, and the trait filter's as the filter is first opened and they come into view
+(`CGuiListBox.AddLater`; a declared list makes at most five a frame as it opens). Made all at once, a hundred and fifty generals and
+the filter's hundred traits held the frame the window opened in for a third of a second (BlackICE's Italy; `performance.md`, section 65).
 
 A row shows his portrait, name, skill, rank and traits, and **its button may be pressed only
 where the unit may take him** (section 4, the first test) - a general of a corps' rank is listed

@@ -377,7 +377,10 @@ What an hour adds to the progress, in the same thousandths as a distance: `confi
                                                            only where temperature < LANDLOWTEMPERATURETHRESHOLD
     weather = max(mud + cold, -989)
 
-- **Frozen ground pays nothing for mud**, however little of it is frozen: it is a switch.
+- **In an enhanced game with `OPENHOI_MUD_ROADS_FROM`, roads above it take their share off the mud term**, of the
+  province the unit stands in (`weather.md`, section 1a); the cold is not touched.
+- **Frozen ground pays nothing for mud**, however little of it is frozen: it is a switch. In an enhanced game with
+  `OPENHOI_FROZEN_GROUND_AT`, only ground frozen to that share does (`weather.md`, section 1a).
 - **It is added to the province's `local_unit_speed`, not multiplied with it**: the two
   share one term.
 - The floor of -989 is the original's own and not a define: the weather alone leaves a

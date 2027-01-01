@@ -5,10 +5,12 @@ using System.IO;
 using System.Linq;
 using Godot;
 using ImGuiNET;
+using OpenHOI3.Content.Map;
 using OpenHOI3.Content.MapCheck;
 using OpenHOI3.Content.MapEdit;
 using OpenHOI3.Interface.MapInspect;
 using OpenHOI3.Screens;
+using OpenHOI3.Sim.Weather;
 using Vec2 = System.Numerics.Vector2;
 using Vec4 = System.Numerics.Vector4;
 
@@ -88,7 +90,8 @@ public sealed partial class CMapInspector
 		ImGui.SameLine();
 		Tool(EMapTool.Terrain, "Paint terrain", "The left mouse button paints terrain.bmp, which the weather and the look of the ground go by.");
 		ImGui.SameLine();
-		Tool(EMapTool.Climate, "Paint climate", "The left mouse button paints climate.bmp, which the temperature goes by.");
+		Tool(EMapTool.Climate, "Paint climate", Facts.HasClimates ? "The left mouse button paints climate.bmp with one of the mod's climates, which the weather goes by."
+			: "The left mouse button paints climate.bmp, which the temperature goes by.");
 		ImGui.SameLine();
 		Tool(EMapTool.Points, "Move points", "The left mouse button drags a point of the province chosen: its units, its name, its buildings.");
 		Tool(EMapTool.Borders, "Move borders", "The left mouse button gives pixels to the province chosen: land to land, sea to sea.");
@@ -277,15 +280,60 @@ public sealed partial class CMapInspector
 
 	private void DrawClimateBrush(float em)
 	{
-		int number = _climateNumber;
-		ImGui.SetNextItemWidth(22 * em);
-		if (ImGui.SliderInt("Climate", ref number, 0, 255, $"{Degrees(CInspectorViews.ClimateDegrees(number))} (number %d)"))
+		if (Facts.HasClimates)
 		{
-			_climateNumber = (byte)number;
+			DrawClimates(em);
+		}
+		else
+		{
+			int number = _climateNumber;
+			ImGui.SetNextItemWidth(22 * em);
+			if (ImGui.SliderInt("Climate", ref number, 0, 255, $"{Degrees(Facts.ClimateDegrees(number))} (number %d)"))
+			{
+				_climateNumber = (byte)number;
+			}
 		}
 		ImGui.Separator();
 		DrawBrush(em);
 		Wrapped(Dim, "Only the one pixel a province's units stand on counts for it. Saving writes a line into terrain.txt too: without one the original game would not see the new climate.");
+	}
+
+	private string _climateFilter = "";
+
+	/// <summary>The mod's climates by name, which the numbers of climate.bmp stand for, and what the one chosen is like.</summary>
+	private void DrawClimates(float em)
+	{
+		CClimateSeason? now = Facts.Climates[_climateNumber];
+		ImGui.SetNextItemWidth(26 * em);
+		if (ImGui.BeginCombo("Climate", CImGuiText.Shown(now?.Name ?? $"number {_climateNumber}, none of the mod's"), ImGuiComboFlags.HeightLarge))
+		{
+			ImGui.InputTextWithHint("##climatefilter", "Part of its name", ref _climateFilter, 64);
+			foreach (CClimateSeason climate in Facts.Climates.OfType<CClimateSeason>().OrderBy(climate => climate.Name, StringComparer.Ordinal))
+			{
+				if (_climateFilter.Length > 0 && !climate.Name.Contains(_climateFilter, StringComparison.OrdinalIgnoreCase))
+				{
+					continue;
+				}
+				if (ImGui.Selectable(CImGuiText.Shown($"{climate.Name} ({climate.Index})"), climate.Index == _climateNumber))
+				{
+					_climateNumber = (byte)climate.Index;
+				}
+				if (ImGui.IsItemHovered())
+				{
+					CImGuiText.SetTooltip(CInspectorViews.YearText(climate));
+				}
+			}
+			ImGui.EndCombo();
+		}
+		Wrapped(now is null ? Amiss : Dim, now is null ? "map/openhoi_climates.txt names no climate for this number: land painted with it has the original's weather."
+			: CInspectorViews.YearText(now));
+		if (Facts.WeatherRegions.Count > 0)
+		{
+			CWeatherRegion? region = Facts.OnMap(_province) ? Facts.WeatherRegion(_province) : null;
+			Wrapped(region is { GivesTemperatures: true } ? Amiss : Dim, region is { GivesTemperatures: true }
+				? $"{_province} {Called(_province)} is in the weather region {region.Name}, which gives temperatures of its own: another climate does not change them."
+				: "What a province's weather region gives in map/openhoi_weather_regions.txt counts before its climate. The view Weather regions shows them.");
+		}
 	}
 
 	private static string Degrees(double value) => value.ToString("0.0", CultureInfo.InvariantCulture) + "°";

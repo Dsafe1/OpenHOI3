@@ -153,6 +153,16 @@ public enum EChoice
 	SouthernSeasons,
 
 	/// <summary>
+	/// The seasons turn along a curve, not in the original's five steps: a province's temperature is drawn from its
+	/// summer's to its winter's along the year, warmest on 15 July and coldest on 15 January, eased at both ends, and the
+	/// night's fall from two degrees to five with it - so that it never jumps on the day a season begins. The original's
+	/// base and the cold of its high latitudes stay; a province with no season in the original keeps none. A climate of the
+	/// mod's <c>map/openhoi_climates.txt</c> rides the same curve with or without it (<c>docs/mechanics/weather.md</c>,
+	/// section 1a).
+	/// </summary>
+	SmoothSeasons,
+
+	/// <summary>
 	/// A rising never frees a country of itself: a rebel faction's month never grants its independence. The original, once
 	/// the land wanted has been held its <c>defect_delay</c>, frees the country fifteen times in a hundred each month, with
 	/// a revolutionary war on each owner - BlackICE's Indochina freed from France in July 1937 - which the user found makes

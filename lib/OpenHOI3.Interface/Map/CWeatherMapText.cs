@@ -26,12 +26,18 @@ public static class CWeatherMapText
 		("FROZEN", 2, "%", weather => Percent(weather.Frozen)),
 	};
 
-	public static string Text(Func<string, string> localise, CProvince province)
+	/// <summary>
+	/// The text. Given the game, an enhanced one shows no mud on ground frozen enough that its mud counts for nothing
+	/// (<see cref="CWeatherEffects.MudFrozen"/>), where the original shows both full at once.
+	/// </summary>
+	public static string Text(Func<string, string> localise, CProvince province, CGameState? state = null)
 	{
 		var text = new StringBuilder();
+		bool mudHidden = state is { Rules.Enhanced: true } && CWeatherEffects.MudFrozen(state, province.Weather);
 		foreach ((string key, int places, string unit, Func<CWeather, CFixedPoint> figure) in Lines)
 		{
-			text.Append(localise(key)).Append(": ").Append(CNumberText.Format(figure(province.Weather), places))
+			CFixedPoint shown = key == "MUDDY" && mudHidden ? CFixedPoint.Zero : figure(province.Weather);
+			text.Append(localise(key)).Append(": ").Append(CNumberText.Format(shown, places))
 				.Append(key == "WINDSPEED" ? localise("KPH") : unit).Append('\n');
 		}
 		if (province.WeatherFront is { } front)

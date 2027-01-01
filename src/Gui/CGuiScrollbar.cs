@@ -26,8 +26,6 @@ public partial class CGuiScrollbar : CGuiObject, Ui.IUiBar
 	private Texture2D? _less;
 	private Texture2D? _more;
 	private TextureRect? _slider;
-	private ShaderMaterial? _sliderLook;
-	private ShaderMaterial? _barLook;
 	private CButtonShader? _buttonShader;
 	private StyleBoxTexture? _trackBox;
 	private float _sliderLength;
@@ -109,16 +107,14 @@ public partial class CGuiScrollbar : CGuiObject, Ui.IUiBar
 		// is drawn like one: lighter under the mouse, darker while held, grey when locked.
 		// What the bar draws itself - the track and the two end buttons - goes grey with it when greyed.
 		_buttonShader = context.ButtonShader;
-		_barLook = _buttonShader.Material();
-		Material = _barLook;
+		Material = _buttonShader.Material();
 		if (slider is not null)
 		{
-			_sliderLook = context.ButtonShader.Material();
 			_slider = new TextureRect
 			{
 				Name = "Slider",
 				Texture = slider,
-				Material = _sliderLook,
+				Material = _buttonShader.Material(),
 				MouseFilter = MouseFilterEnum.Ignore,
 				Size = new Vector2(slider.GetWidth(), slider.GetHeight()),
 			};
@@ -461,13 +457,14 @@ public partial class CGuiScrollbar : CGuiObject, Ui.IUiBar
 		bool greyed = IsGreyed;
 		Changed?.Invoke();
 		TellSurface();
-		if (_barLook is not null)
+		if (_buttonShader is null)
 		{
-			_buttonShader?.Set(_barLook, greyed ? EButtonLook.Disabled : EButtonLook.Up);
+			return;
 		}
-		if (_sliderLook is not null)
+		Material = _buttonShader.Material(look: greyed ? EButtonLook.Disabled : EButtonLook.Up);
+		if (_slider is not null)
 		{
-			_buttonShader?.Set(_sliderLook, _locked || greyed ? EButtonLook.Disabled
+			_slider.Material = _buttonShader.Material(look: _locked || greyed ? EButtonLook.Disabled
 				: _dragging ? EButtonLook.Down
 				: _hovered ? EButtonLook.Over
 				: EButtonLook.Up);

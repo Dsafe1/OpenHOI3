@@ -47,33 +47,16 @@ public sealed class CLeaderSelectionPanel
 	private readonly CGuiWindow? _filterWindow;
 	private readonly CGuiListBox? _list;
 	private readonly CGuiIcon? _rank;
+
+	/// <summary>The leaders listed, in the list's order.</summary>
+	private List<CLeader> _listed = new();
+
+	/// <summary>The rows made, in the order they came into view: a leader's is made as the list first shows it.</summary>
 	private readonly List<CLeaderEntry> _rows = new();
 
-	/// <summary>
-	/// The leaders the list shows, in its order; its rows are made for the first of them at once and for the rest a few a
-	/// frame (<see cref="RowsAtOnce"/>, <see cref="RowsAFrame"/>), so that a long list - a hundred and fifty generals - does
-	/// not hold the frame it opens in (leaders.md, section 12).
-	/// </summary>
-	private List<CLeader> _shown = new();
-
-	/// <summary>The rows made at once: more than the list shows.</summary>
-	private const int RowsAtOnce = 14;
-
-	/// <summary>
-	/// The rows made in the frame a mod's declared window opens in, which has the window itself to make: the list has the rest
-	/// it shows a frame or two later, while the window is still coming in.
-	/// </summary>
-	private const int RowsAsItOpens = 5;
-	private bool _opened;
-
-	/// <summary>The rows made each frame after: a frame's few milliseconds.</summary>
-	private const int RowsAFrame = 8;
 	private readonly List<CTraitFilterRow> _filterRows = new();
 
-	/// <summary>
-	/// The traits the filter's rows are made for, a few a frame once the list's are made (<see cref="RowsAFrame"/>): a
-	/// trait filter of a hundred rows made with the window held the frame it opens in. Opening the filter makes the rest.
-	/// </summary>
+	/// <summary>The traits the filter has a row for, whether the row is made yet or not.</summary>
 	private List<CTrait?> _filterTraits = new();
 	private readonly CLeaderSearch _search = new() { Names = s_searchNames, Traits = s_searchTraits, Deployed = s_searchDeployed };
 	private CGuiWindow? _searchWindow;
@@ -233,15 +216,6 @@ public sealed class CLeaderSelectionPanel
 	/// <summary>Each frame: the head's rank, and every row's.</summary>
 	public void Update()
 	{
-		if (_rows.Count < _shown.Count)
-		{
-			MakeRows(RowsAFrame);
-			_list?.Relayout();
-		}
-		else if (_filterRows.Count < _filterTraits.Count)
-		{
-			MakeFilterRows(RowsAFrame);
-		}
 		CLeaderEntry.SetRankFrame(_rank, CLeaderWindowText.RankFrame(_leader));
 		foreach (CLeaderEntry row in _rows)
 		{
@@ -362,8 +336,8 @@ public sealed class CLeaderSelectionPanel
 	}
 
 	/// <summary>
-	/// The list made again from the leaders, keeping the rows whose leaders stay in
-	/// their places.
+	/// The list made again from the leaders, or its rows kept where it holds the same ones in the same order. A row is
+	/// made only as it comes into view: BlackICE's Germany lists hundreds, of which eight are seen.
 	/// </summary>
 	private void Fill()
 	{
@@ -375,10 +349,10 @@ public sealed class CLeaderSelectionPanel
 		List<CLeader> leaders = CLeaderWindowText.Leaders(_simulation.State, _unit, _filter, s_sort, s_reversed, deployed);
 		// After the sort, so that what the search keeps stands in the order the whole list has.
 		_search.Narrow(leaders, _context.Localisation.Localise);
-		bool same = leaders.Count == _shown.Count;
+		bool same = leaders.Count == _listed.Count;
 		for (int i = 0; same && i < leaders.Count; i++)
 		{
-			same = _shown[i] == leaders[i];
+			same = _listed[i] == leaders[i];
 		}
 		if (same)
 		{
@@ -391,48 +365,55 @@ public sealed class CLeaderSelectionPanel
 		}
 		_list.Clear();
 		_rows.Clear();
-		_shown = leaders;
-		MakeRows(_opened || !_window.IsDeclared ? RowsAtOnce : RowsAsItOpens);
-		_opened = true;
-		_list.Relayout();
+		_listed = leaders;
+		FillLater(_list, leaders.Select(leader => (Func<Control?>)(() => MakeRow(leader))));
 	}
 
-	/// <summary>The next rows of the list made, as many as given or as are left.</summary>
-	private void MakeRows(int count)
+	/// <summary>
+	/// A list's rows, all alike, the first made at once and the others each as it comes into view (<see cref="CGuiListBox.AddLater"/>):
+	/// upstream's <see cref="CGuiLateRow"/> does the same for the original's lists, and a declared window's row is laid out by the list itself.
+	/// </summary>
+	private static void FillLater(CGuiListBox list, IEnumerable<Func<Control?>> rows)
 	{
-		if (_list is null)
+		list.Fill(() =>
 		{
-			return;
-		}
-		bool deployed = _search.ListsDeployed;
-		int end = System.Math.Min(_shown.Count, _rows.Count + count);
-		for (int i = _rows.Count; i < end; i++)
-		{
-			CLeader leader = _shown[i];
-			if (CLeaderEntry.Create(_context, leader, _unit, RowTooltip(leader),
-				CLeaderWindowText.Skill(_simulation.State, leader, _context.Localisation.Localise)) is not { } row)
+			Control? first = null;
+			foreach (Func<Control?> make in rows)
 			{
-				// A row the files cannot make is left out of the count: the list goes on without it.
-				_shown.RemoveAt(i);
-				i--;
-				end = System.Math.Min(_shown.Count, end);
-				continue;
-			}
-			row.Chosen += chosen =>
-			{
-				if (LooksOn)
+				if (first is not null)
 				{
-					return;
+					list.AddLater(first.Size.Y, make, first);
 				}
-				// A deployed leader, where the search lists them, is taken off what he commands (the command's own way).
-				Post(new CAssignLeaderCommand(_unit.Owner, _unit.Id, chosen.Id, onlyFree: !_search.ListsDeployed));
-				Close();
-			};
-			row.Promoted += Promote;
-			row.SetDeployed(_simulation.State, deployed);
-			_rows.Add(row);
-			_list.Add(row.Window);
+				else if (make() is { } row)
+				{
+					first = row;
+					list.Add(row);
+				}
+			}
+		});
+	}
+
+	private Control? MakeRow(CLeader leader)
+	{
+		if (CLeaderEntry.Create(_context, leader, _unit, RowTooltip(leader),
+			CLeaderWindowText.Skill(_simulation.State, leader, _context.Localisation.Localise)) is not { } row)
+		{
+			return null;
 		}
+		row.Chosen += chosen =>
+		{
+			if (LooksOn)
+			{
+				return;
+			}
+			// A deployed leader, where the search lists them, is taken off what he commands (the command's own way).
+			Post(new CAssignLeaderCommand(_unit.Owner, _unit.Id, chosen.Id, onlyFree: !_search.ListsDeployed));
+			Close();
+		};
+		row.Promoted += Promote;
+		row.SetDeployed(_simulation.State, _search.ListsDeployed);
+		_rows.Add(row);
+		return row.Window;
 	}
 
 	/// <summary>A row's tooltips: its own, and where it says nothing the window's.</summary>
@@ -446,39 +427,36 @@ public sealed class CLeaderSelectionPanel
 			leader, name);
 	}
 
-	private void MakeFilterRows(int count)
+	/// <summary>The filter's rows, made as its window is first opened: most times the leader window is up it never is.</summary>
+	private void MakeFilterRows()
 	{
-		if (_filterWindow?.FindListBox("filterslist") is not { } list)
+		if (_filterRows.Count > 0 || _filterWindow?.FindListBox("filterslist") is not { } list)
 		{
 			return;
 		}
-		int end = System.Math.Min(_filterTraits.Count, _filterRows.Count + count);
-		for (int i = _filterRows.Count; i < end; i++)
+		FillLater(list, _filterTraits.Select(trait => (Func<Control?>)(() => MakeFilterRow(trait))));
+	}
+
+	private Control? MakeFilterRow(CTrait? trait)
+	{
+		if (CTraitFilterRow.Create(_context, trait, _filter.IsOn(trait)) is not { } row)
 		{
-			CTrait? trait = _filterTraits[i];
-			if (CTraitFilterRow.Create(_context, trait, _filter.IsOn(trait)) is not { } row)
-			{
-				_filterTraits.RemoveAt(i);
-				i--;
-				end = System.Math.Min(_filterTraits.Count, end);
-				continue;
-			}
-			row.Ticked += (ticked, on) =>
-			{
-				_filter.Set(ticked, on);
-				TellFilter();
-				Fill();
-			};
-			row.Soloed += soloed =>
-			{
-				_filter.Solo(soloed);
-				ShowFilter();
-				Fill();
-			};
-			_filterRows.Add(row);
-			list.Add(row.Window);
+			return null;
 		}
-		list.Relayout();
+		row.Ticked += (ticked, on) =>
+		{
+			_filter.Set(ticked, on);
+			TellFilter();
+			Fill();
+		};
+		row.Soloed += soloed =>
+		{
+			_filter.Solo(soloed);
+			ShowFilter();
+			Fill();
+		};
+		_filterRows.Add(row);
+		return row.Window;
 	}
 
 	private void ShowFilter()
@@ -535,6 +513,7 @@ public sealed class CLeaderSelectionPanel
 					list.ClearFilter();
 					return;
 				}
+				list.MakeAll();                             // found among all of them, in view yet or not
 				var kept = new HashSet<Control>();
 				foreach (CTraitFilterRow row in _filterRows)
 				{
@@ -658,8 +637,7 @@ public sealed class CLeaderSelectionPanel
 		else
 		{
 			ShowFilterOpen(true);
-			// Every row of it made before it shows.
-			MakeFilterRows(_filterTraits.Count);
+			MakeFilterRows();
 			_filterWindow.EndGoingInPlace();
 			_filterWindow.Visible = true;
 		}

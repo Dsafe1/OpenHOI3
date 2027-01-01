@@ -11,6 +11,9 @@ On BlackICE's map (`87ecd368c`): 14,200 provinces, 10,653 of them land, half of 
 - **A new province is eight files'**: `provinces.bmp`, a row of `definition.csv`, `max_provinces` in `default.map` - and `sea_starts` for one of the sea -
   a block of `positions.txt`, the lists of `continent.txt` and `region.txt` that hold the old one, a file in `history/provinces`, and a row of the
   localisation's names.
+- **An enhanced mod's weather regions are one more**, `map/openhoi_weather_regions.txt`, where it has them: a new province goes behind the
+  one it was split off, so that its weather is the same. A province is in one region at most, so one merged is taken out and nothing put
+  in its place - it may leave a region with none - and a number used again is taken out of the region of the province that had it.
 - **The coast is two**: `provinces.bmp` by whose pixel it is, `terrain.bmp` by whether it is water.
 - **Numbers run from 1 without a gap** (`mechanics/map.md`, section 2), and `max_provinces` is one more than the last.
 - **Scripts name provinces by number**: 3,612 of the 10,653 land provinces somewhere outside `map` and `history/provinces`. (4,859 was said

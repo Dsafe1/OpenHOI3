@@ -553,7 +553,7 @@ public sealed partial class CProvinceView : Control
 		}
 		Sim.Weather.CWeather weather = province.Weather;
 		_window.TryFindIcon("weather_icon")?.SetFrame(CProvinceViewText.WeatherFrame(State, weather));
-		_window.TryFindIcon("ground_status_icon")?.SetFrame(CProvinceViewText.GroundFrame(weather));
+		_window.TryFindIcon("ground_status_icon")?.SetFrame(CProvinceViewText.GroundFrame(State, weather));
 		_window.TryFindIcon("day_night")?.SetFrame(CProvinceViewText.DayNightFrame(State, province));
 		_window.TryFindIcon("wind_status")?.SetProgress(CProvinceViewText.WindPercent(weather));
 		SetText("temperature_txt", CProvinceViewText.Temperature(weather));

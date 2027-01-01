@@ -19,7 +19,6 @@ namespace OpenHOI3.Gui;
 public partial class CGuiButton : CGuiObject
 {
 	private CSpriteType? _sprite;
-	private ShaderMaterial? _material;
 	private Texture2D? _texture;
 
 	/// <summary>The sprite's picture, every frame of it, for a declared window drawing the button's face itself; null for a shield.</summary>
@@ -173,8 +172,6 @@ public partial class CGuiButton : CGuiObject
 		// Drawn through the effect the new sprite names.
 		if (_rect is not null)
 		{
-			_material = _context.ButtonShader.Material(sprite);
-			_rect.Material = _material;
 			Tint();
 		}
 		// A button is the size of its picture, as it is when made: the province view's building rows swap a large
@@ -299,8 +296,7 @@ public partial class CGuiButton : CGuiObject
 			MouseFilter = MouseFilterEnum.Ignore,
 		};
 		_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		_material = context.ButtonShader.Material(_sprite);
-		_rect.Material = _material;
+		_rect.Material = context.ButtonShader.Material(_sprite);
 		AddChild(_rect);
 	}
 
@@ -797,9 +793,9 @@ public partial class CGuiButton : CGuiObject
 			: EButtonLook.Up;
 		// A shield's look is its flag's technique of maskedflag.fx; any other button's buttonstate.fx's.
 		_shield?.SetLook(look);
-		if (_material is not null)
+		if (_rect is not null && _context is not null)
 		{
-			_context!.ButtonShader.Set(_material, look);
+			_rect.Material = _context.ButtonShader.Material(_sprite, look);
 		}
 		// Every change of how it stands comes here: hovered, held, disabled, greyed (uilanguage.md, section 13.1).
 		TellSurface();
