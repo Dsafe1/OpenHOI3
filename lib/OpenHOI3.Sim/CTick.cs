@@ -415,6 +415,11 @@ public static class CTick
 		Step(state, Intelligence.CProvinceIntel.Rebuild);         // late in the original's day: what countries know
 		Step(state, Convoys.CConvoyDanger.RunDaily);              // ours, a choice: what they know of the danger at sea (ownconvoys.md, 4)
 		Step(state, Wars.CVictoryConditions.RunDaily);            // and last, the victory conditions (factions.md, section 8)
+		// Ours, a choice: the AI's marked seas and own convoys, once all a country knows today is known (ownconvoys.md, 9).
+		if (state.Rules.Chooses(Rules.EChoice.ConvoyAi))
+		{
+			AiStep(state, Agents.CConvoyAi.RunDaily);
+		}
 	}
 
 	/// <summary>
