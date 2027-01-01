@@ -199,7 +199,9 @@ does neither.
     minister among them, and the diplomacy country list when a tab makes it again. A list that is not emptied keeps its
     place, the screen shown again or not. An explicit scroll (`ScrollTo`, `ShowLast`) still wins. *Ours:* a list that
     can run to hundreds of lines is put in its new order with `Arrange`, which keeps the rows still in it and keeps its
-    place as `ClearKeepingPlace` and a fill would - the build queue's (`productionscreen.md`, section 6). **At first
+    place as `ClearKeepingPlace` and a fill would - the build queue's (`productionscreen.md`, section 6) and the research
+    queue's. A declared list of `uneven` rows (`uilanguage.md`) keeps its place by its offset, held for two frames while the
+    new rows come out as high as they are; until 2027-01-01 it was not kept at all, and such a list jumped to its top. **At first
     every list kept its place** (*ours*, asked for on seeing the research queue jump to its top at
     every change - which the original does not do, the queue being one it puts back); a player saw the minister
     choice remember where the base game's starts at its top.

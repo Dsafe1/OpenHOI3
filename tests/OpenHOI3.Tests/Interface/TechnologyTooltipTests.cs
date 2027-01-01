@@ -4,6 +4,7 @@ using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Modifiers;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Research;
+using OpenHOI3.Tests.Sim;
 
 namespace OpenHOI3.Tests.Interface;
 
@@ -30,6 +31,7 @@ public class TechnologyTooltipTests
 		"TECH_ICON_SPEED_MOD" => "We have a §Y$SKILL$§W skill in §Y$NAME$§W, which impacts this research with §Y$PERCENT$%§W, and improves the research speed by $SPEED$%§W.",
 		"START_RESEARCH" => "Start Research. Fully funded, this will take us about §Y$DAYS$§W days to research.",
 		"ICON_FINISH" => "Researching this technology will increase §Y$NAME$§W by §G+1§W at completion.",
+		"OPENHOI_TECH_HELD_TIP" => "On hold. It needs:",
 		"small_arms" => "Small Arms",
 		"agriculture" => "Agriculture",
 		"infantry_theory" => "Infantry Theory",
@@ -109,6 +111,27 @@ public class TechnologyTooltipTests
 		(CGameState _, CCountry germany) = State(new CDate(1936, 1, 1), agriculture);
 		Assert.Equal("", CTechnologyTooltips.QueueLine(Localise, germany, agriculture, "data"));
 		Assert.Equal("Suspend Research", CTechnologyTooltips.QueueLine(Localise, germany, agriculture, "cancel"));
+	}
+
+	[Fact]
+	public void A_queue_line_passed_over_says_what_it_needs_where_the_mod_words_it()
+	{
+		CTechnology smallArms = SmallArms();
+		(CGameState state, CCountry germany) = State(new CDate(1936, 1, 1), smallArms);
+		germany.TechnologyLevels["small_arms"] = 1;
+		germany.ResearchQueue.Add("small_arms");
+		const string Plain = "We are currently researching level §Y2§W of §YSmall Arms§W.\n";
+		// It may be researched, with leadership or without: nothing is said of what it needs.
+		Assert.Equal(Plain, CTechnologyTooltips.QueueLine(Localise, germany, smallArms, "name", state));
+
+		smallArms.Allow = ScriptWorld.Condition("war = yes");
+		string why = CTechnologyTooltips.WhyNot(Localise, state, germany, smallArms);
+		Assert.NotEqual("", why);
+		Assert.Equal(Plain + "On hold. It needs:\n" + why, CTechnologyTooltips.QueueLine(Localise, germany, smallArms, "name", state));
+		// Its buttons say what they do, and a mod without the words has the original's tooltip.
+		Assert.Equal("Suspend Research", CTechnologyTooltips.QueueLine(Localise, germany, smallArms, "cancel", state));
+		Assert.Equal(Plain, CTechnologyTooltips.QueueLine(key => key == CTechnologyTooltips.HeldKey ? key : Localise(key),
+			germany, smallArms, "name", state));
 	}
 
 	[Fact]

@@ -181,6 +181,10 @@ public static class CTechnologyTooltips
 						("NAME", localise(technology.Name)),
 						("LEVEL", (country.TechnologyLevels.GetValueOrDefault(technology.Name) + 1).ToString(CultureInfo.InvariantCulture))));
 				}
+				if (state is not null)
+				{
+					text.Append(Held(localise, state, country, technology));
+				}
 				break;
 		}
 
@@ -204,6 +208,20 @@ public static class CTechnologyTooltips
 			text.Append(text.Length == 0 ? cost.TrimStart('\n') : cost);
 		}
 		return text.ToString();
+	}
+
+	/// <summary>The sentence over why a project on the queue is given nothing. The key whose being there turns the block on.</summary>
+	public const string HeldKey = "OPENHOI_TECH_HELD_TIP";
+
+	/// <summary>
+	/// Ours, where the mod words it: why a project on the queue stands still though leadership is left for those under it - its
+	/// <c>allow</c> has stopped holding, so it keeps its place and is given nothing (<c>docs/mechanics/research.md</c>, section 2):
+	/// the sentence, and the block's account of itself. Nothing for one that may be researched.
+	/// </summary>
+	private static string Held(Func<string, string> localise, CGameState state, CCountry country, CTechnology technology)
+	{
+		return localise(HeldKey) == HeldKey || CResearch.MayResearchNext(state, country, technology) ? ""
+			: localise(HeldKey) + "\n" + WhyNot(localise, state, country, technology);
 	}
 
 	/// <summary>

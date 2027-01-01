@@ -144,7 +144,8 @@ that is above the country's own, and shows green then (`CTechSkillEntry`).
 
 `confirmed` throughout. The list box `current_research` holds one `current_research_entry`
 window for each project on the queue, in order. It is made again when its length or order
-is not the queue's, and each line is filled on every pass.
+is not the queue's, and each line is filled on every pass. *Ours:* a project still on the queue keeps its line and only a
+new one's is made (`CGuiListBox.Arrange`), so the list stays where it is scrolled to, as near as the shorter list lets it.
 
 | kind | names |
 | --- | --- |
@@ -168,6 +169,14 @@ name and the day, as `1936 April 14`. It is `?` when a day adds nothing. The day
 are what is left of the level over what a day adds, and one (`research.md`, section 3).
 
 **`progress`** is how far the level has got, in hundredths.
+
+**A project that may not be researched is red with a `?` too, wherever it stands**: its `allow` has stopped holding, so it is
+passed over, keeps its place and uses nothing, and those under it are manned (`research.md`, section 2). The original shows
+the same red for it as for one the leadership did not reach. *Ours:* a line publishes `allowed` (`yes`, `no`), by which
+BlackICE's declared line says `OPENHOI_TECH_HELD`, on hold, and not that it waits for leadership; and its tooltip says what it
+needs (section 9). `measured`, a BlackICE game: Italy on 5 June 1936, 36.617 to spend on 40 projects, Industrial
+Efficiency second and Industrial Production third at nothing since the peace with Ethiopia in March - both ask for a war or the sixth level of
+Industry -, Political Integration likewise the 32nd, and the 40th with the 0.617 left.
 
 *Not read:* what the five buttons do. *Ours:* `cancel` takes the project off the queue;
 `tech_prio_up` and `tech_prio_down` move it one place towards the front or the back, and
@@ -320,7 +329,7 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
   last, or nothing, `complete`, whether the country has all there is of it - the original shows one of many levels as one that
   cannot be researched then -, and `looked_at`, the one the panel is about while it is open; the screen `tree_folder`, the folder whose
   tree is up, which stays as a mod's home comes over it, `tech_page` (`tree`, `skills`), `tech_branch`, `tech_open`, whether a folder is, and
-  `leadership`, the figure of the heading alone; a line of the queue `dated` (`yes`, `no`), whether there is a day it will be done, where the
+  `leadership`, the figure of the heading alone; a line of the queue `dated` (`yes`, `no`), whether there is a day it will be done, and `allowed` (section 6), where the
   original writes a question mark; a theory or practical `skill_name` and `skill_kind` (`theory`, `practical`). Each theory and practical is put at its `<category>_position` (`AddBeside`),
   and in a window a mod draws says its tooltip wherever on it the pointer is, not on its picture, its bar and its figure alone.
 
@@ -360,7 +369,9 @@ battles that do (`research.md`, sections 4 and 10), how many technologies it mak
 **A line of the queue** answers by its element: `tech_prio_maxup` `PEN_MAX_PRIO`, `tech_prio_up`
 `PEN_PRIO`, `tech_prio_down` `PEN_NON_PRIO`, `tech_prio_maxdown` `PEN_MAX_NON_PRIO`, `cancel`
 `TECH_SUSPEND`, anything else `TECH_TREE_INFO` with the level being researched for a technology of
-many levels and nothing for one of one. **Then, whichever it was**, research efficiency: where its
+many levels and nothing for one of one. *Ours, where the mod words it* (`OPENHOI_TECH_HELD_TIP`): under that, over the line
+and not its buttons, for a project that may not be researched, the sentence that it is on hold and its `allow` block's account
+of itself, as on an entry of the tree. **Then, whichever it was**, research efficiency: where its
 sources come to two characters or more, or technology adds above nothing, a line,
 `MODIFIER_RESEARCH_EFFICIENCY` and `:` and a line; what technology adds as on the leadership label,
 where above nothing; and the sources, where two characters or more.

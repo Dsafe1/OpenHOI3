@@ -646,8 +646,24 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// </summary>
 	private int _kept = -1;
 
+	/// <summary>
+	/// The same for a list scrolled by its rows' own heights (<see cref="ScrollFrom"/>): the offset it was sent to as it was
+	/// emptied, held until its new rows have had <see cref="FramesKept"/> frames to come out as high as they are. -1 for none.
+	/// </summary>
+	private float _keptOffset = -1f;
+	private ulong _keptUntil;
+
+	/// <summary>The frame a list is filled in, and the one its rows are laid out in.</summary>
+	private const int FramesKept = 2;
+
 	private void Keep()
 	{
+		if (InPart && _keptOffset < 0f && _entries.Count > 0)
+		{
+			_keptOffset = _scrollTarget;
+			_keptUntil = Engine.GetProcessFrames() + FramesKept;
+			SetProcess(true);
+		}
 		if (_kept < 0 && _entries.Count > 0 && !_byHeights)
 		{
 			_kept = _first;
@@ -659,6 +675,14 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	public override void _Process(double delta)
 	{
 		_kept = -1;
+		if (_keptOffset >= 0f)
+		{
+			if (Engine.GetProcessFrames() < _keptUntil)
+			{
+				return;
+			}
+			_keptOffset = -1f;
+		}
 		if (Glides && !_byHeights)
 		{
 			// A list made again within the frame is held where it was until it is full; it is kept in its length now.
@@ -752,6 +776,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 		_scrollFrom = null;
 		_scrollTarget = ScrolledOffset = 0f;
+		_keptOffset = -1f;
 		_atEnd = false;
 		foreach (CGuiListBox inner in _inner)
 		{
@@ -834,6 +859,10 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		if (_atEnd)
 		{
 			_scrollTarget = ScrolledOffset = most;          // the last stays last as the rows near it come out higher than reckoned
+		}
+		else if (_keptOffset >= 0f)
+		{
+			_scrollTarget = ScrolledOffset = _keptOffset;   // made again: where it was, as near as its rows so far let it
 		}
 		_scrollTarget = Math.Clamp(_scrollTarget, 0f, most);
 		ScrolledOffset = Math.Clamp(ScrolledOffset, 0f, most);
@@ -977,6 +1006,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 		ScrolledOffset += above;
 		_scrollTarget += above;
+		_keptOffset += _keptOffset >= 0f ? above : 0f;
 		return made;
 	}
 
@@ -1001,6 +1031,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		}
 		float most = Math.Max(ScrolledLength - ScrolledRoom, 0f);
 		_atEnd = false;
+		_keptOffset = -1f;
 		_scrollTarget = Math.Clamp(offset, 0f, most);
 		if (!eased)
 		{
@@ -1046,6 +1077,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 			}
 			WidenAll();
 			_kept = -1;
+			_keptOffset = -1f;
 			_first = 0;
 		});
 	}
@@ -1428,6 +1460,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 	/// </summary>
 	public void Clear()
 	{
+		_keptOffset = -1f;
 		Empty();
 	}
 
@@ -1544,6 +1577,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		_kept = -1;
 		if (InPart)
 		{
+			_keptOffset = -1f;
 			_atEnd = true;
 			Settle();
 			return;
@@ -1822,6 +1856,7 @@ public partial class CGuiListBox : CGuiObject, Ui.IUiScrolled
 		{
 			GetViewport().SetInputAsHandled();
 			_atEnd = false;
+			_keptOffset = -1f;
 			_scrollTarget = Math.Clamp(_scrollTarget + (turned.ButtonIndex == MouseButton.WheelUp ? -ScrollNotch : ScrollNotch),
 				0f, PartMost);
 			SetProcess(true);

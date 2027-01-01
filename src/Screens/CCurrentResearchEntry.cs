@@ -32,6 +32,12 @@ public sealed class CCurrentResearchEntry
 	/// <summary>What a declared window may say of it: whether there is a day it will be done, the original's question mark standing for none.</summary>
 	private const string DatedFact = "dated";
 
+	/// <summary>
+	/// And whether the level may be researched at all (<c>CResearch.MayResearchNext</c>): one whose <c>allow</c> has stopped holding
+	/// keeps its place and is given nothing, however much leadership there is - which is not waiting for any.
+	/// </summary>
+	private const string AllowedFact = "allowed";
+
 	/// <summary>Raised when the line itself is clicked.</summary>
 	public event Action? Pressed;
 
@@ -108,6 +114,8 @@ public sealed class CCurrentResearchEntry
 			_date.Text = CTechnologyScreenText.QueueDate(localise, state.Date, days);
 			Window.Publish(DatedFact, days < 0 ? "no" : "yes");
 		}
+		// Asked only of one given nothing: the queue gives leadership to none that may not be researched.
+		Window.Publish(AllowedFact, leadership.Raw > 0 || CResearch.MayResearchNext(state, country, Technology) ? "yes" : "no");
 		_progress?.SetProgress(CTechnologyScreenText.QueueProgress(
 			country.ResearchProgress.GetValueOrDefault(Technology.Name)));
 	}

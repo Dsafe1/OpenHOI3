@@ -846,7 +846,11 @@ public partial class CTechnologyView : CCountryView
 		return CLeadership.Needed(Simulation.State, Player, category);
 	}
 
-	/// <summary>The queue's lines, made again when the queue is not the one shown and filled every frame.</summary>
+	/// <summary>
+	/// The queue's lines, put in the queue's order when it is not the one shown and filled every frame. A project still on it
+	/// keeps its line, and the list stays where it is scrolled to, as the original puts the research queue's scrollbar back
+	/// (docs/mechanics/interface.md, section 2).
+	/// </summary>
 	private void ShowQueue(CGameState state, CCountry country, Func<string, string> localise)
 	{
 		if (_queueList is null)
@@ -855,12 +859,20 @@ public partial class CTechnologyView : CCountryView
 		}
 		if (!_queue.Select(line => line.Technology.Name).SequenceEqual(country.ResearchQueue, StringComparer.OrdinalIgnoreCase))
 		{
-			// The original puts the research queue's scrollbar back where it was (docs/mechanics/interface.md, section 2).
-			_queueList.ClearKeepingPlace();
+			var had = new Dictionary<string, CCurrentResearchEntry>(StringComparer.OrdinalIgnoreCase);
+			foreach (CCurrentResearchEntry line in _queue)
+			{
+				had.TryAdd(line.Technology.Name, line);
+			}
 			_queue.Clear();
 			_queueSaid = string.Join(' ', country.ResearchQueue);
 			foreach (string name in country.ResearchQueue)
 			{
+				if (had.Remove(name, out CCurrentResearchEntry? kept))
+				{
+					_queue.Add(kept);
+					continue;
+				}
 				if (!state.Technologies.TryGetValue(name, out CTechnology? technology)
 					|| CCurrentResearchEntry.Create(Context, technology) is not { } line)
 				{
@@ -875,9 +887,9 @@ public partial class CTechnologyView : CCountryView
 						CResearch.ShareOut(Simulation.State, Player, CLeadership.Allocated(Player, ELeadershipCategory.Research))
 							.GetValueOrDefault(technology.Name)),
 				});
-				_queueList.Add(line.Window);
 				_queue.Add(line);
 			}
+			_queueList.Arrange(_queue.ConvertAll(line => (Control)line.Window));
 		}
 
 		Dictionary<string, CFixedPoint> given = CResearch.ShareOut(state, country,
