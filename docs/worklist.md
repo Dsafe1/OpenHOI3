@@ -2461,10 +2461,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 ## Loose ends
 
 - **The year as a curve is tested and not played** (`weather.md`, section 1a): the climates of
-  `map/openhoi_climates.txt` and `smooth_seasons` were built on a machine with no Godot and no install, so no game has
-  run on them - the step of section 2 following the curve, the attrition and the battles' cold and heat over a year,
-  and the province sheet of the map inspector, which still shows the original's base and five seasons, are to be
-  looked at in a running BlackICE game.
+  `map/openhoi_climates.txt` and `smooth_seasons` have run in whole games only with nobody playing, to measure their
+  speed (`performance.md`, section 54) - the step of section 2 following the curve, and the attrition and the battles'
+  cold and heat over a year, are to be looked at in a running BlackICE game.
 - **A climate's weather is measured, not played** (`weather.md`, section 1a): its humidity, precipitation and wind,
   `OPENHOI_LAND_RAIN_BAR`, `OPENHOI_LAND_LEAST_WARMTH`, `OPENHOI_CLIMATE_BLEND` and the mud defines
   were checked by running the weather alone over BlackICE's map, not in a game. **Spring and autumn rain on land is
@@ -2477,11 +2476,9 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   as they did, from fronts that reach them nearly saturated and leave half a day of rain behind each pass.
   `OPENHOI_FRONT_ARID_HUMIDITY`, with the dry lands' climates fitted for their rain over their cloud, brings them
   near the record; the land's mean cloud is about five points under it, and Tibet is muddy some 24 weeks a year.
-  **The figures were fitted while fronts stopped at the date line**, which `date_line_fronts` mends, and want fitting
-  again: over a year of BlackICE's weather, two seeds, the seas now rain in the mean a third harder than before, Japan
-  by a third to two thirds, all land by a tenth. And BlackICE's sea regions end at the line with
-  figures that do not meet - 63 of 87 sea borders over it stand more than 10 of `sea_precipitation` apart on
-  1 January - so humidity, cloud and rain still step there about twice as much as over the borders beside it.
+  **BlackICE's Pacific regions are fitted to fronts that cross the date line** (`date_line_fronts`): 12 of 87 sea borders
+  over it stand more than 10 of `sea_precipitation` apart on 1 January, about as many in a hundred as of the borders
+  beside it, and rain, cloud and humidity step there 1.3 to 1.5 times as much as over those.
   **What the world scan still finds off**, after the equator, the weather regions, the sea's cloud and rain bars,
   `stuck_fronts`, the spring and autumn figures, `front_humidity` and `OPENHOI_COLD_PRECIPITATION_HALF` (fifteen years
   from 1936, against the real): northern Australia's dry season rains in 10 to 14% of hours against 7 or 8, and

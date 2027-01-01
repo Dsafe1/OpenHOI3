@@ -2340,7 +2340,8 @@ and 0.91 to 0.95 with; the garbage is 1,140 MB a day in both, and no such land c
 the build before beside the build with it, in turn, one run at a time: 14.0, 10.8 and 10.8 s before, 16.2, 11.4 and 10.4 with, the first
 of each on a cold disk - no slower beyond the spread of the runs. The recording is 275 KB where it was 267, and the hash is the same at 5 of 5
 midnights. A game that is not recorded does none of it.
-## 43. An enhanced game's climates worked out once a day
+
+## 53. An enhanced game's climates worked out once a day
 
 A mod's climates and weather regions (`mechanics/weather.md`, section 1a) made the weather's hour three to four times
 as long. Every figure of a climate - its humidity, cloud, wind and rain bar, its temperature by day and by night, the
@@ -2375,7 +2376,7 @@ days and after three from a save of July 1944, its record too.
 **Left**: the day's first hour works every province out, about 2 ms on 32 threads. In the first days after the engine
 starts it can take 15 to 20 ms, until the runtime has compiled it in full; with tiered compilation off it never did.
 
-## 50. What the climates cost in a whole game
+## 54. What the climates cost in a whole game
 
 `profile <install> 3 warm=1 hash` of a BlackICE game nobody played, saved on 1 July 1944, three set-ups in turn, three runs of each:
 

@@ -7,7 +7,7 @@ namespace OpenHOI3.Sim.Weather;
 /// Every province's <see cref="CClimateDay"/>, kept from the first hour of a day that asks for it to the day's end, and
 /// the weather defines with them. All are let go of when the day, a define, a rule or the seed changes, so what is kept is
 /// what would be worked out again; nothing here is a part of the game, saved or hashed (<c>docs/performance.md</c>,
-/// section 34).
+/// section 53).
 /// </summary>
 public sealed class CClimateDays
 {
