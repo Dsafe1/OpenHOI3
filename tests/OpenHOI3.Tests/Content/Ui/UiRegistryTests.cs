@@ -134,7 +134,7 @@ public class UiRegistryTests
 		{
 			Assert.True(Registry.Capabilities.ContainsKey(capability), capability);
 		}
-		foreach (string capability in new[] { "item_text", "shut_point", "animation_wakes", "animation_back", "animation_stay", "deck_close", "tooltips_beside", "sound_leave", "theme_animation", "theme_codes", "theme_cursors",
+		foreach (string capability in new[] { "item_text", "shut_point", "animation_wakes", "animation_back", "animation_stay", "deck_close", "tooltips_beside", "top_bar_over", "sound_leave", "theme_animation", "theme_codes", "theme_cursors",
 			"theme_effect", "theme_material", "theme_picture", "theme_sound" })
 		{
 			Assert.True(Registry.Has(capability), capability);
