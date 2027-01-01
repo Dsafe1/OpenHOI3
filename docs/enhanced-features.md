@@ -416,6 +416,9 @@ A faithful game's save is the original's, key for key. An enhanced game's has ke
 | `openhoi_fixed_build_cost`, `openhoi_fixed_build_time` | The price a file fixed for a line of the build queue |
 | `openhoi_division_names`, `openhoi_name_scheme` | A player's own division names: each template's text and each text's count; and the text a line of the build queue is named by |
 | `openhoi_quiet_decisions` | The decisions a country has taken out of its alert |
+| `openhoi_own` | In a convoy's block: it is the country's own, and the transports and escorts it is to keep |
+| `openhoi_sea_avoid`, `openhoi_sea_never`, `openhoi_sea_by_hand` | The seas a country's convoys avoid and never enter, and those of them a player marked |
+| `openhoi_convoy_danger`, `openhoi_last_war_change` | How dangerous a country knows each sea to be for its convoys; and the hour a war of its last began or ended, for a day |
 | `name` in a province's block | The name `change_province_name` gave it (the fix `saved_province_names`). The original's loader knows the key, its save never has it |
 | `openhoi_sectors` | Each corps' stretch of the front, and the day a division was last given to another theatre (the choice `front_sectors`) |
 | `openhoi_reserve_rebase` | What an air reserve still owes for a change of base (the choice `air_reserve_rebase`) |

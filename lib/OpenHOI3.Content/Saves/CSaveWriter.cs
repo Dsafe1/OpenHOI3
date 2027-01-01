@@ -390,6 +390,7 @@ public static class CSaveWriter
 		CSaveManpowerRecord.Write(writer, state, country);
 		CSaveQuietDecisions.Write(writer, state, country);
 		CSaveDivisionNames.Write(writer, state, country);
+		CSaveSeaMarks.Write(writer, state, country);
 		writer.Int("capital", country.Capital);
 		writer.Int("acting_capital", country.ActingCapital);
 		// Whether it is in exile, its strategic warfare, its pools of goods and its battles fought (savegame.md, section 15).
@@ -523,7 +524,7 @@ public static class CSaveWriter
 		writer.Int("convoys", country.Transports);
 		foreach (Sim.Convoys.CConvoy convoy in country.Convoys)
 		{
-			CSaveConvoys.Write(writer, convoy);
+			CSaveConvoys.Write(writer, convoy, state.Rules.Enhanced);
 		}
 		CSaveEspionage.Write(writer, state, country);
 		CSavePolitics.WriteCabinet(writer, country);
