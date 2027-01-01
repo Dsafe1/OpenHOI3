@@ -1121,7 +1121,7 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   a load leave every line's price and the need as played straight on (`reload ... enhanced`). A running game may
   switch it. Both arms tested (`BuildQueueTests`), a faithful game's and one without the fix among them.
 
-- ✅ **`sliders_after_trade`**, on the user's word: with the slider automation on, a country that sells many supplies ran
+- ✅ **`sliders_after_trade`**: with the slider automation on, a country that sells many supplies ran
   out of them. The original weighs a country's six shares at the end of its own turn (`mechanics/ministers.md`, section
   5), and the countries after it buy of it only then. Under the fix the sliders **a player's slider automation** sets are
   weighed once every country has traded (`CProductionAi.WeighedAfterTrade`, `CTick.RunEconomy`) - asked once as before,

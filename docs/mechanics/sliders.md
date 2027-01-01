@@ -127,7 +127,9 @@ agreement given and not yet ended, whatever its state - and otherwise its IC tim
 held to it, nor an excess under half a hundredth of an IC [exe]. **The game's own share is not held to it**: a country
 whose screen is not open keeps the share and its IC goes nowhere (`docs/enhanced.md`); the AI's script zeroes its own
 [mod: script/ai_production_minister.lua]. Built (`CSliderGroup.SetLimit`, `ClampToLimits`;
-`CLendLease.SliderLimit`), on a report that the original holds the slider at nought.
+`CLendLease.SliderLimit`), on a report that the original holds the slider at nought. **Ours: only while the sliders are
+the player's to send** (section 3). Under the slider automation the limit is marked and the script's share stands: put
+down and sent up to a second later, it took an older day's amounts over the script's when the days ran fast.
 
 ## 3. The sliders always hold the whole between them
 
