@@ -43,6 +43,33 @@ public static class CPoliticsTooltips
 	}
 
 	/// <summary>
+	/// A minister's party: its name for the country, and its ideology's in brackets where the two differ. Nothing for no
+	/// minister, or for one of no ideology the game holds.
+	/// </summary>
+	public static string Affiliation(Func<string, string> localise, CGameState state, CCountry country, CMinister? minister) =>
+		minister is not null && state.Ideology(minister.Ideology) is { } ideology
+			? CPartyText.Qualified(localise, ideology.Name, country.Tag.Value)
+			: "";
+
+	/// <summary>
+	/// Ours, what a row a mod declares says of its minister: his party, what the mod notes of his type, and that there is
+	/// nobody to replace him with - a line for each there is.
+	/// </summary>
+	public static string Minister(Func<string, string> localise, CGameState state, CCountry country, CMinister? minister,
+		string note, bool alone)
+	{
+		var lines = new List<string>();
+		foreach (string line in new[] { Affiliation(localise, state, country, minister), note, alone ? localise("NO_REPLACE_MINISTER") : "" })
+		{
+			if (line.Length > 0)
+			{
+				lines.Add(line);
+			}
+		}
+		return string.Join("\n", lines);
+	}
+
+	/// <summary>
 	/// A figure's change this month: the drift's change, the effects' tally and the spies' - each only where it is not
 	/// nought, the last two ending in a plus as the original writes them - or <c>PO_NO_CHANGE</c>.
 	/// </summary>

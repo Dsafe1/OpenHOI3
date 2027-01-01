@@ -368,7 +368,7 @@ post is not changeable, and posts `CChangeMinisterCommand` (section 9) with noth
 back.
 
 *Ours, for a declared window*: each row tells `minister_note`, the mod's words for the holder's type, `OPENHOI_MINISTER_<type>`, nothing where
-it has none - in BlackICE the buildings he works towards, as `decisions/Minister_count.txt` counts them. A row of the choice tells
+it has none - in BlackICE the buildings he works towards, as `decisions/Minister_count.txt` counts them - and `minister_tip`, what his tooltip says (*Tooltips*, below). A row of the choice tells
 `in_office`, and the holder's own, where a mod declares it, is no choice, where the original gives him a SELECT with the rest. A row of
 `liberate_select` tells `returns`, the provinces it gets back, which the original says in the question alone.
 
@@ -447,6 +447,12 @@ it and theirs.
 
 Nothing else on the screen has a tooltip: not the government's lines, the legend, a row's name, personality, ability
 or portrait, nor the choice of a minister.
+
+*Ours, in a row a mod declares* (the user's word, 2027-01-01): a minister's button says who he is, in the cabinet and in the choice alike - a
+line for each there is: his party, its name for the country with " (its ideology's own name)" where those differ, as the pie's; the row's
+`minister_note`; and in the cabinet `NO_REPLACE_MINISTER` while it cannot be pressed. A minister of no ideology the game holds has no line for it,
+and an empty post no party. The row's fact `minister_tip` is the same words, for a card that is not all button: BlackICE's Classic says them all over it. The
+colour on a declared choice says the party too. The election popup's rows, `minister_entry2`, have no button and say the party on the colour alone.
 
 **Kept as the original does them** - do not tidy: the pie, the bars, the legend and the government's lines do not
 change while the screen is up; a cabinet row's Replace is worked out only when its holder changes; the choice of a
