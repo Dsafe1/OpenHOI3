@@ -34,6 +34,9 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 		"OPENHOI_CONVOY_KEEPS_TOO_MANY" => "more than $NEED$",
 		"OPENHOI_CONVOY_STOPPED_PORT" => "$NAME$ lost to $COUNTRY$",
 		"OPENHOI_CONVOY_STOPPED_NEVER" => "never $SEAS$",
+		"OPENHOI_CONVOY_EMPTY_ELSEWHERE" => "all go to $NAME$",
+		"OPENHOI_CONVOY_EMPTY_ENOUGH" => "enough at $NAME$",
+		"OPENHOI_CONVOY_EMPTY_NOTHING" => "nothing at $NAME$",
 		"OPENHOI_CONVOY_AND_MORE" => "and $NUM$",
 		"OPENHOI_CONVOY_NO_NOT_OURS" => "held by $COUNTRY$",
 		"METAL_IRO" => "Metal",
@@ -99,7 +102,8 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 	{
 		CConvoy automatic = Make(_kiel, _second, supplies: true);
 		CConvoy own = Own(_kiel, _tsingtao, transports: 4);
-		own.Transports = automatic.Transports = 1;
+		Ready(own);
+		Ready(automatic);
 		Assert.Equal(new[] { own, automatic }, COwnConvoyText.OwnFirst(_state, CConvoyWindowText.Rows(_state, _germany)));
 
 		var original = new CTooltip { Text = "original" };
@@ -120,7 +124,7 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 		Assert.Equal("STOPPED_NONE_FREE", COwnConvoyText.Stopped(Localise, _state, own));
 		_germany.Transports = 1;
 		Assert.Equal("STOPPED_SHIPS", COwnConvoyText.Stopped(Localise, _state, own));
-		own.Transports = 2;
+		Ready(own);
 		Assert.Null(COwnConvoyText.Stopped(Localise, _state, own));
 		_state.Province(_tsingtao).Controller = Pol;
 		Assert.Equal($"P{_tsingtao} lost to POL", COwnConvoyText.Stopped(Localise, _state, own));
@@ -141,6 +145,28 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 		Assert.Equal($"§YIS_OWN§! KEEPS_AS_NEEDED\n§Rnever S{_seas[0]}, S{_seas[1]}, and 1§!\nADVICE_NEVER_OWN\noriginal",
 			Row(own, original, Ger).Text);
 		Assert.Same(original, Row(own, original, Pol));
+	}
+
+	/// <summary>Nothing is wrong with it, so it is not said in red as what stands still is.</summary>
+	[Fact]
+	public void One_that_sails_empty_says_why_in_yellow()
+	{
+		Yield(_inland, 3);
+		Make(_tsingtao, _kiel, supplies: false).Transports = 1;
+		CConvoy second = Make(_second, _kiel, supplies: false);
+		second.Transports = 1;
+		Assert.Equal($"§Yall go to P{_tsingtao}§!", Note(second));
+		Assert.Equal($"IS_AUTOMATIC\n§Yall go to P{_tsingtao}§!\noriginal", Row(second, new CTooltip { Text = "original" }, Ger).Text);
+		Assert.EndsWith($"\n§Yall go to P{_tsingtao}§!", COwnConvoyText.Standing(Localise, _state, second));
+		CConvoy supplies = Make(_kiel, _tsingtao, supplies: true);
+		supplies.Transports = 1;
+		Assert.Equal($"§Ynothing at P{_kiel}§!", Note(supplies));
+		_state.Stockpile(_germany)![OpenHOI3.Sim.Economy.EGoods.Supplies] = CFixedPoint.FromInt(5);
+		Assert.Equal("§YEMPTY_NEW§!", Note(supplies));
+		_state.SetClock(_state.TotalHours + CGameState.HoursPerDay);
+		Assert.Equal($"§Yenough at P{_tsingtao}§!", Note(supplies));
+		Ask(1);
+		Assert.Equal("§YEMPTY§!", Note(supplies));
 	}
 
 	[Fact]
@@ -180,9 +206,11 @@ public class OwnConvoyTextTests : COwnConvoyWorld
 		Assert.Equal("KEEPS_AS_NEEDED", COwnConvoyText.Keeps(Localise, own));
 	}
 
+	/// <summary>With a ship on it, and something carried today.</summary>
 	private static CConvoy Ready(CConvoy convoy)
 	{
 		convoy.Transports = 1;
+		convoy.Daily[OpenHOI3.Sim.Economy.EGoods.Supplies] = new CFixedPoint(1);
 		return convoy;
 	}
 

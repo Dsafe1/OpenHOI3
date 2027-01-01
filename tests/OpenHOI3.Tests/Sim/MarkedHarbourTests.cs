@@ -68,6 +68,7 @@ public class MarkedHarbourTests : COwnConvoyWorld
 	{
 		CConvoy own = Own(_kiel, _tsingtao);
 		own.Transports = 2;
+		own.Daily[OpenHOI3.Sim.Economy.EGoods.Supplies] = new CFixedPoint(1);
 		Mark(ESeaMark.Avoid, _seas[3]);
 		Assert.NotEmpty(own.Path);
 		Assert.Equal(EConvoyStop.None, CConvoyStop.Of(_state, CSupplyNetworks.Refresh(_state), own).Reason);
