@@ -173,7 +173,8 @@ public sealed partial class CPoliticsView : CCountryView
 		}
 		if (window.TryFindIcon("ruling_ideology_icon") is { } ruling)
 		{
-			ruling.Tooltip = () => new CTooltip { Text = CPartyText.Name(Localise, Player.RulingIdeology, Player.Tag.Value) };
+			// On a declared page with its ideology, as its slice of the pie says it.
+			ruling.Tooltip = () => new CTooltip { Text = window.IsDeclared ? PartyInFull(Player.RulingIdeology) : CPartyText.Name(Localise, Player.RulingIdeology, Player.Tag.Value) };
 		}
 		if (window.TryFindIcon("faction_symbol_icon") is { } symbol)
 		{
@@ -339,6 +340,7 @@ public sealed partial class CPoliticsView : CCountryView
 		Set(Window.FindTextBox("government_type"), CPoliticsScreenText.GovernmentName(Localise, Player));
 		Set(Window.FindTextBox("government_desc"), CPoliticsScreenText.ElectionsLine(Localise, State, Player));
 		Set(Window.FindTextBox("ruling_ideology"), CPartyText.Name(Localise, Player.RulingIdeology, Player.Tag.Value));
+		Window.Publish("ruling_full", PartyInFull(Player.RulingIdeology));
 		if (Window.TryFindIcon("ruling_ideology_icon") is { } icon && State.Ideology(Player.RulingIdeology) is { } ruling)
 		{
 			icon.Tint(ruling.Colour.ToGodot());
@@ -379,11 +381,15 @@ public sealed partial class CPoliticsView : CCountryView
 		}
 		int place = shown.Index - 1;
 		Window.Publish("party_name", CPartyText.Name(Localise, shown.Name, Player.Tag.Value));
+		Window.Publish("party_full", PartyInFull(shown.Name));
 		Window.Publish("party_colour", "#" + shown.Colour.ToGodot().ToHtml(false));
 		Window.Publish("party_share", Share(place).ToString(CultureInfo.InvariantCulture));
 		Window.Publish("party_organisation", Organised(place).ToString(CultureInfo.InvariantCulture));
 		Window.Publish("party_pointed", pointed >= 0 ? "yes" : "no");
 	}
+
+	/// <summary>A party as its tooltip names it: its name for the country, its ideology's in brackets where the two differ.</summary>
+	private string PartyInFull(string ideology) => ideology.Length > 0 ? CPartyText.Qualified(Localise, ideology, Player.Tag.Value) : "";
 
 	private int Share(int party) => party >= 0 && party < _slices.Count ? _slices[party].Percent : 0;
 
@@ -493,6 +499,7 @@ public sealed partial class CPoliticsView : CCountryView
 			{
 				colour.Tint(ideology.Colour.ToGodot());
 			}
+			row.Publish("party_full", PartyInFull(ideology.Name));
 			_parties[row] = ideology.Index - 1;
 			legend.Add(row);
 			// What lies over a declared table's lines - each party's bar of its organisation - is as high as its name needs.

@@ -454,6 +454,12 @@ line for each there is: his party, its name for the country with " (its ideology
 and an empty post no party. The row's fact `minister_tip` is the same words, for a card that is not all button: BlackICE's Classic says them all over it. The
 colour on a declared choice says the party too. The election popup's rows, `minister_entry2`, have no button and say the party on the colour alone.
 
+*Ours, for a declared window* (the user's word, 2027-01-01): **a party says its name whole, with its ideology**, as the pie's slice names it -
+"PNF (Fascism)" - where a narrow table cuts it or the tables have letters alone: the fact `party_full` of each legend row and of the screen, for the
+party `party_name` is, and the screen's `ruling_full` for the ruling one. On a declared page `ruling_ideology_icon` says the same. BlackICE has them on
+the whole line of the table - its organisation keeps the bar's tooltip -, on the name beside the ring and on the ruling party. **The names are the
+tables' own and nothing is added to them**: neither the original nor BlackICE has a longer name for its parties of letters, and none of ours is made up.
+
 **Kept as the original does them** - do not tidy: the pie, the bars, the legend and the government's lines do not
 change while the screen is up; a cabinet row's Replace is worked out only when its holder changes; the choice of a
 minister lists the holder and greys SELECT rather than leaving out a fixed post; the choice of a law lists every law,

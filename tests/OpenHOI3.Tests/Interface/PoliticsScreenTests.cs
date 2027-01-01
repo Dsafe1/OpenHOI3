@@ -190,6 +190,24 @@ public class PoliticsScreenTests
 	}
 
 	[Fact]
+	public void APartyIsNamedAsTheTablesHaveItWithItsIdeologyInBrackets()
+	{
+		var texts = new Dictionary<string, string>
+		{
+			["fascistic"] = "Fascism", ["fascistic_ITA"] = "PNF", ["fascistic_ENG"] = "British Union of Fascists", ["fascistic_SPA"] = "Fascism",
+		};
+		string Words(string key) => texts.GetValueOrDefault(key, key);
+
+		// Letters stay letters; a long name is whole.
+		Assert.Equal("PNF (Fascism)", CPartyText.Qualified(Words, "fascistic", "ITA"));
+		Assert.Equal("British Union of Fascists (Fascism)", CPartyText.Qualified(Words, "fascistic", "ENG"));
+		// No name of the country's own, or the ideology's again: once. No words at all: the key as it is.
+		Assert.Equal("Fascism", CPartyText.Qualified(Words, "fascistic", "GER"));
+		Assert.Equal("Fascism", CPartyText.Qualified(Words, "fascistic", "SPA"));
+		Assert.Equal("submod_party", CPartyText.Qualified(Words, "submod_party", "ITA"));
+	}
+
+	[Fact]
 	public void AMinisterSaysHisPartyForTheCountryWithItsIdeologyInBrackets()
 	{
 		var texts = new Dictionary<string, string>

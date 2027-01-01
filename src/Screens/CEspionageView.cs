@@ -682,6 +682,8 @@ public sealed partial class CEspionageView : CCountryView
 		string Colour(int slice) => "#" + _slices[slice].Colour.ToGodot().ToHtml(false);
 		string Name(int slice) => _chosen is not null && State.Ideologies.ElementAtOrDefault(slice + 1) is { } ideology
 			? CPartyText.Name(Localise, ideology.Name, _chosen.Tag.Value) : "";
+		string Full(int slice) => _chosen is not null && State.Ideologies.ElementAtOrDefault(slice + 1) is { } ideology
+			? CPartyText.Qualified(Localise, ideology.Name, _chosen.Tag.Value) : "";
 		for (int place = 0; place < _slices.Count; place++)
 		{
 			Window.Publish($"party_{place + 1}_share", place < order.Count ? Share(order[place]) : "");
@@ -691,7 +693,7 @@ public sealed partial class CEspionageView : CCountryView
 		// The same as a list, as long as the parties are many.
 		Window.TakeData(System.Text.Json.JsonSerializer.Serialize(new
 		{
-			parties = order.Select(slice => new { key = slice, name = Name(slice), share = Share(slice), colour = Colour(slice), pointed = slice == pointed }),
+			parties = order.Select(slice => new { key = slice, name = Name(slice), full = Full(slice), share = Share(slice), colour = Colour(slice), pointed = slice == pointed }),
 		}));
 		Window.Publish("party_pointed", pointed >= 0 ? $"place_{order.IndexOf(pointed) + 1}" : "none");
 		int shown = pointed >= 0 ? pointed : order.Count > 0 ? order[0] : -1;

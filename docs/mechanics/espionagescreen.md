@@ -190,7 +190,7 @@ The original's, none raised for a decision but the first:
   picture for each.
 - **What the screen tells a declared window** (`uilanguage.md`, section 13.4), facts that change nothing of the original's: the pie's shares, the
   largest first, as `party_1_share` (`45%`), `party_1_colour` (`#RRGGBB`), `party_1_name` and on, empty for a party with none; `party_pointed`, `place_<n>`
-  for the slice the pointer is on or `none`; `party_share`, `party_colour` and `party_name`, that slice's, the largest's where it is on none; and the same shares as the list `parties` of the window's data, as many as there are. The
+  for the slice the pointer is on or `none`; `party_share`, `party_colour` and `party_name`, that slice's, the largest's where it is on none; and the same shares as the list `parties` of the window's data, as many as there are, each with `full`, its name with its ideology's in brackets as the pie's tooltip has it. The
   button the list was last filled by, and the row of the chosen country, are marked `Chosen` (`CGuiButton`), as the diplomacy screen's.
 - **What the spies see built** tells a declared row its `progress`, whole percents of the bar the original draws, and `done`, the day it is
   done at its present pace as the production screen writes it; the original's row has the bar alone.
