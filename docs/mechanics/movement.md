@@ -184,11 +184,14 @@ original never opens (`CRiverKindReader`):
 
 1. a row of `adjacencies.csv` whose `Type` is a kind's name makes it a river of that kind - `river` too, where a kind is called so;
 2. a row of type `land` makes it plain, whatever the bitmap says - also in an enhanced game that declares no kinds;
-3. else the widest number met by the walk there **or** the walk back says its kind. A source and a junction have no width and count as the narrowest; 12 to 21 are 2 to 11;
+3. else the widest number met by the walk there **or** the walk back says its kind. 12 to 21 are 2 to 11. A source and a
+   junction have no width: where the walks meet nothing else, the widest of the four pixels beside them counts, or the narrowest where none is a river's;
 4. a row of type `river` where neither walk meets a river and no kind is called `river`: the kind of the narrowest width.
 
 So with kinds declared **a border is a river both ways or neither**, where the original has some one way only. The way between
-land and sea, and a strait, are as they were. The edge's kind stays *river* for everything that asks; the AI's other weights for
+land and sea, and a strait, are as they were: one between land and sea may be a river and has no kind. A battle holds no river
+against who comes from the sea, and with kinds declared the AI's reckoning of a landing leaves it out too, where the original's
+has the define's. The edge's kind stays *river* for everything that asks; the AI's other weights for
 a river - holding, falling back, placing reserves - are alike for every kind, and the route finder heeds none, as it heeds no
 river. Nothing goes in a save: the ways are made from the map at every start. The files are in the play checksum.
 
@@ -200,8 +203,8 @@ same and reports the row.
 figures; the original's where the mod has none. The division designer's terrain summary has a line for each kind, under the
 same name, in the place of the one for a river (`builders.md`).
 
-**Checked** on BlackICE's map with its three kinds: 12,320 ways across a river where the original's rule has 11,856 - 2,420 streams,
-8,014 rivers, 1,886 major ones - none differing by direction, and the map editor has all 83,626 ways as the game has them. The base
+**Checked** on BlackICE's map with its three kinds: 12,320 ways across a river where the original's rule has 11,856 - 2,404 streams,
+8,028 rivers, 1,888 major ones - none differing by direction, and the map editor has all 83,626 ways as the game has them. The base
 game's ways still agree with the original's own cache to the last (`savecheck.md`, `adjacency`).
 
 ## 3. The route

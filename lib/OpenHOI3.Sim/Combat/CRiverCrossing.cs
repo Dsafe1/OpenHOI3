@@ -13,16 +13,22 @@ public static class CRiverCrossing
 {
 	/// <summary>
 	/// The river's own penalty, the unit's figure for rivers and its leader's: in thousandths, and nothing is held against the
-	/// unit where it comes to nought or more. The river's own is <see cref="Base"/>.
+	/// unit where it comes to nought or more. The river's own is <see cref="Base"/>. Where the mod declares kinds a river of
+	/// none is a way between the sea and the land, and costs nothing: a battle holds no river against who comes from the sea,
+	/// and so the AI's reckoning of a landing does not either.
 	/// </summary>
 	public static long Penalty(CGameState state, CUnit unit, CProvinceEdge edge)
 	{
+		if (edge.RiverKind is null && state.RiverKinds.Count > 0)
+		{
+			return 0;
+		}
 		return Base(state, edge).Raw
 			+ CUnitTotals.Adjuster(unit, CCombatModifiers.RiverAdjuster, CCombatModifiers.AttackOf)
 			+ CCombatModifiers.Trait(state, unit, ETraitEffect.RiverAttack);
 	}
 
-	/// <summary>The river's own part of it: its kind's where the mod declares kinds, and then every river has one; else the define.</summary>
+	/// <summary>The river's own part of it: its kind's where the mod declares kinds, and then every river between two land provinces has one; else the define.</summary>
 	public static CFixedPoint Base(CGameState state, CProvinceEdge edge)
 	{
 		return edge.RiverKind?.CrossingPenalty ?? state.Defines[CManpower.MilitarySection, CCombatModifiers.RiverPenalty];

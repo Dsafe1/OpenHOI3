@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Agents;
 using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
@@ -52,7 +54,7 @@ public class CombatModifierTests
 	private const int Baltic = 6;
 
 	private static CGameState State(out CCountry germany, out CCountry poland, CTerrain? terrain = null,
-		EProvinceEdgeKind berlinToPosen = EProvinceEdgeKind.Plain, bool withSea = false, CCountry? third = null)
+		EProvinceEdgeKind berlinToPosen = EProvinceEdgeKind.Plain, bool withSea = false, CCountry? third = null, CRiverKind[]? rivers = null)
 	{
 		germany = new CCountry { Tag = Ger, Name = "Germany", DefinitionFile = "", Capital = Berlin };
 		poland = new CCountry { Tag = Pol, Name = "Poland", DefinitionFile = "", Capital = Warsaw };
@@ -111,7 +113,7 @@ public class CombatModifierTests
 		return new CGameState(new CDate(1936, 1, 1), provinces,
 			countries, defines: defines, wars: new[] { war })
 		{
-			MapWidth = 1000, MapHeight = 1000,
+			MapWidth = 1000, MapHeight = 1000, RiverKinds = rivers ?? Array.Empty<CRiverKind>(),
 		};
 	}
 
@@ -402,6 +404,24 @@ public class CombatModifierTests
 		edges[0] = edges[0] with { RiverKind = null };
 		Work(state, combat);
 		Assert.Equal(CFixedPoint.Parse("-0.4"), Of(across, ECombatModifier.River));
+	}
+
+	[Fact]
+	public void TheAiHoldsNoRiverAgainstALandingWhereTheModDeclaresKinds()
+	{
+		// What a river on the way in from the sea costs in the AI's reckoning, beside an open one.
+		static long Cost(params CRiverKind[] rivers)
+		{
+			CGameState state = State(out CCountry germany, out _, withSea: true, rivers: rivers);
+			CUnit unit = Division(state, germany, Baltic);
+			CProvinceEdge[] edges = state.Province(Baltic).Edges;
+			long Reckoned() => CAiCombatModel.Attack(state, unit, state.Province(Posen), 3, 1);
+			long open = Reckoned();
+			edges[0] = edges[0] with { Kind = EProvinceEdgeKind.River };
+			return Reckoned() - open;
+		}
+		Assert.Equal(-600, Cost());     // the define's, as the original reckons
+		Assert.Equal(0, Cost(new CRiverKind("stream", CFixedPoint.Parse("-0.3"), CFixedPoint.Zero)));
 	}
 
 	[Fact]

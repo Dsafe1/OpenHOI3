@@ -61,14 +61,14 @@ public sealed class CRiverKinds
 	public CRiverKind? OfWidth(int width) => _byWidth[width];
 
 	/// <summary>
-	/// The width of a river's pixel. A source, a junction and a number the game draws nothing for have none of their own and
-	/// count as the narrowest, so that a wider pixel the walk meets decides.
+	/// The width of a river's pixel; null for a source, a junction and a number the game draws nothing for, which have none of
+	/// their own (<see cref="CMapGraph.WidestBetween"/>).
 	/// </summary>
-	public static int WidthOf(byte number) => number switch
+	public static int? WidthOf(byte number) => number switch
 	{
 		>= Narrowest and <= Widest => number,
 		> Widest and <= Widest + Mouths => number - Mouths,
-		_ => Narrowest,
+		_ => null,
 	};
 
 	/// <summary>

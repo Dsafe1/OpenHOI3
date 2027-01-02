@@ -85,24 +85,52 @@ public static class CMapGraph
 		}
 	}
 
-	/// <summary>The widest river the walks between two points meet, there and back; nought for none (<see cref="CRiverKinds.WidthOf"/>).</summary>
+	/// <summary>
+	/// The widest river the walks between two points meet, there and back; nought for none. Where all they meet is a source or
+	/// a junction, which has no width, it is the widest of the river beside it, and the narrowest where none is.
+	/// </summary>
 	public static int WidestBetween(CMapPosition one, CMapPosition other, int width, CBitmapFile rivers)
 	{
-		return Math.Max(WidestMet(one, other, width, rivers), WidestMet(other, one, width, rivers));
+		int met = 0, beside = 0;
+		WidestMet(one, other, width, rivers, ref met, ref beside);
+		WidestMet(other, one, width, rivers, ref met, ref beside);
+		return met > 0 ? met : beside;
 	}
 
-	private static int WidestMet(CMapPosition start, CMapPosition end, int width, CBitmapFile rivers)
+	private static void WidestMet(CMapPosition start, CMapPosition end, int width, CBitmapFile rivers, ref int met, ref int beside)
 	{
-		int widest = 0;
 		for (var walk = new CMapWalk(start, end, width); !walk.Ended; walk.Step())
 		{
-			if (IsRiver(rivers, walk.X, walk.Y))
+			if (!IsRiver(rivers, walk.X, walk.Y))
 			{
-				widest = Math.Max(widest, CRiverKinds.WidthOf(rivers.StoredRow(rivers.Height - 1 - walk.Y)[walk.X]));
+				continue;
+			}
+			if (CRiverKinds.WidthOf(NumberAt(rivers, walk.X, walk.Y)) is { } wide)
+			{
+				met = Math.Max(met, wide);
+			}
+			else
+			{
+				beside = Math.Max(beside, WidestBeside(rivers, walk.X, walk.Y, width));
+			}
+		}
+	}
+
+	/// <summary>The widest river on the four pixels about one, the last column beside the first; the narrowest where none has a width.</summary>
+	private static int WidestBeside(CBitmapFile rivers, int x, int y, int width)
+	{
+		int widest = CRiverKinds.Narrowest;
+		foreach ((int nearX, int nearY) in new[] { ((x + 1) % width, y), ((x + width - 1) % width, y), (x, y + 1), (x, y - 1) })
+		{
+			if (IsRiver(rivers, nearX, nearY) && CRiverKinds.WidthOf(NumberAt(rivers, nearX, nearY)) is { } wide)
+			{
+				widest = Math.Max(widest, wide);
 			}
 		}
 		return widest;
 	}
+
+	private static byte NumberAt(CBitmapFile rivers, int x, int y) => rivers.StoredRow(rivers.Height - 1 - y)[x];
 
 	/// <summary>
 	/// Two provinces are joined when two of their pixels sit side by side or one above

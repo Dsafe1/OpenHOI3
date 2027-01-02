@@ -52,6 +52,26 @@ public sealed class RiverKindsTests : MapCheckFixture
 		Assert.DoesNotContain(_warnings, said => said.Contains("openhoi_rivers") && !said.Contains("lists width"));
 	}
 
+	[Theory]
+	[InlineData(0)]
+	[InlineData(1)]
+	public void ASourceOrAJunctionMetAloneIsOfTheRiverBesideIt(byte number)
+	{
+		CMapPosition one = CMap.Load(Modded(), _ => { }).Positions[1];
+		// Across the walk from 1 to 2 a source or a junction, and the river going on north of it.
+		void River(byte beside) => Indexed(ModFolder, "map/rivers.bmp", (x, y) => x != Side ? (byte)255 : y == one.Y ? number : y > one.Y ? beside : (byte)255);
+		River(10);
+		CMap map = Load();
+		Assert.Equal((EProvinceEdgeKind.River, "major_river"), Way(map, 1, 2));
+		Assert.Equal((EProvinceEdgeKind.River, "major_river"), Way(map, 2, 1));
+		Agree(CMapFacts.Read(Modded()), map);
+		River(255);
+		Assert.Equal((EProvinceEdgeKind.River, "stream"), Way(Load(), 1, 2));
+		// A width the walk does meet decides, whatever is beside the junction.
+		Indexed(ModFolder, "map/rivers.bmp", (x, y) => y == one.Y && x == Side ? number : y == one.Y && x == Side + 2 ? (byte)3 : y > one.Y && x == Side ? (byte)10 : (byte)255);
+		Assert.Equal((EProvinceEdgeKind.River, "stream"), Way(Load(), 1, 2));
+	}
+
 	[Fact]
 	public void AWidthNoKindListsIsTheNextNarrowerOnesAndReported()
 	{
@@ -174,11 +194,12 @@ public sealed class RiverKindsTests : MapCheckFixture
 	}
 
 	[Theory]
-	[InlineData(0, 2)]
-	[InlineData(1, 2)]
+	[InlineData(0, null)]
+	[InlineData(1, null)]
+	[InlineData(2, 2)]
 	[InlineData(11, 11)]
 	[InlineData(12, 2)]
 	[InlineData(21, 11)]
-	[InlineData(200, 2)]
-	public void ASourceAndAJunctionCountAsTheNarrowest(byte number, int width) => Assert.Equal(width, CRiverKinds.WidthOf(number));
+	[InlineData(200, null)]
+	public void ASourceAndAJunctionHaveNoWidth(byte number, int? width) => Assert.Equal(width, CRiverKinds.WidthOf(number));
 }

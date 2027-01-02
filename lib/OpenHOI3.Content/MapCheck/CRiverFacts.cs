@@ -350,6 +350,8 @@ public sealed class CRiverFacts
 		}
 		(int left, int right) = (places.Min(place => place % _width), places.Max(place => place % _width));
 		(int low, int high) = (places.Min(place => place / _width), places.Max(place => place / _width));
+		// A pixel beside a walk counts too, where the walk meets a source or a junction alone (CMapGraph.WidestBetween).
+		(left, right, low, high) = (left - 1, right + 1, low - 1, high + 1);
 		bool Passes(int a, int b)
 		{
 			CMapPosition from = _facts.Unit(a), to = _facts.Unit(b);
