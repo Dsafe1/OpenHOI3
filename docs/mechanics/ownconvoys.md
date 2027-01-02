@@ -418,7 +418,8 @@ the button is let go, and the arrows follow as it runs. A right click or Escape 
 
 Yellow is avoid, red is never, told apart by how light they are as well. A sea is darker the more dangerous
 it is known to be: some from half of `OPENHOI_CONVOY_AI_AVOID` [defines], high from that whole, and none in peace. The pointer says the sea's name and mark, where it is
-dangerous why - an enemy's harbour near, or ships lost or enemy fleets seen there or beside it - and how many of our convoys pass, the first three by name. The
+dangerous why - an enemy's harbour near, or ships lost or enemy fleets seen there or beside it - and how many of our convoys pass, the first three by name, those between the same harbours with the same kind of load
+in one line with their number (`OPENHOI_CONVOY_SEA_SAME` [mod: localisation]; without that text a line each). The
 strip has a line on darkened seas only while there is one.
 
 **A marked sea is hatched, not filled** (the user's word): slanted lines in the mark's colour and a fine line round each sea, the
@@ -427,8 +428,8 @@ sea seen between - whole in the convoy mode, 0.12 of it in the naval one and **i
 steps of two, every second line fading in or out between two steps, and their width is the screen's. The line round a sea is the raster's border smoothed,
 and there is none along a coast. The flat map of an install without a quad cache has no hatching.
 
-**Before a `never` that would leave convoys with no way** the command is not posted: `openhoi_convoy_warning` names the first five,
-those for supplies first, and how many more, and only `accept` posts it. Which they are is `CSeaMarkLook` in `Sim/Convoys`, which changes nothing: of the
+**Before a `never` that would leave convoys with no way** the command is not posted: `openhoi_convoy_warning` names the first five
+lines, merged likewise, those for supplies first, and how many more, and only `accept` posts it. Which they are is `CSeaMarkLook` in `Sim/Convoys`, which changes nothing: of the
 convoys that sail today and whose way goes through one of those seas, each that would find no way **from any harbour it may use** -
 worked out by what the command itself asks (`CConvoyHarbours`), so that what is said is what comes. A last line counts those
 that would sail between other harbours instead; where none would stop nothing is asked. A convoy left without a way says in the list and on the map that seas marked as never may be why.

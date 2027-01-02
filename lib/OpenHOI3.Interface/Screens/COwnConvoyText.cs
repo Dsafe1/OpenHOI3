@@ -35,6 +35,9 @@ public static class COwnConvoyText
 	/// <summary>A control's words, and with <c>_TIP</c> after the name what it says in a tooltip.</summary>
 	public static string Say(Func<string, string> localise, string name) => localise(Prefix + name);
 
+	/// <summary>Whether the mod has a text of that name; without one its key comes back as it is.</summary>
+	public static bool IsWorded(Func<string, string> localise, string name) => Say(localise, name) is { Length: > 0 } said && said != Prefix + name;
+
 	public static CTooltip Tip(Func<string, string> localise, string name) => new() { Text = Say(localise, name + "_TIP") };
 
 	private static string Number(long number) => number.ToString(CultureInfo.InvariantCulture);

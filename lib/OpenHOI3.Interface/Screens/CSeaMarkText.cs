@@ -79,16 +79,36 @@ public static class CSeaMarkText
 			+ "\n" + COwnConvoyText.Say(localise, "STOPS_WHAT")
 			+ (elsewhere == 0 ? "" : "\n" + Fill(localise, "STOPS_ELSEWHERE", ("NUM", Number(elsewhere))));
 
+	/// <summary>
+	/// The first few by name and the rest counted. Convoys that read the same - two trades between the same harbours - are one
+	/// line with their number, where the mod words it; otherwise a line each.
+	/// </summary>
 	private static IEnumerable<string> List(Func<string, string> localise, CGameState state, IReadOnlyList<CConvoy> convoys, int named)
 	{
-		foreach (CConvoy convoy in convoys.Take(named))
+		bool merges = COwnConvoyText.IsWorded(localise, "SEA_SAME");
+		var lines = new List<(string Line, int Count)>();
+		foreach (CConvoy convoy in convoys)
 		{
-			yield return Fill(localise, convoy.IsTrade || convoy.IsLendLease ? "SEA_TRADE" : convoy.IsSupply ? "SEA_SUPPLY" : "SEA_RESOURCES",
+			string line = Fill(localise, convoy.IsTrade || convoy.IsLendLease ? "SEA_TRADE" : convoy.IsSupply ? "SEA_SUPPLY" : "SEA_RESOURCES",
 				("WAY", COwnConvoyText.Way(localise, state, convoy.Start, convoy.End)));
+			int at = merges ? lines.FindIndex(one => one.Line == line) : -1;
+			if (at < 0)
+			{
+				lines.Add((line, 1));
+			}
+			else
+			{
+				lines[at] = (line, lines[at].Count + 1);
+			}
 		}
-		if (convoys.Count > named)
+		foreach ((string line, int count) in lines.Take(named))
 		{
-			yield return Fill(localise, "AND_MORE", ("NUM", Number(convoys.Count - named)));
+			yield return count == 1 ? line : Fill(localise, "SEA_SAME", ("CONVOY", line), ("NUM", Number(count)));
+		}
+		int more = lines.Skip(named).Sum(one => one.Count);
+		if (more > 0)
+		{
+			yield return Fill(localise, "AND_MORE", ("NUM", Number(more)));
 		}
 	}
 }

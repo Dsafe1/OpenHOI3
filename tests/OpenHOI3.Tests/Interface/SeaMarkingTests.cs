@@ -35,6 +35,7 @@ public class SeaMarkingTests : COwnConvoyWorld
 		"OPENHOI_CONVOY_SEA_DANGER" => "danger $DANGER$",
 		"OPENHOI_CONVOY_SEAS_MARKED" => "$AVOID$/$NEVER$",
 		"OPENHOI_CONVOY_AND_MORE" => "+$NUM$",
+		"OPENHOI_CONVOY_SEA_SAME" => "$CONVOY$ x$NUM$",
 		_ when key.StartsWith("OPENHOI_CONVOY_", StringComparison.Ordinal) => key["OPENHOI_CONVOY_".Length..],
 		_ => key,
 	};
@@ -129,6 +130,24 @@ public class SeaMarkingTests : COwnConvoyWorld
 	}
 
 	[Fact]
+	public void Convoys_that_read_the_same_are_one_line_with_their_number_where_the_mod_words_it()
+	{
+		CConvoy supplies = Make(_kiel, _tsingtao, supplies: true);
+		CConvoy first = Make(_second, _hamburg, supplies: false);
+		CConvoy again = Make(_second, _hamburg, supplies: false);
+		CConvoy back = Make(_hamburg, _second, supplies: false);
+		CConvoy[] all = { supplies, first, again, back, back, first };
+		string one = $"sup P{_kiel}>P{_tsingtao}";
+		string home = $"res P{_second}>P{_hamburg}";
+		string away = $"res P{_hamburg}>P{_second}";
+
+		Assert.Equal($"stops 6\n{one}\n{home} x3\n{away} x2\nSTOPS_WHAT", CSeaMarkText.Warning(Localise, _state, all));
+		// A mod without the text: a line each, and the sixth counted.
+		Assert.Equal($"stops 6\n{one}\n{home}\n{home}\n{away}\n{away}\n+1\nSTOPS_WHAT",
+			CSeaMarkText.Warning(key => key == "OPENHOI_CONVOY_SEA_SAME" ? key : Localise(key), _state, all));
+	}
+
+	[Fact]
 	public void To_avoid_stops_none()
 	{
 		Sailing(Own(_kiel, _tsingtao));
@@ -138,7 +157,8 @@ public class SeaMarkingTests : COwnConvoyWorld
 	[Fact]
 	public void Supplies_are_named_first_and_a_long_list_is_cut()
 	{
-		var stopped = Enumerable.Range(0, 7).Select(at => Make(_second, _hamburg, supplies: false)).Append(Make(_kiel, _tsingtao, supplies: true)).ToList();
+		int[] ports = { _kiel, _hamburg, _second, _tsingtao };
+		var stopped = ports.SelectMany(from => ports.Where(to => to != from).Select(to => Make(from, to, supplies: false))).Take(7).Append(Make(_kiel, _tsingtao, supplies: true)).ToList();
 		string[] lines = CSeaMarkText.Warning(Localise, _state, stopped).Split('\n');
 		Assert.Equal(8, lines.Length);
 		Assert.StartsWith("sup ", lines[1]);
