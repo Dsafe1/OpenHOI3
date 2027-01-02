@@ -282,6 +282,56 @@ public class AirTransportTests
 	}
 
 	[Fact]
+	public void AGroupAboardInACapturedPortStaysOnItsCarrierWhereTheAirfieldsOwnIsSentAway()
+	{
+		CGameState state = State(out CCountry germany, out _);
+		state.Province(Berlin).SetBuildingLevel(NavalBase, CFixedPoint.One);
+		CUnit fleet = Unit(state, germany, EUnitKind.Navy, Kiel, 1, Carrier, based: Kiel);
+		CUnit aboard = Unit(state, germany, EUnitKind.Air, Kiel, 1, Cag);
+		CUnit ashore = Unit(state, germany, EUnitKind.Air, Kiel, 1, Cag, based: Kiel);
+		CCarriers.BaseOn(state, aboard, fleet.SubUnits[0]);
+		CCarriers.GiveDuty(aboard);
+
+		CProvinceHands.SetController(state, state.Province(Kiel), Pol, consequences: true);
+
+		// The airfield's own group is the control: based at Berlin now and on its way.
+		Assert.Equal(Berlin, ashore.Base);
+		Assert.Equal(EUnitOrder.RebaseAir, ashore.Order);
+		Assert.Equal(EUnitOrder.Rebase, fleet.Order);
+		Assert.Same(fleet.SubUnits[0], aboard.CarriedBy);
+		Assert.Same(fleet, aboard.Parent);
+		Assert.Equal(Kiel, aboard.Base);
+		Assert.Equal(EUnitOrder.CarrierProtection, aboard.Order);
+
+		// And it puts to sea with the fleet.
+		CMovement.SetPath(fleet, new[] { Bight }, clear: true);
+		RunHours(state, germany, fleet, 6);
+		Assert.Equal(Bight, fleet.Location);
+		Assert.Equal(Bight, aboard.Location);
+		Assert.Equal(Bight, aboard.Base);
+	}
+
+	[Fact]
+	public void AGroupAboardInACapturedPortIsNotLostWhereItsCountryHasNoOtherAirBase()
+	{
+		CGameState state = State(out CCountry germany, out _);
+		state.Province(Berlin).SetBuildingLevel(NavalBase, CFixedPoint.One);
+		state.Province(Berlin).SetBuildingLevel(AirBase, CFixedPoint.Zero);
+		state.Province(Berlin).SetBuildingMaxLevel(AirBase, CFixedPoint.Zero);
+		CUnit fleet = Unit(state, germany, EUnitKind.Navy, Kiel, 1, Carrier, based: Kiel);
+		CUnit aboard = Unit(state, germany, EUnitKind.Air, Kiel, 1, Cag);
+		CUnit ashore = Unit(state, germany, EUnitKind.Air, Kiel, 1, Cag, based: Kiel);
+		CCarriers.BaseOn(state, aboard, fleet.SubUnits[0]);
+
+		CProvinceHands.SetController(state, state.Province(Kiel), Pol, consequences: true);
+
+		Assert.Contains(ashore.Id, state.PendingUnitRemovals);
+		Assert.DoesNotContain(aboard.Id, state.PendingUnitRemovals);
+		Assert.Same(fleet.SubUnits[0], aboard.CarriedBy);
+		Assert.Equal(Kiel, aboard.Base);
+	}
+
+	[Fact]
 	public void ACarrierSunkLetsItsGroupsGoToTheNearestAirBaseOfTheirCountryWithNoOrder()
 	{
 		CGameState state = State(out CCountry germany, out _);

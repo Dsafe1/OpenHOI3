@@ -542,7 +542,8 @@ is built: where the controller is not the same and somebody owns the province, a
   whose owner is an enemy of the new holder** (the same test as the damage's) is given that base, and sent to it with
   `rebase_air` where it stands in the province; with none, it loses its base, and where it is neither moving nor
   fighting it is queued to go out of the game at the hour's end. The same for a naval base, its fleets and `rebase`
-  (`confirmed` on the listing);
+  (`confirmed` on the listing). **A group aboard a carrier in the port is left alone**: its base is the ship and not the
+  airfield (`transport.md`, section 13.1), so it is on no list of the province's and leaves with the fleet;
 - and, with consequences, peaceful or not, the old holder's government is seated again at once.
 
 And with consequences or without, before the new holder is written, the new holder's occupation policy towards

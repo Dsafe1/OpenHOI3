@@ -61,6 +61,7 @@ ones for testing and have no section of their own.
 - In enhanced games, ground frozen hard no longer shows as muddy.
 - A peace ends the battles between the countries that made it.
 - An air mission can no longer be chosen for a province out of range.
+- Air groups stay on their carrier when the port it lies in is captured.
 - In enhanced games, Shift and right click take a province off an air mission again.
 - The ledger names the ship or wing that sank each ship.
 - In enhanced games, the ledger's sunk ships no longer include ships that were only refitted.

@@ -95,7 +95,10 @@ public static class CCapturedBases
 		return target;
 	}
 
-	/// <summary>The units of the kind based in the province, every country's, in the countries' order and each country's own.</summary>
+	/// <summary>
+	/// The units of the kind based in the province, every country's, in the countries' order and each country's own. Not an
+	/// air group aboard a carrier in its port: its base is the ship, and the province kept as its base only where that lies.
+	/// </summary>
 	private static List<CUnit> BasedHere(CGameState state, CProvince province, EUnitKind kind)
 	{
 		var units = new List<CUnit>();
@@ -103,7 +106,7 @@ public static class CCapturedBases
 		{
 			foreach (CUnit unit in country.AllUnits())
 			{
-				if (unit.Kind == kind && unit.Base == province.Id && !unit.IsRemoved)
+				if (unit.Kind == kind && unit.CarriedBy is null && unit.Base == province.Id && !unit.IsRemoved)
 				{
 					units.Add(unit);
 				}
