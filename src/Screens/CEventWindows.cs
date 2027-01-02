@@ -59,6 +59,13 @@ public sealed partial class CEventWindows : Control
 		Newest.AddChild(view);
 	}
 
+	/// <summary>An offer has come up as a popup (<see cref="CDiploOffers"/>): over every window there is, which wait under it. What comes up from here on is over it.</summary>
+	public void OfferOpened()
+	{
+		Raised?.Lower(OverBar);
+		Lower(OverBar, OverScreens);
+	}
+
 	/// <summary>The windows of one place put on top of another's, in the order they stood in.</summary>
 	private static void Lower(Control from, Control to)
 	{
@@ -137,7 +144,7 @@ public sealed partial class CEventWindows : Control
 	{
 		List<COpenEvent> open = _simulation.State.OpenEvents;
 		// A playback shows an event as it is answered, and none that waits (see Answered).
-		foreach (COpenEvent waiting in _simulation.TakesCommands ? open : new List<COpenEvent>())
+		foreach (COpenEvent waiting in _simulation.TakesCommands && !IsOneShutting() ? open : new List<COpenEvent>())
 		{
 			// Of several players of one country only the first to have chosen it is shown its events
 			// (docs/multiplayer.md, section 8).
@@ -151,15 +158,47 @@ public sealed partial class CEventWindows : Control
 				// Each window shown sounds the message on a voice of its own, so that two at once are heard over each other -
 				// the original's plain play (docs/mechanics/sound.md, section 7).
 				_context.Sounds?.Play(MessageSound);
+				if (_context.UiLanguage is not null)
+				{
+					break;                                  // a mod's card a frame: making each takes some 8 to 15 ms
+				}
 			}
 		}
 		foreach ((COpenEvent waiting, CEventWindowView view) in new List<KeyValuePair<COpenEvent, CEventWindowView>>(_shown))
 		{
 			if (!open.Contains(waiting))
 			{
-				view.QueueFree();
+				view.Dismiss();
 				_shown.Remove(waiting);
+				if (view.IsShutting)
+				{
+					_shutting.Add(view);
+				}
 			}
 		}
+	}
+
+	/// <summary>The windows whose event is answered, on their way out.</summary>
+	private readonly List<CEventWindowView> _shutting = new();
+
+	/// <summary>
+	/// Whether a card a mod declares is playing its way out (ours): the next event's is made once it has, some four tenths of
+	/// a second later at the most, since making one held the frames in which the one answered was shut.
+	/// </summary>
+	private bool IsOneShutting()
+	{
+		_shutting.RemoveAll(view => !IsInstanceValid(view) || view.IsQueuedForDeletion() || !view.IsShutting);
+		if (_shutting.Count > 0)
+		{
+			return true;
+		}
+		foreach (CEventWindowView view in _shown.Values)
+		{
+			if (view.IsShutting)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 }

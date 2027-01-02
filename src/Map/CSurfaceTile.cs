@@ -43,8 +43,24 @@ public sealed class CSurfaceTile
 	/// <summary>What the land borders cover of the map, the corner flags taken off, once an off-screen view has asked.</summary>
 	public (float X0, float Z0, float X1, float Z1)? BorderCover { get; set; }
 
-	/// <summary>Nought, or a map's width either way.</summary>
+	/// <summary>Nought, or a map's width either way: where the camera now wants the tile.</summary>
 	public float Shift { get; set; }
+
+	/// <summary>The land's instance of each way made, which the culling shows or hides.</summary>
+	public MeshInstance3D?[] LandInstances { get; } = new MeshInstance3D?[Ways];
+
+	/// <summary>The beaches' instance of each way made, where the tile has beaches.</summary>
+	public MeshInstance3D?[] BeachInstances { get; } = new MeshInstance3D?[Ways];
+
+	/// <summary>
+	/// The shift each way's materials were last given in their world matrix. It lags <see cref="Shift"/> where the tile is
+	/// not drawn: a tile is moved to its copy of the map only when it is seen, so that the camera crossing the seam does not
+	/// give every tile's materials a new matrix in one frame.
+	/// </summary>
+	public float[] Placed { get; } = { float.NaN, float.NaN, float.NaN, float.NaN };
+
+	/// <summary>The shift the land borders' material was last given.</summary>
+	public float BorderPlaced { get; set; } = float.NaN;
 
 	/// <summary>The land's and the beaches' materials of one way, where made.</summary>
 	public IEnumerable<ShaderMaterial> Materials(int way)

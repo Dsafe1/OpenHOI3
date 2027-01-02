@@ -100,6 +100,7 @@ public sealed partial class CShareTechnologyDialog : Control
 			decline.SetText(localise("DECLINE"));
 			decline.Pressed += Close;
 		}
+		Window.PutAwayBy(Close);
 		ShowChoice();
 	}
 
@@ -160,11 +161,12 @@ public sealed partial class CShareTechnologyDialog : Control
 
 	public void Close()
 	{
-		if (IsQueuedForDeletion())
+		if (IsQueuedForDeletion() || Window is { IsLeaving: true })
 		{
 			return;
 		}
 		Closed?.Invoke();
-		QueueFree();
+		// By its own way out, where a mod declares one (uilanguage.md, section 14).
+		CGuiWindow.FreeGoing(this, Window);
 	}
 }

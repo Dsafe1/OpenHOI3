@@ -38,7 +38,7 @@ public sealed class CWarfareEntry
 			window.TryFindIcon("country_flag")?.SetCountry(enemy);
 			if (window.TryFindIcon("color_icon") is { } colour)
 			{
-				colour.Modulate = enemy.Color.ToGodot();
+				colour.Tint(enemy.Color.ToGodot());
 			}
 		}
 		if (window.FindTextBox("country") is { } name)

@@ -1,5 +1,6 @@
 using System.Linq;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
 using OpenHOI3.Sim.Supply;
@@ -84,6 +85,25 @@ public class ScreensLookTests
 		state.ScreensLook = false;
 		Assert.Same(own, state.Positions);
 		Assert.Equal(new[] { unit }, own.Of(Berlin));
+	}
+
+	[Fact]
+	public void WhatALookWasShownStaysWhileNoCommandRuns()
+	{
+		CGameState state = State(out _, out CCountry poland);
+		var simulation = new CSimulation(state);
+		_ = state.Positions;
+		Made(state, poland);
+		state.ScreensLook = true;
+		CUnitPositions shown = state.Positions;
+
+		// A frame of a paused game drains a queue nothing is in: made again there, the table was made at every frame's look.
+		Assert.Equal(0, simulation.Pump());
+		Assert.Same(shown, state.Positions);
+
+		simulation.Post(new CSetVariableCommand(Pol, "seen", CFixedPoint.One));
+		Assert.Equal(1, simulation.Pump());
+		Assert.NotSame(shown, state.Positions);
 	}
 
 	[Fact]

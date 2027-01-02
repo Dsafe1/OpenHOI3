@@ -171,6 +171,8 @@ public class DiplomacyActionTests
 		state.AiScripts = new FixedScripts { Score = 59 };
 		COffer offer = new(EOfferKind.Alliance, ScriptWorld.Ger, ScriptWorld.Pol, EOfferStage.Proposed, true, state.TotalHours);
 		Assert.Equal("DIPCHANCE_MAYBE", CDiplomacyActions.Chance(Localise, state, offer));
+		Assert.Equal(3, CDiplomacyActions.Answer(state, offer));
+		Assert.Null(CDiplomacyActions.Answer(state, revoke));
 		Assert.Equal("", CDiplomacyActions.Chance(Localise, state, offer with { Kind = EOfferKind.Guarantee }));
 		Assert.Equal("", CDiplomacyActions.Chance(Localise, state, revoke));
 	}

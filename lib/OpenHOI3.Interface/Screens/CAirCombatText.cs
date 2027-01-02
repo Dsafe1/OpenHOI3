@@ -52,13 +52,22 @@ public static class CAirCombatText
 		{
 			return "";
 		}
-		int wings = 0;
-		foreach (CUnit unit in side.Units)
-		{
-			wings += unit.SubUnits.Count;
-		}
-		return "§Y" + wings.ToString(System.Globalization.CultureInfo.InvariantCulture) + "§W "
+		return "§Y" + Wings(side).ToString(System.Globalization.CultureInfo.InvariantCulture) + "§W "
 			+ localise(PlanesKey);
+	}
+
+	/// <summary>How many wings a side has in the air; the bombed side of a bombing none.</summary>
+	public static int Wings(CCombatSide side)
+	{
+		int wings = 0;
+		if (!CBombing.IsBombing(side.Combat.Kind) || side.IsAttacker)
+		{
+			foreach (CUnit unit in side.Units)
+			{
+				wings += unit.SubUnits.Count;
+			}
+		}
+		return wings;
 	}
 
 	/// <summary>

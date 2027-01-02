@@ -39,16 +39,32 @@ public static class CDeployment
 		return MayPlace(state, unit, provinceId, HomeArea(state, country));
 	}
 
+	/// <summary>Why one of a country's waiting units may not be put in a province, or that it may.</summary>
+	public static EDeployRefusal Refusal(CGameState state, CCountry country, CUnit unit, int provinceId, HashSet<int>? home = null)
+	{
+		return Refusal(state, unit, provinceId, home ?? HomeArea(state, country));
+	}
+
 	/// <summary>Every province one of a country's waiting units may be put in.</summary>
 	public static HashSet<int> Places(CGameState state, CCountry country, CUnit unit)
 	{
-		HashSet<int> home = HomeArea(state, country);
+		return Places(state, country, new[] { unit });
+	}
+
+	/// <summary>Every province at least one of several waiting units may be put in.</summary>
+	public static HashSet<int> Places(CGameState state, CCountry country, IReadOnlyList<CUnit> units, HashSet<int>? home = null)
+	{
+		home ??= HomeArea(state, country);
 		var places = new HashSet<int>();
 		foreach (int provinceId in home)
 		{
-			if (MayPlace(state, unit, provinceId, home))
+			foreach (CUnit unit in units)
 			{
-				places.Add(provinceId);
+				if (MayPlace(state, unit, provinceId, home))
+				{
+					places.Add(provinceId);
+					break;
+				}
 			}
 		}
 		return places;
@@ -277,20 +293,25 @@ public static class CDeployment
 
 	private static bool MayPlace(CGameState state, CUnit unit, int provinceId, HashSet<int> home)
 	{
+		return Refusal(state, unit, provinceId, home) == EDeployRefusal.None;
+	}
+
+	private static EDeployRefusal Refusal(CGameState state, CUnit unit, int provinceId, HashSet<int> home)
+	{
 		CProvince province = state.Province(provinceId);
 		if (province.Id == 0)
 		{
-			return false;
+			return EDeployRefusal.NoProvince;
 		}
 		if (unit.Kind == EUnitKind.Navy && !HasBase(state, province, CBaseCrowding.NavalBase))
 		{
-			return false;
+			return EDeployRefusal.NoNavalBase;
 		}
 		if (unit.Kind == EUnitKind.Air && !HasBase(state, province, CBaseCrowding.AirBase))
 		{
-			return false;
+			return EDeployRefusal.NoAirBase;
 		}
-		return home.Contains(provinceId);
+		return home.Contains(provinceId) ? EDeployRefusal.None : EDeployRefusal.NotHome;
 	}
 
 	private static bool IsLand(CUnit unit)
@@ -298,7 +319,8 @@ public static class CDeployment
 		return unit.Kind != EUnitKind.Navy && unit.Kind != EUnitKind.Air;
 	}
 
-	private static EUnitBranch Service(CUnit unit)
+	/// <summary>Which of the three services a unit is of: a fleet, an air unit, or any other, which is a land unit.</summary>
+	public static EUnitBranch Service(CUnit unit)
 	{
 		return unit.Kind switch
 		{

@@ -360,6 +360,7 @@ public partial class Main : Control
 			Screens.CGameOptionsWindow.StartWindow(startMode);
 		}
 		Window root = GetTree().Root;
+		Ui.CUiCanvasScale.Follow(root);
 		root.SizeChanged += () => Screens.CGameOptionsWindow.ApplyMapScale(root);
 		Screens.CGameOptionsWindow.ApplyMapScale(root);
 		if (DisplayServer.GetName() != "headless")
@@ -383,6 +384,14 @@ public partial class Main : Control
 		_music.Setup(directories, () => _session?.Settings ?? _frontEnd?.Settings ?? _startSettings);
 		_music.GameBusy = () => _session?.GameBusy == true;
 		AddChild(_music);
+		// What the mod declares of the front end's look: its slideshow, its title music, its main menu (frontendlook.md).
+		_look = Content.Frontend.CFrontEndLookReader.Read(directories);
+		if (_look.Slideshow is not null)
+		{
+			Ui.CUiEarly.Begin(directories);                 // for the loading screen, read by the time it is up
+		}
+		_music.SetTitle(_look.TitleMusic);
+		_music.SetGameStart(_look.GameStart);
 		// The sound effects, by the same settings (docs/mechanics/sound.md); every screen's files are given them.
 		_sounds = new Audio.CSoundEffects { Name = "SoundEffects" };
 		_sounds.Setup(directories, () => _session?.Settings ?? _frontEnd?.Settings ?? _startSettings);
@@ -403,15 +412,29 @@ public partial class Main : Control
 			};
 		}
 		AddChild(_sounds);
+		// The battles' sounds muffled with the music while a hushing window is up (frontendlook.md, section 8.4).
+		_music.Hushed = _sounds.FollowHush;
 		// The original's cursors, read once as its start reads them, or the system's arrow by the player's own setting
 		// (docs/mechanics/cursors.md); every screen's files are given them.
 		_cursors = new Gui.CGameCursors(directories, ownSettings.GameCursors);
+		Ui.CUiEarly.Cursors = _cursors;
+		// And how the interface and the camera move, by the same file (gameoptions.md, section 3).
+		Gui.CInterfaceMotion.SetSpeed(ownSettings.InterfaceSpeed);
+		Gui.CInterfaceMotion.Set(ownSettings.InterfaceSway, ownSettings.UnitMotion, ownSettings.BattleEffects, ownSettings.AlliedBattles);
+		Gui.CInterfaceMotion.SetCameraSway(ownSettings.CameraSway);
 		AddChild(_cursors);
 		_surfaces = new Map.CMapSurfaceKeeper(this);
 		// The map inspector instead of a game, in silence (docs/mapinspector.md, section 6).
 		if (CLaunchContract.WantsMapInspector(CSession.UserArguments()))
 		{
 			Guarded(ShowMapInspector());
+			return;
+		}
+		// The interface language's check instead of a game: the interface files read and every declared window made, with
+		// no front end and no map - which runs headless too (docs/mechanics/uilanguage.md, section 20.2).
+		if (CSession.UserArguments().Contains(Ui.CUiCheckRun.Switch))
+		{
+			Guarded(Ui.CUiCheckRun.RunAlone(this, directories, _language, _sounds, _cursors));
 			return;
 		}
 		PlayTitleOnFirstFrame();
@@ -565,7 +588,8 @@ public partial class Main : Control
 	}
 
 	/// <summary>The switches the front end plays itself, and the empty <c>--country=</c> that brought it up.</summary>
-	private static readonly string[] FrontEndSwitches = { "--click=", "--screenshot=", "--country=", "--loadingshot=", UiScaleSwitch };
+	private static readonly string[] FrontEndSwitches =
+		{ "--click=", "--screenshot=", "--country=", "--loadingshot=", UiScaleSwitch, "--uiwatch" };
 
 	/// <summary>
 	/// <c>--uiscale=0.75</c>: the interface drawn at that scale for this run, whatever the player's file says - and the
@@ -607,10 +631,16 @@ public partial class Main : Control
 	}
 
 	/// <summary>A loading screen over everything, its lines written from the localisation given where one is read.</summary>
+	/// <summary>Seconds the loading screen takes to go to black before a game opens from it under the new map look.</summary>
+	private const float OpeningFadeOut = 0.9f;
+
 	private CLoadingScreen OpenLoadingScreen(CLocalisation? localisation = null)
 	{
 		var screen = new CLoadingScreen { Name = "LoadingScreen" };
-		screen.Setup(_directories, firstOnly: _menuReached);
+		// The pictures of the theme the player has chosen, where the mod gives it its own (frontendlook.md, section 2).
+		string theme = _look.ThemedSlideshows.Count == 0 ? "" : Content.Settings.CEnhancedSettingsFile.Read(
+			Content.Settings.CEnhancedSettingsFile.DefaultPath(_directories), _ => { }).UiTheme;
+		screen.Setup(_directories, firstOnly: _menuReached, _look.SlideshowFor(theme));
 		AddChild(screen);
 		// Busy while anything loads, as the original's is through its load and a game's launch (cursors.md, section 2).
 		_cursors.Show(Content.Cursors.ECursor.Busy);
@@ -674,11 +704,21 @@ public partial class Main : Control
 			_session.QueueFree();
 			_session = null;
 		}
+		Ui.CUiEarly.Nation = "";
 		CLoadingScreen screen = OpenLoadingScreen(known);
-		FrontEnd.CFrontEndContent content = await FrontEnd.CFrontEndContent.Load(screen, _directories, _surfaces, _language);
-		content.Gui.Sounds = _sounds;
+		Ui.CUiUnseenAhead? ahead = null;
+		FrontEnd.CFrontEndContent content = await FrontEnd.CFrontEndContent.Load(screen, _directories, _surfaces, _language, gui =>
+		{
+			gui.Sounds = _sounds;
+			_sounds.InPlace = name => gui.UiLanguage?.Look.Heard(name) ?? name;
+			// The declared windows drawn once while the rest is read, so that no game's loading has to (loadingscreen.md, section 4).
+			if (gui.UiLanguage is { } language && DisplayServer.GetName() != "headless")
+			{
+				AddChild(ahead = new Ui.CUiUnseenAhead(language, screen));
+			}
+		});
 		content.Gui.Cursors = _cursors;
-		var frontEnd = new FrontEnd.CFrontEnd { Name = "FrontEnd", Surfaces = _surfaces };
+		var frontEnd = new FrontEnd.CFrontEnd { Name = "FrontEnd", Surfaces = _surfaces, Look = _look };
 		frontEnd.Setup(_directories, content, first: !_frontEndShown);
 		_frontEndShown = true;
 		frontEnd.PlayRequested += chosen => Guarded(Play(chosen));
@@ -706,11 +746,45 @@ public partial class Main : Control
 		});
 		_frontEnd = frontEnd;
 		await screen.Settled();
-		// The game left given back, behind the loading screen: its session is freed by now, and nothing of it is reached
-		// (docs/performance.md, section 12).
-		if (known is not null)
+		// Every way the map's surface is drawn made now, under the loading screen, as a game's loading makes them: made later,
+		// once the lobby lets them be made, each held a frame some 140 ms as the lobby's camera came down
+		// (loadingscreen.md, section 3).
+		var ways = System.Diagnostics.Stopwatch.StartNew();
+		// The lobby drawn behind the loading screen meanwhile, so that its first showing compiles no shader and lays out no
+		// face at a new size: drawn first as it opened, that held its first frame some 115 ms.
+		frontEnd.DrawLobbyUnseen(true);
+		await screen.Drawn();
+		while (frontEnd.PrepareMapStep())
 		{
-			GD.Print(await screen.Work("", Content.Memory.CMemoryReturn.GiveBack));
+			await screen.Drawn();
+			await screen.Breathe();
+		}
+		await screen.Drawn();
+		frontEnd.DrawLobbyUnseen(false);
+		if (IsInstanceValid(ahead))
+		{
+			ahead!.QueueFree();                             // what it has not come to is left to the game's loading: nothing of it runs behind the menu
+		}
+		GD.Print($"Front end's map ways made in {ways.ElapsedMilliseconds} ms.");
+		// What the loading let go of collected behind the loading screen - and a game left, its session freed by now and
+		// nothing of it reached (docs/performance.md, section 12). Left to the collector, the first collection came as the
+		// lobby opened, a pause of some 40 ms in its first frame.
+		GD.Print(await screen.Work("", Content.Memory.CMemoryReturn.GiveBack));
+		// A mod's title music: the loading's part faded out with the screen, and the drop with the menu's entrance
+		// (frontendlook.md, sections 3 and 5).
+		if (_look.TitleMusic is { } title && _music.IntroPlaying && Gui.CInterfaceMotion.Animations)
+		{
+			await System.Threading.Tasks.Task.WhenAll(_music.EndIntro(), screen.FadeToBlack(title.FadeOut));
+		}
+		// From the drop to the hit the screen stays black, the track's own lead-in heard, and the entrance comes on the hit.
+		// Where nothing of the interface moves there is no entrance to wait for.
+		if (_music.Drop() && _look.TitleMusic is { } cue && cue.Hit > cue.Drop && Gui.CInterfaceMotion.Animations)
+		{
+			ulong until = Time.GetTicksMsec() + (ulong)((cue.Hit - cue.Drop + 1f) * 1000f);
+			while ((_music.TitlePosition ?? cue.Hit) < cue.Hit && Time.GetTicksMsec() < until)
+			{
+				await screen.Drawn();
+			}
 		}
 		screen.QueueFree();
 		// The front end's own cursor, normal, set as it becomes the screen (cursors.md, section 2).
@@ -762,6 +836,9 @@ public partial class Main : Control
 		}
 	}
 
+	/// <summary>What the mod declares of the front end's look, read once for the run (<c>docs/mechanics/frontendlook.md</c>).</summary>
+	private Content.Frontend.CFrontEndLook _look = Content.Frontend.CFrontEndLook.None;
+
 	/// <summary>Whether a front end has been shown, the first alone playing the developer's clicks.</summary>
 	private bool _frontEndShown;
 
@@ -775,13 +852,31 @@ public partial class Main : Control
 	/// Play pressed: the loading screen up, the front end put away, the game made on the screen's thread and played; the
 	/// front end freed.
 	/// </summary>
+	/// <summary>Seconds the loading screen takes to come up out of the black the lobby went into as Play was pressed.</summary>
+	private const float LoadingFromBlack = 1.2f;
+
 	private async Task Play(CCountryTag? chosen)
 	{
 		if (_frontEnd is not { } frontEnd)
 		{
 			return;
 		}
+		// A mod's game start: its sound, and its song under the loading screen (frontendlook.md, section 3).
+		_music.StartGame();
+		// And the lobby going before the loading screen comes up, where the mod gives it the time: its window told, the map
+		// taken down into blur and black.
+		bool left = false;
+		if (_look.GameStart is { Leave: > 0f } start)
+		{
+			await frontEnd.Leave(start.Leave);
+			left = true;
+		}
 		CLoadingScreen screen = OpenLoadingScreen(frontEnd.Localisation);
+		// Out of the dark the lobby went into, the loading screen comes up rather than cutting in.
+		if (left)
+		{
+			screen.FadeFromBlack(LoadingFromBlack);
+		}
 		await screen.Drawn();
 		_startSettings = frontEnd.Settings;
 		_frontEnd = null;
@@ -830,7 +925,7 @@ public partial class Main : Control
 				hosted.ReplayOptions = FrontEnd.CLobbyOptions.Values(game.State.GamePlay, game.State.Automation);
 			}
 		}
-		await StartSession(screen, game, replayFile: recording, arriving: (_net as Multiplayer.CNetHost)?.Arriving);
+		await StartSession(screen, game, replayFile: recording, arriving: (_net as Multiplayer.CNetHost)?.Arriving, newGame: loadedFrom is null);
 	}
 
 	/// <summary>The lobby's Watch replay: the game that led to the save played back in the front end's place.</summary>
@@ -1008,6 +1103,9 @@ public partial class Main : Control
 
 	/// <summary>Whether the developer switches asked for the playback, and not the lobby's button.</summary>
 	private bool _replaySwitched;
+
+	/// <summary>The switches' script in a playback, one for the run, across the sessions it goes through (docs/replay.md, section 18).</summary>
+	private readonly Content.Replays.CPlaybackScript<CSession> _script = new();
 
 	/// <summary>
 	/// <c>--replay=</c> with a save: the game that led to it played back from its start, through every save and load on
@@ -1481,6 +1579,8 @@ public partial class Main : Control
 			_replayLook = look;
 		}
 		CReplayFile? file = made.ReplayFile;
+		// Before it may be loaded again to be recorded, which makes any game one loaded from a save.
+		bool newGame = !made.State.LoadedFromSave;
 		// The game is the prepared one's from here: nothing else holds it while it may be loaded again to be recorded.
 		made = null!;
 		// --recordreplay: the game recorded beside its saves, as the lobby's rule has it (docs/replay.md, section 10).
@@ -1503,7 +1603,7 @@ public partial class Main : Control
 				GD.Print("--recordreplay: only an enhanced game is recorded beside its saves; left aside.");
 			}
 		}
-		await StartSession(screen, prepared, replayFile: file, switched: true);
+		await StartSession(screen, prepared, replayFile: file, switched: true, newGame: newGame);
 	}
 
 	/// <summary>This machine's play checksum, in hexadecimal (docs/mechanics/checksum.md, section 8). Takes some seconds.</summary>
@@ -1604,6 +1704,12 @@ public partial class Main : Control
 		bool asSaved = false, CReplayHeader? recorded = null)
 	{
 		CSession? old = _session;
+		if (_replayChain is not null)
+		{
+			_script.GiveWay();
+		}
+		// A new game the host sent at its first frame, its players' opening events still owed (frontendlook.md, section 3).
+		bool newGame = _net?.TakeOpening() == true;
 		// The game is here whole: what said how far it had come gives way to the loading screen's own line.
 		_progressSaid = -1;
 		if (_notice is { } said && IsInstanceValid(said))
@@ -1709,7 +1815,7 @@ public partial class Main : Control
 			await screen.OnMain(CLoadingSteps.GuiDefinitions, () => gui = Gui.CGuiContext.Load(_directories, localisation));
 		}
 		await StartSession(screen, new FrontEnd.CPreparedGame(made.State, made.Map, localisation, gui!, made.Scripts,
-			left?.Read.Cache, left?.Read.Tiles), left?.Carry, takenFile, switched);
+			left?.Read.Cache, left?.Read.Tiles), left?.Carry, takenFile, switched, newGame: newGame);
 		_music.LoadedInPlace(made.State);
 	}
 
@@ -1721,7 +1827,7 @@ public partial class Main : Control
 	/// are then the game's to play, where the front end played them itself.</param>
 	/// <param name="arriving">The countries of players waiting to join a game its host has just begun.</param>
 	private async Task StartSession(CLoadingScreen screen, FrontEnd.CPreparedGame game, Debug.CSessionCarry? carried = null,
-		CReplayFile? replayFile = null, bool switched = false, IReadOnlyList<CCountryTag>? arriving = null)
+		CReplayFile? replayFile = null, bool switched = false, IReadOnlyList<CCountryTag>? arriving = null, bool newGame = false)
 	{
 		if (game.State.Replay is null && _net is not Multiplayer.CNetHost { RecordWanted: true })
 		{
@@ -1740,6 +1846,7 @@ public partial class Main : Control
 		// game's screens are built from are given the sounds.
 		_sounds.Enabled = false;
 		game.Gui.Sounds = _sounds;
+		_sounds.InPlace = name => game.Gui.UiLanguage?.Look.Heard(name) ?? name;
 		game.Gui.Cursors = _cursors;
 		// A game the switches started and hosted, loaded again at once to be recorded: the switches are that game's.
 		bool switchesAgain = _runSwitchesAgain;
@@ -1747,8 +1854,11 @@ public partial class Main : Control
 		var session = new CSession
 		{
 			Name = "Session", Music = _music, PlaysClicks = switched, Surfaces = _surfaces, Net = _net,
-			SwitchesAgain = switched && _replayChain is not null && _replayAt > 0 || switchesAgain,
+			SwitchesAgain = switched && _replayChain is not null && (_replayAt > 0 || _script.Begun) || switchesAgain,
+			Script = _replayChain is null ? null : _script,
 			LookThrough = _replayLook, Arriving = arriving ?? System.Array.Empty<CCountryTag>(),
+			OpeningEvent = _look.GameStart?.OpeningEvent ?? 0,
+			NewGame = newGame,
 		};
 		session.Setup(_directories, game, carried, replayFile);
 		session.LookChosen += tag => _replayLook = tag;
@@ -1807,6 +1917,12 @@ public partial class Main : Control
 		{
 			GD.Print(await screen.Work("", Content.Memory.CMemoryReturn.GiveBack));
 		}
+		// Ours, under an enhanced mod's map look: the loading screen goes to black, and the game comes up from it
+		// (CSession.Begin).
+		if (session.OpensFromBlack)
+		{
+			await screen.FadeToBlack(OpeningFadeOut);
+		}
 		screen.QueueFree();
 		// The game's first frame: the title theme stopped and a song picked, in whichever country is played then.
 		if (songs is not null)
@@ -1814,6 +1930,10 @@ public partial class Main : Control
 			_music.EnterGame(game.State, PlayedCountry, songs);
 		}
 		_sounds.Enabled = true;
+		if (_replayChain is not null)
+		{
+			_script.TakeOver(session);
+		}
 		session.Begin();
 	}
 
@@ -1837,6 +1957,7 @@ public partial class Main : Control
 		catch (System.Exception failed)
 		{
 			GD.PushError(failed.ToString());
+			_script.Fail();
 			foreach (Node child in GetChildren())
 			{
 				if (child is CLoadingScreen screen)

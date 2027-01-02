@@ -315,6 +315,34 @@ section 3).
 - ~~**The trade list's and the convoy list's lines, and the AI's needs**, are not read and are empty~~ - built since:
   `trade.md`, `convoywindows.md`, `theatresscreen.md`.
 
+## 9. What the screen says of itself
+
+*Ours*, for a mod's declared window (`uilanguage.md`, section 13.4); nothing of the game is read for it.
+
+- `inactive_on`, under each line of the trade list: `import` or `export`, the column whose side its route's standing still is laid to
+  (`trade.md`, section 13) - in the original's window the marker is put beside that column.
+- A slider's limit is marked on its bar (`CGuiScrollbar.Mark`) beside the `limit` icon's place.
+- `amount`, under each good of a trade's line (`production_trade_goods`): how much of it a day, to two places, which the original
+  says in the icon's tooltip alone.
+
+## 10. A theatre's needs in a window
+
+*Ours*, where a mod declares it: `openhoi_theatre_needs` (`CTheatreNeedsWindow`), which `build` on a line of `ai_need_queue` opens in
+place of ordering at once. A long list of needs does not fit its line, and the order cannot be taken back in one press.
+
+| element | |
+| --- | --- |
+| `title` | the headquarters' name |
+| `needs` | a line `openhoi_theatre_need` for each type wanted, in the database's order: `counter_type`, `name`, `count` |
+| `build` | orders it all, as the line's own button does without the window, and shuts it; off with nothing wanted |
+| `close` | shuts it |
+
+It is filled again as the needs change while it is up. BlackICE declares it in `interface/openhoi/theatreneeds.gui`.
+
+**A page's opener in the screen**: where the declared `country_production` places the window a native page names as its `opener`, the
+opener is a part of the screen's window (`CNativePages`): under what the screen puts over itself, and gone with it. Elsewhere it stands over
+the screen and is put away while a window of the screen's own is up, as before.
+
 ## What is not established, in one place
 
 1. **Little was seen running.** One thing was confirmed: a

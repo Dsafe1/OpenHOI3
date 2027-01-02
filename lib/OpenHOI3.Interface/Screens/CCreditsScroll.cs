@@ -47,6 +47,34 @@ public sealed class CCreditsScroll
 	/// <summary>The next line a box leaving at the top takes.</summary>
 	public int NextLine { get; private set; }
 
+	/// <summary>The seconds the page shown has stood; below nought before the first.</summary>
+	private float _stood = -1f;
+
+	/// <summary>
+	/// Ours, for who wants nothing to move (<c>uilanguage.md</c>, section 14.2): as many lines as show at a time stand still for as
+	/// long as they would have taken to roll by, and then the next ones stand there; the first at once.
+	/// </summary>
+	public void StepByPages(float seconds)
+	{
+		const int Page = 15;                                // the lines the band holds with half a line over the first
+		const float Line = Spacing / Speed;
+		if (_stood < 0f)
+		{
+			_stood = 0f;
+			Step((Slots[0].Y - Top - Spacing / 2f) / Speed);
+			return;
+		}
+		_stood += seconds;
+		if (_stood >= Page * Line)
+		{
+			_stood = 0f;
+			for (int line = 0; line < Page; line++)
+			{
+				Step(Line);                                 // line by line, as the boxes take their next lines in the order they leave
+			}
+		}
+	}
+
 	/// <summary>The time passed, in seconds: every box moved, shown or hidden, and given its next line where it left.</summary>
 	public void Step(float seconds)
 	{

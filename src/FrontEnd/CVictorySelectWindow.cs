@@ -30,7 +30,7 @@ public sealed partial class CVictorySelectWindow : Control
 		_context = context;
 	}
 
-	public bool IsOpen => _window is { Visible: true };
+	public bool IsOpen => _window is { IsUp: true };
 
 	public override void _Ready()
 	{
@@ -54,7 +54,7 @@ public sealed partial class CVictorySelectWindow : Control
 		}
 		if (_window.TryFindButton("cancel_button") is { } cancel)
 		{
-			cancel.Pressed += () => _window.Visible = false;
+			cancel.Pressed += Shut;
 		}
 		_window.Visible = false;
 	}
@@ -93,19 +93,22 @@ public sealed partial class CVictorySelectWindow : Control
 			_rows.Add((box, condition));
 			_list.Add(row);
 		}
-		_window.Visible = true;
+		_window.ShowAgain();
 		ShowCount();
 	}
 
 	public void Shut()
 	{
-		if (_window is not null)
+		if (IsOpen)
 		{
-			_window.Visible = false;
+			_window!.HideGoing();
 		}
 	}
 
-	private int Ticked() => _rows.Count(row => row.Box.Checked);
+	/// <summary>The count last written, looked at each frame.</summary>
+	private (int Ticked, int Most)? _shownCount;
+
+	private int Ticked() =>_rows.Count(row => row.Box.Checked);
 
 	public override void _Process(double delta)
 	{
@@ -119,7 +122,15 @@ public sealed partial class CVictorySelectWindow : Control
 	{
 		if (_state is not null && _window?.FindTextBox("info") is { } info)
 		{
-			info.Text = CVictoryWindowText.SelectInfo(Ticked(), CVictoryConditions.Number(_state));
+			int ticked = Ticked(), most = CVictoryConditions.Number(_state);
+			if (_shownCount == (ticked, most))
+			{
+				return;
+			}
+			_shownCount = (ticked, most);
+			info.Text = CVictoryWindowText.SelectInfo(ticked, most);
+			// For a mod's declared window to mark the count by: no more may be chosen, or more are than may (uilanguage.md, section 13.4).
+			_window.Publish("chosen", ticked > most ? "over" : ticked == most ? "full" : "some");
 		}
 	}
 
@@ -136,6 +147,6 @@ public sealed partial class CVictorySelectWindow : Control
 		IEnumerable<string> ticked = _rows.Where(row => row.Box.Checked).Select(row => row.Condition.Name);
 		List<string> all = CVictoryWindowText.AllOf(_state, _player.Faction).ConvertAll(condition => condition.Name);
 		CVictoryConditions.SetChosen(_state, _player.Faction, CVictoryWindowText.Fit(ticked, all, CVictoryConditions.Number(_state), random.Next));
-		_window.Visible = false;
+		_window.HideGoing();
 	}
 }

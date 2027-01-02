@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using OpenHOI3.Content.Map;
@@ -101,5 +102,29 @@ public class BorderCornerTests
 		CBorderCache cut = Cache(cut: 2);
 		CBorderCorners.Refresh(cut, Width, Height, Province, _ => true, id => id);
 		Assert.Equal(0, cut.At(1, 2)!.Country);
+	}
+
+	/// <summary>The water borders' quads gathered in squares of tiles: every quad once, a tile's together, no piece over the most and none empty.</summary>
+	[Fact]
+	public void The_water_borders_are_gathered_in_squares_of_tiles()
+	{
+		// Five columns by three rows, a tile's quads as many as its number, their x the tile.
+		var tiles = new IReadOnlyList<CWaterBorderQuad>[15];
+		for (int tile = 0; tile < tiles.Length; tile++)
+		{
+			tiles[tile] = Enumerable.Range(0, tile).Select(q => new CWaterBorderQuad((short)tile, (short)q, 0, 0)).ToArray();
+		}
+		List<(int Column, IReadOnlyList<CWaterBorderQuad> Quads)> pieces = CWaterBorderGroups.Of(tiles, 5, 2, 20);
+
+		Assert.Equal(tiles.SelectMany(t => t).OrderBy(q => (q.X, q.Y)), pieces.SelectMany(p => p.Quads).OrderBy(q => (q.X, q.Y)));
+		Assert.All(pieces, piece =>
+		{
+			Assert.InRange(piece.Quads.Count, 1, 20);
+			Assert.All(piece.Quads, quad => Assert.InRange(quad.X % 5, piece.Column, piece.Column + 1));
+			Assert.Single(piece.Quads.Select(quad => quad.X / 5 / 2).Distinct());
+		});
+		// The square of tiles 0, 1, 5 and 6: twelve quads in the tiles' order.
+		Assert.Equal(new[] { 1 }.Concat(Enumerable.Repeat(5, 5)).Concat(Enumerable.Repeat(6, 6)), pieces[0].Quads.Select(quad => (int)quad.X));
+		Assert.Empty(CWaterBorderGroups.Of(new IReadOnlyList<CWaterBorderQuad>[] { tiles[0], tiles[0] }, 2, 4, 20));
 	}
 }

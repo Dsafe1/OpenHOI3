@@ -75,6 +75,15 @@ public partial class CLobbyOptions : Control
 		_context = frontEnd.Gui;
 	}
 
+	/// <summary>Each of its windows put in the lobby's, where that declares a place for it, else in this.</summary>
+	private void PutUp(CGuiWindow window)
+	{
+		if (!_frontEnd.LobbyTakesIn(window))
+		{
+			AddChild(window);
+		}
+	}
+
 	private Func<string, string> Localise => _context.Localisation.Localise;
 
 	public override void _Ready()
@@ -88,7 +97,7 @@ public partial class CLobbyOptions : Control
 		{
 			return;
 		}
-		AddChild(_window);
+		PutUp(_window);
 		CGamePlaySettings play = _frontEnd.ChosenPlay;
 		CPlayerAutomation automation = _frontEnd.ChosenAutomation;
 		Bind("difficulty_prev", () => StepDifficulty(-1));
@@ -104,7 +113,7 @@ public partial class CLobbyOptions : Control
 		_replay = _context.Types.FindWindow(ReplayWindowName) is null ? null : CGuiWindow.Create(_context, ReplayWindowName);
 		if (_replay is not null)
 		{
-			AddChild(_replay);
+			PutUp(_replay);
 			if (_replay.TryFindButton(WatchButton) is { } watch)
 			{
 				watch.SetText(CReplayText.Text(Localise, CReplayText.WatchKey, CReplayText.Watch));
@@ -142,7 +151,7 @@ public partial class CLobbyOptions : Control
 		_observer = _context.Types.FindWindow(ObserverWindowName) is null ? null : CGuiWindow.Create(_context, ObserverWindowName);
 		if (_observer is not null)
 		{
-			AddChild(_observer);
+			PutUp(_observer);
 			if (_observer.TryFindButton(ObserveButton) is { } observe)
 			{
 				observe.SetText(CReplayText.Text(Localise, CObserverText.ObserveKey, CObserverText.Observe));
@@ -159,7 +168,7 @@ public partial class CLobbyOptions : Control
 		_rules = _context.Types.FindWindow(RulesWindowName) is null ? null : CGuiWindow.Create(_context, RulesWindowName);
 		if (_rules is not null)
 		{
-			AddChild(_rules);
+			PutUp(_rules);
 			if (_rules.TryFindButton(StatisticsButton) is { } statistics)
 			{
 				statistics.Pressed += () =>
@@ -222,16 +231,16 @@ public partial class CLobbyOptions : Control
 			if (_rules.TryFindButton(WikiBehaviorButton) is { } wikiBehavior)
 			{
 				// A press steps to the next of the three, Disabled followed by Normal; its text is the value's word.
-				wikiBehavior.Pressed += () =>
-				{
-					EWikiBehavior next = CWikiBehavior.Next(CWikiBehavior.Of(play));
-					CWikiBehavior.Set(play, next);
-					Refresh();
-					Changed?.Invoke(CLobbyOptionsText.Changed(
-						key => key == CLobbyRulesText.WikiBehaviorKey
-							? CLobbyRulesText.Text(Localise, key, CLobbyRulesText.WikiBehavior) : Localise(key),
-						CLobbyRulesText.WikiBehaviorKey, CLobbyRulesText.WikiBehaviorValue(Localise, next)));
-				};
+				wikiBehavior.Pressed += () => StepWiki(CWikiBehavior.Next);
+			}
+			// A mod's arrows beside it, where its window has them: on as a press of it goes, and back.
+			if (_rules.TryFindButton(WikiBehaviorButton + "_prev") is { } wikiBack)
+			{
+				wikiBack.Pressed += () => StepWiki(CWikiBehavior.Previous);
+			}
+			if (_rules.TryFindButton(WikiBehaviorButton + "_next") is { } wikiOn)
+			{
+				wikiOn.Pressed += () => StepWiki(CWikiBehavior.Next);
 			}
 			if (_rules.TryFindButton(WikiBehaviorButton + "_help") is { } wikiBehaviorHelp)
 			{
@@ -272,8 +281,27 @@ public partial class CLobbyOptions : Control
 			{
 				help.Tooltip = () => new Interface.Tooltips.CTooltip { Text = tip };
 			}
+			// What a rule is said under the mouse on the rule itself too, not on its small `?` alone.
+			foreach (string rule in new[] { StatisticsButton, OtherFilesButton, ReplayButton, WikiIntelButton, WikiBehaviorButton })
+			{
+				if (_rules.TryFindButton(rule) is { } said && _rules.TryFindButton(rule + "_help")?.Tooltip is { } says)
+				{
+					said.Tooltip = says;
+				}
+			}
 		}
 		Refresh();
+
+		void StepWiki(Func<EWikiBehavior, EWikiBehavior> to)
+		{
+			EWikiBehavior now = to(CWikiBehavior.Of(play));
+			CWikiBehavior.Set(play, now);
+			Refresh();
+			Changed?.Invoke(CLobbyOptionsText.Changed(
+				key => key == CLobbyRulesText.WikiBehaviorKey
+					? CLobbyRulesText.Text(Localise, key, CLobbyRulesText.WikiBehavior) : Localise(key),
+				CLobbyRulesText.WikiBehaviorKey, CLobbyRulesText.WikiBehaviorValue(Localise, now)));
+		}
 
 		void StepDifficulty(int step)
 		{
@@ -328,9 +356,12 @@ public partial class CLobbyOptions : Control
 			{
 				wikiIntel.Disabled = value;
 			}
-			if (_rules?.TryFindButton(WikiBehaviorButton) is { } wikiBehavior)
+			foreach (string part in new[] { "", "_prev", "_next" })
 			{
-				wikiBehavior.Disabled = value;
+				if (_rules?.TryFindButton(WikiBehaviorButton + part) is { } wikiBehavior)
+				{
+					wikiBehavior.Disabled = value;
+				}
 			}
 			if (_window is null)
 			{
@@ -348,7 +379,7 @@ public partial class CLobbyOptions : Control
 				{
 					button.Disabled = value;
 					// The arrows' picture has no greyed frame, so one that does nothing is drawn faint. Ours.
-					button.Modulate = value ? Faint : Colors.White;
+					button.Brighten(value ? Faint : Colors.White);
 				}
 			}
 		}
@@ -439,13 +470,13 @@ public partial class CLobbyOptions : Control
 					{
 						if (element is not null)
 						{
-							element.Position = Home(element) - new Vector2(0, between ? 0f : step);
+							Move(element, Home(element) - new Vector2(0, between ? 0f : step));
 						}
 					}
 				}
 			}
 		}
-		if (background is not null)
+		if (background is CGuiObject { Surface: null })
 		{
 			if (!_home.ContainsKey(background))
 			{
@@ -456,11 +487,11 @@ public partial class CLobbyOptions : Control
 		// The window under the rules follows their foot up.
 		if (_replay is not null)
 		{
-			_replay.Position = Home(_replay) - new Vector2(0, between ? 0f : step);
+			Move(_replay, Home(_replay) - new Vector2(0, between ? 0f : step));
 		}
 		if (_observer is not null)
 		{
-			_observer.Position = Home(_observer) - new Vector2(0, between ? 0f : step);
+			Move(_observer, Home(_observer) - new Vector2(0, between ? 0f : step));
 		}
 		Refresh();
 	}
@@ -542,6 +573,16 @@ public partial class CLobbyOptions : Control
 	/// <summary>Replays were taken in: the list of saves has new ones.</summary>
 	public event Action? Imported;
 
+	/// <summary>An element put elsewhere, or a window; in a declared window its declaration says where it stands.</summary>
+	private static void Move(Control element, Vector2 place)
+	{
+		if (element is CGuiObject { Surface: not null } or CGuiWindow { OwnSurface: not null })
+		{
+			return;
+		}
+		element.Position = place;
+	}
+
 	/// <summary>Where an element stood as the window was made.</summary>
 	private Vector2 Home(Control element)
 	{
@@ -550,6 +591,25 @@ public partial class CLobbyOptions : Control
 			_home[element] = home = element.Position;
 		}
 		return home;
+	}
+
+	/// <summary>
+	/// Shows on a rule's tick whether the rule is on, as a decision's alert shows its own (<c>events.md</c>, section 12): a
+	/// <c>checkboxType</c> by its ticked frame - a click has already turned it, and this agrees - kept while the box is
+	/// greyed, so that a machine that joined sees what the host chose; any other button by an X in its text, a field with
+	/// no picture of a tick of its own.
+	/// </summary>
+	private static void Tick(CGuiButton button, bool on)
+	{
+		if (button.IsCheckbox)
+		{
+			button.KeepsTickWhileOff = true;
+			button.Checked = on;
+		}
+		else
+		{
+			button.SetText(on ? "X" : "");
+		}
 	}
 
 	/// <summary>Every box written again from the front end's choices.</summary>
@@ -561,23 +621,22 @@ public partial class CLobbyOptions : Control
 		}
 		if (_rules?.TryFindButton(StatisticsButton) is { } statistics)
 		{
-			// A tick with no picture of its own: a field that shows an X while it is on.
-			statistics.SetText(_frontEnd.ChosenPlay.CollectStatistics ? "X" : "");
+			Tick(statistics, _frontEnd.ChosenPlay.CollectStatistics);
 			statistics.Disabled = _readOnly;
 		}
 		if (_rules?.TryFindButton(OtherFilesButton) is { } otherFiles)
 		{
-			otherFiles.SetText(_frontEnd.ChosenPlay.AllowOtherFiles ? "X" : "");
+			Tick(otherFiles, _frontEnd.ChosenPlay.AllowOtherFiles);
 			otherFiles.Disabled = _readOnly;
 		}
 		if (_rules?.TryFindButton(ReplayButton) is { } replay)
 		{
-			replay.SetText(_frontEnd.ChosenPlay.RecordReplay ? "X" : "");
+			Tick(replay, _frontEnd.ChosenPlay.RecordReplay);
 			replay.Disabled = _readOnly;
 		}
 		if (_rules?.TryFindButton(WikiIntelButton) is { } wikiIntel)
 		{
-			wikiIntel.SetText(_frontEnd.ChosenPlay.WikiIntel == EWikiIntelRule.FogOfWar ? "X" : "");
+			Tick(wikiIntel, _frontEnd.ChosenPlay.WikiIntel == EWikiIntelRule.FogOfWar);
 			wikiIntel.Disabled = _readOnly;
 		}
 		if (_rules?.TryFindButton(WikiBehaviorButton) is { } wikiBehavior)

@@ -30,6 +30,9 @@ public sealed class CTraitFilterRow
 		{
 			name.Text = CLeaderWindowText.FilterName(trait, context.Localisation.Localise);
 		}
+		// The trait's sign, as it stands in the leaders' rows, for a mod's declaration of the row.
+		string sprite = trait is null ? "" : CLeaderWindowText.TraitSprite(trait);
+		window.Publish("sign", sprite.Length > 0 && context.Sprites.Find(sprite) is not null ? sprite : "");
 		_box = window.FindButton("background");
 		if (_box is not null)
 		{

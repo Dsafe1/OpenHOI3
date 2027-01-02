@@ -51,7 +51,7 @@ At first this section said the builder stood on the production screen's frame,
 reading the eight elements as shown; the screenshot corrected it
 (`reversing/findings/FINDINGS-builders.md`, section 7).
 
-Each window is filled again on every frame it is up. `confirmed`
+Each window is filled again on every frame it is up. `confirmed` Ours works it out again only where it may have changed (section 13).
 
 ## 2. What a country may build
 
@@ -137,6 +137,10 @@ name and the number of the type's group, counted from one, when there is a sprit
 name - `GFX_divdesigner_listbutton` in the designer's picker, `GFX_brigade_listbutton` in
 the brigade builder, five of each in the base game. A ship's and a wing's lines are all one
 colour. `confirmed`
+
+*Ours*: the line of the type picked is marked (`CBuilderListEntry.Mark`, the state `chosen` of its key in a declared window), the pinned one with
+it; a window comes and goes by its own `enter` and `leave` where a mod declares them, open to its screen from the press on and shut to it from
+the next; and the designer publishes `template_1` to `template_12`, `design` or `empty`, for its keys.
 
 ## 4. The division designer
 
@@ -374,6 +378,9 @@ otherwise `likely`, read in decompiled C.
 - **A list does not cut its lines off at the side.** The files give lists 533 wide lines
   whose columns run past 850, so the original cannot either; it was not read.
 - **A ticked box is the second frame of its sprite.** Not read.
+- **Each window is made as it is first opened** (2027-01-01), not with the production screen, as that screen's own are made on its first opening
+  (`countryviews.md`, section 1): the four held that up for a player who had asked for none of them (`docs/performance.md`, section 64). Until then there is
+  nothing of it in the tree for a key, a theme or a density to reach, and it is made under the look there is.
 - **The windows keep their counts and what is picked while the game runs**, as the
   original's do; a type the country may no longer build is dropped when the window opens.
 - **A country can be given every unit to try.** `CUnlockEveryUnitCommand` lifts the two
@@ -627,10 +634,24 @@ quote, a brace, a backslash and the marks the texts use themselves cannot be typ
   whole of one too long - and `names_edit` the button, hidden where the second window is not declared.
 - `openhoi_division_names_edit`, over the designer: `names_text` and `names_first` the two boxes, `names_reset` which puts 1
   in the second, `names_next` what the next division would be called by them, `names_accept` - Enter in either box as well -
-  and `names_cancel`. While either box has the keyboard, a character it does not take does nothing: the designer's `cancel`
+  and `names_cancel`; one a mod's interface language declares comes and goes by its own motion, and goes with the designer. While either box has the keyboard, a character it does not take does nothing: the designer's `cancel`
   has the shortcut `c`, and the space bar starts the clock.
 
 Its words: `OPENHOI_DIVISION_NAMES_NEXT` (`$NAME$`), and the tooltips `OPENHOI_DIVISION_NAMES_EDIT_TIP` and
 `OPENHOI_DIVISION_NAMES_FIRST_TIP`.
 
 The template's text, the counts and each line's text are in the save (`savegame.md`, section 37).
+
+## 15. What the windows say of themselves
+
+*Ours*, for a mod's declared windows (`uilanguage.md`, section 13.4); the original's are left as they are.
+
+- **The designer's totals** for the columns its line has no element for, as facts of `division_designer`: `total_off` the officers added up,
+  `total_ic`, `total_mp` and `total_time` one division's cost, men and days as quoted, whatever number is ordered; and `total_str`, the men
+  written as the table's lines write them (`9k`), where `str_value` has the comma's (`9,000`).
+- **`selected_brigade_description_list`**, which BlackICE's brigade builder has beside its text, is filled as the air builder's list is
+  (section 12) in a declared window alone; `level`, the level of a row's technology, is a fact of the row in both.
+- **What a window shows is worked out where it may have changed** - a command has run since, an hour among them, or the player has chosen
+  otherwise (`CBuilderWindow.Chosen`) - and not every frame: a design's totals and its quote cost a tenth of a megabyte a frame at rest.
+- **The line of what is picked** (`stats_pos`) is made for its panel's window, so that a mod may declare it apart from the table's:
+  `selected_ship_window/build_ship_entry`.

@@ -23,6 +23,7 @@ namespace OpenHOI3.Screens;
 public sealed partial class CDiploOffers : Control
 {
 	private const string BarName = "diplomessageicons_window";
+
 	private const string IconWindowName = "diplomessageicon_entry_window";
 	private const string StartName = "diplomessageicon_start";
 	private const string OffsetName = "diplomessageicon_offset";
@@ -160,18 +161,25 @@ public sealed partial class CDiploOffers : Control
 		}
 		float x = 0f;
 		float width = _bar.Size.X;
+		int shown = 0;
 		foreach (COfferIcon icon in _icons)
 		{
 			icon.Window.Visible = x <= width;
+			shown += icon.Window.Visible ? 1 : 0;
 			icon.Window.MoveTo(new Vector2(x, 0f));
 			x += _step;
 		}
+		// Ours: a mod's look may say that more wait than the bar has room for (agreements.md, section 10).
+		_bar.Publish("shown", shown.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		_bar.Publish("waiting", (_icons.Count - shown).ToString(System.Globalization.CultureInfo.InvariantCulture));
 	}
 
 	/// <summary>Every frame: an icon blinking from its 120th hour, and one declining its offer at its 168th.</summary>
 	public override void _Process(double delta)
 	{
-		_clock += delta;
+		_clock += CInterfaceMotion.Step(delta);
+		Stand();
+		KeyNow(Top());                                          // so that a key knows how long the one on top has been there
 		long now = _simulation.State.TotalHours;
 		foreach (COfferIcon icon in _icons.ToArray())
 		{
@@ -180,20 +188,120 @@ public sealed partial class CDiploOffers : Control
 				Decline(icon);
 				continue;
 			}
-			if (icon.Button is { } button)
+			bool blinks = COfferAskText.Blinks(icon.ShownAt, now);
+			if (icon.Window.IsDeclared)
 			{
-				float alpha = COfferAskText.Blinks(icon.ShownAt, now) ? COfferAskText.BlinkAlpha(_clock) : 1f;
-				button.Modulate = new Color(1f, 1f, 1f, alpha);
+				if (icon.Button is { } declared)
+				{
+					declared.Urgent = blinks;               // its style shows it (uilanguage.md, section 9.3)
+				}
+			}
+			else if (icon.Button is { } button)
+			{
+				button.Modulate = new Color(1f, 1f, 1f, blinks && CInterfaceMotion.Animations ? COfferAskText.BlinkAlpha(_clock) : 1f);
 			}
 		}
 	}
+
+	/// <summary>Where the popups stand and the one veil under them all. The session puts it in place; without one they stand here.</summary>
+	public COfferStage? Stage { get; set; }
+
+	/// <summary>Told as a popup opens, before it is up.</summary>
+	public Action? Opening { get; set; }
+
+	/// <summary>The country screen, or what else of a screen's kind is open now; null for none.</summary>
+	public Func<object?>? ScreenNow { get; set; }
+
+	/// <summary>Whether Enter and Escape are something else's altogether: the game's menu is up.</summary>
+	public Func<bool>? KeysElsewhere { get; set; }
+
+	/// <summary>The screen the popups came up over, which stays under them; one opened after is looked at without them (<see cref="Stand"/>).</summary>
+	private object? _screenUnder;
+
+	/// <summary>The offers open as popups, for a mod that declares one, and whom Enter and Escape answer among them.</summary>
+	private readonly List<COfferAskDialog> _open = new();
+	private readonly COfferKeys _keys = new();
 
 	private void Open(COfferIcon icon)
 	{
 		Remove(icon);
 		var dialog = new COfferAskDialog();
 		dialog.Setup(_context, _simulation, icon.Offer);
-		AddChild(dialog);
+		if (!COfferAskDialog.IsPopup(_context))
+		{
+			AddChild(dialog);
+			return;
+		}
+		dialog.Key = () => IsTyping ? EOfferKey.GoesOn : Top() is var top && KeyNow(top) is var key && top == dialog ? key : EOfferKey.GoesOn;
+		dialog.Answered += byHand =>
+		{
+			_open.Remove(dialog);
+			if (byHand)
+			{
+				_keys.Answered(dialog);
+			}
+		};
+		_open.Add(dialog);
+		_screenUnder = ScreenNow?.Invoke();
+		if (Stage is { } stage)
+		{
+			Opening?.Invoke();
+			stage.Shown = true;
+			stage.Popups.AddChild(dialog);
+			Stand();
+		}
+		else
+		{
+			AddChild(dialog);
+		}
+	}
+
+	/// <summary>
+	/// The veil under the popups for as long as one waits, and not while a screen opened since is up: that was asked for to be
+	/// looked at, so the popups are out of its way until it is shut.
+	/// </summary>
+	private void Stand()
+	{
+		if (Stage is not { } stage)
+		{
+			return;
+		}
+		object? screen = ScreenNow?.Invoke();
+		bool aside = screen is not null && !ReferenceEquals(screen, _screenUnder);
+		if (screen is null)
+		{
+			_screenUnder = null;
+		}
+		if (aside)
+		{
+			if (stage.Shown)
+			{
+				stage.Shown = false;
+				stage.Drop();
+			}
+			return;
+		}
+		stage.Shown = true;
+		stage.Want(Top()?.Window?.OwnSurface);
+	}
+
+	/// <summary>Whether something is typed into or asked, whose Enter and Escape they are.</summary>
+	private bool IsTyping => Stage?.IsAsking == true || KeysElsewhere?.Invoke() == true || _context.KeyboardFocus is { HasKeyboard: true } || _context.TypingElsewhere?.Invoke() == true;
+
+	private EOfferKey KeyNow(COfferAskDialog? top) => _keys.Of(top, top?.IsCovered == true, Time.GetTicksUsec() / 1_000_000.0);
+
+	/// <summary>The open offer on top: the pile's last drawn, and only once the pile is empty the last drawn of those taken out to stand beside it.</summary>
+	private COfferAskDialog? Top()
+	{
+		COfferAskDialog? top = null;
+		foreach (COfferAskDialog dialog in _open)
+		{
+			if (IsInstanceValid(dialog) && dialog.IsUp && (top is null || (dialog.IsApart == top.IsApart ? dialog.IsGreaterThan(top) : top.IsApart)))
+			{
+				top = dialog;
+			}
+		}
+		return top;
 	}
 
 	private void Decline(COfferIcon icon)

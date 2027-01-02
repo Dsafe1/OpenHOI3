@@ -54,7 +54,8 @@ public sealed class CShields
 		return new CShieldView(parts, flag);
 	}
 
-	private Texture2D? Flag(CCountry country)
+	/// <summary>A country's flag as its file draws it, unmasked; null where it has none.</summary>
+	public Texture2D? Flag(CCountry country)
 	{
 		if (!_flags.TryGetValue(country.FlagFile, out Texture2D? flag))
 		{

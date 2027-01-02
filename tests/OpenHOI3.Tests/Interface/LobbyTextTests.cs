@@ -44,6 +44,7 @@ public class LobbyTextTests
 		Assert.Equal("§YThe Road to War§W, 1 of January, 1936", CLobbyText.YearLabel(Localise, "The Road to War", new CDate(1936, 1, 1)));
 		Assert.True(OpenHOI3.Content.Saves.CSaveValues.TryHours("1941.7.16.18", out long hours));
 		Assert.Equal(" 18:00, 16 July, 1941", CLobbyText.Date(Localise, hours));
+		Assert.Equal("16 July, 1941", CLobbyText.Day(Localise, hours));
 	}
 
 	[Fact]

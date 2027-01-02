@@ -63,7 +63,7 @@ public static class CProvinceViewText
 		{
 			return "?";
 		}
-		return province.Manpower == CFixedPoint.Zero ? "-" : "§Y" + CNumberText.Format(CManpower.OfProvince(state, province), 2);
+		return province.Manpower == CFixedPoint.Zero ? "-" : "§Y" + CManpowerText.Format(CManpower.OfProvince(state, province), 2);
 	}
 
 	/// <summary><c>text_leadership</c>: "?" below full intelligence, "-" with no leadership, else its figure.</summary>

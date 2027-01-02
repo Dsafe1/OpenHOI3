@@ -64,6 +64,15 @@ public sealed class CDeploymentEntry
 		}
 	}
 
+	/// <summary>Whether its key is marked the chosen one: the map waits for its place.</summary>
+	public void Mark(bool chosen)
+	{
+		if (Window.TryFindButton("select") is { } select)
+		{
+			select.Chosen = chosen;
+		}
+	}
+
 	public CGuiWindow Window { get; }
 
 	public CUnit? Unit { get; }
@@ -75,6 +84,8 @@ public sealed class CDeploymentEntry
 	public static CDeploymentEntry? Create(CGuiContext context, CBuildingDeployment deployment)
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, "deployment_entry");
+		// For a row a mod declares: the sprite of the building's sign in the province view.
+		window?.Publish("sign", "GFX_provinceview_" + deployment.Building.Key);
 		return window is null ? null : new CDeploymentEntry(window, deployment, context.Localisation.Localise(deployment.Building.Key));
 	}
 

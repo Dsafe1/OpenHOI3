@@ -63,10 +63,16 @@ public static class CReplayBarText
 	/// </summary>
 	public static string SaveRow(Func<string, string> localise, CReplaySeekView view, int place)
 	{
+		(string when, string names) = SaveParts(localise, view, place);
+		return (names.Length == 0 ? when : when + " - " + names) + (view.AtOnce(place) ? " *" : "");
+	}
+
+	/// <summary>The same in its two parts, for a mod's row that sets them apart.</summary>
+	public static (string When, string Names) SaveParts(Func<string, string> localise, CReplaySeekView view, int place)
+	{
 		string when = view.Hours is { } hours && hours[place] >= 0 ? When(localise, hours[place]) : "?";
 		IReadOnlyList<string> named = view.Saves is { } saves ? saves[place] : Array.Empty<string>();
-		string names = place == 0 ? CReplayText.Text(localise, SavesStartKey, SavesStart) : string.Join(", ", named);
-		return (names.Length == 0 ? when : when + " - " + names) + (view.AtOnce(place) ? " *" : "");
+		return (when, place == 0 ? CReplayText.Text(localise, SavesStartKey, SavesStart) : string.Join(", ", named));
 	}
 
 	/// <summary>The country looked through as the bar writes it: its flag, where text draws one, and its name.</summary>

@@ -50,9 +50,11 @@ public static class CTechnologyScreenText
 	/// <summary>The heading over the four sliders: the words and the country's leadership to two decimals.</summary>
 	public static string LeadershipLabel(Func<string, string> localise, CCountry country)
 	{
-		return localise(LeadershipKey) + ":" + CColouredText.In(CColouredText.Yellow) + " "
-			+ CNumberText.Format(country.TotalLeadership, 2);
+		return localise(LeadershipKey) + ":" + CColouredText.In(CColouredText.Yellow) + " " + Leadership(country);
 	}
+
+	/// <summary>The figure of that heading alone, for a declared window that sets the two apart.</summary>
+	public static string Leadership(CCountry country) => CNumberText.Format(country.TotalLeadership, 2);
 
 	/// <summary>
 	/// The line over the queue: how many projects there are, of how many the research
@@ -77,6 +79,30 @@ public static class CTechnologyScreenText
 			return level >= 1 ? ETechBackground.Finished : mayResearch ? ETechBackground.OneShot : ETechBackground.Cannot;
 		}
 		return mayResearch ? ETechBackground.Endless : ETechBackground.Cannot;
+	}
+
+	/// <summary>
+	/// How a technology stands, in one word for a window that says it in its own: <c>done</c>, had to its last level;
+	/// <c>queued</c>; <c>open</c>, its next level may be researched; <c>locked</c>.
+	/// </summary>
+	public static string Standing(CTechnology technology, int level, bool queued, bool mayResearch)
+	{
+		return queued ? "queued" : level >= technology.HighestLevel ? "done" : mayResearch ? "open" : "locked";
+	}
+
+	/// <summary>
+	/// The part of <see cref="EntryName"/> after the name, for a declared window that sets the two apart: the level worked
+	/// towards of how many, the word for one had to its last, and nothing for a technology of one level.
+	/// </summary>
+	public static string EntryLevel(Func<string, string> localise, CTechnology technology, int level)
+	{
+		if (technology.IsSingleLevel)
+		{
+			return "";
+		}
+		int most = technology.HighestLevel;
+		return level < most ? (level + 1).ToString(CultureInfo.InvariantCulture) + "/" + most.ToString(CultureInfo.InvariantCulture)
+			: localise(AtMaxKey);
 	}
 
 	/// <summary>
@@ -182,6 +208,29 @@ public static class CTechnologyScreenText
 	public static int QueueProgress(CFixed15 progress)
 	{
 		return (int)((progress.Raw * 100) >> CFixed15.Places);
+	}
+
+	/// <summary>
+	/// How the research of a technology of the tree stands, in one word for a declared window: <c>no</c>, not on the queue;
+	/// <c>held</c>, on it though its level may not be researched, so that it is passed over; <c>waits</c>, on it and given nothing,
+	/// the leadership having run out before it; <c>worked</c>, given leadership, a whole point or less.
+	/// </summary>
+	/// <param name="leadership">What the project is given of a day's research leadership (<c>CResearch.ShareOut</c>).</param>
+	public static string Research(bool queued, bool mayResearch, CFixedPoint leadership)
+	{
+		return !queued ? "no" : !mayResearch ? "held" : leadership.Raw > 0 ? "worked" : "waits";
+	}
+
+	/// <summary>How far a level has got as a share of one, to the thousandth, for a declared window's meter: finer than <see cref="QueueProgress"/>, and cut off as that is.</summary>
+	public static string QueueShare(CFixed15 progress)
+	{
+		return (((progress.Raw * 1000) >> CFixed15.Places) / 1000m).ToString("0.###", CultureInfo.InvariantCulture);
+	}
+
+	/// <summary>How many years before its time the level after the one the country has would be researched: nought once it is due, or where there is none.</summary>
+	public static int YearsAhead(CTechnology technology, int level, int year)
+	{
+		return level >= technology.HighestLevel ? 0 : Math.Max(0, YearDue(technology, level) - year);
 	}
 
 	/// <summary>Which background a project gets, from the leadership it is given a day.</summary>

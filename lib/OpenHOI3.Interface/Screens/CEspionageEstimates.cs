@@ -84,7 +84,7 @@ public sealed class CEspionageEstimates
 		long influence = AtLeast(random, chosen.DiplomaticInfluence.Raw, 0, 100000, uncertainty);
 		made.Boxes["diplomacy_number"] = noIntel ? Unknown : CNumberText.Format(new CFixedPoint(influence), 0);
 		long manpower = AtLeast(random, chosen.Manpower.Raw, 0, 100000, uncertainty);
-		made.Boxes["manpower_number"] = noIntel ? Unknown : CNumberText.Format(new CFixedPoint(manpower), 0);
+		made.Boxes["manpower_number"] = noIntel ? Unknown : CManpowerText.Format(new CFixedPoint(manpower), 0);
 		long leadership = AtLeast(random, chosen.TotalLeadership.Raw, 0, 100000, uncertainty);
 		made.Boxes["leadership_number"] = noIntel ? Unknown : CNumberText.Trimmed(new CFixedPoint(leadership));
 		long spies = AtLeast(random, chosen.FreeSpies.Raw, 0, 10000, uncertainty);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
@@ -128,6 +129,22 @@ public class ProvinceViewTextTests
 	}
 
 	[Fact]
+	public void A_row_whose_pips_take_no_pointer_says_the_levels_under_its_name()
+	{
+		CGameState state = Seen();
+		CCountry germany = state.Country(RebelWorld.Ger)!;
+		CProvince province = state.Province(1);
+		province.SetBuildingMaxLevel(RebelWorld.AirBase, CFixedPoint.FromInt(2));
+		province.SetBuildingCurrentLevel(RebelWorld.AirBase, CFixedPoint.Parse("1.5"));
+		CTooltip row = CProvinceViewTooltips.Row(Localise, state, germany, province, RebelWorld.AirBase, "label");
+		Assert.Equal("label\ndamaged 1.500 of 2", row.Text);
+		Assert.Equal(CProvinceViewTooltips.Building(Localise, state, germany, province, RebelWorld.AirBase, "label").Delayed, row.Delayed);
+		// Of a province not known well enough to count them, the name alone, once.
+		Assert.Equal(CProvinceViewTooltips.Building(Localise, state, germany, state.Province(5), RebelWorld.AirBase, "label").Text,
+			CProvinceViewTooltips.Row(Localise, state, germany, state.Province(5), RebelWorld.AirBase, "label").Text);
+	}
+
+	[Fact]
 	public void A_pips_tooltip_says_the_working_level_and_more_being_built_by_the_holder()
 	{
 		CGameState state = Seen();
@@ -223,5 +240,31 @@ public class ProvinceViewTextTests
 		Assert.Equal(1, CProvinceUndergroundText.Step(3, forward: true));
 		Assert.Equal(2, CProvinceUndergroundText.Step(3, forward: false));
 		Assert.Equal(3, CProvinceUndergroundText.Step(1, forward: false));
+	}
+
+	[Fact]
+	public void What_stands_in_the_province_is_listed_apart_from_what_may_be_added_and_that_from_what_may_not()
+	{
+		(bool, bool)[] rows = { (true, false), (false, true), (true, true), (false, false), (true, true), (false, true) };
+		(List<int> left, List<int> right, List<int> others) = CProvinceBuildingRows.Apart(rows);
+		Assert.Equal(new[] { 0, 2 }, left);
+		Assert.Equal(new[] { 4 }, right);
+		Assert.Equal(new[] { 1, 5, 3 }, others);
+		Assert.True(CProvinceBuildingRows.Stands(new[] { CProvinceBuildingRows.FrameOnly, CProvinceBuildingRows.Hidden }));
+		Assert.True(CProvinceBuildingRows.Stands(new[] { 3, CProvinceBuildingRows.Hidden }));    // on its way there
+		Assert.False(CProvinceBuildingRows.Stands(new[] { CProvinceBuildingRows.Hidden, CProvinceBuildingRows.Hidden }));
+	}
+
+	[Fact]
+	public void A_look_with_no_list_of_what_may_be_added_has_every_building_in_the_two_columns()
+	{
+		(List<int> left, List<int> right, List<int> others) = CProvinceBuildingRows.Together(5, 2);
+		Assert.Equal(new[] { 0, 1 }, left);
+		Assert.Equal(new[] { 2, 3, 4 }, right);
+		Assert.Empty(others);
+		// And back: the rows are the same ones, whichever way they are put.
+		(bool, bool)[] rows = { (true, false), (false, true), (true, true), (false, false), (true, true) };
+		(left, right, others) = CProvinceBuildingRows.Apart(rows);
+		Assert.Equal(new[] { 0, 1, 2, 3, 4 }, left.Concat(right).Concat(others).Order());
 	}
 }

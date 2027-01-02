@@ -94,17 +94,20 @@ public partial class CObjectiveFlags : Node2D
 			var square = new Rect2(middle.X - _type.Width / 2f, middle.Y - _type.Depth / 2f, _type.Width, _type.Depth);
 			var node = new CObjectiveFlag { Name = $"Objective{marker.Province}" };
 			node.Setup(_frame, material, square, _map.Width);
-			node.ViewChanged(_view);
+			node.ViewChanged(_view, Lean);
 			AddChild(node);
 		}
 	}
+
+	/// <summary>The leant camera's view, where a mod's map look leans it; null draws flat (<see cref="CLeanDraw"/>).</summary>
+	public OpenHOI3.Interface.Map.CLeanView? Lean { get; set; }
 
 	public void ViewChanged(Rect2 view)
 	{
 		_view = view;
 		foreach (CObjectiveFlag node in GetChildren().OfType<CObjectiveFlag>())
 		{
-			node.ViewChanged(view);
+			node.ViewChanged(view, Lean);
 		}
 	}
 

@@ -246,5 +246,6 @@ public static class COfferAskText
 		return text;
 	}
 
-	private static string Name(CGameState state, CCountryTag tag) => state.Country(tag)?.Name ?? tag.Value;
+	/// <summary>A country's name, or its tag where there is none of that tag.</summary>
+	public static string Name(CGameState state, CCountryTag tag) => state.Country(tag)?.Name ?? tag.Value;
 }

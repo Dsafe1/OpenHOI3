@@ -52,7 +52,7 @@ public sealed partial class CInGameMenu : Control
 	/// <summary>Raised as the menu opens: the side menus and a country view are to shut and the selection go.</summary>
 	public event Action? Opening;
 
-	public bool IsOpen => _window is { Visible: true };
+	public bool IsOpen => _window is { IsUp: true };
 
 	/// <summary>Resign agreed to: the game is to end, nothing saved, and the front end come back.</summary>
 	public event Action? Resigned;
@@ -158,6 +158,17 @@ public sealed partial class CInGameMenu : Control
 	/// </summary>
 	public void Open()
 	{
+		Open(back: false);
+	}
+
+	/// <summary>
+	/// The opening; <paramref name="back"/> where it is the way back from one of the menu's windows to its buttons, which
+	/// the original makes by hiding the menu and opening it again, nothing of that seen: the menu itself stays up here, so
+	/// that only the window left goes out and the buttons come in, by the ways a mod gives them (ingamemenu.md, section 2).
+	/// A first opening puts the windows away quietly, so none goes out as the menu comes up.
+	/// </summary>
+	private void Open(bool back)
+	{
 		if (_window is null)
 		{
 			return;
@@ -171,13 +182,15 @@ public sealed partial class CInGameMenu : Control
 			_pausedBefore = !_simulation.Pace.PauseByItself();
 		}
 		_up = true;
-		_window.Visible = true;
-		SetBlocking(true);
-		HideWindows();
-		if (_panel is not null)
+		if (!back)
 		{
-			_panel.Visible = true;
+			_window.ShowAgain();
 		}
+		// Whether the game stands still under the menu, for a declared one to say.
+		_window.Publish("paused", _simulation.Pace.Paused ? "yes" : "no");
+		SetBlocking(true);
+		HideWindows(quietly: !back);
+		_panel?.ShowAgain();
 		Opening?.Invoke();
 	}
 
@@ -188,22 +201,21 @@ public sealed partial class CInGameMenu : Control
 	/// </summary>
 	public void Close()
 	{
-		if (_window is not { Visible: true })
+		if (_window is not { IsUp: true })
 		{
 			return;
 		}
-		if (_save is { Visible: true } || _settings is { Visible: true } || _options is { IsShown: true })
+		if (_save is { IsUp: true } || _settings is { IsUp: true } || _options is { IsShown: true })
 		{
-			_window.Visible = false;
 			_options?.HideWindow();
-			Open();
+			Open(back: true);
 			return;
 		}
 		_options?.HideWindow();
 		_simulation.Pace.ResumeAfter(!_pausedBefore);
 		_pausedBefore = true;
 		_up = false;
-		_window.Visible = false;
+		_window.HideGoing();
 		SetBlocking(false);
 	}
 
@@ -234,13 +246,22 @@ public sealed partial class CInGameMenu : Control
 		}
 	}
 
-	private void HideWindows()
+	private void HideWindows(bool quietly = false)
 	{
 		foreach (CGuiWindow? window in new[] { _panel, _save, _settings })
 		{
-			if (window is not null)
+			if (window is null)
 			{
-				window.Visible = false;
+				continue;
+			}
+			if (quietly)
+			{
+				window.EndGoingInPlace();
+				window.ShowQuietly(false);
+			}
+			else
+			{
+				window.HideGoing();
 			}
 		}
 	}
@@ -253,7 +274,8 @@ public sealed partial class CInGameMenu : Control
 	{
 		_dialog?.Close();
 		Func<string, string> localise = _context.Localisation.Localise;
-		_dialog = CConfirmDialog.Open(this, _context, DialogName, localise(key + "_TITLE"), localise(key + "_DESC"));
+		_dialog = CConfirmDialog.Open(this, _context, DialogName, localise(key + "_TITLE"), localise(key + "_DESC"),
+			new Interface.Screens.CDialogSubject(key));
 		if (_dialog is null)
 		{
 			return;
@@ -285,7 +307,7 @@ public sealed partial class CInGameMenu : Control
 		}
 		HideWindows();
 		List(null);
-		_settings.Visible = true;
+		_settings.ShowAgain();
 	}
 
 	/// <summary>
@@ -299,38 +321,13 @@ public sealed partial class CInGameMenu : Control
 			return;
 		}
 		HideWindows();
-		if (_games is not null)
+		if (_games is { } games)
 		{
-			_games.Clear();
+			games.Clear();
 			var boxes = new List<CGuiButton>();
-			foreach (string file in CSaveFiles.List(SaveFolders()))
-			{
-				if (CGuiWindow.CreateEntry(_context, SaveRowName) is not { } row || row.TryFindButton("game") is not { } box)
-				{
-					break;
-				}
-				string text = CSaveFiles.RowText(file);
-				box.SetText(text);
-				boxes.Add(box);
-				// A click puts the row's name in the box and unticks the other rows; nothing is saved or loaded by it.
-				box.Pressed += () =>
-				{
-					if (_name is not null)
-					{
-						_name.Text = text;
-					}
-					foreach (CGuiButton other in boxes)
-					{
-						if (!ReferenceEquals(other, box))
-						{
-							other.Checked = false;
-						}
-					}
-				};
-				_games.Add(row);
-			}
+			FillLate(games, CSaveFiles.List(SaveFolders()).ToList(), file => MakeSaveRow(file, boxes));
 		}
-		_save.Visible = true;
+		_save.ShowAgain();
 		if (_name is not null)
 		{
 			string offered = CSaveFiles.OfferedName(_player?.Name ?? "", _simulation.State.TotalHours);
@@ -343,6 +340,47 @@ public sealed partial class CInGameMenu : Control
 			// The original's request for the keyboard, granted once the box is shown.
 			_name.TakeKeyboard();
 		}
+	}
+
+	/// <summary>A save's row: a click puts its name in the box and unticks the other rows; nothing is saved or loaded by it.</summary>
+	/// <param name="boxes">The boxes of the rows made so far, this one's added.</param>
+	private CGuiWindow? MakeSaveRow(string file, List<CGuiButton> boxes)
+	{
+		if (CGuiWindow.CreateEntry(_context, SaveRowName) is not { } row || row.TryFindButton("game") is not { } box)
+		{
+			return null;
+		}
+		string text = CSaveFiles.RowText(file);
+		box.SetText(text);
+		if (row.IsDeclared && CSaveFiles.Find(SaveFolders().ToList(), file) is { } path)
+		{
+			// Ours, for a mod's declared row to say beside the name: whose game it is and the hour it stands at.
+			CSaveHeader header = CSaveHeader.Read(path);
+			if (header.Player is { } player)
+			{
+				row.Publish("saved_country", _simulation.State.Country(player)?.Name ?? player.Value);
+			}
+			if (header.Hours is { } hours)
+			{
+				row.Publish("saved_date", Interface.Screens.CLobbyText.Date(_context.Localisation.Localise, hours));
+			}
+		}
+		boxes.Add(box);
+		box.Pressed += () =>
+		{
+			if (_name is not null)
+			{
+				_name.Text = text;
+			}
+			foreach (CGuiButton other in boxes)
+			{
+				if (!ReferenceEquals(other, box))
+				{
+					other.Checked = false;
+				}
+			}
+		};
+		return row;
 	}
 
 	/// <summary>The player's folder of saves, where a save is written, then the install's, where one is also looked for.</summary>
@@ -372,7 +410,7 @@ public sealed partial class CInGameMenu : Control
 		_dialog?.Close();
 		Func<string, string> localise = _context.Localisation.Localise;
 		_dialog = CConfirmDialog.Open(this, _context, ConfirmName, localise("CONFIRMSAVETITLE"),
-			localise("CONFIRMSAVETEXT").Replace("$NAME$", file, StringComparison.Ordinal));
+			localise("CONFIRMSAVETEXT").Replace("$NAME$", file, StringComparison.Ordinal), new Interface.Screens.CDialogSubject("OVERWRITE"));
 		if (_dialog is not null)
 		{
 			_dialog.Agreed += () => WriteSave(path);
@@ -446,42 +484,83 @@ public sealed partial class CInGameMenu : Control
 
 	private void List(EMessageCategory? category)
 	{
-		if (_list is null)
+		if (_list is not { } list)
 		{
 			return;
 		}
-		_list.Clear();
-		Func<string, string> localise = _context.Localisation.Localise;
-		foreach (CMessageType type in CMessageSettingsText.Listed(_context.MessageTypes, category))
+		// Which tab's kind is listed: the menu opens on every message with no tab ticked, the original's, and a mod's declared
+		// tabs mark by this which it is (uilanguage.md, section 13.4).
+		_settings?.Publish("listed", CMessageSettingsText.Tabs.First(tab => tab.Category == category).Name);
+		list.Clear();
+		FillLate(list, CMessageSettingsText.Listed(_context.MessageTypes, category)
+			.Select(type => (type, CMessageSettingsText.Boxes.Select(name => CMessageSettingsText.Ticked(type, name)).ToArray())).ToList(),
+			row => MakeMessageRow(row.type, row.Item2));
+	}
+
+	/// <summary>
+	/// A list's rows, all alike, each made once it comes near what the list shows: a row for every type of message made at
+	/// once held the frame a tenth of a second.
+	/// </summary>
+	private static void FillLate<T>(CGuiListBox list, IReadOnlyList<T> rows, Func<T, CGuiWindow?> make)
+	{
+		list.Fill(() =>
 		{
-			if (CGuiWindow.CreateEntry(_context, RowName) is not { } row)
+			float height = 0f;
+			for (int i = 0; i < rows.Count; i++)
 			{
-				return;
-			}
-			if (row.FindTextBox("text") is { } text)
-			{
-				text.Text = CMessageSettingsText.RowText(localise, type);
-			}
-			// The row's own button, under the type's name, is attached to nothing in the original: a click does nothing.
-			var boxes = new List<CGuiButton>();
-			foreach (string name in CMessageSettingsText.Boxes)
-			{
-				if (row.TryFindButton(name) is not { } box)
+				T row = rows[i];
+				if (i > 0)
 				{
-					continue;
+					list.AddLater(height, () => make(row));
 				}
-				box.Checked = CMessageSettingsText.Ticked(type, name);
-				box.Tooltip = () => new CTooltip { Text = CMessageSettingsText.BoxTooltip(localise, type, name) ?? "" };
-				boxes.Add(box);
+				else if (make(row) is { } first)
+				{
+					list.Add(first);
+					height = first.Size.Y;
+				}
+				else
+				{
+					return;
+				}
 			}
-			foreach (CGuiButton box in boxes)
-			{
-				box.Pressed += () => CMessageSettingsText.Apply(type, Ticked(row, type, CMessageSettingsText.PauseBox),
-					Ticked(row, type, CMessageSettingsText.LogBox), Ticked(row, type, CMessageSettingsText.DialogBox),
-					Ticked(row, type, CMessageSettingsText.MapBox));
-			}
-			_list.Add(row);
+		});
+	}
+
+	/// <summary>
+	/// A type's row, its boxes ticked as they stood when the list was filled, whenever it is made: Reset does not fill it
+	/// again (ingamemenu.md, section 4).
+	/// </summary>
+	private CGuiWindow? MakeMessageRow(CMessageType type, bool[] ticked)
+	{
+		if (CGuiWindow.CreateEntry(_context, RowName) is not { } row)
+		{
+			return null;
 		}
+		Func<string, string> localise = _context.Localisation.Localise;
+		if (row.FindTextBox("text") is { } text)
+		{
+			text.Text = CMessageSettingsText.RowText(localise, type);
+		}
+		// The row's own button, under the type's name, is attached to nothing in the original: a click does nothing.
+		var boxes = new List<CGuiButton>();
+		for (int i = 0; i < ticked.Length; i++)
+		{
+			string name = CMessageSettingsText.Boxes[i];
+			if (row.TryFindButton(name) is not { } box)
+			{
+				continue;
+			}
+			box.Checked = ticked[i];
+			box.Tooltip = () => new CTooltip { Text = CMessageSettingsText.BoxTooltip(localise, type, name) ?? "" };
+			boxes.Add(box);
+		}
+		foreach (CGuiButton box in boxes)
+		{
+			box.Pressed += () => CMessageSettingsText.Apply(type, Ticked(row, type, CMessageSettingsText.PauseBox),
+				Ticked(row, type, CMessageSettingsText.LogBox), Ticked(row, type, CMessageSettingsText.DialogBox),
+				Ticked(row, type, CMessageSettingsText.MapBox));
+		}
+		return row;
 	}
 
 	/// <summary>A box of a row as it stands; one a file left out leaves its setting as the type has it.</summary>

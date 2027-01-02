@@ -230,6 +230,18 @@ public static class CProvinceViewTooltips
 	}
 
 	/// <summary>
+	/// Ours, for a mod's row whose pips take no pointer of their own: the button's tooltip with the pips' line under the name. Where
+	/// below intelligence 6 either says the name alone, the name once.
+	/// </summary>
+	public static CTooltip Row(Func<string, string> localise, CGameState state, CCountry player, CProvince province,
+		CBuilding building, string label)
+	{
+		CTooltip button = Building(localise, state, player, province, building, label);
+		return CShownIntel.Level(state, province, player.Tag) < CProvinceBuildingRows.LevelsIntel ? button
+			: button with { Text = button.Text + "\n" + Pip(localise, state, player, province, building).Text };
+	}
+
+	/// <summary>
 	/// A pip's tooltip: not yet built, built up to its level, or damaged with its working level; and where the holder
 	/// has a line of it in the province, that more is being built. Below intelligence 6, the building's name.
 	/// </summary>

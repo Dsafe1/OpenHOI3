@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Provinces;
@@ -69,7 +70,7 @@ public static class CEffectProse
 			case "dissent":
 				return Figure(words, us, amount.Raw >= 0, CScriptWords.Trimmed(much), words.P("WIKI_EFFECT_DISSENT", "dissent"));
 			case "manpower":
-				return Figure(words, us, amount.Raw >= 0, CScriptWords.Cut(much, 1), words.P("WIKI_EFFECT_MANPOWER", "manpower"));
+				return Figure(words, us, amount.Raw >= 0, CManpowerText.Format(much, 1), words.P("WIKI_EFFECT_MANPOWER", "manpower"));
 			case "national_unity":
 			{
 				// Told as written, the script's own figure; else scaled by the country's modifier, as the original's line.
@@ -134,7 +135,7 @@ public static class CEffectProse
 					("VALUE", CScriptWords.Trimmed(much)), ("WHERE", words.Province(scope.Province)));
 			case "change_manpower":
 				return words.T("PROV_MANPOWER", ("DIRECTION", words.Nested(words.Localise(amount.Raw >= 0 ? "GAIN" : "LOSE"))),
-					("VALUE", CScriptWords.Whole(Math.Abs(amount.Raw / CFixedPoint.Scale * 100))), ("WHERE", words.Province(scope.Province)));
+					("VALUE", CManpowerText.Short ? CManpowerText.Format(much, 1) : CScriptWords.Whole(Math.Abs(amount.Raw / CFixedPoint.Scale * 100))), ("WHERE", words.Province(scope.Province)));
 			case "leadership":
 				return words.T("PROV_LEADERSHIP", ("DIRECTION", words.Nested(words.Localise(amount.Raw >= 0 ? "GAIN" : "LOSE"))),
 					("VALUE", CScriptWords.Cut(much, 2)), ("WHERE", words.Province(scope.Province)));

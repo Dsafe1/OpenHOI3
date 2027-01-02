@@ -100,10 +100,10 @@ public sealed class CMultiplayerMenu
 		{
 			return;
 		}
-		_menu.Visible = true;
+		_menu.ShowAgain();
 		if (_connect is not null)
 		{
-			_connect.Visible = false;
+			_connect.HideGoing();
 		}
 		if (lastPlayer.Length > 0 && _menu.FindTextBox("playername")?.Editor is { } name)
 		{
@@ -116,11 +116,11 @@ public sealed class CMultiplayerMenu
 	{
 		if (_menu is not null)
 		{
-			_menu.Visible = false;
+			_menu.HideGoing();
 		}
 		if (_connect is not null)
 		{
-			_connect.Visible = false;
+			_connect.HideGoing();
 		}
 	}
 
@@ -135,11 +135,11 @@ public sealed class CMultiplayerMenu
 	{
 		if (_menu is not null)
 		{
-			_menu.Visible = false;
+			_menu.HideGoing();
 		}
 		if (_connect is not null)
 		{
-			_connect.Visible = true;
+			_connect.ShowAgain();
 		}
 	}
 
@@ -198,10 +198,12 @@ public sealed class CMultiplayerMenu
 			box.Text = Localise(title);
 		}
 		_namingAnAddress = address;
+		// What it asks for, for a mod's declared card to head itself by (uilanguage.md, section 13.4).
+		_naming.Publish("asks", address ? "address" : "name");
 		_naming.TryFindButton("ok_host_button")?.SetText(Localise(button));
 		_naming.FindTextBox("edit")?.TakeKeyboard();
-		_naming.Visible = true;
-		_menu.Visible = false;
+		_naming.ShowAgain();
+		_menu.HideGoing();
 	}
 
 	private void OnNamingOk()
@@ -211,7 +213,7 @@ public sealed class CMultiplayerMenu
 			return;
 		}
 		string typed = _naming.FindTextBox("edit")?.Editor?.Text ?? "";
-		_naming.Visible = false;
+		_naming.HideGoing();
 		if (_namingAnAddress)
 		{
 			// The white space off both ends and nothing else tested: an empty address goes on to a failed connect.
@@ -228,11 +230,11 @@ public sealed class CMultiplayerMenu
 	{
 		if (_naming is not null)
 		{
-			_naming.Visible = false;
+			_naming.HideGoing();
 		}
 		if (_menu is not null)
 		{
-			_menu.Visible = true;
+			_menu.ShowAgain();
 		}
 	}
 
@@ -240,11 +242,11 @@ public sealed class CMultiplayerMenu
 	{
 		if (_menu is not null)
 		{
-			_menu.Visible = true;
+			_menu.ShowAgain();
 		}
 		if (_connect is not null)
 		{
-			_connect.Visible = false;
+			_connect.HideGoing();
 		}
 		ConnectCancelled?.Invoke();
 	}
@@ -279,6 +281,8 @@ public sealed class CMultiplayerMenu
 			return;
 		}
 		row.TryFindButton("game")?.SetText(Localise("FE_NONE_FOUND"));
+		// No game at all, which a mod's declared row need not show as one to choose.
+		row.Publish("found", "no");
 		games.Add(row);
 	}
 

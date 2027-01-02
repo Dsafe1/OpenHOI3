@@ -71,6 +71,21 @@ public class AttachTests
 	}
 
 	[Fact]
+	public void AModsKeysPutTheListInTheOrderTheySay()
+	{
+		(CGameState state, CCountry england) = World();
+		CUnit division = Unit(england, EUnitKind.Division, 1);
+		CUnit farCorps = Unit(england, EUnitKind.Corps, 2, province: 3);
+		CUnit army = Unit(england, EUnitKind.Army, 3, province: 1);
+		CUnit nearCorps = Unit(england, EUnitKind.Corps, 4, province: 2);
+		var given = new[] { farCorps, army, nearCorps };
+		Assert.Equal(given, CAttachText.Ordered(state, division, given, EAttachmentOrder.AsGiven));
+		Assert.Equal(new[] { army, nearCorps, farCorps }, CAttachText.Ordered(state, division, given, EAttachmentOrder.Distance));
+		Assert.Equal(new[] { farCorps, army, nearCorps }, CAttachText.Ordered(state, division, given, EAttachmentOrder.Name));
+		Assert.Equal(new[] { nearCorps, farCorps, army }, CAttachText.Ordered(state, division, given, EAttachmentOrder.Rank));
+	}
+
+	[Fact]
 	public void TheRowsLineSaysWhereAndHowFar()
 	{
 		(CGameState state, CCountry england) = World();

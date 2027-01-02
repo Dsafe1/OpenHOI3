@@ -482,6 +482,57 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void ANativePageHandsItsWindowWhatItGatheredAsJsonAndDoesWhatItsKeysAsk()
+	{
+		// A page whose window a mod declares: docked in the in-game interface, with no Fill; the window is handed what its
+		// Collect answered, and its Act posts the original's command as a press in Collect would.
+		Page("bar", "local got = '' return { window = 'bar_window', host = 'hud', dock = 'Dock', "
+			+ "Collect = function(player) return { days = 120.5, name = 'Ground \\\"Forces\\\"', tiers = { 90, 360 }, on = true, got = got } end, "
+			+ "Act = function(action, value, player) got = action .. '=' .. value "
+			+ "CCurrentGameState.Post(CSetVariableCommand(CCountryDataBase.GetTag(player), CString('national_focus'), CFixedPoint(tonumber(value)))) end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			CModPage page = Assert.Single(windows.Pages);
+			Assert.True(page.IsNative);
+			Assert.Equal(("hud", "Dock"), (page.Host, page.Dock));
+			CGameState state = State();
+			windows.Collect(state, page, Ger);
+			string json = windows.Shown(page)!;
+			using (System.Text.Json.JsonDocument read = System.Text.Json.JsonDocument.Parse(json))
+			{
+				System.Text.Json.JsonElement root = read.RootElement;
+				Assert.Equal(120.5, root.GetProperty("days").GetDouble());
+				Assert.Equal("Ground \"Forces\"", root.GetProperty("name").GetString());
+				Assert.Equal(new[] { 90.0, 360.0 }, root.GetProperty("tiers").EnumerateArray().Select(e => e.GetDouble()));
+				Assert.True(root.GetProperty("on").GetBoolean());
+			}
+			// Filled with no Fill: nothing, and no failure.
+			windows.Fill(page, Ger, null!);
+			windows.Act(state, page, Ger, "focus", "4");
+			var posted = Assert.IsType<OpenHOI3.Sim.Commands.CSetVariableCommand>(Assert.Single(windows.TakePosted()));
+			Assert.Equal(CFixedPoint.FromInt(4), posted.Value);
+			Assert.Empty(state.Outbox);
+			windows.Collect(state, page, Ger);
+			Assert.Contains("\"got\":\"focus=4\"", windows.Shown(page));
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
+	public void AScreenPageNamesItsScreenAndTheKeyThatOpensIt()
+	{
+		Page("bice", "return { window = 'bice_window', screen = 'bice', shortcut = 'F9', Collect = function(player) return {} end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			CModPage page = Assert.Single(windows.Pages);
+			Assert.Equal(("bice", "F9", ""), (page.Screen, page.Shortcut, page.Host));
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
 	public void APageReadsAProvincesOwnFiguresInThousandths()
 	{
 		Page("province", "local ImGui = OpenHOI3.ImGui return { "
@@ -952,6 +1003,45 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
+	public void APageReadsThePlayersSliderAutomationAndOrdersALevel()
+	{
+		Page("sliders", "return { window = 'w', "
+			+ "Collect = function(player) return { mine = OpenHOI3.SliderAutomation(player), "
+			+ "nobodys = tostring(OpenHOI3.SliderAutomation('XXX')) } end, "
+			+ "Act = function(action, value, player) Answered = tostring(OpenHOI3.SetSliderAutomation(player, value)) end }");
+		(CAiScripts scripts, CLuaWindows windows) = Load();
+		using (scripts)
+		{
+			CGameState state = State();
+			CModPage page = windows.Pages[0];
+
+			// Nobody plays it: it has no automation of a player's.
+			windows.Collect(state, page, Ger);
+			Assert.DoesNotContain("mine", windows.Shown(page));
+
+			state.Played.Add(Ger);
+			state.AutomationOf(Ger).Sliders = 2;
+			windows.Collect(state, page, Ger);
+			Assert.Contains("\"level\":2", windows.Shown(page));
+			Assert.Contains("\"delegated\":false", windows.Shown(page));
+			Assert.Contains("\"nobodys\":\"nil\"", windows.Shown(page));
+
+			// A level there is none of is no order; one there is waits for the screen to post it, and sets that level.
+			windows.Act(state, page, Ger, "set", "4");
+			windows.Act(state, page, Ger, "set", "1.5");
+			windows.Act(state, page, Ger, "set", "-1");
+			Assert.Empty(windows.TakePosted());
+			windows.Act(state, page, Ger, "set", "0");
+			OpenHOI3.Sim.Commands.CCommand order = Assert.Single(windows.TakePosted());
+			Assert.Equal(2, state.AutomationOf(Ger).Sliders);
+			Assert.True(order.MayExecute(state));
+			order.Execute(state);
+			Assert.Equal(0, state.AutomationOf(Ger).Sliders);
+			Assert.Empty(_reports);
+		}
+	}
+
+	[Fact]
 	public void APageReadsTheGamesRulesAndSwitchesAFixWhereItsMachineMay()
 	{
 		Page("fixes", "local ImGui = OpenHOI3.ImGui return { "
@@ -1317,7 +1407,7 @@ public sealed class LuaPagesTests : IDisposable
 	}
 
 	[Fact]
-	public void APageThatNamesAWindowIsANativeOneWithItsHostAndOpenerAndNeedsAFillFunction()
+	public void APageThatNamesAWindowIsANativeOneWithItsHostAndOpenerAndNeedsAFillCollectOrActFunction()
 	{
 		Page("sliders", "return { title = 'T', window = 'my_window', host = 'production', opener = 'my_opener', Fill = function() end }");
 		Page("plain", "return { Draw = function() end }");
@@ -1331,7 +1421,7 @@ public sealed class LuaPagesTests : IDisposable
 			Assert.False(windows.Pages.Single(page => page.Name == "plain").IsNative);
 			// A window named and nothing to fill it with: no page.
 			Assert.DoesNotContain(windows.Pages, page => page.Name == "broken");
-			Assert.Single(_reports, report => report.Contains("names a window and has no Fill function"));
+			Assert.Single(_reports, report => report.Contains("names a window and has no Fill, Collect or Act function"));
 		}
 	}
 

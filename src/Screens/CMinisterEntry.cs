@@ -24,6 +24,12 @@ public sealed class CMinisterEntry
 	private const string PortraitFolder = "gfx/pictures/portraits/";
 	private const string EmptyPortrait = "empty_position";
 
+	/// <summary>
+	/// What a mod says beside a type of minister's own figures, by its name: the words a declared row's <c>minister_note</c> are
+	/// (docs/mechanics/politics.md, section 11).
+	/// </summary>
+	private const string NotePrefix = "OPENHOI_MINISTER_";
+
 	private readonly CGuiContext _context;
 	private readonly CGameState _state;
 	private readonly CCountry _country;
@@ -32,6 +38,9 @@ public sealed class CMinisterEntry
 	private readonly CGuiButton? _button;
 	private CMinister? _drawn;
 	private bool _everDrawn;
+
+	/// <summary>What a declared row says of its minister, its fact <c>minister_tip</c>: made as he is drawn.</summary>
+	private string _tip = "";
 
 	private CMinisterEntry(CGuiWindow window, CGuiContext context, CGameState state, CCountry country,
 		CGovernmentPosition post, CMinister? own)
@@ -61,18 +70,25 @@ public sealed class CMinisterEntry
 					? new CTooltip { Text = localise("NO_REPLACE_MINISTER") }
 					: new CTooltip();
 			}
-			if (window.TryFindIcon("legend_color") is { } legend)
-			{
-				legend.Tooltip = () => Minister is { } minister && _state.Ideology(minister.Ideology) is { } ideology
-					? new CTooltip { Text = CPartyText.Qualified(localise, ideology.Name, _country.Tag.Value) }
-					: new CTooltip();
-			}
 		}
 		else if (_button is not null)
 		{
 			_button.SetText(localise("SELECT"));
-			_button.Disabled = !post.Changeable;
+			// Ours, in a row a mod declares: the minister who holds the post is told as in office, and is no choice; the
+			// original gives him a SELECT with the rest.
+			bool holds = country.Government.TryGetValue(post.Name, out CMinister? holder) && holder == own;
+			window.Publish("in_office", holds ? "yes" : "no");
+			_button.Disabled = !post.Changeable || holds && window.IsDeclared;
 			_button.Pressed += () => SelectPressed?.Invoke(_own!);
+		}
+		if ((own is null || window.IsDeclared) && window.TryFindIcon("legend_color") is { } legend)
+		{
+			legend.Tooltip = () => new CTooltip { Text = CPoliticsTooltips.Affiliation(localise, _state, _country, Minister) };
+		}
+		if (_button is not null && window.IsDeclared)
+		{
+			// Ours, in a row a mod declares: who he is, over what the original says of the button.
+			_button.Tooltip = () => new CTooltip { Text = _tip };
 		}
 		Refresh();
 	}
@@ -120,6 +136,8 @@ public sealed class CMinisterEntry
 		_drawn = minister;
 		Func<string, string> localise = _context.Localisation.Localise;
 		CGuiIcon? legend = Window.TryFindIcon("legend_color");
+		string note = minister?.TypeIn(_post.Name) is { } type ? _context.Localisation.Find(NotePrefix + type.Name) ?? "" : "";
+		Window.Publish("minister_note", note);
 		if (minister is null)
 		{
 			// The photo is left as it was.
@@ -141,7 +159,7 @@ public sealed class CMinisterEntry
 				legend.Visible = true;
 				if (_state.Ideology(minister.Ideology) is { } ideology)
 				{
-					legend.Modulate = ideology.Colour.ToGodot();
+					legend.Tint(ideology.Colour.ToGodot());
 				}
 			}
 			ShowPortrait(_context, Window, minister);
@@ -150,6 +168,8 @@ public sealed class CMinisterEntry
 		{
 			_button.Disabled = !CPoliticsScreenText.MayReplace(_state, _country, _post);
 		}
+		_tip = CPoliticsTooltips.Minister(localise, _state, _country, minister, note, _own is null && _button is { Disabled: true });
+		Window.Publish("minister_tip", _tip);
 	}
 
 	/// <summary>A minister's portrait in a row's <c>photo</c>, or the empty post's where he has none.</summary>

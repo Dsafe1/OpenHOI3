@@ -179,6 +179,13 @@ public class SmallBatchTests
 		Assert.NotNull(state);
 	}
 
+	[Fact]
+	public void ATheatresNeedsNameTheirTypesALineEach()
+	{
+		Assert.Equal("18 Infantry\n5 Tanks", CTheatreScreenText.NeedsTooltip(key => key == "infantry_brigade" ? "Infantry" : "Tanks", WithTypes(), "18 £infantry_brigade, 5 £armor_brigade").Text);
+		Assert.Equal("", CTheatreScreenText.NeedsTooltip(key => key, WithTypes(), "No needs.").Text);
+	}
+
 	private static CGameState WithTypes()
 	{
 		var countries = new[] { new CCountry { Tag = Eng, Name = "England", DefinitionFile = "" } };

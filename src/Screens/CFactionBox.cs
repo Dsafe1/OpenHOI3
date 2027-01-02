@@ -50,6 +50,7 @@ public sealed class CFactionBox
 		// where it has none. It is how BlackICE, which switches the sort buttons off, still lists a faction.
 		if ((symbol ?? window.TryFindButton(BigSymbolName)) is { } lister)
 		{
+			Lister = lister;
 			lister.Pressed += () => Listed?.Invoke(_faction);
 		}
 		if (window.FindTextBox("name") is { } name)
@@ -65,6 +66,22 @@ public sealed class CFactionBox
 	}
 
 	public CGuiWindow Window { get; }
+
+	/// <summary>The button that lists the faction's members, or null where the window has none.</summary>
+	public CGuiButton? Lister { get; }
+
+	private CCountry? _chosen;
+	private readonly List<(CCountry Country, CGuiButton Flag)> _flags = new();
+
+	/// <summary>Ours, for a mod's look: the flag of the country the screen shows marked the chosen one.</summary>
+	public void Mark(CCountry chosen)
+	{
+		_chosen = chosen;
+		foreach ((CCountry country, CGuiButton flag) in _flags)
+		{
+			flag.Chosen = country == chosen;
+		}
+	}
 
 	/// <summary>Raised when a member's flag is clicked, but REB's.</summary>
 	public event Action<CCountry>? Chosen;
@@ -104,6 +121,7 @@ public sealed class CFactionBox
 		}
 		_shown = members;
 		_members.Clear();
+		_flags.Clear();
 		foreach (CCountry member in members)
 		{
 			if (CGuiWindow.CreateEntry(_context, MemberWindowName) is not { } entry)
@@ -113,6 +131,8 @@ public sealed class CFactionBox
 			if (entry.FindButton("faction_button") is { } flag)
 			{
 				flag.SetCountry(member);
+				flag.Chosen = member == _chosen;
+				_flags.Add((member, flag));
 				CCountry shown = member;
 				flag.Pressed += () =>
 				{

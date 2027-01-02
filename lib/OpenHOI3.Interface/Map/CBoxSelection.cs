@@ -33,9 +33,10 @@ public static class CBoxSelection
 	/// Adds what the box takes to the selection, and answers how many it took. The corners are in the positions file's
 	/// frame - x east, y north - and the map is <paramref name="mapWidth"/> wide and wraps east to west.
 	/// </summary>
+	/// <param name="shift">Ours: how far a unit's counter still is from its place, where it is on its way there (mapunits.md, section 13); null, nowhere.</param>
 	public static int Take(CGameState state, CCountry player, IReadOnlyList<CMapPosition> unitPoints,
 		IReadOnlyList<CBuildingPosition[]> placed, float x1, float y1, float x2, float y2, int mapWidth,
-		CSelection selection, IReadOnlyList<CMapPosition>? labelPoints = null)
+		CSelection selection, IReadOnlyList<CMapPosition>? labelPoints = null, Func<CUnit, (float East, float North)>? shift = null)
 	{
 		float left = MathF.Min(x1, x2) - Margin;
 		float right = MathF.Max(x1, x2) + Margin;
@@ -51,6 +52,11 @@ public static class CBoxSelection
 					continue;
 				}
 				(float x, float y) = PointOf(state, unit, unitPoints, placed, labelPoints);
+				if (shift is not null)
+				{
+					(float east, float north) = shift(unit);
+					(x, y) = (x + east, y + north);
+				}
 				if (y < bottom || y > top || !Within(x, left, right, mapWidth))
 				{
 					continue;

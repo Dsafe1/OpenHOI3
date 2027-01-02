@@ -1,0 +1,17 @@
+shade 1
+// The engine's toned picture (docs/mechanics/uilanguage.md, section 15.2): a coloured picture brought to one colour's
+// range - its dark ground to one, its light sign to another - its shape kept, so that the sign stays the one the player
+// knows. Lit further under the pointer. The look of BlackICE's hud_tone.
+blend mix;
+
+param color dark  = #0E0E11FF;       // what its darkest becomes
+param color light = #EBC794FF;       // what its lightest becomes
+param color lit   = #FFF2E0FF;       // the same under the pointer
+param float low   = 0.26 : 0..1;     // how light counts as dark
+param float high  = 0.72 : 0..1;     // how light counts as light
+
+vec4 surface() {
+	vec4 shown = picture(uv);
+	float level = dot(shown.rgb, vec3(0.3, 0.59, 0.11));
+	return vec4(mix(dark.rgb, mix(light.rgb, lit.rgb, hover), smoothstep(low, high, level)), shown.a);
+}

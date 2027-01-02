@@ -71,6 +71,28 @@ public class CreditsTests
 	}
 
 	[Fact]
+	public void WhereNothingMovesTheLinesStandAPageAtATimeEachSeenOnce()
+	{
+		var scroll = new CCreditsScroll(100);
+		var seen = new System.Collections.Generic.List<int>();
+		scroll.StepByPages(0.016f);
+		for (int page = 0; page < 7; page++)
+		{
+			var shown = scroll.Slots.Where(slot => slot.Shown).Select(slot => (slot.Line, slot.Y)).OrderBy(slot => slot.Line).ToList();
+			seen.AddRange(shown.Select(slot => slot.Line));
+			for (float stood = 0; stood < 14.9f; stood += 0.5f)
+			{
+				scroll.StepByPages(0.5f);
+				if (stood < 14f)
+				{
+					Assert.Equal(shown, scroll.Slots.Where(slot => slot.Shown).Select(slot => (slot.Line, slot.Y)).OrderBy(slot => slot.Line));
+				}
+			}
+		}
+		Assert.Equal(Enumerable.Range(0, 100), seen);
+	}
+
+	[Fact]
 	public void WithNoLineLeftABoxStopsAHundredAboveTheBandHidden()
 	{
 		var scroll = new CCreditsScroll(3);

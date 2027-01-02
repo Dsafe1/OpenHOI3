@@ -24,18 +24,34 @@ public partial class CObjectiveFlag : Node2D
 		TextureFilter = TextureFilterEnum.LinearWithMipmaps;
 	}
 
-	public void ViewChanged(Rect2 view)
+	public void ViewChanged(Rect2 view, OpenHOI3.Interface.Map.CLeanView? lean = null)
 	{
 		_view = view;
+		_lean = lean;
+		// Leant, the flag stands where its middle shows on the leant ground, scaled for its distance (CLeanDraw).
+		Vector2 middle = _square.GetCenter();
+		if (lean is not null && CLeanDraw.Place(lean, middle) is ({ } at, float scale))
+		{
+			Position = at - middle * scale;
+			Scale = new Vector2(scale, scale);
+		}
+		else
+		{
+			Position = Vector2.Zero;
+			Scale = Vector2.One;
+		}
 		QueueRedraw();
 	}
 
+	private OpenHOI3.Interface.Map.CLeanView? _lean;
+
 	public override void _Draw()
 	{
-		for (int copy = -1; copy <= 1; copy++)
+		// Leant, the one copy nearest the camera, which its place is given on.
+		for (int copy = _lean is null ? -1 : 0; copy <= (_lean is null ? 1 : 0); copy++)
 		{
 			Rect2 here = _square with { Position = _square.Position + new Vector2(copy * _mapWidth, 0f) };
-			if (_view.Intersects(here))
+			if (_lean is not null || _view.Intersects(here))
 			{
 				DrawTextureRect(_frame, here, tile: false);
 			}

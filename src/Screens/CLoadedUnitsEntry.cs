@@ -7,6 +7,7 @@ using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
+using OpenHOI3.Sim.Transport;
 using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Screens;
@@ -93,6 +94,8 @@ public sealed class CLoadedUnitsEntry : CUnitPanelEntry
 			Fill();
 		}
 		Set(_header, CTransportText.Header(_context.Localisation.Localise, _carrier));
+		Window.Publish("capacity", CTransportText.CapacityText(_carrier));
+		Window.Publish("carries", _rows.Count > 0 || CTransport.Capacity(_carrier) > 0 ? "yes" : "no");
 		foreach (CLoadedUnitRow row in _rows)
 		{
 			row.Update();

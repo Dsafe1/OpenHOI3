@@ -122,11 +122,11 @@ public sealed class CCounterKind
 	}
 
 	/// <summary>The pulse of every selected counter's ring, for the clock's seconds.</summary>
-	public static void SetPulse(double seconds)
+	public static void SetPulse(double? seconds)
 	{
 		if (_registered)
 		{
-			RenderingServer.GlobalShaderParameterSet(SharedPulse, CCounterShading.SelectionIntensity(seconds));
+			RenderingServer.GlobalShaderParameterSet(SharedPulse, seconds is { } at ? CCounterShading.SelectionIntensity(at) : 1f);
 		}
 	}
 
@@ -171,6 +171,7 @@ public sealed class CCounterKind
 		}
 		Set(material, "Selected", ring == ECounterRing.None ? 0f : 1f);
 		Set(material, "CounterScale", 1f);
+		CMapEffectFigures.Follow(gui, material, _translation);
 		_materials[key] = material;
 		return material;
 	}

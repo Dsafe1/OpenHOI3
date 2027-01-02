@@ -19,6 +19,10 @@ public static class CModifierSearch
 	/// <summary>What the box is for, in the mod's words: an element shown while nothing is typed. A mod may leave it out.</summary>
 	public const string HintName = "search_hint";
 
+	/// <summary>The keys that list the triggered modifiers in force alone, and those that are not. A mod may leave them out.</summary>
+	public const string ActiveName = "only_active";
+	public const string InactiveName = "only_inactive";
+
 	/// <summary>Whether the search narrows the list: something other than spaces was typed.</summary>
 	public static bool Narrows(string typed) => typed.Trim().Length != 0;
 

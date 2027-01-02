@@ -113,7 +113,7 @@ public static class CPathCase
 			var entries = new List<string>();
 			try
 			{
-				foreach (string entry in Directory.EnumerateFileSystemEntries(folder))
+				foreach (string entry in CFolderListing.Entries(folder))
 				{
 					entries.Add(Path.GetFileName(entry));
 				}

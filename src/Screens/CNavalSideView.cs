@@ -60,6 +60,12 @@ public sealed class CNavalSideView : ICombatSideView
 	{
 		Set(_positioning, CCombatViewText.Positioning(_side));
 		Set(_shipsLabel, CCombatViewText.ShipsLabel(_context.Localisation.Localise, _side));
+		if (Window.IsDeclared)
+		{
+			int count = CCombatViewText.Ships(_side);
+			Window.Publish("count", count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			Window.Publish("many", CCombatViewText.Many(count));
+		}
 		Fill();
 
 		_leader.Update(_side);

@@ -88,6 +88,19 @@ public sealed partial class CConvoyMapTool : Control
 		Bind(_tools, "remove", "REMOVE", () => Toggle(_drawing.Stage == EConvoyDrawing.Remove, BeginRemove));
 		MakeSeas();
 		Bind(_tools, "close", null, Leave);
+		// Escape in a declared window is a step back, as the right button's click is (uilanguage.md, section 16), and with nothing to step back from the map's.
+		if (_tools is not null)
+		{
+			_tools.PutsAway = () =>
+			{
+				if (!HasTool && _drawing.Stage != EConvoyDrawing.Shown)
+				{
+					return false;
+				}
+				Back();
+				return true;
+			};
+		}
 		Bind(_strip, "close", null, PutDown);
 		Bind(_strip, "details", "DETAILS", () =>
 		{
@@ -128,8 +141,25 @@ public sealed partial class CConvoyMapTool : Control
 			return null;
 		}
 		(of ?? (Control)this).AddChild(window);
-		window.Visible = false;
+		window.ShowQuietly(false);
 		return window;
+	}
+
+	/// <summary>A window put up or away by the motion a mod gives it, and left alone where it is so already.</summary>
+	private static void Put(CGuiWindow? window, bool up)
+	{
+		if (window is null || window.IsUp == up)
+		{
+			return;
+		}
+		if (up)
+		{
+			window.ShowAgain();
+		}
+		else
+		{
+			window.HideGoing();
+		}
 	}
 
 	private CGuiButton? Bind(CGuiWindow? window, string button, string? words, Action action)
@@ -401,11 +431,11 @@ public sealed partial class CConvoyMapTool : Control
 		bool shown = _strip is not null && _drawing.Shown is not null;
 		if (_seas is not null)
 		{
-			_seas.Visible = seas;
+			Put(_seas, seas);
 		}
 		if (_strip is not null)
 		{
-			_strip.Visible = shown;
+			Put(_strip, shown);
 		}
 		string wanted = seas ? "background_seas" : shown ? "background_shown" : "background";
 		if (_tools.TryFindIcon(wanted) is not { } ground)
@@ -603,7 +633,7 @@ public sealed partial class CConvoyMapTool : Control
 		}
 		if (_tools is not null)
 		{
-			_tools.Visible = IsOut;
+			Put(_tools, IsOut);
 		}
 		if (!IsOut)
 		{
@@ -639,6 +669,7 @@ public sealed partial class CConvoyMapTool : Control
 		if (_tools?.TryFindButton(name) is { } button)
 		{
 			button.Visible = offered;
+			button.Chosen = offered && inHand;
 		}
 		if (_tools?.TryFindIcon(name + "_chosen") is { } frame)
 		{

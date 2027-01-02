@@ -33,7 +33,7 @@ public sealed class CBuilderListEntry
 	public CGuiWindow Window { get; }
 
 	/// <summary>The brigade, ship or wing the line shows.</summary>
-	public CSubUnit SubUnit { get; }
+	public CSubUnit SubUnit { get; private set; }
 
 	public CSubUnitType Type => SubUnit.Type;
 
@@ -42,16 +42,29 @@ public sealed class CBuilderListEntry
 	/// The same type as its country would build it today. A figure that differs from
 	/// that one's is written in yellow, which is how a ship's chosen equipment shows.
 	/// </param>
+	/// <param name="within">The window the line is made for, where a mod may declare it for that one alone.</param>
 	public static CBuilderListEntry? Create(CGuiContext context, string entryType, CBuilderColumn[] columns,
-		CCountry country, CSubUnit subUnit, CSubUnit? against = null)
+		CCountry country, CSubUnit subUnit, CSubUnit? against = null, string? within = null)
 	{
-		CGuiWindow? window = CGuiWindow.CreateEntry(context, entryType);
+		CGuiWindow? window = CGuiWindow.CreateEntry(context, entryType, within);
 		if (window is null)
 		{
 			return null;
 		}
 		var entry = new CBuilderListEntry(window, subUnit);
+		entry.Show(context, columns, country, subUnit, against);
+		if (window.FindButton("select") is { } select)
+		{
+			select.Pressed += () => entry.Selected?.Invoke();
+		}
+		return entry;
+	}
 
+	/// <summary>Writes what the line shows of a sub unit: its name, its counter and its figures.</summary>
+	private void Show(CGuiContext context, CBuilderColumn[] columns, CCountry country, CSubUnit subUnit, CSubUnit? against)
+	{
+		SubUnit = subUnit;
+		CGuiWindow window = Window;
 		if (window.FindTextBox("name") is { } name)
 		{
 			name.Text = context.Localisation.Localise(subUnit.Type.Key);
@@ -72,12 +85,15 @@ public sealed class CBuilderListEntry
 				&& subUnit.Stats[column.Statistic].Raw != against.Stats[column.Statistic].Raw;
 			box.Text = differs ? CColouredText.Escape + "Y" + text : text;
 		}
+	}
 
-		if (window.FindButton("select") is { } select)
+	/// <summary>Whether this is the type picked, its line's button marked for it (a declared window's <c>chosen</c>).</summary>
+	public void Mark(bool picked)
+	{
+		if (Window.FindButton("select") is { } select)
 		{
-			select.Pressed += () => entry.Selected?.Invoke();
+			select.Chosen = picked;
 		}
-		return entry;
 	}
 
 	/// <summary>
@@ -90,21 +106,45 @@ public sealed class CBuilderListEntry
 		Window.FindButton("select")?.SetSprite(sprite + group.ToString(CultureInfo.InvariantCulture));
 	}
 
-	/// <summary>Fills a list with a line for each of some sub units, and answers the lines.</summary>
+	/// <summary>
+	/// Fills a list with a line for each of some sub units, and answers the lines. Ours: a line of a type the list showed
+	/// before - one of <paramref name="kept"/> - is written again and kept, not made again (CGuiListBox.Arrange): a
+	/// builder's list made whole at each opening and each sort held the frame a tenth of a second where a mod
+	/// declares its lines. What is shown is the same.
+	/// </summary>
 	public static List<CBuilderListEntry> Fill(CGuiContext context, CGuiListBox list, string entryType,
-		CBuilderColumn[] columns, CCountry country, IEnumerable<CSubUnit> subUnits)
+		CBuilderColumn[] columns, CCountry country, IEnumerable<CSubUnit> subUnits, IReadOnlyList<CBuilderListEntry>? kept = null)
 	{
 		var entries = new List<CBuilderListEntry>();
-		list.Clear();
+		var held = new Dictionary<string, CBuilderListEntry>();
+		foreach (CBuilderListEntry line in kept ?? Array.Empty<CBuilderListEntry>())
+		{
+			if (Godot.GodotObject.IsInstanceValid(line.Window) && !line.Window.IsQueuedForDeletion())
+			{
+				held.TryAdd(line.Type.Key, line);
+			}
+		}
 		foreach (CSubUnit subUnit in subUnits)
 		{
+			if (held.Remove(subUnit.Type.Key, out CBuilderListEntry? old))
+			{
+				old.Show(context, columns, country, subUnit, null);
+				old.Selected = null;
+				entries.Add(old);
+				continue;
+			}
 			if (Create(context, entryType, columns, country, subUnit) is not { } entry)
 			{
 				break;
 			}
-			list.Add(entry.Window);
 			entries.Add(entry);
 		}
+		var windows = new List<Godot.Control>(entries.Count);
+		foreach (CBuilderListEntry entry in entries)
+		{
+			windows.Add(entry.Window);
+		}
+		list.Arrange(windows);
 		return entries;
 	}
 }

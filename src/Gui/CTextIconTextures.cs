@@ -33,27 +33,22 @@ public sealed class CTextIconTextures
 	{
 		foreach (CTextPiece piece in CTextIcons.Split(text))
 		{
-			if (piece.Strength is { } frame)
+			if (piece.Strength is not null)
 			{
-				if (Strength() is { Texture: { } bars, Frames: > 0 } strength)
+				if (Picture(piece) is { } bar)
 				{
-					float frameWidth = bars.GetWidth() / (float)strength.Frames;
-					item.DrawTextureRectRegion(bars,
-						new Rect2(Mathf.Round(x), Mathf.Round(top - CStrengthIcons.AboveLineTop), CStrengthIcons.Width, CStrengthIcons.Height),
-						new Rect2(Mathf.Min(frame, strength.Frames - 1) * frameWidth, 0f, frameWidth, bars.GetHeight()));
+					item.DrawTextureRectRegion(bar.Texture,
+						new Rect2(Mathf.Round(x), Mathf.Round(top - CStrengthIcons.AboveLineTop), CStrengthIcons.Width, CStrengthIcons.Height), bar.Source);
 				}
 				x += CStrengthIcons.Advance;
 				continue;
 			}
 			if (piece.Counter is not null)
 			{
-				if (Counter(piece.Counter) is { } counter)
+				if (Picture(piece) is { } counter)
 				{
-					Vector2 size = counter.GetSize();
-					item.DrawTextureRectRegion(counter,
-						new Rect2(Mathf.Round(x), Mathf.Round(top), CCounterIcons.Width, CCounterIcons.Height),
-						new Rect2(size.X * CCounterIcons.Left, size.Y * CCounterIcons.Top,
-							size.X * (CCounterIcons.Right - CCounterIcons.Left), size.Y * (CCounterIcons.Bottom - CCounterIcons.Top)));
+					item.DrawTextureRectRegion(counter.Texture,
+						new Rect2(Mathf.Round(x), Mathf.Round(top), CCounterIcons.Width, CCounterIcons.Height), counter.Source);
 				}
 				x += CCounterIcons.Advance;
 				continue;
@@ -72,6 +67,31 @@ public sealed class CTextIconTextures
 			x += CFlagIcons.Advance;
 		}
 		return x;
+	}
+
+	/// <summary>The picture a piece of a text stands for and the part of it drawn; null for words, and where there is none.</summary>
+	public (Texture2D Texture, Rect2 Source)? Picture(CTextPiece piece)
+	{
+		if (piece.Strength is { } frame)
+		{
+			if (Strength() is not { Texture: { } bars, Frames: > 0 } strength)
+			{
+				return null;
+			}
+			float frameWidth = bars.GetWidth() / (float)strength.Frames;
+			return (bars, new Rect2(Mathf.Min(frame, strength.Frames - 1) * frameWidth, 0f, frameWidth, bars.GetHeight()));
+		}
+		if (piece.Counter is { } name)
+		{
+			if (Counter(name) is not { } counter)
+			{
+				return null;
+			}
+			Vector2 size = counter.GetSize();
+			return (counter, new Rect2(size.X * CCounterIcons.Left, size.Y * CCounterIcons.Top,
+				size.X * (CCounterIcons.Right - CCounterIcons.Left), size.Y * (CCounterIcons.Bottom - CCounterIcons.Top)));
+		}
+		return piece.Tag is { } tag && Flag(tag) is { } flag ? (flag, new Rect2(Vector2.Zero, flag.GetSize())) : null;
 	}
 
 	/// <summary>

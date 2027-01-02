@@ -13,6 +13,22 @@ namespace OpenHOI3.Map;
 /// </summary>
 public partial class CMapSurface
 {
+	/// <summary>The shader parameters this file sets, each name made once: a name given as text is a new tracked
+	/// StringName at every call, and set every frame they kept the collector busy (frontendlook.md, section 10).</summary>
+	private static class ShaderNamesMapSurfaceTint
+	{
+		public static readonly Godot.StringName N_beach = "beach";
+		public static readonly Godot.StringName N_by_pixel = "by_pixel";
+		public static readonly Godot.StringName N_camera_place = "camera_place";
+		public static readonly Godot.StringName N_map_projection = "map_projection";
+		public static readonly Godot.StringName N_map_view = "map_view";
+		public static readonly Godot.StringName N_pixel_colours = "pixel_colours";
+		public static readonly Godot.StringName N_pixels = "pixels";
+		public static readonly Godot.StringName N_province_ids = "province_ids";
+		public static readonly Godot.StringName N_tint = "tint";
+		public static readonly Godot.StringName N_view_projection = "view_projection";
+	}
+
 	private const string TintLandPath = "res://src/Map/MapTintLand.gdshader";
 	private const string TintSeaPath = "res://src/Map/MapTintSea.gdshader";
 
@@ -30,6 +46,9 @@ public partial class CMapSurface
 	private ImageTexture? _tintTexture;
 	private Node3D? _tintNode;
 	private readonly List<(CSurfaceTile Part, MeshInstance3D Instance)> _tintTiles = new();
+
+	/// <summary>The shift each of <see cref="_tintTiles"/> was last placed at, which lags its tile's where it is not drawn.</summary>
+	private readonly List<float> _tintPlaced = new();
 	private readonly List<ShaderMaterial> _tintMaterials = new();
 	private readonly byte[] _tintBytes = new byte[LookupSize * LookupSize * 4];
 	private bool _tintShown;
@@ -60,10 +79,10 @@ public partial class CMapSurface
 				_tintImage.SetData(LookupSize, LookupSize, false, Image.Format.Rgba8, _tintBytes);
 				_tintTexture!.Update(_tintImage);
 			}
-			_tintMaterials[^1].SetShaderParameter("province_ids", provinces);
+			_tintMaterials[^1].SetShaderParameter(ShaderNamesMapSurfaceTint.N_province_ids, provinces);
 			foreach (ShaderMaterial material in _tintMaterials)
 			{
-				material.SetShaderParameter("by_pixel", false);
+				material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_by_pixel, false);
 			}
 		}
 		if (shown != _tintShown)
@@ -88,9 +107,9 @@ public partial class CMapSurface
 		MakeTint();
 		foreach (ShaderMaterial material in _tintMaterials)
 		{
-			material.SetShaderParameter("pixels", numbers);
-			material.SetShaderParameter("pixel_colours", colours);
-			material.SetShaderParameter("by_pixel", true);
+			material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_pixels, numbers);
+			material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_pixel_colours, colours);
+			material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_by_pixel, true);
 		}
 		_tintShown = true;
 		ApplyCullMask();
@@ -107,12 +126,12 @@ public partial class CMapSurface
 		var landShader = GD.Load<Shader>(TintLandPath);
 		var land = new ShaderMaterial { Shader = landShader };
 		var beach = new ShaderMaterial { Shader = landShader };
-		beach.SetShaderParameter("beach", true);
+		beach.SetShaderParameter(ShaderNamesMapSurfaceTint.N_beach, true);
 		var sea = new ShaderMaterial { Shader = GD.Load<Shader>(TintSeaPath), RenderPriority = SeaPriority };
 		_tintMaterials.AddRange(new[] { land, beach, sea });
 		foreach (ShaderMaterial material in _tintMaterials)
 		{
-			material.SetShaderParameter("tint", _tintTexture);
+			material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_tint, _tintTexture);
 		}
 		_tintNode = new Node3D { Name = "Tint" };
 		AddChild(_tintNode);
@@ -142,6 +161,7 @@ public partial class CMapSurface
 		instance.SortingOffset = TintSorting;
 		PlaceTint(part, instance);
 		_tintTiles.Add((part, instance));
+		_tintPlaced.Add(part.Shift);
 	}
 
 	/// <summary>A tile's tint at the tile's middle, at the copy of the map the tile is drawn at.</summary>
@@ -151,7 +171,7 @@ public partial class CMapSurface
 		instance.Position = new Vector3(middleX + part.Shift, 0, middleY);
 	}
 
-	/// <summary>The tint given the camera, and its tiles the copies of the map they are drawn at.</summary>
+	/// <summary>The tint given the camera; its tiles are moved to their copies of the map with the land's (<see cref="PlaceTintTiles"/>).</summary>
 	private void ApplyTintView()
 	{
 		if (_camera is null || _tintNode is null)
@@ -160,16 +180,32 @@ public partial class CMapSurface
 		}
 		foreach (ShaderMaterial material in _tintMaterials.SkipLast(1))
 		{
-			material.SetShaderParameter("map_view", Matrix(_camera.ViewAt));
-			material.SetShaderParameter("map_projection", Matrix(_camera.Projection));
+			material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_map_view, Matrix(_camera.ViewAt));
+			material.SetShaderParameter(ShaderNamesMapSurfaceTint.N_map_projection, Matrix(_camera.Projection));
 		}
-		_tintMaterials[^1].SetShaderParameter("view_projection", Matrix(_camera.ViewProjection));
-		_tintMaterials[^1].SetShaderParameter("camera_place", new Vector2(_camera.FoldedX, _camera.Z));
-		foreach ((CSurfaceTile part, MeshInstance3D instance) in _tintTiles)
+		_tintMaterials[^1].SetShaderParameter(ShaderNamesMapSurfaceTint.N_view_projection, Matrix(_camera.ViewProjection));
+		_tintMaterials[^1].SetShaderParameter(ShaderNamesMapSurfaceTint.N_camera_place, new Vector2(_camera.FoldedX, _camera.Z));
+	}
+
+	/// <summary>
+	/// The tint's tiles moved to the copy of the map their tiles are drawn at - only while the tint is shown, and only where
+	/// the culling shows the tile, as the land's materials are placed (<c>mapdraw.md</c>, section 3). *Ours*: the camera
+	/// crossing the seam moved all of the tint's 1,800 instances at once, shown or not, and the first time that held a frame
+	/// some 200 ms, with no map mode showing the tint (measured).
+	/// </summary>
+	private void PlaceTintTiles()
+	{
+		if (!_tintShown)
 		{
-			if (instance.Position.X != part.Tile.Middle(_columns).X + part.Shift)
+			return;
+		}
+		for (int i = 0; i < _tintTiles.Count; i++)
+		{
+			(CSurfaceTile part, MeshInstance3D instance) = _tintTiles[i];
+			if (_tintPlaced[i] != part.Shift && _culling.Shown(instance))
 			{
 				PlaceTint(part, instance);
+				_tintPlaced[i] = part.Shift;
 			}
 		}
 	}
@@ -191,6 +227,7 @@ public partial class CMapSurface
 		}
 		_tintMaterials.Clear();
 		_tintTiles.Clear();
+		_tintPlaced.Clear();
 		_tintTexture?.Dispose();
 		_tintTexture = null;
 		_tintImage.Dispose();

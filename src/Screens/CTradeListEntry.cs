@@ -72,6 +72,7 @@ public sealed class CTradeListEntry
 					picture.Tooltip = () => new CTooltip { Text = CTradeListText.IconTooltip(localise, state, route, player, shown) };
 				}
 			}
+			entry.Publish("amount", CTradeListText.Amount(route, icon.Goods));
 			box.Add(entry);
 		}
 		if (line._inactive is { } marker)
@@ -115,9 +116,11 @@ public sealed class CTradeListEntry
 		{
 			return;
 		}
-		if ((CTradeListText.InactiveOnImport(Route, player) ? _gets : _gives) is { } box)
+		bool import = CTradeListText.InactiveOnImport(Route, player);
+		Window.Publish("inactive_on", import ? "import" : "export");
+		if ((import ? _gets : _gives) is { } box)
 		{
-			_inactive.Position = box.Position + new Vector2(CTradeListText.InactiveOffset, 0f);
+			_inactive.PutAt(box.Position + new Vector2(CTradeListText.InactiveOffset, 0f));
 		}
 	}
 }

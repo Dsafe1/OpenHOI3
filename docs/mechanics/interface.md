@@ -199,7 +199,9 @@ does neither.
     minister among them, and the diplomacy country list when a tab makes it again. A list that is not emptied keeps its
     place, the screen shown again or not. An explicit scroll (`ScrollTo`, `ShowLast`) still wins. *Ours:* a list that
     can run to hundreds of lines is put in its new order with `Arrange`, which keeps the rows still in it and keeps its
-    place as `ClearKeepingPlace` and a fill would - the build queue's (`productionscreen.md`, section 6). **At first
+    place as `ClearKeepingPlace` and a fill would - the build queue's (`productionscreen.md`, section 6) and the research
+    queue's. A declared list of `uneven` rows (`uilanguage.md`) keeps its place by its offset, held for two frames while the
+    new rows come out as high as they are; until 2027-01-01 it was not kept at all, and such a list jumped to its top. **At first
     every list kept its place** (*ours*, asked for on seeing the research queue jump to its top at
     every change - which the original does not do, the queue being one it puts back); a player saw the minister
     choice remember where the base game's starts at its top.
@@ -872,7 +874,10 @@ never the font's own letters. So:
     descriptor does not give moves the pen nothing and draws nothing. Its kerning pairs are
     not applied, as the widths of the interface leave them out (`CFontDescriptor.Width`).
   - *Cost:* a font is made the first time it is asked for, in 14 to 280 ms on the
-    development machine (2026-11-18), the glyphs side by side.
+    development machine (2026-11-18), the glyphs side by side. The four of the map's country
+    names have their fields worked out beside the loading by one thread
+    (`CGuiFonts.BeginAhead`, `CDistanceFieldWork`; `docs/performance.md`, section 62); a font
+    asked for before that is done has the rest made on every core.
   - *Which fonts* - by the height of their H, and what they are declared as:
 
     | layer | drawn from its glyphs |
@@ -1476,7 +1481,7 @@ background image in the production window (and the other windows)". A backdrop i
 interface drawn smaller the canvas is larger than it was made for, and it stops short of the edges.
 
 - **A mod lists them by name** under a top-level key of an interface file, beside `guiTypes`:
-  `openhoi_unscaled = { frontend_backdrop bg_main_menus topcolor_production }` (`CGuiTypes.UnscaledKey`). The
+  `openhoi_unscaled = { frontend_backdrop bg_main_menus topcolor_production }` (`CGuiTypes.UnscaledKey`). A window a mod declares in its interface language (`uilanguage.md`) stands by that alone, listed here or not. The
   original reads `guiTypes` alone of a file's top level (section 1), so the list is nothing to it wherever it
   stands; a mod for an enhanced game keeps it in `interface/openhoi/`. BlackICE's is
   `interface/openhoi/unscaled.gui`: the front end's backdrop, the picture behind the country screens and their
@@ -1500,6 +1505,16 @@ Tried with `--click` in BlackICE's working copy, played from a linked stand-in i
 menu at 70% with its backdrop over the whole screen as at 100%; the diplomacy screen at 70% beside one at 100%, the
 haze the same band on both; and the scale taken to 70% by the slider with the backdrop on screen, which stayed.
 The other six country screens were not looked at.
+
+**Text kept to one line** - ours, built at the user's word, the lobby's chosen nation's name broken over its
+flag ("UNITED KINGDOM", "REPUBLIC OF CHINA"): a mod lists text boxes under a second top-level key beside `guiTypes`,
+`openhoi_one_line = { selected_nation_label }` (`CGuiTypes.OneLineKey`, `CGuiType.OneLine`), read and matched as
+`openhoi_unscaled` is, a name no element has reported. Such a box's text is not broken into lines - a line break in it
+is a space - and where it is wider than the box's `maxWidth` less its border twice, it is drawn smaller, by the share
+that fits, about the box's corner and kept in the middle of its line's height (`CGuiTextBox._squeeze`). The original
+breaks it, as before; BlackICE's is `interface/openhoi/oneline.gui`. A name may be given with its window,
+`"tech_details/name"`, for the element of that name directly in a window of that name alone - one of the many called
+`name` - in either list.
 
 ## What is not established, in one place
 

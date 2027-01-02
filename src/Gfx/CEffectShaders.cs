@@ -17,9 +17,44 @@ public sealed class CEffectShaders
 	private readonly Dictionary<string, CFxEffect?> _effects = new(System.StringComparer.OrdinalIgnoreCase);
 	private readonly Dictionary<(string File, string Technique, int Pass, EShaderTarget Target, string? Drawn, string States, int StencilLayer), (Shader? Shader, CGodotShader? Translation)> _shaders = new();
 
+	/// <summary>Each shader made, by the translation it was made from - for a user holding the shader alone.</summary>
+	private readonly Dictionary<Shader, CGodotShader> _translations = new();
+
+	/// <summary>The translation a shader made here was made from, or null for one made elsewhere.</summary>
+	public CGodotShader? TranslationOf(Shader shader) => _translations.GetValueOrDefault(shader);
+
 	public CEffectShaders(CDirectorySettings directories)
 	{
 		_directories = directories;
+	}
+
+	private HashSet<string> _defines = new(System.StringComparer.Ordinal);
+
+	/// <summary>The names defined before every file's first line (<see cref="Content.Shaders.CEngineDefines"/>).</summary>
+	public IReadOnlyCollection<string> Defines => _defines;
+
+	/// <summary>How many times the names have changed: a user of the shaders made under other names makes them again.</summary>
+	public int DefinesVersion { get; private set; }
+
+	/// <summary>Told once the names have changed, every file to be read again under them.</summary>
+	public event System.Action? DefinesChanged;
+
+	/// <summary>
+	/// The names defined, every file read and translated again under them from the next asking where they differ from
+	/// those before. What was made before keeps drawing until its user asks again.
+	/// </summary>
+	public void SetDefines(IEnumerable<string> names)
+	{
+		var next = new HashSet<string>(names, System.StringComparer.Ordinal);
+		if (next.SetEquals(_defines))
+		{
+			return;
+		}
+		_defines = next;
+		_effects.Clear();
+		_shaders.Clear();
+		DefinesVersion++;
+		DefinesChanged?.Invoke();
 	}
 
 	/// <summary>
@@ -30,7 +65,7 @@ public sealed class CEffectShaders
 	{
 		if (!_effects.TryGetValue(file, out CFxEffect? effect))
 		{
-			effect = CFxEffectReader.Read(_directories, file);
+			effect = CFxEffectReader.Read(_directories, file, _defines);
 			_effects[file] = effect;
 			if (effect is null)
 			{
@@ -78,6 +113,7 @@ public sealed class CEffectShaders
 				Content.CDiagnostics.Warn($"shaders: {file} {technique}.{found.Passes[pass].Name}: {problem}");
 			}
 			made = (new Shader { Code = translation.Code }, translation);
+			_translations[made.Shader] = translation;
 		}
 		else if (Effect(file) is not null)
 		{

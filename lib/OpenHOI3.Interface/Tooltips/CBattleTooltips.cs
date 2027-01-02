@@ -76,9 +76,15 @@ public static class CBattleTooltips
 	}
 
 	/// <summary>An icon of the modifiers in play: the modifier's name, and after a moment what it is.</summary>
-	public static CTooltip ModifierIcon(Func<string, string> localise, string key)
+	/// <param name="sides">Ours: whom it helps and hinders (<see cref="CCombatViewText.ModifierSides"/>), a line each under its name.</param>
+	public static CTooltip ModifierIcon(Func<string, string> localise, string key, IReadOnlyList<string>? sides = null)
 	{
-		return new CTooltip { Text = localise(key), Delayed = localise(key + "_desc") };
+		var text = new StringBuilder(localise(key));
+		foreach (string side in sides ?? Array.Empty<string>())
+		{
+			text.Append('\n').Append(localise(side));
+		}
+		return new CTooltip { Text = text.ToString(), Delayed = localise(key + "_desc") };
 	}
 
 	/// <summary>

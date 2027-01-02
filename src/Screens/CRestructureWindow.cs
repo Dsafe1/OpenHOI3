@@ -109,7 +109,7 @@ public partial class CRestructureWindow : Control
 		int chosen = units.Count > 0 && units[0].Location == _chosen.From ? _chosen.To : 0;
 		_design = new CRestructureDesign(_simulation.State, _player, units, s_grouped, chosen);
 		AddChild(window);
-		if (s_place is { } place)
+		if (s_place is { } place && !window.IsDeclared)    // a declared one remembers its place itself
 		{
 			window.DragTo(place);
 		}
@@ -120,6 +120,7 @@ public partial class CRestructureWindow : Control
 		{
 			close.Pressed += Close;
 		}
+		window.PutAwayBy(Close);
 		if (window.TryFindButton(CRestructureText.GroupTick) is { } tick)
 		{
 			tick.Checked = s_grouped;
@@ -214,7 +215,7 @@ public partial class CRestructureWindow : Control
 			return;
 		}
 		RememberPlace();
-		_window.QueueFree();
+		_window.Leave();
 		_window = null;
 		_availableList = null;
 		_templateList = null;
@@ -366,6 +367,7 @@ public partial class CRestructureWindow : Control
 				entry.TryFindIcon("counter_type")?.SetSprite(CounterPrefix + shown.Key);
 			}
 			entry.TryFindIcon("counter_size")?.SetFrame(1);
+			entry.Publish("arms", row.GroupNumber.ToString(System.Globalization.CultureInfo.InvariantCulture));
 			if (entry.FindButton(buttonName) is { } button)
 			{
 				// Coloured by its combined arms group, as those lists' lines are.

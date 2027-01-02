@@ -50,6 +50,7 @@ public static class CBillboardMaterial
 				material.SetShaderParameter(uniform.Name, value);
 			}
 		}
+		CMapEffectFigures.Follow(gui, material, translation);
 		return material;
 	}
 }

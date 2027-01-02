@@ -53,7 +53,33 @@ public sealed class CConvoyDialogs
 		BindDetails();
 		if (_creation?.TryFindButton("cancel") is { } cancel)
 		{
-			cancel.Pressed += () => _creation.Visible = false;
+			cancel.Pressed += () => _creation.HideGoing();
+		}
+		_creation?.PutAwayBy(_creation.HideGoing);
+		MakePortSearch();
+	}
+
+	/// <summary>The window a mod may declare for a search over the ports, and the box in it that is typed into.</summary>
+	private const string PortSearchName = "openhoi_port_search";
+	private const string PortSearchText = "search_text";
+	private CGuiTextBox? _portSearch;
+
+	/// <summary>
+	/// Ours, where a mod declares it: a search put into the ports' window, which lists only the ports whose name holds what is
+	/// typed, without case (convoywindows.md, section 9).
+	/// </summary>
+	private void MakePortSearch()
+	{
+		if (_creation is null || CGuiWindow.CreateDeclared(_context, PortSearchName) is not { } search)
+		{
+			return;
+		}
+		_creation.AddChild(search);
+		_portSearch = search.FindTextBox(PortSearchText);
+		if (_portSearch is not null)
+		{
+			_portSearch.Searches = true;
+			_portSearch.Typed += ShowPorts;
 		}
 	}
 
@@ -63,7 +89,7 @@ public sealed class CConvoyDialogs
 		if (window is not null)
 		{
 			parent.AddChild(window);
-			window.Visible = false;
+			window.ShowQuietly(false);
 		}
 		return window;
 	}
@@ -73,12 +99,12 @@ public sealed class CConvoyDialogs
 	/// <summary>The mod's parts of these windows for the country's own convoys (<c>ownconvoys.md</c>, section 7).</summary>
 	public COwnConvoyPart OwnConvoys { get; }
 
-	public bool SettingsOpen => _settings is { Visible: true };
+	public bool SettingsOpen => _settings is { IsUp: true };
 
-	public bool DetailsOpen => _details is { Visible: true };
+	public bool DetailsOpen => _details is { IsUp: true };
 
 	/// <summary>Whether any of the three is up over the screen.</summary>
-	public bool AnyOpen => SettingsOpen || DetailsOpen || _creation is { Visible: true };
+	public bool AnyOpen => SettingsOpen || DetailsOpen || _creation is { IsUp: true };
 
 	/// <summary>Whether an element is on one of the three.</summary>
 	public bool Holds(Control element) => new[] { _settings, _creation, _details }.Any(window => window is not null && (window == element || window.IsAncestorOf(element)));
@@ -89,7 +115,7 @@ public sealed class CConvoyDialogs
 		{
 			if (window is not null)
 			{
-				window.Visible = false;
+				window.HideGoing();
 			}
 		}
 	}
@@ -111,13 +137,14 @@ public sealed class CConvoyDialogs
 		{
 			close.Pressed += () =>
 			{
-				_settings.Visible = false;
+				_settings.HideGoing();
 				if (_creation is not null)
 				{
-					_creation.Visible = false;
+					_creation.HideGoing();
 				}
 			};
 		}
+		_settings.PutAwayBy(_settings.HideGoing);
 		if (_settings.TryFindButton("create_supply") is { } supply)
 		{
 			supply.Pressed += () => OpenCreation(true);
@@ -135,7 +162,7 @@ public sealed class CConvoyDialogs
 		{
 			return;
 		}
-		_settings.Visible = true;
+		_settings.ShowAgain();
 		_settings.MoveToFront();
 		Tick("auto_resource", _player.AutoResourceConvoys);
 		Tick("auto_supply", _player.AutoSupplyConvoys);
@@ -159,8 +186,12 @@ public sealed class CConvoyDialogs
 		_carriesSupplies = supplies;
 		_pickingOrigin = true;
 		_origin = 0;
-		_creation.Visible = true;
+		_creation.ShowAgain();
 		_creation.MoveToFront();
+		if (_portSearch is not null)
+		{
+			_portSearch.Text = "";
+		}
 		ShowPorts();
 	}
 
@@ -174,9 +205,14 @@ public sealed class CConvoyDialogs
 		{
 			title.Text = L(_pickingOrigin ? "CDW_ORIGIN" : "CDW_DESTINATION");
 		}
+		_creation.Publish("picking", _pickingOrigin ? "origin" : "destination");
 		_ports.Clear();
 		foreach (CProvince port in CConvoyWindowText.Candidates(_simulation.State, _player, _carriesSupplies, _pickingOrigin, _origin))
 		{
+			if (_portSearch?.Text.Trim() is { Length: > 0 } wanted && !port.Name.Contains(wanted, StringComparison.CurrentCultureIgnoreCase))
+			{
+				continue;
+			}
 			if (CGuiWindow.CreateEntry(_context, CConvoyWindowText.PortRowName) is not { } row)
 			{
 				continue;
@@ -201,13 +237,17 @@ public sealed class CConvoyDialogs
 		{
 			_pickingOrigin = false;
 			_origin = province;
+			if (_portSearch is not null)
+			{
+				_portSearch.Text = "";
+			}
 			ShowPorts();
 			return;
 		}
 		_simulation.Post(new CCreateConvoyCommand(_origin, province, _carriesSupplies));
 		if (_creation is not null)
 		{
-			_creation.Visible = false;
+			_creation.HideGoing();
 		}
 	}
 
@@ -219,8 +259,9 @@ public sealed class CConvoyDialogs
 		}
 		if (_details.TryFindButton("close") is { } close)
 		{
-			close.Pressed += () => _details.Visible = false;
+			close.Pressed += () => _details.HideGoing();
 		}
+		_details.PutAwayBy(_details.HideGoing);
 		if (_details.TryFindButton("cancel") is { } cancel)
 		{
 			cancel.Pressed += () =>
@@ -229,7 +270,7 @@ public sealed class CConvoyDialogs
 				{
 					_simulation.Post(new CCancelConvoyCommand(_convoy.Owner, _convoy.Id));
 				}
-				_details.Visible = false;
+				_details.HideGoing();
 			};
 		}
 		Step("transports_plus", convoy => CConvoyWindowText.TransportsPlus(Bundle(), CConvoyRules.DesiredTransports(_simulation.State, convoy), convoy.Transports, _player.Transports), transports: true);
@@ -291,7 +332,7 @@ public sealed class CConvoyDialogs
 			return;
 		}
 		_convoy = convoy;
-		_details.Visible = true;
+		_details.ShowAgain();
 		_details.MoveToFront();
 		foreach ((Sim.Economy.EGoods goods, string box, _) in CConvoyWindowText.Goods)
 		{
@@ -366,7 +407,7 @@ public sealed class CConvoyDialogs
 		foreach ((Sim.Economy.EGoods goods, string box, string value) in CConvoyWindowText.Goods)
 		{
 			Enable(box, mayChange);
-			Set(value, CNumberText.Format(convoy.Daily[goods], 0));
+			Set(value, CConvoyWindowText.Shipped(convoy.Daily[goods], 0, _details!.IsDeclared));
 		}
 		OwnConvoys.Update(convoy);
 	}

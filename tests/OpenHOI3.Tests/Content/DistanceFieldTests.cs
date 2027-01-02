@@ -128,4 +128,40 @@ public class DistanceFieldTests
 		Assert.True(atlas.Field[(h.AtlasY + p + 25) * atlas.Width + h.AtlasX + p + 15] > 200);
 		Assert.Equal(atlas.Width * atlas.Height, atlas.Field.Length);
 	}
+
+	/// <summary>The atlas is the same whoever worked out its glyphs: every core at once, one thread alone, or both by turns.</summary>
+	[Fact]
+	public void TheAtlasIsTheSameWhoeverMadeIt()
+	{
+		CFontDescriptor font = CFontDescriptor.Parse("""
+			common lineHeight=60 base=48 scaleW=64 scaleH=64 pages=1
+			char id=32 x=60 y=60 width=3 height=3 xoffset=-1 yoffset=-1 xadvance=12 page=0
+			char id=72 x=0 y=0 width=30 height=50 xoffset=2 yoffset=4 xadvance=34 page=0
+			char id=73 x=40 y=0 width=10 height=20 xoffset=1 yoffset=6 xadvance=12 page=0
+			char id=74 x=5 y=5 width=20 height=30 xoffset=1 yoffset=6 xadvance=22 page=0
+			""");
+		CGlyphPage page = Page(64, 64, 3, 2, 46, 44);
+		CDistanceFieldAtlas atOnce = CDistanceFieldAtlas.Build(font, page);
+
+		var alone = new CDistanceFieldWork(font, page);
+		Assert.False(alone.Done);
+		alone.WorkAlone();
+		Assert.True(alone.Done);
+		Same(atOnce, alone.Finish());
+
+		for (int again = 0; again < 20; again++)
+		{
+			var shared = new CDistanceFieldWork(font, page);
+			System.Threading.Tasks.Task beside = System.Threading.Tasks.Task.Run(shared.WorkAlone);
+			Same(atOnce, shared.Finish());
+			beside.Wait();
+		}
+
+		static void Same(CDistanceFieldAtlas expected, CDistanceFieldAtlas made)
+		{
+			Assert.Equal((expected.Width, expected.Height), (made.Width, made.Height));
+			Assert.Equal(expected.Field, made.Field);
+			Assert.Equal(expected.Glyphs, made.Glyphs);
+		}
+	}
 }

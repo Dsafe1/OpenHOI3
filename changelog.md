@@ -26,6 +26,7 @@ ones for testing and have no section of their own.
 - A game watched with nobody playing has the minimap and the map mode buttons.
 - In enhanced games, the lobby can start and record an observer game, watched without fog.
 - In enhanced games, a mod's page can set the volume of each sound effect.
+- In enhanced games, a mod's page can read and set how the production sliders are automated.
 - In enhanced games, a mod can stop a battle's sound when its window is closed.
 - In enhanced games, events and decisions can ask for a minister's type.
 - In enhanced games, a mission's dates take the mouse wheel and bigger steps.
@@ -152,9 +153,34 @@ ones for testing and have no section of their own.
 - A locked IC or leadership slider keeps its amount when the total changes.
 - A technology's unit figures stand indented under each unit type's name.
 - With no `settings.txt` yet, the resolution is the monitor's, as in the original.
+- A mod can declare its windows in `.ui` files, with styles, layouts and motion.
+- A mod can offer several themes and densities, switched in the Video options.
+- A mod's theme can have windows and battle markers of its own.
+- A mod's theme can have mouse cursors of its own.
+- A mod can keep a density from windows too small to read it in.
+- A mod can leave a window out of those drawn ahead while loading.
+- A slider sets how much the map's camera sways, where a mod has it.
+- A mod can write its own window materials in `.shade` files.
+- `OpenHOI3.UiCheck` checks a mod's declared windows without starting the game.
+- A mod can give the loading screen a slideshow, the main menu a scene.
+- A mod can give windows, buttons and sounds a look and motion of their own.
+- A mod can give the map its own colours, a leaning camera and smooth motion.
+- Unit counters, arrows and battles can move on the map, where a mod asks.
+- A mod's own page can stand among the country screens or inside one.
+- A Continue button can load the newest save, where a mod's menu has one.
+- Saves, nations, ports and headquarters can be searched, where a mod has the box.
+- Battle plans can be drawn on with a pen, where a mod has the tool.
+
+### Changed
+
+- A province right-clicked opens Diplomacy on its owner, in an enhanced game.
+- A country screen opens with its tab's sound however opened, in an enhanced game.
+- A paused game costs less, most of all with units selected.
 
 ### Fixed
 
+- A click made while hours pass selects the unit that was under it.
+- The statistics say which ship or wing sank each ship.
 - The game follows the resolution and `fullScreen` set in `settings.txt`.
 - A text box or button written `format = center` is set left, as in the original.
 - The selection groups of Ctrl and a digit are kept in a save.

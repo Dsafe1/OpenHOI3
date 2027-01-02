@@ -108,6 +108,15 @@ public sealed class CDiplomacyCountryEntry
 	private readonly CGuiTextBox? _threat;
 	private readonly CGuiButton? _flag;
 
+	/// <summary>Ours, for a mod's look: whether the row's country is the one the screen shows.</summary>
+	public void Mark(bool chosen)
+	{
+		if (_box is not null)
+		{
+			_box.Chosen = chosen;
+		}
+	}
+
 	/// <summary>
 	/// The threat, the name and the flag written again: set when the row is made and never again in the original, and
 	/// each hour of the game with an enhanced game's fix (diplomacyscreen.md, section 1).
@@ -123,6 +132,17 @@ public sealed class CDiplomacyCountryEntry
 			_threat.Text = CDiplomacyScreenText.RowThreat(_player, Country);
 		}
 		_flag?.SetCountry(Country);
+	}
+
+	/// <summary>The row taken into the list again instead of being made anew (ours): unchecked, and written as a row just made is.</summary>
+	public void Renew()
+	{
+		if (_box is not null)
+		{
+			_box.Checked = false;
+		}
+		WriteAgain();
+		Refresh();
 	}
 
 	/// <summary>Every frame while it can be seen: each icon white where its good is in surplus, else light red.</summary>

@@ -70,6 +70,7 @@ public partial class CReorgWindow : Control
 		{
 			close.Pressed += Close;
 		}
+		window.PutAwayBy(Close);
 		Func<string, string> localise = _context.Localisation.Localise;
 		window.SetTooltips(element => _left is null || _right is null
 				? CTooltip.Empty
@@ -110,7 +111,8 @@ public partial class CReorgWindow : Control
 				_simulation.Post(new CClearAllowedEmptyCommand(unit.Owner, unit.Id));
 			}
 		}
-		_window.QueueFree();
+		// Freed at once, or once its way out has played.
+		_window.Leave();
 		_window = null;
 		_leftList = null;
 		_rightList = null;

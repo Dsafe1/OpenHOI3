@@ -66,4 +66,14 @@ public class WikiBehaviorTests
 
 		Assert.Equal(new[] { EWikiBehavior.NoFogOfWar, EWikiBehavior.Disabled, EWikiBehavior.Normal, EWikiBehavior.NoFogOfWar }, seen);
 	}
+
+	[Theory]
+	[InlineData(EWikiBehavior.Normal, EWikiBehavior.Disabled)]
+	[InlineData(EWikiBehavior.NoFogOfWar, EWikiBehavior.Normal)]
+	[InlineData(EWikiBehavior.Disabled, EWikiBehavior.NoFogOfWar)]
+	public void The_arrow_back_undoes_a_press(EWikiBehavior from, EWikiBehavior before)
+	{
+		Assert.Equal(before, CWikiBehavior.Previous(from));
+		Assert.Equal(from, CWikiBehavior.Next(before));
+	}
 }

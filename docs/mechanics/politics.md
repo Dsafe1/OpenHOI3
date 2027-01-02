@@ -343,6 +343,14 @@ is drawn here as its colour alone. *Ours*: an ideology with no bar in the file i
 use it untested. The legend has a row for every ideology from 1, its name for the country and its colour, under the
 names of the country played when the screen was made.
 
+*Ours, for a window declared in the interface language* (`uilanguage.md`): the screen publishes, as facts that change nothing of
+the original's look, each legend row's `party_share`, `party_organisation` (whole percents) and `party_pointed`, and on the
+screen the `party_name`, `party_colour`, `party_share` and `party_organisation` of the party the pointer is on - in the pie, the
+legend or its bar - or the ruling one's, with `party_pointed` saying which; and the pie's chosen slice is that party's. The
+screen also tells every party's name, `party_<ideology>`, so that what lies over the legend's rows - each party's bar - may be as high as they are, and each legend row
+what the bar's tooltip says, `party_organisation_tip`. **A party the files' chart has no bar for** - a submod's, whose `<ideology>_org` no file declares - is in the list
+`parties_more` of the window's data (`key`, `name`, `colour`, `organisation`, `tip`; `uilanguage.md`, section 13.3), and a bar whose party a submod has taken out is hidden.
+
 **The cabinet.** The posts in their file's order, the first half - `count / 2` of them - in `minister_list1` and the
 rest in `minister_list2`. A row shows the post's name, the holder's name, his personality in that post and what it
 does - its modifier's values, then **a line for each technology category whose decay it changes**, in the
@@ -359,6 +367,11 @@ who has a posting for the post, in the pool's order, the holder among them**; a 
 post is not changeable, and posts `CChangeMinisterCommand` (section 9) with nothing asked. `cancel` brings the cabinet
 back.
 
+*Ours, for a declared window*: each row tells `minister_note`, the mod's words for the holder's type, `OPENHOI_MINISTER_<type>`, nothing where
+it has none - in BlackICE the buildings he works towards, as `decisions/Minister_count.txt` counts them - and `minister_tip`, what his tooltip says (*Tooltips*, below). A row of the choice tells
+`in_office`, and the holder's own, where a mod declares it, is no choice, where the original gives him a SELECT with the rest. A row of
+`liberate_select` tells `returns`, the provinces it gets back, which the original says in the question alone.
+
 **The laws.** A row for every law group, in the file's order: the group's name, the country's law's
 `<law>_<TAG>` text where there is one, else its name, and a button that opens the choice. **The choice lists every law
 of the group**, each with its name and its price in brackets - `§G` where the money is there and `§R` where not, one
@@ -368,6 +381,10 @@ country's, 150 below and right of where the file puts it: `CONFIRM_CHANGE_LAW_TI
 with the law's name. Ok posts `CChangeLawCommand` with the cost paid and the player told, **asking nothing again**,
 and closes the choice; the dialog goes by itself when the law's `allow` stops holding, whatever the money. The money is
 the stockpile's (section 9 for the price).
+
+*Ours, for a declared window*: each row of the country's laws tells `law_effects`, what its law does, a line a value - what the original says in
+the row's tooltip alone. BlackICE writes it on the rows where the laws are made as large as the page (`uilanguage.md`, section 10.4): its eight
+groups two beside each other, all in sight, each a key to its choice as in the short list.
 
 **Mobilisation.** `mobilize`, `demobilize` and `revolt` stand on one spot. A government in exile shows `revolt`
 alone; otherwise `demobilize` shows where the country is mobilised and `mobilize` where not, **both greyed at war,
@@ -430,6 +447,18 @@ it and theirs.
 
 Nothing else on the screen has a tooltip: not the government's lines, the legend, a row's name, personality, ability
 or portrait, nor the choice of a minister.
+
+*Ours, in a row a mod declares* (the user's word, 2027-01-01): a minister's button says who he is, in the cabinet and in the choice alike - a
+line for each there is: his party, its name for the country with " (its ideology's own name)" where those differ, as the pie's; the row's
+`minister_note`; and in the cabinet `NO_REPLACE_MINISTER` while it cannot be pressed. A minister of no ideology the game holds has no line for it,
+and an empty post no party. The row's fact `minister_tip` is the same words, for a card that is not all button: BlackICE's Classic says them all over it. The
+colour on a declared choice says the party too. The election popup's rows, `minister_entry2`, have no button and say the party on the colour alone.
+
+*Ours, for a declared window* (the user's word, 2027-01-01): **a party says its name whole, with its ideology**, as the pie's slice names it -
+"PNF (Fascism)" - where a narrow table cuts it or the tables have letters alone: the fact `party_full` of each legend row and of the screen, for the
+party `party_name` is, and the screen's `ruling_full` for the ruling one. On a declared page `ruling_ideology_icon` says the same. BlackICE has them on
+the whole line of the table - its organisation keeps the bar's tooltip -, on the name beside the ring and on the ruling party. **The names are the
+tables' own and nothing is added to them**: neither the original nor BlackICE has a longer name for its parties of letters, and none of ours is made up.
 
 **Kept as the original does them** - do not tidy: the pie, the bars, the legend and the government's lines do not
 change while the screen is up; a cabinet row's Replace is worked out only when its holder changes; the choice of a

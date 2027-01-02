@@ -333,4 +333,42 @@ technique off { pass p { PixelShader = compile ps_2_0 PS(); } }";
 
 		Assert.Contains(shader.Problems, p => p.Contains("reads TEXCOORD3"));
 	}
+
+	[Fact]
+	public void A_name_the_engine_defines_takes_the_files_part_for_this_engine()
+	{
+		const string source = "#ifdef OPENHOI3_MAP_COLOURS\nfloat a = 1;\n#else\nfloat a = 2;\n#endif\n";
+		var problems = new List<string>();
+		string ours = CFxPreprocessor.Process(source, _ => null, problems.Add, new[] { CEngineDefines.MapColours });
+		string original = CFxPreprocessor.Process(source, _ => null, problems.Add);
+		Assert.Empty(problems);
+		Assert.Contains("float a = 1;", ours);
+		Assert.DoesNotContain("float a = 2;", ours);
+		Assert.Contains("float a = 2;", original);
+		Assert.DoesNotContain("float a = 1;", original);
+	}
+
+	[Fact]
+	public void The_map_colours_are_defined_in_an_enhanced_game_unless_the_player_chose_the_legacy_map()
+	{
+		Assert.Equal(new[] { CEngineDefines.MapColours }, CEngineDefines.For(true, OpenHOI3.Content.Settings.CEnhancedSettings.Default));
+		Assert.Empty(CEngineDefines.For(true, OpenHOI3.Content.Settings.CEnhancedSettings.Default with { LegacyMap = true }));
+		Assert.Empty(CEngineDefines.For(false, OpenHOI3.Content.Settings.CEnhancedSettings.Default));
+	}
+
+	[Fact]
+	public void A_figure_and_a_texture_of_one_name_are_asked_for_apart()
+	{
+		CGodotShader shader = Translate(@"
+float Light = 1.05;
+texture Light < string ResourceName = ""Base.tga""; >;
+sampler LightMap = sampler_state { Texture = <Light>; };
+float4 PS( float2 uv : TEXCOORD0 ) : COLOR { return tex2D( LightMap, uv ) * Light; }
+technique t { pass p { PixelShader = compile ps_2_0 PS(); } }");
+
+		Assert.Empty(shader.Problems);
+		IReadOnlyDictionary<string, CShaderAsked> asked = shader.AskedFor();
+		Assert.Equal(new CShaderAsked("Light", Texture: false), asked["Light"]);
+		Assert.Equal(new CShaderAsked("Light", Texture: true), asked["LightMap"]);
+	}
 }

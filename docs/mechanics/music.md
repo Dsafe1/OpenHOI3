@@ -12,7 +12,8 @@ song is picked only while the master volume is above nought [settings: `master_v
 picking, so at a music volume of nought songs go on being picked and played, unheard [exe].
 
 Entering a game - a new one or a save - stops whatever plays on its first frame, the title theme as a rule, and a song is
-picked at once [exe]. Leaving a game by any road stops the music [exe].
+picked at once [exe]. Leaving a game by any road stops the music [exe]. **A mod's game start** (`frontendlook.md`,
+section 3) is the one exception: its song, started dimmed as Play is pressed, goes on at that frame and comes up.
 
 If no song may be picked, nothing plays, and the test is made again every frame until one may [exe].
 
@@ -78,6 +79,9 @@ track plays once and the music then stays silent.
 
 ## 3. The main menu and loading
 
+**A mod may give its own title music instead**, an enhanced game's, in two parts split at its drop and round and round
+after (`frontendlook.md`, section 3). What follows is the original's, and what a mod that declares none gets.
+
 The title theme, `music/titletheme_heartsofiron.mp3` [exe], starts as the program's loading begins, before its first
 loading screen, where the master volume is above nought, and plays through the main menu, the lobby and the making of a
 game, until the game's first frame stops it [exe].
@@ -95,6 +99,8 @@ silent (*inferred*, not heard). **Built so: the title theme plays once.** It is 
 The end-of-game screen plays `music/victorymarchverdi.mp3` where the winner is the player's faction, and
 `music/diesiraeintro.mp3` otherwise, a stalemate among it, where the master volume is above nought [exe]. It plays once and
 goes on into the main menu after the screen's Exit, nothing starting after it [exe; the main menu's part follows section 3].
+**A mod that declares title music** (`frontendlook.md`, section 3) has it played there instead, from its drop and
+round and round, on into the menu.
 
 ## 5. The loudness
 

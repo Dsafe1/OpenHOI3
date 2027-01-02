@@ -38,6 +38,7 @@ public sealed class COwnConvoyMark
 			return null;
 		}
 		row.AddChild(window);
+		row.Publish("own_convoys", "yes");
 		return new COwnConvoyMark(window, context, state, convoy, shown);
 	}
 

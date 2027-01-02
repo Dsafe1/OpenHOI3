@@ -86,6 +86,12 @@ public static class CUnitPanelText
 		return IsFreeToAct(unit) ? ActivityNone : ActivityUnfit;
 	}
 
+	/// <summary>Whether the strip's cross is an attack delay's: the unit gets ready again after an attack, and is not without anything to act with.</summary>
+	public static bool IsRegrouping(CUnit unit)
+	{
+		return ActivityFrame(unit) == ActivityUnfit && IsDelayed(unit);
+	}
+
 	/// <summary>
 	/// Whether a unit not fighting and not falling back may act: not where it has no brigades, nor where it is a land
 	/// unit aboard aeroplanes. The original's <c>CUnit::IsFreeToAct</c>, whose arms for a battle and a retreat the panel
@@ -645,7 +651,8 @@ public static class CUnitPanelText
 					("FIGHTER", Count(wing => !wing.Type.Flag("is_bomber"))),
 					("BOMBER", Count(wing => wing.Type.Flag("is_bomber"))));
 			default:
-				return CTextTemplate.Fill(localise(LandCountKey), ("NUM", unit.SubUnits.Count.ToString(CultureInfo.InvariantCulture)));
+				return CTextTemplate.Fill(CCountWord.Of(localise, LandCountKey, unit.SubUnits.Count),
+					("NUM", unit.SubUnits.Count.ToString(CultureInfo.InvariantCulture)));
 		}
 	}
 
@@ -789,7 +796,7 @@ public static class CUnitPanelText
 			}
 			if (count > 0)
 			{
-				parts.Add(count.ToString(CultureInfo.InvariantCulture) + " " + localise(key));
+				parts.Add(count.ToString(CultureInfo.InvariantCulture) + " " + CCountWord.Of(localise, key, count));
 			}
 		}
 		return string.Join(", ", parts);

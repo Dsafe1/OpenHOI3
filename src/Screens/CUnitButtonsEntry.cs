@@ -166,11 +166,16 @@ public sealed class CUnitButtonsEntry : CUnitPanelEntry
 		return window is null ? null : new CUnitButtonsEntry(window, context, state, owner, unit, mayOrder, editing);
 	}
 
-	public override void Update()
+	public override void Follow()
 	{
 		Tick(_priority, _unit.IsPrioritised);
 		Tick(_reinforce, _unit.MayReinforce);
 		Tick(_upgrade, _unit.MayUpgrade);
+	}
+
+	public override void Update()
+	{
+		Follow();
 
 		// One of each pair shows: aboard, unload - in port, or at the air unit's base; aboard nothing, load - where a
 		// fleet or an air unit is found.

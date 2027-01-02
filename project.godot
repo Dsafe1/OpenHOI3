@@ -46,3 +46,4 @@ project/assembly_name="OpenHOI3"
 
 rendering_device/driver.windows="d3d12"
 rendering_device/d3d12/max_resource_descriptors=262144
+limits/global_shader_variables/buffer_size=262144

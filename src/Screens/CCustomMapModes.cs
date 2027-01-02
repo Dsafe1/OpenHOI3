@@ -96,8 +96,18 @@ public partial class CCustomMapModes : Control
 		}
 		_list = window;
 		_listHost = host;
-		AddChild(window);
 		Func<string, string> localise = _context.Localisation.Localise;
+		// For a mod's declaration: where the button stands, how many rows there are, and whether they shade the map by something or are map modes.
+		window.Publish("button_right", Whole(button.End.X));
+		window.Publish("button_top", Whole(button.Position.Y));
+		window.Publish("of", KindOf(host) is null ? "modes" : "shades");
+		window.Publish("rows", ((KindOf(host) is { } listed ? CCustomMapSources.Of(_simulation.State, listed).Count : 1) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture));
+		AddChild(window);
+		if (window.TryFindButton("close") is { } shut)
+		{
+			shut.Pressed += CloseList;
+		}
+		window.PutAwayBy(CloseList);
 		if (window.FindListBox("list") is { } list)
 		{
 			AddRow(list, localise(CCustomMapLegend.GameOwn), () => ShowPlain(host));
@@ -113,6 +123,10 @@ public partial class CCustomMapModes : Control
 				AddRow(list, localise(CCustomMapLegend.Convoys), () => ShowPlain(CMapView.MapMode.Convoy));
 			}
 		}
+		if (window.IsDeclared)
+		{
+			return;
+		}
 		// Above the button, its right edge on the button's, and kept on the screen.
 		Rect2 screen = GetViewport().GetVisibleRect();
 		Vector2 size = window.Size;
@@ -122,7 +136,12 @@ public partial class CCustomMapModes : Control
 			Mathf.Clamp(corner.Y, screen.Position.Y, Mathf.Max(screen.Position.Y, screen.End.Y - size.Y)));
 	}
 
+	private static string Whole(float units) => Mathf.RoundToInt(units).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
 	private CMapView.MapMode _listHost;
+
+	/// <summary>Whether a button's list is up, which its tooltip would lie over.</summary>
+	public bool ShowsList(CMapView.MapMode host) => _list is not null && _listHost == host;
 
 	/// <summary>A mode with no source over it.</summary>
 	private void ShowPlain(CMapView.MapMode mode)
@@ -169,7 +188,7 @@ public partial class CCustomMapModes : Control
 
 	public void CloseList()
 	{
-		_list?.QueueFree();
+		_list?.Leave();
 		_list = null;
 	}
 
@@ -189,7 +208,7 @@ public partial class CCustomMapModes : Control
 		string wanted = source?.Factions is null ? LegendWindowName : FactionLegendWindowName;
 		if (_legend is not null && (source is null || _legendName != wanted))
 		{
-			_legend.QueueFree();
+			_legend.Leave();
 			_legend = null;
 			_shown = null;
 			_shownScale = null;
@@ -256,6 +275,12 @@ public partial class CCustomMapModes : Control
 				under.Text = CCustomMapLegend.Under(localise, source, scale, shade);
 			}
 		}
+		// For a mod's declaration: whether any province has any of it, and whether that is the supply pass's, made at midnight -
+		// a game just loaded has none of its figures yet.
+		if (window.IsDeclared)
+		{
+			window.Publish("shows", source.Ramp is not null || source.Factions is not null || AnyHasAny(source) ? "some" : source.Kind == ECustomMapKind.Supply ? "no_supply" : "none");
+		}
 		if (window.TryFindButton("palette") is { } palette)
 		{
 			palette.SetText(localise(CCustomMapLegend.PaletteKey(Palette)));
@@ -302,6 +327,18 @@ public partial class CCustomMapModes : Control
 				under.Text = place <= shown ? localise(label) : "";
 			}
 		}
+	}
+
+	private bool AnyHasAny(CCustomMapSource source)
+	{
+		foreach (Sim.Provinces.CProvince province in _simulation.State.Provinces)
+		{
+			if (province.Id > 0 && source.Value(_simulation.State, province) is not null)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void ToggleDisplay()

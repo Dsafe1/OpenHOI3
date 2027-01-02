@@ -226,6 +226,10 @@ list fails there. In the code each group is a part of its own in `lib/OpenHOI3.L
   applies; nil for no country or no game;
 - `OpenHOI3.SetConversion(tag, which, own, per_day, keep, target)` - **an order**, section 6.1: `which` is `energy`
   or `crude_oil`. Answers whether it was understood;
+- `OpenHOI3.SliderAutomation(tag)` - a player's slider automation (`frontend.md`, section 4.4) as `{ level, delegated }`: the level, 0
+  Manual Control to 3 Prioritize Reinforcement, and whether the AI runs his whole production; nil for a country nobody plays or no game;
+- `OpenHOI3.SetSliderAutomation(tag, level)` - **an order**, section 6.1: what the production screen's arrows do, a level above nought
+  setting the sliders at once. Answers whether there is such a level;
 - `OpenHOI3.Profile` - the engine's own timing, section 6.5;
 - `OpenHOI3.Rules()`, `OpenHOI3.SetFix(name, on)` and `OpenHOI3.SetChoice(name, on)` - an enhanced game's fixes and
   its mod's choices, read and switched, section 6.6;

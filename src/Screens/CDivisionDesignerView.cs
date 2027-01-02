@@ -63,7 +63,10 @@ public partial class CDivisionDesignerView : CBuilderWindow
 	/// <summary>The mod's box with the next division's name; null where there is none.</summary>
 	private CGuiTextBox? _nextName;
 	private string _nextNameShown = "";
-	private string _nextNameFor = "\0";
+
+	/// <summary>What the name was last looked up for: the design, the text set, and what stands in the window while it is up; and after how many commands.</summary>
+	private (int Design, string Scheme, bool FirstSet, string? Text, string? First) _nextNameFor = (-1, "", false, null, null);
+	private long _nextNameAt = -1;
 	private double _nextNameAge;
 
 	/// <summary>The mod's window the names are set up in; null where there is none.</summary>
@@ -78,6 +81,11 @@ public partial class CDivisionDesignerView : CBuilderWindow
 	private string _shownBrigades = "\0";
 
 	protected override string WindowName => "division_designer";
+
+	protected override IEnumerable<CGuiWindow> Windows() => _picker is null ? base.Windows() : base.Windows().Append(_picker);
+
+	/// <summary>The fact each template's key is told by, whether it holds a design (builders.md, section 5).</summary>
+	private static readonly string[] TemplateFacts = Enumerable.Range(1, MostTemplates).Select(slot => "template_" + slot.ToString(CultureInfo.InvariantCulture)).ToArray();
 
 	protected override void Build(CGuiWindow window)
 	{
@@ -172,11 +180,12 @@ public partial class CDivisionDesignerView : CBuilderWindow
 			}
 			return;
 		}
-		// Over the picker, as the picker is over the designer.
+		// Over the picker, as the picker is over the designer; and it goes with them.
 		AddChild(editor);
-		editor.Visible = false;
+		editor.ShowQuietly(false);
 		_namesEditor = editor;
 		BuildNamesEditor(editor);
+		Closed += CloseNamesEditor;
 		if (edit is not null)
 		{
 			edit.Tooltip = () => new CTooltip { Text = Context.Localisation.Localise(CDivisionNaming.EditTipKey) };
@@ -250,23 +259,29 @@ public partial class CDivisionDesignerView : CBuilderWindow
 
 	private void OpenNamesEditor()
 	{
-		if (_namesEditor is null || _namesEditor.Visible)
+		if (_namesEditor is null || _namesEditor.IsUp)
 		{
 			return;
 		}
 		_firstSet = false;
 		Set(_namesText, _nameScheme);
-		_namesEditor.Visible = true;
+		_namesEditor.ShowAgain();
 		ShowNamesEditor();
 		_namesText?.TakeKeyboard();
 	}
 
 	private void CloseNamesEditor()
 	{
-		if (_namesEditor is not null)
+		if (_namesEditor is not { IsUp: true })
 		{
-			_namesEditor.Visible = false;
+			return;
 		}
+		// On its way out by a mod's motion it is still seen: nothing more is typed into it.
+		if (_namesText?.HasKeyboard == true || _namesFirst?.HasKeyboard == true)
+		{
+			Context.KeyboardFocus = null;
+		}
+		_namesEditor.HideGoing();
 	}
 
 	/// <summary>The number the player set, or that the text's count is to stay.</summary>
@@ -275,7 +290,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 	/// <summary>The names as written are the design's from here on, and the chosen template's.</summary>
 	private void AcceptNames()
 	{
-		if (_namesEditor is not { Visible: true })
+		if (_namesEditor is not { IsUp: true })
 		{
 			return;
 		}
@@ -284,6 +299,8 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		CloseNamesEditor();
 	}
 
+	protected override void EachFrame(double delta) => ShowNaming(delta);
+
 	/// <summary>What the next division is called in the box, and as it would be by what is written in the window.</summary>
 	private void ShowNaming(double delta)
 	{
@@ -291,20 +308,20 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		{
 			return;
 		}
-		// At once when something here changes it, and now and then for what the game does.
-		string shownFor = _nameScheme + "\n" + string.Join(",", _design.Select(type => type.Key)) + "\n"
-			+ CDivisionNames.Counter(Player, _nameScheme).ToString(CultureInfo.InvariantCulture)
-			+ (_namesEditor is { Visible: true } ? "\n" + _namesText?.Text + "\n" + _firstSet + _namesFirst?.Text : "");
+		// At once when something here changes it, and now and then for what the game does: nothing is made to find that out.
+		bool editing = _namesEditor is { IsUp: true };
+		(int, string, bool, string?, string?) shownFor = (_changes, _nameScheme, editing && _firstSet, editing ? _namesText?.Text : null, editing ? _namesFirst?.Text : null);
 		_nextNameAge += delta;
-		if (shownFor == _nextNameFor && _nextNameAge < NextNameSeconds)
+		if (shownFor == _nextNameFor && (_nextNameAge < NextNameSeconds || Simulation.Executed == _nextNameAt))
 		{
 			return;
 		}
 		_nextNameFor = shownFor;
+		_nextNameAt = Simulation.Executed;
 		_nextNameAge = 0;
 		_nextNameShown = CDivisionNaming.Next(Simulation.State, Player, _nameScheme, _design).Name;
 		Set(_nextName, _nextNameShown);
-		if (_namesEditor is { Visible: true })
+		if (editing)
 		{
 			ShowNamesEditor();
 		}
@@ -381,6 +398,9 @@ public partial class CDivisionDesignerView : CBuilderWindow
 	}
 
 	/// <summary>The brigades the country may put in a division, as it would build each today.</summary>
+	/// <summary>The picker's lines, kept for the next time it is filled.</summary>
+	private List<CBuilderListEntry>? _pickerLines;
+
 	private void Populate()
 	{
 		if (_pickerList is null)
@@ -390,8 +410,8 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		CGameState state = Simulation.State;
 		List<CSubUnit> brigades = CBuilderLists.Sorted(
 			CBuilderLists.AsBuiltToday(state, Player, EUnitBranch.Land), _sortBy, _sortSmallestFirst);
-		foreach (CBuilderListEntry entry in CBuilderListEntry.Fill(Context, _pickerList, PickerEntry,
-			CBuilderLists.Land, Player, brigades))
+		_pickerLines = CBuilderListEntry.Fill(Context, _pickerList, PickerEntry, CBuilderLists.Land, Player, brigades, _pickerLines);
+		foreach (CBuilderListEntry entry in _pickerLines)
 		{
 			entry.ColourByGroup(state, ListButtonSprite);
 			CSubUnitType type = entry.Type;
@@ -417,6 +437,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 			at--;
 		}
 		_design.Insert(at, type);
+		_changes++;
 	}
 
 	/// <summary>Puts brigades in the design by their types' keys, as clicking each in the picker would.</summary>
@@ -438,6 +459,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 			return;
 		}
 		_design.Clear();
+		_changes++;
 		foreach (string key in Player.Templates[index].Brigades)
 		{
 			if (Simulation.State.SubUnitTypes.TryGetValue(key, out CSubUnitType? type))
@@ -460,12 +482,13 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		for (int index = 0; index < _templates.Count; index++)
 		{
 			_templates[index]?.SetFrame(index == _template ? 2 : 1);
+			Window?.Publish(TemplateFacts[index], index < Player.Templates.Count && Player.Templates[index].Brigades.Count > 0 ? "design" : "empty");
 		}
 		ShowDesign();
-		ShowNaming(GetProcessDeltaTime());
 
 		var brigades = _design.Select(type => CBuilderLists.AsBuiltToday(Player, type, out long _)).ToList();
-		foreach ((string element, string text) in new CDesignTotals(brigades).Figures())
+		_totals = new CDesignTotals(brigades);
+		foreach ((string element, string text) in _totals.Figures())
 		{
 			if (_figures.TryGetValue(element, out CGuiTextBox? box))
 			{
@@ -519,6 +542,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 						if (at < _design.Count)
 						{
 							_design.RemoveAt(at);
+							_changes++;
 						}
 					};
 				}
@@ -547,6 +571,29 @@ public partial class CDivisionDesignerView : CBuilderWindow
 	{
 		return _design.Count == 0 ? null : CBuildQueue.Quote(Player, _design, _reserves?.Checked ?? false);
 	}
+
+	/// <summary>
+	/// Ours, for a declared window (builders.md, section 15): the totals its columns have no element for, and the men as the
+	/// table's lines write them. One division's, whatever number is ordered.
+	/// </summary>
+	protected override void Quoted(CConstruction? quote)
+	{
+		if (Window is not { OwnSurface: not null } window)
+		{
+			return;
+		}
+		foreach ((string fact, string text) in CDesignTotals.Facts(_totals, quote))
+		{
+			window.Publish(fact, text);
+		}
+	}
+
+	/// <summary>Counted up as a brigade is put in or taken out.</summary>
+	private int _changes;
+
+	protected override int Chosen() => HashCode.Combine(_changes, _template, _reserves?.Checked ?? false);
+
+	private CDesignTotals _totals = new(Array.Empty<CSubUnit>());
 
 	protected override bool MayOrder()
 	{

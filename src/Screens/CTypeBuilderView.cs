@@ -134,6 +134,9 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 		Populate();
 	}
 
+	/// <summary>The list's lines, kept for the next time it is filled.</summary>
+	private List<CBuilderListEntry>? _lines;
+
 	private void Populate()
 	{
 		if (_list is null)
@@ -142,7 +145,8 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 		}
 		List<CSubUnit> subUnits = CBuilderLists.Sorted(
 			CBuilderLists.AsBuiltToday(Simulation.State, Player, Branch), _sortBy, _sortSmallestFirst);
-		foreach (CBuilderListEntry entry in CBuilderListEntry.Fill(Context, _list, EntryType, Columns, Player, subUnits))
+		_lines = CBuilderListEntry.Fill(Context, _list, EntryType, Columns, Player, subUnits, _lines);
+		foreach (CBuilderListEntry entry in _lines)
 		{
 			if (GroupSprite is { } sprite)
 			{
@@ -150,6 +154,15 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 			}
 			CSubUnitType type = entry.Type;
 			entry.Selected += () => Pick(type);
+		}
+		MarkPicked();
+	}
+
+	private void MarkPicked()
+	{
+		foreach (CBuilderListEntry entry in _lines ?? new List<CBuilderListEntry>())
+		{
+			entry.Mark(entry.Type == Picked);
 		}
 	}
 
@@ -167,14 +180,21 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 	{
 		Picked = type;
 		Picking(type);
-		_panelIsStale = true;
+		RefreshPanel();
+		MarkPicked();
 	}
 
 	/// <summary>Has what is shown of the type picked made again on the next frame.</summary>
 	protected void RefreshPanel()
 	{
 		_panelIsStale = true;
+		_changes++;
 	}
+
+	/// <summary>Counted up as a type is picked, or is to be built another way.</summary>
+	private int _changes;
+
+	protected override int Chosen() => HashCode.Combine(_changes, IsReserve);
 
 	protected override void Update()
 	{
@@ -217,16 +237,50 @@ public abstract partial class CTypeBuilderView : CBuilderWindow
 			built = CBuildQueue.AsBuilt(order, IsReserve, out long _);
 		}
 		if (_statistics is not null
-			&& CBuilderListEntry.Create(Context, EntryType, Columns, Player, built, today) is { } line)
+			&& CBuilderListEntry.Create(Context, EntryType, Columns, Player, built, today, PanelName) is { } line)
 		{
 			if (GroupSprite is { } sprite)
 			{
 				line.ColourByGroup(Simulation.State, sprite);
 			}
+			line.Mark(true);
 			_statistics.Add(line.Window);
 		}
 		ShowPicked(Picked);
 	}
+
+	/// <summary>
+	/// The technologies of the type picked, a row each - its name and its level's, the level a fact of the row - made again
+	/// when another is picked (builders.md, section 12).
+	/// </summary>
+	protected void ListTechnologies(string listName, CSubUnitType? type)
+	{
+		if (Panel?.FindListBox(listName) is not { } list || ReferenceEquals(type, _described))
+		{
+			return;
+		}
+		_described = type;
+		list.Fill(() =>
+		{
+			list.Clear();
+			if (type is null)
+			{
+				return;
+			}
+			List<string> lines = CBrigadeTooltips.DescriptionLines(Context.Localisation.Localise, Context.Localisation.Find, Player, type);
+			for (int index = 0; index < lines.Count; index++)
+			{
+				if (CGuiWindow.CreateEntry(Context, "air_desc_entry") is { } row && row.FindTextBox("selected_plane_description") is { } text)
+				{
+					text.Text = lines[index];
+					row.Publish("level", Player.TechnologyLevels.GetValueOrDefault(type.Technologies[index].Name).ToString(System.Globalization.CultureInfo.InvariantCulture));
+					list.Add(row);
+				}
+			}
+		});
+	}
+
+	private CSubUnitType? _described;
 
 	/// <summary>A type has just been picked from the list.</summary>
 	protected virtual void Picking(CSubUnitType type)

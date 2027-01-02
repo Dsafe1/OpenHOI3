@@ -46,7 +46,9 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	private CGuiTextBox? _escorts;
 	private CGuiOverlappingBox? _strategicResources;
 	private CGuiListBox? _queueList;
-	private readonly List<CBuildQueueEntry> _queue = new();
+	/// <summary>The build queue as listed, and each line's row with its place in the list: one not made yet has none (<see cref="ShowQueue"/>).</summary>
+	private readonly List<CConstruction> _queue = new();
+	private Dictionary<CConstruction, (Godot.Control Place, CBuildQueueEntry? Line)> _queueRows = new(ReferenceEqualityComparer.Instance);
 	/// <summary>The lend-lease window and the four windows a unit is ordered from, the screen's own: made as it is (Build).</summary>
 	private CLendLeaseWindow _lendLease = null!;
 	private CGuiListBox? _tradeList;
@@ -55,6 +57,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	private readonly List<CAiNeedEntry> _needRows = new();
 	private readonly List<CConvoyEntry> _convoyRows = new();
 	private CConvoyDialogs? _convoyDialogs;
+	private CTheatreNeedsWindow? _needsWindow;
 	private readonly List<CTradeListEntry> _trades = new();
 	private CCountryTag? _tradesOf;
 	private List<Sim.Trade.CTradeRoute> _tradeRoutes = new();
@@ -87,9 +90,10 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 
 	/// <summary>
 	/// Whether a window of the screen's own stands over part of it: the convoys' settings, a convoy's details or the
-	/// making of one, or the dialog an order is confirmed in. What a mod's page put on the screen steps aside for it.
+	/// making of one, a theatre's needs, or the dialog an order is confirmed in. What a mod's page put over the screen steps
+	/// aside for it.
 	/// </summary>
-	public bool DialogOpen => _convoyDialogs is { AnyOpen: true } || _confirmBuild is { IsOpen: true };
+	public bool DialogOpen => _convoyDialogs is { AnyOpen: true } || _confirmBuild is { IsOpen: true } || _needsWindow is { IsOpen: true };
 
 	/// <summary>A new convoy is to be drawn on the map, or one of the list shown there (<c>ownconvoys.md</c>, section 7).</summary>
 	public event Action? ConvoyDrawn;
@@ -201,6 +205,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		_convoyList = window.FindListBox("convoy_queue");
 		_needList = window.FindListBox("ai_need_queue");
 		_convoyDialogs = new CConvoyDialogs(this, Context, Simulation, Player);
+		_needsWindow = CTheatreNeedsWindow.Create(this, Context);
 		_convoyDialogs.OwnConvoys.DrawAsked += () => ConvoyDrawn?.Invoke();
 		_convoyDialogs.OwnConvoys.MapAsked += convoy => ConvoyShown?.Invoke(convoy);
 		if (window.TryFindButton("convoy_button") is { } convoyButton)
@@ -332,6 +337,15 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		return element == Window || Window.IsAncestorOf(element) ? CTooltip.Empty : null;
 	}
 
+	/// <summary>Ours: the order windows' lists filled behind the loading screen too (CBuilderWindow.FillUnseen).</summary>
+	protected override void FilledUnseen()
+	{
+		foreach (CBuilderWindow builder in _builders)
+		{
+			builder.FillUnseen();
+		}
+	}
+
 	private void AddBuilder(CGuiWindow window, string button, CBuilderWindow builder)
 	{
 		builder.Setup(Context, Simulation, Player);
@@ -426,7 +440,34 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		CGameState state = Simulation.State;
 		CCountry country = Player;
 		ShowAutomation();
+		// The figures and what may be ordered are the game's alone: asked again only where a command has run since - an hour is
+		// one - or another country is shown, as the lists are (docs/performance.md, section 14).
+		if (_figuresExecuted != Simulation.Executed || !ReferenceEquals(_figuresCountry, country))
+		{
+			_figuresExecuted = Simulation.Executed;
+			_figuresCountry = country;
+			ShowFigures(state, country);
+		}
 
+		ShowStrategicResources(country);
+		ShowQueue(state, country);
+		ShowTrades(state, country);
+		ShowConvoys(state, country);
+		ShowAiNeeds(state, country);
+		ShowSliders(country);
+	}
+
+	private long _figuresExecuted = -1;
+	private CCountry? _figuresCountry;
+
+	/// <summary>What each share wants, how it says so, and what lend-lease may hold, as last asked.</summary>
+	private readonly CFixedPoint[] _needs = new CFixedPoint[CProduction.CategoryCount];
+	private readonly string[] _needLines = new string[CProduction.CategoryCount];
+	private CFixedPoint? _lendLeaseLimit;
+
+	/// <summary>The stocks, the IC, the convoys, what may be ordered and what each slider wants.</summary>
+	private void ShowFigures(CGameState state, CCountry country)
+	{
 		foreach ((CGuiTextBox box, EGoods goods) in _resources)
 		{
 			box.Text = CProductionScreenText.Goods(state, country, goods);
@@ -447,13 +488,16 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 			button.Disabled = underground ? !CBuildingLines.MayTrainUnderground(state, country)
 				: !CBuildingLines.IsAvailable(state, country, building);
 		}
-
-		ShowStrategicResources(country);
-		ShowQueue(state, country);
-		ShowTrades(state, country);
-		ShowConvoys(state, country);
-		ShowAiNeeds(state, country);
-		ShowSliders(country);
+		_lendLeaseLimit = CLendLease.SliderLimit(state, country);
+		foreach (int share in SliderOrder)
+		{
+			var category = (EProductionCategory)share;
+			_needs[share] = Need(category);
+			// Lend-lease has a window of its own in place of a need, and says so.
+			_needLines[share] = category == EProductionCategory.LendLease
+				? Context.Localisation.Localise("DISTRIBUTE")
+				: CSliderText.Need(Context.Localisation.Localise, _needs[share]);
+		}
 	}
 
 	/// <summary>
@@ -477,7 +521,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		_tradesCountry = country;
 		List<Sim.Trade.CTradeRoute> routes = CTradeListText.Routes(state, country.Tag);
 		// With the fix also when the routes are others though as many: one ended as another began.
-		if (_tradesOf != country.Tag || routes.Count != _trades.Count
+		if (_tradesOf != country.Tag || routes.Count != _tradeRoutes.Count
 			|| state.Rules.Has(Sim.Rules.EFix.FreshScreens) && !routes.SequenceEqual(_tradeRoutes))
 		{
 			_tradesOf = country.Tag;
@@ -485,17 +529,18 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 			// Each of the screen's four lists the original puts back where it was (docs/mechanics/interface.md, section 2).
 			_tradeList.ClearKeepingPlace();
 			_trades.Clear();
-			foreach (Sim.Trade.CTradeRoute route in routes)
+			FillLater(_tradeList, routes, route =>
 			{
 				if (CTradeListEntry.Create(Context, state, route, country.Tag) is not { } line)
 				{
-					break;
+					return null;
 				}
 				CCountryTag player = country.Tag;
 				line.CancelPressed += () => OpenCancel(route, player);
-				_tradeList.Add(line.Window);
+				line.Update(player);
 				_trades.Add(line);
-			}
+				return line.Window;
+			});
 		}
 		foreach (CTradeListEntry line in _trades)
 		{
@@ -530,6 +575,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 				{
 					break;
 				}
+				row.Opened = _needsWindow is { } window ? window.Show : null;
 				_needList.Add(row.Window);
 				_needRows.Add(row);
 			}
@@ -538,6 +584,7 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		{
 			row.Refresh();
 		}
+		_needsWindow?.Refresh(_needRows);
 	}
 
 	/// <summary>The list made again only where its length has changed; the rows filled each frame.</summary>
@@ -578,26 +625,62 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		}
 		List<Sim.Convoys.CConvoy> convoys = COwnConvoyText.OwnFirst(state, CConvoyWindowText.Rows(state, country));
 		// The country's own first, so the order may change with the length the same: where the game has them.
-		if (convoys.Count != _convoyRows.Count
-			|| CConvoyDrawing.IsOffered(state) && !convoys.SequenceEqual(_convoyRows.Select(row => row.Convoy)))
+		if (convoys.Count != _convoysListed.Count
+			|| CConvoyDrawing.IsOffered(state) && !convoys.SequenceEqual(_convoysListed))
 		{
 			_convoyList.ClearKeepingPlace();
 			_convoyRows.Clear();
-			foreach (Sim.Convoys.CConvoy convoy in convoys)
+			_convoysListed = convoys;
+			FillLater(_convoyList, convoys, convoy =>
 			{
 				if (CConvoyEntry.Create(Context, Simulation, convoy, country.Tag, _convoyDialogs.ShowDetails,
 					shown => ConvoyShown?.Invoke(shown)) is not { } row)
 				{
-					break;
+					return null;
 				}
-				_convoyList.Add(row.Window);
+				row.Update();
 				_convoyRows.Add(row);
-			}
+				return row.Window;
+			});
 		}
 		foreach (CConvoyEntry row in _convoyRows)
 		{
 			row.Update();
 		}
+	}
+
+	/// <summary>The convoys the list has a row for, made or not, in its order.</summary>
+	private List<Sim.Convoys.CConvoy> _convoysListed = new();
+
+	/// <summary>
+	/// An emptied list given a row for each of these: all of them made, or in a list a mod declares the first, the others as they come into view
+	/// (ours) - a long game's hundreds of trades, convoys and lines were a quarter of a second of the screen's first opening.
+	/// </summary>
+	private void FillLater<T>(CGuiListBox list, IReadOnlyList<T> what, System.Func<T, Godot.Control?> make)
+	{
+		bool later = Window is { IsDeclared: true };
+		list.Fill(() =>
+		{
+			float height = 0f;
+			Godot.Control? first = null;
+			for (int index = 0; index < what.Count; index++)
+			{
+				T one = what[index];
+				if (later && height > 0f)
+				{
+					list.AddLater(height, () => make(one), first);
+				}
+				else if (make(one) is { } row)
+				{
+					list.Add(row);
+					(first, height) = (row, row.Size.Y);
+				}
+				else
+				{
+					break;
+				}
+			}
+		});
 	}
 
 	/// <summary>A line's cancel button: another confirmation each press, as in the original.</summary>
@@ -647,41 +730,62 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		}
 		_queueExecuted = Simulation.Executed;
 		_queueCountry = country;
-		if (!_queue.Select(line => line.Construction).SequenceEqual(country.Constructions))
+		if (!_queue.SequenceEqual(country.Constructions))
 		{
 			// A line still in the queue keeps its row, and only a new line is made: what shows is what making them all
 			// again shows, the list where it was scrolled to, but a move in a queue of hundreds is not hundreds of rows made.
-			var shown = new Dictionary<CConstruction, CBuildQueueEntry>(ReferenceEqualityComparer.Instance);
-			foreach (CBuildQueueEntry line in _queue)
-			{
-				shown[line.Construction] = line;
-			}
+			// In a list a mod declares a new line but the first is made as it comes into view (ours).
+			Dictionary<CConstruction, (Godot.Control Place, CBuildQueueEntry? Line)> shown = _queueRows;
+			_queueRows = new(ReferenceEqualityComparer.Instance);
 			_queue.Clear();
+			Godot.Control? like = shown.Values.FirstOrDefault(row => row.Line is not null).Line?.Window;
+			var places = new List<Godot.Control>(country.Constructions.Count);
 			foreach (CConstruction construction in country.Constructions)
 			{
-				string targetName = construction.Target != 0 ? OpenHOI3.Sim.Units.CUnitFinder.Find(Simulation.State, country.Tag, construction.Target)?.Name ?? "" : "";
-				if (shown.TryGetValue(construction, out CBuildQueueEntry? kept))
+				if (shown.TryGetValue(construction, out (Godot.Control Place, CBuildQueueEntry? Line) kept))
 				{
-					kept.ShowTarget(targetName);
-					_queue.Add(kept);
-					continue;
+					kept.Line?.ShowTarget(TargetName(country, construction));
+					_queueRows[construction] = kept;
 				}
-				if (CBuildQueueEntry.Create(Context, Simulation.State, country, construction, targetName) is not { } line)
+				else if (like is { Size.Y: > 0f } && Window is { IsDeclared: true })
+				{
+					_queueRows[construction] = (CGuiListBox.Later(like.Size.Y, () => MakeLine(country, construction), like), null);
+				}
+				else if (MakeLine(country, construction) is { } made)
+				{
+					like = made;
+				}
+				else
 				{
 					break;
 				}
-				int id = construction.Id;
-				CConstruction pressed = construction;
-				line.Cancelled += () => OpenConstructionCancel(pressed);
-				line.Moved += move => Simulation.Post(new CMoveConstructionCommand(Player.Tag, id, move));
-				_queue.Add(line);
+				_queue.Add(construction);
+				places.Add(_queueRows[construction].Place);
 			}
-			_queueList.Arrange(_queue.Select(line => (Godot.Control)line.Window).ToList());
+			_queueList.Arrange(places);
 		}
-		foreach (CBuildQueueEntry line in _queue)
+		foreach ((Godot.Control _, CBuildQueueEntry? line) in _queueRows.Values)
 		{
-			line.Update(state, Context.Localisation.Localise);
+			line?.Update(state, Context.Localisation.Localise);
 		}
+	}
+
+	private string TargetName(CCountry country, CConstruction construction) =>
+		construction.Target != 0 ? OpenHOI3.Sim.Units.CUnitFinder.Find(Simulation.State, country.Tag, construction.Target)?.Name ?? "" : "";
+
+	/// <summary>A line's row made and filled, and kept as the line's.</summary>
+	private CGuiWindow? MakeLine(CCountry country, CConstruction construction)
+	{
+		if (CBuildQueueEntry.Create(Context, Simulation.State, country, construction, TargetName(country, construction)) is not { } line)
+		{
+			return null;
+		}
+		int id = construction.Id;
+		line.Cancelled += () => OpenConstructionCancel(construction);
+		line.Moved += move => Simulation.Post(new CMoveConstructionCommand(Player.Tag, id, move));
+		line.Update(Simulation.State, Context.Localisation.Localise);
+		_queueRows[construction] = (line.Window, line);
+		return line.Window;
 	}
 
 	private void ShowSliders(CCountry country)
@@ -694,18 +798,20 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 		// Lend-lease may hold no more than the country may give - nought while it gives to nobody, which the open screen puts
 		// back each time it is drawn, the IC going to the free sliders (FINDINGS-lendleaseslider.md).
 		// Only the player's own sliders: put back and sent while the script sets them, an older day's shares would go over its.
-		_sliders.HoldToLimit((int)EProductionCategory.LendLease, CLendLease.SliderLimit(Simulation.State, country), SlidersOwned);
+		// Not as it is only drawn once behind the loading screen (DrawUnseen): that sent the shares for a player who had opened nothing, and the
+		// game was another from its first day.
+		if (IsOpen)
+		{
+			_sliders.HoldToLimit((int)EProductionCategory.LendLease, _lendLeaseLimit, SlidersOwned);
+		}
 		foreach (int share in SliderOrder)
 		{
-			var category = (EProductionCategory)share;
-			CFixedPoint need = Need(category);
-			// Lend-lease has a window of its own in place of a need, and says so.
-			string line = category == EProductionCategory.LendLease
-				? Context.Localisation.Localise("DISTRIBUTE")
-				: CSliderText.Need(Context.Localisation.Localise, need);
-			_sliders.Show(share, CSliderText.Value(_sliders.Group[share], need), line);
+			_sliders.Show(share, CSliderText.Value(_sliders.Group[share], _needs[share]), _needLines[share]);
 		}
-		MirrorLocks(country);
+		if (IsOpen)
+		{
+			MirrorLocks(country);
+		}
 	}
 
 	/// <summary>
@@ -832,8 +938,9 @@ public partial class CProductionView : CCountryView, ITooltipOwner
 	protected override void Closing()
 	{
 		Send(_sliders?.Flush());
-		_lendLease.Visible = false;
+		_lendLease.Close();
 		_convoyDialogs?.HideAll();
+		_needsWindow?.Hide();
 		foreach (CBuilderWindow builder in _builders)
 		{
 			builder.Close();

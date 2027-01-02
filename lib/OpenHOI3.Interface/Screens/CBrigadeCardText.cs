@@ -201,6 +201,40 @@ public static class CBrigadeCardText
 		}
 	}
 
+	/// <summary>
+	/// Ours, for a mod's row: whether a bonus of a circumstance or a terrain is <c>good</c> or <c>bad</c> for the brigade - more
+	/// attrition is worse where more of anything else is better -, or <c>none</c> for a figure that is no bonus.
+	/// </summary>
+	public static string Worth(Func<string, string> localise, (string Label, string Value) row)
+	{
+		if (row.Value.Length < 2 || row.Value[0] is not ('+' or '-') || row.Value[^1] != '%')
+		{
+			return "none";
+		}
+		bool more = row.Value[0] == '+', attrition = row.Label.EndsWith(" " + localise("UA_ATTRITION"), StringComparison.Ordinal);
+		return more != attrition ? "good" : "bad";
+	}
+
+	/// <summary>
+	/// Ours, a mod's search over the rows (<c>docs/mechanics/brigadecard.md</c>): whether a figure's name holds every word looked
+	/// for, whatever the case or the accents. A part's head, which has no value, is found by nothing; with nothing looked for all stand.
+	/// </summary>
+	public static bool Found((string Label, string Value) row, string sought)
+	{
+		if (sought.Length == 0)
+		{
+			return true;
+		}
+		foreach (string word in sought.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+		{
+			if (!CSearchMatch.Holds(row.Label, word))
+			{
+				return false;
+			}
+		}
+		return row.Value.Length > 0;
+	}
+
 	private static string TechnologyValue(Func<string, string> localise, Func<string, string?> find, CCountry owner, CSubUnit subUnit,
 		CTechnology technology, int level)
 	{

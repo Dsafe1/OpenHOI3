@@ -63,7 +63,7 @@ public static class CUnitCounterTooltip
 		foreach ((CSubUnitType type, List<CSubUnit> brigades) in byType.Values)
 		{
 			string count = brigades.Count.ToString(CultureInfo.InvariantCulture);
-			if (known >= 8)
+			if (known >= CUnitIntel.StrengthShown)
 			{
 				text.Append(count).Append(" £").Append(type.Key).Append(' ');
 				for (int index = 0; index < brigades.Count; index++)
@@ -76,7 +76,7 @@ public static class CUnitCounterTooltip
 				}
 				text.Append('\n');
 			}
-			else if (known >= 6)
+			else if (known >= CUnitIntel.BrigadesShown)
 			{
 				// A space before a count of two figures and not before one, as read.
 				text.Append(brigades.Count < 10 ? "" : " ").Append(count).Append(" £").Append(type.Key).Append('\n');

@@ -47,6 +47,9 @@ public static class CLobbyText
 	/// <summary>The button of <see cref="SaveFolderWindowName"/>.</summary>
 	public const string SaveFolderButtonName = "open_save_folder";
 
+	/// <summary>A box to type in there, where the mod's window has one: the list keeps the saves whose name holds what is typed.</summary>
+	public const string SaveSearchName = "search_text";
+
 	public const string SaveFolderKey = "OPENHOI_OPEN_SAVE_FOLDER";
 	public const string SaveFolderTipKey = "OPENHOI_OPEN_SAVE_FOLDER_TIP";
 	public const string SaveFolder = "Open folder";
@@ -86,6 +89,16 @@ public static class CLobbyText
 		"January", "February", "March", "April", "May", "June",
 		"July", "August", "September", "October", "November", "December",
 	};
+
+	/// <summary>
+	/// The day alone, with no hour and no space first: "16 July, 1941" - ours, for the main menu's section that continues
+	/// the newest save, slim in the room beside the entries (frontendlook.md, section 4.5).
+	/// </summary>
+	public static string Day(Func<string, string> localise, long hours)
+	{
+		string dated = Date(localise, hours);
+		return dated[(dated.IndexOf(',', StringComparison.Ordinal) + 1)..].Trim();
+	}
 
 	/// <summary>A row's date: " 13:00, 1 January, 1936", a space first.</summary>
 	public static string Date(Func<string, string> localise, long hours)

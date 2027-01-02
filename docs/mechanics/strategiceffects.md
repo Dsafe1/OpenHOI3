@@ -129,7 +129,8 @@ any width whole. Built that day (`CModifierCardText`, `CLongWordBreak`).
   only where they do not all fit**, its buttons and the wheel moving it a line at a time. The wheel goes to the list
   under the mouse that overflows, so over a row whose values fit it scrolls the window's list. BlackICE's list stands
   where `modifier_effect` did, 385 across and 94 high with the standard list's bar beside it, its rows 14 high, a
-  line of `Arial12`: six lines show.
+  line of `Arial12`: six lines show. BlackICE declares neither: its row, declared in the interface
+  language, is as high as `modifier_effect`'s own words need (`uilanguagenotes.md`, *Found while building the battle plans*).
 - **A word too wide for the name's box** is broken into pieces that fit, a newline between them: each piece cut after
   its last `_` or `-` that leaves it fitting, else after the last character that does. A word that fits, and every
   space, is left to the font - so a localised name breaks as before. Colour escapes take no room. The name's box being
@@ -161,6 +162,9 @@ Built as a window the mod declares (`CModifierSearch`, `CSearchMatch`, `CStrateg
   the keyboard back**, and so does shutting the window - it stands open while the game is played, and the keys are the
   game's again without the box being emptied. Opening the window does not give the box the keyboard. Escape is not the
   box's, so it shuts the window as ever.
+- **Two keys, `only_active` and `only_inactive`** (asked for by the user), which a mod may leave out: the triggered modifiers
+  in force alone, or those that are not; the one that is lit pressed again, all. They narrow with the text, are kept as it is, and are off over
+  the event modifiers, which are all in force.
 - Searching changes nothing in the game, a save or a replay.
 
 Tried with `--click` on BlackICE, Germany: "Metal" keeps the shortages of zinc and manganese and the others with a

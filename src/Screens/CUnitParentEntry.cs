@@ -22,11 +22,15 @@ public sealed class CUnitParentEntry : CUnitPanelEntry
 		AnswerFor(_ => CUnitOrderTooltips.Parent(context.Localisation.Localise));
 		// An enhanced game's Alt and a click: the superior's page, the row's own unit (wiki.md, section 1).
 		CWikiClicks.Mark(window, () => CWikiTargets.Unit(unit.Id));
+		// Why the name of one is green, for a mod's declaration: an AI commands it (CPlanRowsText.ParentName).
+		window.Publish("ai", unit.Agent is not null || unit.Plan.Active ? "yes" : "no");
 		if (window.FindButton("unit") is { } button)
 		{
 			// Set once: the original's has no update either.
 			button.SetText(CPlanRowsText.ParentName(unit) + CPlanRowsText.AggressionMark(unit));
 			button.Pressed += () => Selected?.Invoke();
+			// Its unit's kind's frame where a mod's picture has one (CUnitTint).
+			button.SetFrame(Interface.Screens.CUnitTint.Frame(1, 1, button.FrameCount, unit));
 		}
 	}
 

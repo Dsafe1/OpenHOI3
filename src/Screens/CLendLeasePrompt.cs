@@ -37,7 +37,8 @@ public sealed partial class CLendLeasePrompt : Control
 		{
 			return;
 		}
-		AddChild(window);
+		CConfirmDialog.Tell(window, new CDialogSubject("LEND_LEASE"));
+		CGuiWindow.PutUp(this, window);
 		if (window.FindTextBox("Description") is { } description)
 		{
 			description.Text = CLendLeaseText.CancelPrompt(_context.Localisation.Localise, _receiver);
@@ -47,12 +48,12 @@ public sealed partial class CLendLeasePrompt : Control
 			agree.Pressed += () =>
 			{
 				_simulation.Post(new CRemoveLendLeaseCommand(_giver, _receiver.Tag));
-				QueueFree();
+				CGuiWindow.FreeGoing(this, window);
 			};
 		}
 		if (window.FindButton("DeclineButton") is { } decline)
 		{
-			decline.Pressed += QueueFree;
+			decline.Pressed += () => CGuiWindow.FreeGoing(this, window);
 		}
 	}
 }

@@ -147,6 +147,8 @@ public class AirCombatTextTests
 		CCombat bombing = Bombing(state, Wings(state, germany, "strategic_bomber"), EUnitOrder.StrategicBombing);
 		Assert.Equal("§Y1§W air wings", CAirCombatText.PlanesLabel(Localise, bombing.Attacker));
 		Assert.Equal("", CAirCombatText.PlanesLabel(Localise, bombing.Defender));
+		Assert.Equal(3, CAirCombatText.Wings(battle.Attacker));
+		Assert.Equal(0, CAirCombatText.Wings(bombing.Defender));
 	}
 
 	[Fact]

@@ -63,6 +63,9 @@ public sealed class CLeaderEntry
 		}
 		CTraitIconEntry.Fill(context, window.FindBox("leader_traits"), leader);
 		ShowPortrait(context, window.FindIcon("photo"), leader);
+		// For a mod's declaration: whether he commands the unit now, and whether he is on the way to a trait.
+		window.Publish("commands", unit.Leader == leader ? "yes" : "no");
+		window.Publish("gains", CLeaderTooltip.IsGaining(leader) ? "yes" : "no");
 		ShowRank();
 	}
 
@@ -156,6 +159,7 @@ public sealed class CLeaderEntry
 		{
 			_choose.Disabled = !CLeaderWindowText.MayChoose(Leader, _unit, _deployed);
 		}
+		Window.Publish("rank_name", CLeaderTooltip.RankName(_context.Localisation.Localise, Leader));
 	}
 
 	/// <summary>

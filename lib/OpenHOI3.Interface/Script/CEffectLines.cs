@@ -3,6 +3,7 @@ using System.Globalization;
 using OpenHOI3.Interface.Events;
 using OpenHOI3.Interface.Modifiers;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Agreements;
 using OpenHOI3.Sim.Countries;
@@ -367,8 +368,8 @@ public static class CEffectLines
 					("COUNTRY", Us()), ("VALUE", CScriptWords.Trimmed(amount)));
 			case "manpower":
 				return amount.Raw < 0
-					? words.T("REMOVE_MANPOWER_EFFECT", ("VALUE", R + CScriptWords.Cut(new CFixedPoint(-amount.Raw), 1) + W))
-					: words.T("ADD_MANPOWER_EFFECT", ("VALUE", G + CScriptWords.Cut(amount, 1) + W));
+					? words.T("REMOVE_MANPOWER_EFFECT", ("VALUE", R + CManpowerText.Format(new CFixedPoint(-amount.Raw), 1) + W))
+					: words.T("ADD_MANPOWER_EFFECT", ("VALUE", G + CManpowerText.Format(amount, 1) + W));
 			case "dissent":
 				return amount.Raw < 0
 					? words.T("REMOVE_DISSENT_EFFECT", ("VALUE", CScriptWords.Trimmed(new CFixedPoint(-amount.Raw))))
@@ -424,7 +425,7 @@ public static class CEffectLines
 					: words.T("SECEDE_PROVINCE", ("WHERE", Where()), ("WHO", words.Nested(Y + Them() + W)));
 			case "change_manpower":
 				return words.T("PROV_MANPOWER", ("DIRECTION", words.Nested(words.Localise(amount.Raw >= 0 ? "GAIN" : "LOSE"))),
-					("VALUE", Colour(amount) + CScriptWords.Whole(amount.Raw / CFixedPoint.Scale * 100) + W), ("WHERE", Where()));
+					("VALUE", Colour(amount) + (CManpowerText.Short ? CManpowerText.Format(amount, 1) : CScriptWords.Whole(amount.Raw / CFixedPoint.Scale * 100)) + W), ("WHERE", Where()));
 			case "leadership":
 				return words.T("PROV_LEADERSHIP", ("DIRECTION", words.Nested(words.Localise(amount.Raw >= 0 ? "GAIN" : "LOSE"))),
 					("VALUE", Colour(amount) + CScriptWords.Cut(amount, 2) + W), ("WHERE", Where()));

@@ -37,6 +37,20 @@ public class GuiLayoutTests
 	}
 
 	[Fact]
+	public void Rows_that_share_a_lists_height_are_as_high_as_their_number_leaves_between_the_least_and_the_most()
+	{
+		// Eight laws two beside each other in 860, 4 between the lines: four lines.
+		Assert.Equal(212f, CGuiLayout.RowShare(860f, 8, 2, 4f, 96f, 250f));
+		// A submod's fourteen: seven lines, all in sight still.
+		Assert.Equal(119f, CGuiLayout.RowShare(860f, 14, 2, 4f, 96f, 250f));
+		Assert.True(7 * 119f + 6 * 4f <= 860f);
+		// Thirty would be too low to read: at the least, and the list scrolls. Five are no giants.
+		Assert.Equal(96f, CGuiLayout.RowShare(860f, 30, 2, 4f, 96f, 250f));
+		Assert.Equal(250f, CGuiLayout.RowShare(860f, 5, 2, 4f, 96f, 250f));
+		Assert.Equal(96f, CGuiLayout.RowShare(860f, 0, 2, 4f, 96f, 250f));
+	}
+
+	[Fact]
 	public void AListBoxShowsAsManyLinesAsGoWholeIntoItsHeight()
 	{
 		// The production screen's three lists are whole numbers of their lines.

@@ -50,9 +50,11 @@ public sealed class CAreaEntry
 		}
 		foreach (string sprite in CTheatreScreenText.ContinentSprites(state, province, enemy))
 		{
-			if (context.Sprites.Find(sprite) is not null)
+			if (context.Sprites.Find(sprite) is { } picture)
 			{
 				window.TryFindIcon("theatres_continent")?.SetSprite(sprite);
+				// For a row a mod declares: which picture it is by its file's name, so that a theme may have another of that name.
+				window.Publish("picture", System.IO.Path.GetFileNameWithoutExtension(picture.TextureFile.Replace('\\', '/')));
 				break;
 			}
 		}
@@ -83,6 +85,11 @@ public sealed class CAreaEntry
 		if (_build is not null)
 		{
 			_build.Pressed += Build;
+		}
+		// Ours, where a mod declares the row: each kind it is short of by its name.
+		if (_needsLine is not null && window.IsDeclared)
+		{
+			_needsLine.PassiveTooltip = () => CTheatreScreenText.NeedsTooltip(context.Localisation.Localise, state, _needsLine.Text);
 		}
 		UpdateNeeds();
 	}
@@ -123,6 +130,7 @@ public sealed class CAreaEntry
 		{
 			_needsLine.Text = CTheatreScreenText.NeedsText(_context.Localisation.Localise, state, any ? _needs : null);
 		}
+		Window.Publish("needs", any ? "yes" : "no");
 		if (_build is not null)
 		{
 			_build.Disabled = !any || _headquarters.Owner != _player.Tag;

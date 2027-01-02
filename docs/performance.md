@@ -1961,11 +1961,19 @@ measure as this table's.
 
 ## 32. The map's seam crossed without a hitch
 
+The user, 2026-12-18: the map "feels jittery when moving the camera through the edges of the screen", on a screen of
+180 Hz - 5.5 ms a frame. Measured with the camera driven to the right each frame, the game paused, Italy (`--perf`): the
+map view took 2.1 ms of every frame, and of it the surface's culling 1.5 ms at the median and up to 11 ms - `CMapCulling`
+asked each of some ten thousand meshes, every frame the camera moved, whether it was still there and what layers it had,
+two calls into the engine each. One frame in a hundred ran past the screen's refresh.
 The camera crossing the map's seam stopped the frame: the 2D view folds its camera back onto the map there, the
 surface's was folded with it, and every tile of the land was given the copy of the map on the other side in one frame -
 its world matrix set again on each of its materials, which Godot then uploaded as it drew. Now the surface's camera runs
 on a lap east or west and a tile changes copy only as it passes half the world away (`mechanics/mapdraw.md`, section 3).
 
+Each entry now keeps the layers last given to its mesh, and the engine is asked of only where they change (nothing else
+sets a surface mesh's layers after it is made). The same run: frames 4.38 / 4.78 / 6.27 ms at the median, 95th and 99th
+hundredths before, 3.73 / 4.17 / 4.53 after; the map view 2.12 to 1.45 ms at the median.
 Measured with the `Play OpenHOI3 (fast)` build, Germany at the start, a jump of the minimap from beside the seam to
 just over it set beside a jump as long that crosses nothing, by `--perf` phases; the surface's part timed by a probe
 taken out after:
@@ -2314,7 +2322,223 @@ materials of its elements - 361 or 838 of them, one to an element - are held by 
 standing still never came to, and under Direct3D 12 the smallest buffer takes a block of 64 KB. They are let go of as the interface goes
 (`CSession.ReleaseMaterials`), in 1 or 2 ms: 3,118 MB before and 3,113 after.
 
-## 49. What refineries' own capacity costs
+**With BlackICE's declared interface**, an export, January 1936 loaded and standing still, three countries clicked in turn fifteen times: 127 to 163 ms, the
+first 322; the video memory 893 MB before and 892 after. The materials of the interface language are shared by all that is drawn with them and are
+kept (`CUiMaterialBank.Held`).
+
+## 49. The interface's own garbage, in play and as a page opens (2026-12-24)
+
+Looked through after the redesign of BlackICE's interface, on exports, silent, paused, with `--perf` and, for whose memory it was,
+`dotnet-trace`'s allocation ticks. **What an interface allocates is felt as its collections**: a young one holds a frame 20 to 45 ms on
+BlackICE, with three thousand declared windows in the tree, and nearly every worst frame of a phase below is one.
+
+**At rest a frame made 16 KB for nothing, 143 over a sea.** Now it makes 8, which is the frame log's own:
+
+- **Who stands where was made again every frame** for the cursor of a land unit chosen over a sea. What a screen is shown while no
+  command runs is thrown away as the game goes on (`CGameState.ScreensLook`), and every drain of the command queue counted as that, an empty one
+  too - one a frame of a paused game. A drain of nothing now leaves it (`CSimulation.PumpCore`). The supply network shown a screen was made again so as well.
+- **A tooltip's words** were asked and put together each frame: 2 to 17 KB for most, **206 to 214 KB for a technology's**. They are kept while
+  nothing changes (`mechanics/tooltips.md`, section 3), the map's too, which the map moving under a still pointer made each frame (section 32).
+- The figure the map's colours follow diplomacy by walked every country beside every other each frame; it is asked where a command has run. The battle plans'
+  drawing and the Wiki's maps gathered lists of nothing each frame.
+- The province view worked its rows out each frame, and a covert mission's four times a second for a while, which left a key on for up to a quarter of a second after
+  its points were spent. All of it is the game's, so it is worked out where a command has run.
+
+**As a page opens or a key fades:**
+
+- **Every declared window heard of every other laid out**, for the few that stand beside one: a call to each of some three thousand for each window of a
+  page, and a list of them all copied as each came or went. The few alone are told (`CUiClient.TellRelaid`).
+- **A face fading** put a dozen names a layer together in every frame of it (`CUiStyleTween`); they are kept by the layer's name, and a face come to rest is handed over as it is.
+- **A long page of the statistics** has one cell for a figure that many rows have (`CLedgerPages.Figure`) and its rows' words are read off the page as they are drawn.
+
+| BlackICE | before | after |
+| --- | --- | --- |
+| a frame at rest, the map | 16 KB | 8 KB |
+| a land unit chosen, the pointer on a sea, a frame | 143 KB, 1.55 ms | 8 KB, 1.24 ms |
+| the technology tree scrolled under the pointer, a frame, and in all | 248 KB, 161 MB | 24 KB, 48 MB |
+| a category opened the first time, the worst frame | 31 ms | 11 ms |
+| the United States, 1960: the figures of 13,549 brigades (page 17) made the first time | 78 ms, 28 MB | 23 ms, 13 MB |
+| the same save, the page of its brigades (14) turned to, the worst frame and its garbage | 142 ms, 22 MB, a collection and the script's looking in it | 12 ms, 5.6 MB |
+| the statistics opened there | 101 ms | 29 ms |
+
+**A script's `press:` by a name is no frame's any more**: the looking goes through every node, 17 to 20 ms and 10 MB, and was counted with what the press
+brought up - most of the 57 ms a category's opening was first said to take. The clocks begin again after it (`CClickScript.Aimed`), as after a phase's writing.
+
+**Left**: the four pies of the land army in 1960 are 35 to 45 ms the first time, the supply, the fuel and the reinforcement of every brigade; and a switch of density, 2 MB a
+frame while every window is laid out again.
+
+## 50. The zoom, and an event answered (2026-12-24)
+
+The user: "the game doesn't feel smooth for some reason when zooming in and zooming out", and "when accepting an event, the
+animation is stuttery". Measured on exports of BlackICE on a screen of 180 Hz, silent, with two steps of `--click=` made for it:
+`wheel:` turns the wheel by the clock as a hand does, and `cam:` writes each frame's time by the clock on the wall and how the map's
+camera stands in it - with the screen's refresh waited on and without `--perf`, whose own walks of the tree bring collections on. The
+wheel turned over a point off the middle, slowly, fast, and to and fro. How the camera moves was the larger half
+(`mechanics/mapdraw.md`, section 9). What held the frames:
+
+- **The interface held and let go at every run of hours: 11 to 15 ms each, on the frame's thread** - 36,000 nodes told of it, nearly all
+  of them in screens that are shut. What stops the telling at a hidden window (`CGuiWindow.FollowShown`) was asked for where a mod has
+  scenes, and went with BlackICE's last one; it is asked where a mod declares its interface too, and a window hidden with its screen
+  counts as hidden. Under half a millisecond.
+- **The province names' font was made in the first frame that came low enough for them**: 80 to 208 ms, 105 MB. It is made with the map.
+- **A new event's card is made in 8 to 15 ms**, and all that came in an hour in one frame. A card a frame, and none while one is being shut.
+
+| BlackICE | before | after |
+| --- | --- | --- |
+| twelve quick notches in, 1936, paused: the zoom's greatest speed, in e-folds a second, and its hardest pull, a second squared | 21.4; 282 | 6.3; 20 |
+| the map's point under the pointer, how far it went from it | up to 1,228 pixels | 0 (but where the whole map is on screen) |
+| the worst frame of those notches the first time | 80 to 149 ms | 14 ms |
+| the clock at the top speed, `--perf`: the interface held, 95th hundredth and worst | 13.8; 30 ms | 0.5; 14 ms (a collection in it) |
+| the same, the process step of a frame while zooming, 95th hundredth | 16.2 ms | 3.0 ms |
+
+The steps `edge:`, `middle:`, `centre:` and `also:` of `--click=`, made after it, move the map as a hand does while the wheel turns; `cam:`
+tells which of them does in its last column.
+
+Of the rest of a zoomed frame the map's surface takes 0.3 ms, the names 0.2, the interface leaning with the camera 0.1, the counters
+next to nothing; the GPU 0.6.
+
+**Left**, at the top speed: the hours' own garbage, whose young collections hold a frame 10 to 20 ms five to eight times a second; the frame
+after a run of hours, some 6 ms, of it the top bar laid out again 2.5; and the frame a day turns in, up to 45.
+
+## 51. The unit counters on their way (2026-12-24)
+
+What the counters' motion (`mechanics/mapunits.md`, section 13) costs, one export of BlackICE with the player's box off and on, on
+the save of 1960 as the United States, over Italy with some sixty stacks in view, silent, `--perf`; the frame's median, 95th and
+worst in ms:
+
+| | off | on |
+| --- | --- | --- |
+| standing still, paused | 1.31 / 1.52 / 16 | 1.31 / 1.61 / 16 |
+| the memory a frame there | 8 KB | 8 KB |
+| panned by the arrows; of it the counters drawn, median | 2.13 / 2.77 / 19; 0.24 | 2.16 / 2.36 / 18; 0.30 |
+| the clock at the top speed for 40 s, twelve days | 1.61 / 4.80 / 137 | 1.79 / 4.97 / 138 |
+| the moving itself there (`counters moved`), median, 95th, 99th and worst | - | 0.00 / 0.01 / 0.01 / 0.46 |
+
+In 1936, with the build before it beside: still 1.00 and 0.95 ms, panned 1.88 and 1.80, the top speed 1.68 and 1.64. A motion draws nothing again:
+it moves the canvas items of the counters that travel, a few microseconds each, and laying a selected unit's arrow again is some 25;
+what is new in a drawing is one look in a table for each counter in view. At rest it is a test of a count.
+
+The midnight hashes are the same with it on, off and in the build before it - five of 1936, and off and on eleven of 1960 at the top speed.
+
+## 52. The arrows of units' ways filling between the hours (2026-12-25)
+
+What it costs that an arrow fills evenly (`mechanics/mapunits.md`, section 14): one export of BlackICE and the one before it, on the save of
+1960 as the United States, **821 land units selected and ordered to Maine**, their arrows over the east coast, silent, `--perf`; the
+frame's median, 95th hundredth and worst in ms:
+
+| | before | after |
+| --- | --- | --- |
+| standing still, paused, the orders given | 1.29 / 1.63 / 5 | 1.30 / 1.51 / 4 |
+| half a second an hour, 10 s | 1.37 / 1.94 / 111 | 1.40 / 1.83 / 111 |
+| the top speed, 20 s, four days | 1.60 / 2.50 / 36 | 1.67 / 2.61 / 35 |
+| of it the counters and arrows drawn, 99th hundredth and worst; memory a frame | 1.47 / 12; 10.8 KB | 0.93 / 1.8; 4.0 KB |
+| standing still after it | 1.52 / 1.65 / 19 | 1.53 / 1.68 / 22 |
+
+The filling itself (`ways filled`): 0.00 / 0.01 / 0.05 at half a second an hour and 0.01 / 0.01 / 0.04 at the top speed, no memory; a figure of each
+arrow's material in view, and nothing at all once the game stands and the arrows show what they are to. **A way that is as it was is no longer laid
+again each hour**, which the drawing of the counters gains.
+
+## 53. The battles on the map (2026-12-25)
+
+What the battles shown on the ground (`mechanics/mapbattles.md`) cost, one export of BlackICE with the player's box off and on, twice each
+in turn, with eighteen fights in view at once put there by hand - land, sea, bombers, fighters, three quarters of the most
+there can be - 1920 by 1080, silent, `--perf` with every other window kept out; medians in ms:
+
+| | the frame, off | on | the processor's drawing, off | on | the graphics card, off | on | its own step, on |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| paused | 0.79 | 0.81 | 0.37 | 0.38 | 0.58 | 0.60 | 0.00 |
+| running slowly | 0.81 | 0.82 | 0.38 | 0.38 | 0.58 | 0.60 | 0.00 |
+| panned | 1.57 | 1.60 | 0.41 | 0.41 | 0.58 | 0.61 | 0.00 |
+| the top speed | 1.42 and 1.54 | 2.11 and 1.42 | 0.51 | 0.53 | 0.68 | 0.70 | 0.00 (99th 0.02) |
+
+So a fiftieth of a millisecond on either side; the top speed's frames differ from run to run by what happens in the game, on and off alike. The
+memory a frame is the same, 8 KB. Every shot is worked out in the vertex shader from its number and the clock: a frame sets three
+figures, and the fights' own vectors only as one of them changes or the camera moves. With no battle in view the layer is hidden.
+
+Measured again the same day, with a battle made larger at the heights one plays at and a hundred and eighteen quads to a fight, at 2560 by 1080; medians in ms:
+
+| | the frame, off | on | the graphics card, off | on |
+| --- | --- | --- | --- | --- |
+| the eighteen fights, all in view, paused | 0.90 | 0.92 | 0.70 | 0.74 |
+| running slowly; panned | 0.91; 1.69 | 0.92; 1.69 | 0.70 | 0.75 |
+| from close by, paused | 0.87 | 0.91 | 0.65 | 0.77 |
+| running slowly; panned | 0.87; 2.11 | 0.91; 2.14 | 0.65 | 0.78; 0.76 |
+| the save of 1960, none of the player's battles in view, paused | 1.20 | 1.20 | 0.56 | 0.56 |
+| running slowly; panned; the top speed | 1.20; 2.81; 2.20 | 1.20; 2.83; 2.18 | 0.56; 0.55; 0.66 | the same |
+
+**The first battle of a game** holds no frame: over twenty seconds in which the first one appears, a frame's worst was 86 and 89 ms with it
+and 92 and 80 without - the hours' own - and its own step's worst 0.22.
+
+**With the battles fixed on the ground and the allies' battles in** (2026-12-25, a fresh export, 2560 by 1080, both boxes off and both on, twice in
+turn): eighteen fights put there by hand and up to twenty-four markers of allied battles in view (`combatview.md`, section 8), at war in 1942; and the save of 1960, at
+peace, with none. Medians in ms, off and on:
+
+| | the frame | the processor's drawing | the graphics card | memory a frame |
+| --- | --- | --- | --- | --- |
+| eighteen fights and the markers, paused | 1.11, 1.28 | 0.52, 0.61 | 0.71, 0.74 | 32 KB, the same |
+| running slowly | 1.16, 1.28 | 0.55, 0.62 | 0.72, 0.75 | 40 KB, the same |
+| panned | 1.75, 1.88 | 0.58, 0.63 | 0.72, 0.75 | 8 KB, the same |
+| zoomed out and in | 1.77, 1.93 | 0.58, 0.64 | 0.72, 0.75 | 16 KB, the same |
+| the top speed | 1.87, 2.03 | 0.63, 0.70 | 0.75, 0.78 | 16 KB, the same |
+| 1960: paused | 1.37, 1.38 | 0.67, 0.67 | 0.73, 0.73 | 8 and 16 KB |
+| panned; zoomed; the top speed | 3.05, 3.01; 2.96, 2.97; 2.18, 2.17 | 0.71; 0.98; 0.95 | 0.73; 0.77; 0.80 | the same |
+
+So a sixth of a millisecond with a front full of them and nothing without. The fights' own step is under a hundredth; the rest is mostly the markers, some
+160 drawing calls for the lot. The table's first five rows are the first of the two pairs: the second gave the same at rest (1.12, 1.28), and its other phases ran
+beside other work on the machine and are left out. The rows of 1960 are the second pair; the first says the same but at rest (1.38, 1.46).
+
+## 54. The counters in the order they stand (2026-12-25)
+
+What drawing the nearer counter over the farther one costs (`mechanics/mapunits.md`, 15), an export of before and of after in turn, BlackICE's save of 1960
+at 2560 by 1080 with every other window kept out, Europe whole with some hundreds of stacks in view and from close by; medians in ms:
+
+| | the frame, before | after | the counters drawn, before | after | a frame of their motion, before | after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Europe, paused | 2.37 and 2.36 | 2.39 | nothing | nothing | nothing | nothing |
+| panned | 3.79 and 3.92 | 3.91 | 0.74 | 0.80 | - | - |
+| the top speed | 2.38 and 2.38 | 2.44 | 1.46 (99th) | 1.71 (99th) | 0.01 | 0.04 |
+| close by, paused; panned; the top speed | 1.42; 2.80; 1.25 | 1.32; 2.83; 1.25 | 0.61, panned | 0.61 | 0.00 | 0.01 |
+
+At rest nothing is looked at. A frame in which a counter travels puts the stacks in order again, 0.1 ms with Europe in view. The memory a drawing takes is the same:
+266 KB, 84 close by.
+
+## 55. A battle's marker in two views (2026-12-25)
+
+What the small view of the battles' markers and the way between the two cost (`mechanics/uilanguage.md`, 11.7, `views`): one export with BlackICE's markers as they
+were, the plate at every height, and with two views, by turns, three runs of the one and one of the other as it ended up, twenty-four markers put there by hand beside the real ones, eight of them going badly and so swelling, the war of 1942 at 2560 by 1080 with every
+other window kept out; medians in ms:
+
+| | the frame, one view | two | the processor's drawing, one | two | the graphics card, one | two | memory a frame |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| from far off, paused | 1.25, 1.26, 1.26 | 1.23 | 0.57 to 0.59 | 0.58 | 0.73 | 0.71 | 16 KB, the same |
+| running slowly | 1.29, 1.29, 1.28 | 1.25 | 0.59 | 0.59 | 0.73 | 0.71 | the same |
+| moved | 2.03 | 2.08 | 0.52 | 0.52 | 0.68 | 0.68 | 88 KB, the same |
+| zoomed to and fro through the height they open at, seven times | 2.03 (99th 3.03 to 3.20) | 2.04 (3.12) | 0.60 | 0.60 | 0.75 | 0.74 | 96 KB, the same |
+| from close by, paused | 2.00 | 2.01 | 0.63 | 0.63 | 0.77 | 0.77 | the same |
+
+**A ring was a hundred and ninety-four smoothed lines**: each edge of a polygon that is neither across nor down has a smoothed line of its own, three commands of the renderer's, and two dozen
+badges cost the drawing 1.6 ms a frame, at rest, before their edges were smoothed in one piece (`CUiCanvasPainter.EdgesTogether`). That is done for the markers alone: a window has a ring or two, and its look stays to the pixel.
+
+## 56. A panel made as large as the page (2026-12-30)
+
+What `widens` (`mechanics/uilanguage.md`, 10.4) costs, on an export with BlackICE's save of January 1960, the longest lists there are (eighty nations, two hundred kinds of unit, a hundred trades), 1920 by 1080. The machine was not quiet: other work ran
+beside it, so the figures are of the stretches in which the pages themselves opened as fast as in the run before.
+
+| the frame of the press, in ms of work | as first built | as it is |
+| --- | --- | --- |
+| Diplomacy's nations made wide; put back | 52; 25 | 47; 18 |
+| the same a second time | 48; 42 | 19; 25 |
+| its decisions made wide | 44 | 23 |
+| Production's trades made wide; put back | 52; 39 | 50; 17 |
+| the theatre's forces made wide; put back | 82; 64 | 43; 46 |
+| for comparison, Diplomacy opened; Production opened | 90; 70 | 86; 67 |
+
+Ten to forty of these are the collector's pause, which that save's heap makes long. The way itself runs at the screen's own rate, its frames 2 to 5 ms of work; at rest a wide panel costs what a page does or less (the median 1.7 to 4 ms), the page under it nothing.
+
+**What it was is the rows**: a list of `uneven` rows laid every one of them out in the frame it was given another width in, seen or not. Now those out of sight wait (`CGuiListBox.WidensLater`), each as high meanwhile as it last was in that width, and on the way out
+those that show go by ten milliseconds a frame (`CUiAnimator.RowsEachFrame`).
+
+## 57. What refineries' own capacity costs
 
 `profile <install> 3 warm=1 hash` of a late-war BlackICE game (1 October 1942, nobody played), the build before the choice
 `refinery_capacity` beside the build with it, in turn, one run at a time.
@@ -2327,21 +2551,286 @@ day before against 5,056, 5,261 and 5,410 with; the order turned round and the m
 does not know the choice and so plays another game from the first midnight. The step the refining is in, 203 to 227 ms at each midnight
 against 218 to 235.
 
-## 50. What keeping cut-off land from the rebels costs
+## 58. What the declared interface and the map look hold, and what they cost at the top speed
+
+Measured 2026-12-30 and 31 on exports, BlackICE, Italy from 1 January 1936 paused on the map, and again after 50 seconds at the
+top speed with no limit on the frames; a Ryzen 7 9800X3D. *Own* is the process's own memory (`RssAnon`). The runs were held to 5 GB,
+which .NET reads as a computer of 3,840 MB, so its collector gives back sooner than it does for a player. Without the
+declared interface and the map look, own was 1,683 MB on the map, 2,162 after the 50 seconds, and 44.7 hours went by a second; with them
+2,916, 4,032 and 38.8. What each piece holds was found by marking the heaps, .NET's and the C library's, around the making of each
+screen, with `dotnet-gcdump` for what .NET holds by type and `dotnet-trace` (the collector's events, verbose) for who allocates.
+
+**The technology screen's trees.** Every folder's tree was made behind the loading screen and kept: 851 `tech_entry` windows, 1,631 small
+ones in them, 23,570 nodes, 124 MB of .NET's and 238 of the engine's. A folder's tree is made as it is opened now and let go as another
+is (`CTechnologyView.LetGo`), as the original makes it: ten to fifty milliseconds for the twelve to fifty-two entries of one.
+
+**The map's distance fields and fronts** (`mechanics/mapdraw.md`, section 9). `OpenhoiBorderField` was held as four bytes a pixel of
+the whole map, once by .NET and once by the engine's image, beside a figure of four bytes a pixel to work in, a copy of the raster and the
+last three sets of colours at two bytes a pixel: 235 MB. And each time a province changed hands, some fifteen times a
+minute at the top speed, it was all worked out again, with 60 MB of arrays let go after each and 24 more for the set kept; the fronts likewise,
+18 MB, whether an effect read them or not. .NET frees arrays that large only in a full collection, so they stood by the hundred
+megabytes: that was the growth at the top speed, 283 MB of large objects on the map and 714 after 50 seconds, where a game
+without them has 113 and 124. Now each channel is held in squares of 64 pixels (`CMapTiles`), one the same all over as a byte, the alpha as
+two classes a province; a change works out the squares within 50 pixels of it alone, in buffers under the large objects' size; a set
+of colours kept shares every square that is the same; and the picture for the texture is written into memory of the system's that
+is given back at once (`CMapImages`). **The bytes are the same**: old and new were set side by side on BlackICE's map - 14,201 provinces,
+110 countries, twelve changes of one to thirty-four provinces, every province a colour of its own, one colour, none, a set put back - and the
+fronts with no, few, many and all countries at war: none of the 48.5 million bytes of a field and none of a front's 3 million
+differ. A change takes 4 to 7 ms where it took 60 to 150, over all the processor's cores.
+
+**Typefaces measured at 200 pixels** (`mechanics/interface.md`, section 6). The size a font is drawn at is found by setting its letters
+200 pixels high; the text server drew each letter for it, into pictures of some megabytes a typeface held beside the ones on the
+card, and kept them for the run. A mod with a typeface beside each of its fonts - BlackICE's has 32 - held 148 MB so, the base game's stand-ins 37. The
+size is let go of once the typeface is measured (`CGuiFonts.ForgetProbe`): 31 MB stays.
+
+**The pictures of elements a declaration draws.** An element placed with `draw = face` kept what draws it in a faithful game - an icon's
+and a button's `TextureRect`, a button's material and caption, a flag's shield, the control a text box is cut off on - bare and never seen. A
+control is 3.7 KB of the engine's, a material 1.1 and a block of the card's. They are not made (`CGuiObject.Faced`), and are made
+where another look, or a `when`, has the element drawn by its own picture (`MakePicture`).
+
+**A fill as primitives.** The painter of a declared window filled each plate, rule and bar as a polygon and drew each outline as a polyline,
+which the renderer gives a vertex and an index buffer of their own on the card: 5 KB of memory each, and a draw call. A convex outline of
+up to twelve corners is primitives now, three or four corners each, some hundred bytes in the item's list and drawn together; an outline that
+runs across and down likewise, mitred as the renderer mitres it (`CUiCanvasPainter.Fill`, `Straight`). Seen, a technology's card took 158 KB
+of the engine's and takes 77, a line of the production queue 190 and 100, a building's 111 and 24.
+
+**The declared windows drawn once behind the loading screen** (`CUiClient.ShowUnseen`) were all 336 made at once, 155 MB of the engine's, and let go
+together; the C library keeps such room and little fits into its pieces. They go twenty-four at a time, and the front end's - the lobby alone kept 19 MB,
+the end screen 37 - are declared `prepare = never` and left out.
+Since 2027-01-01 most of it is done before the main menu (section 64).
+
+**What the top bar did in every frame of a game at its top speed.** Of 11.8 GB allocated in 25 seconds there the interface made 2.0, and it had 11 of a minute's
+seconds of the main thread, nearly all for one window: the stocks' figures roll over as they change, once a day, and at that speed some always are. Three things, each measured by window:
+
+- A node painted again had the window's whole list cut into canvas items anew and compared with the last. The plan is **patched where the node's commands stand** now
+  (`CUiCanvasPlan.Patch`), and what draws the same as before is not drawn again.
+- The date, words of the mod's bound to an element, had the whole bar laid out each hour. Where an element is read for nothing but such words, and their box is as large whatever
+  they say, **the words alone are written** (`CUiSurface.Say`): 2.7 ms and 0.5.
+- What a token of the look comes to, how wide a letter is and how high a typeface's line were worked out for every letter in every frame. They are kept (`CUiLook.Colour`,
+  `CUiGodotMeasure.Advance`).
+
+A frame of the top bar with figures rolling: 0.26 ms and 92 KB before, 0.08 and 35 after. A material's layer is a rectangle of the renderer's and no polygon with buffers of its own.
+
+**Views of the map that are never drawn.** The land has four ways of being drawn, two styles near and far, and the sea its own; the loading screen makes each, so that no
+first choice of a map mode stops the map (`mechanics/loadingscreen.md`). A way is some 2,700 instances with materials of their own: 48 MB of the engine's and a quarter of a second. Under a map look with
+`near_at_every_height` the far ones are never shown (`mechanics/mapdraw.md`, section 9), and are not made now; a look that has them, taken while a game runs, makes them as it comes.
+
+**The letters' distance fields.** What a `view` enlarges is drawn from fields of every letter of the look's typefaces (`mechanics/uilanguage.md`, section 8.1), 0.6 of the 1.4 seconds the declared windows took
+behind the loading screen. They are begun as the interface is read, on a thread beside the load, and only waited for there (`CUiTypefaces.BeginFields`).
+
+**The holes a load leaves in the C library's heap**, where the engine's own objects are, are given back with the collector's (`CMemoryReturn`, section 12): some 100 MB that nothing used and
+the library kept. It is what the load itself took and let go of; without the declared interface 10 MB stood so.
+
+**The pages made as they are opened.** BlackICE had its nine pages made, filled and drawn behind the loading screen (`prepare = at_load`) and kept: 10,300 nodes, 60 MB of .NET's and some 120 of the
+engine's, for whoever opens them or not. It does not any more; a page is made as it is first opened. What stood in the way of that was three things that held the frame, and none of them is the page:
+
+- *What a page of the mod's Lua reads once and for all.* The one docked in the politics screen worked its tables out in the frame it was first asked in, 81 ms. The six docked pages are asked
+  once behind the loading screen (`CNativePages.GatherDocked`), 0.15 s in all, their windows not made.
+- *Rows nobody sees.* Diplomacy made a row for each of 135 countries, Production one for every trade, convoy and line: in the save of 1960 the first opening of Production held a frame 299 ms, and 238 without the
+  declared interface. The rows are made as they come into view (`CGuiListBox.AddLater`, `Later`).
+- *Collections*, 15 to 25 ms each, which come with a page or without one.
+
+The slowest frame of each page's first opening, in ms, the clock paused, one run each:
+
+| | Production | Diplomacy | Technology | Politics | Intelligence | Theatres |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1936, made at the load | 53 | 35 | 14 | 63 | 64 | 36 |
+| 1936, now (two runs) | 65, 90 | 61, 86 | 34, 33 | 64, 65 | 45, 46 | 44, 42 |
+| 1960, without the declared interface | 238 | 77 | 136 | 67 | 30 | 74 |
+| 1960, now | 63 | 99 | 56 | 57 | 45 | 84 |
+
+**The interface's files read twice.** The loading screen reads them by themselves as the program starts, and the game's own interface read them all again: 0.22 s, and everything they declare, in all five
+themes, held twice for the run, 31 MB. The one reading is taken over, checked then against the `.gui` declarations (`CUiEarly.Take`, `CUiLoader.Finish`).
+
+**And the game was not the same.** The production screen made ready at the load held lend-lease to its limit as an open one does, and sent it: Italy's save of 1 January 1936 run thirty hours
+with nothing pressed had 16,504 energy and 0.03 dissent, where without the declared interface it has 16,557 and 0.07. It has those now (`mechanics/sliders.md`, section 2).
+
+**All of it together**, exports of 31 December, one game at a time; the middle of four runs without the declared interface and the map look, of two as it was, of three now; 1960 one run each:
+
+| | without | as it was | now |
+| --- | --- | --- | --- |
+| own memory on the map, 1936 | 1,689 MB | 2,977 | 1,924 |
+| after 50 seconds at the top speed | 2,129 | 4,111 | 2,484 |
+| after ten minutes there, watched | 2,621 | 3,829 | 2,990 |
+| hours a second | 44.7 | 39.2 | 43.7 |
+| from the start of the program to the map | 12.5 s | 20.0 | 16.6 |
+| own memory in the main menu | 1,854 MB | 1,931 | 1,573 |
+| nodes on the map | 22,458 | 58,836 | 17,563 |
+| the save of 1960: own memory on the map; after 25 seconds at the top speed | 2,547; 2,771 MB | 4,054; 4,629 | 2,771; 3,008 |
+
+**Left**: 235 MB on the map, 70 of them .NET's; some 120 more than without after a while at the top speed, not told apart; and four seconds of loading - 0.6 the world itself being read more slowly, about half of it for
+the loading screen's window beside it, 0.2 the mod's own typefaces, 0.8 each declared window drawn once, 0.3 the mod's Lua pages, and two seconds in making the map and the screens and in the map's first frames under its look, not told apart.
+
+**The look is the same**: ten groups of windows in each of the five themes, default and compact, and eighteen more in the first one at its default size, photographed on the engine before and after and set side by side, 977 pictures. Not photographed: the windows of a late war,
+the replay's, the chat and the map modes. What differs is
+what differs between two runs of one engine - a flag waving, words in a box one types in standing a pixel higher or lower - and the thumb of a list whose rows are not all made yet, up to seven pixels longer or shorter.
+
+## 59. What keeping cut-off land from the rebels costs
 
 `profile <install> 3 warm=1 hash` of a late-war BlackICE game (1 October 1942, nobody played), the build before the fix
 `rebels_leave_stranded_land` beside the build with it, in turn, one run at a time: 3,712, 3,807 and 3,645 ms a day before,
 3,660, 3,697 and 3,782 with - no slower beyond the spread of the runs. The step it is in, 0.90 to 0.92 ms an hour before
 and 0.91 to 0.95 with; the garbage is 1,140 MB a day in both, and no such land changed hands, so the hash is the same.
 
-## 51. What keeping the front sectors in a recording costs
+## 60. What keeping the front sectors in a recording costs
 
 `headless <install> 1939.12.6 load=<a BlackICE game of 1 December 1939, nobody played, front_sectors on> record=FILE hash`, five days,
 the build before beside the build with it, in turn, one run at a time: 14.0, 10.8 and 10.8 s before, 16.2, 11.4 and 10.4 with, the first
 of each on a cold disk - no slower beyond the spread of the runs. The recording is 275 KB where it was 267, and the hash is the same at 5 of 5
 midnights. A game that is not recorded does none of it.
 
-## 52. What the leader window left behind each time it was opened
+## 61. What stands in memory unused
+
+Exports of 1 January 2027, BlackICE with its map look, a Ryzen 7 9800X3D and an NVIDIA card, other programs running beside them, so that the times are rough; what is
+counted is not.
+
+### 61.1 The loading screen's pictures
+
+A mod's slideshow shows some five or six pictures of 1920 by 1080 while a game loads. The screen's node went with the load, and the textures its code held
+stood until the collector's next full collection, which may be minutes away. They are let go of as the screen is taken away
+(`CLoadingPicture._ExitTree`), and each decoded picture as soon as its texture is made. As the game comes up, by the engine's own count, two runs each: textures 435 and 444 MB
+before, 393 and 393 after. Nothing else of the count differs. The driver counts the card's memory by the blocks the engine has from it, 908 MB in all four: what is let go
+of is room for the next textures, not a smaller figure in a system monitor.
+
+### 61.2 The collector's spare room, while nobody plays
+
+A game at the top speed grows by some 700 MB in its first two minutes and by little after. Most of that is room: what the collector freed and holds for what comes next. One
+giving back (section 12) returns it and stops the frames for as long as it takes, 0.37 to 0.48 s here and 0.68 s with two other games running beside it. Behind the loading screen of every game, and of
+the way back to the menu, it is done already. **In play it is done only while nobody plays** (`CSpareRoom`, `CSpareRoomWatch`), all of it at once:
+
+- the system has said that the window lost the focus, and the clock is stopped, with no hour under way and no playback on its way to a place;
+- nothing has been touched for **60 seconds**, the pointer moved over the window counted as a touch;
+- the collector holds at least **256 MB more** than the last giving back left it, asked once for each time away;
+- **five minutes** have gone by since the last;
+- never in a game between machines, where one that stands holds up the others.
+
+A clock running under another window is no such moment: the player may be watching it on a second screen. Nor is the game menu, which moves. **What can be seen of it**: the map's water stands still for
+that half second, on a window nobody has touched for a minute. And a player who comes back in that very half second finds the game answering at its end; that is why the wait is a minute and not ten seconds.
+It is not impossible, only rare.
+
+| one run, Italy 1936, the finished thing with its own times | |
+| --- | --- |
+| another window in front for 70 s, the clock running at the top speed | nothing done |
+| the clock stopped for 70 s, the game's window in front | nothing done |
+| both, after 5 minutes at the top speed | once, after 60 s: own memory 3,105 MB to 2,215, fair share 3,631 to 2,730, 479 ms |
+| 25 s played on at the top speed after it; the 240 s before it | 99 of 100 pictures under 11.4 ms, the longest 35; 12.1 and 79 |
+
+**The music plays through it.** The engine mixes sound on a thread of its own, which the collector does not stop. Recorded from a sound system of the test's own: in a minute with twelve givings back, one
+every five seconds, no gap of 3 ms or more. Two more runs with other games beside them had four gaps of 11 ms, one buffer: three where nothing was given back, one within some tenths of a second of a giving back's beginning.
+
+Nothing of the game is read but whether it stands, and nothing changed. `SpareRoomWatchTests` has when it is due.
+
+### 61.3 Tried and not taken: a smaller buffer for what goes to the card
+
+What goes to the card passes through a buffer of the engine's that grows to 128 MB at most and is never given back (`rendering_device/staging_buffer/max_size_mb`). Held to
+32 MB the game holds 110 to 130 MB less. But whenever the political map's borders are made again - a province changing hands, a change of the map mode - 46 MB go through it at once, and what
+does not fit waits for the card. BlackICE's war of 1942: 32 changes of the map mode, the map zoomed out and in ten times, six great countries annexed by the console (9,911 provinces changed hands, 3,060 at most in one
+frame); three runs of each size in turn, two of 64, other games beside them.
+
+| | 128 MB | 64 MB | 32 MB |
+| --- | --- | --- | --- |
+| the borders' 46 MB handed over, the middle of 27 in each run | 3.4, 3.8 ms | 3.7, 3.7 | 8.7, 9.3, 14.5 |
+| the longest of them | 5.9 | 6.3 | 35.6 |
+| zooming: pictures over 16.7 ms | 1, 1, 2 | 1, 3 | 10, 19, 22 |
+| memory the driver holds in common with the program | 340 to 354 MB | 340 to 354 | 203 to 226 |
+
+So 32 MB makes pictures longer each time the borders change, and 64 gives nothing back. It may be asked again if what goes to the card for the borders becomes less. In the first run at 128 MB the map modes were not pressed,
+so its borders are not in the table. Not tried: a size between, and a second game loaded.
+
+## 62. The first zoom far out (2027-01-01)
+
+The first time the countries' names came into view the game stood still for a third of a second: their four large fonts were
+made in that frame, about 275 ms with every core at work (`mechanics/interface.md`, section 6), and some eighty names laid
+over their countries, about 35 (`mechanics/mapnames.md`).
+
+**Both are done beforehand, beside the frames.** As a map view is made one thread begins the fields of the four fonts' glyphs
+(`CGuiFonts.BeginAhead`), one after another, while the rest is loaded; as each font's are done the font is made, one a frame,
+and then the names are laid out on a thread (`CCountryMapNames.Step`). Nothing of the game that changes is read there: a name
+rests on the raster, the provinces' boxes, which provinces are sea, and its piece of land, a set made on the main thread and never
+written to after. A name is taken over only where it is still wanted with the signature it was laid for.
+
+**Nothing waits for it, and nothing is missing without it.** A font asked for early has what is left of its fields made at once on every core
+(`CDistanceFieldWork`), and a name not laid out when it is drawn is laid out there: at worst the frame is what it was. The fonts are the
+interface's and so made once for as long as the program keeps it - the main menu's map begins them, and a second game or a loaded
+save finds them made; interface files read again begin them again. A font of a mod's that is not drawn from its own glyphs, a Chinese
+translation's among them, has nothing to begin, and its names are laid out ahead all the same.
+
+The longest frame of the way out from the height a game opens at, BlackICE, 1936, exports, 1920 x 1080, other programs beside:
+
+| | before | now |
+| --- | --- | --- |
+| the first way out, some ten seconds into the game | 361, 531 ms | 11.5, 20.7 |
+| at once, in the game's first frames | 398, 335 | 12.8, 18.8 |
+| from the start of the program to the game's first frame | 18.5, 16.6, 16.0, 16.4 s | 16.1, 21.4, 16.5, 18.2 |
+
+The loading is no longer beyond the spread of the runs; the second run of each pair now had other games running beside it.
+
+## 63. What the map drew that nobody sees (2027-01-01)
+
+Three things, found by taking one part of the map after another out of the picture:
+
+- **The original's border lines on a political map that has none of them.** BlackICE's effect files draw the borders there
+  from the distance fields and give the original's lines an alpha of nought, and they were drawn all the same: about half of all
+  the map's draw calls. A map look says so now (`political_borders = no`; `mechanics/mapdraw.md`, section 9), and the
+  camera's mask leaves their layer out (`CMapSurface.BordersDrawn`). Their meshes, materials and lookup stay as they are and follow the
+  game, so another map mode has them by one change of the mask: nothing is made, and nothing put into or taken out of the
+  engine's tree, which is what made showing thousands of nodes slow (section 2).
+- **The sea zones' borders, a mesh a tile**, over 900 drawn one after another with the map far out. Four by four tiles are a
+  mesh now (`CWaterBorderGroups`). They are made once, with the surface; no change of hands touches them. A mesh is drawn in
+  one copy of the map as a whole, so they are no larger: on a screen wider than some 2.5 to 1 with the whole map's height in view
+  a piece at the far edge may stand in the other copy up to 100 map pixels sooner than a tile did.
+- **The screen's halvings, made for every frame** because the screen pass's shader names them for its blur, though nothing is
+  blurred but by a leaning camera and the game's opening. The pass is two shaders, one without
+  (`MapScreenFlat.gdshader`), and the one that is needed is shown. Both are drawn in the pass's first three frames, the one not
+  needed under the other with nought for every strength, so that neither is first compiled as the camera comes down.
+
+BlackICE, 1936, the clock stopped, exports, 1920 x 1080, one run each beside other programs; the median frame, the draw calls, the card's and
+the drawing processor's time, ms:
+
+| | before | now |
+| --- | --- | --- |
+| political, the height a game opens at | 1.31; 1,859; 0.58; 0.57 | 1.00; 915; 0.37; 0.37 |
+| political, near, the camera leaning | 1.52; 1,381; 0.51; 0.47 | 1.03; 554; 0.37; 0.29 |
+| political, far out | 3.33; 7,307; 0.97; 1.92 | 2.03; 3,387; 0.68; 0.95 |
+| terrain, the height a game opens at | 1.38; 1,859; 0.51; 0.58 | 1.24; 1,821; 0.45; 0.55 |
+| terrain, far out | 3.39; 7,295; 0.85; 1.93 | 2.68; 5,049; 0.78; 1.38 |
+
+A change of map mode has a frame or two of 15 to 60 ms in both, the colours and the borders' lookup made again and a collection where one falls in;
+coming near, where the other pass takes over, the longest was 66 before and 26 now.
+
+**The pictures are the same.** A hundred and eleven set beside each other, the water held and the camera not moved: at four heights every map mode, a unit
+chosen, a page and the menu open in Black ICE, and map modes in Classic and Cold War; and seven under the Legacy map. 107 have no pixel
+that differs. Two, of a unit chosen nearer the ground, differ in the running dashes of the lines to its headquarters, and two in Classic by one step of colour in
+two and three pixels of the interface. Two runs of the build before, set beside each other at one of these heights, differ in the same ways.
+
+## 64. The declared windows drawn once before the main menu, and the builders as they are opened (2027-01-01)
+
+Exports of BlackICE in its first theme, 1920 x 1080, hidden, no limit on the frames; the build before beside the build with them.
+
+**The declared windows drawn once** (`mechanics/loadingscreen.md`, section 4) took 0.68 s of each entry into a game with the computer quiet and 0.85 to 1.03
+beside other work. Two thirds of that is what each window first needs - 549 pictures, five shaders, its tree, its letters - and the rest the making of 319
+windows nobody sees, which a second game of a run paid again for nothing. They are drawn while the front end's files are read on their own threads, 0.9 s to
+6 s from the program's start, and the client keeps what was drawn. From Play to the map ready, one quiet run each: **7.5 s before, 6.8 after**; in a second and a
+third game of the run likewise nothing is drawn. From the start to the loading's end, three runs each in turn: 11.3 to 11.8 s before, 11.0 to 12.3 after, the last beside other work: no
+longer beyond the spread. The main menu is not touched: twenty seconds of it had a middle frame of 2.7 ms and a longest of 7.7 before, 2.7 and 10.3 after.
+
+*Behind the main menu itself* it was tried first, one or two windows a frame, and not kept: the technology screen's home takes some 45 ms to make and nine others over 7,
+none of which can be cut, and the garbage of all brought four to seven collections of 10 to 20 ms into a picture that moves all the time.
+
+**The builders made as they are opened.** The production screen made the division designer, the ship, air and brigade builders with itself, 11 ms of its first
+opening with their pictures and letters at hand and some 23 without; each is made as it is first opened now (`CBuilderWindow.Make`). The longest frame of a first
+opening in ms, Italy on 1 January 1936, the clock paused, three runs each, other work beside most of them, .NET's collections in them:
+
+| | Production | division | ship | air | brigade |
+| --- | --- | --- | --- | --- | --- |
+| before | 55, 64, 74 | 77, 91, 96 | 15, 17, 17 | 34, 10, 9 | 82, 53, 38 |
+| after | 77, 43, 41 | 65, 54, 98 | 41, 19, 34 | 67, 10, 47 | 50, 42, 159 |
+
+The first and the last of *after* had the most beside them (7.2 and 5.5 processors' worth; 2.2 in the middle one): what a builder's own making adds to its opening, 2 to 5 ms, is under that spread.
+The listing of the 23,000 portraits, which the first look for a picture that is not there makes off Windows, takes 9 to 17 ms and 6 more for the install's; for a game begun from the
+menu it was made before the game was, so it is not read ahead.
+
+## 65. What the leader window left behind each time it was opened
 
 A player of BlackICE reported that changing the leaders of a large stack made the leader window open slower and slower, and that the
 game closed itself after about fifteen. Exports, Direct3D 12, a new BlackICE game as Germany, paused, three divisions selected: the
@@ -2377,7 +2866,10 @@ The first opening of the filter has its rows to make, some 40 ms by the differen
 trait taken out of the filter, the list dragged to its middle and the mouse over a row, and a leader picked there and the window opened
 again, are the same pixel for pixel as the build before.
 
-## 53. An enhanced game's climates worked out once a day
+With the interface language joined in, the rows are the list's own late ones instead (`CGuiListBox.AddLater`), which a declared window lays
+out as it lays out any other; `CGuiLateRow` is kept and unused. The times above are upstream's and were not taken again.
+
+## 66. An enhanced game's climates worked out once a day
 
 A mod's climates and weather regions (`mechanics/weather.md`, section 1a) made the weather's hour three to four times
 as long. Every figure of a climate - its humidity, cloud, wind and rain bar, its temperature by day and by night, the
@@ -2412,7 +2904,7 @@ days and after three from a save of July 1944, its record too.
 **Left**: the day's first hour works every province out, about 2 ms on 32 threads. In the first days after the engine
 starts it can take 15 to 20 ms, until the runtime has compiled it in full; with tiered compilation off it never did.
 
-## 54. What the climates cost in a whole game
+## 67. What the climates cost in a whole game
 
 `profile <install> 3 warm=1 hash` of a BlackICE game nobody played, saved on 1 July 1944, three set-ups in turn, three runs of each:
 

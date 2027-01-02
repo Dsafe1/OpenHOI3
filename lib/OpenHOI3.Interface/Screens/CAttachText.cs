@@ -61,6 +61,18 @@ public static class CAttachText
 		return list;
 	}
 
+	/// <summary>Ours, for a mod's keys over the list: the commanders offered in the order chosen, equals as they were given.</summary>
+	public static IEnumerable<CUnit> Ordered(CGameState state, CUnit unit, IReadOnlyList<CUnit> candidates, EAttachmentOrder order)
+	{
+		return order switch
+		{
+			EAttachmentOrder.Distance => candidates.OrderBy(candidate => Distance(state, unit, candidate)),
+			EAttachmentOrder.Name => candidates.OrderBy(candidate => candidate.Name, System.StringComparer.CurrentCultureIgnoreCase),
+			EAttachmentOrder.Rank => candidates.OrderByDescending(candidate => candidate.Kind).ThenBy(candidate => Distance(state, unit, candidate)),
+			_ => candidates,
+		};
+	}
+
 	/// <summary>Whether <paramref name="a"/> goes after <paramref name="b"/>: a land unit wants its lowest ranks first, anything else its highest; then the further goes after.</summary>
 	public static bool SortsAfter(CGameState state, CUnit subject, CUnit a, CUnit b)
 	{

@@ -49,6 +49,14 @@ public partial class CMinimapView : Control
 		}
 		_picture = Icon(Picture);
 		_overlay = Icon(Overlay);
+		TakePicture();
+		TakeMapLook();
+		_gui.MapLookChanged += TakeMapLook;
+		if (_gui.UiLanguage is { } language)
+		{
+			language.LookChanged += TakePicture;
+			TreeExiting += () => language.LookChanged -= TakePicture;
+		}
 		_frame = new CMinimapFrameLine { Name = "Frame" };
 		AddChild(_frame);
 		if (_picture is not null)
@@ -64,10 +72,72 @@ public partial class CMinimapView : Control
 	public override void _ExitTree()
 	{
 		_map.CameraMoved -= UpdateFrame;
+		_gui.MapLookChanged -= TakeMapLook;
 	}
+
+	/// <summary>
+	/// The picture the theme has in place of the declared one (<c>docs/mechanics/uilanguage.md</c>, section 8.2), in that
+	/// one's room; the declared one where it has none.
+	/// </summary>
+	private void TakePicture()
+	{
+		if (_picture is not { GuiType: CGuiIconType { Sprite: var declared } } || _gui.UiLanguage is not { } language)
+		{
+			return;
+		}
+		string named = language.Look.Picture(declared);
+		if (named != declared && language.Pictures.Find(named).Texture is { } texture)
+		{
+			_picture.ShowPicture(texture);
+			_themed = true;
+		}
+		else if (_themed)
+		{
+			_picture.ShowSprite();
+			_themed = false;
+		}
+	}
+
+	private bool _themed;
+
+	private const string GradeCode = @"shader_type canvas_item;
+uniform vec3 dark;
+uniform vec3 light;
+void fragment() {
+	COLOR.rgb = mix(dark, light, dot(texture(TEXTURE, UV).rgb, vec3(0.299, 0.587, 0.114)));
+}";
+
+	/// <summary>The picture drawn between the map look's two colours by its own light, where it gives them (mapdraw.md, section 9).</summary>
+	private void TakeMapLook()
+	{
+		if (_picture is null)
+		{
+			return;
+		}
+		if (_gui.MapLook.Minimap is not { } grade)
+		{
+			_picture.DrawThrough(null);
+			return;
+		}
+		var material = new ShaderMaterial { Shader = _grade ??= new Shader { Code = GradeCode } };
+		material.SetShaderParameter("dark", new Vector3(grade.Dark.X, grade.Dark.Y, grade.Dark.Z));
+		material.SetShaderParameter("light", new Vector3(grade.Light.X, grade.Light.Y, grade.Light.Z));
+		_picture.DrawThrough(material);
+	}
+
+	private Shader? _grade;
 
 	/// <summary>The picture's upper left corner on the screen - where a province's tooltip stands - or null where there is none.</summary>
 	public Vector2? Corner => _picture?.GetGlobalRect().Position;
+
+	/// <summary>The picture on the screen, or null where there is none.</summary>
+	public Rect2? PictureRect => _picture?.GetGlobalRect();
+
+	/// <summary>The picture where it rests, whatever carries the minimap for the moment.</summary>
+	public Rect2? RestingRect => _picture?.GetRect();
+
+	/// <summary>The picture's middle in the minimap's own pixels, unscaled, or its own middle where there is none.</summary>
+	public Vector2 PictureMiddle => _picture is { } picture ? picture.GetRect().GetCenter() : Size / 2f;
 
 	/// <summary>The hour of the day, which slides the overlay: set every hour, as the original sets it.</summary>
 	public void SetHour(int hour)
@@ -105,17 +175,19 @@ public partial class CMinimapView : Control
 		}
 		System.Numerics.Vector2 camera = _map.CameraOnMap;
 		System.Numerics.Vector2 mapSize = _map.MapSize;
-		Rect2 rect = _picture.GetGlobalRect();
+		// In the minimap's own terms, which its frame line draws in: where a mod's interface carries the minimap - moves and
+		// scales it with its sway - the frame goes with it, and is not left where the screen had it (frontendlook.md,
+		// section 10).
+		Rect2 rect = GetGlobalTransform().AffineInverse() * _picture.GetGlobalRect();
 		var corner = new System.Numerics.Vector2(rect.Position.X, rect.Position.Y);
 		var size = new System.Numerics.Vector2(rect.Size.X, rect.Size.Y);
 		System.Numerics.Vector2[] corners = CMinimapFrame.Corners(camera.X, camera.Y, _map.CameraHeight, mapSize.X, mapSize.Y,
 			corner, size);
 		System.Numerics.Vector2[] segments = CMinimapFrame.Clip(corners, corner, size);
 		var points = new Vector2[segments.Length];
-		Vector2 origin = GetGlobalRect().Position;
 		for (int index = 0; index < segments.Length; index++)
 		{
-			points[index] = new Vector2(segments[index].X, segments[index].Y) - origin;
+			points[index] = new Vector2(segments[index].X, segments[index].Y);
 		}
 		_frame.SetSegments(points);
 	}
@@ -127,15 +199,36 @@ public partial class CMinimapView : Control
 		{
 			return;
 		}
-		Rect2 rect = _picture.GetGlobalRect();
+		Go(_picture, press.Position);
+		_picture.AcceptEvent();
+	}
+
+	/// <summary>
+	/// The same press while the game's hours run beside the frame, when the interface is held and every other click waits for
+	/// them: this one moves the camera alone and asks nothing of the game, so it is taken at once. False where the picture is
+	/// not what lies under the pointer.
+	/// </summary>
+	public bool PressWhileHeld(InputEventMouseButton press)
+	{
+		if (_picture is null || !_picture.IsVisibleInTree() || GetViewport().GuiGetHoveredControl() != _picture)
+		{
+			return false;
+		}
+		Go(_picture, _picture.GetGlobalTransformWithCanvas().AffineInverse() * press.Position);
+		return true;
+	}
+
+	/// <summary>The camera taken to a point of the picture, in the picture's own pixels.</summary>
+	private void Go(CGuiIcon picture, Vector2 local)
+	{
+		Rect2 rect = picture.GetGlobalRect();
 		System.Numerics.Vector2 mapSize = _map.MapSize;
-		Vector2 mouse = _picture.GetGlobalTransform() * press.Position;
+		Vector2 mouse = picture.GetGlobalTransform() * local;
 		if (CMinimapFrame.Press(new System.Numerics.Vector2(mouse.X, mouse.Y),
 			new System.Numerics.Vector2(rect.Position.X, rect.Position.Y), new System.Numerics.Vector2(rect.Size.X, rect.Size.Y),
 			mapSize.X, mapSize.Y, out float x, out float y))
 		{
 			_map.JumpTo(x, y);
 		}
-		_picture.AcceptEvent();
 	}
 }

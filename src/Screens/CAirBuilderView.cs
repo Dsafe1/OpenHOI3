@@ -27,27 +27,8 @@ public partial class CAirBuilderView : CTypeBuilderView
 	protected override void ShowPicked(CSubUnitType? type)
 	{
 		base.ShowPicked(type);
-		if (Panel?.FindListBox("selected_plane_desc_list") is not { } list || ReferenceEquals(type, _described))
-		{
-			return;
-		}
-		_described = type;
-		list.Clear();
-		if (type is null)
-		{
-			return;
-		}
-		foreach (string line in Interface.Tooltips.CBrigadeTooltips.DescriptionLines(Context.Localisation.Localise, Context.Localisation.Find, Player, type))
-		{
-			if (Gui.CGuiWindow.CreateEntry(Context, "air_desc_entry") is { } row && row.FindTextBox("selected_plane_description") is { } text)
-			{
-				text.Text = line;
-				list.Add(row);
-			}
-		}
+		ListTechnologies("selected_plane_desc_list", type);
 	}
-
-	private CSubUnitType? _described;
 
 	protected override IReadOnlyDictionary<string, (string Text, string Delayed)> HeaderTooltips => CBuilderTooltips.Air;
 }

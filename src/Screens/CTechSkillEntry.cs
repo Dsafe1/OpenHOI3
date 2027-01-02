@@ -1,6 +1,8 @@
 
+using System;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Research;
@@ -18,8 +20,17 @@ public sealed class CTechSkillEntry
 	private readonly CGuiTextBox? _skill;
 	private readonly CGuiIcon? _indicator;
 
-	private CTechSkillEntry(CGuiWindow window, CTechnologyCategory category)
+	/// <summary>What a declared window may say beside its picture and its figure: its name, and whether it is a theory or a practical.</summary>
+	private const string NameFact = "skill_name", KindFact = "skill_kind";
+
+	private readonly Func<string, string?> _find;
+	private string? _grows;
+
+	private CTechSkillEntry(CGuiContext context, CGuiWindow window, CTechnologyCategory category)
 	{
+		_find = context.Localisation.Find;
+		window.Publish(NameFact, context.Localisation.Localise(category.Name));
+		window.Publish(KindFact, category.IsTheory ? "theory" : "practical");
 		Window = window;
 		Category = category;
 		_skill = window.FindTextBox("skill");
@@ -34,7 +45,13 @@ public sealed class CTechSkillEntry
 	public static CTechSkillEntry? Create(CGuiContext context, CTechnologyCategory category)
 	{
 		CGuiWindow? window = CGuiWindow.CreateEntry(context, "tech_category_skill_entry");
-		return window is null ? null : new CTechSkillEntry(window, category);
+		return window is null ? null : new CTechSkillEntry(context, window, category);
+	}
+
+	/// <summary>How it grows, in the mod's words, under a blank line; nothing where it has none. The same all game long.</summary>
+	public string Grows(CGameState state)
+	{
+		return _grows ??= CSkillGrowthText.For(_find, state, Category) is { Length: > 0 } said ? "\n\n" + said : "";
 	}
 
 	public void Update(CCountry country)

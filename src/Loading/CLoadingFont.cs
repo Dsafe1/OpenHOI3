@@ -22,6 +22,36 @@ public sealed class CLoadingFont
 		_font = fonts.FindTrueType(FontName) ?? fonts.Find(FontName);
 	}
 
+	/// <summary>How wide a line is drawn, in pixels; nought with no font.</summary>
+	public float Width(string line)
+	{
+		if (_font is { TrueType: true, Font: { } face })
+		{
+			return face.GetStringSize(Interface.Loading.CLoadingLayout.DisplayLine(line, _font.Reads), HorizontalAlignment.Left, -1f, _font.Size).X;
+		}
+		return _font?.Width(line) ?? 0f;
+	}
+
+	/// <summary>
+	/// A line from a left edge, its cell's middle at a height, in a colour of its own - a mod's placed line and its shadow
+	/// (<c>docs/mechanics/frontendlook.md</c>, section 2); white the font's own colour.
+	/// </summary>
+	public void DrawFrom(CanvasItem on, float left, float middle, string line, Color tint)
+	{
+		if (_font is null || line.Length == 0)
+		{
+			return;
+		}
+		if (_font.TrueType && _font.Font is { } face)
+		{
+			var at = new Vector2(left, middle - CGuiFonts.OwnHeight(face, _font.Size) / 2f + CGuiFonts.OwnAscent(face, _font.Size));
+			on.DrawString(face, at, Interface.Loading.CLoadingLayout.DisplayLine(line, _font.Reads), HorizontalAlignment.Left, -1f, _font.Size,
+				_font.Color * tint);
+			return;
+		}
+		_font.Draw(on, new Vector2(left, middle - _font.LineHeight / 2f + _font.Ascent), line, _font.Color * tint);
+	}
+
 	/// <summary>A line centred across and down a box, in the text's own bytes.</summary>
 	public void DrawCentred(CanvasItem on, Vector2 boxAt, Vector2 boxSize, string line)
 	{

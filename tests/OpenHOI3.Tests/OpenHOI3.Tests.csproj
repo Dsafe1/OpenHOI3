@@ -23,6 +23,8 @@
     <ProjectReference Include="../../lib/OpenHOI3.Content/OpenHOI3.Content.csproj" />
     <ProjectReference Include="../../lib/OpenHOI3.Interface/OpenHOI3.Interface.csproj" />
     <ProjectReference Include="../../lib/OpenHOI3.Lua/OpenHOI3.Lua.csproj" />
+    <!-- The interface language's check tool, run over a fake mod its tests write (Tools/). It references Content and Interface alone. -->
+    <ProjectReference Include="../../tools/OpenHOI3.UiCheck/OpenHOI3.UiCheck.csproj" />
   </ItemGroup>
 
   <ItemGroup>

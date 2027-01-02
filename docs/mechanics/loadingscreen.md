@@ -4,6 +4,9 @@ Read from `reversing/findings/FINDINGS-loadingscreen.md`. Figures marked [exe] a
 the install's files. Built in `src/Loading` (`CLoadingScreen`, `CLoadingPicture`, `CLoadingSteps`) and `Interface/Loading`
 (`CLoadingPictures`, `CLoadingLayout`), with `Content/Gui/CTrueTypeFontReader` for its font.
 
+**A mod may show its own slideshow instead**, an enhanced game's: pictures fading one into the next by the clock
+(`frontendlook.md`, section 2). What follows is the original's, and what a mod that declares none gets.
+
 ## 1. The picture
 
 The pictures are every file whose name ends in `dds` in `gfx/loadingscreens`, over the install's layers, one a name, in
@@ -73,6 +76,16 @@ Where the original steps the pictures at a line that has no step here - its prov
 here steps once more, so that **each line shows the picture the original shows with it**. A return to the menu reads the
 front end again, with its lines, where the original shows `LOAD_GFX` alone.
 
+**The front end's map ways, ours.** The front end's loading makes every way of drawing the map's surface
+before the main menu, as a game's loading does (`CFrontEnd.PrepareMapStep`, a frame drawn between each): about 2.7 s on
+BlackICE, under the loading screen. Made later, they were made one every 15 frames once the lobby's entrance ended, each
+holding a frame some 140 ms as its camera came down. Meanwhile the lobby is drawn unseen behind the screen
+(`CFrontEnd.DrawLobbyUnseen`), so that its first showing compiles no shader and lays out no face at a new size (115 ms
+of its first frame before), and the loading ends with the memory it let go of collected (`CMemoryReturn`, as after a game
+left), else the first collection came as the lobby opened (a pause of some 40 ms; on BlackICE 1.4 GB committed given
+back to 0.8 GB). Measured on BlackICE: the lobby's opening 25 ms of work and no collection, no frame of its
+entrance over 40 ms.
+
 ## 4. Preparing the map modes
 
 *Ours, and so is its line*, written in English where no table has `OPENHOI3_PREPARING_MAP_MODES`: the map is put under the
@@ -109,9 +122,24 @@ their windows as each is first opened (`countryviews.md`, section 1), where maki
 largest, costs some 80 ms at its first opening. With both, from Play on a new game as Germany: the main thread held under
 `LOAD_GFX` **0.42 s**, and `LOAD_GFX` to the screen going **0.60 s** - from 2.34 and 4.34 s before the surface was kept.
 
+**Each window declared in the interface language is drawn once before a player can have it** (*ours*, `uilanguage.md`, section 19): its
+shaders are compiled, its letters drawn at their size and its pictures read as it is first drawn, which held the frame it first opened in.
+Until 2027-01-01 the end of every game's loading did that for all of them, some 0.7 to 0.9 s of each. The client keeps now what has been drawn
+and **under what** - the theme with those it stands on, the density, whether anything moves, the canvas and its pixels (`CUiUnseenUnder`) - and
+each is drawn once under each:
+
+- **While the front end is read** (`CUiUnseenAhead`): from `LOADING_DATABASES` on its steps run on threads of their own, and the main thread has only
+  the loading screen's picture to draw. Windows are made there for a few milliseconds in one frame and put up in the next, in a viewport of
+  their own nothing shows (`CUiUnseenView`) - as large as the screen, not processed, hearing no key and no pointer, making no sound, and none of them
+  counted among the screen's windows - and are let go after two drawings. It rests while a slideshow's picture comes in, as every piece that holds a frame does.
+  Nothing waits for it, and nothing of it runs behind the main menu, whose pictures move all the time: what is left as the loading ends is left to the game's.
+- **At the end of a game's loading** (`CSession.PrepareMapModes`) what is still not drawn under the look the game has: all of them for a game started
+  from a switch, for which no front end was read, and after another theme, density or scale was chosen in the menu's options; a nation's own theme's; for a
+  second game of a run, under the look of the first, nothing.
+
 ## 5. Developer switch
 
-`--loadingshot=path.png` saves the first loading screen with a line on it, as that line is drawn, to look at; nothing else
+`--loadingshot=path.png` saves the first loading screen with a line on it, a second and a half after that line, to look at - with a `*` in the path one every second and a half while it is up, numbered; nothing else
 can, the other switches coming after it.
 
 ## 6. The notices over a game

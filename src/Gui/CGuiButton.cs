@@ -20,10 +20,36 @@ public partial class CGuiButton : CGuiObject
 {
 	private CSpriteType? _sprite;
 	private Texture2D? _texture;
+
+	/// <summary>The sprite's picture, every frame of it, for a declared window drawing the button's face itself; null for a shield.</summary>
+	public Texture2D? Picture => _swatch ?? _texture;
+
+	private Texture2D? _swatch;
+
+	/// <summary>
+	/// A picture its screen gives it in place of its sprite's, where a declared window draws the button's face: a plan's colour, which
+	/// a mod may have more of than the sprite has frames. One frame. The original's button draws its sprite still.
+	/// </summary>
+	public Texture2D? Swatch
+	{
+		get => _swatch;
+		set
+		{
+			if (_swatch != value)
+			{
+				_swatch = value;
+				TellSurface();
+			}
+		}
+	}
+
 	private CAlphaMask? _mask;
 	private TextureRect? _rect;
 	private CGuiCaption? _caption;
 	private CGuiFont? _font;
+
+	/// <summary>A mod's look for the buttons of its sprite, where it has one (<c>docs/mechanics/frontendlook.md</c>, section 6).</summary>
+	private CButtonLookParts? _lookParts;
 	private Interface.Input.CShortcut _shortcut = Interface.Input.CShortcut.None;
 	private int _frame = 1;
 	private bool _hovered;
@@ -70,6 +96,12 @@ public partial class CGuiButton : CGuiObject
 		ShortcutText = "";
 	}
 
+	/// <summary>
+	/// Asked before a key presses the button, by a screen whose windows lie over one another and hear the same keys: false, and the
+	/// key goes on as if the button had none. Null for every other button.
+	/// </summary>
+	public Func<InputEventKey, bool>? HearsKey { get; set; }
+
 	/// <summary>The shortcut as its tooltip writes it: the file's, or what a screen gave it.</summary>
 	public string ShortcutText { get; private set; } = "";
 
@@ -100,6 +132,27 @@ public partial class CGuiButton : CGuiObject
 		}
 	}
 
+	private bool _chosen;
+
+	/// <summary>
+	/// Whether a screen marks the button the chosen one of its kind - the open tab of the game options. Nothing of the
+	/// original's shows it; a mod's look may (<c>docs/mechanics/frontendlook.md</c>, section 6).
+	/// </summary>
+	public bool Chosen
+	{
+		get => _chosen;
+		set
+		{
+			if (_chosen == value)
+			{
+				return;
+			}
+			_chosen = value;
+			_lookParts?.SetChosen(value, _caption);
+			TellSurface();
+		}
+	}
+
 	/// <summary>Whether the mouse is being held down on it now.</summary>
 	public bool IsDown => _held && !Off;
 
@@ -127,7 +180,29 @@ public partial class CGuiButton : CGuiObject
 		ShowFrame();
 		RemakeCaption();
 		ShowBlank();
+		ApplyLook();
 		return true;
+	}
+
+	/// <summary>
+	/// The mod's look for the buttons of this sprite put on it, any it had taken off: nothing in a faithful game, where no
+	/// look is read, nor on a button that draws nothing.
+	/// </summary>
+	private void ApplyLook()
+	{
+		_lookParts?.Remove();
+		_lookParts = null;
+		if (_context is not null && _rect is not null && _sprite is not null && _texture is not null && !IsBlank
+			&& _context.ButtonLooks.Find(_sprite.Name) is { } look)
+		{
+			_lookParts = CButtonLookParts.Make(look, this, _rect, _texture, _sprite.FrameCount, ShownFrame, _context.Textures, _font);
+			_lookParts.Rest(_caption);
+			_lookParts.SetChosen(_chosen, _caption);
+		}
+		if (IsInsideTree())
+		{
+			FollowVisibility();
+		}
 	}
 
 	/// <summary>
@@ -183,16 +258,10 @@ public partial class CGuiButton : CGuiObject
 		_clickSound = Interface.Sound.CClickSound.Choose(type.ClickSound, _sprite?.ClickSound ?? "");
 		_untickSound = Interface.Sound.CClickSound.Choose(type.UpSound, _sprite?.ClickSound ?? "");
 
-		_rect = new TextureRect
+		if (!Faced)
 		{
-			Name = "Sprite",
-			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
-			StretchMode = TextureRect.StretchModeEnum.Scale,
-			MouseFilter = MouseFilterEnum.Ignore,
-		};
-		_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
-		_rect.Material = context.ButtonShader.Material(_sprite);
-		AddChild(_rect);
+			MakeRect(context);
+		}
 		ShowFrame();
 
 		_font = context.Fonts.Find(type.Font);
@@ -202,6 +271,7 @@ public partial class CGuiButton : CGuiObject
 		MouseEntered += () => SetHovered(true);
 		MouseExited += () => SetHovered(false);
 		MakeTooltipBox(type, context);
+		ApplyLook();
 		// A button's own over, down and up sounds, played by the look it shows each frame (sound.md, section 5); a
 		// checkbox's upsound is its untick sound instead, and it plays neither of the other two.
 		if (!IsCheckbox && (type.OverSound.Length > 0 || type.DownSound.Length > 0 || type.UpSound.Length > 0))
@@ -216,12 +286,47 @@ public partial class CGuiButton : CGuiObject
 		}
 	}
 
+	private void MakeRect(CGuiContext context)
+	{
+		_rect = new TextureRect
+		{
+			Name = "Sprite",
+			ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+			StretchMode = TextureRect.StretchModeEnum.Scale,
+			MouseFilter = MouseFilterEnum.Ignore,
+		};
+		_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+		_rect.Material = context.ButtonShader.Material(_sprite);
+		AddChild(_rect);
+	}
+
+	internal override void MakePicture()
+	{
+		if (!Faced || _context is not { } context)
+		{
+			return;
+		}
+		base.MakePicture();
+		MakeRect(context);
+		MoveChild(_rect, 0);
+		ShowFrame();
+		SetText(_captionText);
+		ShowBlank();
+		ApplyLook();
+		if (Country is { } country)
+		{
+			SetCountry(country);
+		}
+		Tint();
+	}
+
 	/// <summary>
-	/// Whether the button has anything to do each frame: its state sounds or its own tooltip box. One with neither is never
-	/// called; one with either only while it is shown - the engine's call each frame of every button of every window, shut
+	/// Whether the button has anything to do each frame: its state sounds, its own tooltip box or a mod's look. One with none is never
+	/// called; one with any only while it is shown - the engine's call each frame of every button of every window, shut
 	/// or not, was the most of a paused frame on a long game's screens (docs/performance.md, section 14).
 	/// </summary>
-	private bool WantsFrames => _tooltipBox is not null || _overSound.Length > 0 || _downSound.Length > 0 || _upSound.Length > 0;
+	private bool WantsFrames => _tooltipBox is not null || _lookParts is { Moves: true }
+		|| _overSound.Length > 0 || _downSound.Length > 0 || _upSound.Length > 0;
 
 	/// <summary>The engine turns processing on as the button is ready, for the <c>_Process</c> it has: it is set by what the button wants.</summary>
 	public override void _Ready()
@@ -255,6 +360,7 @@ public partial class CGuiButton : CGuiObject
 				_tooltipBox.Visible = false;
 				_overSeconds = -1;
 			}
+			_lookParts?.Rest(_caption);
 		}
 		SetProcess(shown && WantsFrames);
 	}
@@ -326,6 +432,7 @@ public partial class CGuiButton : CGuiObject
 		var started = Debug.CFrameSections.Start();
 		PlayStateSounds();
 		ShowTooltipBox(delta);
+		_lookParts?.Advance(delta, _hovered && !Off && !_chosen, _caption);
 		Debug.CFrameSections.Stop(ProcessSection, started);
 	}
 
@@ -374,11 +481,20 @@ public partial class CGuiButton : CGuiObject
 	/// </summary>
 	public void SetText(string text)
 	{
+		bool changed = text != _captionText;
 		_captionText = text;
+		if (changed)
+		{
+			TellSurface();
+		}
 		// A built-in picture is plain and takes its words all the same: it has no text sprite to be (builtin.md, section 2).
 		if (_sprite is { IsPlain: true, IsBuiltIn: false } || IsBlank)
 		{
 			text = "";
+		}
+		if (Faced)
+		{
+			return;                                         // the declaration's style writes them
 		}
 		if (text.Trim().Length == 0)
 		{
@@ -396,7 +512,18 @@ public partial class CGuiButton : CGuiObject
 			{
 				(int width, int height, bool cut) = Interface.Text.CButtonCaption.SpriteBox(_texture.GetWidth(),
 					_texture.GetHeight(), _sprite.FrameCount, type.BorderSize.X, type.BorderSize.Y);
-				_caption.InitialiseSprite(text, _font, width, height, type.BorderSize.X, type.BorderSize.Y, cut);
+				(EGuiTextFormat align, float inset) = (EGuiTextFormat.Centre, 0f);
+				if (_context.ButtonLooks.Find(_sprite.Name) is { } look)
+				{
+					align = look.TextAlign switch
+					{
+						OpenHOI3.Content.Frontend.EButtonTextAlign.Left => EGuiTextFormat.Left,
+						OpenHOI3.Content.Frontend.EButtonTextAlign.Right => EGuiTextFormat.Right,
+						_ => EGuiTextFormat.Centre,
+					};
+					inset = look.TextInset;
+				}
+				_caption.InitialiseSprite(text, _font, width, height, type.BorderSize.X, type.BorderSize.Y, cut, align, inset);
 			}
 			else
 			{
@@ -455,13 +582,27 @@ public partial class CGuiButton : CGuiObject
 	/// </summary>
 	public void SetCountry(CCountry country)
 	{
-		if (_context is null || _sprite is not { IsMaskedShield: true } || _context.Shields.View(country, _sprite) is not { } shield
-			|| _context.Shields.Size(_sprite) is not { } size)
+		if (_context is null || _sprite is not { IsMaskedShield: true } || _context.Shields.Size(_sprite) is not { } size
+			|| Faced && _context.Shields.Flag(country) is null)
+		{
+			return;
+		}
+		if (Faced)
+		{
+			Country = country;                              // its flag is the declaration's to draw: no shield is made
+			_texture = null;
+			_mask = null;
+			Place(GuiType, size);
+			TellSurface();
+			return;
+		}
+		if (_context.Shields.View(country, _sprite) is not { } shield)
 		{
 			return;
 		}
 		_shield?.QueueFree();
 		_shield = shield;
+		Country = country;
 		_texture = null;
 		_mask = null;
 		Place(GuiType, size);
@@ -473,6 +614,7 @@ public partial class CGuiButton : CGuiObject
 		}
 		Tint();
 		TurnShield();
+		TellSurface();
 	}
 
 	/// <summary>
@@ -491,20 +633,46 @@ public partial class CGuiButton : CGuiObject
 	/// <summary>The country's flag where the sprite draws flags and one has been given, or null.</summary>
 	private CShieldView? _shield;
 
+	/// <summary>The country whose shield the button shows, or null.</summary>
+	public CCountry? Country { get; private set; }
+
 	/// <summary>
 	/// A shield turned by its type's rotation, as a turned flag icon is: about its own middle, a pixel and a half to the
 	/// right of it (<see cref="CGuiIcon"/>; <c>docs/mechanics/interface.md</c>, section 5) - the lobby's shields, a quarter
 	/// back, stand upright and apart.
 	/// </summary>
-	private void TurnShield()
+	internal void TurnShield()
 	{
 		if (GuiType is not CGuiButtonType { Rotation: not 0f } type)
 		{
 			return;
 		}
+		if (Surface is not null && IsBare)
+		{
+			// Its face is a declared window's style, upright in its box: the rotation is the shield's, which is not drawn.
+			Rotation = 0f;
+			PivotOffset = Vector2.Zero;
+			return;
+		}
 		var size = new Vector2(OffsetRight - OffsetLeft, OffsetBottom - OffsetTop);
 		PivotOffset = size / 2f + new Vector2(ShieldPivotShift, 0f);
 		Rotation = -type.Rotation;
+	}
+
+	/// <summary>Whether its type turns the flag it shows by a quarter, so that it is seen as high as it is wide.</summary>
+	internal bool TurnsAside => Country is not null && GuiType is CGuiButtonType { Rotation: var turn } && Mathf.Abs(Mathf.Abs(turn) - Mathf.Pi / 2f) < 0.01f;
+
+	/// <summary>A flag turned by a quarter, put so that it is seen in a box a declared window gives it: its own box lies across that one, about its middle.</summary>
+	internal void StandTurned(Rect2 seen)
+	{
+		Vector2 middle = seen.GetCenter();
+		var size = new Vector2(seen.Size.Y, seen.Size.X);
+		OffsetLeft = middle.X - size.X / 2f;
+		OffsetTop = middle.Y - size.Y / 2f;
+		OffsetRight = OffsetLeft + size.X;
+		OffsetBottom = OffsetTop + size.Y;
+		PivotOffset = size / 2f;
+		Rotation = GuiType is CGuiButtonType type ? -type.Rotation : 0f;
 	}
 
 	/// <summary>How far right of its middle a turned shield turns, measured on the battle window's flags.</summary>
@@ -516,6 +684,10 @@ public partial class CGuiButton : CGuiObject
 		get => _disabled;
 		set
 		{
+			if (_disabled == value)
+			{
+				return;                                     // a screen says it each frame of each of its rows
+			}
 			_disabled = value;
 			Tint();
 			ShowFrame();
@@ -538,6 +710,18 @@ public partial class CGuiButton : CGuiObject
 	}
 
 	/// <summary>Shows a frame of the sprite sheet, counted from one.</summary>
+	/// <summary>How many frames the button's sprite holds.</summary>
+	public int FrameCount => _swatch is not null ? 1 : Math.Max(1, _sprite?.FrameCount ?? 1);
+
+	/// <summary>The frame chosen, counted from one.</summary>
+	public int Frame => _frame;
+
+	/// <summary>Whether the pointer is over the button.</summary>
+	public bool Hovered => _hovered;
+
+	/// <summary>Whether the button is held down.</summary>
+	public bool Held => _held;
+
 	public void SetFrame(int frame)
 	{
 		if (frame == _frame)
@@ -553,7 +737,9 @@ public partial class CGuiButton : CGuiObject
 		if (_rect is not null && _texture is not null)
 		{
 			_rect.Texture = Frame(_texture, ShownFrame, _sprite?.FrameCount ?? 1);
+			_lookParts?.ShowFrame(_rect.Texture, _sprite?.FrameCount ?? 1, ShownFrame);
 		}
+		TellSurface();
 	}
 
 	/// <summary>
@@ -611,6 +797,8 @@ public partial class CGuiButton : CGuiObject
 		{
 			_rect.Material = _context.ButtonShader.Material(_sprite, look);
 		}
+		// Every change of how it stands comes here: hovered, held, disabled, greyed (uilanguage.md, section 13.1).
+		TellSurface();
 	}
 
 	/// <summary>
@@ -621,11 +809,18 @@ public partial class CGuiButton : CGuiObject
 	/// </summary>
 	public override bool _HasPoint(Vector2 point)
 	{
+		// A button of a declared window takes the pointer where its shape is (uilanguage.md, section 16).
+		if (HitShape is { } shape)
+		{
+			return !IsBlank && shape(point);
+		}
 		if (point.X < 0f || point.Y < 0f || point.X >= Size.X || point.Y >= Size.Y || IsBlank)
 		{
 			return false;
 		}
-		if (_mask is null || _sprite is null || Size.X <= 0f || Size.Y <= 0f)
+		// A bare button's face is its declared window's drawing, which fills its rectangle: the picture it does not show is
+		// not its shape.
+		if (_mask is null || _sprite is null || Size.X <= 0f || Size.Y <= 0f || IsBare)
 		{
 			return true;
 		}
@@ -716,19 +911,62 @@ public partial class CGuiButton : CGuiObject
 	/// <summary>The same of Shift.</summary>
 	public bool LastPressShift { get; private set; }
 
+	/// <summary>
+	/// Ours: a press that went down on the button let go of without counting - the mouse dragging what the button lies on
+	/// (a mod's view, <c>frontendlook.md</c>, section 8.1) - so that coming up over it presses nothing.
+	/// </summary>
+	public void CancelHold()
+	{
+		if (_held)
+		{
+			_held = false;
+			Tint();
+		}
+	}
+
+	/// <summary>The sound a click on it makes: its own key, else its sprite's, else <c>click</c>.</summary>
+	public string ClickSound => _clickSound;
+
 	/// <summary>The sound a click makes, and a checkbox's tick: its own key, else its sprite's, else <c>click</c>.</summary>
 	private string _clickSound = Interface.Sound.CClickSound.Default;
 
 	/// <summary>A checkbox's untick: its <c>upsound</c>, else its sprite's <c>clicksound</c>, else <c>click</c> [exe].</summary>
 	private string _untickSound = Interface.Sound.CClickSound.Default;
 
-	public override void _UnhandledKeyInput(InputEvent @event)
+	/// <summary>
+	/// Pressed by something else of the interface's, as a click of it would: a declared window's veil pressing its Cancel
+	/// (<c>docs/mechanics/uilanguage.md</c>, sections 13.5 and 16). Nothing where it is off. Answers whether it was pressed.
+	/// </summary>
+	/// <param name="unseen">Whether it is pressed though its window is not up: by a key of the mod's that stands for it elsewhere.</param>
+	public bool PressFrom(bool unseen = false)
+	{
+		if (Off || (!unseen && !IsVisibleInTree()))
+		{
+			return false;
+		}
+		if (IsCheckbox)
+		{
+			Checked = !Checked;
+		}
+		LastPressCtrl = false;
+		Pressed?.Invoke();
+		_context?.Sounds?.PlayUnlessPlaying(IsCheckbox && !Checked ? _untickSound : _clickSound);
+		return true;
+	}
+
+	public override void _UnhandledKeyInput(InputEvent @event) => TakeKey(@event as InputEventKey);
+
+	/// <summary>Whether Escape is its shortcut and would press it now.</summary>
+	internal bool ShutsByEscape => _shortcut.Key == Interface.Input.EShortcutKey.Escape && !Off && IsVisibleInTree();
+
+	/// <summary>The button pressed by a key, where it is its shortcut and the button answers to it. Answers whether it was.</summary>
+	internal bool TakeKey(InputEventKey? key)
 	{
 		if (_shortcut.IsNone || Off || !IsVisibleInTree()
-			|| @event is not InputEventKey { Pressed: true } key || !IsShortcut(key, _shortcut)
-			|| (key.Echo && (IsCheckbox || !_shortcut.Repeats)))
+			|| key is not { Pressed: true } || !IsShortcut(key, _shortcut)
+			|| (key.Echo && (IsCheckbox || !_shortcut.Repeats)) || IsGoing() || HearsKey?.Invoke(key) == false)
 		{
-			return;
+			return false;
 		}
 		GetViewport().SetInputAsHandled();
 		// Ticked or cleared before it is told, as by a click: who listens reads the tick. A held key does it once.
@@ -740,6 +978,23 @@ public partial class CGuiButton : CGuiObject
 		LastPressAlt = key.AltPressed;
 		LastPressShift = key.ShiftPressed;
 		Pressed?.Invoke();
+		return true;
+	}
+
+	/// <summary>
+	/// Whether a window it stands in is on its way out, held up only to be seen going: hidden for the game, it answers to no
+	/// key, as it takes no mouse (uilanguage.md, section 14).
+	/// </summary>
+	private bool IsGoing()
+	{
+		for (Node? node = GetParent(); node is not null; node = node.GetParent())
+		{
+			if (node is CGuiWindow { GoingInPlace: true })
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/// <summary>

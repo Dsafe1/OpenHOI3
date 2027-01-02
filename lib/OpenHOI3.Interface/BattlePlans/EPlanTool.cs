@@ -10,4 +10,10 @@ public enum EPlanTool
 	Colours,
 	Text,
 	Erase,
+
+	/// <summary>
+	/// Ours: a freehand line - its points as the mouse went, close together and never smoothed - drawn in a border's
+	/// style and kept as a border, where a mod declares the pen's key (battleplans.md, section 9).
+	/// </summary>
+	Pen,
 }

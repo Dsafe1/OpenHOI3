@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
@@ -40,9 +41,16 @@ public sealed partial class CCancelConstructionPrompt : Control
 		{
 			return;
 		}
-		AddChild(window);
 		Func<string, string> localise = _context.Localisation.Localise;
 		bool several = _lines.Count > 1;
+		CGameState state = _simulation.State;
+		if (state.Country(_player)?.Constructions.FirstOrDefault(line => line.Id == _lines[0]) is { } first)
+		{
+			CConfirmDialog.Tell(window, CDialogSubject.Of(several ? "CONSTRUCTIONS" : "CONSTRUCTION", localise, state, first,
+				sprite => _context.Sprites.Find(sprite) is not null));
+		}
+		CGuiWindow.PutUp(this, window);
+		_window = window;
 		// The several lines' prompt sets no title, so the file's empty one stands.
 		if (!several && window.FindTextBox("Title") is { } title)
 		{
@@ -59,9 +67,12 @@ public sealed partial class CCancelConstructionPrompt : Control
 		}
 		if (window.FindButton("DeclineButton") is { } decline)
 		{
-			decline.Pressed += QueueFree;
+			decline.Pressed += () => CGuiWindow.FreeGoing(this, _window);
 		}
 	}
+
+	/// <summary>The prompt's window, once made: what goes its way out, where a mod declares one, before this is freed.</summary>
+	private CGuiWindow? _window;
 
 	private void Agree()
 	{
@@ -69,6 +80,6 @@ public sealed partial class CCancelConstructionPrompt : Control
 		{
 			_simulation.Post(new CCancelConstructionCommand(_player, line));
 		}
-		QueueFree();
+		CGuiWindow.FreeGoing(this, _window);
 	}
 }

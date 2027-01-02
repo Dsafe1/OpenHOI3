@@ -64,4 +64,18 @@ public static class CEventWindowLayout
 	{
 		return new CGuiPoint(offset.X, windowHeight - (count + 1 - index) * offset.Y);
 	}
+
+	/// <summary>What the first option keeps clear of a mod's view over the description.</summary>
+	public const int ViewGap = 10;
+
+	/// <summary>
+	/// Ours: the window's height where the options may not cover a mod's view over the description, whose foot is
+	/// <paramref name="viewBottom"/> - its own where the first option already stands under that, else as much taller as
+	/// puts it <see cref="ViewGap"/> under it (<c>docs/mechanics/frontendlook.md</c>, section 8).
+	/// </summary>
+	public static int GrownHeight(int windowHeight, int count, CGuiPoint offset, float viewBottom)
+	{
+		int needed = (int)System.MathF.Ceiling(viewBottom) + ViewGap + (count + 1) * offset.Y;
+		return System.Math.Max(windowHeight, needed);
+	}
 }

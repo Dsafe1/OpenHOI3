@@ -21,6 +21,22 @@ namespace OpenHOI3.Screens;
 /// </summary>
 public sealed class CWikiVideoSweepPicture : IWikiMapPicture
 {
+	/// <summary>The shader parameters this file sets, each name made once: a name given as text is a new tracked
+	/// StringName at every call, and set every frame they kept the collector busy (frontendlook.md, section 10).</summary>
+	private static class ShaderNamesWikiVideoSweepPicture
+	{
+		public static readonly Godot.StringName N_after_land = "after_land";
+		public static readonly Godot.StringName N_before_land = "before_land";
+		public static readonly Godot.StringName N_field = "field";
+		public static readonly Godot.StringName N_levels = "levels";
+		public static readonly Godot.StringName N_sweep_of = "sweep_of";
+		public static readonly Godot.StringName N_sweeping = "sweeping";
+		public static readonly Godot.StringName N_tile_side = "tile_side";
+		public static readonly Godot.StringName N_tiles_across = "tiles_across";
+		public static readonly Godot.StringName N_view_size = "view_size";
+		public static readonly Godot.StringName N_visible = "visible";
+	}
+
 	private const string ShaderPath = "res://src/Screens/WikiVideoSweep.gdshader";
 
 	/// <summary>
@@ -63,9 +79,9 @@ public sealed class CWikiVideoSweepPicture : IWikiMapPicture
 		// of its own, drawn by turns as they are, so that neither's junctions keep what the other's passes left.
 		_before = new CWikiMapMirror(Near(surface.Mirror(_viewport, ownCorners: true)), map, view);
 		_after = new CWikiMapMirror(Near(surface.Mirror(_viewport, ownCorners: true)), map, view);
-		_material.SetShaderParameter("before_land", _before.Texture);
-		_material.SetShaderParameter("after_land", _after.Texture);
-		_material.SetShaderParameter("view_size", new Vector2I(view.Width, view.Height));
+		_material.SetShaderParameter(ShaderNamesWikiVideoSweepPicture.N_before_land, _before.Texture);
+		_material.SetShaderParameter(ShaderNamesWikiVideoSweepPicture.N_after_land, _after.Texture);
+		_material.SetShaderParameter(ShaderNamesWikiVideoSweepPicture.N_view_size, new Vector2I(view.Width, view.Height));
 		_tile = TileSide;
 		while ((long)Tiles(view.Width, _tile) * Tiles(view.Height, _tile) > MostTiles)
 		{
@@ -75,8 +91,8 @@ public sealed class CWikiVideoSweepPicture : IWikiMapPicture
 		_down = Tiles(view.Height, _tile);
 		_tileSweeps = new byte[_tile * _tile * 2];
 		_tileField = new byte[_tile * _tile * 4];
-		_material.SetShaderParameter("tile_side", _tile);
-		_material.SetShaderParameter("tiles_across", _across);
+		_material.SetShaderParameter(ShaderNamesWikiVideoSweepPicture.N_tile_side, _tile);
+		_material.SetShaderParameter(ShaderNamesWikiVideoSweepPicture.N_tiles_across, _across);
 	}
 
 	private static int Tiles(int texels, int side) => Math.Max(1, (texels + side - 1) / side);
@@ -139,14 +155,14 @@ public sealed class CWikiVideoSweepPicture : IWikiMapPicture
 			Upload(sweep.Sweeps);
 		}
 		SweepMilliseconds = sweep is null ? 0 : clock.Elapsed.TotalMilliseconds;
-		_material.SetShaderParameter("sweeping", sweep is not null);
+		_material.SetShaderParameter(ShaderNamesWikiVideoSweepPicture.N_sweeping, sweep is not null);
 		if (_viewport.Size != size)
 		{
 			_viewport.Size = size;
 			_rect.Size = size;
 		}
 		Rect2 visible = _before.Visible;
-		_material.SetShaderParameter("visible", new Vector4(visible.Position.X, visible.Position.Y, visible.Size.X, visible.Size.Y));
+		_material.SetShaderParameter(ShaderNamesWikiVideoSweepPicture.N_visible, new Vector4(visible.Position.X, visible.Position.Y, visible.Size.X, visible.Size.Y));
 		_viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Once;
 		_drawn = true;
 	}
@@ -184,8 +200,8 @@ public sealed class CWikiVideoSweepPicture : IWikiMapPicture
 			{
 				tile.Dispose();
 			}
-			_material.SetShaderParameter("sweep_of", _sweepOf);
-			_material.SetShaderParameter("field", _field);
+			_material.SetShaderParameter(ShaderNamesWikiVideoSweepPicture.N_sweep_of, _sweepOf);
+			_material.SetShaderParameter(ShaderNamesWikiVideoSweepPicture.N_field, _field);
 			TilesSent = _across * _down;
 		}
 		else
@@ -238,7 +254,7 @@ public sealed class CWikiVideoSweepPicture : IWikiMapPicture
 		if (_levels is null)
 		{
 			_levels = ImageTexture.CreateFromImage(_levelImage);
-			_material.SetShaderParameter("levels", _levels);
+			_material.SetShaderParameter(ShaderNamesWikiVideoSweepPicture.N_levels, _levels);
 		}
 		else
 		{

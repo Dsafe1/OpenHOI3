@@ -13,7 +13,7 @@ screenshot of the original's menu, which it agrees with. `confirmed` unless mark
 Three ways, all the same opening [exe]:
 
 - **Escape** over the map, where nothing takes it first: **with anything selected the first Escape only lets the
-  selection go** (`provinceview.md`, section 1), so with units selected it takes two presses. With the menu up, Escape is
+  selection go** (`provinceview.md`, section 1), so with units selected it takes two presses. *Ours*, under a mod that declares its windows: whatever window is open goes first, one a press (`uilanguage.md`, section 16). With the menu up, Escape is
   its Close's shortcut (section 3). *Ours*, in an enhanced game: with the Wiki or the mod window shown, an Escape the
   game leaves shuts that window instead, one a press, and the menu opens on the press after the last is shut; one
   that has the keyboard takes the key before the game does (`wiki.md`, section 5; the user's word).
@@ -34,7 +34,8 @@ Opening it, in order:
 **While it is up, nothing behind it takes a click or a key** - an account of the original:
 "The original blocks clicks and button presses to the background (so 'enter' doesnt close message popups)". So the map,
 the panels and the top bar cannot be pressed, and no button behind the menu answers its shortcut; the menu's own
-buttons and the dialog it opens do. Following from it: **the top bar's menu button cannot shut the menu** it opened, a
+buttons and the dialog it opens do. *Ours*: nor does the map show its tooltip while the menu is up - with the pointer off the game's
+window the tooltips asked the map, which named the province last under it over the menu. Following from it: **the top bar's menu button cannot shut the menu** it opened, a
 second press never reaching it, and Escape is the menu's own - its Close's shortcut, and where Close is not shown the
 original's Escape, which closes the menu (section 2). *Ours*: the clock's keys - Space, plus and minus - and the map's,
 which are not buttons, are held too; whether the original's are was not said.
@@ -48,6 +49,8 @@ which are not buttons, are held too; whether the original's are was not said.
 menu's own windows - the save dialog, the message settings - or the game options screen is up:
 
 - **if one is**, the menu is hidden and opened again as in section 1 - **back on the six buttons**, not on the map;
+  *Ours*: the menu stays up through it, nothing of the original's hiding being seen there, and only the window left goes out and
+  the buttons come in, by a mod's ways where it gives any;
 - **if none is**, the clock is started again only where it is stopped and the menu stopped it - that is, where it was
   running when the menu opened - and the menu is hidden.
 

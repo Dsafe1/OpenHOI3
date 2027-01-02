@@ -57,7 +57,7 @@ public sealed partial class CChatView : Control
 
 	private Func<string, string> Localise => _context.Localisation.Localise;
 
-	public bool IsOpen => _window is { Visible: true };
+	public bool IsOpen => _window is { IsUp: true };
 
 	public override void _Ready()
 	{
@@ -94,8 +94,8 @@ public sealed partial class CChatView : Control
 			_input.Entered += Enter;
 		}
 		// As made it is closed, or as it was left before the game was loaded again.
-		_window.Visible = _log.IsOpen;
-		_inbox.Visible = !_log.IsOpen;
+		_window.ShowQuietly(_log.IsOpen);
+		_inbox.ShowQuietly(!_log.IsOpen);
 		if (_log.IsOpen)
 		{
 			_input?.TakeKeyboard();
@@ -119,8 +119,8 @@ public sealed partial class CChatView : Control
 		{
 			return;
 		}
-		_window.Visible = true;
-		_inbox.Visible = false;
+		_window.ShowAgain();
+		_inbox.HideGoing();
 		_log.Open();
 		_input?.TakeKeyboard();
 	}
@@ -131,8 +131,8 @@ public sealed partial class CChatView : Control
 		{
 			return;
 		}
-		_window.Visible = false;
-		_inbox.Visible = true;
+		_window.HideGoing();
+		_inbox.ShowAgain();
 		_log.Close();
 		_closedFrame = Engine.GetProcessFrames();
 		if (_input is not null && _context.KeyboardFocus == _input)
@@ -190,6 +190,7 @@ public sealed partial class CChatView : Control
 		}
 		(EChatTyped kind, string target, string text) = _log.Read(editor.Text, _users.Select(user => user.Name));
 		editor.Text = "";
+		_input.Text = "";                                   // told as empty again, for what stands in the box while nothing is typed
 		_input.QueueRedraw();
 		switch (kind)
 		{
@@ -255,6 +256,7 @@ public sealed partial class CChatView : Control
 			if (tab.TryFindButton("select") is { } select)
 			{
 				int chosen = channel;
+				select.Chosen = tab.IsDeclared && channel == _log.Current;
 				select.Pressed += () => _log.Select(chosen);
 			}
 			// A channel of the game's own is not left: the original's close is for the channels players make, which are not built.
@@ -287,6 +289,16 @@ public sealed partial class CChatView : Control
 				if (CGuiWindow.CreateEntry(_context, LineName) is not { } row)
 				{
 					return;
+				}
+				if (row.IsDeclared)
+				{
+					// A mod's row wraps the line itself, as wide as its list gives it.
+					if (row.FindTextBox("text") is { } whole)
+					{
+						whole.Text = text;
+					}
+					list.Add(row);
+					break;
 				}
 				if (row.FindTextBox("text") is { } box)
 				{

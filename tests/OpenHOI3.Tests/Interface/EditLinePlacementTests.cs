@@ -52,6 +52,14 @@ public class EditLinePlacementTests
 	}
 
 	[Fact]
+	public void ALineOfALaidOutBoxStandsInTheMiddleOfItsRoomWhateverItsFilesBorder()
+	{
+		// The unit up the text drawing adds is taken back: a line 22 high in 42 has ten over it and ten under.
+		Assert.Equal(11f, CEditLinePlacement.CentredTop(42f, 22f));
+		Assert.Equal(7f, CEditLinePlacement.CentredTop(31f, 18f));
+	}
+
+	[Fact]
 	public void TheCaretStandsAUnitHigherWithAPicture()
 	{
 		Assert.Equal(5f, CEditLinePlacement.CaretTop(6, 14f, 0, true));

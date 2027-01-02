@@ -28,7 +28,11 @@ public sealed class CUnitBrigadesEntry : CUnitPanelEntry
 	private readonly int _label;
 	private readonly int _fileHeight;
 	private int _rowHeight;
+	/// <summary>The rows made; how many the list has, made or not; and what they stand for.</summary>
 	private readonly List<CUnitBrigadeRow> _rows = new();
+	private int _count;
+	private readonly List<Sim.Construction.CConstruction> _lines = new();
+	private readonly List<CSubUnit> _subUnits = new();
 
 	/// <summary>The ribbon under the mouse where it opens the whole unit's card: brighter by a third.</summary>
 	private static readonly Godot.Color RibbonLit = new(1.35f, 1.35f, 1.35f);
@@ -69,8 +73,8 @@ public sealed class CUnitBrigadesEntry : CUnitPanelEntry
 		{
 			ribbon.Clicked += () => UnitCardWanted?.Invoke(unit);
 			ribbon.Tooltip = () => new CTooltip { Text = context.Localisation.Localise(CUnitCardText.RibbonTip) };
-			ribbon.MouseEntered += () => ribbon.Modulate = RibbonLit;
-			ribbon.MouseExited += () => ribbon.Modulate = Godot.Colors.White;
+			ribbon.MouseEntered += () => ribbon.Brighten(RibbonLit);
+			ribbon.MouseExited += () => ribbon.Brighten(Godot.Colors.White);
 		}
 		Fill();
 	}
@@ -81,12 +85,31 @@ public sealed class CUnitBrigadesEntry : CUnitPanelEntry
 		return window is null ? null : new CUnitBrigadesEntry(window, context, state, owner, player, unit);
 	}
 
+	/// <summary>The cards that are up, whose brigades' rows are marked; none where nobody opens any.</summary>
+	public CBrigadeCards? Cards { get; set; }
+
+	/// <summary>The cards' count of openings and shuttings the rows were last marked for.</summary>
+	private int _markedFor = -1;
+
+	/// <summary>A card opened or shut is the player's doing and no command of the game's: looked for each frame, by one number.</summary>
+	public override void Follow()
+	{
+		if (Cards is not { } cards || _markedFor == cards.Changes)
+		{
+			return;
+		}
+		_markedFor = cards.Changes;
+		foreach (CUnitBrigadeRow row in _rows)
+		{
+			row.SetCardOpen(row.SubUnit is { } subUnit && cards.Has(subUnit));
+		}
+	}
+
 	public override void Update()
 	{
 		Resized = false;
 		// Filled again when the unit's brigades are no longer the rows'.
-		if (!_rows.Where(row => row.Line is not null).Select(row => row.Line).SequenceEqual(_unit.UpgradeLines)
-			|| !_rows.Where(row => row.SubUnit is not null).Select(row => row.SubUnit).SequenceEqual(_unit.SubUnits))
+		if (!_lines.SequenceEqual(_unit.UpgradeLines) || !_subUnits.SequenceEqual(_unit.SubUnits))
 		{
 			Fill();
 			return;
@@ -108,9 +131,9 @@ public sealed class CUnitBrigadesEntry : CUnitPanelEntry
 	{
 		bool isFleet = _unit.Kind == EUnitKind.Navy;
 		int room = CUnitPanelText.BrigadesRoom(_label, _fileHeight, isFleet, isFleet ? CTransportText.Rows(_unit).Count : 0);
-		int height = CUnitPanelText.BrigadesListHeight(_rows.Count, _rowHeight, room);
+		int height = CUnitPanelText.BrigadesListHeight(_count, _rowHeight, room);
 		// The original leaves the list as it is where there is no row.
-		if (_rows.Count > 0)
+		if (_count > 0)
 		{
 			_list?.SetHeight(height);
 		}
@@ -122,30 +145,66 @@ public sealed class CUnitBrigadesEntry : CUnitPanelEntry
 		Set(_header, CUnitPanelText.BrigadesHeader(_context.Localisation.Localise, _unit));
 		_list?.Clear();
 		_rows.Clear();
-		int rowHeight = 0;
-		foreach (Sim.Construction.CConstruction line in _unit.UpgradeLines)
+		_markedFor = -1;
+		_lines.Clear();
+		_lines.AddRange(_unit.UpgradeLines);
+		_subUnits.Clear();
+		_subUnits.AddRange(_unit.SubUnits);
+		_count = 0;
+		_rowHeight = 0;
+		_list?.Fill(() =>
 		{
-			if (CUnitBrigadeRow.CreateForLine(_context, _state, _owner, line) is { } row)
+			foreach (Sim.Construction.CConstruction line in _lines)
 			{
-				_rows.Add(row);
-				_list?.Add(row.Window);
-				rowHeight = (int)row.Window.Size.Y;
+				Put(() => CUnitBrigadeRow.CreateForLine(_context, _state, _owner, line));
 			}
-		}
-		foreach (CSubUnit subUnit in _unit.SubUnits)
-		{
-			if (CUnitBrigadeRow.Create(_context, _state, _owner, _player, subUnit) is not { } row)
+			foreach (CSubUnit subUnit in _subUnits)
 			{
-				continue;
+				Put(() => MakeRow(subUnit));
 			}
-			row.Chosen += chosen => BrigadeChosen?.Invoke(chosen);
-			row.DragStarted += dragged => BrigadeDragStarted?.Invoke(dragged);
-			row.UpgradeWanted += wanted => UpgradeWanted?.Invoke(wanted);
-			_rows.Add(row);
-			_list?.Add(row.Window);
-			rowHeight = (int)row.Window.Size.Y;
-		}
-		_rowHeight = rowHeight;
+		});
 		Resized = Resize();
+	}
+
+	/// <summary>
+	/// A row at the list's end: made now, or in a mod's declared window, once the first has told how high one is, as it comes
+	/// near view - a fleet of 1960 has 274 ships, whose rows held the frame it was selected in a fifth of a second.
+	/// </summary>
+	private void Put(System.Func<CUnitBrigadeRow?> make)
+	{
+		if (_rowHeight > 0 && Window.IsDeclared)
+		{
+			_count++;
+			_list?.AddLater(_rowHeight, () => Kept(make())?.Window);
+			return;
+		}
+		if (Kept(make()) is { } row)
+		{
+			_count++;
+			_list?.Add(row.Window);
+			_rowHeight = (int)row.Window.Size.Y;
+		}
+	}
+
+	private CUnitBrigadeRow? Kept(CUnitBrigadeRow? row)
+	{
+		if (row is not null)
+		{
+			_rows.Add(row);
+			row.SetCardOpen(row.SubUnit is { } subUnit && Cards?.Has(subUnit) == true);
+		}
+		return row;
+	}
+
+	private CUnitBrigadeRow? MakeRow(CSubUnit subUnit)
+	{
+		if (CUnitBrigadeRow.Create(_context, _state, _owner, _player, subUnit) is not { } row)
+		{
+			return null;
+		}
+		row.Chosen += chosen => BrigadeChosen?.Invoke(chosen);
+		row.DragStarted += dragged => BrigadeDragStarted?.Invoke(dragged);
+		row.UpgradeWanted += wanted => UpgradeWanted?.Invoke(wanted);
+		return row;
 	}
 }

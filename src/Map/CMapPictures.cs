@@ -41,6 +41,13 @@ public sealed class CMapPictures
 	/// <summary>Draws a picture on a canvas item at a point of its own coordinates, a frame of it, where the view reaches.</summary>
 	public void Draw(CanvasItem canvas, string name, Vector2 place, float size, int frame, Rect2 view, float mapWidth)
 	{
+		Draw(canvas, name, place, size, frame, view, mapWidth, null);
+	}
+
+	/// <summary>The same, each copy standing where its place shows on the leant ground where a lean is given (<see cref="CLeanDraw"/>).</summary>
+	public void Draw(CanvasItem canvas, string name, Vector2 place, float size, int frame, Rect2 view, float mapWidth,
+		OpenHOI3.Interface.Map.CLeanView? lean)
+	{
 		if (Find(name) is not { } picture)
 		{
 			return;
@@ -51,9 +58,10 @@ public sealed class CMapPictures
 		for (int copy = -1; copy <= 1; copy++)
 		{
 			var here = new Vector2(place.X + copy * mapWidth, place.Y);
-			if (view.Grow(half).HasPoint(here))
+			if (view.Grow(half).HasPoint(here) && CLeanDraw.Place(lean, here) is ({ } at, float scale))
 			{
-				canvas.DrawTextureRectRegion(picture.Texture, new Rect2(here.X - half, here.Y - half, 2f * half, 2f * half), source);
+				float shown = half * scale;
+				canvas.DrawTextureRectRegion(picture.Texture, new Rect2(at.X - shown, at.Y - shown, 2f * shown, 2f * shown), source);
 			}
 		}
 	}

@@ -74,11 +74,12 @@ public static class COutlinerText
 	/// handed to the AI, the player's own as anyone's, never closed - or else, where it has an aggression of its own, a star
 	/// after it - red above a tenth, blue below minus a tenth, grey between, each closed with <c>§!</c>; and where the unit
 	/// is in one of the player's selection groups, the first such after it as <c>(§Yn§W) </c> - no space before it, one
-	/// after. A fleet's or an air unit's row has neither (<c>docs/mechanics/outliner.md</c>, section 5).
+	/// after. A fleet's or an air unit's row has neither (<c>docs/mechanics/outliner.md</c>, section 5). <paramref name="whole"/>
+	/// for a window a mod declares, which fits the name to its row itself: not cut at so many characters.
 	/// </summary>
-	public static string UnitName(CCountry player, CUnit unit, bool landRow)
+	public static string UnitName(CCountry player, CUnit unit, bool landRow, bool whole = false)
 	{
-		string name = ShortName(unit.Name);
+		string name = whole ? unit.Name : ShortName(unit.Name);
 		if (landRow && HasAgentInChain(unit))
 		{
 			name = "§G" + name;

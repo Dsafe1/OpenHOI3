@@ -54,6 +54,23 @@ public static class CTooltipText
 		return tooltip with { DelayedExtra = label + shortcut };
 	}
 
+	/// <summary>
+	/// A tooltip with what a mod's declared window says on the element: its words where nothing is said, and why the element is
+	/// off under whatever is, where that does not say it already.
+	/// </summary>
+	public static CTooltip WithDeclared(CTooltip tooltip, string words, string whyOff)
+	{
+		if (words.Length > 0 && Trim(tooltip.Text).Length == 0 && Trim(tooltip.Delayed).Length == 0)
+		{
+			tooltip = tooltip with { Text = words };
+		}
+		if (whyOff.Length == 0 || CTooltipCut.Says(tooltip.Text, whyOff) || CTooltipCut.Says(tooltip.Delayed, whyOff))
+		{
+			return tooltip;
+		}
+		return tooltip with { Text = tooltip.Text.Length == 0 ? whyOff : tooltip.Text + "\n" + whyOff };
+	}
+
 	/// <summary>How wide a tooltip's lines may be: the box's most, less three times its border.</summary>
 	public static int WrapWidth(int maxWidth, int border)
 	{

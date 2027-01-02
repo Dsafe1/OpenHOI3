@@ -39,6 +39,10 @@ public sealed partial class CMessageSettingWindow : Control
 			QueueFree();
 			return;
 		}
+		// Where the pointer stands, for a mod's declaration.
+		Vector2 pointer = GetGlobalMousePosition();
+		_window.Publish("pointer_x", Mathf.RoundToInt(pointer.X).ToString(System.Globalization.CultureInfo.InvariantCulture));
+		_window.Publish("pointer_y", Mathf.RoundToInt(pointer.Y).ToString(System.Globalization.CultureInfo.InvariantCulture));
 		AddChild(_window);
 		if (_window.FindTextBox("title_text") is { } title)
 		{
@@ -54,7 +58,11 @@ public sealed partial class CMessageSettingWindow : Control
 		}
 		if (_window.TryFindButton("cancel_button") is { } cancel)
 		{
-			cancel.Pressed += QueueFree;
+			cancel.Pressed += Close;
+		}
+		if (_window.IsDeclared)
+		{
+			return;
 		}
 		// By the mouse, moved back only as far as the right and bottom edges ask.
 		Vector2 screen = GetViewportRect().Size;
@@ -84,6 +92,9 @@ public sealed partial class CMessageSettingWindow : Control
 		_type.OnMap = Ticked("onmap_button", _type.OnMap);
 		_type.PausePopup = Ticked("pause_button", _type.PausePopup);
 		_context.MessageTypes.WriteCustom(_context.MessageTypesPath);
-		QueueFree();
+		Close();
 	}
+
+	/// <summary>Gone, by its own way out where a mod declares one.</summary>
+	private void Close() => CGuiWindow.FreeGoing(this, _window);
 }

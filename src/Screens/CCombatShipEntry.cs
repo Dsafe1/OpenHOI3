@@ -73,13 +73,15 @@ public sealed class CCombatShipEntry
 	{
 		_strength?.SetProgress(CCombatViewText.ShipStrengthBar(_state, Ship));
 		_organisation?.SetProgress(CCombatViewText.ShipOrganisationBar(Ship));
+		// For a declared row, whose layout puts the picture and not the line below: how far out, in thousandths.
+		Window.Publish("far", Mathf.RoundToInt(CCombatViewText.ShipShare(Ship) * 1000f).ToString(System.Globalization.CultureInfo.InvariantCulture));
 		if (_picture is null)
 		{
 			return;
 		}
 		int place = CCombatViewText.ShipPlace(Ship, _isAttacker, Mathf.RoundToInt(Window.Size.X),
 			Mathf.RoundToInt(_picture.Size.X));
-		_picture.Position = new Vector2(place, _picture.Position.Y);
+		_picture.PutAt(new Vector2(place, _picture.Position.Y));
 		_picture.SetFrame(CCombatViewText.ShipFrame(_combat, Ship, _isAttacker));
 	}
 }

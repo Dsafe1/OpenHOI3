@@ -31,6 +31,7 @@ public sealed partial class CRaisedDialogs : Control
 		MouseFilter = MouseFilterEnum.Ignore;
 		SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		_context.RaiseDialog = Raise;
+		_context.RaiseHolders = RaiseHolders;
 	}
 
 	public override void _ExitTree()
@@ -39,6 +40,10 @@ public sealed partial class CRaisedDialogs : Control
 		if (_context.RaiseDialog == Raise)
 		{
 			_context.RaiseDialog = null;
+		}
+		if (_context.RaiseHolders == RaiseHolders)
+		{
+			_context.RaiseHolders = null;
 		}
 	}
 
@@ -56,6 +61,26 @@ public sealed partial class CRaisedDialogs : Control
 			Belong(window, owner);
 		}
 		window.Reparent(this, keepGlobalTransform: true);
+	}
+
+	/// <summary>
+	/// The cards of a deck of declared dialogs brought in front, by what holds each - a message's popup whole. They belong to nothing
+	/// that could be hidden or go before them.
+	/// </summary>
+	private void RaiseHolders(IReadOnlyList<Control> holders)
+	{
+		MoveToFront();
+		foreach (Control holder in holders)
+		{
+			if (holder.GetParent() == this)
+			{
+				holder.MoveToFront();
+			}
+			else
+			{
+				holder.Reparent(this, keepGlobalTransform: false);
+			}
+		}
 	}
 
 	private void Belong(CGuiWindow window, Node owner)
@@ -109,8 +134,13 @@ public sealed partial class CRaisedDialogs : Control
 	/// </summary>
 	public void Lower(Control to)
 	{
-		foreach (CGuiWindow window in GetChildren().OfType<CGuiWindow>().ToList())
+		foreach (Control raised in GetChildren().OfType<Control>().ToList())
 		{
+			if (raised is not CGuiWindow window)
+			{
+				raised.Reparent(to, keepGlobalTransform: false);
+				continue;
+			}
 			if (_owners.TryGetValue(window, out Node? owner) && PlaceInHud(owner) > to.GetIndex())
 			{
 				continue;

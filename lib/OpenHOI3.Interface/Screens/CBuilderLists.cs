@@ -136,7 +136,7 @@ public static class CBuilderLists
 			case EBuilderFigure.IcCost:
 				return CNumberText.Format(new CFixedPoint(CBuildCosts.BuildCost(country, subUnit, levels)), column.Decimals);
 			case EBuilderFigure.Manpower:
-				return CNumberText.Format(CBuilderText.ManpowerOf(country, subUnit, isReserve), column.Decimals);
+				return CManpowerText.Format(CBuilderText.ManpowerOf(country, subUnit, isReserve), column.Decimals);
 			case EBuilderFigure.Days:
 				return CBuildCosts.BuildTime(country, subUnit, levels).ToString(CultureInfo.InvariantCulture);
 			default:

@@ -6,7 +6,7 @@ namespace OpenHOI3.Gui;
 /// <summary>
 /// A row's place in a <see cref="CGuiListBox"/>, the size of the row and empty until the list first shows it, when what it
 /// holds is made: for a list of hundreds of rows of which a few are in view. Once made it stays. Ours; what is on screen is
-/// the same (<c>docs/performance.md</c>, section 52).
+/// the same (<c>docs/performance.md</c>, section 65).
 /// </summary>
 public partial class CGuiLateRow : Control
 {

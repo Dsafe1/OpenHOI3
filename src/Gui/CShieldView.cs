@@ -56,6 +56,10 @@ public partial class CShieldView : Control
 
 	public override void _Draw()
 	{
+		if (HasMeta(CGuiObject.BareMeta))
+		{
+			return;
+		}
 		if (_parts.Box.X <= 0f || _parts.Box.Y <= 0f)
 		{
 			return;

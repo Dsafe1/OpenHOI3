@@ -146,9 +146,9 @@ public sealed class CNativeWindowCanvas : INativeWindowCanvas
 
 	public void SetVisible(string element, bool visible)
 	{
-		if (Find(element) is { } found && found.Visible != visible)
+		if (Find(element) is { } found)
 		{
-			found.Visible = visible;
+			CGuiObject.Show(found, visible);
 		}
 	}
 

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The interface language's check, with no window (docs/uicheck.md; docs/mechanics/uilanguage.md, section 20.2):
+    loads an install and a mod as the client does, opens every declared window under every theme, density and screen
+    shape, lays each out and runs the check's rules on it. It measures words from the typefaces' own files and pictures
+    from their headers, so it references the two libraries that know nothing of an engine, and nothing else.
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>OpenHOI3.UiCheck</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../lib/OpenHOI3.Content/OpenHOI3.Content.csproj" />
+    <ProjectReference Include="../../lib/OpenHOI3.Interface/OpenHOI3.Interface.csproj" />
+  </ItemGroup>
+
+  <!-- The tests run the check over a fake mod they write. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="OpenHOI3.Tests" />
+  </ItemGroup>
+
+</Project>

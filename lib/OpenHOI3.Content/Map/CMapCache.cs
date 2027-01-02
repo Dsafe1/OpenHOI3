@@ -160,7 +160,7 @@ public sealed class CMapCache
 	private static void WriteContents(string folder, uint stamp)
 	{
 		var lines = new System.Collections.Generic.List<string> { stamp.ToString("X8") };
-		string[] files = Directory.GetFiles(folder, "*", SearchOption.AllDirectories);
+		string[] files = System.Linq.Enumerable.ToArray(CFolderListing.FilesBelow(folder));
 		Array.Sort(files, StringComparer.Ordinal);
 		foreach (string file in files)
 		{

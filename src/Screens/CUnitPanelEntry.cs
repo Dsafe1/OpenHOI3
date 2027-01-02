@@ -31,6 +31,11 @@ public abstract class CUnitPanelEntry
 	{
 	}
 
+	/// <summary>What follows the player's hand and not the game, each frame: a tick a click set, put back where nothing came of it.</summary>
+	public virtual void Follow()
+	{
+	}
+
 	/// <summary>
 	/// Has the entry answer for its elements by name, as the original's entries do: every
 	/// element that takes the mouse, and the text boxes named, which keep letting it through
@@ -51,16 +56,17 @@ public abstract class CUnitPanelEntry
 
 	protected static void Show(Control? element, bool shown)
 	{
-		if (element is not null && element.Visible != shown)
+		if (element is not null)
 		{
-			element.Visible = shown;
+			CGuiObject.Show(element, shown);
 		}
 	}
 
 	/// <summary>Gives the window another height, and answers whether that changed it.</summary>
+	/// <remarks>One a mod declares is as high as what it holds, and the list it is in follows that by itself.</remarks>
 	protected bool SetHeight(float height)
 	{
-		if (Mathf.IsEqualApprox(Window.Size.Y, height))
+		if (Window.IsDeclared || Mathf.IsEqualApprox(Window.Size.Y, height))
 		{
 			return false;
 		}

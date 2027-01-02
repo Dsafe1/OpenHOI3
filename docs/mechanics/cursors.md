@@ -90,6 +90,30 @@ window's mode and the interface's scale are; written always. With no file, the o
 Video tab sets it** where a mod declares the box, `openhoi_cursors_checkbox` (`gameoptions.md`, section 3; asked for by
 the user): ticked is the original's cursors, and Apply puts the choice in force at once.
 
+## 5. A mod's own cursors
+
+*Ours*, asked for by the user for BlackICE's look: **in an enhanced game a mod's own cursor, by the
+original's name in `gfx/openhoi/cursors/` of the frontmost layer that has one, stands for the install's**
+(`CCursorFiles.ModFolder`); a name the mod does not give stays the install's. The original reads only the install's own
+`gfx/cursors` - a mod's `gfx/cursors` is never opened, by it or here - so a mod has no other way to give its cursors, and
+a folder under `openhoi/` keeps it valid in the original. A faithful game reads the install's alone.
+
+**A theme of the mod's may have its own** (`uilanguage.md`, section 8.2), asked for by the user ("Each theme should have
+their own cursor version"): `cursors` in the `theme` names the folder, whose files have the original's names:
+
+    theme = { name = "military" cursors = "gfx/openhoi/cursors/military" }
+    theme = { name = "restored" cursors = "original" }
+
+- **A name its folder does not hold** is said in the log, and is the mod's own of `gfx/openhoi/cursors/`, or the install's.
+- **`original`** is the install's own set, with the mod's passed by. Nothing of the install need be copied for it.
+- **A theme that names none** has its parent's (`parent`), and where no parent names any the mod's own.
+- **In force with the theme** (`CGuiContext.Cursors`, `CGameCursors.Take`): from the first loading screen on, as the theme is known - before
+  that, for a second, the system's arrow -, and at each switch in the options, Back putting the old ones back; the one shown changes with the next frame.
+- The hot spot, the pictures' size and an animation's pace are each file's own, as the original's are: no density and no interface
+  scale changes them. A mod keeps the original's 32 by 32 with the hot spot at (1, 1), (16, 16) for `busy` and (14, 14) for the two `deploy` ones.
+
+Tested on bytes made in the tests (`CursorFileTests`), and the theme's choice in `UiThemeTests`.
+
 ## Ours
 
 - The selection here holds units apart from provinces and holds no port, building, battle or air base; the original's

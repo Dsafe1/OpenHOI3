@@ -79,6 +79,9 @@ public sealed class CGuiFonts
 		return text.AsSpan().IndexOfAnyExceptInRange('\0', 'ÿ') >= 0 ? text : Content.Charsets.CGbkText.Decode(text);
 	}
 
+	/// <summary>None of the files' fonts: for what is drawn before they are read.</summary>
+	public static CGuiFonts None(CDirectorySettings directories) => new(directories);
+
 	public static CGuiFonts Load(CDirectorySettings directories)
 	{
 		var registry = new CGuiFonts(directories);
@@ -141,6 +144,12 @@ public sealed class CGuiFonts
 
 	/// <summary>What an escape letter stands for in a font with no colour of its own for it.</summary>
 	private CFontColourTable _shared = new();
+
+	/// <summary>
+	/// The shared <c>colorcodes</c> table, for text drawn in no font of the files: a declared window's words keep the
+	/// original's colours by it (<c>docs/mechanics/uilanguage.md</c>, section 9.4).
+	/// </summary>
+	public CFontColourTable SharedColours => _shared;
 
 	/// <summary>
 	/// Resolves a font as named by the GUI. A name with a <c>bitmapfont</c> entry is that; one with a <c>font = { }</c>
@@ -258,6 +267,7 @@ public sealed class CGuiFonts
 			width = Math.Max(width, name.Length);
 		}
 		var lines = new List<(CFontSourceKind Kind, string Text)>();
+		_probed = new HashSet<Font>();
 		foreach ((string name, List<CGuiFont> named) in files)
 		{
 			named.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase));
@@ -288,6 +298,11 @@ public sealed class CGuiFonts
 				: $"font={{}}    {entry.Name}: stand-in {file} for '{entry.FontName}', height {entry.Height}, size {made.Size}");
 		}
 		trueType.Sort(StringComparer.OrdinalIgnoreCase);
+		foreach (Font face in _probed)
+		{
+			ForgetProbe(face);
+		}
+		_probed = null;
 
 		int Count(CFontSourceKind kind) => lines.FindAll(line => line.Kind == kind).Count;
 		GD.Print($"Fonts: {files.Count} font files - {Count(CFontSourceKind.OwnGlyphs)} drawn from their own glyphs, "
@@ -402,6 +417,38 @@ public sealed class CGuiFonts
 
 	private readonly Dictionary<string, CFontDescriptor?> _descriptors = new(StringComparer.OrdinalIgnoreCase);
 
+	/// <summary>The large fonts begun before they are first drawn, by their font files, until each is made.</summary>
+	private readonly Dictionary<string, CFontAhead> _ahead = new(StringComparer.OrdinalIgnoreCase);
+
+	/// <summary>
+	/// Ours, for the frame (<c>docs/performance.md</c>, section 62): the distance fields of those of these fonts that are drawn
+	/// from their own glyphs worked out on a thread of its own, one font after another, before anything is written in them.
+	/// The rest are made at once when they are asked for, and a font asked for before its fields are done has what is left of
+	/// them made then, on every core.
+	/// </summary>
+	public void BeginAhead(IEnumerable<string> names)
+	{
+		var begun = new List<CFontAhead>();
+		foreach (string name in names)
+		{
+			string file = FileOf(name);
+			if (!_ahead.ContainsKey(file) && !_files.ContainsKey(file)
+				&& Source(file) is { Kind: CFontSourceKind.OwnGlyphs, Descriptor: { } own, Page: { } page })
+			{
+				begun.Add(_ahead[file] = new CFontAhead(own, page));
+			}
+		}
+		if (begun.Count > 0)
+		{
+			System.Threading.Tasks.Task.Factory.StartNew(() => begun.ForEach(font => font.WorkAlone()), System.Threading.Tasks.TaskCreationOptions.LongRunning);
+		}
+	}
+
+	/// <summary>Whether a font can be had without its fields being worked out first: they are done, or it has none.</summary>
+	public bool IsAheadDone(string name) => !_ahead.TryGetValue(FileOf(name), out CFontAhead? begun) || begun.Done;
+
+	private string FileOf(string name) => _fonts.TryGetValue(name, out CGuiFont? font) ? font.FontName : name;
+
 	/// <summary>A font file made a font, a fault in it reported at <paramref name="namedIn"/> and <paramref name="line"/>, where the name is written.</summary>
 	private CGuiFont? Make(string fontName, string namedIn = "", int line = 0)
 	{
@@ -415,10 +462,10 @@ public sealed class CGuiFonts
 		if (source is { Kind: CFontSourceKind.OwnGlyphs, Descriptor: { } own, Page: { } page })
 		{
 			// Large enough to be drawn from its own glyphs, in the descriptor's own pixels.
-			CDistanceFieldAtlas atlas = CDistanceFieldAtlas.Build(own, page);
+			CFontAhead ahead = _ahead.Remove(fontName, out CFontAhead? begun) ? begun : new CFontAhead(own, page);
 			source.Page = null;
 			int size = own.LineHeight;
-			FontFile ownGlyphs = CDistanceFieldFont.Make(own, atlas, size);
+			FontFile ownGlyphs = CDistanceFieldFont.Make(own, ahead.Atlas, ahead.Pixels, size);
 			_shipped.GiveFallback(ownGlyphs);
 			var drawn = new CGuiFont
 			{
@@ -476,6 +523,14 @@ public sealed class CGuiFonts
 			else
 			{
 				Measure(made, descriptor, sameWidths);
+				if (_probed is { } probed)
+				{
+					probed.Add(face);
+				}
+				else
+				{
+					ForgetProbe(face);
+				}
 			}
 		}
 		_files[fontName] = made;
@@ -677,6 +732,29 @@ public sealed class CGuiFonts
 	internal static float OwnAscent(Font face, int size)
 	{
 		return (float)TextServerManager.GetPrimaryInterface().FontGetAscent(face.GetRids()[0], size);
+	}
+
+	/// <summary>The typefaces measured while every font is made one after another (<see cref="Report"/>): a shipped one stands for many, and is let go of once.</summary>
+	private HashSet<Font>? _probed;
+
+	/// <summary>
+	/// What measuring a typeface at <see cref="ProbeSize"/> left in it let go: every letter measured was drawn for it, 200 pixels
+	/// high, into pictures of some megabytes a typeface, which nothing draws with and which stayed for the run
+	/// (<c>docs/performance.md</c>, section 58).
+	/// </summary>
+	private static void ForgetProbe(Font face)
+	{
+		TextServer server = TextServerManager.GetPrimaryInterface();
+		foreach (Rid own in face.GetRids())
+		{
+			foreach (Vector2I size in server.FontGetSizeCacheList(own))
+			{
+				if (size.X == ProbeSize)
+				{
+					server.FontRemoveSizeCache(own, size);
+				}
+			}
+		}
 	}
 
 	private static float Width(Font face, string text, int size)

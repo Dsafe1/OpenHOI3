@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using Godot;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Gui;
+using OpenHOI3.Gfx;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Screens;
+using OpenHOI3.Interface.Ui.Styles;
+using OpenHOI3.Ui;
 
 namespace OpenHOI3.FrontEnd;
 
@@ -20,6 +23,10 @@ public sealed partial class CCreditsScreen : Control
 	private const string WindowName = "CreditsWindow";
 	private const string PlainBox = "CreditsText";
 	private const string BoldBox = "CreditsTextBold";
+
+	/// <summary>The styles a theme may write its lines and its headings in.</summary>
+	private const string LineStyle = "credits_line";
+	private const string HeadStyle = "credits_head";
 
 	private readonly CGuiContext _context;
 	private readonly Func<byte[]?> _readFile;
@@ -58,7 +65,16 @@ public sealed partial class CCreditsScreen : Control
 	/// below the band, the window with its Back button. Ours: with no file, or an empty one, the window is still made, where
 	/// the original leaves the player with nothing to press.
 	/// </summary>
-	public void Open()
+	public void Open() => Open(inPlace: false);
+
+	/// <summary>Whether the credits are rolling.</summary>
+	public bool IsOpen => Visible;
+
+	/// <summary>
+	/// The credits rolled; <paramref name="inPlace"/>, over the main menu as it stands - ours, for a mod's section beside
+	/// its entries (frontendlook.md, section 4.5): no window, so no Back, and put away by <see cref="Hide"/>.
+	/// </summary>
+	public void Open(bool inPlace)
 	{
 		Clear();
 		if (_readFile() is { Length: > 0 } file)
@@ -70,7 +86,7 @@ public sealed partial class CCreditsScreen : Control
 			CDiagnostics.Problem($"interface: {CCreditsText.File} could not be read or is empty");
 		}
 		_scroll = new CCreditsScroll(_lines.Count);
-		_window = CGuiWindow.Create(_context, WindowName);
+		_window = inPlace ? null : CGuiWindow.Create(_context, WindowName);
 		if (_window is not null)
 		{
 			AddChild(_window);
@@ -82,6 +98,13 @@ public sealed partial class CCreditsScreen : Control
 		Array.Fill(_shownLine, -2);
 		Visible = true;
 		Place();
+	}
+
+	/// <summary>The credits put away where they were rolled in place: nothing else is told.</summary>
+	public new void Hide()
+	{
+		Visible = false;
+		Clear();
 	}
 
 	private void Close()
@@ -109,7 +132,14 @@ public sealed partial class CCreditsScreen : Control
 		{
 			return;
 		}
-		_scroll.Step((float)delta);
+		if (OpenHOI3.Gui.CInterfaceMotion.Animations)
+		{
+			_scroll.Step((float)delta);
+		}
+		else
+		{
+			_scroll.StepByPages((float)delta);
+		}
 		Place();
 	}
 
@@ -149,7 +179,16 @@ public sealed partial class CCreditsScreen : Control
 		}
 		var box = new CGuiTextBox();
 		box.Initialise(type, _context);
-		box.Text = line.Text;
+		// Ours: in the letters and the colour a theme of the declared interface gives it (frontend.md, section 10).
+		CUiTextStyle? style = CUiBoxStyle.Take(box, _context, line.Bold ? HeadStyle : LineStyle);
+		box.Text = style is { Upper: true } ? line.Text.ToUpperInvariant() : line.Text;
+		if (style is { Align: EUiTextAlign.Centre })
+		{
+			// The files begin a line at the screen's middle: here its own middle stands there.
+			float half = box.Measure(box.Text) / 2f;
+			box.OffsetLeft -= half;
+			box.OffsetRight -= half;
+		}
 		box.Visible = false;
 		AddChild(box);
 		return box;

@@ -144,7 +144,8 @@ that is above the country's own, and shows green then (`CTechSkillEntry`).
 
 `confirmed` throughout. The list box `current_research` holds one `current_research_entry`
 window for each project on the queue, in order. It is made again when its length or order
-is not the queue's, and each line is filled on every pass.
+is not the queue's, and each line is filled on every pass. *Ours:* a project still on the queue keeps its line and only a
+new one's is made (`CGuiListBox.Arrange`), so the list stays where it is scrolled to, as near as the shorter list lets it.
 
 | kind | names |
 | --- | --- |
@@ -169,10 +170,45 @@ are what is left of the level over what a day adds, and one (`research.md`, sect
 
 **`progress`** is how far the level has got, in hundredths.
 
+**A project that may not be researched is red with a `?` too, wherever it stands**: its `allow` has stopped holding, so it is
+passed over, keeps its place and uses nothing, and those under it are manned (`research.md`, section 2). The original shows
+the same red for it as for one the leadership did not reach. *Ours:* a line publishes `allowed` (`yes`, `no`), by which
+BlackICE's declared line says `OPENHOI_TECH_HELD`, on hold, and not that it waits for leadership; and its tooltip says what it
+needs (section 9). `measured`, a BlackICE game: Italy on 5 June 1936, 36.617 to spend on 40 projects, Industrial
+Efficiency second and Industrial Production third at nothing since the peace with Ethiopia in March - both ask for a war or the sixth level of
+Industry -, Political Integration likewise the 32nd, and the 40th with the 0.617 left.
+
 *Not read:* what the five buttons do. *Ours:* `cancel` takes the project off the queue;
 `tech_prio_up` and `tech_prio_down` move it one place towards the front or the back, and
 the two `max` buttons all the way. Clicking the line chooses the technology and brings up
 its folder.
+
+### 6.1. Auto renew, the player's tick
+
+*Ours*, asked for by the user: the research puts the next level of a technology at the end of the queue as a level is finished
+(`research.md`, section 4), and the player may switch that off for himself. **The rule stands and the game holds nothing of the
+tick**: with it off, the client orders each such level off the queue again as the hour that finished it is over (`CAutoRenew`,
+`CSession.FollowRenewals`), by `CStopResearchCommand`, an order of the player's like any click. So it runs before the next day's research gives
+the level anything, goes to a host as his orders do, and is in the recording.
+
+- **Declared by the mod** [gui]: the window `openhoi_tech_renew` with the checkbox `auto_renew_checkbox`, put in the screen's window; its words
+  are the mod's. With none declared every level renews, whatever the player's file says.
+- **Only what finishing put back is taken off**: the technologies of the hour's `TECH_REPEAT` messages for his country (`research.md`, section 11),
+  where they are on the queue once the hour is over. A level he queues himself stays until it is finished in its turn; one ticked off later takes off nothing renewed before;
+  a technology with no level left, or whose next may not be researched, was never put back. A level an event gives renews nothing and takes nothing off.
+- **The progress carried over is kept**, as with `cancel`: what was over of the finished level stands with the technology, in the save too, and
+  the level goes on from there when it is queued again.
+- **Ticked is the default.** The choice is `auto_renew_research` in `openhoi_settings.txt`, written as it is pressed, and holds for the next game.
+- **With Ai Control, Research AI or Slider AI the tick does nothing and is greyed**, the mod's `off_tooltip` saying why: the country has a tech minister then, who
+  takes every finished level of a technology of several off himself (`ministers.md`, section 2).
+- **A game played back, or watched, orders nothing**: what was ordered is in the recording.
+- **An autosave of the same day runs those orders first** (`CSession.TakeHeldAutosaves`), for the game loaded from it would hold the renewed level and no
+  order to take it off. Any other autosave is made as it was.
+
+Between machines a client's order takes the way any of his does, so the level stands on the queue until it is back from the host.
+`measured`, BlackICE as Italy from 5 June 1936, the tick off: five levels finished by 13 June and three more on the 20th, the eight gone from the queue, the rest in
+their order, `mass_events` at level 1 with the 0.00104 carried over; the autosave of the 20th without the three. Ticked on again on the 19th, the levels finished on the 20th,
+the 22nd and the 23rd stood at the end as ever. The game's recordings, crossing two loads, played back to the same queue.
 
 ## 7. The panel for one technology
 
@@ -220,8 +256,18 @@ its folder.
     were until something is pressed - the original's, kept (`docs/enhanced.md`). The width, the font and the row's
     size are the `.gui`'s; the two characters and the rule are the executable's.
 
+*Ours, where a mod declares them*: **`openhoi_tech_effect_entry`** in place of `detail_entry`, a row for each thing the
+level does it to: the fact `of`, the unit types by their whole names, those it does the same for in one row, and its text `text`, all
+of the figures, broken by the row itself (`CTechnologyEffectsText.Rows`) - the original's short names and lines cut to 180 wide could not
+be made out ("Gar: Weight -9000.00"). A technology had to its last level is said at that and not a level past it. **The place
+`openhoi_tech_needs`**, a window `openhoi_tech_need_entry` in it for each technology the `allow` block asks for, each once at the
+highest level asked, none of a "none of" (`CTechnologyNeed`): its facts `technology`, `level` (`1/3`), `met`, `one_of`, and a press of its
+key `open` goes to it. And the panel's own facts: `standing` (`open`, `queued`, `done`, `locked`), `level`, `days` at one leadership a
+day, `adds_to`, `cheaper`, `asks` (`no`, `few`, `yes`), `does`, and `technology`, its name where the heading has a model's.
+
 *Ours:* `start` puts the technology on the end of the queue, or takes it off; the panel's own `close` goes back to the
-theories and practicals. `start` and the two status icons are kept up to date as the panel stands, the original's
+theories and practicals. Where a mod declares the screen's home (`openhoi_tech_home`), a press of `start` that was taken shuts the panel too,
+the user's wish of 2026-12-31; one that was not leaves it up, and without the declaration it stays up as before. `start` and the two status icons are kept up to date as the panel stands, the original's
 routine for them past the panel's making not being read.
 
 **A row a piece is put in is made 180 wide and as tall as its text** - its text box's own account of it, its lines
@@ -264,6 +310,64 @@ cut at it after "+2." with the list box made to clip for the trial, as a control
   work it out** (`CResearch.ShareOut`), so the backgrounds and dates are right the moment
   the queue is changed, before a day has run.
 
+- **A mod's home of the folders** (`frontendlook.md`, section 8.2), an enhanced game's alone: the screen opens on the
+  mod's `openhoi_tech_home`, no folder chosen, and its tiles open the folders, a back key on `openhoi_tech_bar` leading
+  home. Nothing the game holds changes: the folder open is the screen's, as the original's is, and the queue, the
+  choice and the tooltips are as without it. Without the window, the original's folder buttons, one folder always open.
+- **That home in branches, and the screen in pages** (asked for by the user in his review: "the technology tab has
+  to be redone entirely"), by what the mod declares in `interface/openhoi/` and nothing without it. Everything the game holds
+  is as it was.
+  - `openhoi_tech_tabs` [gui]: the window of the keys over the screen - `openhoi_tech_page_tree` and `openhoi_tech_page_skills`,
+    its two pages, and `openhoi_tech_tab_<branch>`. A branch is a window of the home's, `openhoi_tech_branch_<branch>`, with the
+    tiles of its folders; which folder is whose is read off that. **With a skills page the theories and practicals have
+    that page to themselves and the panel for one technology no longer takes their place**: the mod lays it over the screen, and
+    Escape shuts it first (`CTechnologyView.HasPages`). A double press of a tree's entry starts or stops its research as ever:
+    the panel its first press brought up goes with the second.
+  - **A click of the right button on an open folder's tree, on a technology of it too, goes back to the home** as the back key does, by the
+    declaration's `press_right` (`uilanguage.md`, section 16; asked for by the user); with the button held and moved the tree is dragged, as ever. With the panel for one
+    technology over the screen - a technology found by the search brings it up - the click shuts that first, as Escape does, and the next goes back.
+  - A branch's window is told of each of its folders `<folder>_open`, how many of its technologies may be researched now,
+    `<folder>_queued`, how many are, and `<folder>_known`, the share of all its levels the country has (`CTechBranch`). Counted
+    behind the loading screen, and again as a day turns or the queue changes, **a folder a frame**, those in sight first.
+  - `openhoi_techtree_<folder>` [gui]: a window that draws the folder's tree, its groups, headings and arrows, in place of the
+    folder's picture, **each technology at the declaration's place `<technology>_position`** in place of the files' position of that
+    name; one it names no place for goes to its `openhoi_tech_others`, so that a technology a file adds is never lost. Made as
+    the folder is opened and let go as another is, its technologies with it (`CTechnologyView.LetGo`; `performance.md`, section 58).
+    A folder without one is drawn as before.
+  - **What a submod adds is not lost**: a folder no branch has a tile for is a key, the window `openhoi_tech_other_folder` (`open`; the fact `folder_name`), at the place
+    `openhoi_tech_other_folders` of the branch that has it, which is told `more_folders`, and in a theme with the folders' own keys at the screen's place of that name; a theory or practical
+    with no place `<category>_position` goes to the skills' `openhoi_tech_others`, and they are told `more_skills`.
+  - `openhoi_tech_search`, the box `search_text` and the key `clear`, and `openhoi_tech_found`, its list `lines` of
+    `openhoi_tech_found_entry` windows with a key `open` (`CTechFinder`, `CTechnologySearch`): what is typed is looked for in
+    every technology's name and folder, all its words, the names that begin with it first, twenty-four at the most, in lines made
+    once. A press, or Enter for the first, chooses the technology, its folder coming up with it. **A line left out by what is typed
+    next is hidden and stays so** (`CGuiListBox.Filter`): in a list of `uneven` rows it was shown again where it had last
+    lain, a technology not found that no press chose - under the two of "die" stood seven of "di".
+- **A theme may have the original's arrangement though the mod has a home**: where the window as the theme chosen declares it
+  whole for itself (`uilanguage.md`, 8.4) holds no `openhoi_tech_home`, the screen stands as the original's - the folders' own keys
+  shown, one folder always open, the panel for one technology in the skills' place, Escape letting the technology go before it shuts the screen
+  (`CTechnologyView.TakeArrangement`, asking `CGuiWindow.HasNow`). Taken as the player chooses the theme, with the screen up too; nothing is made
+  again: the trees' technologies stand at the same places' names in either theme's `openhoi_techtree_<folder>`. BlackICE's "Classic".
+- **Each folder's tree is made once and kept**, the folders not open hidden: the original empties the tree
+  and makes it again for each folder chosen, which shows the same entries; here every folder's is made where the screen
+  is first made - behind the loading screen, where a mod's declaration says so (`prepare = at_load`; `CCountryView.DrawUnseen`, `FilledUnseen`) - so that
+  choosing a folder makes nothing. Only the open folder's entries are filled each pass, as the original fills its tree.
+  BlackICE's tree cost some 60-80 ms a folder made as it was opened.
+
+- **What the screen says of itself** to a window a mod declares (`uilanguage.md`, 13.4), nothing of it shown by the original's: each entry of
+  the tree the facts `technology`, its name, and `level`, the level worked towards of how many (`3/12`), the words for one had to its
+  last, or nothing, `complete`, whether the country has all there is of it - the original shows one of many levels as one that
+  cannot be researched then -, `looked_at`, the one the panel is about while it is open, `standing`, the word a line of the search has (`queued`, `done`, `open`, `locked`), and how its research stands, `research`: `no`, not on the queue, `worked`, given leadership, `waits`,
+  on the queue and given none because it ran out before it, `held`, passed over because its `allow` has stopped holding (section 6). While it is on the queue an entry has **the figures of its line there, worked out by the
+  same routines from the same share of the day's leadership** (`CResearch.ShareOut`, once a pass for the queue and the tree together): `research_percent`, `progress`'s hundredths; `research_share`, the same to the thousandth as a share of
+  one, for a meter; `research_date`, `data`'s day as the line writes it, nothing where it has a question mark; `research_soon`, whether that is within a year, so that a day and a month say it; and `held_why`, while it is `held`, the sentence and the needs the
+  line's tooltip gives. `years_ahead` is how many years before its time the level worked towards is - what the year's penalty counts (`research.md`, section 3) -, nought once it is due. BlackICE draws the card as the bar of its
+  research from these (the user's choice, 2027-01-01), one card in every theme, each in its own colours; its "Classic", a window of its own, does not ask for them. **The card is never made again for them**: a day's progress is a fact that changes, and the bar runs on to it by its `change`; the screen `tree_folder`, the folder whose
+  tree is up, which stays as a mod's home comes over it, `tech_page` (`tree`, `skills`), `tech_branch`, `tech_open`, whether a folder is, and
+  `leadership`, the figure of the heading alone; a line of the queue `dated` (`yes`, `no`), whether there is a day it will be done, and `allowed` (section 6), where the
+  original writes a question mark; a theory or practical `skill_name` and `skill_kind` (`theory`, `practical`). Each theory and practical is put at its `<category>_position` (`AddBeside`),
+  and in a window a mod draws says its tooltip wherever on it the pointer is, not on its picture, its bar and its figure alone.
+
 ## 9. Tooltips
 
 Source: `reversing/findings/FINDINGS-techtooltip.md`. Tried with `--click`;
@@ -292,13 +396,17 @@ since sharing was built (`aid.md`, section 2; `CTechnologyTooltips`).
 - the third part, under its own line once the mouse is still: `TECH_DC_TO_STOP` for one on the queue,
   else `TECH_DC_TO_START`.
 
-**A theory or practical** says its name. Where another country shares it, the second half is
+**A theory or practical** says its name - and, *ours, where the mod words it* (`OPENHOI_SKILL_GROWS` and its kind,
+`CSkillGrowthText`), how it grows: the technologies whose levels add to it, the units and buildings that do as they are finished, the
+battles that do (`research.md`, sections 4 and 10), how many technologies it makes cheaper, and that it fades by the month. Where another country shares it, the second half is
 `TW_SKILL_SHARE` with the sharer and both levels, built (`CTechnologyTooltips.SkillShared`).
 
 **A line of the queue** answers by its element: `tech_prio_maxup` `PEN_MAX_PRIO`, `tech_prio_up`
 `PEN_PRIO`, `tech_prio_down` `PEN_NON_PRIO`, `tech_prio_maxdown` `PEN_MAX_NON_PRIO`, `cancel`
 `TECH_SUSPEND`, anything else `TECH_TREE_INFO` with the level being researched for a technology of
-many levels and nothing for one of one. **Then, whichever it was**, research efficiency: where its
+many levels and nothing for one of one. *Ours, where the mod words it* (`OPENHOI_TECH_HELD_TIP`): under that, over the line
+and not its buttons, for a project that may not be researched, the sentence that it is on hold and its `allow` block's account
+of itself, as on an entry of the tree. **Then, whichever it was**, research efficiency: where its
 sources come to two characters or more, or technology adds above nothing, a line,
 `MODIFIER_RESEARCH_EFFICIENCY` and `:` and a line; what technology adds as on the leadership label,
 where above nothing; and the sources, where two characters or more.

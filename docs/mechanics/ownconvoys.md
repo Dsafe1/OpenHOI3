@@ -343,6 +343,19 @@ no button and the original's windows are as they are. Another look of the same m
 | `openhoi_convoy_seas` | part of `openhoi_convoy_tools` while seas are marked | `hint`; the brushes `avoid`, `never`, `clear`, each with an icon of its name and `_chosen` shown behind the one in hand; `clear_all` |
 | `openhoi_convoy_warning` | over the map | `text`, `accept`, `cancel` |
 
+**In a mod's own look** (`uilanguage.md`) the same windows are declared by the same names, and no element but these is asked for. `openhoi_convoy_own`,
+`openhoi_convoy_settings` and `openhoi_convoy_mark` are windows put into the three of the production screen, which stand where the declaration of each places a
+`window` of their name. What the engine does for a declaration besides:
+
+- the fact `own_convoys`, `yes` in a game that has them, `no` in `convoy_settings` and `convoy_details` of one that has not, and on a `convoy_entry` only where the mark was put in:
+  what makes room for the mod's part;
+- the tool and the brush in hand are `chosen`, so that their `_chosen` icons may be left out, and the three backgrounds too: the window is as high as what is open in it;
+- the tools' window comes and goes by its `enter` and `leave`; **Escape in it is a step back**, as the right button's click is, and with no tool in hand the map's;
+- the list a right click on a map mode's button opens is told by the fact `of` whether its rows are `shades` or `modes`, as the Naval button's are, and that button says
+  nothing while its list is up, over which its tooltip would lie;
+- the question is made as it is asked and put over the whole interface where its `veil` covers the screen, as the game's other questions are. Its two
+  buttons have Enter and Escape by the `.gui` file.
+
 **The convoy map mode** (`MapMode.Convoy`; the user's word is that it is a mode of its own and no part of the naval one). It is there
 with either choice, where the mod declares `openhoi_convoy_tools`, and is reached as an enhanced game's other map modes are: a right click
 on the Naval map mode button lists it under the game's own (`custommapmodes.md`, section 2), and that button is down in it. The supply and the naval mode are as the

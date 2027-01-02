@@ -282,6 +282,16 @@ same on every machine - **and saved with the game**: a save holds every country'
   and 62 MB made the other way (`docs/performance.md`, section 19). The checkboxes are still set each frame, which puts
   back a box clicked where no unit's flag changed. A row's name and lent mark are read as the row is made, as before,
   so a row scrolled into view shows them as they are then.
+- **A list a mod declares holds the rows and scrolls by the pixel** (the user, 2026-12-31: "When selecting multiple units
+  the selection scroll isn't smooth"; before, the rows went a whole row at a notch in BlackICE's themes too). Where the mod's
+  interface files have a window `openhoi_unit_rows` with a list box `list` and the panel's declaration has the place
+  `unitlist_start`, the window is put there and the rows are the list's: it scrolls as its declaration says
+  (`uilanguage.md`, section 16), is as high as its rows as far as the window lets it, and has no `multiunit_slider`. A
+  change of the selection keeps the rows of the units that stay and the place it was scrolled to; with none of them left
+  it begins at its top. A row is made as it comes into view, written again only while it is seen, and let go once many
+  lie out of view. The wheel over the panel's head moves the rows too. Without the window, all is as above.
+- **A row says what its unit is doing** by the header's own `unit_activity` (`unitpanel.md`, section 3), the original's
+  sign and its tooltip; a mod's declaration may put a word beside it by the sign's frame and the fact `regrouping`.
 
 ## 10. Not built
 

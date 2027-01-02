@@ -57,19 +57,21 @@ public static class CTick
 		// middle of a pass - remove_brigade's among them (effects.md, section 9).
 		Step(state, CPendingUnitRemovals.Drain);
 
+		// Where the record's look was read beside the AI's phase and that is checked, what it read is set beside what it would
+		// read here, and the record may be told again: before the events below, which tell it that they fired.
+		if (recorded)
+		{
+			state.Playthrough.EndLookAside(state);
+		}
+
 		// An enhanced game's events for what the hour lost and took, now that it is gone (events.md, section 8.1).
 		Step(state, COwnOnActions.RunHourly);
 
 		// The hour as it ends, read into an enhanced game's playthrough record: read by nothing in the game (playthrough.md) -
-		// where it was not read beside the AI's phase already; where it was and that is checked, what it read is set beside
-		// what it would read here.
+		// where it was not read beside the AI's phase already.
 		if (!recorded)
 		{
 			Step(state, s => s.Playthrough.RunHour(s, before), "Playthrough.CPlaythrough.RunHour");
-		}
-		else
-		{
-			state.Playthrough.EndLookAside(state);
 		}
 	}
 

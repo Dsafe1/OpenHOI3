@@ -64,6 +64,21 @@ public class HierarchyLinesTests
 	}
 
 	[Fact]
+	public void WithItsLinesEndsAskedForAUnitBesideItsCommanderHasALineOfNoLength()
+	{
+		(CUnit army, CUnit corps, _, CUnit near, _) = Hierarchy();
+		var ends = new List<(CUnit Unit, CUnit Commander)>();
+
+		List<CHierarchyLine> lines = CHierarchyLines.Build(army, PointOf, mapWidth: 1000, ends: ends);
+
+		Assert.Equal(4, lines.Count);
+		Assert.Equal(lines.Count, ends.Count);
+		int beside = ends.IndexOf((near, corps));
+		Assert.Equal(lines[beside].From, lines[beside].To);
+		Assert.False(CHierarchyLines.Corners(lines[beside], new Vector2[4], out _));      // nothing is drawn of it
+	}
+
+	[Fact]
 	public void ALinesColourSaysHowFarUnderTheSelectedUnitItsUnitIs()
 	{
 		(CUnit army, CUnit corps, CUnit far, _, CUnit direct) = Hierarchy();

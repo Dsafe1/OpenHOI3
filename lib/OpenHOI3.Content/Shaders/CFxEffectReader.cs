@@ -16,9 +16,9 @@ public static class CFxEffectReader
 	public const string Folder = "gfx/FX";
 
 	/// <summary>An effect by its file name in <c>gfx/FX</c>, or null where no layer has it.</summary>
-	public static CFxEffect? Read(CDirectorySettings directories, string fileName)
+	public static CFxEffect? Read(CDirectorySettings directories, string fileName, IEnumerable<string>? predefined = null)
 	{
-		return Read(name => ReadLayered(directories, name), fileName);
+		return Read(name => ReadLayered(directories, name), fileName, predefined);
 	}
 
 	/// <summary>An effect from files looked for in folders, the first that has a file giving it.</summary>
@@ -30,14 +30,14 @@ public static class CFxEffectReader
 	}
 
 	/// <summary>An effect from a reader of files by name.</summary>
-	public static CFxEffect? Read(Func<string, string?> readFile, string fileName)
+	public static CFxEffect? Read(Func<string, string?> readFile, string fileName, IEnumerable<string>? predefined = null)
 	{
 		if (readFile(fileName) is not { } source)
 		{
 			return null;
 		}
 		var problems = new List<string>();
-		string text = CFxPreprocessor.Process(source, readFile, problems.Add);
+		string text = CFxPreprocessor.Process(source, readFile, problems.Add, predefined);
 		CFxEffect effect = CFxParser.Parse(text);
 		return effect with { Problems = problems.Concat(effect.Problems).ToList() };
 	}

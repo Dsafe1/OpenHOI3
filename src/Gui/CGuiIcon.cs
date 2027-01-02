@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 using OpenHOI3.Content;
 using OpenHOI3.Content.Gui;
@@ -20,6 +21,9 @@ public partial class CGuiIcon : CGuiObject
 	private TextureRect? _rect;
 	private int _frame = 1;
 	private int _progress;
+
+	/// <summary>A progress bar's fill in hundredths; null for an icon that is no bar. One whose face a declaration draws has no bar of its own made (<see cref="CGuiObject.Faced"/>), and its fill all the same.</summary>
+	public int? Progress => _bar is not null || (Faced && _sprite is { IsProgressBar: true }) ? _progress : null;
 	private System.Collections.Generic.IReadOnlyList<(int Percent, Color Colour)> _slices = System.Array.Empty<(int, Color)>();
 	private CGuiButton? _over;
 	private CGuiButton? _pressed;
@@ -39,6 +43,26 @@ public partial class CGuiIcon : CGuiObject
 		_context = context;
 		_frame = type.Frame < 1 ? 1 : type.Frame;
 
+		if (!Faced)
+		{
+			MakeRect();
+		}
+
+		Place(type, Vector2.Zero);
+		Use(context.Sprites.Find(type.Sprite), type.Sprite);
+		// A mod's look for the sprite gives an icon its glass alone (docs/mechanics/frontendlook.md, section 6).
+		if (_sprite is not null && _texture is not null && _rect is not null
+			&& context.ButtonLooks.Find(_sprite.Name) is { Glass: not null } look)
+		{
+			CButtonLookParts.Make(look with { Over = "", Chosen = "", Lightning = 0f, OverTextColour = null },
+				this, _rect, _texture, _sprite.FrameCount, _frame, context.Textures, null);
+		}
+		Turn();
+		MouseExited += () => HoverOver(null);
+	}
+
+	private void MakeRect()
+	{
 		_rect = new TextureRect
 		{
 			Name = "Sprite",
@@ -48,11 +72,56 @@ public partial class CGuiIcon : CGuiObject
 		};
 		_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
 		AddChild(_rect);
+	}
 
-		Place(type, Vector2.Zero);
-		Use(context.Sprites.Find(type.Sprite), type.Sprite);
-		Turn();
-		MouseExited += () => HoverOver(null);
+	internal override void MakePicture()
+	{
+		if (!Faced)
+		{
+			return;
+		}
+		base.MakePicture();
+		MakeRect();
+		MoveChild(_rect, 0);
+		if (_sprite is { IsProgressBar: true })
+		{
+			MakeBar(_sprite);
+			if (BarColour is { } colour)
+			{
+				_bar?.Set("vFirstColor", colour);
+			}
+		}
+		else if (_scroll is not null && _rect is not null)
+		{
+			(_rect.Texture, _rect.Material, _rect.TextureRepeat) = (_texture, _scroll.Material, TextureRepeatEnum.Enabled);
+		}
+		else if (_given is { } given)
+		{
+			ShowPicture(given);
+		}
+		else
+		{
+			Show(_shown);
+		}
+		if (Country is { } country)
+		{
+			SetCountry(country);
+		}
+		if (Look != EButtonLook.Up)
+		{
+			(EButtonLook look, Look) = (Look, EButtonLook.Up);
+			SetLook(look);
+		}
+		QueueRedraw();
+	}
+
+	/// <summary>Its picture drawn through a material of its screen's, or plainly again: for a picture with no effect of its own.</summary>
+	internal void DrawThrough(Material? material)
+	{
+		if (_rect is not null)
+		{
+			_rect.Material = material;
+		}
 	}
 
 	/// <summary>
@@ -81,6 +150,45 @@ public partial class CGuiIcon : CGuiObject
 			: new Vector2(0.5f, size.Y - 0.5f);
 		Rotation = -type.Rotation;
 	}
+
+	/// <summary>
+	/// Upright in its box, in a declared window that draws its face or its plain flag: the rotation is the bar's or the
+	/// shield's of its sprite, which is not drawn.
+	/// </summary>
+	internal void StandUpright()
+	{
+		Rotation = 0f;
+		PivotOffset = Vector2.Zero;
+	}
+
+	/// <summary>Turned as its file has it, where a look draws it by its own picture again after one that did not (<see cref="StandUpright"/>).</summary>
+	internal void TurnAsFile() => Turn();
+
+	/// <summary>The plain flag let go (<see cref="PlainFlag"/>): what its sprite shows again - the shield of the country it was given, or its picture.</summary>
+	internal void LetPlainFlag()
+	{
+		_plainFlag = false;
+		_flagShown = null;
+		if (_rect is not null)
+		{
+			_rect.Material = null;
+		}
+		Turn();
+		if (_sprite is { IsMaskedShield: true })
+		{
+			ShowTexture(null);
+			if (Country is { } given)
+			{
+				SetCountry(given);
+			}
+			return;
+		}
+		_texture = _sprite is null ? null : _context.Textures.Load(_sprite);
+		ShowTexture(_texture);
+	}
+
+	/// <summary>In a declared window where its hit area is (uilanguage.md, section 16) - grown, or nowhere; else its rectangle.</summary>
+	public override bool _HasPoint(Vector2 point) => HitShape is { } shape ? shape(point) : new Rect2(Vector2.Zero, Size).HasPoint(point);
 
 	/// <summary>
 	/// An icon keeps a click from the map and not from a button of its own window that
@@ -217,6 +325,12 @@ public partial class CGuiIcon : CGuiObject
 		{
 			Use(sprite, name);
 		}
+		else if (_given is not null)
+		{
+			// The same sprite again after a picture a screen showed in its shape: a province with none of its own after one with.
+			ShowSprite();
+			TellSurface();
+		}
 		if (raise)
 		{
 			BringToFront();
@@ -245,10 +359,7 @@ public partial class CGuiIcon : CGuiObject
 		Place(type, FrameSize(texture, 1) * type.Scale);
 		FillBox();
 		_pictured = true;
-		if (_rect is not null)
-		{
-			_rect.Texture = texture;
-		}
+		Show(texture);
 	}
 
 	/// <summary>
@@ -260,9 +371,11 @@ public partial class CGuiIcon : CGuiObject
 	/// </summary>
 	public void ShowPicture(Texture2D picture)
 	{
+		_given = picture;
+		TellSurface();
 		var type = (CGuiIconType)GuiType;
 		int frames = _sprite?.FrameCount ?? 1;
-		if (_texture is null || _rect is null || _sprite is { IsProgressBar: true } or { IsPieChart: true })
+		if (_texture is null || _sprite is { IsProgressBar: true } or { IsPieChart: true })
 		{
 			SetTexture(picture);
 			return;
@@ -273,8 +386,12 @@ public partial class CGuiIcon : CGuiObject
 			picture.GetWidth(), picture.GetHeight()) is not { } part)
 		{
 			FillBox();
-			_rect.Texture = null;
+			Show(null);
 			return;
+		}
+		if (_rect is null)
+		{
+			return;                                         // drawn by the declaration, from the picture given
 		}
 		_rect.SetAnchorsPreset(LayoutPreset.TopLeft);
 		_rect.Position = new Vector2(part.X, part.Y);
@@ -282,6 +399,23 @@ public partial class CGuiIcon : CGuiObject
 		_rect.Texture = part.SourceWidth == picture.GetWidth() && part.SourceHeight == picture.GetHeight()
 			? picture
 			: new AtlasTexture { Atlas = picture, Region = new Rect2(part.SourceX, part.SourceY, part.SourceWidth, part.SourceHeight) };
+	}
+
+	private Texture2D? _given;
+
+	/// <summary>The whole picture a screen gave it, uncut to its sprite's room; its own where none was: what a declared style's layer draws (uilanguage.md, section 9.2).</summary>
+	public Texture2D? OwnPicture => _given ?? _shown;
+
+	/// <summary>The picture shown: the sprite's frame, another's, a flag; by its own node or, where there is none, by the declaration.</summary>
+	private Texture2D? _shown;
+
+	private void Show(Texture2D? picture)
+	{
+		_shown = picture;
+		if (_rect is not null)
+		{
+			_rect.Texture = picture;
+		}
 	}
 
 	/// <summary>The picture over the whole of the icon again, after <see cref="ShowPicture"/> put it in a part of it.</summary>
@@ -294,6 +428,7 @@ public partial class CGuiIcon : CGuiObject
 	public void ShowSprite()
 	{
 		_pictured = false;
+		_given = null;
 		FillBox();
 		var type = (CGuiIconType)GuiType;
 		Place(type, _texture is null ? Vector2.Zero : FrameSize(_texture, _sprite?.FrameCount ?? 1) * type.Scale);
@@ -304,6 +439,7 @@ public partial class CGuiIcon : CGuiObject
 	{
 		FillBox();
 		_pictured = false;
+		_given = null;
 		_sprite = sprite;
 		if (sprite is null && name.Length > 0)
 		{
@@ -330,9 +466,10 @@ public partial class CGuiIcon : CGuiObject
 			// The bar's two pictures: the part that is filled, and the rest of it.
 			_texture = sprite.OverlayFile.Length == 0 ? null : _context.Textures.LoadFromGamePath(sprite.OverlayFile, sprite.File, sprite.OverlayFileLine);
 			_rest = sprite.MaskFile.Length == 0 ? null : _context.Textures.LoadFromGamePath(sprite.MaskFile, sprite.File, sprite.MaskFileLine);
-			_bar = _context.ProgressBars.Material(sprite, _texture, _rest);
-			Material = _bar?.Material;
-			_bar?.Set("CurrentState", _progress / 100f);
+			if (!Faced)
+			{
+				MakeBar(sprite);
+			}
 			Place(type, sprite.TileSize * type.Scale);
 			MouseFilter = MouseFilterEnum.Ignore;
 			ShowTexture(null);
@@ -347,9 +484,9 @@ public partial class CGuiIcon : CGuiObject
 			_scroll = _context.ProgressBars.ScrollMaterial(sprite);
 			Place(type, sprite.TileSize * type.Scale);
 			MouseFilter = MouseFilterEnum.Ignore;
+			Show(_texture);
 			if (_rect is not null)
 			{
-				_rect.Texture = _texture;
 				_rect.Material = _scroll?.Material;
 				_rect.TextureRepeat = TextureRepeatEnum.Enabled;
 			}
@@ -384,10 +521,20 @@ public partial class CGuiIcon : CGuiObject
 		ShowTexture(_texture);
 	}
 
+	private void MakeBar(CSpriteType sprite)
+	{
+		_bar = _context.ProgressBars.Material(sprite, _texture, _rest);
+		Material = _bar?.Material;
+		_bar?.Set("CurrentState", _progress / 100f);
+	}
+
 	/// <summary>
 	/// Shows a frame of the sprite sheet, counted from one - or, for a scrolling sprite, slides its picture to that
 	/// frame: (frame - 1) over its steps, the whole of its texture being its picture here.
 	/// </summary>
+	/// <summary>How many frames the icon's sprite holds.</summary>
+	public int FrameCount => System.Math.Max(1, _sprite?.FrameCount ?? 1);
+
 	public void SetFrame(int frame)
 	{
 		if (_scroll is not null && _sprite is not null)
@@ -402,6 +549,7 @@ public partial class CGuiIcon : CGuiObject
 		}
 		_frame = frame;
 		ShowTexture(_texture);
+		TellSurface();
 	}
 
 	/// <summary>A scrolling sprite's material, made from its effect's ScrollTech; null for any other icon.</summary>
@@ -413,6 +561,11 @@ public partial class CGuiIcon : CGuiObject
 	/// </summary>
 	public void SetLook(EButtonLook look)
 	{
+		if (Look != look)
+		{
+			Look = look;
+			TellSurface();
+		}
 		if (_shield is not null)
 		{
 			_shield.SetLook(look);
@@ -429,6 +582,9 @@ public partial class CGuiIcon : CGuiObject
 		_rect.Material = _context.ButtonShader.Material(_sprite, look);
 	}
 
+	/// <summary>The look it was last drawn in (<see cref="SetLook"/>): a declared window reads a greyed one as disabled.</summary>
+	public EButtonLook Look { get; private set; } = EButtonLook.Up;
+
 	/// <summary>How much of a progress bar is filled, in hundredths. Nothing to any other icon.</summary>
 	public void SetProgress(int hundredths)
 	{
@@ -442,6 +598,7 @@ public partial class CGuiIcon : CGuiObject
 		// picture alone, where the original's is padded to a power of two.
 		_bar?.Set("CurrentState", hundredths / 100f);
 		QueueRedraw();
+		TellSurface();
 	}
 
 	/// <summary>
@@ -450,8 +607,97 @@ public partial class CGuiIcon : CGuiObject
 	/// </summary>
 	public void SetBarColour(Color colour)
 	{
+		BarColour = colour;
 		_bar?.Set("vFirstColor", colour);
 		QueueRedraw();
+		TellSurface();
+	}
+
+	/// <summary>The colour a screen gave a progress bar's fill (<see cref="SetBarColour"/>); null where none was given.</summary>
+	public Color? BarColour { get; private set; }
+
+	/// <summary>
+	/// A line chart's lines as a screen gave them for a declared window to draw (<c>as = lines</c>) - each its heights, nought
+	/// to a hundred, and its colour - where the screen makes no chart of its own; null for any other icon.
+	/// </summary>
+	public System.Collections.Generic.IReadOnlyList<(System.Collections.Generic.IReadOnlyList<int> Heights, Color Colour)>? Lines
+	{
+		get => _lines;
+		set
+		{
+			_lines = value;
+			TellSurface();
+		}
+	}
+
+	private System.Collections.Generic.IReadOnlyList<(System.Collections.Generic.IReadOnlyList<int> Heights, Color Colour)>? _lines;
+
+	/// <summary>A pie chart's slices as a screen last gave them (<see cref="SetSlices"/>); empty for any other icon.</summary>
+	public System.Collections.Generic.IReadOnlyList<(int Percent, Color Colour)> Slices => _slices;
+
+	/// <summary>
+	/// What the slices come to a whole turn by: a hundred, and in a declared window's ring what they add up to where rounding each to a
+	/// whole percent left them a little short of it or past it, so that the ring closes (uilanguage.md, section 10.3). The original's
+	/// pie keeps its gap.
+	/// </summary>
+	public int WholeTurn
+	{
+		get
+		{
+			if (_turn > 0)
+			{
+				return _turn;
+			}
+			if (!ClosesRing)
+			{
+				return 100;
+			}
+			int sum = 0;
+			foreach ((int percent, Color _) in _slices)
+			{
+				sum += percent;
+			}
+			return sum is >= 90 and <= 110 ? sum : 100;
+		}
+	}
+
+	/// <summary>Whether a declared window draws the slices as a ring.</summary>
+	internal bool ClosesRing { get; set; }
+
+	/// <summary>
+	/// The slice of a pie its screen has chosen, by its place in the list - the one the pointer is on, there or in the legend;
+	/// -1 for none. The original's pie shows nothing of it; a declared window's ring may (uilanguage.md, section 10.3).
+	/// </summary>
+	public int ChosenSlice
+	{
+		get => _chosenSlice;
+		set
+		{
+			if (_chosenSlice != value)
+			{
+				_chosenSlice = value;
+				TellSurface();
+			}
+		}
+	}
+
+	private int _chosenSlice = -1;
+
+	/// <summary>
+	/// The colour a screen tints the icon's picture with - a party's swatch, a minister's stripe: the picture multiplied by it,
+	/// and told to the surface of a declared window, which may draw by it (<c>[element:x.colour]</c>).
+	/// </summary>
+	public Color? Tinted { get; private set; }
+
+	public void Tint(Color colour)
+	{
+		if (Tinted == colour)
+		{
+			return;
+		}
+		Tinted = colour;
+		Modulate = colour;
+		TellSurface();
 	}
 
 	/// <summary>A progress bar's material, made from its sprite's effect; null for any other icon.</summary>
@@ -461,7 +707,23 @@ public partial class CGuiIcon : CGuiObject
 	public void SetSlices(System.Collections.Generic.IReadOnlyList<(int Percent, Color Colour)> slices)
 	{
 		_slices = slices;
+		_turn = 0;
 		QueueRedraw();
+		TellSurface();
+	}
+
+	/// <summary>What the slices come to together where they are true shares and no whole percents; nought where they are.</summary>
+	private int _turn;
+
+	/// <summary>
+	/// A declared window's ring given its slices by their true shares, each held in parts so small that none a pixel wide is lost: the ring is
+	/// whole however many there are. The original's whole percents, cut off, leave a part of it out for every slice.
+	/// </summary>
+	public void SetShares(System.Collections.Generic.IReadOnlyList<(double Share, Color Colour)> shares)
+	{
+		const int Parts = 100_000;
+		SetSlices(shares.Select(slice => ((int)System.Math.Round(slice.Share * Parts), slice.Colour)).ToList());
+		_turn = _slices.Sum(slice => slice.Percent);
 	}
 
 	/// <summary>
@@ -480,7 +742,7 @@ public partial class CGuiIcon : CGuiObject
 			return -1;
 		}
 		// From three o'clock, against the clock, in percent.
-		float turn = Mathf.PosMod(Mathf.Atan2(-offset.Y, offset.X) / Mathf.Tau, 1f) * 100f;
+		float turn = Mathf.PosMod(Mathf.Atan2(-offset.Y, offset.X) / Mathf.Tau, 1f) * WholeTurn;
 		float start = 0f;
 		for (int i = 0; i < _slices.Count; i++)
 		{
@@ -496,8 +758,34 @@ public partial class CGuiIcon : CGuiObject
 	/// <summary>Shows a country's flag, where the sprite is one that draws flags.</summary>
 	public void SetCountry(CCountry country)
 	{
+		Country = country;
+		if (PlainFlag && _rect is not null && _context.Shields.Flag(country) is { } flag)
+		{
+			_shield?.QueueFree();
+			_shield = null;
+			_texture = null;
+			_rect.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+			Show(flag);
+			FlagShown?.Invoke(_rect, flag);
+			// Upright in its box: the file's rotation is the shield's, about the shield's own middle.
+			Rotation = 0f;
+			PivotOffset = Vector2.Zero;
+			return;
+		}
 		if (_sprite is not { IsMaskedShield: true })
 		{
+			return;
+		}
+		if (Faced)
+		{
+			// Its flag is the declaration's to draw: no shield is made, and it has the size of one.
+			if (_context.Shields.Flag(country) is not null && _context.Shields.Size(_sprite) is { } sized)
+			{
+				Place(GuiType, sized * ((CGuiIconType)GuiType).Scale);
+				Turn();
+			}
+			_texture = null;
+			ShowTexture(null);
 			return;
 		}
 		_shield?.QueueFree();
@@ -513,23 +801,73 @@ public partial class CGuiIcon : CGuiObject
 		ShowTexture(null);
 	}
 
+	/// <summary>
+	/// Set by a declared window's surface for an element written <c>as = flag</c> (<c>docs/mechanics/uilanguage.md</c>,
+	/// section 10.3): the country it is given shown as its plain flag, filling the box layout gives it, in place of the
+	/// sprite's shield at the sprite's own size.
+	/// </summary>
+	public bool PlainFlag
+	{
+		get => _plainFlag;
+		set
+		{
+			bool turned = value && !_plainFlag;
+			_plainFlag = value;
+			if (turned && Country is { } given)
+			{
+				SetCountry(given);                          // given before its window was laid out
+			}
+		}
+	}
+
+	private bool _plainFlag;
+
+	/// <summary>
+	/// Set by a declared window's surface for a plain flag with a <c>material</c>: called with the picture's node as a flag is
+	/// shown in it, to draw it through the material. Setting it calls it for the flag already there.
+	/// </summary>
+	public Action<TextureRect, Texture2D>? FlagShown
+	{
+		get => _flagShown;
+		set
+		{
+			if (value is null && _flagShown is not null && _rect is not null)
+			{
+				_rect.Material = null;                      // another look has it without one
+			}
+			_flagShown = value;
+			if (PlainFlag && _rect?.Texture is { } shown)
+			{
+				value?.Invoke(_rect, shown);
+			}
+		}
+	}
+
+	private Action<TextureRect, Texture2D>? _flagShown;
+
 	/// <summary>The country's flag where the sprite draws flags and one has been given, or null.</summary>
 	private CShieldView? _shield;
 
+	/// <summary>The country last given (<see cref="SetCountry"/>), for a declared window drawing the icon's face itself.</summary>
+	public CCountry? Country { get; private set; }
+
+	/// <summary>The frame of the sheet shown, counted from one.</summary>
+	public int Frame => _frame;
+
 	private void ShowTexture(Texture2D? texture)
 	{
-		if (_rect is null)
-		{
-			return;
-		}
 		bool isBar = _sprite is { IsProgressBar: true };
-		_rect.Texture = texture is null || isBar ? null : Frame(texture, _frame, _sprite?.FrameCount ?? 1);
+		Show(texture is null || isBar ? null : Frame(texture, _frame, _sprite?.FrameCount ?? 1));
 	}
 
 	private static readonly int DrawSection = Debug.CFrameSections.Register("icons drawn");
 
 	public override void _Draw()
 	{
+		if (IsBare)
+		{
+			return;
+		}
 		var started = Debug.CFrameSections.Start();
 		DrawIcon();
 		Debug.CFrameSections.Stop(DrawSection, started);

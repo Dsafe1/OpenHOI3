@@ -233,6 +233,20 @@ public class SelectionTests
 	}
 
 	[Fact]
+	public void ABoxTakesAUnitWhereItsCounterIsDrawnOnItsWay()
+	{
+		CGameState state = State(out CCountry germany, out _);
+		CUnit division = Unit(state, germany, EUnitKind.Division, Kiel);
+		var selection = new CSelection();
+		// In Kiel, (10, 10), and its counter still 20 east of there.
+		Assert.Equal(1, CBoxSelection.Take(state, germany, Points, Placed, 25f, 5f, 35f, 15f, MapWidth, selection,
+			shift: unit => unit == division ? (20f, 0f) : (0f, 0f)));
+		selection.Clear();
+		Assert.Equal(0, CBoxSelection.Take(state, germany, Points, Placed, 5f, 5f, 15f, 15f, MapWidth, selection,
+			shift: _ => (20f, 0f)));
+	}
+
+	[Fact]
 	public void AFleetInPortStandsAtTheNavalBaseAndALandUnitAboardAtSeaIsLeft()
 	{
 		CGameState state = State(out CCountry germany, out _);

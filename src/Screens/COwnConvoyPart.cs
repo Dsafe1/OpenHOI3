@@ -19,6 +19,7 @@ public sealed class COwnConvoyPart
 {
 	private readonly CGuiContext _context;
 	private readonly CSimulation _simulation;
+	private readonly CGuiWindow? _settings;
 	private readonly CGuiWindow? _settingsPart;
 	private readonly CGuiWindow? _part;
 	private readonly CGuiButton? _own;
@@ -38,6 +39,7 @@ public sealed class COwnConvoyPart
 		_simulation = simulation;
 		_stops = new CConvoyStopKept(simulation);
 		_details = details;
+		_settings = settings;
 		_settingsPart = Part(settings, COwnConvoyText.SettingsPartName);
 		_part = Part(details, COwnConvoyText.DetailsPartName);
 		Bind(_settingsPart, "draw", "DRAW", () => DrawAsked?.Invoke());
@@ -125,6 +127,8 @@ public sealed class COwnConvoyPart
 			return;
 		}
 		_part.Visible = offered;
+		// For a declaration, which makes room for what the part adds.
+		_details.Publish("own_convoys", offered ? "yes" : "no");
 		if (!offered)
 		{
 			return;
@@ -158,7 +162,9 @@ public sealed class COwnConvoyPart
 	{
 		if (_settingsPart is not null)
 		{
-			_settingsPart.Visible = CConvoyDrawing.IsOffered(State);
+			bool offered = CConvoyDrawing.IsOffered(State);
+			_settingsPart.Visible = offered;
+			_settings?.Publish("own_convoys", offered ? "yes" : "no");
 		}
 	}
 }

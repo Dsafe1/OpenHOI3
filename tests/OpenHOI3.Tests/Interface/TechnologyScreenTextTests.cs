@@ -95,6 +95,14 @@ public class TechnologyScreenTextTests
 	}
 
 	[Fact]
+	public void ADeclaredEntrySetsTheLevelApartFromTheName()
+	{
+		Assert.Equal("3/12", CTechnologyScreenText.EntryLevel(Localise, Many(), 2));
+		Assert.Equal("(Max)", CTechnologyScreenText.EntryLevel(Localise, Many(), 12));
+		Assert.Equal("", CTechnologyScreenText.EntryLevel(Localise, One(), 0));
+	}
+
+	[Fact]
 	public void TheBarIsTheLevelsHadOfThoseThereAre()
 	{
 		Assert.Equal(25, CTechnologyScreenText.Progress(Many(), 3));
@@ -248,5 +256,56 @@ public class TechnologyScreenTextTests
 		// A new game's are all open, whatever is locked on the production screen later: the list asked is the one kept.
 		Assert.False(CTechnologyScreenText.StartsLocked(new int[6], 0));
 		Assert.False(CTechnologyScreenText.StartsLocked(System.Array.Empty<int>(), 3));
+	}
+
+	[Theory]
+	[InlineData(0, false, true, "open")]
+	[InlineData(0, false, false, "locked")]
+	[InlineData(1, true, true, "queued")]
+	[InlineData(3, false, false, "done")]
+	public void How_a_technology_stands_is_one_word(int level, bool queued, bool mayResearch, string standing)
+	{
+		var technology = new CTechnology("smallarms_technology", 3, new CModifier("smallarms_technology")) { AdditionalOffset = 2 };
+
+		Assert.Equal(standing, CTechnologyScreenText.Standing(technology, level, queued, mayResearch));
+	}
+
+	/// <summary>A card of the tree: on the queue and worked on, waiting for leadership, or passed over because its needs no longer hold.</summary>
+	[Theory]
+	[InlineData(false, true, 1000, "no")]
+	[InlineData(false, false, 0, "no")]
+	[InlineData(true, true, 1000, "worked")]
+	[InlineData(true, true, 617, "worked")]
+	[InlineData(true, true, 0, "waits")]
+	[InlineData(true, false, 0, "held")]
+	public void ACardSaysHowItsResearchStands(bool queued, bool mayResearch, long leadership, string stands)
+	{
+		Assert.Equal(stands, CTechnologyScreenText.Research(queued, mayResearch, new CFixedPoint(leadership)));
+	}
+
+	/// <summary>The bar's share is the queue line's progress, finer: cut off, never past it.</summary>
+	[Theory]
+	[InlineData(0, 0, "0")]
+	[InlineData(32767, 99, "0.999")]
+	[InlineData(16384, 50, "0.5")]
+	[InlineData(22420, 68, "0.684")]
+	[InlineData(546, 1, "0.016")]
+	public void ACardsBarIsTheQueuesProgressToTheThousandth(long progress, int hundredths, string share)
+	{
+		Assert.Equal(hundredths, CTechnologyScreenText.QueueProgress(new CFixed15(progress)));
+		Assert.Equal(share, CTechnologyScreenText.QueueShare(new CFixed15(progress)));
+	}
+
+	/// <summary>The years the penalty counts: of the level worked towards, none once it is due or every level is had.</summary>
+	[Theory]
+	[InlineData(0, 1936, 0)]
+	[InlineData(1, 1932, 2)]
+	[InlineData(3, 1936, 2)]
+	[InlineData(3, 1938, 0)]
+	[InlineData(3, 1940, 0)]
+	[InlineData(12, 1936, 0)]
+	public void ACardSaysHowManyYearsBeforeItsTimeItIs(int level, int year, int ahead)
+	{
+		Assert.Equal(ahead, CTechnologyScreenText.YearsAhead(Many(), level, year));
 	}
 }

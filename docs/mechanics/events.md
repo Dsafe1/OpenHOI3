@@ -368,7 +368,17 @@ and with either the offers' icons and the top bar; and the offers' icons and the
 screen is shut. Built so, in three places of the HUD (`CEventWindows`): a window comes up over the
 top bar, goes under it once a screen has been shut, and under the screens once one has been opened.
 A message's popup comes up the other way, under everything, and stands where a new event's window does
-once it is pressed (`messages.md`, section 4). *Ours*: the
+once it is pressed (`messages.md`, section 4). *Ours*: where a mod's declaration of the window says `top_bar = over`, a message's too,
+**the top bar stands over it all the same** (`COfferStage`, as over an offer's popup, `agreements.md`, section 10): while one is up in front of the bar, the
+bar, the alerts and the offers' icons are put over the place it stands in, and back once it has gone - so a theme that darkens the map
+about an event (BlackICE's Cold War and Military) leaves the bar clear. Nothing else changes: no veil, what lies behind takes its presses as
+before, a screen opened goes over the window as ever. The bar stays where it is under a card that covers the whole screen, the Statistics or a page.
+**Such a card has an event come up over it as any screen has**, the Statistics and the strategic warfare too, and opened afterwards goes over the event.
+*Ours*, an enhanced game's
+interface: where a mod declares the window in the interface language
+(`uilanguage.md`, section 11.8), its options are put in its place of the options' name, the option taken is marked `chosen`, the window told `answered`, and it goes by its own
+`leave` as it is answered - and while it goes, some 0.4 seconds, no card of another event is made, and after it one a
+frame, since making one held the frames the answered one was shut in. *Ours*: the
 offers' icons, the menu and what else the session keeps on top stay over a new window, where the
 original has it over the icons too until the next screen is opened or shut; and a window a screen
 has been opened over is under the panels here from then on, where the original leaves it over
@@ -381,6 +391,12 @@ those made before it.
 | `Description` | its `desc`, localised, and - where the `immediate` block's description is longer than a character - a blank line and that description in white |
 | `event_images` | the picture `gfx/pictures/events/` + `picture` + `.tga`; `GFX_event_no_image` (`GFX_prov_event_no_image`) where none is written or none loads |
 | `event_option<i>` | a button for each option, in file order and **with no cap**, made from the type `EventOptionButton` (`EventPOptionButton`) and saying the option's `name`, localised |
+
+*Ours*, where a mod's declaration has a key for it: **all the open events closed at once** (`uilanguage.md`, section 11.8; `CDeckCloser`). The original has no
+such key and closes no event unanswered; its one rule for an event nobody answers is its time running out, option 0 after four months (section 7), which says
+nothing of what the player wants now. So an event with one option is answered with it - what a press on it would do, and there is nothing else to press -, one with
+no option by option 0, which does nothing, and **one with a choice stays open**. Each answer is the command a press posts (`CSelectEventOptionCommand`), so a replay and
+a game between machines hold it as any other.
 
 **Button i** of n stands at x = the offset's x and **y = the window's height - (n + 1 - i) x the
 offset's y**, the offset being the position the file gives `event_option_offset`

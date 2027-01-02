@@ -126,8 +126,11 @@ agreement given and not yet ended, whatever its state - and otherwise its IC tim
 `aid.md`). So the slider moves under the mouse and springs back; it is neither greyed nor locked. A locked slider is not
 held to it, nor an excess under half a hundredth of an IC [exe]. **The game's own share is not held to it**: a country
 whose screen is not open keeps the share and its IC goes nowhere (`docs/enhanced.md`); the AI's script zeroes its own
-[mod: script/ai_production_minister.lua]. Built (`CSliderGroup.SetLimit`, `ClampToLimits`;
-`CLendLease.SliderLimit`), on a report that the original holds the slider at nought. **Ours: only while the sliders are
+[mod: script/ai_production_minister.lua]. **Nor by the screen being drawn once behind the loading screen**
+(`prepare = at_load`, `uilanguage.md`, 11.3), which did it until 2026-12-31: a game entered with a mod's prepared production screen had the player's
+shares sent before anything was opened - Italy's dissent 0.03 after thirty hours where it is 0.07. Built (`CSliderGroup.SetLimit`, `ClampToLimits`;
+`CLendLease.SliderLimit`), on a report that the original holds the slider at nought.
+**Ours: only while the sliders are
 the player's to send** (section 3). Under the slider automation the limit is marked and the script's share stands: put
 down and sent up to a second later, it took an older day's amounts over the script's when the days ran fast.
 

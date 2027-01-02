@@ -111,6 +111,9 @@ public sealed class CGuiTypes
 
 	public int Count => _types.Count;
 
+	/// <summary>Every top-level element, for a reader that looks for a window inside another (the interface language's check).</summary>
+	public IEnumerable<CGuiType> All => _types.Values;
+
 	/// <summary>Names declared more than once at the top level. The later declaration is the one kept.</summary>
 	public List<string> Replaced { get; } = new();
 
@@ -176,8 +179,17 @@ public sealed class CGuiTypes
 	/// </summary>
 	public const string UnscaledKey = "openhoi_unscaled";
 
+	/// <summary>
+	/// Ours, beside <see cref="UnscaledKey"/>: the names of text boxes whose text stays on one line, drawn smaller where it
+	/// is too wide (<see cref="CGuiType.OneLine"/>) - <c>openhoi_one_line = { selected_nation_label }</c>.
+	/// </summary>
+	public const string OneLineKey = "openhoi_one_line";
+
 	/// <summary>The names listed, each with where it was listed, in the order read.</summary>
 	private readonly List<(string Name, string File, int Line)> _unscaled = new();
+
+	/// <summary>The names listed under <see cref="OneLineKey"/>, as <see cref="_unscaled"/>.</summary>
+	private readonly List<(string Name, string File, int Line)> _oneLine = new();
 
 	/// <summary>
 	/// Every element of a listed name marked, at the top level and inside any window, once all the files are read - a
@@ -185,35 +197,65 @@ public sealed class CGuiTypes
 	/// </summary>
 	private void MarkUnscaled()
 	{
-		foreach ((string name, string file, int line) in _unscaled)
+		MarkListed(_unscaled, UnscaledKey, type => type.KeepsSize = true);
+		MarkListed(_oneLine, OneLineKey, type => type.OneLine = true);
+	}
+
+	private void MarkListed(List<(string Name, string File, int Line)> listed, string key, Action<CGuiType> mark)
+	{
+		foreach ((string name, string file, int line) in listed)
 		{
 			int marked = 0;
+			// "window/element": the element of that name in a window of that name alone - for a name many windows use,
+			// such as "name".
+			int slash = name.IndexOf('/');
 			foreach (CGuiType type in _types.Values)
 			{
-				marked += Mark(type, name);
+				marked += slash < 0 ? Mark(type, name, mark) : MarkIn(type, name[..slash], name[(slash + 1)..], mark);
 			}
 			if (marked == 0)
 			{
 				_file = file;
-				Complain(line, $"{UnscaledKey} names '{name}', which no element is called");
+				Complain(line, $"{key} names '{name}', which no element is called");
 			}
 		}
 	}
 
-	private static int Mark(CGuiType type, string name)
+	private static int Mark(CGuiType type, string name, Action<CGuiType> mark)
 	{
 		int marked = 0;
 		if (type.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
 		{
-			type.KeepsSize = true;
+			mark(type);
 			marked++;
 		}
 		if (type is CGuiWindowType window)
 		{
 			foreach (CGuiType child in window.Children)
 			{
-				marked += Mark(child, name);
+				marked += Mark(child, name, mark);
 			}
+		}
+		return marked;
+	}
+
+	/// <summary>The elements named <paramref name="name"/> directly in each window named <paramref name="window"/>, at any depth.</summary>
+	private static int MarkIn(CGuiType type, string window, string name, Action<CGuiType> mark)
+	{
+		if (type is not CGuiWindowType windowType)
+		{
+			return 0;
+		}
+		int marked = 0;
+		bool named = windowType.Name.Equals(window, StringComparison.OrdinalIgnoreCase);
+		foreach (CGuiType child in windowType.Children)
+		{
+			if (named && child.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+			{
+				mark(child);
+				marked++;
+			}
+			marked += MarkIn(child, window, name, mark);
 		}
 		return marked;
 	}
@@ -254,13 +296,14 @@ public sealed class CGuiTypes
 			{
 				continue;
 			}
-			if (top.Key.Equals(UnscaledKey, StringComparison.OrdinalIgnoreCase) && top.IsBlock)
+			bool unscaled = top.Key.Equals(UnscaledKey, StringComparison.OrdinalIgnoreCase);
+			if ((unscaled || top.Key.Equals(OneLineKey, StringComparison.OrdinalIgnoreCase)) && top.IsBlock)
 			{
 				foreach (ClausewitzNode listed in top.Children)
 				{
 					if ((listed.Key ?? listed.Value) is { Length: > 0 } name && !listed.IsBlock)
 					{
-						_unscaled.Add((name, file, listed.Line));
+						(unscaled ? _unscaled : _oneLine).Add((name, file, listed.Line));
 					}
 				}
 				continue;

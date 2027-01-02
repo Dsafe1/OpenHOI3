@@ -147,12 +147,17 @@ public static class CTransportText
 	/// </summary>
 	public static string Header(Func<string, string> localise, CUnit carrier)
 	{
+		return CTextTemplate.Fill(localise("LOAD_CAPACITY_LABEL"), ("NUM", CapacityText(carrier)));
+	}
+
+	/// <summary>The figure in it: what the carrier can carry, or what is left of it and the whole in brackets.</summary>
+	public static string CapacityText(CUnit carrier)
+	{
 		long capacity = CTransport.Capacity(carrier);
-		string number = carrier.Passengers.Count == 0
+		return carrier.Passengers.Count == 0
 			? capacity.ToString(CultureInfo.InvariantCulture)
 			: (capacity - CTransport.Load(carrier)).ToString(CultureInfo.InvariantCulture) + " ("
 				+ capacity.ToString(CultureInfo.InvariantCulture) + ")";
-		return CTextTemplate.Fill(localise("LOAD_CAPACITY_LABEL"), ("NUM", number));
 	}
 
 	/// <summary>The list's rows: each passenger in order, then for a fleet every air unit aboard each of its carriers.</summary>

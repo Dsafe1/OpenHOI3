@@ -66,10 +66,16 @@ public partial class CGuiTextBox : CGuiObject
 	public void ChangeFont(CGuiFont font)
 	{
 		_font = font;
-		if (Editor is not null)
+		if (Editor is { } typed)
 		{
 			Editor = null;
 			MakeEditable();
+			if (Editor is { } editor)
+			{
+				// What stands in it, and what its screen has it take and refuse, stay.
+				editor.Text = typed.Text;
+				(editor.AlsoRefused, editor.Accepts, editor.MostCharacters, editor.MaxLines) = (typed.AlsoRefused, typed.Accepts, typed.MostCharacters, typed.MaxLines);
+			}
 		}
 		Relayout();
 	}
@@ -108,9 +114,10 @@ public partial class CGuiTextBox : CGuiObject
 			{
 				_background = (picture.GetWidth(), picture.GetHeight());
 			}
-			_clip = new Control { Name = "Text", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
-			_clip.Draw += DrawClipped;
-			AddChild(_clip);
+			if (!Faced)
+			{
+				MakeClip();
+			}
 		}
 
 		// Until something sets it, a box shows what its file wrote in it - its picture with nothing on it where it wrote
@@ -134,6 +141,81 @@ public partial class CGuiTextBox : CGuiObject
 	}
 
 	/// <summary>
+	/// An edit box no interface file declares, a <c>field</c> of a declared window's (<c>docs/mechanics/uilanguage.md</c>, section
+	/// 10.2): whole figures alone are typed in it, in the letters given. The press that gives it the keyboard selects what stands in
+	/// it; while it has it no key goes past it; Enter and a press anywhere else leave it with what was typed, Escape without.
+	/// </summary>
+	public void InitialiseField(CGuiContext context, CGuiFont font)
+	{
+		_context = context;
+		_font = font;
+		_isField = true;
+		Place(new CGuiTextBoxType { Keyword = "field", IsEdit = true, Format = EGuiTextFormat.Left }, Vector2.Zero);
+		MakeEditable();
+		Editor!.Accepts = char.IsAsciiDigit;
+		GivesUpKeyboard = true;
+		DrawsPicture = false;
+		CentresLine = true;
+	}
+
+	private bool _isField;
+
+	/// <summary>A field given the keyboard by a press.</summary>
+	public event System.Action? Begun;
+
+	/// <summary>A field that had the keyboard left: whether with what was typed.</summary>
+	public event System.Action<bool>? Left;
+
+	/// <summary>Leaves a field, where it has the keyboard.</summary>
+	public void Leave(bool takes)
+	{
+		if (_isField && _context?.KeyboardFocus == this)
+		{
+			_dragging = false;
+			LeaveKeyboard();
+			Left?.Invoke(takes);
+		}
+	}
+
+	/// <summary>A field's room at its left and its right, and where its line stands in what is between: nought at the left, one at the right.</summary>
+	public (float Left, float Right, float Share)? Insets
+	{
+		get => _insets;
+		set
+		{
+			if (_insets != value)
+			{
+				_insets = value;
+				QueueRedraw();
+			}
+		}
+	}
+
+	private (float Left, float Right, float Share)? _insets;
+
+	private void MakeClip()
+	{
+		_clip = new Control { Name = "Text", ClipContents = true, MouseFilter = MouseFilterEnum.Ignore };
+		_clip.Draw += DrawClipped;
+		AddChild(_clip);
+	}
+
+	internal override void MakePicture()
+	{
+		if (!Faced)
+		{
+			return;
+		}
+		base.MakePicture();
+		if (GuiType is CGuiTextBoxType { IsInstant: false, IsEdit: false })
+		{
+			MakeClip();
+			Clip();
+		}
+		Redraw();
+	}
+
+	/// <summary>
 	/// A box's picture, in the nine parts the original's font cuts it in (<see cref="CTextBoxPicture"/>), from a point of
 	/// what draws it: as large as what the box shows less two each way its border is not nought.
 	/// </summary>
@@ -154,6 +236,9 @@ public partial class CGuiTextBox : CGuiObject
 	/// for a box that only shows text.
 	/// </summary>
 	public CEditText? Editor { get; private set; }
+
+	/// <summary>Whether an edit box draws its picture: a declared window's style may draw what lies behind it instead.</summary>
+	public bool DrawsPicture { get; set; } = true;
 
 	/// <summary>
 	/// The original's <c>read_only</c>: the box still takes the keyboard on a click, but types nothing, shows no caret and
@@ -216,6 +301,20 @@ public partial class CGuiTextBox : CGuiObject
 		}
 	}
 
+	/// <summary>
+	/// A box no longer seen has not the keyboard, and its frames stop with its window's: said here, or the box shown again would find
+	/// nothing changed (<see cref="ProcessBox"/>), whatever its window was laid out as meanwhile.
+	/// </summary>
+	public override void _Notification(int what)
+	{
+		if (what == NotificationVisibilityChanged && _hadKeyboard && !IsVisibleInTree())
+		{
+			_hadKeyboard = false;
+			TellSurface();
+			Leave(takes: false);
+		}
+	}
+
 	/// <summary>A box that goes gives up the keyboard, so that nothing asks it afterwards.</summary>
 	public override void _ExitTree()
 	{
@@ -245,10 +344,18 @@ public partial class CGuiTextBox : CGuiObject
 		switch (@event)
 		{
 			case InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } press:
+				bool begins = _isField && _context?.KeyboardFocus != this;
 				TakeKeyboard();
 				AcceptEvent();
 				if (_readOnly)
 				{
+					return;
+				}
+				if (begins)
+				{
+					editor.SelectAll();
+					QueueRedraw();
+					Begun?.Invoke();
 					return;
 				}
 				editor.PlaceCaret(ColumnAt(press.Position.X), extend: press.ShiftPressed && !press.DoubleClick);
@@ -275,8 +382,10 @@ public partial class CGuiTextBox : CGuiObject
 		}
 	}
 
-	/// <summary>Where the edit line is drawn from across, the border in twice (CEditLinePlacement).</summary>
-	private float EditLeft => CEditLinePlacement.Left(((CGuiTextBoxType)GuiType).BorderSize.X);
+	/// <summary>Where a line of the edit box is drawn from across: the border in twice (CEditLinePlacement), a field's by its insets.</summary>
+	private float EditLeft(string shown) => _insets is { } room && _font is not null
+		? room.Left + Mathf.Max(0f, Size.X - room.Left - room.Right - ShownWidth(shown, shown.Length)) * room.Share
+		: CEditLinePlacement.Left(((CGuiTextBoxType)GuiType).BorderSize.X);
 
 	/// <summary>How wide the first characters of the shown line are drawn, colour escapes taking no room.</summary>
 	private float ShownWidth(string shown, int column)
@@ -292,7 +401,7 @@ public partial class CGuiTextBox : CGuiObject
 			return 0;
 		}
 		string shown = editor.ShownLine;
-		float left = EditLeft;
+		float left = EditLeft(shown);
 		int best = 0;
 		float nearest = float.MaxValue;
 		for (int column = 0; column <= shown.Length; column++)
@@ -316,8 +425,12 @@ public partial class CGuiTextBox : CGuiObject
 	{
 		// A press elsewhere, seen before whatever it lands on: the keyboard is given up and the press goes on.
 		if (GivesUpKeyboard && HasKeyboard && @event is InputEventMouseButton { Pressed: true } press
-			&& !GetGlobalRect().HasPoint(press.Position) && _context is not null)
+			&& !GetGlobalRect().HasPoint(press.Position) && KeepsKeyboardOver?.Invoke(press.Position) != true && _context is not null)
 		{
+			if (_isField)
+			{
+				Leave(takes: true);
+			}
 			_context.KeyboardFocus = null;
 			QueueRedraw();
 		}
@@ -369,9 +482,22 @@ public partial class CGuiTextBox : CGuiObject
 			if (editor.Text != _text)
 			{
 				_text = editor.Text;
+				TellSurface();
 				Typed?.Invoke();
 			}
 			QueueRedraw();
+			return;
+		}
+		if (Searches && key.Keycode == Key.Escape)
+		{
+			GetViewport().SetInputAsHandled();
+			LeaveSearch();
+			return;
+		}
+		if (_isField && key.Keycode is (Key.Escape or Key.Enter or Key.KpEnter))
+		{
+			GetViewport().SetInputAsHandled();
+			Leave(takes: key.Keycode != Key.Escape);
 			return;
 		}
 		bool taken = key.Keycode switch
@@ -389,23 +515,75 @@ public partial class CGuiTextBox : CGuiObject
 		};
 		if (!taken)
 		{
+			if (_isField)
+			{
+				GetViewport().SetInputAsHandled();          // the space that stops the clock, a map mode's key, a tab's letter
+			}
 			return;
 		}
 		GetViewport().SetInputAsHandled();
 		if (editor.Text != _text)
 		{
 			_text = editor.Text;
+			TellSurface();
 			Typed?.Invoke();
 		}
 		if (key.Keycode is Key.Enter or Key.KpEnter)
 		{
 			Entered?.Invoke();
 		}
+		if (CentresLine)
+		{
+			editor.ShowCaret();                             // the original's hides from a key; a declared window's stays with what is typed
+		}
 		QueueRedraw();
+	}
+
+	/// <summary>
+	/// Whether what is looked for in a list is typed in it: a press anywhere else takes the keyboard from it, and Escape empties
+	/// it and leaves it, and goes no further (<c>docs/mechanics/uilanguage.md</c>, section 10.3). Every search box of ours is one.
+	/// </summary>
+	public bool Searches
+	{
+		get => _searches;
+		set
+		{
+			_searches = value;
+			GivesUpKeyboard = value;
+		}
+	}
+
+	private bool _searches;
+
+	/// <summary>Where on the screen a press leaves the keyboard with the box though it is not on it: the list that comes up under a search.</summary>
+	public System.Func<Vector2, bool>? KeepsKeyboardOver { get; set; }
+
+	/// <summary>The keyboard given up by the box, where it has it.</summary>
+	public void LeaveKeyboard()
+	{
+		if (_context?.KeyboardFocus == this)
+		{
+			_context.KeyboardFocus = null;
+			QueueRedraw();
+		}
+	}
+
+	/// <summary>Nothing looked for any more: the box empty, the keyboard no longer its.</summary>
+	private void LeaveSearch()
+	{
+		LeaveKeyboard();
+		if (_text.Length > 0)
+		{
+			Text = "";
+			Typed?.Invoke();
+		}
 	}
 
 	/// <summary>The colour of a caret the engine draws itself (<see cref="CGuiTextBoxType.BuiltInCaret"/>).</summary>
 	private static readonly Color BuiltInCaretColour = new(0.1f, 0.08f, 0.05f);
+
+	/// <summary>How wide the caret of a box a declared window's style draws the ground of is.</summary>
+	private const float CaretWidth = 2f;
 
 	/// <summary>What is selected in a box is drawn over, under its letters - ours, the original's box having no selection.</summary>
 	private static readonly Color SelectionColour = new(0.25f, 0.45f, 0.85f, 0.45f);
@@ -431,7 +609,12 @@ public partial class CGuiTextBox : CGuiObject
 		if (HasKeyboard != _hadKeyboard)
 		{
 			_hadKeyboard = HasKeyboard;
+			if (_hadKeyboard && CentresLine)
+			{
+				Editor!.ShowCaret();                        // there at once, and not wherever its blink was left
+			}
 			QueueRedraw();
+			TellSurface();                                  // the state `focus` of a declared window's style
 		}
 		if (HasKeyboard)
 		{
@@ -460,6 +643,7 @@ public partial class CGuiTextBox : CGuiObject
 				Editor.Text = value;
 			}
 			Relayout();
+			TellSurface();
 		}
 	}
 
@@ -480,6 +664,15 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			_lines.Add(CColouredText.Parse(line));
 		}
+		// Ours: a box a mod keeps to one line draws a line wider than its room smaller (CGuiType.OneLine).
+		_squeeze = 1f;
+		var type = (CGuiTextBoxType)GuiType;
+		if (type.OneLine && _font is not null)
+		{
+			float room = (LaidOutWidth ?? type.MaxWidth) - 2f * type.BorderSize.X;
+			float widest = Widest();
+			_squeeze = room > 0f && widest > room ? room / widest : 1f;
+		}
 		Clip();
 		Redraw();
 	}
@@ -491,11 +684,41 @@ public partial class CGuiTextBox : CGuiObject
 		set
 		{
 			_laidOutWidth = value;
+			if (Editor is { } editor && value is { } wide)
+			{
+				editor.InnerWidth = wide - 2f * ((CGuiTextBoxType)GuiType).BorderSize.X;
+			}
 			Clip();
 		}
 	}
 
 	private float? _laidOutWidth;
+
+	/// <summary>
+	/// Whether an edit box's line stands in the middle of the room the box has, its caret on it, and not by the original's
+	/// arithmetic of its file's height and border: one the interface language lays out.
+	/// </summary>
+	public bool CentresLine
+	{
+		get => _centresLine;
+		set
+		{
+			if (_centresLine != value)
+			{
+				_centresLine = value;
+				if (value && _watch is null)
+				{
+					AddChild(_watch = new CPixelWatch { Shifted = QueueRedraw }, false, InternalMode.Back);
+				}
+				QueueRedraw();
+			}
+		}
+	}
+
+	private bool _centresLine;
+
+	/// <summary>Has the line set on the pixels again where its window has moved under it: one a declared window lays out, which slide in.</summary>
+	private CPixelWatch? _watch;
 
 	/// <summary>
 	/// A textBoxType's width and height as its font takes them: its file's, or the screen's width, with a box of fixed
@@ -531,7 +754,7 @@ public partial class CGuiTextBox : CGuiObject
 		_clip.Size = new Vector2(Mathf.Max(0f, shownWidth), Mathf.Max(0f, shownHeight));
 	}
 
-	/// <summary>How wide a laid-out line is.</summary>
+	/// <summary>How wide a laid-out line is drawn.</summary>
 	private float LineWidth(List<CTextRun> line)
 	{
 		float width = 0f;
@@ -539,8 +762,14 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			width += CTextIcons.Measure(run.Text, _font!.Width);
 		}
-		return width;
+		return width * _squeeze;
 	}
+
+	/// <summary>
+	/// Ours: how much smaller than its font the text of a box kept to one line is drawn so that it fits its room, 1 where
+	/// it fits as it is (<see cref="CGuiType.OneLine"/>).
+	/// </summary>
+	private float _squeeze = 1f;
 
 	/// <summary>The widest of the laid-out lines.</summary>
 	private float Widest()
@@ -578,6 +807,11 @@ public partial class CGuiTextBox : CGuiObject
 		if (type.IsEdit)
 		{
 			return EditLines(text);
+		}
+		// Ours: a box a mod keeps to one line is not broken; it is drawn smaller where too wide (Relayout).
+		if (type.OneLine)
+		{
+			return new List<string> { text.Replace('\n', ' ') };
 		}
 		CGuiFont font = _font;
 		float Measure(string run) => CTextIcons.Measure(run, font.Width);
@@ -649,6 +883,27 @@ public partial class CGuiTextBox : CGuiObject
 		return new List<string> { lines[^1] };
 	}
 
+	/// <summary>
+	/// The whole text of an edit box the interface language lays out, where it is not on one line and nobody types in it: it is
+	/// drawn cut then, with three dots, and not by the line its caret was left on. Null where all of it is seen.
+	/// </summary>
+	public string? CutText => CentresLine && !HasKeyboard && Editor is { } editor && _font is not null && editor.Lines().Count > 1
+		&& _text.Length > 0 ? _text : null;
+
+	private string Shortened(string text, float room)
+	{
+		text = text.Replace('\n', ' ');
+		for (int keep = text.Length; keep > 0; keep--)
+		{
+			string tried = keep == text.Length ? text : text[..Interface.Ui.Layout.CUiTextPictures.Cut(text, keep)].TrimEnd() + "...";
+			if (LineWidth(CColouredText.Parse(_font!.Shown(tried))) <= room)
+			{
+				return tried;
+			}
+		}
+		return "";
+	}
+
 	/// <summary>The box's <c>maxWidth</c> as its file gives it, border and all.</summary>
 	public float MaxWidth => ((CGuiTextBoxType)GuiType).MaxWidth;
 
@@ -676,6 +931,10 @@ public partial class CGuiTextBox : CGuiObject
 
 	public override void _Draw()
 	{
+		if (IsBare)
+		{
+			return;
+		}
 		var started = Debug.CFrameSections.Start();
 		DrawBox();
 		Debug.CFrameSections.Stop(DrawSection, started);
@@ -687,10 +946,11 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			return;
 		}
+		_watch?.Drawn();
 		var type = (CGuiTextBoxType)GuiType;
 		// An edit box's picture: drawn where the original puts the object that draws its line, the border in, and as large
 		// as that object shows - the box less the border once (interface.md, section 8).
-		if (type.IsEdit && _picture is { } picture)
+		if (type.IsEdit && DrawsPicture && _picture is { } picture)
 		{
 			(float shownWidth, float shownHeight) = CTextBoxPlacement.Shown(true, type.MaxWidth, type.MaxHeight,
 				type.BorderSize.X, type.BorderSize.Y, 0f, 0, 0f);
@@ -706,7 +966,8 @@ public partial class CGuiTextBox : CGuiObject
 		{
 			bool hasPicture = _picture is not null;
 			float left = CEditLinePlacement.Left(type.BorderSize.X);
-			float top = _font.TrueType ? CEditLinePlacement.TrueTypeTop(type.BorderSize.Y)
+			float top = CentresLine ? CEditLinePlacement.CentredTop(Size.Y, _font.LineHeight)
+				: _font.TrueType ? CEditLinePlacement.TrueTypeTop(type.BorderSize.Y)
 				: CEditLinePlacement.Top(type.MaxWidth, type.MaxHeight, type.BorderSize.Y, _font.LineHeight, hasPicture);
 
 			// A box that takes typing shows the line its caret is on and only that, and the caret while it has the
@@ -718,7 +979,8 @@ public partial class CGuiTextBox : CGuiObject
 				// brigade's name of BlackICE's, `§RBenito Mussolini§W`, red on the brigade card (section 8).
 				// The box edits its text as the game holds it, a byte at a time; what it draws is that text as it is drawn,
 				// so a Chinese name shows as itself and the caret, counted in bytes, may stand inside a character.
-				string shown = Editor.ShownLine;
+				string shown = CutText is null ? Editor.ShownLine : Shortened(_text, Size.X - left - type.BorderSize.X);
+				left = _insets is null ? left : EditLeft(shown);
 				// Ours: what is selected of the line, behind its letters, while the box has the keyboard.
 				if (HasKeyboard && Editor.ShownSelection is var (from, to))
 				{
@@ -726,7 +988,14 @@ public partial class CGuiTextBox : CGuiObject
 					DrawRect(new Rect2(start, top, ShownWidth(shown, to) + left - start, _font.LineHeight), SelectionColour);
 				}
 				DrawLine(this, CColouredText.Parse(_font.Shown(shown)), left, top);
-				if (HasKeyboard && Editor.CaretShown && type.BuiltInCaret)
+				if (HasKeyboard && Editor.CaretShown && !DrawsPicture)
+				{
+					// On a ground of a style's own, light or dark: in the colour the letters are read in there, where the other
+					// two are brown ones for paper.
+					float at = left + LineWidth(CColouredText.Parse(_font.Shown(shown[..Editor.CaretColumn]))) + 1f;
+					DrawRect(new Rect2(at, top, CaretWidth, _font.LineHeight), Colour ?? _font.Color);
+				}
+				else if (HasKeyboard && Editor.CaretShown && type.BuiltInCaret)
 				{
 					// An enhanced game's own: a line at the end of what stands before the caret, the text's line tall.
 					float at = left + LineWidth(CColouredText.Parse(_font.Shown(shown[..Editor.CaretColumn]))) + 1f;
@@ -737,7 +1006,12 @@ public partial class CGuiTextBox : CGuiObject
 				{
 					float across = type.BorderSize.X + LineWidth(CColouredText.Parse(_font.Shown(shown[..Editor.CaretColumn]))) + 3f;
 					float down = CEditLinePlacement.CaretTop(type.BorderSize.Y, _font.LineHeight, Editor.CaretRow, hasPicture);
-					DrawTexture(caret, new Vector2(across, down));
+					if (CentresLine)
+					{
+						across += left - type.BorderSize.X - 2f;
+						down = top + Mathf.Floor((_font.LineHeight - caret.GetHeight()) / 2f);
+					}
+					DrawTexture(caret, new Vector2(across, down), Colour ?? Colors.White);
 				}
 				return;
 			}
@@ -769,10 +1043,22 @@ public partial class CGuiTextBox : CGuiObject
 	{
 		Color plain = Colour ?? _font!.Color;
 		Color colour = plain;
+		float s = _squeeze;
+		if (s < 1f)
+		{
+			// Drawn smaller about the box's corner, the line kept in the middle of its own height.
+			item.DrawSetTransform(Vector2.Zero, 0f, new Vector2(s, s));
+			x /= s;
+			top = (top + (1f - s) * _font!.LineHeight * 0.5f) / s;
+		}
 		foreach (CTextRun run in line)
 		{
 			colour = _font!.RunColour(run.Colour, colour, plain);
 			x = _context is null ? x : _context.TextIcons.Draw(item, _font!, run.Text, x, top, colour);
+		}
+		if (s < 1f)
+		{
+			item.DrawSetTransform(Vector2.Zero, 0f, Vector2.One);
 		}
 	}
 

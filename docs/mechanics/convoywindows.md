@@ -26,7 +26,7 @@ For each port the country holds: `create_resource` is possible where the port's 
 
 ## 4. `convoy_creation_window`
 
-**No map, no route drawn: two choices from a list.** `title` is `CDW_ORIGIN`, then `CDW_DESTINATION`. The window's `cancel` stands at x 5770, out of reach, as the file has it. Leaving it is by finishing, `close`, or pressing a create button again.
+**No map, no route drawn: two choices from a list.** `title` is `CDW_ORIGIN`, then `CDW_DESTINATION` (which of the two is the window's fact `picking`, `origin` or `destination`, for a mod's look: *ours*). The window's `cancel` stands at x 5770, out of reach, as the file has it. Leaving it is by finishing, `close`, or pressing a create button again.
 
 The ports offered: held by the country, with a naval base, and not the origin chosen.
 
@@ -39,7 +39,7 @@ A supply convoy is offered no port where a non-trade, non-lend-lease convoy for 
 
 ## 5. `convoy_details` and the commands
 
-`convoys_running`, `convoys_available`, both ports; each good's figure is what it **shipped the day before**, not what it may carry. `transports_value` is transports over those wanted. Steppers, one or Ctrl's ten: transports up to what is wanted and free, escorts up to what is free, down to none; a stepper greys with nothing to move. The six boxes are set **only as it opens**; a change of any posts all six, money always off. The boxes and `cancel` are greyed on a trade or lend-lease convoy. It closes itself when its convoy goes.
+`convoys_running`, `convoys_available`, both ports; each good's figure is what it **shipped the day before**, not what it may carry, in whole numbers, cut. *Ours*, in a window a mod declares (`uilanguage.md`): an amount above nought and under one is written to two places there and in the row's tooltip, and one under 0.01 as `<0.01` (`CConvoyWindowText.Shipped`). `transports_value` is transports over those wanted. Steppers, one or Ctrl's ten: transports up to what is wanted and free, escorts up to what is free, down to none; a stepper greys with nothing to move. The six boxes are set **only as it opens**; a change of any posts all six, money always off. The boxes and `cancel` are greyed on a trade or lend-lease convoy. It closes itself when its convoy goes.
 
 | command | does |
 | --- | --- |
@@ -67,3 +67,12 @@ While `convoy_settings` is up nothing on the production screen speaks; while `co
 - every province by number, skipping names of five letters or more that start `PROV`, whose lower-cased name begins with the text gets a row; a name equal to the text lets `goto` be pressed.
 
 `goto` or Enter goes: to the number typed, whatever province that is, or the first by number whose name begins with the text. **A row's button goes at once**, by its exact name. Going centres the map and selects nothing; the text is emptied, the list cleared and the box put away. `cancel` only hides it, leaving the text.
+
+*Ours*, where a mod declares the box (`uilanguage.md`): the list has the name that is the text first, then those that begin with it, then those that hold it, each kind by its victory
+points and then by name, capitals and accents aside, no more than 200 of them (`CGotoBoxText.Found`); a row tells its region and its owner; `goto` and Enter go to the first.
+
+## 9. A search over the ports
+
+*Ours*, and only where a mod declares it (`docs/enhanced-features.md`): a window `openhoi_port_search` with an edit box `search_text`, which the engine
+puts into `convoy_creation_window`. The list holds the ports whose name has what is typed in it, without case; it is emptied as the
+window is opened and as the origin has been chosen. What may be chosen is not changed by it.

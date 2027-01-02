@@ -26,7 +26,8 @@ namespace OpenHOI3.Content.Settings;
 /// written once the player has moved or sized it (wiki.md, section 5). And <c>compress_saves</c>, a
 /// save written as a zip archive of its text or as the text, in any game - where the key is missing, compressed in an
 /// enhanced game and the text in any other (so decided) - written only once chosen, and set by the game
-/// options' Game tab where a mod declares its box (savegame.md, section 30).
+/// options' Game tab where a mod declares its box (savegame.md, section 30). And a declared interface's look,
+/// <c>ui_theme</c> and <c>ui_density</c>, names the mod gives them, written only once chosen (uilanguage.md, section 18).
 /// <code>
 /// premonth_autosave_days = 2
 /// timed_autosave_minutes = 15
@@ -46,7 +47,8 @@ namespace OpenHOI3.Content.Settings;
 /// </code>
 /// <c>sound_volumes</c> is an enhanced game's, set from a page of a mod's windows and written only where a sound is not
 /// at its full volume (sound.md, section 9). <c>observer_choices</c> is what the player last chose in an observer game's
-/// set-up window otherwise than the mod does (observer.md, section 2).
+/// set-up window otherwise than the mod does (observer.md, section 2). <c>auto_renew_research</c> is the tick of the
+/// technology screen's queue, set there where a mod declares it (technologyscreen.md, section 6.1).
 /// </summary>
 public static class CEnhancedSettingsFile
 {
@@ -57,6 +59,7 @@ public static class CEnhancedSettingsFile
 	private const string EdgeKey = "edge_scrolling";
 	private const string EventKey = "event_window";
 	private const string PopupKey = "popup_window";
+	private const string LegacyMapKey = "legacy_map";
 	private const string WindowKeyKey = "window_key";
 	private const string WindowThemeKey = "window_theme";
 	private const string MapPaletteKey = "mapmode_palette";
@@ -64,6 +67,18 @@ public static class CEnhancedSettingsFile
 	private const string WindowModeKey = "window_mode";
 	private const string UiScaleKey = "ui_scale";
 	private const string GameCursorsKey = "game_cursors";
+	private const string UiThemeKey = "ui_theme";
+	private const string UiDensityKey = "ui_density";
+	private const string InterfaceSwayKey = "interface_sway";
+	private const string CameraSwayKey = "camera_sway";
+	private const string FormerCameraLeanKey = "camera_lean";
+	private const string UnitMotionKey = "unit_motion";
+	private const string BattleEffectsKey = "battle_effects";
+	private const string AlliedBattlesKey = "allied_battles";
+	private const string InterfaceSpeedKey = "interface_animation_speed";
+	private const string FormerInterfaceAnimationsKey = "interface_animations";
+	private const string RightDragKey = "right_drag";
+	private const string AutoRenewKey = "auto_renew_research";
 	private const string WikiThemeKey = "wiki_theme";
 	private const string FormerWikiGalleriesKey = "wiki_galleries";
 	private const string WikiFontSizeKey = "wiki_font_size";
@@ -107,6 +122,7 @@ public static class CEnhancedSettingsFile
 	public static CEnhancedSettings Parse(string text, string source, Action<string> warn)
 	{
 		CEnhancedSettings settings = CEnhancedSettings.Default;
+		bool stoodStill = false, speedSaid = false;
 		foreach (ClausewitzNode entry in ClausewitzParser.Parse(text, source).Children)
 		{
 			string value = entry.Value ?? "";
@@ -120,6 +136,9 @@ public static class CEnhancedSettingsFile
 					break;
 				case EdgeKey when value is "yes" or "no":
 					settings = settings with { EdgeScrolling = value == "yes" };
+					break;
+				case LegacyMapKey when value is "yes" or "no":
+					settings = settings with { LegacyMap = value == "yes" };
 					break;
 				case EventKey when Place(value) is { } place:
 					settings = settings with { EventWindow = place };
@@ -144,6 +163,41 @@ public static class CEnhancedSettingsFile
 					break;
 				case UiScaleKey when Figure(value) is { } scale:
 					settings = settings with { UiScale = scale };
+					break;
+				case UiThemeKey when value.Length > 0:
+					settings = settings with { UiTheme = value };
+					break;
+				case UiDensityKey when value.Length > 0:
+					settings = settings with { UiDensity = value };
+					break;
+				case InterfaceSwayKey when Figure(value) is { } sway:
+					settings = settings with { InterfaceSway = sway };
+					break;
+				case CameraSwayKey when Figure(value) is { } cameraSway:
+					settings = settings with { CameraSway = cameraSway };
+					break;
+				case UnitMotionKey when value is "yes" or "no":
+					settings = settings with { UnitMotion = value == "yes" };
+					break;
+				case AlliedBattlesKey when value is "yes" or "no":
+					settings = settings with { AlliedBattles = value == "yes" };
+					break;
+				case BattleEffectsKey when value is "yes" or "no":
+					settings = settings with { BattleEffects = value == "yes" };
+					break;
+				case InterfaceSpeedKey when Figure(value) is { } speed:
+					settings = settings with { InterfaceSpeed = speed };
+					speedSaid = true;
+					break;
+				// Whether the interface moved at all, a box before there was a speed: off stays off, and the key is not written back.
+				case FormerInterfaceAnimationsKey when value is "yes" or "no":
+					stoodStill = value == "no";
+					break;
+				case RightDragKey when value is "yes" or "no":
+					settings = settings with { RightDrag = value == "yes" };
+					break;
+				case AutoRenewKey when value is "yes" or "no":
+					settings = settings with { AutoRenewResearch = value == "yes" };
 					break;
 				case GameCursorsKey when value is "yes" or "no":
 					settings = settings with { GameCursors = value == "yes" };
@@ -176,11 +230,17 @@ public static class CEnhancedSettingsFile
 				// dropped, not written back - the file is read each time a Wiki window is made, and a key the game itself
 				// once wrote is no fault of the player's to be told of each time.
 				case FormerWikiGalleriesKey:
+				// And whether the map's camera leans as it comes down, a box the options had: the mod's map look says so alone now.
+				case FormerCameraLeanKey:
 					break;
 				default:
 					warn(CDiagnostics.Located(source, entry.Line, $"'{entry.Key ?? entry.Value}' is not a setting of {FileName}, or its value is not one it takes; ignored"));
 					break;
 			}
+		}
+		if (stoodStill && !speedSaid)
+		{
+			settings = settings with { InterfaceSpeed = 0f };
 		}
 		return settings.Held();
 	}
@@ -196,6 +256,7 @@ public static class CEnhancedSettingsFile
 		text.Append(CultureInfo.InvariantCulture, $"{EdgeKey} = {(held.EdgeScrolling ? "yes" : "no")}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{EventKey} = {PlaceName(held.EventWindow)}\n");
 		text.Append(CultureInfo.InvariantCulture, $"{PopupKey} = {PlaceName(held.MessagePopup)}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{LegacyMapKey} = {(held.LegacyMap ? "yes" : "no")}\n");
 		// A key's name may hold a space - "Page Up" - so it is written in quotes.
 		text.Append(CultureInfo.InvariantCulture, $"{WindowKeyKey} = \"{held.WindowKey}\"\n");
 		text.Append(CultureInfo.InvariantCulture, $"{WindowThemeKey} = {held.WindowTheme}\n");
@@ -211,8 +272,27 @@ public static class CEnhancedSettingsFile
 		{
 			text.Append(CultureInfo.InvariantCulture, $"{UiScaleKey} = {scale:0.###}\n");
 		}
+		// A declared interface's theme and density, by the names the mod gives them, once chosen (uilanguage.md, section 18).
+		if (held.UiTheme.Length > 0)
+		{
+			text.Append(CultureInfo.InvariantCulture, $"{UiThemeKey} = \"{held.UiTheme}\"\n");
+		}
+		if (held.UiDensity.Length > 0)
+		{
+			text.Append(CultureInfo.InvariantCulture, $"{UiDensityKey} = \"{held.UiDensity}\"\n");
+		}
 		// The original's cursors or the system's arrow, in every game.
 		text.Append(CultureInfo.InvariantCulture, $"{GameCursorsKey} = {(held.GameCursors ? "yes" : "no")}\n");
+		// How a mod's interface sways with the camera, and whether the camera leans where its map look asks.
+		text.Append(CultureInfo.InvariantCulture, $"{InterfaceSwayKey} = {held.InterfaceSway:0.###}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{CameraSwayKey} = {held.CameraSway:0.###}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{UnitMotionKey} = {(held.UnitMotion ? "yes" : "no")}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{BattleEffectsKey} = {(held.BattleEffects ? "yes" : "no")}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{AlliedBattlesKey} = {(held.AlliedBattles ? "yes" : "no")}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{InterfaceSpeedKey} = {held.InterfaceSpeed:0.###}\n");
+		text.Append(CultureInfo.InvariantCulture, $"{RightDragKey} = {(held.RightDrag ? "yes" : "no")}\n");
+		// The research queue's tick, set on the technology screen where a mod declares it (technologyscreen.md, section 6.1).
+		text.Append(CultureInfo.InvariantCulture, $"{AutoRenewKey} = {(held.AutoRenewResearch ? "yes" : "no")}\n");
 		// The look of the Wiki window's own controls.
 		text.Append(CultureInfo.InvariantCulture, $"{WikiThemeKey} = {held.WikiTheme}\n");
 		// And the rest of its window's own: the text's size, the explanations, and where the window was left once it was.

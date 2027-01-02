@@ -181,6 +181,10 @@ because BlackICE's battle sounds run to 48 seconds where the base game's are ove
   at 50, 24 off at 25 - and at nought the sound is not played at all. Not on section 4's scale, where half is 50 dB and
   all but silence: half the slider is to be heard as about half as loud. Never under -80 dB. (`CSoundVolume.OwnDecibels`)
 - **A sound that is playing follows it at once**, where the settings of section 4 are asked as a sound starts.
+- **It holds for what a theme plays in a sound's place** (`uilanguage.md`, section 8.2), a file of the mod's or another of the game's
+  sounds, whose own volume is asked too: the lower of the two. A page's trying, stopping and asking whether it plays follow it.
+- **On top of it, a battle's sounds are muffled while a hushing window of the mod's is up** - its options - as the music is
+  (`frontendlook.md`, section 8.4): that is the bus they are played on, and changes no sound's volume.
 - **A battle whose sound is at nought** goes on to the next variant, as nothing is playing: one variant muted is passed
   over and all of them muted are silence.
 - **Kept in `openhoi_settings.txt`** as `sound_volumes = { click = 0 land_combat_1 = 40 }`, by name without case, half a

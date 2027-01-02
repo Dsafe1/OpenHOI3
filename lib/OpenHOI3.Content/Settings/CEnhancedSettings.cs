@@ -50,6 +50,39 @@ namespace OpenHOI3.Content.Settings;
 /// opens (so decided). The player's choice holds in any game; set by the game options' Game tab where a mod
 /// declares its box (gameoptions.md, section 3; savegame.md, section 30; <c>docs/compatibility.md</c>, entry 49).
 /// </param>
+/// <param name="LegacyMap">
+/// Whether the map keeps the colours its effect files give without the engine's <c>OPENHOI3_MAP_COLOURS</c>: on, the
+/// original's colours, for a player who tells colours apart badly; off, an enhanced game's effect files may draw the
+/// map in colours of their own (shaders.md, section 2; gameoptions.md, section 5).
+/// </param>
+/// <param name="InterfaceSway">
+/// How much a mod's interface sways and leans with the map's camera, 0 to 1: its own motion multiplied by it, nought
+/// holding it still; a tenth where the player has set none (gameoptions.md, section 3).
+/// </param>
+/// <param name="CameraSway">
+/// How much the map's camera sways as it moves, 0 to 1: at 1 it turns east and west as far as a mod's map look has it, at nought it
+/// does not sway at all; a tenth where the player has set none (gameoptions.md, section 3; mapdraw.md, section 9).
+/// </param>
+/// <param name="UnitMotion">
+/// Whether the unit counters travel, turn and fade on the map, where a mod's map look asks (mapunits.md, section 13): off,
+/// each is where its unit is at once.
+/// </param>
+/// <param name="BattleEffects">
+/// Whether the battles show on the map as fire, smoke and aircraft, where a mod's map look asks (mapbattles.md): off, a battle
+/// has its marker alone.
+/// </param>
+/// <param name="AlliedBattles">
+/// Whether the battles of the player's allies show on the map too, where a mod asks: their markers (combatview.md, section 8)
+/// and their effects (mapbattles.md).
+/// </param>
+/// <param name="InterfaceSpeed">
+/// How fast a mod's interface moves by itself (uilanguage.md, section 14.2): 1 as the mod has it, up to
+/// <see cref="MostInterfaceSpeed"/> times as fast and down to <see cref="LeastInterfaceSpeed"/>. Nought switches it off: a
+/// window, a page, a figure and a picture are where they go at once, and nothing drifts, flickers or swells.
+/// </param>
+/// <param name="RightDrag">
+/// Whether the right button, held and moved, drags the map, where a mod declares the box for it (map.md, section 8): off, it only gives orders.
+/// </param>
 /// <param name="SoundVolumes">
 /// How loud the player has set single sound effects, 0 to 99 by the sound's name in <c>interface/sound.sfx</c>, without
 /// case; one at its full volume is not among them, and null where none is set. Set from a page of a mod's windows and
@@ -59,14 +92,21 @@ namespace OpenHOI3.Content.Settings;
 /// What the player last chose in an observer game's set-up window otherwise than the mod does, by event id: an option's
 /// name, or its place from 1 (observer.md, section 2). Null where every choice was the mod's.
 /// </param>
+/// <param name="AutoRenewResearch">
+/// Whether the next level of a technology stays on the player's research queue as a level is finished; false has the client
+/// take it off, where a mod declares the tick for it (technologyscreen.md, section 6.1).
+/// </param>
 public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 0, bool EdgeScrolling = true,
 	EEventWindowPlace EventWindow = EEventWindowPlace.AsFiled, string WindowKey = CEnhancedSettings.DefaultWindowKey,
 	string WindowTheme = CEnhancedSettings.DefaultWindowTheme, string MapPalette = CEnhancedSettings.DefaultMapPalette,
 	EWindowMode? WindowMode = null, float? UiScale = null, bool GameCursors = true,
 	string WikiTheme = CEnhancedSettings.DefaultWikiTheme, string WikiFontSize = CEnhancedSettings.DefaultWikiFontSize,
 	bool WikiExplanations = false, CWindowPlace? WikiWindow = null, bool? CompressSaves = null,
-	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled,
-	IReadOnlyDictionary<string, int>? SoundVolumes = null, IReadOnlyDictionary<int, string>? ObserverChoices = null)
+	string WeatherDisplay = CEnhancedSettings.DefaultWeatherDisplay, EEventWindowPlace MessagePopup = EEventWindowPlace.AsFiled, bool LegacyMap = false, float InterfaceSway = CEnhancedSettings.DefaultInterfaceSway, float CameraSway = CEnhancedSettings.DefaultCameraSway,
+	string UiTheme = "", string UiDensity = "", bool UnitMotion = true,
+	bool BattleEffects = true, bool AlliedBattles = true, float InterfaceSpeed = CEnhancedSettings.UsualInterfaceSpeed, bool RightDrag = true,
+	IReadOnlyDictionary<string, int>? SoundVolumes = null, IReadOnlyDictionary<int, string>? ObserverChoices = null,
+	bool AutoRenewResearch = true)
 {
 	/// <summary>A sound effect's volume where the player has set none: as loud as the game plays it.</summary>
 	public const int FullSoundVolume = 100;
@@ -107,6 +147,22 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 	/// colours as every other custom map mode (custommapmodes.md, section 9).
 	/// </summary>
 	public const string DefaultWeatherDisplay = "shaded";
+
+	/// <summary>How much of its motion a mod's interface has where the player has set none: a tenth.</summary>
+	public const float DefaultInterfaceSway = 0.1f;
+
+	/// <summary>How much the map's camera sways where the player has set none: a tenth.</summary>
+	public const float DefaultCameraSway = 0.1f;
+
+	/// <summary>How fast a mod's interface moves where the player has set nothing: as the mod has it.</summary>
+	public const float UsualInterfaceSpeed = 1f;
+
+	/// <summary>The slowest it moves without standing still, and the fastest; below the slowest it is switched off.</summary>
+	public const float LeastInterfaceSpeed = 0.25f, MostInterfaceSpeed = 2f;
+
+	/// <summary>A speed held to what it may be: nought or less is off, and what lies between that and the slowest is the slowest.</summary>
+	public static float HeldInterfaceSpeed(float speed) => !float.IsFinite(speed) ? UsualInterfaceSpeed
+		: speed <= 0f ? 0f : Math.Clamp(speed, LeastInterfaceSpeed, MostInterfaceSpeed);
 
 	public static readonly string[] WeatherDisplays = { "shaded", "full" };
 
@@ -156,6 +212,9 @@ public sealed record CEnhancedSettings(int PreMonthDays = 0, int TimedMinutes = 
 			WindowKey = string.IsNullOrWhiteSpace(WindowKey) ? DefaultWindowKey : WindowKey.Trim(),
 			WindowTheme = Array.IndexOf(WindowThemes, WindowTheme) >= 0 ? WindowTheme : DefaultWindowTheme,
 			UiScale = UiScale is { } scale ? Math.Clamp(scale, LeastUiScale, MostUiScale) : null,
+			InterfaceSway = float.IsFinite(InterfaceSway) ? Math.Clamp(InterfaceSway, 0f, 1f) : DefaultInterfaceSway,
+			InterfaceSpeed = HeldInterfaceSpeed(InterfaceSpeed),
+			CameraSway = float.IsFinite(CameraSway) ? Math.Clamp(CameraSway, 0f, 1f) : DefaultCameraSway,
 			WeatherDisplay = Array.IndexOf(WeatherDisplays, WeatherDisplay) >= 0 ? WeatherDisplay : DefaultWeatherDisplay,
 			WikiTheme = Array.IndexOf(WikiThemes, WikiTheme) >= 0 ? WikiTheme : DefaultWikiTheme,
 			WikiFontSize = Array.IndexOf(WikiFontSizes, WikiFontSize) >= 0 ? WikiFontSize : DefaultWikiFontSize,

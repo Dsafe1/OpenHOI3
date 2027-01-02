@@ -36,7 +36,10 @@ and there is no way to shut it: the file's `minimap_closed` is commented out and
 
 ## 2. The picture, its frame and a press
 
-**The picture never changes**: no map mode, date or owner reaches it. `confirmed`
+**The picture never changes**: no map mode, date or owner reaches it. `confirmed`. *Ours, for an enhanced mod*: a theme of its
+interface may have another in its place - `picture = { name = "GFX_minimap" file = "gfx/openhoi/x/minimap.png" }`, by the
+sprite `minimap_pic` names (`uilanguage.md`, section 8.2) - drawn in the declared one's room and changed with the theme;
+the map look's `minimap` colours it as they do any (`mapdraw.md`, section 9).
 
 **The camera's view is a white frame a pixel wide**, made again whenever the camera moves or changes height:
 `confirmed`
@@ -60,6 +63,11 @@ which made the frame several times the picture's size, and near the seam it show
     rx, ry   the press less the picture's corner, whole pixels; nothing where rx or ry is 0 or the size or beyond
     x = (rx - 1) x the map's width / the picture's width
     y = (the picture's height - (ry - 1)) x the map's height / the picture's height       counted north
+
+Under a mod's map look (the player's Legacy map off) the camera glides there instead, as it does to a province chosen
+from a list (`CMapView.JumpTo`, `GlideTo`; *ours*, at the user's word). While the game's hours run beside the
+frame every other click waits for them (`tick.md`, section 2); this one asks nothing of the game and is taken at once
+(`CMinimapView.PressWhileHeld`): at the top speed the camera set off up to a quarter of a second after the press.
 
 The press goes no further: the map under the minimap never sees it and nothing is selected. **There is no drag** - a
 move, a release, the right and middle buttons do nothing - **no tooltip of its own**, and no sound. `confirmed`, but the
@@ -154,3 +162,5 @@ over the mouse at first (`tooltips.md`, section 7). With no minimap - the front 
 - What the original's tooltip does over the minimap itself, and which element is under the mouse there.
 - What the layer mask each mode sets hides of the counters and pictures.
 
+*Ours*: a mod's map look may give the picture two colours of its own to be drawn between (`minimap`, `mapdraw.md`, section 9), under one
+theme or all; without it the picture is drawn as it is.

@@ -49,7 +49,6 @@ public sealed partial class CConvoyMapTool
 	private void MakeSeas()
 	{
 		_seas = Window(CSeaMarkText.SeasName, _tools);
-		_warning = Window(CSeaMarkText.WarningName, null);
 		Bind(_tools, "seas", "SEAS_OPEN", () => Toggle(_drawing.Stage == EConvoyDrawing.Seas, BeginSeas));
 		Bind(_seas, "clear_all", "CLEAR_ALL", () => Give(Marking.ClearAll()));
 		foreach ((string button, string words, ESeaMark mark) in Brushes)
@@ -61,13 +60,24 @@ public sealed partial class CConvoyMapTool
 				ShowSeasStrip();
 			});
 		}
-		Bind(_warning, "accept", "STOPS_ACCEPT", () =>
+	}
+
+	/// <summary>The question made as it is asked, over the whole interface where its declaration veils the screen, and freed as it is answered.</summary>
+	private CGuiWindow? MakeWarning()
+	{
+		if (CGuiWindow.CreateDeclared(_context, CSeaMarkText.WarningName) is not { } window)
+		{
+			return null;
+		}
+		CGuiWindow.PutUp(this, window);
+		Bind(window, "accept", "STOPS_ACCEPT", () =>
 		{
 			CSeaOrder? order = _asked;
 			CloseWarning();
 			Post(order);
 		});
-		Bind(_warning, "cancel", "STOPS_CANCEL", CloseWarning);
+		Bind(window, "cancel", "STOPS_CANCEL", CloseWarning);
+		return window;
 	}
 
 	/// <summary>The brushes taken out.</summary>
@@ -78,6 +88,7 @@ public sealed partial class CConvoyMapTool
 			return;
 		}
 		TakeTheMap();
+		_made = "";
 		_drawing.BeginSeas();
 		Show();
 	}
@@ -97,6 +108,10 @@ public sealed partial class CConvoyMapTool
 			if (_seas.TryFindIcon(button + "_chosen") is { } frame)
 			{
 				frame.Visible = mark == Marking.Brush;
+			}
+			if (_seas.TryFindButton(button) is { } brush)
+			{
+				brush.Chosen = mark == Marking.Brush;
 			}
 		}
 		if (_seas.TryFindButton("clear_all") is { } all)
@@ -179,7 +194,8 @@ public sealed partial class CConvoyMapTool
 			return;
 		}
 		(List<CConvoy> stopped, List<CConvoy> elsewhere) = Marking.Would(order);
-		if (stopped.Count == 0 || _warning is null)
+		CloseWarning();
+		if (stopped.Count == 0 || (_warning = MakeWarning()) is null)
 		{
 			Post(order);
 			return;
@@ -189,8 +205,6 @@ public sealed partial class CConvoyMapTool
 		{
 			text.Text = CSeaMarkText.Warning(Localise, _simulation.State, stopped, elsewhere.Count);
 		}
-		_warning.Visible = true;
-		_warning.MoveToFront();
 	}
 
 	private void Post(CSeaOrder? order)
@@ -206,9 +220,10 @@ public sealed partial class CConvoyMapTool
 	private void CloseWarning()
 	{
 		_asked = null;
-		if (_warning is not null)
+		if (_warning is { } window)
 		{
-			_warning.Visible = false;
+			_warning = null;
+			CGuiWindow.FreeGoing(window, window);
 		}
 	}
 

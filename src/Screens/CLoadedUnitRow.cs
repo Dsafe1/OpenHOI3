@@ -47,6 +47,8 @@ public sealed class CLoadedUnitRow : CUnitPanelEntry
 		{
 			window.FindIcon("counter_type")?.SetSprite(sprite);
 		}
+		// Ours, asked for by the user: what it takes of the room aboard, for a mod's declaration of the row.
+		window.Publish("weight", Sim.Transport.CTransport.Weight(unit).ToString(System.Globalization.CultureInfo.InvariantCulture));
 		// An objective is an AI's to have, and there is none.
 		Set(window.FindTextBox("objective"), "");
 		if (window.FindButton("select") is { } select)
@@ -72,6 +74,8 @@ public sealed class CLoadedUnitRow : CUnitPanelEntry
 		// Its name alone: unlike a child's row, no leader is written after it.
 		Set(_name, Unit.Name);
 		Set(_order, CUnitPanelText.Order(_context.Localisation.Localise, _state, Unit));
+		Window.Publish("order", CUnitOrdersEntry.HasOrder(Unit) ? "yes" : "no");
+		Window.Publish("leader", Unit.Leader?.Name ?? "");
 		_size?.SetFrame(CDeployMenuText.SizeFrame(Unit));
 		_organisationBar?.SetProgress(CUnitPanelText.OrganisationBar(_owner, Unit));
 		_strengthBar?.SetProgress(CUnitPanelText.StrengthBar(Unit));

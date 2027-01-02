@@ -36,6 +36,7 @@ public sealed class CLawEntry
 			select.Pressed += () => SelectPressed?.Invoke(Group);
 			select.Tooltip = effect;
 		}
+		window.Publish("law_effects", CModifierText.AllValues(localise, law.Modifier));
 	}
 
 	public CGuiWindow Window { get; }

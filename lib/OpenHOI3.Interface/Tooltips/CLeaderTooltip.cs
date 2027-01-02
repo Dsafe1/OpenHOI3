@@ -132,6 +132,19 @@ public static class CLeaderTooltip
 		return string.Join("\n", lines);
 	}
 
+	/// <summary>Whether <see cref="Progress"/> has a line for him: he is on the way to a trait and has not got it.</summary>
+	public static bool IsGaining(CLeader leader)
+	{
+		foreach (int progress in leader.TraitProgress.Progress.Values)
+		{
+			if (progress > 0 && progress < CTraitProgress.Whole)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static IEnumerable<KeyValuePair<CGainableTrait, int>> Ordered(CGameState state, CLeader leader)
 	{
 		var order = new Dictionary<CTrait, int>();

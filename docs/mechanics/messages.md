@@ -103,6 +103,8 @@ and the popup is then over the other popups, the panels, an event's window, an o
 something is made or raised after it. It is so of every window declared with `eu3dialogtype` that names a background,
 whatever its file says, and of no other window (`interface.md`, section 3). Built so for all of them alike
 (`CRaisedDialogs`), a country screen opened later going over the popup as over an event's window (`events.md`, section 10). Enter and Escape are the front popup's.
+*Ours*, where a mod declares the popup: of a report under an event's window or an offer's popup neither key presses anything, wherever on the
+screen the two stand (`CUiSurface.UnderAnotherDeck`); an event has no use for them, so they do there what they do with the event alone.
 
 **What looks wrong and is built so: the soft shadow around a popup takes the press too.** A cornered tile is see-through to
 the mouse nowhere, whatever its picture's alpha. The popups stand 10 apart and the shadow is some 13 wide, so the one
@@ -175,6 +177,17 @@ It stands at the mouse's x and 150 above its y, moved back only by what it passe
 **OK writes the four into the type and the player's `messagetypes_custom.txt` at once**; Cancel closes. Each right click
 opens another window. A change is to the type, so it holds for every later message of it.
 
+*Ours*, an enhanced game's interface: a popup with a mod's motion is closed once its way out has played
+(`CMessagePopup.Close`; `frontendlook.md`, section 8). One a mod declares in the interface language (`uilanguage.md`, section 11.8) goes by its own `leave`, stands where its declaration and its deck say and
+not on the cascade, and is never cut: what is long in it scrolls. **Its lines from the second on are run together as the sentences they are**
+(`CMessageText.Told`), the files breaking one over up to five lines for the original's narrow box: a line that breaks itself, a list, keeps its own,
+and a whole sentence after one with no stop at its end begins a new one. An election's has the parties beside the pie where the mod declares
+`openhoi_election_parties` and its row `openhoi_election_party`: each with votes, the strongest first, by its colour, its name and the fact `party_share`; a party without votes
+has no slice of the pie either, where the original gives it one of a hundredth. A battle's names the units whole where the original cuts them to
+twenty letters (`ATTDETAIL`, `DEFDETAIL` with `CMessages.Whole` after them), and its sentence that goes on with the two sides ends with a colon.
+
+*Ours*, where a mod's declaration has a key for it: every popup of the deck closed at once, after a question (`uilanguage.md`, section 11.8). A popup closed so is closed as by its OK.
+
 ## 5. The log
 
 **The message log** is `messagelog_window` in the `menubar` window of `interface/menubar.gui`: a list
@@ -196,6 +209,8 @@ box, `messagelog`, a close button and the button that opens it again, and six ca
   message made every row again before, and fifty units detached together stalled the game on fifty lists of a
   hundred rows - **measured**: 46 detached in BlackICE, 0.9 s in the making of rows with the log nearly empty. What
   the list ends as is the same. A row that is still there is kept and only moved (`docs/performance.md`, section 41).
+- *Ours*: where a mod declares the row (`logtext`, `uilanguage.md`), it breaks its words itself, in its own typeface: a message is then one
+  row, without the space before its date.
 
 ### 5.1 The filters and the player's settings
 
