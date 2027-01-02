@@ -27,10 +27,10 @@ public static class CConvoyMapColours
 	public static readonly CColor Never = new(0.95f, 0.07f, 0.07f);
 
 	/// <summary>
-	/// How much of the marks' lines is laid in the convoy map mode, and in every other.
+	/// How much of the marks' lines is laid in the convoy map mode, and in the naval one; no other mode has any.
 	/// </summary>
 	public const float HatchInMode = 1f;
-	public const float HatchElsewhere = 0.12f;
+	public const float HatchInNaval = 0.12f;
 
 	/// <summary>A convoy about to be taken away.</summary>
 	public static readonly CColor Going = new(1f, 0.25f, 0.2f);
@@ -56,8 +56,8 @@ public static class CConvoyMapColours
 	/// <summary>The colour of a mark's lines.</summary>
 	public static CColor Of(ESeaMark mark) => mark == ESeaMark.Never ? Never : Avoid;
 
-	/// <summary>How much of the lines is laid, by whether the map is in the convoy map mode.</summary>
-	public static float Hatch(bool inMode) => inMode ? HatchInMode : HatchElsewhere;
+	/// <summary>How much of the lines is laid, by whether the map is in the convoy map mode or the naval one; nought in any other.</summary>
+	public static float Hatch(bool inMode, bool inNaval) => inMode ? HatchInMode : inNaval ? HatchInNaval : 0f;
 
 	/// <summary>The colour of a land province in the convoy map mode.</summary>
 	public static CColor Ground(CGameState state, CProvince province, CCountryTag? player)

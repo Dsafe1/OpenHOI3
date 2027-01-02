@@ -346,7 +346,7 @@ no button and the original's windows are as they are. Another look of the same m
 **The convoy map mode** (`MapMode.Convoy`; the user's word is that it is a mode of its own and no part of the naval one). It is there
 with either choice, where the mod declares `openhoi_convoy_tools`, and is reached as an enhanced game's other map modes are: a right click
 on the Naval map mode button lists it under the game's own (`custommapmodes.md`, section 2), and that button is down in it. The supply and the naval mode are as the
-original has them, but for the faint lines of marked seas every mode has. In it:
+original has them, but for the faint lines of marked seas in the naval one. In it:
 
 - the land is coloured by who holds it: the country itself, its faction, an enemy, anyone else; a sea is darker the more dangerous it
   is known to be; the arrows are the supply mode's (`convoyarrows.md`), and each convoy the player may remove has a disc at its far
@@ -422,8 +422,8 @@ dangerous why - an enemy's harbour near, or ships lost or enemy fleets seen ther
 strip has a line on darkened seas only while there is one.
 
 **A marked sea is hatched, not filled** (the user's word): slanted lines in the mark's colour and a fine line round each sea, the
-sea seen between, in **every** map mode - whole in the convoy mode and 0.12 of it in every other [engine] (`CConvoyMapColours.Hatch`). Only the player's own marks. Drawn by the sea's quad once more over the water (`CMapSurfaceHatch`,
-`SeaHatch.gdshader`), made as the first is marked and hidden while none is. The lines lie on the map, so they stand still as it is moved; their distance goes by the zoom in
+sea seen between - whole in the convoy mode, 0.12 of it in the naval one and **in no other mode** (the user's word) [engine] (`CConvoyMapColours.Hatch`). Only the player's own marks. Drawn by the sea's quad once more over the water (`CMapSurfaceHatch`,
+`SeaHatch.gdshader`), made as the first is shown and hidden while none is. The lines lie on the map, so they stand still as it is moved; their distance goes by the zoom in
 steps of two, every second line fading in or out between two steps, and their width is the screen's. The line round a sea is the raster's border smoothed,
 and there is none along a coast. The flat map of an install without a quad cache has no hatching.
 

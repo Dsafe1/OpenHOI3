@@ -217,7 +217,7 @@ public sealed partial class CConvoyMapTool
 	}
 
 	/// <summary>
-	/// The marks' lines over the map in every mode, by how much each shows of them, and the tool's tint while it is out.
+	/// The marks' lines over the map, by how much of them its mode shows - most modes none - and the tool's tint while it is out.
 	/// Put on the map again only as one of those changes.
 	/// </summary>
 	private void Tint(bool force = false)
@@ -225,12 +225,12 @@ public sealed partial class CConvoyMapTool
 		CGameState state = _simulation.State;
 		IReadOnlyDictionary<int, ESeaMark> marks = Marking.Marks;
 		ShowStanding(marks);
-		float hatch = CConvoyMapColours.Hatch(InItsMode);
+		float hatch = CConvoyMapColours.Hatch(InItsMode, _mapView.Mode == CMapView.MapMode.Naval);
 		if (!SameMarks(marks) || marks.Count > 0 && hatch != _hatched)
 		{
 			_hatched = hatch;
 			_marksHatched = new Dictionary<int, ESeaMark>(marks);
-			_mapView.HatchSeas(marks.Select(mark => (mark.Key, ToGodot(CConvoyMapColours.Of(mark.Value)))).ToArray(), hatch);
+			_mapView.HatchSeas(hatch <= 0f ? Array.Empty<(int, Color)>() : marks.Select(mark => (mark.Key, ToGodot(CConvoyMapColours.Of(mark.Value)))).ToArray(), hatch);
 		}
 		bool tint = IsOut;
 		if (!tint && !_tinted || tint == _tinted && !force && _mapView.Mode == _modeTinted)

@@ -176,10 +176,11 @@ public class SeaMarkingTests : COwnConvoyWorld
 	}
 
 	[Fact]
-	public void The_marks_lines_are_whole_in_the_convoy_mode_and_faint_in_every_other()
+	public void The_marks_lines_are_whole_in_the_convoy_mode_faint_in_the_naval_one_and_in_no_other()
 	{
-		Assert.Equal(1f, CConvoyMapColours.Hatch(inMode: true));
-		Assert.InRange(CConvoyMapColours.Hatch(inMode: false), 0.01f, 0.3f);
+		Assert.Equal(1f, CConvoyMapColours.Hatch(inMode: true, inNaval: false));
+		Assert.InRange(CConvoyMapColours.Hatch(inMode: false, inNaval: true), 0.01f, 0.3f);
+		Assert.Equal(0f, CConvoyMapColours.Hatch(inMode: false, inNaval: false));
 		Assert.NotEqual(CConvoyMapColours.Of(ESeaMark.Avoid), CConvoyMapColours.Of(ESeaMark.Never));
 	}
 

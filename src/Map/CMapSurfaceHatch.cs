@@ -4,7 +4,7 @@ using Godot;
 namespace OpenHOI3.Map;
 
 /// <summary>
-/// The seas a country has marked for its convoys, hatched over the map in any mode (<c>docs/mechanics/ownconvoys.md</c>,
+/// The seas a country has marked for its convoys, hatched over the map in the modes that show them (<c>docs/mechanics/ownconvoys.md</c>,
 /// section 7): the sea's quad drawn once more over the water, with slanted lines in a marked sea's colour and a fine line
 /// round it. Ours; made the first time a sea is marked, so that a game without has nothing of it.
 /// </summary>
