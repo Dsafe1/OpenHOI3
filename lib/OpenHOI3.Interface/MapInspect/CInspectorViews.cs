@@ -207,7 +207,7 @@ public sealed class CInspectorViews
 		{
 			palette[index] = view == EInspectorView.ClimatePixels ? ClimateColour(index)
 				: view == EInspectorView.Provinces ? SlotColour(index)
-				: view == EInspectorView.Rivers ? RiverColour(index)
+				: view == EInspectorView.Rivers ? KindOfWidthColour(index) ?? RiverColour(index)
 				: view == EInspectorView.TerrainPalette ? _facts.TerrainBitmap?.PaletteColour(index) is var (red, green, blue) ? Rgb(red, green, blue) : null
 				: definition.CategoryOfIndex is { } of && of[index] >= 0 ? definition.Categories[of[index]].Color : null;
 		}
@@ -229,6 +229,34 @@ public sealed class CInspectorViews
 
 	/// <summary>The colour of a river's width, 0 the narrowest to 9.</summary>
 	private static CColor Wide(int width) => new(0.55f - 0.055f * width, 0.95f - 0.085f * width, 1f - 0.035f * width);
+
+	/// <summary>What the kinds of river an enhanced game's mod declares are shown in, in their file's order: none a colour of <see cref="BorderColour(ERiverBorder)"/>.</summary>
+	private static readonly CColor[] Kinds = { Rgb(140, 245, 255), Rgb(30, 140, 255), Rgb(125, 50, 245), Rgb(0, 190, 160), Rgb(20, 40, 150), Rgb(190, 160, 255) };
+
+	/// <summary>The colour of a kind of river by its name, on its pixels and on the borders it makes; null where the mod has no such kind.</summary>
+	public CColor? KindColour(string? name)
+	{
+		int nth = name is null || _facts.Map.RiverKinds is not { } kinds ? -1 : kinds.All.ToList().FindIndex(kind => kind.Name == name);
+		return nth < 0 ? null : Kinds[nth % Kinds.Length];
+	}
+
+	/// <summary>The colour of a width's kind, a little darker with each width of it; null for a number that is no width, or with no kinds.</summary>
+	private CColor? KindOfWidthColour(int number)
+	{
+		if (number is < CRiverFacts.First or > CRiverFacts.LastRiver || _facts.Map.RiverKinds is not { All.Count: > 0 } kinds)
+		{
+			return null;
+		}
+		int width = CRiverFacts.WidthOf((byte)number);
+		string name = kinds.OfWidth(width)!.Name;
+		int narrower = Enumerable.Range(CRiverFacts.First, width - CRiverFacts.First).Count(one => kinds.OfWidth(one)!.Name == name);
+		CColor of = KindColour(name)!.Value;
+		float shade = 1f - 0.06f * narrower;
+		return new CColor(of.R * shade, of.G * shade, of.B * shade);
+	}
+
+	/// <summary>The colour of a border on the view of the rivers: a plain crossing's by its kind of river, where the mod declares kinds.</summary>
+	public CColor? BorderColour(CRiverBorder border) => border.Kind == ERiverBorder.River && KindColour(border.River) is { } kind ? kind : BorderColour(border.Kind);
 
 	/// <summary>The colour a border is drawn in on the view of the rivers; null for one that is none.</summary>
 	public static CColor? BorderColour(ERiverBorder border) => border switch
@@ -307,12 +335,13 @@ public sealed class CInspectorViews
 			case EInspectorView.OffNeighbours:
 				return new[] { (Colder, $"colder, strongest at {FarOff:0}°"), (Warmer, $"warmer, strongest at {FarOff:0}°") };
 			case EInspectorView.Rivers:
-				return new[]
+				return (_facts.Map.RiverKinds is { All.Count: > 0 } kinds
+					? kinds.All.Select(kind => (KindColour(kind.Name)!.Value, kind.Name + ": the river, and a border it makes a crossing")).Prepend((Spring, "source")).Append((Joins, "junction"))
+					: new[] { (Spring, "source"), (Wide(0), "narrow"), (Wide(9), "wide"), (Joins, "junction"), (BorderColour(ERiverBorder.River)!.Value, "border that is a river crossing") }).Concat(new[]
 				{
-					(Spring, "source"), (Wide(0), "narrow"), (Wide(9), "wide"), (Joins, "junction"), (BorderColour(ERiverBorder.River)!.Value, "border that is a river crossing"),
 					(BorderColour(ERiverBorder.OneWay)!.Value, "one way only"), (BorderColour(ERiverBorder.Elsewhere)!.Value, "a crossing, but no river on it"),
 					(BorderColour(ERiverBorder.Uncounted)!.Value, "a river on it, but no crossing"),
-				};
+				}).ToList();
 			case EInspectorView.Continents:
 				return _facts.Map.ContinentNames.Select((name, index) => (Several[index % Several.Length], name)).ToList();
 			default:

@@ -5,6 +5,7 @@ using OpenHOI3.Content.Clausewitz;
 using OpenHOI3.Content.Map;
 using OpenHOI3.Content.MapCheck;
 using OpenHOI3.Content.MapEdit;
+using OpenHOI3.Interface.MapInspect;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Provinces;
 using Xunit;
@@ -110,6 +111,42 @@ public sealed class RiverKindsTests : MapCheckFixture
 		Assert.Equal("stream", editor.Facts.Way(2, 1).River?.Name);
 		Assert.NotNull(editor.MaySetWay(3, 6, "stream", 0));
 		Assert.NotNull(editor.MaySetWay(1, 2, "brook", 0));
+	}
+
+	[Fact]
+	public void ARowOfTypeRiverIsTheKindOfThatNameWhateverIsPainted()
+	{
+		Paint(3);
+		const string kinds = Kinds + "river = { widths = { 4 5 6 7 8 9 } crossing_penalty = -0.8 }\n";
+		Assert.Equal((EProvinceEdgeKind.River, "stream"), Way(Load(kinds: kinds), 1, 2));
+		CMap map = Load(kinds: kinds, rows: "1;2;river;;x\n");
+		Assert.Equal((EProvinceEdgeKind.River, "river"), Way(map, 1, 2));
+		Agree(CMapFacts.Read(Modded()), map);
+		// With no kind of that name it is a river of the kind painted, as it always was.
+		Assert.Equal((EProvinceEdgeKind.River, "stream"), Way(Load(rows: "1;2;river;;x\n"), 1, 2));
+	}
+
+	[Fact]
+	public void TheMapEditorTellsOfAnotherKindAndShowsEachInItsColour()
+	{
+		Paint(3);
+		Load();
+		var editor = new CMapEditor(CMapCheckReport.Make(Modded()), ModFolder);
+		var views = new CInspectorViews(editor.Report);
+		CRiverBorder Border() => editor.Facts.Rivers.Border(1, 2)!;
+		CColor? was = views.BorderColour(Border());
+		Assert.Equal(views.KindColour("stream"), was);
+
+		CMapTouched touched = editor.SetWay(1, 2, "major_river")!;
+		CCrossingChange change = touched.Crossings.Single(one => (one.Low, one.High) == (1, 2));
+		Assert.Equal(("stream", "major_river"), (change.WasOf, change.NowOf));
+		Assert.Equal(change.Was, change.Now);
+		Assert.Equal(views.KindColour("major_river"), views.BorderColour(Border()));
+		Assert.NotEqual(was, views.BorderColour(Border()));
+		CColor?[] palette = views.Palette(EInspectorView.Rivers);
+		Assert.Equal((views.KindColour("stream"), views.KindColour("major_river")), (palette[2], palette[10]));
+		Assert.Equal(palette[10], palette[20]);
+		Assert.Contains(views.Legend(EInspectorView.Rivers), one => one.Colour == views.KindColour("major_river") && one.Text.StartsWith("major_river"));
 	}
 
 	private static void Agree(CMapFacts facts, CMap map)

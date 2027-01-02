@@ -55,7 +55,7 @@ public sealed class MapRiversTests : MapCheckFixture
 	{
 		CMapEditor editor = Editor();
 		Assert.Equal((EProvinceEdgeKind.Plain, ERiverBorder.None), (editor.Facts.Way(1, 2).Kind, editor.Facts.Rivers.Border(2, 1)!.Kind));
-		CMapTouched touched = Draw(editor, true, 1, 10, (9, 1), (9, 8));
+		CMapTouched touched = Draw(editor, true, 2, 11, (9, 1), (9, 8));
 		Assert.Equal(EMapPicture.Rivers, touched.Picture);
 		Assert.Equal(new CCrossingChange(1, 2, ERiverBorder.None, ERiverBorder.River), Assert.Single(touched.Crossings));
 		CRiverCourse river = Assert.Single(editor.Facts.Rivers.Courses);
@@ -89,7 +89,7 @@ public sealed class MapRiversTests : MapCheckFixture
 	{
 		CMapEditor editor = Editor();
 		// Into the sea, which is clicked far out: it ends at its first pixel.
-		Draw(editor, false, 3, 3, (12, 15), (27, 15));
+		Draw(editor, false, 4, 4, (12, 15), (27, 15));
 		CRiverCourse main = Assert.Single(editor.Facts.Rivers.Courses);
 		Assert.Equal((ERiverEnd.Water, (20, 15)), (main.End, Xy(main.Places[^1])));
 
@@ -98,7 +98,7 @@ public sealed class MapRiversTests : MapCheckFixture
 		Assert.Equal((ERiverGoal.River, (16, 14)), (leg.Goal, Xy(leg.Places[^1])));
 		draft.Add(leg);
 		Assert.True(draft.Ended);
-		Assert.Null(editor.Draw(draft, 1, 2).Problem);
+		Assert.Null(editor.Draw(draft, 2, 3).Problem);
 		Assert.Equal(CRiverFacts.Junction, editor.Facts.Rivers.At(16, 14));
 		CRiverCourse tributary = editor.Facts.Rivers.Courses.Single(course => course.End == ERiverEnd.Junction);
 		Assert.Equal((16, 15), Xy(tributary.Into));
@@ -111,7 +111,7 @@ public sealed class MapRiversTests : MapCheckFixture
 	public void NoRiverIsDrawnBesideAnotherAcrossOneOrIntoItself()
 	{
 		CMapEditor editor = Editor();
-		Draw(editor, false, 3, 3, (2, 5), (27, 5));                           // right across the land, from 1 to 3
+		Draw(editor, false, 4, 4, (2, 5), (27, 5));                           // right across the land, from 1 to 3
 		Assert.NotNull(CRiverDraft.Begin(editor.Facts, At(8, 5)).Problem);     // on it
 		Assert.NotNull(CRiverDraft.Begin(editor.Facts, At(25, 15)).Problem);   // in the sea
 		(CRiverDraft? draft, _) = CRiverDraft.Begin(editor.Facts, At(8, 1));
@@ -124,7 +124,7 @@ public sealed class MapRiversTests : MapCheckFixture
 		Assert.True(draft.Back());
 		Assert.False(draft.Back());
 		Assert.False(draft.MayFinish);
-		Assert.NotNull(editor.Draw(draft, 1, 1).Problem);
+		Assert.NotNull(editor.Draw(draft, 2, 2).Problem);
 		Assert.Single(editor.Facts.Rivers.Courses);
 	}
 
@@ -132,10 +132,10 @@ public sealed class MapRiversTests : MapCheckFixture
 	public void ARiverThatEndedOnLandIsGoneOnWithAndOneIsLengthenedUpstream()
 	{
 		CMapEditor editor = Editor();
-		Draw(editor, false, 2, 2, (5, 5), (10, 5));
-		Draw(editor, false, 2, 2, (10, 5), (16, 5));                          // begun on its end
+		Draw(editor, false, 3, 3, (5, 5), (10, 5));
+		Draw(editor, false, 3, 3, (10, 5), (16, 5));                          // begun on its end
 		Assert.Equal(12, Assert.Single(editor.Facts.Rivers.Courses).Places.Count);
-		Draw(editor, false, 2, 2, (1, 5), (5, 5));                            // ended on its source
+		Draw(editor, false, 3, 3, (1, 5), (5, 5));                            // ended on its source
 		CRiverCourse whole = Assert.Single(editor.Facts.Rivers.Courses);
 		Assert.Equal((16, (1, 5), (byte)3), (whole.Places.Count, Xy(whole.Places[0]), editor.Facts.Rivers.At(5, 5)));
 		Assert.Empty(editor.Facts.Rivers.Faults);
@@ -145,11 +145,11 @@ public sealed class MapRiversTests : MapCheckFixture
 	public void AStretchIsWidenedAndErased()
 	{
 		CMapEditor editor = Editor();
-		Draw(editor, false, 1, 1, (2, 5), (21, 5));
+		Draw(editor, false, 2, 2, (2, 5), (21, 5));
 		CRiverCourse river = editor.Facts.Rivers.Courses[0];
-		editor.Widen(river, 0, 4, 1, 5);
+		editor.Widen(river, 0, 4, 2, 6);
 		Assert.Equal(new byte[] { 0, 3, 4, 5, 6, 2 }, Enumerable.Range(2, 6).Select(x => editor.Facts.Rivers.At(x, 5)));
-		Assert.Null(editor.Widen(river, 5, 8, 1, 1));
+		Assert.Null(editor.Widen(river, 5, 8, 2, 2));
 
 		CMapTouched touched = editor.Erase(river, 8, 10);                     // over the border of 1 and 2
 		Assert.Equal((255, CRiverFacts.Source), (editor.Facts.Rivers.At(11, 5), editor.Facts.Rivers.At(13, 5)));
@@ -171,8 +171,8 @@ public sealed class MapRiversTests : MapCheckFixture
 	public void ATributaryKeepsItsJunctionWhereItsRiverIsErasedAndIsToldOf()
 	{
 		CMapEditor editor = Editor();
-		Draw(editor, false, 3, 3, (2, 15), (27, 15));
-		Draw(editor, false, 1, 1, (8, 2), (8, 15));
+		Draw(editor, false, 4, 4, (2, 15), (27, 15));
+		Draw(editor, false, 2, 2, (8, 2), (8, 15));
 		editor.Erase(editor.Facts.Rivers.CourseAt(At(8, 15))!, 4, 8);
 		CRiverFault fault = Assert.Single(editor.Facts.Rivers.Faults);
 		Assert.Equal((ERiverFault.JunctionToNothing, (8, 14)), (fault.Kind, Xy(fault.At)));
@@ -185,7 +185,7 @@ public sealed class MapRiversTests : MapCheckFixture
 	public void ItsFilesSayTheRiverAndTheOriginalIsMadeToReadIt()
 	{
 		CMapEditor editor = Editor();
-		Draw(editor, true, 2, 4, (9, 1), (9, 8));
+		Draw(editor, true, 3, 5, (9, 1), (9, 8));
 		CSaveResult saved = editor.Save(Backups);
 		Assert.Null(saved.Problem);
 		Assert.False(saved.Reads);
@@ -197,7 +197,7 @@ public sealed class MapRiversTests : MapCheckFixture
 		CMapFacts read = ReadAgain().Facts;
 		Assert.Contains(read.Map.Edges[1], edge => edge.To == 2 && edge.Kind == EProvinceEdgeKind.River);
 		// A second river leaves one line, not two.
-		Draw(editor, true, 2, 4, (19, 1), (19, 8));
+		Draw(editor, true, 3, 5, (19, 1), (19, 8));
 		editor.Save(Backups);
 		Assert.Single(ModText("map/terrain.txt").Split('\n'), line => line.Contains("rivers.bmp as of"));
 	}

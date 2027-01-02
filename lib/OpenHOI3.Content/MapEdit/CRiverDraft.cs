@@ -305,10 +305,10 @@ public sealed class CRiverDraft
 		return painted;
 	}
 
-	/// <summary>The number of the nth of so many pixels of a river widening evenly.</summary>
+	/// <summary>The number of the nth of so many pixels of a river widening evenly, from one width to another as rivers.bmp numbers them.</summary>
 	internal static byte Number(int nth, int count, int from, int to)
 	{
 		double part = count <= 1 ? 0 : nth / (double)(count - 1);
-		return (byte)(CRiverFacts.First + Math.Clamp((int)Math.Round(from + (to - from) * part, MidpointRounding.AwayFromZero), 1, 10) - 1);
+		return (byte)Math.Clamp((int)Math.Round(from + (to - from) * part, MidpointRounding.AwayFromZero), CRiverFacts.First, CRiverFacts.Widest);
 	}
 }

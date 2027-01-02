@@ -182,10 +182,10 @@ original never opens (`CRiverKindReader`):
 
 **Which kind a border is** (`CRiverKinds.Judge`), for two land provinces that no row makes a strait or a wall:
 
-1. a row of `adjacencies.csv` whose `Type` is a kind's name makes it a river of that kind;
+1. a row of `adjacencies.csv` whose `Type` is a kind's name makes it a river of that kind - `river` too, where a kind is called so;
 2. a row of type `land` makes it plain, whatever the bitmap says - also in an enhanced game that declares no kinds;
 3. else the widest number met by the walk there **or** the walk back says its kind. A source and a junction have no width and count as the narrowest; 12 to 21 are 2 to 11;
-4. a row of type `river` where neither walk meets a river: the kind called `river`, or else the one of the narrowest width.
+4. a row of type `river` where neither walk meets a river and no kind is called `river`: the kind of the narrowest width.
 
 So with kinds declared **a border is a river both ways or neither**, where the original has some one way only. The way between
 land and sea, and a strait, are as they were. The edge's kind stays *river* for everything that asks; the AI's other weights for
@@ -200,8 +200,8 @@ same and reports the row.
 figures; the original's where the mod has none. The division designer's terrain summary has a line for each kind, under the
 same name, in the place of the one for a river (`builders.md`).
 
-**Checked** on BlackICE's map with its three kinds: 12,320 ways across a river where the original's rule has 11,856 - 2,424 streams,
-8,010 rivers, 1,886 major ones - none differing by direction, and the map editor has all 83,626 ways as the game has them. The base
+**Checked** on BlackICE's map with its three kinds: 12,320 ways across a river where the original's rule has 11,856 - 2,420 streams,
+8,014 rivers, 1,886 major ones - none differing by direction, and the map editor has all 83,626 ways as the game has them. The base
 game's ways still agree with the original's own cache to the last (`savecheck.md`, `adjacency`).
 
 ## 3. The route

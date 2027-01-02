@@ -16,6 +16,9 @@ public sealed record CRiverBorder(int Low, int High, int Length, int Along, CPro
 
 	public int Other(int id) => id == Low ? High : Low;
 
+	/// <summary>The name of the kind of river it is to cross, the same both ways; null for none, or where the mod declares no kinds.</summary>
+	public string? River => Forth.River?.Name;
+
 	public ERiverBorder Kind => (Forth.IsRiver, Back.IsRiver) switch
 	{
 		(true, true) => Along == 0 && Forth.Row is null ? ERiverBorder.Elsewhere : ERiverBorder.River,

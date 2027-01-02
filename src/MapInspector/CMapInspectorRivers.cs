@@ -23,7 +23,7 @@ public sealed partial class CMapInspector
 	private CRiverLeg? _leg;
 	private (int Place, bool Along, int Length) _legOf;
 	private bool _alongBorders = true;
-	private int _widthFrom = 1, _widthTo = 5;
+	private int _widthFrom = CRiverFacts.First, _widthTo = CRiverFacts.First + 4;
 
 	/// <summary>The places of a river clicked: the first chooses it whole, the second cuts a stretch out of it.</summary>
 	private int? _pickedA, _pickedB;
@@ -34,7 +34,7 @@ public sealed partial class CMapInspector
 	private int _other;
 
 	/// <summary>The borders' lines on the map, each kept until a province of it changes.</summary>
-	private readonly Dictionary<(int, int), (Vector2[] Line, Color Colour, Rect2 Box)> _borderLines = new();
+	private readonly Dictionary<(int, int), (Vector2[] Line, Color Colour, Rect2 Box, bool Plain)> _borderLines = new();
 	private bool _borderLinesStale = true;
 
 	private static bool IsRiverTool(EMapTool tool) => tool is EMapTool.River or EMapTool.Stretch;
@@ -158,12 +158,10 @@ public sealed partial class CMapInspector
 				.Where(number => number is >= CRiverFacts.First and <= CRiverFacts.LastRiver).ToArray();
 			if (widths.Length > 0)
 			{
-				(_widthFrom, _widthTo) = (WidthOf(widths[0]), WidthOf(widths[^1]));
+				(_widthFrom, _widthTo) = (CRiverFacts.WidthOf(widths[0]), CRiverFacts.WidthOf(widths[^1]));
 			}
 		}
 	}
-
-	private static int WidthOf(byte number) => (number - CRiverFacts.First) % 10 + 1;
 
 	/// <summary>The stretch chosen of the rivers as they are now, or null.</summary>
 	private (CRiverCourse River, int First, int Last)? Stretch()
@@ -210,7 +208,7 @@ public sealed partial class CMapInspector
 		_layer.ShowWalks(_view == EInspectorView.Rivers || _editor is not null && _tool == EMapTool.Ways ? Walks() : Array.Empty<(Vector2[], Color, Vector2?)>());
 		if (_view != EInspectorView.Rivers)
 		{
-			_layer.ShowCrossings(Array.Empty<(Vector2[], Color, Rect2)>());
+			_layer.ShowCrossings(Array.Empty<(Vector2[], Color, Rect2, bool)>());
 		}
 		else if (_borderLinesStale)
 		{
@@ -248,7 +246,7 @@ public sealed partial class CMapInspector
 	}
 
 	/// <summary>Every border worth a colour, as lines; those of provinces that changed made anew.</summary>
-	private List<(Vector2[], Color, Rect2)> BorderLines()
+	private List<(Vector2[], Color, Rect2, bool)> BorderLines()
 	{
 		Dictionary<(int, int), CRiverBorder> wanted = Facts.Rivers.Borders.Where(border => !_borderLines.ContainsKey((border.Low, border.High)) && border.Kind != ERiverBorder.None)
 			.ToDictionary(border => (border.Low, border.High));
@@ -274,13 +272,13 @@ public sealed partial class CMapInspector
 			}
 			foreach ((int high, List<Vector2> line) in lines.Where(one => one.Value.Count > 0))
 			{
-				var (r, g, b, _) = CInspectorViews.BorderColour(wanted[(of.Key, high)].Kind)!.Value;
+				var (r, g, b, _) = _views!.BorderColour(wanted[(of.Key, high)])!.Value;
 				var box = new Rect2(line[0], Vector2.Zero);
 				foreach (Vector2 point in line)
 				{
 					box = box.Expand(point);
 				}
-				_borderLines[(of.Key, high)] = (line.ToArray(), new Color(r, g, b), box);
+				_borderLines[(of.Key, high)] = (line.ToArray(), new Color(r, g, b), box, wanted[(of.Key, high)].Kind == ERiverBorder.River);
 			}
 		}
 		return _borderLines.Values.ToList();
@@ -319,10 +317,12 @@ public sealed partial class CMapInspector
 		}
 		static bool Both(ERiverBorder border) => border is ERiverBorder.River or ERiverBorder.Elsewhere;
 		static bool Any(ERiverBorder border) => Both(border) || border == ERiverBorder.OneWay;
-		return string.Join(". ", new[]
+		// With kinds of river, what became a crossing is said by its kind, and so is a crossing of another kind than before.
+		static bool OfKind(CCrossingChange one) => Both(one.Now) && one.NowOf is not null && (!Both(one.Was) || one.WasOf != one.NowOf);
+		return string.Join(". ", changes.Where(OfKind).Select(one => one.NowOf!).Distinct().Select(kind => Of(one => OfKind(one) && one.NowOf == kind, $"Now a crossing of the kind {kind}")).Concat(new[]
 		{
-			Of(one => Both(one.Now) && !Both(one.Was), "Now a river crossing"), Of(one => one.Now == ERiverBorder.OneWay, "Now a crossing one way only"), Of(one => !Any(one.Now) && Any(one.Was), "No crossing any more"),
-		}.Where(said => said.Length > 0));
+			Of(one => Both(one.Now) && !Both(one.Was) && one.NowOf is null, "Now a river crossing"), Of(one => one.Now == ERiverBorder.OneWay, "Now a crossing one way only"), Of(one => !Any(one.Now) && Any(one.Was), "No crossing any more"),
+		}).Where(said => said.Length > 0));
 	}
 
 	// ------------------------------------------------------------------------------------------------------ the window
@@ -375,10 +375,21 @@ public sealed partial class CMapInspector
 
 	private void DrawWidths(float em, string from, string to)
 	{
-		ImGui.SetNextItemWidth(11 * em);
-		ImGui.SliderInt($"Width {from}", ref _widthFrom, 1, 10);
-		ImGui.SetNextItemWidth(11 * em);
-		ImGui.SliderInt($"Width {to}", ref _widthTo, 1, 10);
+		void Width(string where, ref int width)
+		{
+			ImGui.SetNextItemWidth(11 * em);
+			// Its number as rivers.bmp and openhoi_rivers.txt have it, with the kind it is where the mod declares kinds.
+			string kind = Facts.Map.RiverKinds?.OfWidth(width) is { } of ? $" ({of.Name.Replace("%", "%%")})" : "";
+			ImGui.SliderInt($"Width {where}", ref width, CRiverFacts.First, CRiverFacts.Widest, "%d" + CImGuiText.Shown(kind), ImGuiSliderFlags.AlwaysClamp);
+		}
+		Width(from, ref _widthFrom);
+		Width(to, ref _widthTo);
+		if (Facts.Map.RiverKinds is { All.Count: > 0 } kinds)
+		{
+			Wrapped(Dim, CImGuiText.Shown("Widths: " + string.Join(", ", kinds.All.Select(kind => (kind.Name,
+				Of: Enumerable.Range(CRiverFacts.First, CRiverFacts.Widest - CRiverFacts.First + 1).Where(width => kinds.OfWidth(width) == kind).ToList()))
+				.Where(one => one.Of.Count > 0).Select(one => $"{one.Name} {string.Join(" ", one.Of)}"))));
+		}
 	}
 
 	private void DrawStretch(float em)
@@ -494,16 +505,21 @@ public sealed partial class CMapInspector
 		}
 		Choice("By the map", null, 0, "No row in adjacencies.csv: side by side they are open to each other, over a river where the line between their units meets one.");
 		ImGui.SameLine();
-		Choice("River", "river", 0, "A river crossing both ways, whatever rivers.bmp says.");
+		Choice("River", "river", 0, Facts.Map.RiverKinds is not { All.Count: > 0 } kinds ? "A river crossing both ways, whatever rivers.bmp says."
+			: kinds.Find(CRiverKinds.River) is not null ? "A river of the kind \"river\" both ways, whatever rivers.bmp says." : "A river crossing both ways, of the kind rivers.bmp says, or the narrowest where it has none there.");
 		ImGui.SameLine();
 		Choice("Strait", "sea", sea, "A crossing through a sea province. The two need not touch.");
 		ImGui.SameLine();
 		Choice("Canal", "canal", sea, "Read as an ordinary way: it joins two that do not touch, and is a river only where the map makes it one.");
 		ImGui.SameLine();
 		Choice("Impassable", "impassable", 0, "No way over it, for anyone.");
-		foreach (string more in _editor!.MoreWayTypes)
+		// On a line of their own: there are as many as the mod declares.
+		foreach ((string more, int nth) in _editor!.MoreWayTypes.Select((more, nth) => (more, nth)))
 		{
-			ImGui.SameLine();
+			if (nth % 4 > 0)
+			{
+				ImGui.SameLine();
+			}
 			Choice(more == CRiverKinds.Land ? "Open land" : CImGuiText.Shown(more), more, 0, more == CRiverKinds.Land
 				? "No river both ways, whatever rivers.bmp says. OpenHOI3 alone reads it: the original goes by the map."
 				: "A river of this kind both ways, whatever rivers.bmp says. OpenHOI3 alone reads it: the original goes by the map.");

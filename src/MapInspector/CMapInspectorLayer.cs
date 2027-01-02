@@ -145,7 +145,7 @@ public partial class CMapInspectorLayer : Node2D
 
 	private IReadOnlyList<(int At, Color Colour)> _river = Array.Empty<(int, Color)>();
 	private IReadOnlyList<(Vector2[] Line, Color Colour, Vector2? Met)> _walks = Array.Empty<(Vector2[], Color, Vector2?)>();
-	private IReadOnlyList<(Vector2[] Line, Color Colour, Rect2 Box)> _crossings = Array.Empty<(Vector2[], Color, Rect2)>();
+	private IReadOnlyList<(Vector2[] Line, Color Colour, Rect2 Box, bool Plain)> _crossings = Array.Empty<(Vector2[], Color, Rect2, bool)>();
 
 	/// <summary>Of the map what was seen, and about it, as the borders were last drawn: beyond it they are drawn again.</summary>
 	private Rect2 _drawnFor;
@@ -174,7 +174,7 @@ public partial class CMapInspectorLayer : Node2D
 	}
 
 	/// <summary>The borders by what they are to who crosses them.</summary>
-	public void ShowCrossings(IReadOnlyList<(Vector2[] Line, Color Colour, Rect2 Box)> borders)
+	public void ShowCrossings(IReadOnlyList<(Vector2[] Line, Color Colour, Rect2 Box, bool Plain)> borders)
 	{
 		if (borders.Count > 0 || _crossings.Count > 0)
 		{
@@ -191,12 +191,8 @@ public partial class CMapInspectorLayer : Node2D
 		{
 			Rect2 seen = Seen();
 			_drawnFor = seen.GrowIndividual(seen.Size.X / 2, seen.Size.Y / 2, seen.Size.X / 2, seen.Size.Y / 2);
-			foreach (IGrouping<Color, (Vector2[] Line, Color Colour, Rect2 Box)> kind in _crossings.Where(one => _drawnFor.Intersects(one.Box, includeBorders: true)).GroupBy(one => one.Colour))
+			foreach (IGrouping<Color, (Vector2[] Line, Color Colour, Rect2 Box, bool Plain)> kind in _crossings.Where(one => (_drawnAt >= CrossingsFrom || !one.Plain) && _drawnFor.Intersects(one.Box, includeBorders: true)).GroupBy(one => one.Colour))
 			{
-				if (_drawnAt < CrossingsFrom && kind.Key == PlainCrossing)
-				{
-					continue;
-				}
 				Vector2[] lines = kind.SelectMany(one => one.Line).ToArray();
 				DrawMultiline(lines, Edge, 4.5f * pixel);
 				DrawMultiline(lines, kind.Key, 2.5f * pixel);
@@ -217,10 +213,6 @@ public partial class CMapInspectorLayer : Node2D
 			DrawArc(met, MarkPixels * 3 * pixel, 0, Mathf.Tau, 24, Wrong, LinePixels * 2.5f * pixel);
 		}
 	}
-
-	private static readonly Color PlainCrossing = Godotly(OpenHOI3.Interface.MapInspect.CInspectorViews.BorderColour(ERiverBorder.River)!.Value);
-
-	private static Color Godotly(OpenHOI3.Sim.CColor colour) => new(colour.R, colour.G, colour.B);
 
 	private static readonly Color Changed = new(1f, 0.9f, 0.15f), Part = new(1f, 0.1f, 0.8f, 0.5f);
 

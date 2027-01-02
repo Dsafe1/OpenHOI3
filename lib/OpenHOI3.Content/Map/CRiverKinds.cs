@@ -14,7 +14,7 @@ public sealed class CRiverKinds
 	/// <summary>The type of a row of adjacencies.csv that makes a border plain land, whatever rivers.bmp says.</summary>
 	public const string Land = "land";
 
-	/// <summary>The type of a row that makes a border a river, of the kind rivers.bmp says.</summary>
+	/// <summary>The type of a row that makes a border a river: of the kind of that name, as every kind's name does, and where the mod has none, of the kind rivers.bmp says.</summary>
 	public const string River = "river";
 
 	/// <summary>The narrowest and the widest number rivers.bmp paints a river in.</summary>
@@ -79,7 +79,7 @@ public sealed class CRiverKinds
 	/// <param name="widest">The widest width the walks there and back meet, nought for no river.</param>
 	public (bool IsRiver, CRiverKind? Kind) Judge(string? row, int widest)
 	{
-		if (row is not null && Find(row) is { } named && row != River)
+		if (row is not null && Find(row) is { } named)
 		{
 			return (true, named);
 		}
@@ -91,7 +91,7 @@ public sealed class CRiverKinds
 		{
 			return (true, OfWidth(widest));
 		}
-		// A river by hand where none is painted: the kind of that name, or the narrowest.
-		return row == River ? (true, Find(River) ?? OfWidth(Narrowest)) : (false, null);
+		// A river by hand where none is painted and no kind is called river: the narrowest.
+		return row == River ? (true, OfWidth(Narrowest)) : (false, null);
 	}
 }

@@ -60,6 +60,9 @@ public sealed class CRiverFacts
 
 	// ------------------------------------------------------------------------------------------------------- the rivers
 
+	/// <summary>The width of a river's number, 2 to 11: 12 to 22 are widths again, with the picture of a mouth.</summary>
+	public static int WidthOf(byte number) => First + (number - First) % (Widest - First + 1);
+
 	private static bool IsCourse(byte number) => number is >= First and <= LastRiver;
 
 	/// <summary>Every river followed, as <c>Interface/Map/CRiverTracer</c> does for the drawing, but with every pixel kept and a ring told of (<c>docs/mechanics/mapdraw.md</c>, section 4).</summary>
@@ -405,9 +408,9 @@ public sealed class CRiverFacts
 			{
 				provinces.UnionWith(new[] { key.Low, key.High });
 			}
-			if (was is not null && was.Kind != border.Kind)
+			if (was is not null && (was.Kind != border.Kind || was.River != border.River))
 			{
-				changes.Add(new CCrossingChange(border.Low, border.High, was.Kind, border.Kind));
+				changes.Add(new CCrossingChange(border.Low, border.High, was.Kind, border.Kind, was.River, border.River));
 			}
 			_borders[key] = border;
 		}

@@ -22,7 +22,7 @@ public sealed partial class CMapEditor
 	// ---------------------------------------------------------------------------------------------------------- the rivers
 
 	/// <summary>A river drawn made one of the picture, or why not: where the game would follow it, or another because of it, otherwise than drawn.</summary>
-	/// <param name="widthAtSource">1, the narrowest, to 10.</param>
+	/// <param name="widthAtSource">As rivers.bmp numbers it: 2, the narrowest, to 11.</param>
 	public (CMapTouched? Touched, string? Problem) Draw(CRiverDraft draft, int widthAtSource, int widthAtEnd)
 	{
 		if (!draft.MayFinish)

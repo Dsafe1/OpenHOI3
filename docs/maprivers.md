@@ -14,7 +14,8 @@ erased, what counts as a river crossing shown with the reason, and the ways of `
   point to the other's meets any pixel numbered under 254. Each direction is walked by itself. [exe]
 
 In an enhanced game that declares **kinds of river** (`mechanics/movement.md`, section 2a) the width also says which kind a crossing is, a border
-is a river both ways or neither, and a row may name a kind or make the border open land. The view, the sheet and the checks go by that.
+is a river both ways or neither, and a row may name a kind or make the border open land. The view, the sheet and the checks go by that. A row of type `river` is then of the kind called so, as any
+kind's name is.
 
 So a river can be drawn along a border that does not count as one, and the reverse. **A row of type `river` in `adjacencies.csv`** [mod] makes a
 border a river both ways whatever the picture says. No row makes one *not* a river in the original: the walk comes after the file.
@@ -28,7 +29,8 @@ border a river both ways whatever the picture says. No row makes one *not* a riv
 
 ## 2. What is shown
 
-**The view *Rivers and river crossings***: the numbers pixel by pixel, a source green, a junction red, a river from light to dark with its width; and
+**The view *Rivers and river crossings***: the numbers pixel by pixel, a source green, a junction red, a river from light to dark with its width - or, with kinds of
+river, in its kind's colour, as the borders it makes a plain crossing are in place of white (`CInspectorViews.KindColour`); and
 the borders between land provinces (`CRiverFacts`, `ERiverBorder`):
 
 | border | colour | BlackICE | base game |
@@ -63,7 +65,8 @@ the water is none of them: 218 do.
 - **Draw a river**: a click at its source, then point after point. What is between two points is found (`CRiverDraft`): never at a slant, never beside another
   river or itself, where the game would step over and follow that instead, and - with a tick - along the provinces' borders. It ends by itself at
   the first pixel of water, and on another river, with the junction set. **Begun on a river that ends on land it goes on with it; ended on a source it
-  lengthens that river upstream.** Its width grows evenly from one end to the other. Right button or Ctrl and Z: the last point back; Enter: finish; Escape: cancel.
+  lengthens that river upstream.** Its width grows evenly from one end to the other, in the numbers
+  of `rivers.bmp` and `openhoi_rivers.txt`, 2 to 11, each with its kind's name beside it. Right button or Ctrl and Z: the last point back; Enter: finish; Escape: cancel.
 - **Change a river**: a click chooses one whole, a second cuts a stretch out of it. It is given a width, or erased: what is left below gets a source, what is too short
   to be a river goes with it, and a river that ran into it keeps its junction, for one drawn there again.
 - **Crossings and straits**: the province chosen and one beside it, or any other with the right button. What the way is and why, and what it is to be: by the map, a river, a
@@ -71,7 +74,8 @@ the water is none of them: 218 do.
   declares, and open land; in a faithful one it says, where the map makes a river, that no row can undo that.
 
 **The map follows at the end of a stroke**: its rivers are traced and made into strips anew (`CMapSurface.SetRivers`), about a seventh of a second unoptimised.
-**What became a river crossing or ceased to be one is said at the foot of the screen**, whatever did it: a river, a border moved, a split, the units moved, a row.
+**What became a river crossing or ceased to be one is said at the foot of the screen**, whatever did it: a river, a border moved, a split, the units moved, a row -
+and with kinds of river also one that is of another kind now.
 Rivers do not move with a border.
 
 A river that would change how another is followed, or close a ring, is taken back and refused.
