@@ -197,7 +197,7 @@ public class BuildQueueTests
 		// The original's, and not what it does for a unit already in the field.
 		CSubUnitType type = HeavyCruiser();
 		CCountry country = Germany();
-		country.HistoricalModels[type.Key] = new SortedDictionary<int, Dictionary<string, int>>
+		country.HistoricalModels[type.Key] = new SortedDictionary<int, IReadOnlyDictionary<string, int>>
 		{
 			[0] = new Dictionary<string, int> { ["cruiser_technology_1"] = 4, ["cruiser_technology_3"] = 2 },
 		};
@@ -217,7 +217,7 @@ public class BuildQueueTests
 	{
 		CSubUnitType type = HeavyCruiser();
 		CCountry country = Germany();
-		country.HistoricalModels[type.Key] = new SortedDictionary<int, Dictionary<string, int>>
+		country.HistoricalModels[type.Key] = new SortedDictionary<int, IReadOnlyDictionary<string, int>>
 		{
 			[0] = new Dictionary<string, int> { ["cruiser_technology_1"] = 4, ["cruiser_technology_3"] = 2 },
 		};
@@ -270,7 +270,7 @@ public class BuildQueueTests
 	{
 		CSubUnitType type = HeavyCruiser();
 		CCountry country = Germany();
-		country.HistoricalModels[type.Key] = new SortedDictionary<int, Dictionary<string, int>>();
+		country.HistoricalModels[type.Key] = new SortedDictionary<int, IReadOnlyDictionary<string, int>>();
 		var construction = new CConstruction(country.Tag) { Duration = CFixedPoint.FromInt(6) };
 		construction.Brigades.Add(new CBrigadeOrder(type) { HistoricalModel = 2 });
 		country.Constructions.Add(construction);
@@ -546,7 +546,7 @@ public class BuildQueueTests
 		// its brigades "1st Inf Brigade" in both.
 		CCountry country = Germany();
 		CGameState state = State(country, Infantry());
-		country.UnitNames["infantry_brigade"] = new List<string> { "1. Division", "2. Division", "3. Division" };
+		country.UnitNames["infantry_brigade"] = new CUnitNameList(new[] { "1. Division", "2. Division", "3. Division" });
 		CUnitNames.Register(country, "1. Division");
 		CUnitNames.Register(country, "2. Division");
 		var construction = new CConstruction(country.Tag) { Id = 10, UnitId = 11, Size = 2, Name = "1. Division" };

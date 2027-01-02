@@ -2480,3 +2480,39 @@ changed are 0.1 s at the worst, and less since a mark turns only the convoys it 
 together, which a day of war beginning for all would cost; a country looks on one day in seven. The dearest was Britain's in
 January 1941, 50 to 90 ms at 111 convoys, and its marks as they change another 20 to 40: at full speed that day is about twice as
 long as its neighbours. Several great powers with many convoys going to war on one day were not measured.
+
+## 57. The game's data held once (2027-01-01)
+
+What .NET holds of a game was looked through object by object, and a quarter of BlackICE's was the same thing held many times over. **Nothing a game
+plays by changes**: what is shared is never written to once it is made, and a game's own figures stay its own.
+
+- **Which kinds a modifier holds** (`CSharedKinds`, `mechanics/modifiers.md`, section 7). A brigade's statistics are a modifier, and each of eleven thousand brigades had its own
+  list of the kinds, their spellings and the index by key. The list is one for all that were given the same kinds in the same order; the
+  values are each modifier's own. A modifier given a kind more goes on to the list that has it too, and the others stay where they
+  are. One with more than 64 kinds - a country's total - has its own from then on, so that clearing and summing it again makes no garbage.
+  A game of BlackICE makes some 19,000 to 22,000 lists, in 1936 as in 1960; 40,000 is the most that are made.
+- **The names for new units** (`CUnitNameList`; `mechanics/builders.md`, section 8). 945,000 names, each an object, of which a game asks for some hundreds. A list is the bytes of its
+  names, and the same list given to several types and countries is held once.
+- **The province of each pixel.** The country names and the borders' corners each took a copy of the map's raster, 23 MB, to look a
+  pixel up in; they ask the map (`CMap.RasterAt`).
+- **The distances by sea** (`CNavalDistances`; `mechanics/fleetsandair.md`, section 3). Kept both ways though the way back is as long; half is kept, as the original keeps half. Whether every step goes both ways is
+  looked at as the table is made, and where a mod's map has one that does not the whole table is kept.
+- **The historical models** (`mechanics/units.md`, section 5). 121,000 spelt out by BlackICE's files, 960 of them different: each once, and read-only from then on.
+- **The trees** (`CTreePoint`), twelve bytes each in place of twenty-four.
+
+What .NET holds after a whole collection, MB, as `headless <install> <date> load=<save>` and the client say as a game is entered, the build before beside the build with them:
+
+| | before | now |
+| --- | --- | --- |
+| the base game, a new game of 1936 | 202 | 163 |
+| BlackICE, 1 January 1936 | 616 | 454 |
+| BlackICE, 1 January 1941 | 975 | 773 |
+| BlackICE, 1 January 1960 | 2,371 | 2,073 |
+| the client on its map, BlackICE, January 1936 | 834 | 612 |
+| the client on its map, BlackICE, January 1942 | 942 | 713 |
+
+Each alone, BlackICE 1936, on a trial of the same: the names 65, the kinds 34 (199 in 1960), the distances 34, the models 29. The raster and the trees are the client's.
+
+**No slower.** `profile <install> 3 save=<BlackICE, 1 January 1942> warm=1 hash`, each build twice, in turn: 9,167 and 9,521 ms a day before, 9,887 and 9,217 with, of
+which one hour of the day, slow in both builds on this save, is some 8,000; the other 23 hours 1,277 and 1,314 before, 1,324 and 1,246 with. The garbage is 559 MB a day before and 556 with, the
+hash the same. In the client at top speed in the same war, one run each, the middle frame is 2.06 ms before and 2.07 with, the longest 55 and 57.

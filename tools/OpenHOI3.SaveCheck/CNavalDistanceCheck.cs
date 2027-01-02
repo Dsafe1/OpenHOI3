@@ -78,13 +78,16 @@ public static class CNavalDistanceCheck
 		var distances = new CNavalDistances(provinces, map.Width);
 
 		int count = map.SeaIndexCount;
+		// Every row whole, measured from its own end, whatever the table keeps of it.
+		var whole = new ushort[count][];
+		System.Threading.Tasks.Parallel.For(0, count, from => whole[from] = distances.Measure(from));
 		long same = 0;
 		long compared = 0;
 		long nothing = 0;
 		var examples = new List<string>();
 		for (int from = 0; from < count; from++)
 		{
-			ushort[] row = distances.Row(from);
+			ushort[] row = whole[from];
 			long start = (long)from * count - (long)from * (from + 1) / 2;
 			for (int to = from; to < count; to++)
 			{
@@ -110,25 +113,39 @@ public static class CNavalDistanceCheck
 			Console.WriteLine("  " + example);
 		}
 
-		// The original keeps one triangle, so a distance is the same both ways there; ours are measured
-		// from each end, and a convoy's way is checked from its harbour's end alone (CConvoyRules).
+		// The original keeps one triangle, so a distance is the same both ways there; and so do ours where every
+		// step is there both ways (CNavalDistances.KeepsHalf), which this sets beside the distances themselves.
 		long backwards = 0;
 		for (int from = 0; from < count; from++)
 		{
-			ushort[] row = distances.Row(from);
+			ushort[] row = whole[from];
 			for (int to = from + 1; to < count; to++)
 			{
-				if (distances.Row(to)[from] != row[to])
+				if (whole[to][from] != row[to])
 				{
 					backwards++;
 				}
 			}
 		}
-		Console.WriteLine($"both ways: {backwards} distances differ from the way back");
+		Console.WriteLine($"both ways: {backwards} distances differ from the way back; {(distances.KeepsHalf ? "half of the table is kept" : "the whole table is kept")}");
+		long asked = 0;
+		System.Threading.Tasks.Parallel.For(0, count, from =>
+		{
+			long other = 0;
+			for (int to = 0; to < count; to++)
+			{
+				if (distances.Between(provinces[distances.ProvinceOf(from)], provinces[distances.ProvinceOf(to)]) != whole[from][to])
+				{
+					other++;
+				}
+			}
+			System.Threading.Interlocked.Add(ref asked, other);
+		});
+		Console.WriteLine($"as a game asks them: {asked} of {(long)count * count} are another than measured from the place asked from");
 		foreach (string warning in warnings)
 		{
 			Console.WriteLine("warning: " + warning);
 		}
-		return same == compared && backwards == 0 ? 0 : 1;
+		return same == compared && backwards == 0 && asked == 0 ? 0 : 1;
 	}
 }

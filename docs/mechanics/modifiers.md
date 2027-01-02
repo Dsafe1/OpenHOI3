@@ -533,6 +533,9 @@ the first day is run, which is why a new game's starting manpower leaves black s
 - **A modifier is a set of named values**, holding only the kinds that are not zero. The
   kinds are the closed list of section 2, and a misspelt one is reported and
   dropped - a building's too, which the original drops in silence.
+- **Which kinds a modifier holds and in what order is one list for every modifier that holds the same** (`CSharedKinds`;
+  `docs/performance.md`, section 57): never written to once made, and the values each modifier's own. What is asked and
+  what is summed are the same.
 - **A country's modifier is every step of section 4**: `base_values`,
   its faction's (with `factions.md`), its ministers, its laws, its government
   and `fractured_government` (with `politics.md`), its strategic resources, its

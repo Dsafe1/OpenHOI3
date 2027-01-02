@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Commands;
 using OpenHOI3.Sim.Countries;
@@ -161,6 +162,44 @@ public class FleetsAndAirTests
 		for (int index = 0; index < beside.Count; index++)
 		{
 			Assert.Equal(state.NavalDistances.Row(index), beside.Row(index));
+		}
+	}
+
+	[Fact]
+	public void HalfOfTheTableStandsForAllOfItWhereEveryStepGoesBothWays()
+	{
+		CGameState state = State(out _);
+		var distances = new CNavalDistances(state.Provinces, state.MapWidth);
+
+		Assert.True(distances.KeepsHalf);
+		Assert.Equal(3, distances.Row(2).Length);
+		AssertAsMeasured(state, distances);
+	}
+
+	/// <summary>A submod's map may have a way in one direction alone: the whole table is kept, each way as long as it is.</summary>
+	[Fact]
+	public void AMapWithAStepThatGoesOneWayAloneKeepsTheWholeTable()
+	{
+		CGameState state = State(out _);
+		CProvince[] provinces = state.Provinces.Select(p => p.Id != Gulf ? p
+			: new CProvince(Gulf, "Gulf", isSea: true) { CentreX = p.CentreX, CentreY = p.CentreY, SeaIndex = p.SeaIndex }).ToArray();
+		var distances = new CNavalDistances(provinces, state.MapWidth);
+
+		Assert.False(distances.KeepsHalf);
+		Assert.Equal(120, distances.Between(provinces[Baltic], provinces[Gulf]));
+		Assert.Equal(0, distances.Between(provinces[Gulf], provinces[Baltic]));
+		AssertAsMeasured(state, distances);
+	}
+
+	private static void AssertAsMeasured(CGameState state, CNavalDistances distances)
+	{
+		for (int from = 0; from < distances.Count; from++)
+		{
+			ushort[] whole = distances.Measure(from);
+			for (int to = 0; to < distances.Count; to++)
+			{
+				Assert.Equal(whole[to], distances.Between(state.Province(distances.ProvinceOf(from)), state.Province(distances.ProvinceOf(to))));
+			}
 		}
 	}
 

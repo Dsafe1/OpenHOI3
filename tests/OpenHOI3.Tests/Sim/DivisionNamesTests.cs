@@ -178,7 +178,7 @@ public class DivisionNamesTests
 		CGameState state = State(out CCountry germany);
 		CSubUnitType infantry = state.SubUnitTypes["infantry_brigade"];
 		var design = new[] { infantry, infantry };
-		germany.UnitNames["infantry_brigade"] = new List<string> { "Grossdeutschland", "Hermann" };
+		germany.UnitNames["infantry_brigade"] = new CUnitNameList(new[] { "Grossdeutschland", "Hermann" });
 		Assert.Equal((0, ""), CDivisionNaming.Next(state, germany, "#. D", Array.Empty<CSubUnitType>()));
 		// The country's own, from its list and then by number: what is shown is what the order then takes.
 		foreach (string name in new[] { "Grossdeutschland", "Hermann", "1st Inf Division" })

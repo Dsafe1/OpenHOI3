@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using OpenHOI3.Interface.Screens;
 using OpenHOI3.Interface.Tooltips;
 using OpenHOI3.Sim;
@@ -63,7 +64,7 @@ public class BrigadeModelTests
 	public void TheFirstOfTwoEquallyNearModelsWins()
 	{
 		(CGameState state, CCountry germany, _, CSubUnitType type) = World();
-		germany.HistoricalModels["infantry_brigade"] = new() { [1] = new() { ["smallarms"] = 3 } };
+		germany.HistoricalModels["infantry_brigade"] = new() { [1] = new Dictionary<string, int> { ["smallarms"] = 3 } };
 		var brigade = new CSubUnit(type);
 		brigade.TechnologyLevels["smallarms"] = 3;
 
@@ -77,8 +78,8 @@ public class BrigadeModelTests
 		(CGameState state, CCountry germany, _, CSubUnitType type) = World();
 		germany.HistoricalModels["infantry_brigade"] = new()
 		{
-			[0] = new() { ["smallarms"] = 0 }, [1] = new() { ["smallarms"] = 4 },
-			[2] = new() { ["smallarms"] = 8 }, [3] = new() { ["smallarms"] = 9 },
+			[0] = new Dictionary<string, int> { ["smallarms"] = 0 }, [1] = new Dictionary<string, int> { ["smallarms"] = 4 },
+			[2] = new Dictionary<string, int> { ["smallarms"] = 8 }, [3] = new Dictionary<string, int> { ["smallarms"] = 9 },
 		};
 		germany.TechnologyLevels["smallarms"] = 3;
 		var brigade = new CSubUnit(type);
@@ -92,7 +93,7 @@ public class BrigadeModelTests
 		Assert.Equal(0, CHistoricalModels.PickCurrent(state, germany, type));
 		Assert.Equal(0, CHistoricalModels.OfBrigade(state, germany, brigade));
 		// Where every model asks more, the first of them: each such technology counts the same whatever the gap.
-		germany.HistoricalModels["infantry_brigade"][0]["smallarms"] = 9;
+		germany.HistoricalModels["infantry_brigade"][0] = new Dictionary<string, int> { ["smallarms"] = 9 };
 		Assert.Equal(0, CHistoricalModels.PickCurrent(state, germany, type));
 		// A game that goes without the fix keeps the original's.
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(new[] { OpenHOI3.Sim.Rules.EFix.HistoricalModelChoice }));
@@ -103,7 +104,7 @@ public class BrigadeModelTests
 	public void ABrigadeBuiltForAnotherIsNamedByItsBuildersModelsAndItsNumeralByItsOwners()
 	{
 		(CGameState state, CCountry germany, CCountry italy, CSubUnitType type) = World();
-		italy.HistoricalModels["infantry_brigade"] = new() { [0] = new() { ["smallarms"] = 2 } };
+		italy.HistoricalModels["infantry_brigade"] = new() { [0] = new Dictionary<string, int> { ["smallarms"] = 2 } };
 		var brigade = new CSubUnit(type) { Builder = Ita };
 		brigade.TechnologyLevels["smallarms"] = 2;
 

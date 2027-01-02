@@ -580,9 +580,9 @@ public sealed class CCountry
 	/// <summary>
 	/// The historical models its files spell out, by unit type and then by number: the
 	/// level of each technology the model lists. A model no file gives is worked out by
-	/// <see cref="CHistoricalModels"/>.
+	/// <see cref="CHistoricalModels"/>. Models that list the same are one list, which nothing may change.
 	/// </summary>
-	public Dictionary<string, SortedDictionary<int, Dictionary<string, int>>> HistoricalModels { get; } =
+	public Dictionary<string, SortedDictionary<int, IReadOnlyDictionary<string, int>>> HistoricalModels { get; } =
 		new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>
@@ -601,7 +601,7 @@ public sealed class CCountry
 	/// The names its file gives new units, by unit type: a division's are under the type
 	/// of its first brigade, a ship's and a wing's under their own.
 	/// </summary>
-	public Dictionary<string, List<string>> UnitNames { get; } = new(StringComparer.OrdinalIgnoreCase);
+	public Dictionary<string, CUnitNameList> UnitNames { get; } = new(StringComparer.OrdinalIgnoreCase);
 
 	/// <summary>
 	/// For trying things out: the country may order any unit type that can be built at

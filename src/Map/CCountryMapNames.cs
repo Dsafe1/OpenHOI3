@@ -52,12 +52,11 @@ public partial class CCountryMapNames : Node2D
 		_state = state;
 		_fonts = fonts;
 
-		ushort[] raster = map.Raster.ToArray();
 		_world = new CMapNameWorld
 		{
 			Width = map.Width,
 			Height = map.Height,
-			ProvinceAt = (x, y) => raster[y * map.Width + x],
+			ProvinceAt = (x, y) => map.RasterAt(y * map.Width + x),
 			IsLand = id => id > 0 && id < state.Provinces.Count && !state.Provinces[id].IsSea,
 			Controller = id => id > 0 && id < state.Provinces.Count && state.Provinces[id].Controller is { } tag
 				? (state.Country(tag)?.Index ?? -1) + 1 : 0,

@@ -199,6 +199,14 @@ alone, where the table is measured long before a game asks; on Their Finest Hour
 distances are the same both ways (the check, 13 December 2026: none of 17.6 million differs),
 so its one triangle would serve.
 
+*Ours:* **half of the table is kept, as the original keeps half**, and a pair is looked up from
+the later of its two places. A step is as long from either end, so the way back is as long as the way
+there wherever each step is there both ways - which is looked at as the table is made, and where a mod's
+map has a step one way alone the whole table is kept (`CNavalDistances.KeepsHalf`;
+`docs/performance.md`, section 57). On Their Finest Hour's map and on BlackICE's, whose 17,739,946
+agree with its own file too, all 35 million asked as a game asks them are the ones measured from the
+place asked from (1 January 2027).
+
 ## 4. The window of orders
 
 **A right click with a fleet or an air unit selected does not send it: it asks** - unless it is in a battle. `confirmed`

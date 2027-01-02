@@ -35,7 +35,7 @@ public static class CHistoricalModels
 	public static int Count(CGameState state, CCountry country, CSubUnitType type)
 	{
 		int count = DefaultCount(state);
-		if (country.HistoricalModels.TryGetValue(type.Key, out SortedDictionary<int, Dictionary<string, int>>? given))
+		if (country.HistoricalModels.TryGetValue(type.Key, out SortedDictionary<int, IReadOnlyDictionary<string, int>>? given))
 		{
 			foreach (int number in given.Keys)
 			{
@@ -172,8 +172,8 @@ public static class CHistoricalModels
 		{
 			return null;
 		}
-		if (country.HistoricalModels.TryGetValue(type.Key, out SortedDictionary<int, Dictionary<string, int>>? given)
-			&& given.TryGetValue(model, out Dictionary<string, int>? levels))
+		if (country.HistoricalModels.TryGetValue(type.Key, out SortedDictionary<int, IReadOnlyDictionary<string, int>>? given)
+			&& given.TryGetValue(model, out IReadOnlyDictionary<string, int>? levels))
 		{
 			return levels.TryGetValue(technology.Name, out int level) ? level : null;
 		}

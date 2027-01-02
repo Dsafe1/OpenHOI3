@@ -68,6 +68,7 @@ public sealed class CCountries
 
 		// The line of each country's graphical_culture, for a report of it once the cultures are read; nought for none.
 		var cultureLines = new Dictionary<CCountry, int>();
+		var nameLists = new CUnitNameLists();
 		foreach (ClausewitzNode entry in list.Children)
 		{
 			if (entry.Key is null || entry.Value is null || !CCountryTag.TryParse(entry.Key, out CCountryTag tag))
@@ -83,7 +84,7 @@ public sealed class CCountries
 				continue;
 			}
 
-			CCountry country = Read(directories, localisation, tag, entry.Value, warn, out int cultureLine);
+			CCountry country = Read(directories, localisation, tag, entry.Value, nameLists, warn, out int cultureLine);
 			cultureLines[country] = cultureLine;
 			countries._byTag.Add(tag.Value, country);
 			countries._all.Add(country);
@@ -138,7 +139,7 @@ public sealed class CCountries
 	}
 
 	private static CCountry Read(CDirectorySettings directories, CLocalisation localisation,
-		CCountryTag tag, string definitionFile, Action<string> warn, out int cultureLine)
+		CCountryTag tag, string definitionFile, CUnitNameLists nameLists, Action<string> warn, out int cultureLine)
 	{
 		CColor color = CColor.Gray;
 		string culture = "";
@@ -181,7 +182,7 @@ public sealed class CCountries
 		if (definition is not null)
 		{
 			ReadTemplates(definition, country);
-			ReadUnitNames(definition, country);
+			ReadUnitNames(definition, country, nameLists);
 		}
 		return country;
 	}
@@ -218,12 +219,14 @@ public sealed class CCountries
 	/// <c>unit_names</c>: for a unit type, the names the country gives new units - a
 	/// division's under the type of its first brigade.
 	/// </summary>
-	private static void ReadUnitNames(ClausewitzNode definition, CCountry country)
+	/// <param name="nameLists">The lists of the countries read before, so that one they have too is held once.</param>
+	private static void ReadUnitNames(ClausewitzNode definition, CCountry country, CUnitNameLists nameLists)
 	{
 		if (definition.Get("unit_names") is not { IsBlock: true } lists)
 		{
 			return;
 		}
+		var read = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
 		foreach (ClausewitzNode entry in lists.Children)
 		{
 			if (entry.Key is null || !entry.IsBlock)
@@ -231,9 +234,9 @@ public sealed class CCountries
 				continue;
 			}
 			// A type listed twice has its second list after its first.
-			if (!country.UnitNames.TryGetValue(entry.Key, out List<string>? names))
+			if (!read.TryGetValue(entry.Key, out List<string>? names))
 			{
-				country.UnitNames[entry.Key] = names = new List<string>();
+				read[entry.Key] = names = new List<string>();
 			}
 			foreach (ClausewitzNode name in entry.Children)
 			{
@@ -242,6 +245,10 @@ public sealed class CCountries
 					names.Add(text);
 				}
 			}
+		}
+		foreach ((string type, List<string> names) in read)
+		{
+			country.UnitNames[type] = nameLists.Of(names);
 		}
 	}
 

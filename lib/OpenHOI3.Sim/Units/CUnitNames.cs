@@ -142,7 +142,7 @@ public static class CUnitNames
 	/// </summary>
 	private static (int At, string? Name)? FreeInList(CCountry country, CSubUnitType type)
 	{
-		if (!country.UnitNames.TryGetValue(type.Key, out List<string>? names) || names.Count == 0)
+		if (!country.UnitNames.TryGetValue(type.Key, out CUnitNameList? names) || names.Count == 0)
 		{
 			return null;
 		}

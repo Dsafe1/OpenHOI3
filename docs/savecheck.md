@@ -507,6 +507,9 @@ counted about a province's name and the weather's base.
 
 `OpenHOI3.SaveCheck navaldist <install>` checks the distances by sea against the
 original's `map/cache/navaldist.bin`: all 17,621,016 agree, and it takes twenty seconds.
+Each row is measured whole from its own place; then every pair is asked both ways as a game asks it, out of the
+half of the table that is kept, and set beside them. On 2027-01-01 all agree on both maps, BlackICE's 17,739,946 too.
+Run it after touching `CNavalDistances` or what an edge between provinces is.
 **A battle has no save to be played forward against**: several reference saves hold one, but a save does not hold the generator's state, and the
 original's rolls cannot be made again (`docs/mechanics/landcombat.md`, section 8).
 
