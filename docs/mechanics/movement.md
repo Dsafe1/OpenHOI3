@@ -198,7 +198,7 @@ same and reports the row.
 figures; the original's where the mod has none.
 
 **Checked** on BlackICE's map with its three kinds: 12,320 ways across a river where the original's rule has 11,856 - 2,424 streams,
-5,554 rivers, 4,342 major ones - none differing by direction, and the map editor has all 83,626 ways as the game has them. The base
+8,010 rivers, 1,886 major ones - none differing by direction, and the map editor has all 83,626 ways as the game has them. The base
 game's ways still agree with the original's own cache to the last (`savecheck.md`, `adjacency`).
 
 ## 3. The route

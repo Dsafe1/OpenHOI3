@@ -149,7 +149,9 @@ Add to it whenever a spec records something of the original's that looks like a 
   - By the widest shade met: 2 to 5, 4.6%; 6 to 8, 32.8%; 9, 27.3%; 10 and 11, 34.3%.
   - **The shades as painted do not follow what a river was worth in the war**: on BlackICE's map the Volga at
     Stalingrad, the Danube at Budapest and the Seine at Paris are all 11, the Vistula at Warszawa 9, the Rhine at
-    Mainz 7 and at Arnhem and Nijmegen 6 to 8. A mod repaints them in the map editor (`maprivers.md`).
+    Mainz 7 and at Arnhem and Nijmegen 6 to 8. A mod repaints them in the map editor (`maprivers.md`). BlackICE has since
+    kept 10 and 11 for rivers some 500 m wide over long stretches - in Europe the Danube from Budapest down, the Dnieper, the
+    Don, the Volga with the lower Kama, and the lower Northern Dvina.
 
   *Not built*: a text of a kind's own in the battle window, whose line is the original's; figures of a unit's own for one kind; a
   river some units cannot cross at all, which the route finder and the AI's plans would have to know.

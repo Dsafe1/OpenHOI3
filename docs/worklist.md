@@ -2466,8 +2466,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 - **Kinds of river are tested and not played** (`movement.md`, section 2a): how BlackICE's three play - above all a front held
   along a major river, and whether the AI, which weighs every river alike but for the odds of an attack, throws divisions at
-  one - is to be looked at in a game, and its rivers are still painted in the widths they always had. Infrastructure that helps
-  across a river is the next piece asked for (`enhanced.md`).
+  one - is to be looked at in a game. Infrastructure that helps across a river is the next piece asked for (`enhanced.md`).
 - **A peace that leaves battles going is tested and not played** (`war.md`, section 5): that a peace ends the battles
   between the two at once, and `OPENHOI_PEACE_BATTLES_GO_ON` keeps a share of them, was tried by making a peace in one
   late, large war (`savecheck.md`, *A peace in a large war*). How a battle that goes on reads to a player - a fight between two
