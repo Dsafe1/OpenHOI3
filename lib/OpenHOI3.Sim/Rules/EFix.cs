@@ -48,9 +48,9 @@ public enum EFix
 	UnitOrdinals,
 
 	/// <summary>
-	/// With several air units selected the orders window offers the missions every one of them may fly, as it does
-	/// for several fleets; the original offers the first unit's and gives them to all
-	/// (<c>docs/mechanics/selection.md</c>, section 6). Changes which orders a player can give at once.
+	/// With several air units selected the orders window greys a mission one of them would have no row for by itself, as
+	/// it does for several fleets; the original greys one out of a unit's reach or that it may not take as it stands, but
+	/// not one its wings cannot fly (<c>docs/mechanics/selection.md</c>, section 6). Changes which orders a player can give at once.
 	/// </summary>
 	AirOrdersForAll,
 
@@ -491,4 +491,19 @@ public enum EFix
 	/// keep the original's order (docs/mechanics/ministers.md, section 5).
 	/// </summary>
 	SlidersAfterTrade,
+
+	/// <summary>
+	/// Shift and a right click on a province an air mission's point or region already lists takes it, or its region, off the
+	/// mission again, as it does for a circle and a cone; the original only ever adds there
+	/// (docs/mechanics/aircombat.md, section 2).
+	/// </summary>
+	AirAreaToggle,
+
+	/// <summary>
+	/// The ledger's page of ships sunk lists only ships that were: one that left the game afloat - taken out by an event to
+	/// be refitted, disbanded, or gone with an annexed country's fleet - is left off it. The original lists every ship
+	/// that has left the game. Display only: the list itself, its save and what script counts of it are the original's
+	/// (docs/mechanics/statistics.md).
+	/// </summary>
+	LedgerOnlySunk,
 }

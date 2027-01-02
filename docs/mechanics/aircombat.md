@@ -134,7 +134,7 @@ in single precision, as the original works it.
 | | without shift | with shift |
 | --- | --- | --- |
 | circle, cone | **aims it**: the range becomes the distance to the province, no further than the unit can fly; a cone's angle the bearing to it; the list made again | the province **taken off the list, or put on its end** - and one out of range only ever taken off |
-| point | the window **moves** to the province: its list, its ticked row and its area made again for it | the province **added**, where the order may list it and it is not listed |
+| point | the window **moves** to the province: its list, its ticked row and its area made again for it | the province **added**, where the order may list it and it is not listed - never taken off |
 | region | the window moves, as for a point | every province of the province's first region added so, or the province where it has none |
 
 The window's own province does nothing to a circle or a cone. "May list" is the order's own
@@ -149,6 +149,12 @@ moved by enough replaces them.
 **A province's regions** are the regions of `map/region.txt` that list it, in the file's order;
 6,136 of Their Finest Hour's 11,632 provinces are in more than one. That the original keeps them
 in the file's order is `inferred` from which two regions it names first.
+
+**An enhanced game's fix `air_area_toggle`**: shift and a right click take a province off a point's or a region's list
+too, as they always did for a circle and a cone. For a point, a province listed goes and any other is added. For a
+region, where the list lacks any the region may have, those are added; where it has them all, all the region's go. The
+window's own province may go as well, and accept is greyed while the list is empty. What reaches the game is the list, as before
+(`CAirArea.Toggle`, `ToggleRegionOf`).
 
 *Ours:* `CAirArea` is the window's area; `CAirMissionArea.Circle` is its circle for the
 developer switch and the trials, which take a radius.

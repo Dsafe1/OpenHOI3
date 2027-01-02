@@ -19,8 +19,8 @@ public static class CDiplomacyEffects
 				if (state.Country(scope.Country) is { } actor && state.Country(CEffects.Target(state, effect, scope)) is { } recipient)
 				{
 					Agreements.CPacts.MakeAlliance(state, actor, recipient, state.TotalHours);
-					Politics.CLaws.OnDiplomacyChanged(state, actor);
-					Politics.CLaws.OnDiplomacyChanged(state, recipient);
+					Wars.CDiplomacyChange.Tell(state, actor);
+					Wars.CDiplomacyChange.Tell(state, recipient);
 				}
 				return true;
 			case "undeclared_war":
@@ -77,7 +77,7 @@ public static class CDiplomacyEffects
 		{
 			if (state.Country(tag) is { } country)
 			{
-				Politics.CLaws.OnDiplomacyChanged(state, country);
+				Wars.CDiplomacyChange.Tell(state, country);
 			}
 		}
 	}

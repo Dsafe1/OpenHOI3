@@ -191,11 +191,13 @@ public static class CPeace
 				CWarSides.Leave(state, war, defenders[0]);
 			}
 		}
-		// Each attacker's AI strategy made again, the defenders' not (aistrategy.md, section 1).
+		// Each attacker is told, the defenders not - its battles over, which ends the defenders' with them (section 5) - and
+		// its AI strategy made again, the defenders' not (aistrategy.md, section 1).
 		foreach (CCountryTag attacker in attackers)
 		{
 			if (state.Country(attacker) is { } country)
 			{
+				CDiplomacyChange.Tell(state, country);
 				Ai.CAiStrategies.Remake(state, country);
 			}
 		}

@@ -227,6 +227,14 @@ public static class CCountryEffects
 			if (vassal.Overlord == leaving)
 			{
 				CWarSides.Leave(state, war, vassal.Tag);
+				CDiplomacyChange.Tell(state, vassal);
+			}
+		}
+		foreach (CCountryTag tag in new[] { leaving, side })
+		{
+			if (state.Country(tag) is { } country)
+			{
+				CDiplomacyChange.Tell(state, country);
 			}
 		}
 	}

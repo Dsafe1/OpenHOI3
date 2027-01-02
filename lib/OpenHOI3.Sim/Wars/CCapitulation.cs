@@ -70,20 +70,22 @@ public static class CCapitulation
 			CWarSides.Leave(state, war, country.Tag);
 			foreach (CCountry vassal in vassals)
 			{
-				if (!war.Involves(vassal.Tag))
+				if (war.Involves(vassal.Tag))
 				{
-					continue;
+					if (Named(war, vassal.Tag))
+					{
+						CPuppets.Release(state, vassal);
+					}
+					else
+					{
+						if (Type(state, Puppet) is { IsReal: true } puppet)
+						{
+							CWarGoalEnforcement.Enforce(state, new CWarGoal(puppet, victor.Tag, vassal.Tag));
+						}
+						CWarSides.Leave(state, war, vassal.Tag);
+					}
 				}
-				if (Named(war, vassal.Tag))
-				{
-					CPuppets.Release(state, vassal);
-					continue;
-				}
-				if (Type(state, Puppet) is { IsReal: true } puppet)
-				{
-					CWarGoalEnforcement.Enforce(state, new CWarGoal(puppet, victor.Tag, vassal.Tag));
-				}
-				CWarSides.Leave(state, war, vassal.Tag);
+				CDiplomacyChange.Tell(state, vassal);
 			}
 		}
 		else
@@ -92,8 +94,18 @@ public static class CCapitulation
 			foreach (CCountry vassal in vassals)
 			{
 				CWarSides.RemoveGoalsOf(war, vassal.Tag);
+				CDiplomacyChange.Tell(state, vassal);
 			}
 		}
+		// Those who made peace are told, and the country last: the battles between them are over (section 5).
+		foreach (CCountryTag maker in peace)
+		{
+			if (state.Country(maker) is { } told)
+			{
+				CDiplomacyChange.Tell(state, told);
+			}
+		}
+		CDiplomacyChange.Tell(state, country);
 
 		foreach (CProvince province in state.Provinces)
 		{

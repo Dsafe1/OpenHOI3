@@ -5,6 +5,7 @@ using OpenHOI3.Interface.Screens;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Missions;
+using OpenHOI3.Sim.Rules;
 using OpenHOI3.Sim.Units;
 
 namespace OpenHOI3.Screens;
@@ -203,7 +204,7 @@ public sealed class CAirOrdersControls
 	/// <summary>
 	/// A right click on the map while the window is up. A circle or a cone is aimed at the
 	/// province, or with shift has it added or taken away; a point or a region has it, or
-	/// its region, added with shift. Answers true where the window is instead to be moved
+	/// its region, added with shift - and, under an enhanced game's fix, taken off again. Answers true where the window is instead to be moved
 	/// to the province: a point or a region without shift.
 	/// </summary>
 	public bool RightClick(int province, bool shift)
@@ -219,10 +220,24 @@ public sealed class CAirOrdersControls
 				Area.SetSecondTarget(province, shift);
 				break;
 			case EAirAreaShape.Point when shift:
-				Area.Add(province);
+				if (_state.Rules.Has(EFix.AirAreaToggle))
+				{
+					Area.Toggle(province);
+				}
+				else
+				{
+					Area.Add(province);
+				}
 				break;
 			case EAirAreaShape.Region when shift:
-				Area.AddRegionOf(province);
+				if (_state.Rules.Has(EFix.AirAreaToggle))
+				{
+					Area.ToggleRegionOf(province);
+				}
+				else
+				{
+					Area.AddRegionOf(province);
+				}
 				break;
 			default:
 				return true;

@@ -87,6 +87,9 @@ public static class CSaveCombats
 				case "day":
 				case "duration":
 					break;
+				case GoesOnKey:
+					combat.GoesOnInPeace = entry.Value == "yes";
+					break;
 				case "attacker" when entry.IsBlock:
 					ReadSide(state, combat, combat.Attacker, keyword, entry, units, ids, report);
 					break;
@@ -310,6 +313,9 @@ public static class CSaveCombats
 	/// </summary>
 	public const string SizeByTypeKey = "openhoi_size";
 
+	/// <summary>An enhanced save's mark on a battle fought on in peace (<see cref="CCombat.GoesOnInPeace"/>), written on those alone.</summary>
+	public const string GoesOnKey = "openhoi_goes_on";
+
 	/// <summary>What a side's <c>size</c> calls the original's empty type, the first of its database.</summary>
 	public const string EmptyType = "---";
 
@@ -470,6 +476,10 @@ public static class CSaveCombats
 		if (state.Province(combat.Province).Terrain is { } terrain)
 		{
 			writer.Quoted("terrain", terrain.Name);
+		}
+		if (combat.GoesOnInPeace)
+		{
+			writer.Bool(GoesOnKey, true);
 		}
 		writer.End();
 	}

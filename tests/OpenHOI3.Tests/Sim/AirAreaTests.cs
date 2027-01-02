@@ -236,4 +236,59 @@ public class AirAreaTests
 		Assert.Equal(CMission.ByNight, unit.Mission.Time);
 		Assert.Equal(new[] { C, E }, unit.Mission.Provinces);
 	}
+
+	[Fact]
+	public void UnderTheFixShiftTakesAPointsProvinceOffAgain()
+	{
+		CGameState state = State(out CCountry germany);
+		CAirArea area = Area(state, germany, Fighters(state, germany), EAirAreaShape.Point);
+		area.Toggle(E);
+		area.Toggle(N);
+		Assert.Equal(new[] { C, E, N }, area.Provinces);
+		area.Toggle(E);
+		Assert.Equal(new[] { C, N }, area.Provinces);
+		// The window's own too.
+		area.Toggle(C);
+		area.Toggle(N);
+		Assert.Empty(area.Provinces);
+	}
+
+	[Fact]
+	public void UnderTheFixShiftFillsARegionUpAndThenTakesItOff()
+	{
+		CGameState state = State(out CCountry germany, ("one", new[] { C, N }), ("two", new[] { E, S, Far }));
+		CAirArea area = Area(state, germany, Fighters(state, germany, range: "300"), EAirAreaShape.Region);
+		Assert.Equal(new[] { C, N }, area.Provinces);
+		// The far one is out of reach: the region is whole without it.
+		area.ToggleRegionOf(S);
+		Assert.Equal(new[] { C, N, E, S }, area.Provinces);
+		area.ToggleRegionOf(E);
+		Assert.Equal(new[] { C, N }, area.Provinces);
+		// Half a region on the list is filled up, not taken off.
+		area.Toggle(E);
+		area.ToggleRegionOf(E);
+		Assert.Equal(new[] { C, N, E, S }, area.Provinces);
+	}
+
+	[Fact]
+	public void TheWindowGreysAMissionOutOfAnySelectedUnitsRange()
+	{
+		CGameState state = State(out CCountry germany);
+		CUnit near = Fighters(state, germany, range: "200");
+		CUnit far = Fighters(state, germany, range: "5000");
+		foreach (CUnit unit in new[] { near, far })
+		{
+			unit.SubUnits[0].Stats.Values.Set("air_attack", CFixedPoint.FromInt(5));
+		}
+		bool Offered(int province, params CUnit[] units) =>
+			OpenHOI3.Interface.Screens.COrdersText.Rows(state, germany, units, state.Province(province))
+				.Exists(row => row.Order == EUnitOrder.AirSuperiority && row.MayGive);
+		Assert.True(Offered(C, near));
+		Assert.False(Offered(Far, near));
+		Assert.True(Offered(Far, far));
+		Assert.True(Offered(C, near, far));
+		// Any one of them out of range greys it, whichever was selected first.
+		Assert.False(Offered(Far, near, far));
+		Assert.False(Offered(Far, far, near));
+	}
 }

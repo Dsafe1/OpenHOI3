@@ -92,6 +92,9 @@ Not built: whether a slice has a tooltip - the original's pie can say which slic
 - **The first type on a page by type is white**, and the twelfth and the sixteenth are one colour.
 - **A legend longer than about eleven lines runs into the heading of the pie under it**: the pies are 240 apart and a label is 16 high. BlackICE has that many land types.
 - **A colour's two ends are both at `pie_line_offset_two`'s height**; `pie_line_offset`'s is read and not used.
+- **Page 5 lists every ship that has left the game, sunk or not**: one a mod's event takes out to be refitted, one disbanded, and an annexed country's whole fleet stand there with no sinker. **An enhanced game's fix `ledger_only_sunk`** leaves out those that left it afloat - with a tenth of a point of strength or more, the figure under which a ship sinks. The list itself, which the save keeps and script counts, is the same (`savegame.md`, section 7).
+
+Page 5's three columns of the sinker are the ship or the wing that sank it - its name, its type and whose it is - still in the game or itself on the list; one gone from the game otherwise is left empty.
 
 ## 5. What is saved
 

@@ -63,6 +63,12 @@ public sealed class CCombat
 	public bool HasEnded { get; set; }
 
 	/// <summary>
+	/// Whether an enhanced game lets it be fought on though its countries are at peace (<see cref="CBattleRecheck"/>).
+	/// Kept in a save, so that the same battle is not asked again.
+	/// </summary>
+	public bool GoesOnInPeace { get; set; }
+
+	/// <summary>
 	/// What the two sides' tactics add to the battle's width, to the damage of each
 	/// side's hits, and to how fast an attacker's delay runs down. Written by
 	/// <see cref="CCombatTactics.SumEffects"/> whenever tactics are picked.

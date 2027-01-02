@@ -138,6 +138,10 @@ public static class CCallsToArms
 					CGameState.Status(recipient, enemy).CasusBelli.Clear();
 				}
 				CRelations.Change(enemy, recipient, -COfferRules.Define(state, CDeclarations.RelationHit));
+				// The three are told: their units look for battles at once (section 5).
+				CDiplomacyChange.Tell(state, actor);
+				CDiplomacyChange.Tell(state, recipient);
+				CDiplomacyChange.Tell(state, enemy);
 				// Under the Allies' rule the one who answered calls every member of its faction not among the war's
 				// defenders, each call accepted on the spot (factions.md, section 5).
 				if (CFactions.HasRule(state, recipient, CFactions.GuaranteeRule))

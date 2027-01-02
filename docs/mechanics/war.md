@@ -241,8 +241,9 @@ effect does not ask (section 9).
     actor's join at once; the recipient's guarantors are called and join at once.
 12. Military access both ways is cleared; the guarantee between the two goes; the debt permission
     both ways is cleared (`aid.md`, section 1).
-13. **Units**: for the two, every idle unit standing on ground with an enemy looks at once for a battle,
-    and one alone in an enemy's province takes it, as an hour's look does (`landcombat.md`).
+13. **The two are told** of a change of diplomacy, the actor first (below): every unit of theirs in no battle and not
+    falling back looks at once for a battle where it is, marching or not, and one alone in an enemy's province takes
+    it, as an hour's look does (`landcombat.md`).
 14. **The message** (section 8).
 15. The recipient's overlord is called; the factions join; the allies are called (section 6).
 
@@ -250,6 +251,35 @@ effect does not ask (section 9).
 called, its faction does not join, every call the war's allies are sent is a call that asks (`value`
 set), and the screen's call to arms can be chosen only in it (section 6). A limited declaration that joins
 a kept war leaves the war as it was. The defending side comes in as in any war.
+
+**A change of diplomacy** (`CCountry::OnDiplomacyChanged`; `confirmed`, `reversing/findings/FINDINGS-war.md`, A.9). A
+country told of one has, in this order [exe]:
+
+1. **Its battles looked at**: each its units are in, in the units' order, that is no longer **live** ends at once,
+   **decided for nobody** - no winner, no retreat, no message - and the units standing there look for another.
+2. **Each of its units in no battle and not falling back looks for one** where it is.
+3. Its theatres marked, and, at peace, the laws only a war allowed given up (`politics.md`, section 9).
+
+**A battle is live** where both sides have a unit, no country of a side is the enemy of another on it, and every
+country of each side is the enemy of **at least one** of the other, in a declared war or as the rebels. A war nobody
+declared does not count, so such a battle ends here and is begun again by step 2. So where one of two allies makes
+peace, a battle both are in ends, and the other begins it again alone. **Bombings are not looked at**: one runs its few
+hours out.
+
+**Who is told**: a declaration, the two; a call answered, the caller, the called and the enemy (section 6); a peace, each
+former attacker once all have left (section 11); `end_war`, each vassal of the country taken out, it, and the other; a
+capitulation, each vassal, those who made peace, and the country (section 13); a country joining a faction, or leaving
+it by script; a puppet made, the overlord and the puppet; the undeclared war's effect, both. **Leaving a war tells nobody
+by itself** (`CBattleRecheck`, `CDiplomacyChange`).
+
+**An enhanced game's battles that go on** (the user's word: "IRL combat didn't just stop everywhere at once"):
+`OPENHOI_PEACE_BATTLES_GO_ON` [defines], section `military`, is how many in a hundred of the battles step 1 would end are
+fought on to their decision. None where a mod does not give it. It is rolled for once, on the game's own dice, **only
+where no country of either side is an enemy of the other's any more** - a battle with an enemy still in it ends and is begun
+again as above. One that goes on is an ordinary battle: it is lost and won by the same rules, the beaten fall back or
+are lost, and its units can be ordered out of it. But nobody new joins who is at peace with both, and **its winner takes no
+ground**. At war again before it is over, it is an ordinary battle, and another peace rolls anew. The
+save marks it (`savegame.md`).
 
 ## 6. Who joins, and who is asked
 

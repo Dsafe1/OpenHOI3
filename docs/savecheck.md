@@ -3023,6 +3023,16 @@ December and its provinces 29,571 to 66,676 (2026-11-21, twenty days: 29,604 to 
 Never copy a savegame, or anything from one, into the repository; a formula measured from
 it goes in the spec marked *measured*, with the figure it reproduced.
 
+## A peace in a large war
+
+No command: tried once by a small program of its own. An enhanced BlackICE game nobody plays, run from the Normal start
+of 1936 to 6 December 1941, had Germany and the Soviet Union make peace with 24 of their battles under way, 21 on land
+and 3 ground attacks from the air. With `OPENHOI_PEACE_BATTLES_GO_ON` at 0 all 21 ended at once, none was begun again,
+and the 3 ground attacks ran out their hours. At 25, 5 of the 21 went on; saved and loaded, the same 5 were marked
+still, and one was decided within two days. `LandCombatTests` and `SaveCombatTests` hold the rule and its key. After
+the change `replayload` to 12 January 1936 gave 11 of 11 days the same across 2 loads, and `replaycheck` to
+20 January 1936 19 of 19.
+
 ## `startfigures`
 
 `OpenHOI3.SaveCheck startfigures <install> [arcade]` sets a new game beside the original's own **with no savegame**:

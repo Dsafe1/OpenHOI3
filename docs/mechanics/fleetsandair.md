@@ -254,6 +254,11 @@ whether the province is land:
 | Naval Strike, Convoy Raiding | sea, and `sea_attack` |
 | Reserve, **Rebase** | land |
 
+**An air unit's row is greyed**, its box not to be ticked, where the province is **out of the range of its base**
+(section 3; a change of base, to an airfield or a carrier, asks none), or where the order may not be given - asked of
+every air unit selected, one that fails greying it for all (`selection.md`, section 6). `confirmed` (`reversing/findings/FINDINGS-seaair.md`,
+section 2). **The range is the window's question alone**: a command that gives the order, the AI's among them, does not ask it.
+
 **An air unit's window has no plain move.** It goes somewhere to stay only by changing its base; the plain move is a
 right click's alone, and only from a battle (above).
 

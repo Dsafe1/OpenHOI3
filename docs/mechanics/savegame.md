@@ -1125,6 +1125,9 @@ would land those wings with all their organisation - so it is written whenever t
 For each command its number, the day its sector was last cut and its positions; and each division given to another theatre, with the
 day. Later moves hang on both. A number that is no unit is passed over.
 
+**And a battle fought on in peace** (`war.md`, section 5) has `openhoi_goes_on=yes` after its terrain, so that a load neither
+ends it nor rolls for it again; no other battle has the key (`CSaveCombats.GoesOnKey`).
+
 **And a battle's side's `size` by the types it has** (`CSaveCombats.SizeByTypeKey`), in the place of the original's
 list:
 

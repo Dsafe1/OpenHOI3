@@ -544,6 +544,8 @@ held 18 to 89 of them in every save from 1940, 31 Soviet units deep in German-he
 January 1942; on the fix the 22 of that save and the 14 of October 1941's stop falling back
 within the hour, and none sticks in the thirty days after.
 
+**A peace ends a battle with no side losing** (`war.md`, section 5).
+
 **After the last hour** the battle is gone, and every unit standing in its province looks at
 the province again (section 1). A winning attacker is not standing there: its walk was held
 at the far end, so **it arrives in its next hour**, and looking at the province it now stands

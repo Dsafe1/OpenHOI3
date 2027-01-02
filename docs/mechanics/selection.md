@@ -232,7 +232,9 @@ A carrier's air groups are aboard their ship and go where it goes.
 
 **Accept gives the order to every selected unit of the window's kind**: a naval order to every fleet, and a row is
 greyed where any selected fleet may not take it; an air order to every air unit **but one changing its base**
-(`fleetsandair.md`, section 4). The window is the first unit's in everything else. `confirmed` (`FINDINGS-seaair.md`
+(`fleetsandair.md`, section 4). **An air row is greyed where the province is out of any selected unit's range for the order, or
+any of them may not take it** - but not where another unit's own list would have no such row at all, a bomber selected after a
+fighter: an enhanced game's fix `air_orders_for_all` greys that too. The window is the first unit's in everything else. `confirmed` (`FINDINGS-seaair.md`
 section 2, `FINDINGS-airorders.md` section 10)
 
 ## 7. Selection groups

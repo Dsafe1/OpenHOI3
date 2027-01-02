@@ -2464,6 +2464,10 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
 
 ## Loose ends
 
+- **A peace that leaves battles going is tested and not played** (`war.md`, section 5): that a peace ends the battles
+  between the two at once, and `OPENHOI_PEACE_BATTLES_GO_ON` keeps a share of them, was tried by making a peace in one
+  late, large war (`savecheck.md`, *A peace in a large war*). How a battle that goes on reads to a player - a fight between two
+  countries at peace, its winner taking no ground - is to be looked at. Nothing ends one but its decision.
 - **The year as a curve is tested and not played** (`weather.md`, section 1a): the climates of
   `map/openhoi_climates.txt` and `smooth_seasons` have run in whole games only with nobody playing, to measure their
   speed (`performance.md`, section 54) - the step of section 2 following the curve, and the attrition and the battles'
@@ -3136,7 +3140,7 @@ April 1936 writes it on 1,540 brigades and 84 lines, where it wrote none.
   built*): `fresh_screens`, `menu_resumes`, `tooltips_on_screen`, `shown_figures`, `unit_ordinals`. Tested where the
   arm is a function of the library - the tooltip's place, the ordinal, the adjuster's line - and run once in the
   client with no error; none was looked at on screen. With them `air_orders_for_all`: several air units selected are
-  offered the missions every one may fly; not tested and not looked at.
+  offered the missions every one may fly; not looked at on screen.
 - **Three data fixes of the enhanced mode are built and seen in no game** (`enhanced.md`, *What is
   built*): `key_without_equals`, `unit_figure_decimals`, `yield_modifiers`. Each arm is tested; BlackICE's files hold
   none of the faulty lines today and no province yields fuel or money, so no run shows them. The first two are read

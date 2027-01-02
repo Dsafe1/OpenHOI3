@@ -418,4 +418,33 @@ public class LedgerTests
 			Assert.NotNull(pages.Build(page));
 		}
 	}
+
+	[Fact]
+	public void TheShipsSunkPageNamesTheSinkerAndUnderTheFixLeavesOutAShipNotSunk()
+	{
+		CGameState state = World();
+		CCountry germany = state.Countries.First(country => country.Name == "Germany");
+		CCountry nobody = state.Countries.First(country => country.Name == "Nobody");
+		var type = new CSubUnitType("destroyer", EUnitBranch.Naval);
+		CSubUnit Ship(int id, string name, string strength, int by = 0) =>
+			new(type) { Id = id, Name = name, Strength = CFixedPoint.Parse(strength), SunkById = by };
+		var fleet = new CUnit(EUnitKind.Navy, germany.Tag) { Id = 1, Location = 1, Name = "Fleet" };
+		CSubUnit hunter = Ship(2, "Hunter", "1");
+		hunter.Unit = fleet;
+		fleet.SubUnits.Add(hunter);
+		germany.Units.Add(fleet);
+		CSunkShips.Add(state, nobody.Tag, Ship(3, "Sunk", "0", by: 2));
+		CSunkShips.Add(state, nobody.Tag, Ship(4, "Refitted", "1"));
+		// Sunk by a ship itself sunk since.
+		CSunkShips.Add(state, germany.Tag, Ship(5, "Avenged", "0", by: 3));
+
+		string[] Names() => new CLedgerPages(state, germany, text => text).Build(5).Rows.Select(row => string.Join("|", row.Cells.Select(cell => cell.Text))).ToArray();
+		Assert.Equal(new[]
+		{
+			"Germany|Avenged|destroyer|Sunk|destroyer|Nobody", "Nobody|Refitted|destroyer|||", "Nobody|Sunk|destroyer|Hunter|destroyer|Germany",
+		}, Names());
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		Assert.Equal(new[] { "Germany|Avenged|destroyer|Sunk|destroyer|Nobody", "Nobody|Sunk|destroyer|Hunter|destroyer|Germany" }, Names());
+		Assert.Equal(3, state.SunkShips.Count);
+	}
 }

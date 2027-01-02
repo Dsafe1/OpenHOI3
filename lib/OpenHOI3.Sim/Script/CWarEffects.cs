@@ -237,8 +237,8 @@ public static class CWarEffects
 		{
 			CFactions.AddCountry(state, vassal, liberator.Faction, joinWars: true);
 		}
-		Politics.CLaws.OnDiplomacyChanged(state, vassal);
-		Politics.CLaws.OnDiplomacyChanged(state, liberator);
+		Wars.CDiplomacyChange.Tell(state, vassal);
+		Wars.CDiplomacyChange.Tell(state, liberator);
 	}
 
 	private static CCountryTag? Inline(CGameState state, CEffect effect, CEventScope scope)

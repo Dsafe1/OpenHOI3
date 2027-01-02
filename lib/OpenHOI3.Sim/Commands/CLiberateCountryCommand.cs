@@ -51,7 +51,7 @@ public sealed class CLiberateCountryCommand : CCommand
 			Values = new[] { ("FREE", liberated.Name), ("FROM", liberator.Name), ("FCAPITAL", liberated.Capital != 0 ? state.Province(liberated.Capital).Name : "") },
 		});
 		CExile.Leave(state, liberated);
-		CLaws.OnDiplomacyChanged(state, liberated);
-		CLaws.OnDiplomacyChanged(state, liberator);
+		Wars.CDiplomacyChange.Tell(state, liberated);
+		Wars.CDiplomacyChange.Tell(state, liberator);
 	}
 }

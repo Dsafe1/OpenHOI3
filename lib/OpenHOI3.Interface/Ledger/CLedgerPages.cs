@@ -221,21 +221,51 @@ public sealed class CLedgerPages
 		}
 	}
 
+	/// <summary>
+	/// Every ship that has left the game, and what sank it: a ship or a wing, still in the game or on the list itself. The
+	/// list holds a ship taken out unsunk as well - disbanded, annexed with its fleet, or taken by an event to be refitted -
+	/// and an enhanced game's fix <see cref="Sim.Rules.EFix.LedgerOnlySunk"/> leaves those off the page alone.
+	/// </summary>
 	private CLedgerPage SunkShips()
 	{
+		bool onlySunk = _state.Rules.Has(Sim.Rules.EFix.LedgerOnlySunk);
+		Dictionary<int, (CSubUnit SubUnit, CCountryTag? Owner)> sinkers = Sinkers();
 		var columns = new[] { "LEDGER_OWNER", "LEDGER_SHIP", "LEDGER_TYPE", "LEDGER_SINKER_NAME", "LEDGER_SINKER_TYPE", "LEDGER_SINKER_COUNTRY" }.Select(Column).ToList();
 		var rows = new List<CLedgerRow>();
 		foreach (CSunkShip sunk in _state.SunkShips)
 		{
-			CUnit? sinker = _state.Countries.SelectMany(country => country.AllUnits()).FirstOrDefault(unit => unit.Id == sunk.Ship.SunkById);
+			if (onlySunk && sunk.Ship.Strength >= Sim.Combat.CNavalLosses.LeastStrengthAfloat)
+			{
+				continue;
+			}
+			bool found = sinkers.TryGetValue(sunk.Ship.SunkById, out (CSubUnit SubUnit, CCountryTag? Owner) sinker);
 			rows.Add(new CLedgerRow(sunk.Ship.Name, new[]
 			{
 				CLedgerCell.Of(CountryName(sunk.Owner)), CLedgerCell.Of(sunk.Ship.Name), CLedgerCell.Of(_localise(sunk.Ship.Type.Key)),
-				CLedgerCell.Of(sinker?.Name ?? ""), CLedgerCell.Of(sinker is null ? "" : _localise(sinker.SubUnits.FirstOrDefault()?.Type.Key ?? "")),
-				CLedgerCell.Of(CountryName(sinker?.Owner)),
+				CLedgerCell.Of(found ? sinker.SubUnit.Name : ""), CLedgerCell.Of(found ? _localise(sinker.SubUnit.Type.Key) : ""),
+				CLedgerCell.Of(CountryName(found ? sinker.Owner : null)),
 			}));
 		}
 		return new CLedgerPage(_localise("LEDGER_SUNK_SHIP"), columns, rows);
+	}
+
+	/// <summary>Every ship and wing that sank one on the list and can still be found, by its number.</summary>
+	private Dictionary<int, (CSubUnit SubUnit, CCountryTag? Owner)> Sinkers()
+	{
+		var wanted = _state.SunkShips.Select(sunk => sunk.Ship.SunkById).Where(id => id != 0).ToHashSet();
+		var sinkers = new Dictionary<int, (CSubUnit SubUnit, CCountryTag? Owner)>();
+		foreach (CUnit unit in _state.Countries.SelectMany(country => country.AllUnits()).Where(unit => !unit.IsRemoved))
+		{
+			foreach (CSubUnit subUnit in unit.SubUnits.Where(subUnit => wanted.Contains(subUnit.Id)))
+			{
+				sinkers.TryAdd(subUnit.Id, (subUnit, unit.Owner));
+			}
+		}
+		foreach (CSunkShip sunk in _state.SunkShips.Where(sunk => wanted.Contains(sunk.Ship.Id)))
+		{
+			sinkers.TryAdd(sunk.Ship.Id, (sunk.Ship, sunk.Owner));
+		}
+		return sinkers;
 	}
 
 	private IEnumerable<CProvince> Controlled => Provinces.Where(province => province.Controller == _player.Tag);

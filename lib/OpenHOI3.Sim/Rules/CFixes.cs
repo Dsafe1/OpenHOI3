@@ -77,6 +77,8 @@ public static class CFixes
 		(EFix.StuckFronts, "stuck_fronts"),
 		(EFix.DateLineFronts, "date_line_fronts"),
 		(EFix.SlidersAfterTrade, "sliders_after_trade"),
+		(EFix.AirAreaToggle, "air_area_toggle"),
+		(EFix.LedgerOnlySunk, "ledger_only_sunk"),
 	};
 
 	/// <summary>Every fix, in the order of their names.</summary>

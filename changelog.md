@@ -44,6 +44,7 @@ ones for testing and have no section of their own.
 - In enhanced games, a mod can let players mark seas their convoys avoid or never enter.
 - In enhanced games, a mod's convoy window can say why a convoy does not sail.
 - In enhanced games, a mod can have the AI steer its convoys around dangerous seas.
+- In enhanced games, a mod can have some battles go on after their countries make peace.
 
 ### Fixed
 
@@ -58,6 +59,11 @@ ones for testing and have no section of their own.
 - In enhanced games, weather fronts cross the date line.
 - In enhanced games, low-pressure zones keep making new weather fronts after the first months.
 - In enhanced games, ground frozen hard no longer shows as muddy.
+- A peace ends the battles between the countries that made it.
+- An air mission can no longer be chosen for a province out of range.
+- In enhanced games, Shift and right click take a province off an air mission again.
+- The ledger names the ship or wing that sank each ship.
+- In enhanced games, the ledger's sunk ships no longer include ships that were only refitted.
 - In enhanced games, "The game's own map mode" in a button's list switches to it.
 
 ## [1.1.4] - 2027-01-01

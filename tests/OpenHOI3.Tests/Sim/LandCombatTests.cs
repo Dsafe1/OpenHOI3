@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Combat;
@@ -1328,5 +1329,117 @@ public class LandCombatTests
 		Assert.Empty(state.Combats);
 		Assert.DoesNotContain(defender, state.Positions.Of(Posen));
 		Assert.Equal(CFixedPoint.FromInt(30), attacker.SubUnits[0].Highest);
+	}
+
+	// --- a peace ---
+
+	/// <summary>Two battles of Germany's against Poland, at Posen and at Lodz, and the war over.</summary>
+	private static CGameState AtPeace(out CCountry germany, out CCountry poland, string? goOn = null, bool enhanced = true)
+	{
+		CGameState state = State(out germany, out poland);
+		if (enhanced)
+		{
+			state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		}
+		if (goOn is not null)
+		{
+			state.Defines.Set(CManpower.MilitarySection, CBattleRecheck.GoOnDefine, CFixedPoint.Parse(goOn));
+		}
+		CUnit first = Division(state, germany, Berlin);
+		CUnit second = Division(state, germany, Posen);
+		Division(state, poland, Posen);
+		Division(state, poland, Lodz);
+		second.Path.Add(Lodz);
+		first.Path.Add(Posen);
+		Hour(state);
+		Assert.NotEmpty(state.Combats);
+		Assert.All(state.Combats, combat => Assert.True(CBattleRecheck.IsLive(state, combat)));
+		CWarSides.Leave(state, state.Wars[0], Ger);
+		Assert.All(state.Combats, combat => Assert.False(CBattleRecheck.IsLive(state, combat)));
+		return state;
+	}
+
+	[Fact]
+	public void APeaceEndsTheBattlesBetweenThoseWhoMadeItDecidedForNobody()
+	{
+		// The same whatever the define says in a game of the original's own rules.
+		foreach ((string? goOn, bool enhanced) in new[] { (null, true), ("0", true), ("100", false) })
+		{
+			CGameState state = AtPeace(out CCountry germany, out _, goOn, enhanced);
+			CCombat combat = state.Combats[0];
+			long draws = state.Random.Draws;
+			CDiplomacyChange.Tell(state, germany);
+			Assert.Empty(state.Combats);
+			Assert.False(combat.IsConcluded);
+			Assert.Equal(draws, state.Random.Draws);
+			Assert.All(germany.Units, unit => Assert.False(unit.IsFighting || unit.IsRetreating));
+		}
+	}
+
+	[Fact]
+	public void AnEnhancedGamesDefineLetsABattleBeFoughtOnToItsDecisionAndAsksOnce()
+	{
+		CGameState state = AtPeace(out CCountry germany, out CCountry poland, "100");
+		List<CCombat> before = state.Combats.ToList();
+		CDiplomacyChange.Tell(state, germany);
+		Assert.Equal(before, state.Combats);
+		Assert.All(state.Combats, combat => Assert.True(combat.GoesOnInPeace));
+		long draws = state.Random.Draws;
+		// Told again, it is not asked again, and nobody new joins.
+		state.Defines.Set(CManpower.MilitarySection, CBattleRecheck.GoOnDefine, CFixedPoint.Zero);
+		CUnit late = Division(state, poland, Posen);
+		CDiplomacyChange.Tell(state, poland);
+		Assert.Equal(before, state.Combats);
+		Assert.Equal(draws, state.Random.Draws);
+		Assert.False(late.IsFighting);
+
+		// It ends as a battle does, and nothing starts it again.
+		for (int hour = 0; hour < 24 * 60 && state.Combats.Count > 0; hour++)
+		{
+			Hour(state);
+		}
+		Assert.Empty(state.Combats);
+		Assert.All(before, combat => Assert.True(combat.IsConcluded));
+		// Peace: no ground is taken by it.
+		Assert.Equal(Pol, state.Province(Posen).Controller);
+		Assert.Equal(Pol, state.Province(Lodz).Controller);
+	}
+
+	[Fact]
+	public void AtWarAgainABattleFoughtOnIsAnOrdinaryOneAndAnotherPeaceAsksAnew()
+	{
+		CGameState state = AtPeace(out CCountry germany, out _, "100");
+		CDiplomacyChange.Tell(state, germany);
+		CWarSides.Join(state, state.Wars[0], Ger, attacking: true);
+		CDiplomacyChange.Tell(state, germany);
+		Assert.All(state.Combats, combat => Assert.False(combat.GoesOnInPeace));
+		CWarSides.Leave(state, state.Wars[0], Ger);
+		state.Defines.Set(CManpower.MilitarySection, CBattleRecheck.GoOnDefine, CFixedPoint.Zero);
+		CDiplomacyChange.Tell(state, germany);
+		Assert.Empty(state.Combats);
+	}
+
+	[Fact]
+	public void OneOfTwoAlliesMakingPeaceLeavesTheOtherFightingAlone()
+	{
+		CGameState state = State(out CCountry germany, out CCountry poland);
+		state.Wars[0].Defenders.Add(Sov);
+		// Owning nothing, its units would be taken out of the game.
+		state.Province(Lodz).Owner = Sov;
+		state.Province(Lodz).Controller = Sov;
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		state.Defines.Set(CManpower.MilitarySection, CBattleRecheck.GoOnDefine, CFixedPoint.Parse("100"));
+		CUnit attacker = Division(state, germany, Berlin);
+		CUnit pole = Division(state, poland, Posen);
+		CUnit soviet = Division(state, state.Country(Sov)!, Posen);
+		CCombat combat = Fight(state, attacker, Posen);
+		Assert.Equal(2, combat.Defender.Units.Count);
+		CWarSides.Leave(state, state.Wars[0], Pol);
+		CDiplomacyChange.Tell(state, poland);
+		// Ended as the original's, for the Soviets are at war still; the next hour the two begin it between them.
+		Assert.DoesNotContain(combat, state.Combats);
+		Hour(state);
+		Assert.False(pole.IsFighting);
+		Assert.True(soviet.IsFighting && attacker.IsFighting);
 	}
 }

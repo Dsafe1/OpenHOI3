@@ -102,8 +102,8 @@ public static class CPuppets
 		Ai.CAiStrategies.AfterGovernmentChanged(state, vassal);
 		// The change of diplomacy, the overlord's and then the vassal's: so a vassal at peace gives up the laws only a war
 		// allowed (politics.md, section 9; measured: China's three at the 1939 bookmark).
-		Politics.CLaws.OnDiplomacyChanged(state, overlord);
-		Politics.CLaws.OnDiplomacyChanged(state, vassal);
+		CDiplomacyChange.Tell(state, overlord);
+		CDiplomacyChange.Tell(state, vassal);
 	}
 
 	/// <summary>

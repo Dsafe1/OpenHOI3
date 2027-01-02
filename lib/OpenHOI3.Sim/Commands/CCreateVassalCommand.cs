@@ -49,7 +49,7 @@ public sealed class CCreateVassalCommand : CCommand
 		{
 			CFactions.AddCountry(state, vassal, overlord.Faction, joinWars: true);
 		}
-		CLaws.OnDiplomacyChanged(state, vassal);
-		CLaws.OnDiplomacyChanged(state, overlord);
+		Wars.CDiplomacyChange.Tell(state, vassal);
+		Wars.CDiplomacyChange.Tell(state, overlord);
 	}
 }

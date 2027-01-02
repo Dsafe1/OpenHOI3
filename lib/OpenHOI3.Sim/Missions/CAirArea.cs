@@ -195,6 +195,38 @@ public sealed class CAirArea
 		Add(province);
 	}
 
+	/// <summary>
+	/// An enhanced game's fix <see cref="Rules.EFix.AirAreaToggle"/>, shift with a right click for a point: a province on
+	/// the list is taken off it, any other added.
+	/// </summary>
+	public void Toggle(int province)
+	{
+		if (!_provinces.Remove(province))
+		{
+			Add(province);
+		}
+	}
+
+	/// <summary>
+	/// The same for a region: where the list has every province of the region it may have, they are all taken off it;
+	/// otherwise those it lacks are added.
+	/// </summary>
+	public void ToggleRegionOf(int province)
+	{
+		int before = _provinces.Count;
+		AddRegionOf(province);
+		if (_provinces.Count > before)
+		{
+			return;
+		}
+		if (FirstRegion(province) is { } region)
+		{
+			_provinces.RemoveAll(listed => System.Linq.Enumerable.Contains(region.Provinces, listed));
+			return;
+		}
+		_provinces.Remove(province);
+	}
+
 	/// <summary>The first region that lists a province, or null.</summary>
 	public CRegion? FirstRegion(int province)
 	{

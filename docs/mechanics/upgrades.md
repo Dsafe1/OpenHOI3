@@ -113,7 +113,9 @@ lines is not saved: it is made again from the queues on a load.
 
 **The original puts an upgraded ship on its list of sunk ships**, disposing of it by the routine every ship that leaves the
 game goes through (`reversing/findings/FINDINGS-savedbattle.md`; `reversing/findings/FINDINGS-upgrades.md`, section 2).
-Here it is not put there, by the user's word (`docs/compatibility.md`, entry 59).
+Here it is not put there, by the user's word (`docs/compatibility.md`, entry 59). A ship a mod's event takes out by
+`remove_brigade` to be refitted is, as any ship so removed; an enhanced game's ledger leaves it off its page
+(`statistics.md`).
 
 `UNIT_UPGRADE_PRACTICAL_MOD`'s value for a mod without it (here nought); a row's other
 mouse handler; the exact order of a chain longer than two, which follows from the loader.

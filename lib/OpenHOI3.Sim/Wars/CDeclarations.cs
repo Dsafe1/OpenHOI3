@@ -217,9 +217,9 @@ public static class CDeclarations
 		state.Guarantees.RemoveAll(g => g.Joins(actor.Tag, recipient.Tag));
 		CGameState.Status(actor, recipient).AllowDebts = false;
 		CGameState.Status(recipient, actor).AllowDebts = false;
-		// 13. The two's units look for battles at once.
-		LookForBattles(state, actor);
-		LookForBattles(state, recipient);
+		// 13. The two are told: their units look for battles at once.
+		CDiplomacyChange.Tell(state, actor);
+		CDiplomacyChange.Tell(state, recipient);
 		// 14. The message, and the sounds: the declarer's player and the declared on's, nobody else (sound.md, section 7).
 		Tell(state, actor, recipient, war);
 		state.RaiseSound(DeclareSound, actor.Tag);
@@ -293,22 +293,6 @@ public static class CDeclarations
 	{
 		return made.Key == name.Key && made.First == name.First && made.Order == name.Order
 			&& (name.Key != CWarName.Normal || made.Second == name.Second);
-	}
-
-	/// <summary>
-	/// The original's <c>OnDiplomacyChanged</c> as it bears on units: every unit of the country standing idle -
-	/// not marching, not retreating, in no battle - looks for a battle where it stands, and one alone in an
-	/// enemy's province takes it (<c>war.md</c>, section 5).
-	/// </summary>
-	public static void LookForBattles(CGameState state, CCountry country)
-	{
-		foreach (CUnit unit in country.UnitsInOrder())
-		{
-			if (!unit.IsRemoved && !unit.IsMoving && !unit.IsRetreating && !unit.IsFighting)
-			{
-				CCombats.CheckForCombat(state, unit, unit.Location);
-			}
-		}
 	}
 
 	/// <summary>A call to arms offered and executed at once, which puts it on the called country's list.</summary>

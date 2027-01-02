@@ -243,6 +243,8 @@ public class SaveCombatTests
 		// What a side holds is everything that ever joined, not what stands on it now.
 		combat.Attacker.Size["infantry_brigade"] = CFixedPoint.Parse("29985.5");
 		combat.Defender.Size["infantry_brigade"] = CFixedPoint.Zero;
+		// And one its countries' peace did not end, which a load must not ask again.
+		combat.GoesOnInPeace = true;
 		state.Combats.Add(combat);
 
 		var writer = new CSaveTextWriter();
@@ -264,6 +266,7 @@ public class SaveCombatTests
 		CSaveCombats.Read(loaded, ClausewitzParser.Parse(writer.Text).Get("combat")!, again, new CSaveIds(), report);
 		CCombat back = Assert.Single(loaded.Combats);
 		Assert.Equal(CFixedPoint.Parse("29985.5"), back.Attacker.Size["infantry_brigade"]);
+		Assert.True(back.GoesOnInPeace);
 		Assert.Equal(CFixedPoint.FromInt(300), back.Attacker.Size["Alpini_brigade"]);
 		Assert.Equal(CFixedPoint.Zero, back.Defender.Size.GetValueOrDefault("infantry_brigade"));
 		Assert.Empty(report.UnreadKeys);

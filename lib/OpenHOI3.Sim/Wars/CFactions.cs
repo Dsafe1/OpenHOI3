@@ -82,7 +82,7 @@ public static class CFactions
 		}
 		CFactionMembership.Join(state, country, faction);
 		// A change of diplomacy (politics.md, section 9).
-		Politics.CLaws.OnDiplomacyChanged(state, country);
+		CDiplomacyChange.Tell(state, country);
 		if (joinWars)
 		{
 			JoinFactionWars(state, country, faction);
@@ -149,6 +149,6 @@ public static class CFactions
 			}
 		}
 		CFactionMembership.Leave(state, country);
-		Politics.CLaws.OnDiplomacyChanged(state, country);
+		CDiplomacyChange.Tell(state, country);
 	}
 }

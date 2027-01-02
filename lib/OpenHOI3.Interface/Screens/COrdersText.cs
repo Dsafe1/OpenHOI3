@@ -100,16 +100,27 @@ public static class COrdersText
 	/// <summary>
 	/// The rows for the first of several selected fleets or land units, each greyed where any of the others may not take
 	/// it - one whose own list has no such row, or has it greyed (<c>selection.md</c>, section 6; <c>landorders.md</c>,
-	/// section 2). For an air unit, or one unit, the first unit's rows as they are - the original's, where the order
-	/// then goes to every air unit selected, whether it may fly it or not.
+	/// section 2). For air units the first unit's rows, each greyed where the province is out of any unit's range for it,
+	/// or any unit may not take it - the original's; one whose own list would not have the row greys it only under an
+	/// enhanced game's fix (<c>fleetsandair.md</c>, section 4).
 	/// </summary>
 	public static List<COrderRow> Rows(CGameState state, CCountry country, IReadOnlyList<CUnit> units, CProvince province)
 	{
 		List<COrderRow> rows = Rows(state, country, units[0], province, units.Count);
-		// An enhanced game's fix greys an air unit's rows the same way: what is offered is what every one may fly.
-		if (units[0].Kind == EUnitKind.Air && !state.Rules.Has(OpenHOI3.Sim.Rules.EFix.AirOrdersForAll))
+		if (units[0].Kind == EUnitKind.Air)
 		{
-			return rows;
+			for (int index = 0; index < rows.Count; index++)
+			{
+				if (rows[index].MayGive && !EveryoneMayFly(state, country, units, rows[index].Order, province))
+				{
+					rows[index] = rows[index] with { MayGive = false };
+				}
+			}
+			// An enhanced game's fix also greys what another unit's own list has no row for.
+			if (!state.Rules.Has(OpenHOI3.Sim.Rules.EFix.AirOrdersForAll))
+			{
+				return rows;
+			}
 		}
 		for (int other = 1; other < units.Count; other++)
 		{
@@ -124,6 +135,23 @@ public static class COrdersText
 			}
 		}
 		return rows;
+	}
+
+	/// <summary>
+	/// Whether the province is within every air unit's range of its base for the order, and each may take it. The range is
+	/// asked of the window's rows alone: the order itself does not ask it.
+	/// </summary>
+	private static bool EveryoneMayFly(CGameState state, CCountry country, IReadOnlyList<CUnit> units, EUnitOrder order,
+		CProvince province)
+	{
+		foreach (CUnit unit in units)
+		{
+			if (!CUnitOrders.IsInRange(state, unit, order, province) || !CUnitOrders.MayGive(state, country, unit, order, province))
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/// <summary>

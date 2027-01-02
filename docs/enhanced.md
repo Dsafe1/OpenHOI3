@@ -485,7 +485,8 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   zoom, the wheel and the timed texts go by the frame. **And `air_orders_for_all`**, by the user's choice between the
   missions every unit can fly and those any can - "only the missions every selected unit can do": with several air
   units selected the orders window greys a mission any of them may not fly, as it has always done for several
-  fleets, where the original offers the first unit's and hands them to all. The click itself still brings the
+  fleets. The original does most of this itself, which was read only later: it greys a row out of any unit's range or
+  that any may not take, in every game here, and the fix is left with the row another unit's own list does not have. The click itself still brings the
   window up, as for one unit.
 - ✅ **Three fixes of how data is read and used**, the first batch of three put to the user - "Yes, start
   with batch 1" - each a name a mod may go without:
@@ -1137,6 +1138,16 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   supplies of later countries is given less**: Britain 28.9 IC for 35.9. **The AI's countries have the same gap and keep
   it**: in 52 of 1,022 country days one whose need rose after its turn was left under it. Nothing of its own is kept, a save and a load
   play on the same, and a running game may switch it.
+
+- ✅ **`air_area_toggle`**, on a player's report: shift and a right click on a province an air mission's point or region
+  has already take it off, where the original only ever adds (`mechanics/aircombat.md`, section 2). In the window alone:
+  what reaches the game is the list.
+- ✅ **`ledger_only_sunk`**, on a player's report: the ledger's ships sunk without those that left the game afloat - a mod's
+  refit by `remove_brigade`, a fleet disbanded or annexed - which the original lists with no sinker
+  (`mechanics/statistics.md`, section 4). *Measured* on a BlackICE save of January 1940: 76 of its 125 entries. Display only.
+- ✅ **`OPENHOI_PEACE_BATTLES_GO_ON`**, the user's own wish beside the mend that a peace ends the battles between those who
+  made it, which every game has now: the share of them fought on to a decision (`mechanics/war.md`, section 5).
+  A figure, so a define; nought with none.
 
 **Built for every game, and so no part of the mode**: the notice `AUTOSAVING` and the two picture keys, F11 and F12,
 which are the original's (`mechanics/loadingscreen.md`, section 6; `mechanics/screenshots.md`).
