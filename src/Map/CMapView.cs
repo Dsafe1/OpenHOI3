@@ -2641,13 +2641,13 @@ public partial class CMapView : Node2D
 		}
 	}
 
-	/// <summary>The convoy arrows made when each country's convoys had last changed this many times; a country not in it has changed since.</summary>
-	private readonly Dictionary<CCountryTag, int> _convoyChangesDrawn = new();
+	/// <summary>Whose convoy arrows were last made, and how many times that country's convoys had changed by then; in the convoy mode the day too.</summary>
+	private (CCountryTag Country, int Changes, long Day)? _convoysDrawn;
 
 	/// <summary>
 	/// Each frame, as the original's in-game screen does: outside the supply and naval modes - and ours of convoys - the convoy arrows are taken
 	/// away; in them they are made again where fewer are hung than the player has convoys, or where his convoys have
-	/// changed since they were made - and not otherwise, so a convoy whose way is found again keeps its old arrow
+	/// changed since they were made, or where they are another country's - and not otherwise, so a convoy whose way is found again keeps its old arrow
 	/// (<c>docs/mechanics/convoyarrows.md</c>, section 3).
 	/// </summary>
 	private void UpdateConvoyArrows()
@@ -2661,10 +2661,12 @@ public partial class CMapView : Node2D
 			_counters.ConvoyArrows = new List<CConvoyArrow>();
 			return;
 		}
-		bool changed = !_convoyChangesDrawn.TryGetValue(played, out int drawn) || drawn != player.ConvoyChanges;
+		// Our own mode says what sails today, so its arrows are today's: no way or convoy given up stays drawn there.
+		long day = Mode == MapMode.Convoy ? _state.TotalHours / CGameState.HoursPerDay : -1;
+		bool changed = _convoysDrawn != (played, player.ConvoyChanges, day);
 		if (_counters.ConvoyArrows.Count < CConvoyArrows.Wanted(_state, player) || changed)
 		{
-			_convoyChangesDrawn[played] = player.ConvoyChanges;
+			_convoysDrawn = (played, player.ConvoyChanges, day);
 			_counters.ConvoyArrows = CConvoyArrows.Of(_state, player, _map.NavalBasePositions, _map.Width);
 		}
 	}

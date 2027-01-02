@@ -82,8 +82,11 @@ A change is what the original marks [exe]: a convoy made (any kind - by the upke
 convoy window, a trade, lend-lease); one taken away by the upkeep of supply or resource convoys; one taken away because a
 lend-lease giver stopped; one cancelled. A country starts and a save loads with a change to show.
 
+**Ours**: and where another country is looked through than they were made for, in a game watched or a playback;
+and in the convoy mode once a day, so that its arrows are the convoys its tooltips name and points 1 and 2 of section 4 do not hold there.
+
 **Ours**: the original keeps a flag on the country that the map clears. Here the simulation counts the changes
-(`CCountry.ConvoyChanges`) and the map remembers, for each country, the count it last made the arrows at - the same
+(`CCountry.ConvoyChanges`) and the map remembers whose arrows it last made and at which count - the same
 answer, with nothing outside a step writing the game. The count is read by nothing in the game, kept in no save and in no
 hash.
 
