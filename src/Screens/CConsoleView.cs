@@ -117,7 +117,9 @@ public sealed partial class CConsoleView : Control
 			}
 			GetViewport().SetInputAsHandled();
 		}
-		else if (key.Keycode == Key.Tab && !key.CtrlPressed && !key.AltPressed && _edit is { HasKeyboard: true })
+		// Not while a window of the library's is typed into, the Wiki's or the mod's: the line keeps the keyboard under it.
+		else if (key.Keycode == Key.Tab && !key.CtrlPressed && !key.AltPressed && _edit is { HasKeyboard: true }
+			&& _context.TypingElsewhere?.Invoke() != true)
 		{
 			// Held down it would list the same words over and over.
 			if (!key.Echo)

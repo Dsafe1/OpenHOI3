@@ -23,7 +23,7 @@ The first word is looked up **exactly, with its case**, by a row's name or one o
 - the same line typed twice is kept twice;
 - Up goes to the line before and stops at the oldest; Down to the line after, and past the newest to an empty line. Down with no Up before it does nothing, and what is typed stays. Enter puts the arrows back at the newest; shutting and opening the console does not.
 
-**Tab completes the word before the caret** - *ours*, in every game, and nothing but the line typed is changed by it (`CConsoleCompleter`). Case is not looked at and the word is put in as the console reads it. One word that fits is filled in with a space after it; several are filled in as far as they agree, and where that is no further they are listed in the console, as many to a row as fit. It knows:
+**Tab completes the word before the caret** - *ours*, in every game, and nothing but the line typed is changed by it (`CConsoleCompleter`; `docs/compatibility.md`, entry 62). While a box of the Wiki's or of the mod window's is typed into, Tab is that window's. Case is not looked at and the word is put in as the console reads it. One word that fits is filled in with a space after it; several are filled in as far as they agree, and where that is no further they are listed in the console, as many to a row as fit. It knows:
 
 | | |
 | --- | --- |

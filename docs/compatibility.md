@@ -1036,6 +1036,19 @@ it more accurately". In every game.
 
 `docs/mechanics/battleplans.md`, section 9.
 
+## 62. Tab completes a word in the console
+
+**Decided** 2027-01-02 by the user: "Tab in every game". Like the edit box's selection and clipboard (entry 51) it is how
+keys reach a box, and changes nothing the game holds.
+
+| | |
+| --- | --- |
+| the original | its console completes nothing: Tab is a character its edit box refuses, and goes on to whatever else takes keys |
+| here | Tab fills in the word before the caret as far as it is clear, and lists what fits where that is no further: the commands and their aliases, countries' tags, rebel types and the other fixed words (`mechanics/console.md`, section 1) |
+| a mod loses | a button whose `shortcut` is Tab is not pressed by it while the console's line has the keyboard |
+| why | commands and tags are otherwise typed out whole, and looked up in `help` first |
+| to undo | `CConsoleView._Input` taking no Tab, and `CConsoleCompleter` with it |
+
 ## Stricter, with the same meaning
 
 Not departures - a file means what it meant - but a mod's author will see them, so they
