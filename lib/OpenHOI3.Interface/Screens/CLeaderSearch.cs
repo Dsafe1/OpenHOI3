@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim.Leaders;
 
@@ -50,6 +51,45 @@ public sealed class CLeaderSearch
 
 	/// <summary>The button's tooltip, the mod's.</summary>
 	public const string ButtonTipKey = "OPENHOI_LEADER_SEARCH_TIP";
+
+	/// <summary>
+	/// The window put into the leader window, where it is declared, that is shown while the list is narrowed:
+	/// <see cref="ActiveTextName"/> and <see cref="ClearName"/>.
+	/// </summary>
+	public const string ActiveWindowName = "openhoi_leader_filter_active";
+
+	/// <summary>The text that says what narrows the list, and to how many leaders.</summary>
+	public const string ActiveTextName = "filter_text";
+
+	/// <summary>The button that empties the search and turns every trait on.</summary>
+	public const string ClearName = "filter_clear";
+
+	/// <summary>That button's tooltip, the mod's.</summary>
+	public const string ClearTipKey = "OPENHOI_LEADER_FILTER_CLEAR_TIP";
+
+	/// <summary>The text while the search alone narrows the list, with <c>$SHOWN$</c> and <c>$ALL$</c>, the mod's.</summary>
+	public const string ActiveSearchKey = "OPENHOI_LEADER_FILTER_SEARCH";
+
+	/// <summary>The same while the trait filter alone does.</summary>
+	public const string ActiveTraitsKey = "OPENHOI_LEADER_FILTER_TRAITS";
+
+	/// <summary>The same while both do.</summary>
+	public const string ActiveBothKey = "OPENHOI_LEADER_FILTER_BOTH";
+
+	/// <summary>
+	/// What <see cref="ActiveTextName"/> says: which of the two narrows the list, how many leaders it shows and how many
+	/// it would show with neither; null while neither does, and the window is not shown.
+	/// </summary>
+	public static string? ActiveText(bool search, bool traits, int shown, int all, Func<string, string> localise)
+	{
+		if (!search && !traits)
+		{
+			return null;
+		}
+		string key = search && traits ? ActiveBothKey : search ? ActiveSearchKey : ActiveTraitsKey;
+		return CTextTemplate.Fill(localise(key), ("SHOWN", shown.ToString(CultureInfo.InvariantCulture)),
+			("ALL", all.ToString(CultureInfo.InvariantCulture)));
+	}
 
 	/// <summary>Whether the search is up; shut, it narrows nothing, and keeps what was typed for when it opens again.</summary>
 	public bool Open { get; set; }

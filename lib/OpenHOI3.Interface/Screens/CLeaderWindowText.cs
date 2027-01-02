@@ -56,24 +56,31 @@ public static class CLeaderWindowText
 	public static List<CLeader> Leaders(CGameState state, CUnit unit, CLeaderTraitFilter filter, ELeaderSort sort, bool reversed,
 		bool deployed = false)
 	{
+		List<CLeader> leaders = Listable(state, unit, deployed);
+		leaders.RemoveAll(leader => !filter.Passes(leader));
+		CStdSort.Sort(leaders, Before(sort));
+		if (reversed)
+		{
+			leaders.Reverse();
+		}
+		return leaders;
+	}
+
+	/// <summary>The leaders the window lists for a unit with no filter on, in the order they were put in service.</summary>
+	public static List<CLeader> Listable(CGameState state, CUnit unit, bool deployed = false)
+	{
 		var leaders = new List<CLeader>();
 		if (state.Country(unit.Owner) is not { } country)
 		{
 			return leaders;
 		}
 		ELeaderType type = CLeaders.TypeFor(unit);
-		foreach (CLeader leader in new List<CLeader>(country.ActiveLeaders))
+		foreach (CLeader leader in country.ActiveLeaders)
 		{
-			if (leader.Rank != 0 && leader.Type == type && (deployed || leader.Unit is null || leader.Unit == unit)
-				&& filter.Passes(leader))
+			if (leader.Rank != 0 && leader.Type == type && (deployed || leader.Unit is null || leader.Unit == unit))
 			{
 				leaders.Add(leader);
 			}
-		}
-		CStdSort.Sort(leaders, Before(sort));
-		if (reversed)
-		{
-			leaders.Reverse();
 		}
 		return leaders;
 	}

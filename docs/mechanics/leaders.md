@@ -653,7 +653,10 @@ side whose leader has more skill has the arrow of initiative (`combatview.md`, s
   writes it (the localisation's, not the key), holds the text - its spaces at either end aside, capitals and accents
   disregarded, so "bra" finds Brämer. It narrows the list after the trait filter and the sort, so what is kept stands
   in the order of the whole list. Shut, it narrows nothing and keeps its text for when it opens. **The ticks are kept
-  from one window to the next while the engine runs, both on to start; the text is not.** Typing is the box's alone,
+  from one window to the next while the engine runs, both on to start. The text and whether the search is open are kept
+  too, for each kind of leader and as long as the trait filter is** (asked for by the user): the next window for a unit
+  of that kind opens with the same search, its box not given the keyboard, so the game's shortcuts go on working.
+  Typing is the box's alone,
   so no shortcut fires while it has the keyboard. Searching changes nothing in the game, a save or a replay.
   With either window undeclared there is no search. Tried with `--click` on BlackICE: "off" keeps the
   leaders with Offensive Doctrine, and "bra" with traits unticked Brandt, Braun, Brämer and Hildebrandt.
@@ -667,6 +670,15 @@ side whose leader has more skill has the arrow of initiative (`combatview.md`, s
     had; the original's window always asks it on. Shut, or the tick off, the list and the buttons are the original's.
     Tried with `--click` on BlackICE: Auer, of the 1. Kavallerie-Brigade in Insterburg, listed with both lines, chosen
     for the 1. Infanterie-Division and moved.
+- **A list that is narrowed says so** (asked for by the user): where the mod declares `openhoi_leader_filter_active`, it
+  is put into the leader window at the place it gives and shown while the search narrows the list, or the trait filter
+  does - any trait meant for the kind of leader off, "no trait" too, or a leader hidden by it. Its `filter_text` is the
+  mod's `OPENHOI_LEADER_FILTER_SEARCH`, `OPENHOI_LEADER_FILTER_TRAITS` or, for both, `OPENHOI_LEADER_FILTER_BOTH`, with
+  `$SHOWN$`, the leaders listed, and `$ALL$`, those there would be with neither. Its button `filter_clear` (tooltip
+  `OPENHOI_LEADER_FILTER_CLEAR_TIP`) empties the search and turns every trait on; the search stays open and its ticks as
+  they are. The deployed tick adds leaders and does not count as narrowing. BlackICE's is a red bar under the window.
+  Tried with `--click` on BlackICE's Germany: "bra" typed, the window shut and opened again still lists its four and
+  says 4 of 281; the button lists all 281 and the bar goes.
 
 ## 13. The window's tooltips
 

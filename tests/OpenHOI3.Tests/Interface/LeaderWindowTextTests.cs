@@ -209,6 +209,38 @@ public class LeaderWindowTextTests
 	}
 
 	[Fact]
+	public void AFilterNarrowsWhereATraitOfTheKindIsOffAndAskingGivesNoneAFlag()
+	{
+		CGameState state = State(out _);
+		CLeaderTraitFilter filter = AllOn(state);
+		List<CTrait?> land = CLeaderWindowText.FilterTraits(state, ELeaderType.Land);
+		Assert.False(filter.Narrows(land));
+		filter.Set(Sea, false);   // no row for it in a general's filter
+		Assert.False(filter.Narrows(land));
+		filter.Set(null, false);
+		Assert.True(filter.Narrows(land));
+
+		CLeaderTraitFilter one = CLeaderTraitFilter.Load(new CTrait?[] { Panzer }, state.Traits);
+		Assert.True(one.Narrows(land));
+		one.Solo(Panzer);   // alone already, so everything with a flag: still Panzer and nothing else
+		Assert.Equal(new CTrait?[] { Panzer }, one.Save());
+	}
+
+	[Fact]
+	public void TheLeadersWithNoFilterOnAreThoseOfTheKindFreeToTakeTheUnit()
+	{
+		CGameState state = State(out CCountry germany);
+		CUnit unit = Unit(state, germany);
+		CUnit other = Unit(state, germany);
+		Leader(germany, 1, "Guderian", 1, 3, ELeaderType.Land, Panzer);
+		Leader(germany, 2, "Raeder", 1, 3, ELeaderType.Sea);
+		other.Leader = Leader(germany, 3, "Bock", 1, 3);
+		other.Leader.Unit = other;
+		Assert.Equal(new[] { "Guderian" }, Names(CLeaderWindowText.Listable(state, unit)));
+		Assert.Equal(new[] { "Guderian", "Bock" }, Names(CLeaderWindowText.Listable(state, unit, deployed: true)));
+	}
+
+	[Fact]
 	public void TheFilterListsNoTraitFirstAndTheTraitsMeantForTheKind()
 	{
 		CGameState state = State(out _);

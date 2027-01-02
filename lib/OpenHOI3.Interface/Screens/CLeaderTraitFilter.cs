@@ -103,6 +103,23 @@ public sealed class CLeaderTraitFilter
 		return false;
 	}
 
+	/// <summary>
+	/// Whether any of the traits given, "no trait" as null, is off - asked without giving one a flag, which
+	/// <see cref="IsOn"/> does.
+	/// </summary>
+	public bool Narrows(IEnumerable<CTrait?> traits)
+	{
+		foreach (CTrait? trait in traits)
+		{
+			bool on = trait is null ? _noTrait == true : _traits.TryGetValue(trait, out bool value) && value;
+			if (!on)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/// <summary>The filter button's other click: every trait of the game on, "no trait" with them.</summary>
 	public void AllOn(IEnumerable<CTrait> traits)
 	{

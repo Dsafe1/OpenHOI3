@@ -70,6 +70,9 @@ public partial class CUnitPanel : Control
 	/// </summary>
 	private readonly Dictionary<ELeaderType, List<CTrait?>> _keptTraitFilters = new();
 
+	/// <summary>An enhanced game's leader search, kept the same way: whether it is open, and what was typed.</summary>
+	private readonly Dictionary<ELeaderType, CLeaderSearch> _keptLeaderSearches = new();
+
 	/// <summary>Raised when a row of the panel asks for another unit to be the one selected, or for none.</summary>
 	public event Action<CUnit?>? UnitChosen;
 
@@ -415,7 +418,7 @@ public partial class CUnitPanel : Control
 	{
 		CloseLeaders();
 		_leaders = CLeaderSelectionPanel.Open(Over.IsInsideTree() ? Over : this, _context, _simulation, _player, unit,
-			_keptTraitFilters);
+			_keptTraitFilters, _keptLeaderSearches);
 		if (_leaders is not null)
 		{
 			_leaders.RemoveAllPressed += ConfirmRemoveAll;

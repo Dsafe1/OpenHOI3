@@ -28,7 +28,7 @@ public sealed class CLeaderSelectionPanel
 	private static ELeaderSort s_sort = ELeaderSort.Name;
 	private static bool s_reversed;
 
-	/// <summary>An enhanced game's search's two ticks, kept from one window to the next while the engine runs; its text is not.</summary>
+	/// <summary>An enhanced game's search's two ticks, kept from one window to the next while the engine runs, whatever game is loaded.</summary>
 	private static bool s_searchNames = true;
 	private static bool s_searchTraits = true;
 	private static bool s_searchDeployed;
@@ -53,15 +53,21 @@ public sealed class CLeaderSelectionPanel
 	/// <summary>The rows made, in the order they came into view: a leader's is made as the list first shows it.</summary>
 	private readonly List<CLeaderEntry> _rows = new();
 	private readonly List<CTraitFilterRow> _filterRows = new();
-	private readonly CLeaderSearch _search = new() { Names = s_searchNames, Traits = s_searchTraits, Deployed = s_searchDeployed };
+
+	/// <summary>The search, kept by the window's owner for each kind of leader: whether it is open and what was typed outlive the window.</summary>
+	private readonly CLeaderSearch _search;
 	private CGuiWindow? _searchWindow;
 	private CGuiTextBox? _searchText;
+
+	/// <summary>The mod's window that says the list is narrowed, shown while it is, and its text.</summary>
+	private CGuiWindow? _activeWindow;
+	private CGuiTextBox? _activeText;
 
 	/// <summary>Raised by "remove all": whoever owns the window asks first.</summary>
 	public event Action? RemoveAllPressed;
 
 	private CLeaderSelectionPanel(Control parent, CGuiWindow window, CGuiContext context, CSimulation simulation,
-		CCountry? player, CUnit unit, Dictionary<ELeaderType, List<CTrait?>> kept)
+		CCountry? player, CUnit unit, Dictionary<ELeaderType, List<CTrait?>> kept, Dictionary<ELeaderType, CLeaderSearch> keptSearches)
 	{
 		_window = window;
 		_context = context;
@@ -72,6 +78,14 @@ public sealed class CLeaderSelectionPanel
 		_type = CLeaders.TypeFor(unit);
 		_kept = kept;
 		_filter = CLeaderTraitFilter.Load(kept.GetValueOrDefault(_type), simulation.State.Traits);
+		if (!keptSearches.TryGetValue(_type, out CLeaderSearch? search))
+		{
+			keptSearches[_type] = search = new CLeaderSearch();
+		}
+		_search = search;
+		_search.Names = s_searchNames;
+		_search.Traits = s_searchTraits;
+		_search.Deployed = s_searchDeployed;
 		_owner = simulation.State.Country(unit.Owner);
 		parent.AddChild(window);
 		// Before the rows and the trait icons are put in, which answer for themselves.
@@ -171,6 +185,7 @@ public sealed class CLeaderSelectionPanel
 		if (simulation.State.Rules.Enhanced)
 		{
 			MakeSearch();
+			MakeActive();
 		}
 
 		_list = window.FindListBox("leaderlist");
@@ -187,10 +202,10 @@ public sealed class CLeaderSelectionPanel
 
 	/// <summary>Opens the window for a unit, or answers null where no file declares it.</summary>
 	public static CLeaderSelectionPanel? Open(Control parent, CGuiContext context, CSimulation simulation, CCountry? player,
-		CUnit unit, Dictionary<ELeaderType, List<CTrait?>> kept)
+		CUnit unit, Dictionary<ELeaderType, List<CTrait?>> kept, Dictionary<ELeaderType, CLeaderSearch> keptSearches)
 	{
 		CGuiWindow? window = CGuiWindow.Create(context, CLeaderWindowText.WindowName);
-		return window is null ? null : new CLeaderSelectionPanel(parent, window, context, simulation, player, unit, kept);
+		return window is null ? null : new CLeaderSelectionPanel(parent, window, context, simulation, player, unit, kept, keptSearches);
 	}
 
 	public bool IsShown => _window.Visible;
@@ -271,8 +286,10 @@ public sealed class CLeaderSelectionPanel
 		}
 		bool deployed = _search.ListsDeployed;
 		List<CLeader> leaders = CLeaderWindowText.Leaders(_simulation.State, _unit, _filter, s_sort, s_reversed, deployed);
+		int passed = leaders.Count;
 		// After the sort, so that what the search keeps stands in the order the whole list has.
 		_search.Narrow(leaders, _context.Localisation.Localise);
+		ShowActive(passed, leaders.Count);
 		bool same = leaders.Count == _listed.Count;
 		for (int i = 0; same && i < leaders.Count; i++)
 		{
@@ -379,7 +396,8 @@ public sealed class CLeaderSelectionPanel
 
 	/// <summary>
 	/// The search's two windows put into the leader window, each where its declaration places it: the button always, the
-	/// search shut. Both or neither - a button with nothing to open, or a search with no way to open it, is not made.
+	/// search as it was left for this kind of leader, without the keyboard. Both or neither - a button with nothing to
+	/// open, or a search with no way to open it, is not made.
 	/// </summary>
 	private void MakeSearch()
 	{
@@ -396,7 +414,7 @@ public sealed class CLeaderSelectionPanel
 		}
 		_window.AddChild(opener);
 		_window.AddChild(search);
-		search.Visible = false;
+		search.Visible = _search.Open;
 		_searchWindow = search;
 		Func<string, string> localise = _context.Localisation.Localise;
 		if (opener.TryFindButton(CLeaderSearch.ButtonName) is { } button)
@@ -434,12 +452,66 @@ public sealed class CLeaderSelectionPanel
 		_searchText = search.FindTextBox(CLeaderSearch.TextName);
 		if (_searchText is { } box)
 		{
+			box.Text = _search.Text;
 			box.Typed += () =>
 			{
 				_search.Text = box.Text;
 				Fill();
 			};
 		}
+	}
+
+	/// <summary>
+	/// The mod's window that says the list is narrowed, put into the leader window where it is declared
+	/// (leaders.md, section 12). It needs no search: the trait filter narrows the list too.
+	/// </summary>
+	private void MakeActive()
+	{
+		if (_context.Types.FindWindow(CLeaderSearch.ActiveWindowName) is null
+			|| CGuiWindow.Create(_context, CLeaderSearch.ActiveWindowName) is not { } active)
+		{
+			return;
+		}
+		_window.AddChild(active);
+		active.Visible = false;
+		_activeWindow = active;
+		_activeText = active.FindTextBox(CLeaderSearch.ActiveTextName);
+		if (active.TryFindButton(CLeaderSearch.ClearName) is { } clear)
+		{
+			clear.Pressed += ClearFilters;
+			clear.Tooltip = () => new CTooltip { Text = _context.Localisation.Localise(CLeaderSearch.ClearTipKey) };
+		}
+	}
+
+	/// <summary>Shows or hides that window for the list just made: how many the trait filter passed, and how many the search left.</summary>
+	private void ShowActive(int passed, int shown)
+	{
+		if (_activeWindow is null)
+		{
+			return;
+		}
+		int all = CLeaderWindowText.Listable(_simulation.State, _unit, _search.ListsDeployed).Count;
+		// A leader may hold a trait not meant for his kind, which has no row in the filter: what is hidden counts too.
+		bool traits = passed < all || _filter.Narrows(CLeaderWindowText.FilterTraits(_simulation.State, _type));
+		string? text = CLeaderSearch.ActiveText(_search.Narrows, traits, shown, all, _context.Localisation.Localise);
+		_activeWindow.Visible = text is not null;
+		if (_activeText is not null)
+		{
+			_activeText.Text = text ?? "";
+		}
+	}
+
+	/// <summary>The list made whole: nothing searched for, and every trait on. The search stays open, its ticks as they are.</summary>
+	private void ClearFilters()
+	{
+		_search.Text = "";
+		if (_searchText is not null)
+		{
+			_searchText.Text = "";
+		}
+		_filter.AllOn(_simulation.State.Traits);
+		ShowFilter();
+		Fill();
 	}
 
 	/// <summary>Opens the search, its box given the keyboard, or shuts it, which leaves the list whole again.</summary>

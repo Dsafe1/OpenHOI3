@@ -47,6 +47,8 @@ ones for testing and have no section of their own.
 - In enhanced games, a mod can have some battles go on after their countries make peace.
 - Tab completes commands, country tags and other words in the console.
 - The console remembers what you typed in earlier games, as the original does.
+- In enhanced games, the leader window keeps its search when closed.
+- In enhanced games, a mod's leader window can show when its list is filtered.
 
 ### Fixed
 

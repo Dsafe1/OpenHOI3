@@ -72,6 +72,16 @@ public class LeaderSearchTests
 	}
 
 	[Fact]
+	public void What_narrows_the_list_is_said_with_how_many_it_shows()
+	{
+		static string Words(string key) => key + " $SHOWN$/$ALL$";
+		Assert.Null(CLeaderSearch.ActiveText(search: false, traits: false, 9, 9, Words));
+		Assert.Equal("OPENHOI_LEADER_FILTER_SEARCH 2/9", CLeaderSearch.ActiveText(search: true, traits: false, 2, 9, Words));
+		Assert.Equal("OPENHOI_LEADER_FILTER_TRAITS 9/9", CLeaderSearch.ActiveText(search: false, traits: true, 9, 9, Words));
+		Assert.Equal("OPENHOI_LEADER_FILTER_BOTH 0/9", CLeaderSearch.ActiveText(search: true, traits: true, 0, 9, Words));
+	}
+
+	[Fact]
 	public void Shut_with_nothing_typed_or_both_ticks_off_the_list_is_whole()
 	{
 		var all = new[] { "Guderian", "Müller, E.", "Fessmann", "Engel" };

@@ -1380,6 +1380,11 @@ history: `git show 257ed568:CLAUDE.md`.
 - the console's history kept from game to game in `console_history.txt`, the original's own file, read and added to as the original does (`CConsoleHistory`), and Tab completing commands, aliases, tags and the other fixed words, *ours* (`CConsoleCompleter`; `console.md`, section 1)
 - an enhanced game's roads that soften mud, on the user's word: `OPENHOI_MUD_ROADS_FROM`, the infrastructure above which roads stop making less mud and drying it faster and take their share off mud's toll on a march and a load of supplies instead (`CWeatherEffects.MudRoadRelief`, `CProvinceWeather`, `CSupplyFigures.Loss`; `weather.md`, section 1a)
 - convoys of a country's own beside the automatic ones, drawn on the map, and seas its convoys avoid or never enter, for the player and the AI, in an enhanced game, on the user's word, with a convoy map mode to draw them, remove them and mark the seas in: the choices `own_convoys`, `convoy_sea_marks` and `convoy_ai` (`COwnConvoys`, `CConvoyWays`, `CConvoyHarbours`, `CConvoyDanger`, `CConvoyAi`, `CConvoyDrawing`, `CConvoyPicker`, `CConvoyMapTool`; `ownconvoys.md`; `savegame.md`, section 39; `SaveCheck headless convoys=`, `convoyorders=`, `markseas`, `convoyways` and `convoylook`).
+- The leader search kept, and a narrowed list marked (`CLeaderSearch`, `CLeaderSelectionPanel`): an enhanced game's,
+  asked for - the text and whether the search is open outlive the leader window, for each kind of leader, and a window
+  the mod declares says that the search or the trait filter is active, how many leaders are shown of how many, with a
+  button that shows all. Tested on the words and on what counts as narrowed; tried with `--click` on BlackICE's
+  Germany - `leaders.md`, section 12
 
 ## The diary
 
