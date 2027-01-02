@@ -134,6 +134,9 @@ Godot's own switches for what the engine draws through go before it (below).
 
 - **`--install=`** names the install, which the engine checks as a player's choice is and plays wherever it stands - read
   before anything else, ahead of the install the engine stands in (`Main.FindInstall`, `CDirectorySettings.Named`).
+  **With no install to play** - the one named is none, or with none named the engine stands in none - it says why on the
+  screen and on standard error, and closes after 15 seconds with the exit code 2. A game or a save that could not be loaded is said on the screen and left
+  there to be read; only a run a script drives (`--click=`, `--screenshot=`) closes then, after 15 seconds too, with the exit code 4.
 - **`--mod=`** names a mod by its virtual path, which the developer's switch takes as it is (`mechanics/mods.md`,
   section 3).
 - **`--mapinspector`** brings up the map inspector in place of the game (`mapinspector.md`): the button

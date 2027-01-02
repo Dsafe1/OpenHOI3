@@ -481,7 +481,7 @@ public partial class Main : Control
 	}
 
 	/// <summary>
-	/// The install to play, or null with the reason shown. The one the launcher names with <c>--install=</c>, first
+	/// The install to play, or null with the reason shown and the program about to close. The one the launcher names with <c>--install=</c>, first
 	/// (<c>docs/launcher.md</c>, section 5); else, run from the editor, it is found by walking up from the project; an
 	/// exported build plays the install it was placed in, the folder of its executable
 	/// (<see cref="CDirectorySettings.BesideExecutable"/>).
@@ -493,7 +493,7 @@ public partial class Main : Control
 			CDirectorySettings? given = CDirectorySettings.Named(named);
 			if (given is null)
 			{
-				ShowMessage("OpenHOI3 was told to play the Hearts of Iron 3 install at\n\n" + named
+				CloseWithoutInstall("OpenHOI3 was told to play the Hearts of Iron 3 install at\n\n" + named
 					+ "\n\nand this is not one: it has no interface, gfx and localisation folders.");
 			}
 			return given;
@@ -504,7 +504,7 @@ public partial class Main : Control
 			CDirectorySettings? beside = CDirectorySettings.BesideExecutable(executable);
 			if (beside is null)
 			{
-				ShowMessage("OpenHOI3 plays the Hearts of Iron 3 install it is placed in, and this is not one:\n\n" +
+				CloseWithoutInstall("OpenHOI3 plays the Hearts of Iron 3 install it is placed in, and this is not one:\n\n" +
 					System.IO.Path.GetDirectoryName(executable) +
 					"\n\nStart it from the OpenHOI3 launcher, or put OpenHOI3.exe and its data folder beside hoi3_tfh.exe.");
 			}
@@ -525,7 +525,7 @@ public partial class Main : Control
 		}
 		if (directories is null)
 		{
-			ShowMessage("No Hearts of Iron 3 install was found. Looked in:\n\n" +
+			CloseWithoutInstall("No Hearts of Iron 3 install was found. Looked in:\n\n" +
 				string.Join("\n", CDirectorySettings.SearchedLocations(projectDirectory).Concat(steamInstalls)));
 		}
 		return directories;
@@ -1844,8 +1844,42 @@ public partial class Main : Control
 					screen.QueueFree();
 				}
 			}
-			ShowMessage("OpenHOI3 could not load:\n\n" + failed.Message);
+			string why = "OpenHOI3 could not load:\n\n" + failed.Message;
+			// A player reads it for as long as he likes; a script would wait for good.
+			if (CSession.IsScriptedRun() && IsInsideTree())
+			{
+				ShowAndClose(why, NotLoadedCode);
+			}
+			else
+			{
+				ShowMessage(why);
+			}
 		}
+	}
+
+	/// <summary>What the program ends with where it has no install to play; 1 and 3 are a run's own (<see cref="CSession"/>).</summary>
+	private const int NoInstallCode = 2;
+
+	/// <summary>What a run a script drives ends with where what it was to play could not be loaded.</summary>
+	private const int NotLoadedCode = 4;
+
+	/// <summary>How long the reason stands on the screen before the program closes.</summary>
+	private const int ClosingSeconds = 15;
+
+	/// <summary>
+	/// No install to play: why, on the screen and among the errors printed, and the program closed a while after - there is
+	/// nothing else it could do, and a script that started it would wait for good (docs/launcher.md, section 5).
+	/// </summary>
+	private void CloseWithoutInstall(string why)
+	{
+		GD.PrintErr(why);
+		ShowAndClose(why, NoInstallCode);
+	}
+
+	private void ShowAndClose(string why, int code)
+	{
+		ShowMessage(why + $"\n\nThis window closes in {ClosingSeconds} seconds.");
+		GetTree().CreateTimer(ClosingSeconds).Timeout += () => GetTree().Quit(code);
 	}
 
 	private void ShowMessage(string text)

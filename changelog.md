@@ -159,6 +159,7 @@ ones for testing and have no section of their own.
 - A locked IC or leadership slider keeps its amount when the total changes.
 - A technology's unit figures stand indented under each unit type's name.
 - With no `settings.txt` yet, the resolution is the monitor's, as in the original.
+- Started without a Hearts of Iron 3 install, the game closes after 15 seconds.
 
 ### Fixed
 

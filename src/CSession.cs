@@ -3643,7 +3643,8 @@ public partial class CSession : Node
 
 	/// <summary>
 	/// Whether a script drives this run - <c>--click=</c> or <c>--screenshot=</c> - whose pointer lies wherever it was
-	/// left: the map's scrolling at the screen's edge is off in it, in the lobby and in a game.
+	/// left: the map's scrolling at the screen's edge is off in it, in the lobby and in a game. Where its game cannot be
+	/// loaded the program closes after 15 seconds with the exit code 4 (<c>Main.Guarded</c>).
 	/// </summary>
 	internal static bool IsScriptedRun()
 	{
