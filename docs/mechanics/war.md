@@ -278,7 +278,8 @@ fought on to their decision. None where a mod does not give it. It is rolled for
 where no country of either side is an enemy of the other's any more** - a battle with an enemy still in it ends and is begun
 again as above. One that goes on is an ordinary battle: it is lost and won by the same rules, the beaten fall back or
 are lost, and its units can be ordered out of it. But nobody new joins who is at peace with both, and **its winner takes no
-ground**. At war again before it is over, it is an ordinary battle, and another peace rolls anew. The
+ground**. At war again before it is over - by a declaration or by a country joining a war - it is an ordinary battle from
+its next hour, and another peace rolls anew. The
 save marks it (`savegame.md`).
 
 ## 6. Who joins, and who is asked

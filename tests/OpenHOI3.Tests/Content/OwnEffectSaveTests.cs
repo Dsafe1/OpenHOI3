@@ -29,7 +29,7 @@ public class OwnEffectSaveTests
 			new[] { new CProvince(0, "", isSea: false), new CProvince(1, "Kiel", isSea: false) { Owner = Ger, Controller = Ger } }, new[] { germany },
 			buildings: new[] { new CBuilding(0, "industry", 10, "industry", CFixedPoint.One) })
 		{
-			SubUnitTypes = new Dictionary<string, CSubUnitType> { ["infantry_brigade"] = new("infantry_brigade", EUnitBranch.Land) },
+			SubUnitTypes = new Dictionary<string, CSubUnitType> { ["infantry_brigade"] = new("infantry_brigade", EUnitBranch.Land), ["destroyer"] = new("destroyer", EUnitBranch.Naval) },
 			Traits = new[] { new CTrait("logistics_wizard"), new CTrait("old_guard") },
 			Events = new[]
 			{
@@ -205,6 +205,33 @@ public class OwnEffectSaveTests
 		CSaveUnitsToGo.Read(older, ClausewitzParser.Parse("openhoi_units_to_go={ 40 41 }").Get(CSaveUnitsToGo.Key)!, units);
 		Assert.Equal(new[] { 40, 41 }, older.PendingUnitRemovals);
 		Assert.Equal(EUnitRemoval.Script, older.Playthrough.QueuedReason(40));
+	}
+
+	[Fact]
+	public void A_ship_lost_afloat_with_its_whole_fleet_is_marked_and_an_enhanced_save_keeps_the_mark()
+	{
+		CGameState state = State(out CCountry germany);
+		CSubUnitType type = state.SubUnitTypes["destroyer"];
+		int id = 50;
+		foreach (EUnitRemoval reason in new[] { EUnitRemoval.NoRetreat, EUnitRemoval.BaseLost, EUnitRemoval.Annexed, EUnitRemoval.Script, EUnitRemoval.Disbanded })
+		{
+			var fleet = new CUnit(EUnitKind.Navy, Ger) { Id = id++, Location = 1 };
+			fleet.SubUnits.Add(new CSubUnit(type) { Id = id++, Name = reason.ToString(), Strength = CFixedPoint.One, Unit = fleet });
+			germany.Units.Add(fleet);
+			CPendingUnitRemovals.Queue(state, fleet, reason);
+		}
+		CPendingUnitRemovals.Drain(state);
+		Assert.Equal(new[] { "NoRetreat", "BaseLost" }, state.SunkShips.Where(sunk => sunk.Ship.LostWithFleet).Select(sunk => sunk.Ship.Name));
+		Assert.Equal(5, state.SunkShips.Count);
+		// The original's own save has no such key.
+		Assert.DoesNotContain(CSaveUnitWriter.LostWithFleetKey, CSaveWriter.Write(state));
+
+		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
+		ClausewitzNode ships = ClausewitzParser.Parse(CSaveWriter.Write(state)).Get("sunk_ships")!;
+		var report = new CSaveReport();
+		var reader = new CSaveUnitReader(state, new CSaveIds(), report);
+		Assert.Equal(new[] { true, true, false, false, false }, ships.Children.Select(ship => reader.ReadSunkShip(ship, germany)!.LostWithFleet));
+		Assert.Empty(report.UnreadKeys);
 	}
 
 	[Fact]

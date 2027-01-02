@@ -1128,6 +1128,9 @@ day. Later moves hang on both. A number that is no unit is passed over.
 **And a battle fought on in peace** (`war.md`, section 5) has `openhoi_goes_on=yes` after its terrain, so that a load neither
 ends it nor rolls for it again; no other battle has the key (`CSaveCombats.GoesOnKey`).
 
+**And a ship of `sunk_ships` lost afloat with its whole fleet** has `openhoi_lost_with_fleet=yes` after its `sunk_by`
+(`statistics.md`, section 4; `CSaveUnitWriter.LostWithFleetKey`).
+
 **And a battle's side's `size` by the types it has** (`CSaveCombats.SizeByTypeKey`), in the place of the original's
 list:
 

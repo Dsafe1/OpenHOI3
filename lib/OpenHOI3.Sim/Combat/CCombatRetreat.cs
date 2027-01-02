@@ -325,6 +325,7 @@ public static class CCombatRetreat
 			// Every ship still in it leaves the game with it, and goes on the list of sunk ships (savegame.md, section 7).
 			foreach (CSubUnit sunk in unit.SubUnits)
 			{
+				sunk.LostWithFleet = reason is Units.EUnitRemoval.NoRetreat or Units.EUnitRemoval.BaseLost or Units.EUnitRemoval.CutOff;
 				CSunkShips.Add(state, unit.Owner, sunk);
 			}
 		}

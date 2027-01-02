@@ -188,6 +188,12 @@ public sealed class CSubUnit
 	public int SunkById { get; set; }
 
 	/// <summary>
+	/// Whether the ship was lost with its whole fleet though it was afloat: beaten with nowhere to fall back to, or left
+	/// with no port. Read by an enhanced game's ledger alone (<see cref="Rules.EFix.LedgerOnlySunk"/>), and kept in its save.
+	/// </summary>
+	public bool LostWithFleet { get; set; }
+
+	/// <summary>
 	/// What this hour of its battle makes of a ship's attack and of its defence, where 1
 	/// is unchanged. At sea these are the ship's and not its fleet's.
 	/// </summary>

@@ -133,7 +133,7 @@ A fix mends a fault of the original. **Every fix is on in an enhanced game unles
 | `queue_prices_current` | Every line of the production queue is priced again each day, so its cost and days follow the country's practicals, technology and ministers as they are. In the original a line keeps its price until something in the queue is finished or a law changes - for a small queue, months. | [`buildqueue.md`](mechanics/buildqueue.md), section 2 |
 | `sliders_after_trade` | The production sliders your slider automation sets are weighed once every country has traded that midnight, by the supply need the screen then shows. In the original they are weighed in your own country's turn, before the later countries buy supplies of it, so a country that sells supplies makes too few. The AI's countries keep the original's order. | [`ministers.md`](mechanics/ministers.md), section 5 |
 | `air_area_toggle` | Shift and a right click on a province already in an air mission's area take it off again, for a single target and a region as for a circle and a cone. The original only adds there. | [`aircombat.md`](mechanics/aircombat.md), section 2 |
-| `ledger_only_sunk` | The ledger's page of sunk ships lists only ships that were sunk. In the original it also has ships taken out to be refitted, disbanded, or annexed with their country. Display only. | [`statistics.md`](mechanics/statistics.md), section 4 |
+| `ledger_only_sunk` | The ledger's page of sunk ships lists only ships that were sunk, or lost with their whole fleet when it had nowhere to retreat or no port left. In the original it also has ships taken out to be refitted, disbanded, or annexed with their country. Display only. | [`statistics.md`](mechanics/statistics.md), section 4 |
 
 ### Diplomacy and politics
 
@@ -411,6 +411,7 @@ A faithful game's save is the original's, key for key. An enhanced game's has ke
 | `openhoi_combat_reports` | The record of finished battles. `openhoi_combat_report` is the older form, still read |
 | `openhoi_size` | A battle's side by unit type, only the types it has |
 | `openhoi_goes_on` | That a battle is fought on though its countries are at peace (`OPENHOI_PEACE_BATTLES_GO_ON`) |
+| `openhoi_lost_with_fleet` | That a ship of `sunk_ships` was lost afloat with its whole fleet, so that the fix `ledger_only_sunk` keeps it |
 | `openhoi_battle_damage` | The damage of the units in the land battles being fought |
 | `openhoi_manpower_record` | A country's manpower over thirty days |
 | `openhoi_event_candidates` | A country's candidate events (the fix `saved_event_candidates`) |

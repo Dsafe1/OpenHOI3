@@ -214,6 +214,9 @@ public static class CSaveUnitWriter
 		}
 	}
 
+	/// <summary>An enhanced save's mark on a ship of <c>sunk_ships</c> lost afloat with its fleet (<see cref="CSubUnit.LostWithFleet"/>).</summary>
+	public const string LostWithFleetKey = "openhoi_lost_with_fleet";
+
 	/// <summary>
 	/// A brigade, ship or wing: its distance only while its unit is in a battle, then a line for each of its type's
 	/// technologies, and a carrier's air groups last.
@@ -251,6 +254,10 @@ public static class CSaveUnitWriter
 		if (subUnit.SunkById != 0)
 		{
 			writer.IdPair("sunk_by", Pair(state, subUnit.SunkById));
+		}
+		if (subUnit.LostWithFleet && state.Rules.Enhanced)
+		{
+			writer.Bool(LostWithFleetKey, true);
 		}
 		foreach (Sim.Research.CTechnology technology in subUnit.Type.Technologies)
 		{

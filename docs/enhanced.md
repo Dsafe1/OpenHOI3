@@ -1144,7 +1144,8 @@ In the order built; [`enhanced-features.md`](enhanced-features.md) has the same 
   what reaches the game is the list.
 - ✅ **`ledger_only_sunk`**, on a player's report: the ledger's ships sunk without those that left the game afloat - a mod's
   refit by `remove_brigade`, a fleet disbanded or annexed - which the original lists with no sinker
-  (`mechanics/statistics.md`, section 4). *Measured* on a BlackICE save of January 1940: 76 of its 125 entries. Display only.
+  (`mechanics/statistics.md`, section 4). *Measured* on a BlackICE save of January 1940: 76 of its 125 entries.
+  A fleet beaten with nowhere to retreat or left with no port is kept on the page, by the user's word. Display only.
 - ✅ **`OPENHOI_PEACE_BATTLES_GO_ON`**, the user's own wish beside the mend that a peace ends the battles between those who
   made it, which every game has now: the share of them fought on to a decision (`mechanics/war.md`, section 5).
   A figure, so a define; nought with none.

@@ -1420,6 +1420,23 @@ public class LandCombatTests
 	}
 
 	[Fact]
+	public void AtWarAgainWithNobodyToldABattleFoughtOnIsAnOrdinaryOneAfterItsHour()
+	{
+		CGameState state = AtPeace(out CCountry germany, out _, "100");
+		CDiplomacyChange.Tell(state, germany);
+		Assert.All(state.Combats, combat => Assert.True(combat.GoesOnInPeace));
+		// A country that joins a war is not told of a change of diplomacy.
+		CWarSides.Join(state, state.Wars[0], Ger, attacking: true);
+		Hour(state);
+		Assert.NotEmpty(state.Combats);
+		Assert.All(state.Combats, combat => Assert.False(combat.GoesOnInPeace));
+		CWarSides.Leave(state, state.Wars[0], Ger);
+		state.Defines.Set(CManpower.MilitarySection, CBattleRecheck.GoOnDefine, CFixedPoint.Zero);
+		CDiplomacyChange.Tell(state, germany);
+		Assert.Empty(state.Combats);
+	}
+
+	[Fact]
 	public void OneOfTwoAlliesMakingPeaceLeavesTheOtherFightingAlone()
 	{
 		CGameState state = State(out CCountry germany, out CCountry poland);

@@ -347,6 +347,9 @@ public sealed class CSaveUnitReader
 					// A sunk ship's sinker, a ship's or a wing's own id.
 					subUnit.SunkById = _ids.Of(entry);
 					break;
+				case CSaveUnitWriter.LostWithFleetKey:
+					subUnit.LostWithFleet = entry.Value == "yes";
+					break;
 				case "current_distance":
 					subUnit.Distance = CSaveValues.Fixed(entry.Value);
 					break;

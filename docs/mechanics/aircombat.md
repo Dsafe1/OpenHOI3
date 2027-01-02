@@ -152,7 +152,7 @@ in the file's order is `inferred` from which two regions it names first.
 
 **An enhanced game's fix `air_area_toggle`**: shift and a right click take a province off a point's or a region's list
 too, as they always did for a circle and a cone. For a point, a province listed goes and any other is added. For a
-region, where the list lacks any the region may have, those are added; where it has them all, all the region's go. The
+region, where the list lacks any the region may have within the unit's range, those are added; where it has them all, all the region's go. The
 window's own province may go as well, and accept is greyed while the list is empty. What reaches the game is the list, as before
 (`CAirArea.Toggle`, `ToggleRegionOf`).
 

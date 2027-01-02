@@ -501,7 +501,8 @@ public enum EFix
 
 	/// <summary>
 	/// The ledger's page of ships sunk lists only ships that were: one that left the game afloat - taken out by an event to
-	/// be refitted, disbanded, or gone with an annexed country's fleet - is left off it. The original lists every ship
+	/// be refitted, disbanded, or gone with an annexed country's fleet - is left off it, and one
+	/// lost with its whole fleet, with nowhere to fall back to or no port left, is kept. The original lists every ship
 	/// that has left the game. Display only: the list itself, its save and what script counts of it are the original's
 	/// (docs/mechanics/statistics.md).
 	/// </summary>

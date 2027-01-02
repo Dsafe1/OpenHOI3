@@ -209,22 +209,24 @@ public sealed class CAirArea
 
 	/// <summary>
 	/// The same for a region: where the list has every province of the region it may have, they are all taken off it;
-	/// otherwise those it lacks are added.
+	/// otherwise those it lacks are added. One out of range is never added, as the region's own list has none when it is
+	/// made: a bombing mission may list it all the same, and the region would never be found whole.
 	/// </summary>
 	public void ToggleRegionOf(int province)
 	{
+		IReadOnlyList<int> wanted = FirstRegion(province) is { } region ? region.Provinces : new[] { province };
 		int before = _provinces.Count;
-		AddRegionOf(province);
-		if (_provinces.Count > before)
+		foreach (int id in wanted)
 		{
-			return;
+			if (IsInRange(id))
+			{
+				Add(id);
+			}
 		}
-		if (FirstRegion(province) is { } region)
+		if (_provinces.Count == before)
 		{
-			_provinces.RemoveAll(listed => System.Linq.Enumerable.Contains(region.Provinces, listed));
-			return;
+			_provinces.RemoveAll(listed => System.Linq.Enumerable.Contains(wanted, listed));
 		}
-		_provinces.Remove(province);
 	}
 
 	/// <summary>The first region that lists a province, or null.</summary>

@@ -224,7 +224,8 @@ public sealed class CLedgerPages
 	/// <summary>
 	/// Every ship that has left the game, and what sank it: a ship or a wing, still in the game or on the list itself. The
 	/// list holds a ship taken out unsunk as well - disbanded, annexed with its fleet, or taken by an event to be refitted -
-	/// and an enhanced game's fix <see cref="Sim.Rules.EFix.LedgerOnlySunk"/> leaves those off the page alone.
+	/// and an enhanced game's fix <see cref="Sim.Rules.EFix.LedgerOnlySunk"/> leaves those off the page alone. One lost
+	/// afloat with its whole fleet, beaten with nowhere to go or left with no port, stays (<see cref="CSubUnit.LostWithFleet"/>).
 	/// </summary>
 	private CLedgerPage SunkShips()
 	{
@@ -234,7 +235,7 @@ public sealed class CLedgerPages
 		var rows = new List<CLedgerRow>();
 		foreach (CSunkShip sunk in _state.SunkShips)
 		{
-			if (onlySunk && sunk.Ship.Strength >= Sim.Combat.CNavalLosses.LeastStrengthAfloat)
+			if (onlySunk && !sunk.Ship.LostWithFleet && sunk.Ship.Strength >= Sim.Combat.CNavalLosses.LeastStrengthAfloat)
 			{
 				continue;
 			}

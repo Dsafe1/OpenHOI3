@@ -396,6 +396,12 @@ public static class CCombats
 			{
 				continue;
 			}
+			// Fought on in peace, and its countries at war again, whoever was told of it: an ordinary battle from now on, which
+			// another peace asks anew (war.md, section 5).
+			if (combat.GoesOnInPeace && CBattleRecheck.IsLive(state, combat))
+			{
+				combat.GoesOnInPeace = false;
+			}
 			bool isNaval = combat.Kind == ECombatKind.Naval;
 			if (CBombing.IsBombing(combat.Kind))
 			{

@@ -270,6 +270,22 @@ public class AirAreaTests
 		Assert.Equal(new[] { C, N, E, S }, area.Provinces);
 	}
 
+	[Theory]
+	[InlineData(EUnitOrder.AirSuperiority)]
+	[InlineData(EUnitOrder.GroundAttack)]
+	[InlineData(EUnitOrder.StrategicBombing)]
+	public void UnderTheFixARegionPartlyOutOfRangeComesOffAtTheFirstClick(EUnitOrder order)
+	{
+		CGameState state = State(out CCountry germany, ("one", new[] { C, N, Far }));
+		var area = new CAirArea(state, germany, Fighters(state, germany, range: "300"), order, C, EAirAreaShape.Region);
+		area.SetShape(EAirAreaShape.Region);
+		Assert.Equal(new[] { C, N }, area.Provinces);
+		area.ToggleRegionOf(N);
+		Assert.Empty(area.Provinces);
+		area.ToggleRegionOf(N);
+		Assert.Equal(new[] { C, N }, area.Provinces);
+	}
+
 	[Fact]
 	public void TheWindowGreysAMissionOutOfAnySelectedUnitsRange()
 	{

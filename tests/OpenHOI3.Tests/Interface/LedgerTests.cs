@@ -446,5 +446,8 @@ public class LedgerTests
 		state.Rules.CopyFrom(new OpenHOI3.Sim.Rules.CRules(System.Array.Empty<OpenHOI3.Sim.Rules.EFix>()));
 		Assert.Equal(new[] { "Germany|Avenged|destroyer|Sunk|destroyer|Nobody", "Nobody|Sunk|destroyer|Hunter|destroyer|Germany" }, Names());
 		Assert.Equal(3, state.SunkShips.Count);
+		// One lost afloat with its whole fleet stays on the page.
+		state.SunkShips[1].Ship.LostWithFleet = true;
+		Assert.Contains("Nobody|Refitted|destroyer|||", Names());
 	}
 }
