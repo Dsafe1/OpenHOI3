@@ -160,6 +160,47 @@ The file is read where it lies and nothing of it is kept.
 The original's cache has a consequence worth knowing when modding it: **a change to
 `movement_cost` or to a unit point does nothing there until the cache is rebuilt.**
 
+## 2a. Kinds of river - an enhanced game's
+
+*Ours.* The original has one kind of river. An enhanced game's mod may declare more in `map/openhoi_rivers.txt` [mod], which the
+original never opens (`CRiverKindReader`):
+
+    stream      = { widths = { 2 3 4 5 6 } crossing_penalty = -0.3 }
+    river       = { widths = { 7 8 9 } }
+    major_river = { widths = { 10 11 }     crossing_penalty = -1.1 movement = -0.4 }
+
+- `widths`, the numbers of `rivers.bmp` that make the kind, 2 the narrowest to 11. A kind with none is given by hand alone.
+- `crossing_penalty`, nought or below, in the place of the define `RIVER_CROSSING_PENALTY` [defines]; the unit's own figure and its
+  leader's are added to it as ever (`landcombat.md`, section 4), and the AI reckons with the same sum.
+- `movement`, above -1, added to the unit's own movement figure for rivers (section 5, row 5). It cannot bring that term under a
+  tenth [exe]; the unit's own figure can, as in the original.
+- A figure left out is the original's rule. What is wrong in the file - a width two kinds list, a number out of its range, a key
+  not known, a name `adjacencies.csv` means something else by - is reported and passed over.
+
+**Which kind a border is** (`CRiverKinds.Judge`), for two land provinces that no row makes a strait or a wall:
+
+1. a row of `adjacencies.csv` whose `Type` is a kind's name makes it a river of that kind;
+2. a row of type `land` makes it plain, whatever the bitmap says - also in an enhanced game that declares no kinds;
+3. else the widest number met by the walk there **or** the walk back says its kind, and a number no kind lists is a river with the
+   original's figures. A source and a junction have no width and count as the narrowest; 12 to 21 are 2 to 11;
+4. a row of type `river` where neither walk meets a river: the kind called `river`, where there is one.
+
+So with kinds declared **a border is a river both ways or neither**, where the original has some one way only. The way between
+land and sea, and a strait, are as they were. The edge's kind stays *river* for everything that asks; the AI's other weights for
+a river - holding, falling back, placing reserves - are alike for every kind, and the route finder heeds none, as it heeds no
+river. Nothing goes in a save: the ways are made from the map at every start. The files are in the play checksum.
+
+**The original reads a kind's name and `land` as a plain way** and then lets its bitmap decide. A faithful game here does the
+same and reports the row.
+
+**In the province view** the way's icon is `GFX_openhoi_river_<name>` where the mod has such a sprite, and its tooltip
+`OPENHOI_RIVER_<NAME>` with `OPENHOI_RIVER_<NAME>_DESC` for the delayed part, `$PENALTY$` and `$MOVEMENT$` in them the kind's
+figures; the original's where the mod has none.
+
+**Checked** on BlackICE's map with its three kinds: 12,320 ways across a river where the original's rule has 11,856 - 2,424 streams,
+5,554 rivers, 4,342 major ones - none differing by direction, and the map editor has all 83,626 ways as the game has them. The base
+game's ways still agree with the original's own cache to the last (`savecheck.md`, `adjacency`).
+
 ## 3. The route
 
 The original's search is an A\* in outline and differs from one in a way that shows:
@@ -336,7 +377,7 @@ What an hour adds to the progress, in the same thousandths as a distance: `confi
 | 2 | **fuel**, for a land unit or a fleet whose brigades burn any: `fuel received x 900 / 1000 + 100` | built |
 | 3 | **the next province's terrain**: 1000 + the unit's adjuster for it | built |
 | 4 | 1000 + the leaders' `terrain_speed` for that terrain, by its name, down the chain of command (`leaders.md`, section 8) | built |
-| 5 | **a river or a crossing** on the way to the next province: 1000 + the unit's adjuster for `river` | built |
+| 5 | **a river or a crossing** on the way to the next province: 1000 + the unit's adjuster for `river`; in an enhanced game also the river's kind's `movement` (section 2a) | built |
 | 6 | on land, **the province it is in**: 1000 + the weather there + its `local_unit_speed` | built |
 | 7 | on land: 1000 + the country's `amm_movement_speed` x the share of its brigades that are `is_mobile` | built |
 | 8 | **falling back**: 1100 | built |

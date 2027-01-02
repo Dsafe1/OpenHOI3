@@ -13,6 +13,9 @@ erased, what counts as a river crossing shown with the reason, and the ways of `
 - **What is crossed** (`mechanics/movement.md`, section 2). A way between two provinces is a river where the walk from the one's units'
   point to the other's meets any pixel numbered under 254. Each direction is walked by itself. [exe]
 
+In an enhanced game that declares **kinds of river** (`mechanics/movement.md`, section 2a) the width also says which kind a crossing is, a border
+is a river both ways or neither, and a row may name a kind or make the border open land. The view, the sheet and the checks go by that.
+
 So a river can be drawn along a border that does not count as one, and the reverse. **A row of type `river` in `adjacencies.csv`** [mod] makes a
 border a river both ways whatever the picture says. No row makes one *not* a river in the original: the walk comes after the file.
 
@@ -64,7 +67,8 @@ the water is none of them: 218 do.
 - **Change a river**: a click chooses one whole, a second cuts a stretch out of it. It is given a width, or erased: what is left below gets a source, what is too short
   to be a river goes with it, and a river that ran into it keeps its junction, for one drawn there again.
 - **Crossings and straits**: the province chosen and one beside it, or any other with the right button. What the way is and why, and what it is to be: by the map, a river, a
-  strait through a sea, a canal - which the original reads as an ordinary way - or impassable. Where the map makes it a river it says that no row can undo that.
+  strait through a sea, a canal - which the original reads as an ordinary way - or impassable. In an enhanced game also each kind of river the mod
+  declares, and open land; in a faithful one it says, where the map makes a river, that no row can undo that.
 
 **The map follows at the end of a stroke**: its rivers are traced and made into strips anew (`CMapSurface.SetRivers`), about a seventh of a second unoptimised.
 **What became a river crossing or ceased to be one is said at the foot of the screen**, whatever did it: a river, a border moved, a split, the units moved, a row.
@@ -94,5 +98,4 @@ one put before the row of minus ones with the two names as its comment (`CAdjace
 
 ## 6. Left out
 
-Wide and narrow rivers as a rule of the game (`enhanced.md`), which would read the widths painted here; a border made no river by hand, which the original has no
-way to say; the mouth pictures of the numbers 12 to 22, kept where they are painted and not offered.
+The kinds of river themselves, which are declared in `map/openhoi_rivers.txt` by hand; the mouth pictures of the numbers 12 to 22, kept where they are painted and not offered.

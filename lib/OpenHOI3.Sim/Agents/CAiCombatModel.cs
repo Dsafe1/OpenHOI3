@@ -51,9 +51,7 @@ public static class CAiCombatModel
 			CDefines defines = state.Defines;
 			if (edge.Kind == EProvinceEdgeKind.River)
 			{
-				long river = defines[CManpower.MilitarySection, CCombatModifiers.RiverPenalty].Raw
-					+ CUnitTotals.Adjuster(unit, CCombatModifiers.RiverAdjuster, CCombatModifiers.AttackOf)
-					+ CCombatModifiers.Trait(state, unit, ETraitEffect.RiverAttack);
+				long river = CRiverCrossing.Penalty(state, unit, edge);
 				if (river < 0)
 				{
 					v += river;

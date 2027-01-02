@@ -191,6 +191,23 @@ public class MovementTests
 		}
 	}
 
+	[Theory]
+	[InlineData("-0.1", "-0.4", 500)]
+	[InlineData("-0.5", "-0.9", 100)]     // not under a tenth by the river's kind
+	[InlineData("-0.95", "-0.4", 50)]     // but the unit's own figure stands
+	public void AKindOfRiverSlowsWhoCrossesIt(string own, string kind, long left)
+	{
+		CCountry country = Germany();
+		CGameState state = State(country, potsdamToDessauKind: EProvinceEdgeKind.River);
+		CProvinceEdge[] edges = state.Province(Potsdam).Edges;
+		int at = System.Array.FindIndex(edges, edge => edge.To == Dessau);
+		edges[at] = edges[at] with { RiverKind = new CRiverKind("major_river", null, CFixedPoint.Parse(kind)) };
+		CUnit unit = Division(state, country, Potsdam, Infantry());
+		SetAdjuster(unit.SubUnits[0], CMovementSpeed.RiverAdjuster, own);
+		unit.Path.Add(Dessau);
+		Assert.Equal(left, CMovementSpeed.Modifier(state, country, unit));
+	}
+
 	[Fact]
 	public void AUnitThatBurnsFuelKeepsATenthOfItsSpeedWithNone()
 	{

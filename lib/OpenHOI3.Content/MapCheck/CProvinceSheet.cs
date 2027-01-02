@@ -273,7 +273,7 @@ public sealed class CProvinceSheet
 		CRiverBorder? border = facts.Rivers.Border(id, to);
 		string said = way.Kind switch
 		{
-			EProvinceEdgeKind.River => ", across a river" + (border?.Kind switch
+			EProvinceEdgeKind.River => ", across a river" + (way.River is { } of ? $" ({of.Name})" : "") + (border?.Kind switch
 			{
 				ERiverBorder.OneWay => ", but the way back is not",
 				ERiverBorder.Elsewhere => ", though none is on the border",

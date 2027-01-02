@@ -22,6 +22,9 @@ public readonly record struct CProvinceEdge(int To, EProvinceEdgeKind Kind, int 
 	/// </summary>
 	public int BearingOff { get; init; }
 
+	/// <summary>The kind of river it crosses, where the mod declares kinds and this one is of one; null for the original's one river.</summary>
+	public CRiverKind? RiverKind { get; init; }
+
 	/// <summary>Which way the neighbour lies by the short way round the map, which the enhanced fix <c>date_line_fronts</c> reads.</summary>
 	public int ShortBearing => Bearing + BearingOff;
 }

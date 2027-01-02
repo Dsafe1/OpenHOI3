@@ -8,5 +8,8 @@ namespace OpenHOI3.Content.MapCheck;
 /// <param name="Met">The first river pixel the walk between their points meets, y counting north; null for none, or where a row decides.</param>
 public readonly record struct CProvinceWay(EProvinceEdgeKind Kind, int Through, string? Row, (int X, int Y)? Met)
 {
+	/// <summary>The kind of river, where the mod declares kinds and it is of one.</summary>
+	public CRiverKind? River { get; init; }
+
 	public bool IsRiver => Kind == EProvinceEdgeKind.River;
 }

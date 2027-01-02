@@ -21,6 +21,7 @@ public sealed record CRiverBorder(int Low, int High, int Length, int Along, CPro
 		(true, true) => Along == 0 && Forth.Row is null ? ERiverBorder.Elsewhere : ERiverBorder.River,
 		(true, false) or (false, true) => ERiverBorder.OneWay,
 		// A row that makes it a strait or a wall has the last word.
+		_ when Forth.Row == Map.CRiverKinds.Land => ERiverBorder.None,
 		_ => Along >= AllAlong * Length && Length >= LongEnough && Forth.Kind == OpenHOI3.Sim.Provinces.EProvinceEdgeKind.Plain ? ERiverBorder.Uncounted : ERiverBorder.None,
 	};
 }

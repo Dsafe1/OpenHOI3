@@ -205,9 +205,9 @@ public static class CMovementSpeed
 				// The leaders' terrain_speed for that ground, down the chain of command.
 				modifier = modifier * (Scale + CCommandReach.TerrainEffect(state, unit, ETraitEffect.TerrainSpeed, terrain.Name)) / Scale;
 			}
-			if (here.EdgeTo(next.Id) is { Kind: EProvinceEdgeKind.Crossing or EProvinceEdgeKind.River })
+			if (here.EdgeTo(next.Id) is { Kind: EProvinceEdgeKind.Crossing or EProvinceEdgeKind.River } way)
 			{
-				modifier = modifier * (Scale + Adjuster(unit, RiverAdjuster)) / Scale;
+				modifier = modifier * Across(unit, way) / Scale;
 			}
 		}
 
@@ -265,9 +265,9 @@ public static class CMovementSpeed
 				terrain = Scale + Adjuster(unit, ground.Name);
 				trait = Scale + CCommandReach.TerrainEffect(state, unit, ETraitEffect.TerrainSpeed, ground.Name);
 			}
-			if (here.EdgeTo(next.Id) is { Kind: EProvinceEdgeKind.Crossing or EProvinceEdgeKind.River })
+			if (here.EdgeTo(next.Id) is { Kind: EProvinceEdgeKind.Crossing or EProvinceEdgeKind.River } way)
 			{
-				adjacency = Scale + Adjuster(unit, RiverAdjuster);
+				adjacency = Across(unit, way);
 			}
 		}
 		long weather = Scale, local = Scale, mobile = Scale;
@@ -283,6 +283,20 @@ public static class CMovementSpeed
 		}
 		long retreating = unit.IsRetreating ? Scale + RetreatHaste : Scale;
 		return new CSpeedTerms(combat, fuel, terrain, trait, adjacency, weather, local, mobile, retreating);
+	}
+
+	/// <summary>The least of its speed a kind of river leaves a unit, in thousandths.</summary>
+	private const long SlowestAcross = 100;
+
+	/// <summary>
+	/// The share of its speed a unit keeps across a river or a strait, in thousandths: by its own figure for rivers, and by
+	/// that of the river's kind, which cannot bring it under a tenth - though the unit's own can, as in the original.
+	/// </summary>
+	private static long Across(CUnit unit, CProvinceEdge way)
+	{
+		long own = Scale + Adjuster(unit, RiverAdjuster);
+		return way.RiverKind is not { } kind || kind.Movement == CFixedPoint.Zero ? own
+			: System.Math.Max(own + kind.Movement.Raw, System.Math.Min(own, SlowestAcross));
 	}
 
 	/// <summary>

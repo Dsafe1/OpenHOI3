@@ -25,10 +25,11 @@ public static class CMapGraph
 	/// <param name="raster"><c>[y * width + x]</c> with y counting north.</param>
 	/// <param name="terrain">The terrain bitmap, or null: then every distance is zero.</param>
 	/// <param name="rivers">The river bitmap, or null: then no edge is a river from it.</param>
+	/// <param name="kinds">An enhanced game's kinds of river, or null for a faithful one (section 2a).</param>
 	public static CProvinceEdge[][] Build(ReadOnlySpan<ushort> raster, int width, int height,
 		int provinceCount, IReadOnlyList<CExplicitAdjacency> explicitAdjacencies, Func<int, bool> isSea,
 		CMapPositions positions, CBitmapFile? terrain, CTerrainReader.Definition terrainDefinition,
-		CBitmapFile? rivers)
+		CBitmapFile? rivers, CRiverKinds? kinds = null)
 	{
 		List<CProvinceEdge>[] edges = FromRaster(raster, width, height, provinceCount);
 		ApplyExplicit(edges, explicitAdjacencies);
@@ -46,7 +47,61 @@ public static class CMapGraph
 			}
 			result[id] = list.ToArray();
 		}
+		if (kinds is not null)
+		{
+			ApplyKinds(result, kinds, explicitAdjacencies, isSea, width, positions, rivers);
+		}
 		return result;
+	}
+
+	/// <summary>
+	/// The borders between land provinces in an enhanced game. With no kinds declared only those a row calls land are
+	/// changed; with some, each is a river both ways or neither, and of one kind.
+	/// </summary>
+	private static void ApplyKinds(CProvinceEdge[][] edges, CRiverKinds kinds, IReadOnlyList<CExplicitAdjacency> rows,
+		Func<int, bool> isSea, int width, CMapPositions positions, CBitmapFile? rivers)
+	{
+		// Of several rows for two provinces the last stays, as it does in the original.
+		var said = new Dictionary<(int, int), string>();
+		foreach (CExplicitAdjacency row in rows)
+		{
+			said[(Math.Min(row.From, row.To), Math.Max(row.From, row.To))] = row.Kind;
+		}
+		for (int id = 1; id < edges.Length; id++)
+		{
+			for (int i = 0; i < edges[id].Length; i++)
+			{
+				CProvinceEdge edge = edges[id][i];
+				string? row = said.GetValueOrDefault((Math.Min(id, edge.To), Math.Max(id, edge.To)));
+				if (edge.Kind is not (EProvinceEdgeKind.Plain or EProvinceEdgeKind.River) || isSea(id) || isSea(edge.To)
+					|| kinds.All.Count == 0 && row != CRiverKinds.Land)
+				{
+					continue;
+				}
+				int widest = rivers is null ? 0 : WidestBetween(positions.Unit[id], positions.Unit[edge.To], width, rivers);
+				(bool isRiver, CRiverKind? kind) = kinds.Judge(row, widest);
+				edges[id][i] = edge with { Kind = isRiver ? EProvinceEdgeKind.River : EProvinceEdgeKind.Plain, RiverKind = kind };
+			}
+		}
+	}
+
+	/// <summary>The widest river the walks between two points meet, there and back; nought for none (<see cref="CRiverKinds.WidthOf"/>).</summary>
+	public static int WidestBetween(CMapPosition one, CMapPosition other, int width, CBitmapFile rivers)
+	{
+		return Math.Max(WidestMet(one, other, width, rivers), WidestMet(other, one, width, rivers));
+	}
+
+	private static int WidestMet(CMapPosition start, CMapPosition end, int width, CBitmapFile rivers)
+	{
+		int widest = 0;
+		for (var walk = new CMapWalk(start, end, width); !walk.Ended; walk.Step())
+		{
+			if (IsRiver(rivers, walk.X, walk.Y))
+			{
+				widest = Math.Max(widest, CRiverKinds.WidthOf(rivers.StoredRow(rivers.Height - 1 - walk.Y)[walk.X]));
+			}
+		}
+		return widest;
 	}
 
 	/// <summary>

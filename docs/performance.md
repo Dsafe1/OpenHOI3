@@ -2480,3 +2480,15 @@ changed are 0.1 s at the worst, and less since a mark turns only the convoys it 
 together, which a day of war beginning for all would cost; a country looks on one day in seven. The dearest was Britain's in
 January 1941, 50 to 90 ms at 111 convoys, and its marks as they change another 20 to 40: at full speed that day is about twice as
 long as its neighbours. Several great powers with many convoys going to war on one day were not measured.
+
+## 57. Kinds of river
+
+`SaveCheck profile`, `2 warm=1 hash`, a BlackICE game nobody played from its save of 1 July 1943, built in Release, three runs of each in turn:
+
+| | a day | an ordinary hour, mean | an hour that turns a day, mean |
+| --- | --- | --- | --- |
+| before | 3,120 to 3,290 ms | 112 to 119 ms | 538 to 544 ms |
+| with the code, no kinds declared | 3,141 to 3,345 ms | 112 to 119 ms | 554 to 595 ms |
+| with BlackICE's three kinds | 3,124 to 3,194 ms | 112 to 116 ms | 530 to 558 ms |
+
+Within the runs' spread, and with no kinds declared the hash is the same as before.

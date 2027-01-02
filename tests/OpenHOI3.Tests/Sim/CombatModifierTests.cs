@@ -385,6 +385,26 @@ public class CombatModifierTests
 	}
 
 	[Fact]
+	public void AKindOfRiverCostsItsOwnPenaltyInThePlaceOfTheDefines()
+	{
+		CGameState state = State(out CCountry germany, out CCountry poland, berlinToPosen: EProvinceEdgeKind.River);
+		CUnit across = Division(state, germany, Berlin);
+		CUnit defender = Division(state, poland, Posen);
+		Adjust(across, CCombatModifiers.RiverAdjuster, CCombatModifiers.AttackOf, "0.2");
+		CCombat combat = Battle(state, across, defender, Noon);
+		CProvinceEdge[] edges = state.Province(Berlin).Edges;
+
+		edges[0] = edges[0] with { RiverKind = new CRiverKind("stream", CFixedPoint.Parse("-0.3"), CFixedPoint.Zero) };
+		Work(state, combat);
+		Assert.Equal(CFixedPoint.Parse("-0.1"), Of(across, ECombatModifier.River));
+
+		// A kind that gives no penalty has the define's.
+		edges[0] = edges[0] with { RiverKind = new CRiverKind("river", null, CFixedPoint.Zero) };
+		Work(state, combat);
+		Assert.Equal(CFixedPoint.Parse("-0.4"), Of(across, ECombatModifier.River));
+	}
+
+	[Fact]
 	public void AStraitCountsAsALandingAndIsMetByTheCoastalForts()
 	{
 		CGameState state = State(out CCountry germany, out CCountry poland, berlinToPosen: EProvinceEdgeKind.Crossing);

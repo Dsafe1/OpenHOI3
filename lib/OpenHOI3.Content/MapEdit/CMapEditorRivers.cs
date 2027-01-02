@@ -97,6 +97,10 @@ public sealed partial class CMapEditor
 	/// <summary>The types a row may give a way, and what each is called.</summary>
 	public static readonly IReadOnlyList<string> WayTypes = new[] { "river", "sea", "canal", "impassable" };
 
+	/// <summary>The types an enhanced game's rows may give beside those: each kind of river the mod declares, and open land.</summary>
+	public IReadOnlyList<string> MoreWayTypes => Facts.Map.RiverKinds is { } kinds
+		? kinds.All.Select(kind => kind.Name).Where(name => name != CRiverKinds.River).Append(CRiverKinds.Land).ToArray() : Array.Empty<string>();
+
 	/// <summary>Why a way between two provinces cannot be given a type, or null.</summary>
 	/// <param name="type">One of <see cref="WayTypes"/>; null for no row, so that the map decides.</param>
 	public string? MaySetWay(int a, int b, string? type, int through)
@@ -105,9 +109,13 @@ public sealed partial class CMapEditor
 		{
 			return "Choose two provinces.";
 		}
-		if (type == "river" && (Facts.IsSea(a) || Facts.IsSea(b)))
+		if (type is not null && !WayTypes.Contains(type) && !MoreWayTypes.Contains(type))
 		{
-			return "A river lies between two land provinces.";
+			return "The mod has no such kind of river.";
+		}
+		if (type is not (null or "sea" or "canal" or "impassable") && (Facts.IsSea(a) || Facts.IsSea(b)))
+		{
+			return type == CRiverKinds.Land ? "Only a border between two land provinces can be made open land." : "A river lies between two land provinces.";
 		}
 		return type == "sea" && (!Facts.OnMap(through) || through == a || through == b) ? "A strait needs the province it goes through." : null;
 	}
@@ -125,7 +133,7 @@ public sealed partial class CMapEditor
 	}
 
 	/// <summary>A type of way in words.</summary>
-	public static string WayName(string type) => type switch { "river" => "a river", "sea" => "a strait", "canal" => "a canal", "impassable" => "impassable", _ => type };
+	public static string WayName(string type) => type switch { "river" => "a river", "sea" => "a strait", "canal" => "a canal", "impassable" => "impassable", CRiverKinds.Land => "open land", _ => type };
 
 	private List<CExplicitAdjacency> RowsOf(int a, int b) => Facts.Ways.Where(way => way.From == a && way.To == b || way.From == b && way.To == a).ToList();
 

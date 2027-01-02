@@ -241,6 +241,15 @@ public sealed class CMapFacts
 			met = CMapGraph.RiverMet(WalkPoint(from, to), WalkPoint(to, from), Map.Width, rivers);
 			kind = met is null ? kind : EProvinceEdgeKind.River;
 		}
+		if (Map.RiverKinds is { } kinds && kind is EProvinceEdgeKind.Plain or EProvinceEdgeKind.River && !IsSea(from) && !IsSea(to)
+			&& (kinds.All.Count > 0 || row?.Kind == CRiverKinds.Land))
+		{
+			int widest = RiverBitmap is { } painted ? CMapGraph.WidestBetween(_unit[from], _unit[to], Map.Width, painted) : 0;
+			(bool isRiver, CRiverKind? of) = kinds.Judge(row?.Kind, widest);
+			bool byMap = isRiver && widest > 0 && (row is null || kinds.Find(row.Value.Kind) is null && row.Value.Kind != CRiverKinds.River);
+			met = byMap ? met ?? CMapGraph.RiverMet(_unit[to], _unit[from], Map.Width, RiverBitmap!) : null;
+			return new CProvinceWay(isRiver ? EProvinceEdgeKind.River : EProvinceEdgeKind.Plain, row?.Through ?? 0, row?.Kind, met) { River = of };
+		}
 		return new CProvinceWay(kind, row?.Through ?? 0, row?.Kind, met);
 	}
 

@@ -408,7 +408,8 @@ public sealed partial class CMapInspector
 			Show(touched, whole: true);
 			Note(touched is null ? "It has that width already." : "Width changed");
 		}
-		Wrapped(Dim, "The width is looks alone: any river is the same to who crosses it.");
+		Wrapped(Dim, Facts.Map.RiverKinds is { All.Count: > 0 } ? "The widest place the line between two provinces' units meets says what kind of river it is to cross."
+			: "The width is looks alone: any river is the same to who crosses it.");
 		ImGui.Separator();
 		if (ImGui.Button(whole ? "Erase the river" : "Erase the stretch"))
 		{
@@ -424,7 +425,7 @@ public sealed partial class CMapInspector
 		CProvinceWay way = Facts.Way(from, to);
 		return way.Kind switch
 		{
-			EProvinceEdgeKind.River => "river",
+			EProvinceEdgeKind.River => way.River?.Name ?? "river",
 			EProvinceEdgeKind.Crossing => way.Through > 0 ? $"strait through {way.Through} {Called(way.Through)}" : "strait",
 			EProvinceEdgeKind.Impassable => "impassable",
 			_ => way.Row ?? (Facts.IsSea(from) != Facts.IsSea(to) ? "coast" : "open"),
@@ -500,6 +501,13 @@ public sealed partial class CMapInspector
 		Choice("Canal", "canal", sea, "Read as an ordinary way: it joins two that do not touch, and is a river only where the map makes it one.");
 		ImGui.SameLine();
 		Choice("Impassable", "impassable", 0, "No way over it, for anyone.");
+		foreach (string more in _editor!.MoreWayTypes)
+		{
+			ImGui.SameLine();
+			Choice(more == CRiverKinds.Land ? "Open land" : CImGuiText.Shown(more), more, 0, more == CRiverKinds.Land
+				? "No river both ways, whatever rivers.bmp says. OpenHOI3 alone reads it: the original goes by the map."
+				: "A river of this kind both ways, whatever rivers.bmp says. OpenHOI3 alone reads it: the original goes by the map.");
+		}
 		if (type is "sea" or "canal")
 		{
 			ImGui.SetNextItemWidth(20 * em);
@@ -515,7 +523,7 @@ public sealed partial class CMapInspector
 				ImGui.EndCombo();
 			}
 		}
-		if (row is null && Facts.Rivers.Border(_province, _other) is { Kind: not (ERiverBorder.None or ERiverBorder.Uncounted) })
+		if (row is null && Facts.Map.RiverKinds is null && Facts.Rivers.Border(_province, _other) is { Kind: not (ERiverBorder.None or ERiverBorder.Uncounted) })
 		{
 			Wrapped(Dim, "No row can make a border by which the map has a river an open one: the original goes by the map after the file. Erase the river where the line meets it, or move the units' points so that it does not.");
 		}

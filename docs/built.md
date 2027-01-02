@@ -1385,6 +1385,7 @@ history: `git show 257ed568:CLAUDE.md`.
   the mod declares says that the search or the trait filter is active, how many leaders are shown of how many, with a
   button that shows all. Tested on the words and on what counts as narrowed; tried with `--click` on BlackICE's
   Germany - `leaders.md`, section 12
+- kinds of river in an enhanced game, a penalty and a slowing for each, by the width painted or by hand, with open land by hand too (`CRiverKinds`, `CRiverCrossing`; `mechanics/movement.md`, section 2a), and the map editor setting them (`maprivers.md`).
 
 ## The diary
 

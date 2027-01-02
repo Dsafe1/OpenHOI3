@@ -115,6 +115,9 @@ public static class CProvinceViewText
 		};
 	}
 
+	/// <summary>The icon a mod may give a kind of river, <c>GFX_openhoi_river_</c> and its name; null for a way of none.</summary>
+	public static string? RiverKindSprite(CProvinceEdge edge) => edge.RiverKind is { } kind ? "GFX_openhoi_river_" + kind.Name : null;
+
 	/// <summary>The countries whose flags the <c>claims</c> box shows: the province's cores, in their order.</summary>
 	public static IReadOnlyList<CCountryTag> Claims(CProvince province) => province.Cores;
 

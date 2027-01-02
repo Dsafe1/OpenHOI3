@@ -7,6 +7,7 @@ using OpenHOI3.Interface.Text;
 using OpenHOI3.Interface.Map;
 using OpenHOI3.Sim;
 using OpenHOI3.Sim.Construction;
+using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Espionage;
@@ -177,8 +178,33 @@ public static class CProvinceViewTooltips
 			EProvinceEdgeKind.Impassable => "",
 			_ => state.Province(edge.To).IsSea ? "PV_OCEAN" : "PV_PASSABLE",
 		};
+		if (edge is { Kind: EProvinceEdgeKind.River, RiverKind: { } kind })
+		{
+			return River(localise, state, edge, kind);
+		}
 		return key.Length == 0 ? CTooltip.Empty : new CTooltip { Text = localise(key), Delayed = localise(key + "_DESC") };
 	}
+
+	private const string RiverKindText = "OPENHOI_RIVER_";
+
+	/// <summary>
+	/// A river of a mod's kind: the mod's own words, <c>OPENHOI_RIVER_</c> and the kind's name, with <c>_DESC</c> for the
+	/// delayed part, in which <c>$PENALTY$</c> and <c>$MOVEMENT$</c> are its figures; the original's where it gives none.
+	/// </summary>
+	private static CTooltip River(Func<string, string> localise, CGameState state, CProvinceEdge edge, CRiverKind kind)
+	{
+		string Words(string key, string otherwise)
+		{
+			string said = localise(key);
+			return said.Length == 0 || said == key ? localise(otherwise) : CTextTemplate.Fill(said,
+				("PENALTY", Percent(CRiverCrossing.Base(state, edge))), ("MOVEMENT", Percent(kind.Movement)));
+		}
+		string key = RiverKindText + kind.Name.ToUpperInvariant();
+		return new CTooltip { Text = Words(key, "PV_RIVER"), Delayed = Words(key + "_DESC", "PV_RIVER_DESC") };
+	}
+
+	/// <summary>A share as a percentage with its sign and no places, <c>-30%</c>.</summary>
+	private static string Percent(CFixedPoint share) => (share.Raw / 10).ToString("+0;-0;0", System.Globalization.CultureInfo.InvariantCulture) + "%";
 
 	/// <summary>A flag's tooltip: the owner's, the occupier's, or that of any other flag - "has a claim".</summary>
 	public static CTooltip Flag(Func<string, string> localise, CCountry country, string element)

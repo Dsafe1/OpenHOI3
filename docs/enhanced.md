@@ -140,80 +140,27 @@ Add to it whenever a spec records something of the original's that looks like a 
   combined arms worth, an adjuster's attack, one figure against another, the first ship's type, a flag or a type
   every brigade or any has; an effect not named keeps the original's line, and with no file the table is the
   original's whole. `leaders.md`, 5. *Unfinished.* Risk: small - who the choosing gives which unit.
-- ❌ **Rivers of more than one kind.** Asked for: wide rivers that are almost impassable and narrow ones
-  that are easier to cross. Looked into that day and the next; nothing is built.
+- ✅ **Rivers of more than one kind** - **built**: kinds declared in `map/openhoi_rivers.txt` with a penalty and a slowing of their
+  own, a border's kind from the shade painted in `rivers.bmp` or from a row of `adjacencies.csv`, which may also make it open land;
+  one kind both ways. `movement.md`, section 2a.
 
-  *The original has one kind.* A way between two provinces is a river where the walk between their unit points
-  meets any pixel of `rivers.bmp` under 254, or where a row of `adjacencies.csv` says `river` (`mechanics/movement.md`,
-  section 2). An attacker across one has `RIVER_CROSSING_PENALTY` + its own `river` attack figure + its leader's
-  `river_attack`, where that is below nothing (`mechanics/landcombat.md`, section 4), and a unit moving across one has
-  its speed times 1 + its own `river` movement figure (`movement.md`, section 5). **The bitmap already holds a width**:
-  its palette indices 2 to 11 are ten shades from light cyan to dark blue, the darker the wider, and the original
-  reads them to draw the river and for nothing else (`mechanics/mapdraw.md`, section 4;
-  `reversing/findings/FINDINGS-mapdraw.md`, C.6).
-
-  *Measured* on 2026-12-04, by running the libraries' own walk over every way between two land provinces - a
-  throwaway run, no command of `savecheck.md`:
+  *Measured* over every way between two land provinces, with the libraries' own walk, before it was built:
   - Their Finest Hour: 11,748 of 56,858 ways are rivers, each direction counted; BlackICE's map 11,856.
-  - 96.5% of them meet one shade only, so "the widest shade met" is a clean rule.
   - By the widest shade met: 2 to 5, 4.6%; 6 to 8, 32.8%; 9, 27.3%; 10 and 11, 34.3%.
   - **The shades as painted do not follow what a river was worth in the war**: on BlackICE's map the Volga at
     Stalingrad, the Danube at Budapest and the Seine at Paris are all 11, the Vistula at Warszawa 9, the Rhine at
-    Mainz 7 and at Arnhem and Nijmegen 6 to 8.
-  - 452 of 6,100 river borders are a river one way only, and 739 more differ in the widest shade met each way.
-  - With BlackICE's figures - the define -0.8, an infantry brigade -0.1 - infantry crosses any river at a tenth of its
-    attack and defence already and armour at the floor of a hundredth: the room is in milder small rivers, in the
-    speed, and in what engineers are worth.
+    Mainz 7 and at Arnhem and Nijmegen 6 to 8. A mod repaints them in the map editor (`maprivers.md`).
 
-  **Decided by the user:**
-  1. **The enhanced mode only.** Nothing is made for the original, BiceLib included.
-  2. **A border's kind comes from both**: the shade the river is painted in - a mod repainting its great rivers -
-     and a row of `adjacencies.csv`, which is where a border is set by hand, not a list in a file of ours.
-  3. **A border has one kind, the same both ways**, which also makes the borders that are a river one way a river both.
-  4. **A row can make a border plain land, whatever the bitmap says.** The original cannot: a row whose `Type` it does
-     not know writes "plain", and the walk, which comes after the file, makes a plain way a river again where it meets
-     a river pixel (`reversing/findings/FINDINGS-movement.md`, sections 6 and 7). That order shows in the original's
-     own cache, the ways only the file adds having measured distances there; no row of the base game's lies on a river
-     pixel, so the overriding itself is read and was not seen.
-  5. **A better test of whether a border is a river is a fix of its own** - the next entry.
-
-  *Proposed with it, the names and figures not decided.* The kinds are declared in `map/openhoi_rivers.txt`, which the
-  original never opens:
-
-      stream      = { widths = { 2 3 4 5 6 }  crossing_penalty = -0.3 }
-      river       = { widths = { 7 8 9 } }
-      major_river = { widths = { 10 11 }      crossing_penalty = -1.1  movement = -0.4 }
-
-  `widths` the bitmap's indices that make the kind; `crossing_penalty` in place of the define for that kind, the rest
-  of the formula as it is; `movement` added to the unit's own river figure, with a floor so that no speed is nought; a
-  figure left out the original's rule. **And `adjacencies.csv`'s `Type` takes a kind's name or `land`**:
-
-      2432;2431;major_river;;Mainz-Wiesbaden
-      3164;3097;land;;Budapest-Salgotarjan
-
-  a kind's name a river of that kind whatever the bitmap says, `land` a plain border whatever it says, `river` a river
-  whose kind is the bitmap's - the kind that names no figure where the bitmap has none - and `sea`, `impassable` and
-  `canal` as today. With no row, the widest shade met over both walks picks the kind. **The original reads both new
-  rows as plain and lets its bitmap decide**, so a file made for both engines plays there as it does without them.
-  Further:
-  - A way stays a river in everything that asks what kind of way it is, and carries its river's kind beside that. The
-    kind is read where the attacker's penalty is made, in the AI's own reckoning of it, and in the two terms of the
-    speed. The AI's other weights for a river - holding, falling back, placing reserves - are left alike for every
-    kind at first.
-  - The kind's name makes the keys a mod may give: a sprite for the province view's row, a text for its tooltip and
-    one for the battle's line; with none given the original's stand. `has_combat_modifier = BM_RIVER_PENALTY` holds
-    for every kind.
-  - A shade two kinds list, an index outside 2 to 11 and a key not known are reported. With no file there is one kind
-    and a game plays as before. A faithful game reports the file and the new rows and plays as the original.
-  - The ways are made again from the map's files at every start, so nothing goes in a save; the new file is to be in
-    the play checksum (`mechanics/checksum.md`).
-
-  *Not decided*: whether "almost impassable" stays a penalty and a slow crossing or becomes a gate on what a unit is -
-  a far larger piece, the route finder and the AI's plans having to know it - and whether a unit's file gets figures
-  of its own for a kind, which would be keys of one value. `movement.md`, sections 2 and 5; `landcombat.md`, section 4.
-  *Unfinished.* Risk: none with no file; every river crossing and battle across one once a mod declares kinds.
+  *Not built*: a text of a kind's own in the battle window, whose line is the original's; figures of a unit's own for one kind; a
+  river some units cannot cross at all, which the route finder and the AI's plans would have to know.
+- ❌ **Infrastructure helps across a river.** Asked for, as an idea, to come after the kinds: bridges, canals and built-up
+  embankments. From a threshold, say infrastructure 5, attacking across a river costs less; the infrastructure damaged below it,
+  by bombing or a battle, the help is gone until it is repaired. *Not decided*: whose infrastructure counts, the attacker's
+  province's, the defender's or the lower of the two; whether it helps the attack, the speed or both; how much, and whether by the
+  river's kind; whether a defender falling back blows the bridges. *Unfinished.* Risk: every battle across a river between built-up
+  provinces, and how much bombing infrastructure is worth.
 - ❌ **A river is where the river runs between the two provinces.** Asked for as a fix of its own, apart
-  from the kinds above. The original calls a way a river where the walk from one unit point to the other meets a river
+  from the kinds above; when these were built the user did not care for it. The original calls a way a river where the walk from one unit point to the other meets a river
   pixel, so the answer hangs on where the two points are and is made for each direction alone
   (`movement.md`, section 2). On BlackICE's map Budapest's unit point stands on a pixel of the Danube: all six of its
   ways out are river crossings, wherever the neighbour lies, and two of them are none on the way back; over the base

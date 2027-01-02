@@ -32,7 +32,11 @@ public sealed class CProvinceWayEntry
 	public void Show(CGameState state, CProvinceEdge edge)
 	{
 		_edge = edge;
-		Window.TryFindIcon("adj_icon")?.SetSprite(CProvinceViewText.WaySprite(state, edge));
+		if (Window.TryFindIcon("adj_icon") is { } icon
+			&& !(CProvinceViewText.RiverKindSprite(edge) is { } own && icon.SetSprite(own)))
+		{
+			icon.SetSprite(CProvinceViewText.WaySprite(state, edge));
+		}
 		if (Window.FindTextBox("adj_text") is { } text)
 		{
 			text.Text = state.Province(edge.To).Name;

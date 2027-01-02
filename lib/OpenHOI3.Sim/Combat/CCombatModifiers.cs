@@ -373,11 +373,9 @@ public static class CCombatModifiers
 		CProvinceEdge? edge = fromTheSea || unit.Location == province.Id
 			? null
 			: state.Province(unit.Location).EdgeTo(province.Id);
-		if (edge is { Kind: EProvinceEdgeKind.River })
+		if (edge is { Kind: EProvinceEdgeKind.River } crossed)
 		{
-			long river = defines[CManpower.MilitarySection, RiverPenalty].Raw
-				+ CUnitTotals.Adjuster(unit, RiverAdjuster, AttackOf)
-				+ Trait(state, unit, ETraitEffect.RiverAttack);
+			long river = CRiverCrossing.Penalty(state, unit, crossed);
 			if (river < 0)
 			{
 				Add(terms, ECombatModifier.River, river);

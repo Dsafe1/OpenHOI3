@@ -207,6 +207,17 @@ public class ProvinceViewTextTests
 	}
 
 	[Fact]
+	public void A_river_of_a_kind_has_the_mods_words_with_its_figures_and_else_the_originals()
+	{
+		CGameState state = Seen();
+		CProvinceEdge edge = new(2, EProvinceEdgeKind.River, 0, CFixedPoint.One) { RiverKind = new CRiverKind("stream", CFixedPoint.Parse("-0.3"), CFixedPoint.Parse("-0.05")) };
+		Assert.Equal("GFX_openhoi_river_stream", CProvinceViewText.RiverKindSprite(edge));
+		Assert.Equal("PV_RIVER_DESC", CProvinceViewTooltips.Way(Localise, state, edge).Delayed);
+		CTooltip said = CProvinceViewTooltips.Way(key => key switch { "OPENHOI_RIVER_STREAM" => "Stream", "OPENHOI_RIVER_STREAM_DESC" => "$PENALTY$ and $MOVEMENT$", _ => key }, state, edge);
+		Assert.Equal(("Stream", "-30% and -5%"), (said.Text, said.Delayed));
+	}
+
+	[Fact]
 	public void The_underground_window_shows_its_strength_twice_the_suppression_and_steps_its_mission()
 	{
 		CGameState state = Seen();

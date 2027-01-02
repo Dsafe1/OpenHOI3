@@ -278,7 +278,9 @@ public sealed class CMap
 		}
 
 		List<HashSet<int>> touching = FindRasterAdjacency(raster, bitmap.Width, bitmap.Height, provinceCount);
-		CExplicitAdjacency[] explicitAdjacencies = ReadExplicitAdjacencies(adjacenciesCsv, provinceCount, warn);
+		// An enhanced game's kinds of river, which a row of adjacencies.csv may name (movement.md, section 2a).
+		CRiverKinds? riverKinds = Rules.CRulesReader.IsEnhanced(directories) ? CRiverKindReader.Read(directories, warn) : null;
+		CExplicitAdjacency[] explicitAdjacencies = ReadExplicitAdjacencies(adjacenciesCsv, provinceCount, riverKinds, id => isSea[id], warn);
 		foreach (CExplicitAdjacency adjacency in explicitAdjacencies)
 		{
 			touching[adjacency.From].Add(adjacency.To);
@@ -380,7 +382,7 @@ public sealed class CMap
 		}
 
 		CProvinceEdge[][] edges = CMapGraph.Build(raster, bitmap.Width, bitmap.Height, provinceCount,
-			explicitAdjacencies, id => isSea[id], positions, terrainBitmap, terrainDefinition, riverBitmap);
+			explicitAdjacencies, id => isSea[id], positions, terrainBitmap, terrainDefinition, riverBitmap, riverKinds);
 
 		string continentTxt = directories.Resolve("map/" + definition.GetString("continent", "continent.txt"));
 		var continentNames = new List<string>();
@@ -404,6 +406,7 @@ public sealed class CMap
 			})
 		{
 			ClimateIndex = climate,
+			RiverKinds = riverKinds,
 			CoastlineRegions = coastlineRegions,
 			LowPressureZones = ReadLowPressureZones(definition, definitionPath, provinceCount, warn),
 			HighPressureZones = ReadHighPressureZones(definition, definitionPath, provinceCount, warn),
@@ -431,6 +434,9 @@ public sealed class CMap
 
 	/// <summary>For each terrain palette index, d of <see cref="CTerrainReader.Definition.TreeRowOfIndex"/>.</summary>
 	public IReadOnlyList<int> TreeRowOfIndex { get; private init; } = Array.Empty<int>();
+
+	/// <summary>The kinds of river of an enhanced game; null for a faithful one (<c>docs/mechanics/movement.md</c>, section 2a).</summary>
+	public CRiverKinds? RiverKinds { get; private init; }
 
 	/// <summary>The river bitmap read, 8 bits and the map's size, which the map's surface traces its rivers from; null for none.</summary>
 	public string? RiversFile { get; private init; }
@@ -842,7 +848,7 @@ public sealed class CMap
 
 	/// <summary>Reads <c>From;To;Type;Through;Comment</c>, which ends with a row of -1s.</summary>
 	private static CExplicitAdjacency[] ReadExplicitAdjacencies(string path, int provinceCount,
-		Action<string> warn)
+		CRiverKinds? riverKinds, Func<int, bool> isSea, Action<string> warn)
 	{
 		var result = new List<CExplicitAdjacency>();
 		if (!File.Exists(path))
@@ -882,7 +888,14 @@ public sealed class CMap
 				? parsed
 				: 0;
 			string kind = columns[2].Trim();
-			if (kind is not ("river" or "sea" or "impassable" or "canal"))
+			if (riverKinds is not null && (kind == CRiverKinds.Land || riverKinds.Find(kind) is not null))
+			{
+				if (isSea(from) || isSea(to))
+				{
+					warn(CDiagnostics.Located(path, lineNumber, $"'{kind}' is for a border between two land provinces; the row does nothing to this one"));
+				}
+			}
+			else if (kind is not ("river" or "sea" or "impassable" or "canal"))
 			{
 				// Read as a plain edge, as every type but those three is; said, where it was unseen (clausewitz.md, 3).
 				warn(CDiagnostics.Located(path, lineNumber,
