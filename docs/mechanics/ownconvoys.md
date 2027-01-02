@@ -358,6 +358,10 @@ original has them, but for the faint lines of marked seas every mode has. In it:
   over the map lets go of everything. `close` in the window's corner leaves the mode for the naval
   one, whose button lists it, as the other listed modes go back to theirs.
 
+**Where nobody orders** - an observer game (`observer.md`) and a playback - the mode is there to look at, for the country looked
+through: the arrows, its manual convoys and marked seas, a convoy pointed at and clicked, `show` in the production screen. `new`, `remove`,
+`seas` and `draw` are not shown. The window stays where it was put as another country is looked through.
+
 A convoy is under the pointer within 12 pixels of its disc or 6 of its line [engine] (`CConvoyPicker`): the disc first, then the nearest line.
 Supplies lie beside resources on the same way, by the three pixels their arrows are apart.
 

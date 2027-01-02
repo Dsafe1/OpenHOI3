@@ -153,12 +153,12 @@ public sealed class COwnConvoyPart
 		}
 	}
 
-	/// <summary>Each frame the settings are up: their part shown in a game that has it.</summary>
+	/// <summary>Each frame the settings are up: their part, the button that draws one, shown in a game that has it and takes orders.</summary>
 	public void UpdateSettings()
 	{
 		if (_settingsPart is not null)
 		{
-			_settingsPart.Visible = CConvoyDrawing.IsOffered(State);
+			_settingsPart.Visible = _simulation.TakesCommands && CConvoyDrawing.IsOffered(State);
 		}
 	}
 }

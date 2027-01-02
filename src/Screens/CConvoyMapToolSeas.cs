@@ -44,7 +44,11 @@ public sealed partial class CConvoyMapTool
 
 	private CSeaMarking Marking => _drawing.Seas;
 
-	private bool OffersSeas => _seas is not null && _simulation.TakesCommands && CSeaMarking.IsOffered(_simulation.State);
+	/// <summary>Whether seas may be marked in this game, and so the pointer speaks of their marks.</summary>
+	private bool HasSeas => _seas is not null && CSeaMarking.IsOffered(_simulation.State);
+
+	/// <summary>Whether the player may mark them: nobody does in a game watched.</summary>
+	private bool OffersSeas => HasSeas && _simulation.TakesCommands;
 
 	private void MakeSeas()
 	{

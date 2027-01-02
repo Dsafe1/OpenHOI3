@@ -397,6 +397,7 @@ public partial class CSession : Node
 		LookChosen?.Invoke(tag);
 		// The plans drawn are the game's and not the window's: the next window takes them up as it does a save's.
 		bool plansShown = _battlePlans?.ShowOnMap ?? true;
+		Vector2? convoysAt = _convoyTool?.WindowAt;
 		if (State.BattlePlansToSave is { } plans)
 		{
 			State.LoadedBattlePlans.AddRange(plans());
@@ -428,6 +429,10 @@ public partial class CSession : Node
 		if (_battlePlans is not null)
 		{
 			_battlePlans.ShowOnMap = plansShown;
+		}
+		if (_convoyTool is not null)
+		{
+			_convoyTool.WindowAt = convoysAt;
 		}
 		_lookNext = null;
 		// What is drawn by who looks on, and the province clicked, in the new interface.

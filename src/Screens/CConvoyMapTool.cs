@@ -147,11 +147,24 @@ public sealed partial class CConvoyMapTool : Control
 		return found;
 	}
 
-	/// <summary>Whether a game and a mod have it: the choice, the windows, and a country that takes the player's orders.</summary>
+	/// <summary>Whether convoys may be drawn and removed: the choice, the windows, and a country that takes the player's orders.</summary>
 	public bool IsOffered => _strip is not null && _simulation.TakesCommands && CConvoyDrawing.IsOffered(_simulation.State);
 
-	/// <summary>Whether the game has the mode: one of its choices is on and the mod declares its tools.</summary>
-	public bool HasMode => _tools is not null && (IsOffered || OffersSeas);
+	/// <summary>Whether the game has the mode, to look at in a game watched too: one of its choices is on and the mod declares its tools.</summary>
+	public bool HasMode => _tools is not null && CConvoyDrawing.HasMode(_simulation.State);
+
+	/// <summary>Where the window stands, for the tool made in this one's place as another country is looked through.</summary>
+	public Vector2? WindowAt
+	{
+		get => _tools?.GlobalPosition;
+		set
+		{
+			if (value is { } place)
+			{
+				_tools?.DragTo(place);
+			}
+		}
+	}
 
 	private bool InItsMode => _mapView.Mode == CMapView.MapMode.Convoy;
 
@@ -213,7 +226,7 @@ public sealed partial class CConvoyMapTool : Control
 	/// <summary>A convoy shown on the map: its whole way in view and drawn over the others.</summary>
 	public void ShowConvoy(CConvoy convoy)
 	{
-		if (!IsOffered)
+		if (_strip is null || !HasMode)
 		{
 			return;
 		}
@@ -481,7 +494,7 @@ public sealed partial class CConvoyMapTool : Control
 	private void PointAtConvoy(bool force)
 	{
 		List<int> under = ConvoysAt(_mouse);
-		int sea = under.Count == 0 && _drawing.Stage == EConvoyDrawing.Browse && OffersSeas && GetViewport().GuiGetHoveredControl() is null
+		int sea = under.Count == 0 && _drawing.Stage == EConvoyDrawing.Browse && HasSeas && GetViewport().GuiGetHoveredControl() is null
 			? _mapView.HoveredProvince : 0;
 		if (!force && sea == _pointed && under.SequenceEqual(_under))
 		{

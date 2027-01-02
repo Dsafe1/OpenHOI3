@@ -69,6 +69,8 @@ chosen.
   - *What stays*: the map with its view, its mode and the province selected, the clock and its speed, the count to the next
     autosave, the battle plans, the Wiki and the mod's window with the page they show, the console and its lines, and a dialog
     waiting for an answer.
+  - In the convoy map mode a click on a convoy shows it, and one beside every convoy looks through the province's holder
+    (`ownconvoys.md`, section 7).
   - A country screen closes the map to the pointer, as in the original: it is shut before another country is clicked.
   - *How*: the interface alone is made again (`CSession.LookThroughNext`), in about a tenth of a second (`performance.md`, section 48),
     with no loading screen - where the replay bar's change of country makes the whole session again (`replay.md`, section 16).
