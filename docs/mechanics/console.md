@@ -13,7 +13,28 @@ The first word is looked up **exactly, with its case**, by a row's name or one o
 
 **Arguments are counted and not typed**: a number that is none reads as nought, as C's `atoi`. An amount of goods, men or officers is whole, thousands in the game's figures.
 
-`help` lists every row but the developers', `name(alias,alias) [arg] [arg]`, in the order of the table; `help <word>` adds a line with the row's words, and describes the developers' too. The help texts are the original's, misspellings and all (`CConsoleTable`), and nothing of the console is read from a file.
+`help` lists every row but the developers', `name(alias,alias) [arg] [arg]`, in the order of the table; `help <word>` adds a line with the row's words, and describes the developers' too. The help texts are the original's, misspellings and all (`CConsoleTable`), and nothing of the console is read from a file but its history.
+
+**The history is kept from game to game** in `console_history.txt` in the player's folder - a mod's own where it has one - as the original keeps it, and the two engines share the file (`CConsoleHistory`; `reversing/findings/FINDINGS-console.md`, section A) [exe]:
+
+- the file is read whole as the console is made, each line trimmed and the empty ones left out;
+- each line typed is written at the file's end, before it is run, with CR LF after it. Nothing ever shortens the file;
+- a line typed once more than a hundred are held takes the oldest away, and only that one: a longer file stays as long in the game as it was read;
+- the same line typed twice is kept twice;
+- Up goes to the line before and stops at the oldest; Down to the line after, and past the newest to an empty line. Down with no Up before it does nothing, and what is typed stays. Enter puts the arrows back at the newest; shutting and opening the console does not.
+
+**Tab completes the word before the caret** - *ours*, in every game, and nothing but the line typed is changed by it (`CConsoleCompleter`). Case is not looked at and the word is put in as the console reads it. One word that fits is filled in with a space after it; several are filled in as far as they agree, and where that is no further they are listed in the console, as many to a row as fit. It knows:
+
+| | |
+| --- | --- |
+| the first word | every command `help` lists, and the aliases |
+| `help` | the same |
+| a country's tag | `tag` (the countries with land alone, as it takes no other), `setnationalunity`, `conquerall`, `changeowner`, `changecontroller`, `aipause` (and `all`), `event`'s second word, both of `surrender` and `guarantee`, and after `debug ai` and `debug color` |
+| `revolt` | the game's rebel types |
+| `debug` | its words that are built, and after `render` the layers |
+| `reloadfx`, `printtech` | their fixed words: a `.fx` file is not looked for |
+
+A number - an amount, a province, an event - is not completed.
 
 ## 2. What is built
 
@@ -42,4 +63,4 @@ The line is typed in `FPS_Font`, a `font = { }` entry and not a bitmap font, so 
 
 `debug render`'s layers here: `Trees`, `Borders`, `Text` (the province names and the far view's country names), `Rivers`, `Water` (the sea and the surf) and `WaterBorders` hide what they name. `Overlay`, `Objects`, `MapObjects` and `Effects` only turn over in the list, nothing here being drawn under them.
 
-**Ours**: Escape shuts it, which was not read. The map does not scroll on Up and Down while it is open, which was not read either. The history is kept for the game and not written to `console_history.txt`. `tag` makes every screen again, which takes a moment and clears the messages' log where the original changes the country in place; the camera, the clock, the console and any recording go on, and so do the pictures of the country the game was entered with. A country stopped being played has its ministers start again at their next hour. `date` refuses what is no date, where the original takes anything and walks the date backwards off it. `detailedlog` writes the whole save to `logs/<name>.log` in the player's folder, a name with a full path going there; the original's leaves the save's head out. `reloadfx` makes everything again, where the original remakes the one effect. `wireframe` makes the screens again the first time, a mesh having its lines only if made after it is asked for. The name given in `setnationalunity`'s, `surrender`'s and `guarantee`'s answers is the country's, where the reading has the literals around it and not what stands between (*inferred*).
+**Ours**: Escape shuts it, which was not read. The map does not scroll on Up and Down while it is open, which was not read either. An empty line is neither kept nor written, where the original writes it and leaves it out as it reads the file. The list keeps every line printed, where the original's keeps the last hundred. A file of the history that cannot be read or written is told of once in the log. `tag` makes every screen again, which takes a moment and clears the messages' log where the original changes the country in place; the camera, the clock, the console and any recording go on, and so do the pictures of the country the game was entered with. A country stopped being played has its ministers start again at their next hour. `date` refuses what is no date, where the original takes anything and walks the date backwards off it. `detailedlog` writes the whole save to `logs/<name>.log` in the player's folder, a name with a full path going there; the original's leaves the save's head out. `reloadfx` makes everything again, where the original remakes the one effect. `wireframe` makes the screens again the first time, a mesh having its lines only if made after it is asked for. The name given in `setnationalunity`'s, `surrender`'s and `guarantee`'s answers is the country's, where the reading has the literals around it and not what stands between (*inferred*).

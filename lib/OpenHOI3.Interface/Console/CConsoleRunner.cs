@@ -33,6 +33,9 @@ public sealed class CConsoleRunner
 		("Water", 0x100), ("WaterBorders", 0x200), ("Effects", 0x400),
 	};
 
+	/// <summary>The names <c>debug render</c> takes.</summary>
+	public static IEnumerable<string> RenderLayerNames => RenderLayers.Select(layer => layer.Name);
+
 	private readonly IConsoleHost _host;
 
 	public CConsoleRunner(IConsoleHost host)

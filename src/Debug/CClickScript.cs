@@ -83,7 +83,7 @@ public sealed class CClickScript
 				continue;
 			}
 			// type:Text types each character of the text, as a key with its character, into what has the keyboard; bs,
-			// del, left, right, home, end and enter press those keys - and with c, s or cs before the name with Ctrl, Shift
+			// del, left, right, up, down, home, end, tab and enter press those keys - and with c, s or cs before the name with Ctrl, Shift
 			// or both held: csleft, cbs, send.
 			bool editCtrl = false;
 			bool editShift = false;
@@ -99,7 +99,7 @@ public sealed class CClickScript
 				}
 			}
 			if (entry.StartsWith("type:", System.StringComparison.Ordinal) || entry is "bs" or "del" or "left" or "right" or "home"
-				or "end" or "enter")
+				or "end" or "enter" or "tab" or "up" or "down")
 			{
 				var pressed = new List<(Key Key, long Unicode)>();
 				if (entry.StartsWith("type:", System.StringComparison.Ordinal))
@@ -116,6 +116,9 @@ public sealed class CClickScript
 						"right" => Key.Right,
 						"home" => Key.Home,
 						"end" => Key.End,
+						"tab" => Key.Tab,
+						"up" => Key.Up,
+						"down" => Key.Down,
 						_ => Key.Enter,
 					}, 0));
 				}

@@ -14,6 +14,18 @@ public class EditTextTests
 	}
 
 	[Fact]
+	public void AWordBeforeTheCaretIsMadeAnotherAndTheRestStays()
+	{
+		CEditText box = Box("ge x");
+		box.Key(EEditKey.Left, shift: false, ctrl: false);
+		box.Key(EEditKey.Left, shift: false, ctrl: false);
+		box.ReplaceBeforeCaret(0, "GER");
+		Assert.Equal(("GER x", 3, false), (box.Text, box.Caret, box.HasSelection));
+		box.ReplaceBeforeCaret(0, new string('a', CEditText.MaxLength));
+		Assert.Equal("GER x", box.Text);
+	}
+
+	[Fact]
 	public void Pasted_text_goes_in_at_the_caret_by_the_rules_of_typing()
 	{
 		CEditText box = Box("ab");

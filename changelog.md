@@ -45,6 +45,8 @@ ones for testing and have no section of their own.
 - In enhanced games, a mod's convoy window can say why a convoy does not sail.
 - In enhanced games, a mod can have the AI steer its convoys around dangerous seas.
 - In enhanced games, a mod can have some battles go on after their countries make peace.
+- Tab completes commands, country tags and other words in the console.
+- The console remembers what you typed in earlier games, as the original does.
 
 ### Fixed
 

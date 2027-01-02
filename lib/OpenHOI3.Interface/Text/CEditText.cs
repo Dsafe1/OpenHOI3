@@ -91,6 +91,22 @@ public sealed class CEditText
 		}
 	}
 
+	/// <summary>
+	/// The text from a place to the caret made another, the caret after it and nothing selected - ours, for the console's
+	/// Tab. Left as it is where the text would be longer than the box holds.
+	/// </summary>
+	public void ReplaceBeforeCaret(int from, string with)
+	{
+		if (_text.Length - (_caret - from) + with.Length > (MostCharacters ?? MaxLength))
+		{
+			return;
+		}
+		_text = _text[..from] + with + _text[_caret..];
+		_caret = from + with.Length;
+		_anchor = _caret;
+		StoreLineLength();
+	}
+
 	/// <summary>The caret, as a place in the text: before the character of that index.</summary>
 	public int Caret => _caret;
 

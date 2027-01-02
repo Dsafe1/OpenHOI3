@@ -1,33 +1,37 @@
 using System.Collections.Generic;
 using Godot;
+using OpenHOI3.Content.Gui;
 using OpenHOI3.Gui;
 using OpenHOI3.Interface.Console;
+using OpenHOI3.Sim;
 
 namespace OpenHOI3.Screens;
 
 /// <summary>
 /// The console: <c>console_wnd</c>, a list of what has been answered above a line to type on, opened by <c>§</c> and
-/// <c>`</c>. The up and down arrows go through what has been typed. See <c>docs/mechanics/console.md</c>.
+/// <c>`</c>. The up and down arrows go through what has been typed, and Tab completes a word. See <c>docs/mechanics/console.md</c>.
 /// </summary>
 public sealed partial class CConsoleView : Control
 {
 	private const string WindowName = "console_wnd";
 	private const string EntryName = "console_entry_wnd";
 
-	private readonly List<string> _history = new();
 	private readonly List<string> _lines = new();
 	private CGuiContext _context = null!;
 	private CConsoleRunner _runner = null!;
+	private CConsoleHistory _history = null!;
+	private System.Func<CGameState> _state = null!;
 	private CGuiWindow? _window;
 	private CGuiListBox? _list;
 	private CGuiTextBox? _edit;
-	private int _cursor;
 
 	/// <summary>Has to be called before the node enters the tree.</summary>
-	public void Setup(CGuiContext context, CConsoleRunner runner)
+	public void Setup(CGuiContext context, CConsoleRunner runner, CConsoleHistory history, System.Func<CGameState> state)
 	{
 		_context = context;
 		_runner = runner;
+		_history = history;
+		_state = state;
 	}
 
 	public override void _Ready()
@@ -61,12 +65,12 @@ public sealed partial class CConsoleView : Control
 	/// <summary>What has been answered, as printed.</summary>
 	public IReadOnlyList<string> Lines => _lines;
 
-	public IReadOnlyList<string> History => _history;
+	public IReadOnlyList<string> History => _history.Lines;
 
 	/// <summary>What the console of the session before held, when that one gives the game over to this.</summary>
 	public void Restore(IReadOnlyList<string> lines, IReadOnlyList<string> history, bool open)
 	{
-		_history.AddRange(history);
+		_history.Replace(history);
 		foreach (string line in lines)
 		{
 			Add(line);
@@ -85,7 +89,6 @@ public sealed partial class CConsoleView : Control
 		if (Visible)
 		{
 			_edit?.TakeKeyboard();
-			_cursor = _history.Count;
 		}
 	}
 
@@ -107,11 +110,60 @@ public sealed partial class CConsoleView : Control
 		}
 		else if (key.Keycode is Key.Up or Key.Down && _edit?.Editor is { } editor)
 		{
-			_cursor = Mathf.Clamp(_cursor + (key.Keycode == Key.Up ? -1 : 1), 0, _history.Count);
-			editor.Text = _cursor < _history.Count ? _history[_cursor] : "";
-			_edit.QueueRedraw();
+			if ((key.Keycode == Key.Up ? _history.Older() : _history.Newer()) is { } typed)
+			{
+				editor.Text = typed;
+				_edit.QueueRedraw();
+			}
 			GetViewport().SetInputAsHandled();
 		}
+		else if (key.Keycode == Key.Tab && !key.CtrlPressed && !key.AltPressed && _edit is { HasKeyboard: true })
+		{
+			// Held down it would list the same words over and over.
+			if (!key.Echo)
+			{
+				Complete();
+			}
+			GetViewport().SetInputAsHandled();
+		}
+	}
+
+	/// <summary>The word before the caret filled in as far as it is clear, and what fits listed where that is no further.</summary>
+	private void Complete()
+	{
+		if (_edit?.Editor is not { } editor || CConsoleCompleter.Complete(_state(), editor.Text, editor.Caret) is not { } completion)
+		{
+			return;
+		}
+		editor.ReplaceBeforeCaret(completion.From, completion.Word);
+		_edit.QueueRedraw();
+		if (completion.Choices.Count == 0)
+		{
+			return;
+		}
+		foreach (string row in CConsoleCompleter.Rows(completion.Choices, RowWidth(out float room), room))
+		{
+			Add("§W" + row);
+		}
+		_list?.ShowLast();
+	}
+
+	/// <summary>How wide a text is in a row of the list, and how much room a row has; every word a row of its own where neither is known.</summary>
+	private System.Func<string, float> RowWidth(out float room)
+	{
+		room = 0;
+		if (CGuiWindow.CreateEntry(_context, EntryName) is not { } row)
+		{
+			return _ => 1;
+		}
+		var type = row.FindTextBox("console_text")?.GuiType as CGuiTextBoxType;
+		row.Free();
+		if (type is null || _context.Fonts.Find(type.Font) is not { } font)
+		{
+			return _ => 1;
+		}
+		room = type.MaxWidth - 2f * type.BorderSize.X;
+		return font.Width;
 	}
 
 	private void Submit()
@@ -128,7 +180,6 @@ public sealed partial class CConsoleView : Control
 			return;
 		}
 		_history.Add(line);
-		_cursor = _history.Count;
 		CConsoleReply reply = _runner.Run(line);
 		if (reply.Text.Length == 0)
 		{
