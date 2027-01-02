@@ -201,7 +201,7 @@ public class MovementTests
 		CGameState state = State(country, potsdamToDessauKind: EProvinceEdgeKind.River);
 		CProvinceEdge[] edges = state.Province(Potsdam).Edges;
 		int at = System.Array.FindIndex(edges, edge => edge.To == Dessau);
-		edges[at] = edges[at] with { RiverKind = new CRiverKind("major_river", null, CFixedPoint.Parse(kind)) };
+		edges[at] = edges[at] with { RiverKind = new CRiverKind("major_river", CFixedPoint.Zero, CFixedPoint.Parse(kind)) };
 		CUnit unit = Division(state, country, Potsdam, Infantry());
 		SetAdjuster(unit.SubUnits[0], CMovementSpeed.RiverAdjuster, own);
 		unit.Path.Add(Dessau);

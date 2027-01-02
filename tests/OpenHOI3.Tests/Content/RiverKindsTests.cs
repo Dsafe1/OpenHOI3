@@ -48,14 +48,20 @@ public sealed class RiverKindsTests : MapCheckFixture
 		CMap map = Load();
 		Assert.Equal((EProvinceEdgeKind.River, "major_river"), Way(map, 1, 2));
 		Assert.Equal((EProvinceEdgeKind.River, "major_river"), Way(map, 2, 1));
-		Assert.Empty(_warnings.Where(said => said.Contains("openhoi_rivers")));
+		Assert.DoesNotContain(_warnings, said => said.Contains("openhoi_rivers") && !said.Contains("lists width"));
 	}
 
 	[Fact]
-	public void AWidthNoKindListsIsARiverOfNone()
+	public void AWidthNoKindListsIsTheNextNarrowerOnesAndReported()
 	{
 		Paint(6);
-		Assert.Equal((EProvinceEdgeKind.River, null), Way(Load(), 1, 2));
+		Assert.Equal((EProvinceEdgeKind.River, "stream"), Way(Load(), 1, 2));
+		Assert.Contains(_warnings, said => said.Contains("lists width 6; it counts as stream"));
+
+		CRiverKinds wide = CRiverKindReader.Read(ClausewitzParser.Parse("wide = { widths = { 10 } crossing_penalty = -1 }"), _ => { });
+		Assert.Equal("wide", wide.OfWidth(2)?.Name);
+		Assert.Null(CRiverKinds.None.OfWidth(2));
+		Assert.Empty(CRiverKinds.None.Unlisted);
 	}
 
 	[Fact]
@@ -67,7 +73,7 @@ public sealed class RiverKindsTests : MapCheckFixture
 		Assert.Equal((EProvinceEdgeKind.Plain, null), Way(map, 2, 1));
 		Assert.Equal((EProvinceEdgeKind.River, "major_river"), Way(map, 1, 4));
 		Assert.Equal((EProvinceEdgeKind.River, "major_river"), Way(map, 4, 1));
-		Assert.Equal((EProvinceEdgeKind.River, null), Way(map, 2, 5));
+		Assert.Equal((EProvinceEdgeKind.River, "stream"), Way(map, 2, 5));     // no kind is called river: the narrowest
 		Assert.DoesNotContain(_warnings, said => said.Contains("no type of a way"));
 	}
 
@@ -124,9 +130,10 @@ public sealed class RiverKindsTests : MapCheckFixture
 		CRiverKinds kinds = CRiverKindReader.Read(ClausewitzParser.Parse(
 			"a = { widths = { 2 12 } crossing_penalty = 0.5 movement = -1 depth = 3 }\nb = { widths = { 2 4 } crossing_penalty = -0.5 }\nland = { }\nA = { }\nc = 5"), _warnings.Add);
 		Assert.Equal(new[] { "a", "b" }, kinds.All.Select(kind => kind.Name));
-		Assert.Equal(new CRiverKind("a", null, CFixedPoint.Zero), kinds.OfWidth(2));
+		Assert.Equal(new CRiverKind("a", CFixedPoint.Zero, CFixedPoint.Zero), kinds.OfWidth(2));
 		Assert.Equal(new CRiverKind("b", CFixedPoint.Parse("-0.5"), CFixedPoint.Zero), kinds.OfWidth(4));
-		Assert.Equal(8, _warnings.Count);
+		Assert.Contains(_warnings, said => said.Contains("a has no crossing_penalty"));
+		Assert.Equal(17, _warnings.Count);     // eight in the blocks, a's missing penalty, and the eight widths 3 and 5 to 11
 	}
 
 	[Theory]

@@ -287,6 +287,11 @@ public class BuilderTooltipTests
 		Assert.StartsWith(
 			"Mountain: Attack §R-47.5%§W, Defence §R-17.5%§W, Movement §R-10.0%§W, Attrition §G-0.5%§W\n",
 			CBuilderTooltips.TerrainSummary(Localise, defines, terrains, brigades));
+
+		// An enhanced game's kinds of river have a line each, and the define is not read.
+		string rivers = CBuilderTooltips.TerrainSummary(key => key == "OPENHOI_RIVER_STREAM" ? "Stream" : Localise(key), defines, terrains, brigades,
+			rivers: new[] { new CRiverKind("stream", CFixedPoint.Parse("-0.3"), default), new CRiverKind("major", CFixedPoint.Parse("-1.1"), CFixedPoint.Parse("-0.4")) });
+		Assert.Contains("\nStream: Attack §R-31.2%§W\nRiver: Attack §R-111.2%§W, Movement §R-40.0%§W\nNight: ", rivers);
 	}
 
 	private static (CGameState State, CCountry Country) Practicals(string ability)

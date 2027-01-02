@@ -13,12 +13,14 @@ namespace OpenHOI3.Content.Map;
 /// Reads <c>map/openhoi_rivers.txt</c>, an enhanced game's kinds of river, a block for each under a name of the mod's:
 ///
 ///     stream      = { widths = { 2 3 4 5 6 } crossing_penalty = -0.3 }
+///     river       = { widths = { 7 8 9 }     crossing_penalty = -0.8 }
 ///     major_river = { widths = { 10 11 }     crossing_penalty = -1.1 movement = -0.4 }
 ///
 /// <c>widths</c>, the numbers of <c>rivers.bmp</c> that make a border this kind, 2 the narrowest to 11; <c>crossing_penalty</c>,
-/// in the place of the define; <c>movement</c>, added to a unit's own figure for rivers. Each may be left out: a kind with no
-/// widths is given by rows of <c>adjacencies.csv</c> alone, and a figure not given is the original's rule. Anything else is
-/// reported and passed over. The original never opens the file (<c>docs/mechanics/movement.md</c>, section 2a).
+/// what attacking across one costs; <c>movement</c>, added to a unit's own figure for rivers, nought where left out. The file is
+/// the whole of the rule: with a kind declared nothing reads the define RIVER_CROSSING_PENALTY, so a kind without a penalty
+/// and a width no kind lists are reported. A kind with no widths is given by rows of <c>adjacencies.csv</c> alone. Anything
+/// else is reported and passed over. The original never opens the file (<c>docs/mechanics/movement.md</c>, section 2a).
 /// </summary>
 public static class CRiverKindReader
 {
@@ -100,7 +102,7 @@ public static class CRiverKindReader
 					case PenaltyKey:
 						if (!CFixedPoint.TryParse(figure.Value, out CFixedPoint against) || against > CFixedPoint.Zero)
 						{
-							Say(figure, $"{name}: {PenaltyKey} '{figure.Value}' is not a number of nought or below; the define stands");
+							Say(figure, $"{name}: {PenaltyKey} '{figure.Value}' is not a number of nought or below");
 						}
 						else
 						{
@@ -122,8 +124,17 @@ public static class CRiverKindReader
 						break;
 				}
 			}
-			kinds.Add((new CRiverKind(name, penalty, movement), widths));
+			if (penalty is null)
+			{
+				Say(entry, $"{name} has no {PenaltyKey}: attacking across it costs nothing. RIVER_CROSSING_PENALTY of defines.lua is not read where this file declares kinds");
+			}
+			kinds.Add((new CRiverKind(name, penalty ?? CFixedPoint.Zero, movement), widths));
 		}
-		return new CRiverKinds(kinds);
+		var read = new CRiverKinds(kinds);
+		foreach (int width in read.Unlisted)
+		{
+			warn(CDiagnostics.Located(file, 0, $"no kind of river lists width {width}; it counts as {read.OfWidth(width)!.Name}"));
+		}
+		return read;
 	}
 }

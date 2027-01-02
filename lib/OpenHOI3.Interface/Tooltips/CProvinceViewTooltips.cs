@@ -187,6 +187,13 @@ public static class CProvinceViewTooltips
 
 	private const string RiverKindText = "OPENHOI_RIVER_";
 
+	/// <summary>A kind of river's name in the mod's words, or those of a key of the original's where it gives none.</summary>
+	internal static string RiverName(Func<string, string> localise, CRiverKind kind, string otherwise)
+	{
+		string key = RiverKindText + kind.Name.ToUpperInvariant(), said = localise(key);
+		return said.Length == 0 || said == key ? localise(otherwise) : said;
+	}
+
 	/// <summary>
 	/// A river of a mod's kind: the mod's own words, <c>OPENHOI_RIVER_</c> and the kind's name, with <c>_DESC</c> for the
 	/// delayed part, in which <c>$PENALTY$</c> and <c>$MOVEMENT$</c> are its figures; the original's where it gives none.

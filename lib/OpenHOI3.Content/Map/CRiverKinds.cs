@@ -37,14 +37,27 @@ public sealed class CRiverKinds
 				_byWidth[width] ??= kind;
 			}
 		}
+		// With kinds declared every river is of one: a width none lists is the next narrower one's, or else the next wider's.
+		Unlisted = All.Count == 0 ? Array.Empty<int>() : Enumerable.Range(Narrowest, Widest - Narrowest + 1).Where(width => _byWidth[width] is null).ToArray();
+		if (Unlisted.Count > 0)
+		{
+			CRiverKind before = _byWidth.FirstOrDefault(kind => kind is not null) ?? All[0];
+			for (int width = Narrowest; width <= Widest; width++)
+			{
+				before = _byWidth[width] ??= before;
+			}
+		}
 	}
+
+	/// <summary>The widths no kind lists, where there are kinds: the file is to give each.</summary>
+	public IReadOnlyList<int> Unlisted { get; }
 
 	/// <summary>In the file's order.</summary>
 	public IReadOnlyList<CRiverKind> All { get; }
 
 	public CRiverKind? Find(string name) => All.FirstOrDefault(kind => kind.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
-	/// <summary>The kind a width is, or null where no kind lists it: the original's rule.</summary>
+	/// <summary>The kind a width is, or null where there are no kinds.</summary>
 	public CRiverKind? OfWidth(int width) => _byWidth[width];
 
 	/// <summary>
@@ -78,7 +91,7 @@ public sealed class CRiverKinds
 		{
 			return (true, OfWidth(widest));
 		}
-		// A river by hand where none is painted: the kind of that name, should the mod have one.
-		return row == River ? (true, Find(River)) : (false, null);
+		// A river by hand where none is painted: the kind of that name, or the narrowest.
+		return row == River ? (true, Find(River) ?? OfWidth(Narrowest)) : (false, null);
 	}
 }

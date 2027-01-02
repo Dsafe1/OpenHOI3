@@ -215,6 +215,7 @@ public static class CGameStateLoader
 			NamedStandards = namedStandards,
 			CombinedArmsGroups = CCombinedArmsReader.Read(directories, warn),
 			Terrains = map.Terrains,
+			RiverKinds = map.RiverKinds?.All ?? System.Array.Empty<CRiverKind>(),
 			Tactics = CCombatTacticReader.Read(directories, warn),
 			ClimateSeasons = climateSeasons,
 			// And its weather regions, laid over those climates province by province.

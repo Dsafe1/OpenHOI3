@@ -5,6 +5,7 @@ using System.Linq;
 using System.Text;
 using OpenHOI3.Interface.Text;
 using OpenHOI3.Sim;
+using OpenHOI3.Sim.Combat;
 using OpenHOI3.Sim.Countries;
 using OpenHOI3.Sim.Economy;
 using OpenHOI3.Sim.Modifiers;
@@ -221,8 +222,9 @@ public static class CBuilderTooltips
 	/// defence are, where the original leaves it out. Attrition is a percentage as it stands - a terrain's 2 is 2% a
 	/// month, a technology's -1 a point less - so it is written without a hundredfold, as the original writes it.
 	/// </param>
+	/// <param name="rivers">An enhanced game's kinds of river: a line for each in the place of the one with the define.</param>
 	public static string TerrainSummary(Func<string, string> localise, CDefines defines, IReadOnlyList<CTerrain> terrains,
-		IReadOnlyList<CSubUnitStats> brigades, bool terrainsAttrition = false)
+		IReadOnlyList<CSubUnitStats> brigades, bool terrainsAttrition = false, IReadOnlyList<CRiverKind>? rivers = null)
 	{
 		if (brigades.Count == 0)
 		{
@@ -242,6 +244,17 @@ public static class CBuilderTooltips
 		}
 		foreach ((string adjuster, string penalty, string label) in Circumstances)
 		{
+			if (adjuster == CCombatModifiers.RiverAdjuster && rivers is { Count: > 0 })
+			{
+				foreach (CRiverKind kind in rivers)
+				{
+					long[] figures = Averaged(Sum(brigades, adjuster), brigades.Count);
+					figures[0] += kind.CrossingPenalty.Raw;
+					figures[2] = CRiverCrossing.Speed(CFixedPoint.Scale + figures[2], kind) - CFixedPoint.Scale;
+					Line(text, CProvinceViewTooltips.RiverName(localise, kind, label), Describe(localise, figures));
+				}
+				continue;
+			}
 			long[] sum = Sum(brigades, adjuster);
 			sum[0] += defines[CManpower.MilitarySection, penalty].Raw * brigades.Count;
 			Line(text, localise(label), Describe(localise, Averaged(sum, brigades.Count)));

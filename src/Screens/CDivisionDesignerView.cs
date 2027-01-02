@@ -343,7 +343,7 @@ public partial class CDivisionDesignerView : CBuilderWindow
 		CGameState state = Simulation.State;
 		var brigades = _design.Select(type => CBuilderLists.AsBuiltToday(Player, type, out long _).Stats).ToList();
 		string summary = CBuilderTooltips.TerrainSummary(Context.Localisation.Localise, state.Defines, state.Terrains, brigades,
-			state.Rules.Has(Sim.Rules.EFix.ShownFigures));
+			state.Rules.Has(Sim.Rules.EFix.ShownFigures), state.RiverKinds);
 		// An enhanced game's first line: whether the design may be dropped by parachute (builders.md, section 11).
 		return CDesignerLines.OverTerrainSummary(Context.Localisation.Localise, state,
 			_design.Select((type, index) => (type, brigades[index])).ToList(), summary);

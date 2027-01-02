@@ -237,7 +237,7 @@ which is what the last thousandth depends on:
 
 | | who | how much |
 | --- | --- | --- |
-| **a river** | an attacker whose way into the province crosses one | `RIVER_CROSSING_PENALTY` + the unit's `river` attack figure + `river_attack`, where that is below nothing. In an enhanced game a kind of river may have a figure in the define's place (`movement.md`, section 2a) |
+| **a river** | an attacker whose way into the province crosses one | `RIVER_CROSSING_PENALTY` + the unit's `river` attack figure + `river_attack`, where that is below nothing. In an enhanced game that declares kinds of river the kind's `crossing_penalty` stands there and the define is not read (`movement.md`, section 2a) |
 | **a paradrop** | an attacker dropped from the air (`transport.md`, section 13.4) | `PARADROP_PENALTY` + `paradrop_mission`, where below nothing; and then no landing |
 | **a landing** | an attacker standing in the sea (not the rebels'), or whose way is a strait | `AMPHIBIOUS_LANDING_PENALTY` + the unit's `amphibious` attack figure + `amph_attack`, where below nothing - cut by its fleet's invasion defence where it is going ashore from aboard one, and a hundredth worse with none (`transport.md`, section 9) - and no worse than -0.99 |
 | **forts** | an attacker | the province's `fort_level` - its `coastal_fort_level` for a landing - in **whole levels** x `BASE_FORT_PENALTY`, + `fort_attack` + the unit's `fort` attack figure; never in the attacker's favour |

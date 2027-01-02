@@ -285,18 +285,13 @@ public static class CMovementSpeed
 		return new CSpeedTerms(combat, fuel, terrain, trait, adjacency, weather, local, mobile, retreating);
 	}
 
-	/// <summary>The least of its speed a kind of river leaves a unit, in thousandths.</summary>
-	private const long SlowestAcross = 100;
-
 	/// <summary>
 	/// The share of its speed a unit keeps across a river or a strait, in thousandths: by its own figure for rivers, and by
-	/// that of the river's kind, which cannot bring it under a tenth - though the unit's own can, as in the original.
+	/// that of the river's kind (<see cref="Combat.CRiverCrossing.Speed"/>).
 	/// </summary>
 	private static long Across(CUnit unit, CProvinceEdge way)
 	{
-		long own = Scale + Adjuster(unit, RiverAdjuster);
-		return way.RiverKind is not { } kind || kind.Movement == CFixedPoint.Zero ? own
-			: System.Math.Max(own + kind.Movement.Raw, System.Math.Min(own, SlowestAcross));
+		return Combat.CRiverCrossing.Speed(Scale + Adjuster(unit, RiverAdjuster), way.RiverKind);
 	}
 
 	/// <summary>

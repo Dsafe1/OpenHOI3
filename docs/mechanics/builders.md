@@ -477,7 +477,8 @@ and a landing:
                                         BASE_FORT_PENALTY or AMPHIBIOUS_LANDING_PENALTY to the attack
     then each figure over the number of brigades, cut toward nothing
 
-so the terrain's figures and the define come in once, as an average does. Each with anything to
+so the terrain's figures and the define - in an enhanced game with kinds of river, a line for each kind with its own figures
+(`movement.md`, section 2a) - come in once, as an average does. Each with anything to
 say is a line: the terrain's name, or `RIVER_ADJUSTER`, `NIGHT_ADJUSTER`, `FORT_ADJUSTER`,
 `AMPH_ADJUSTER`, then `: ` and its figures separated by `, ` - `UA_ATTACK`, `UA_DEFENCE`,
 `UA_MOVEMENT` and `UA_ATTRITION`, each left out at nothing, written as a space, `§R` below nothing

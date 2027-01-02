@@ -398,8 +398,8 @@ public class CombatModifierTests
 		Work(state, combat);
 		Assert.Equal(CFixedPoint.Parse("-0.1"), Of(across, ECombatModifier.River));
 
-		// A kind that gives no penalty has the define's.
-		edges[0] = edges[0] with { RiverKind = new CRiverKind("river", null, CFixedPoint.Zero) };
+		// A river of no kind, where the mod declares none, has the define's.
+		edges[0] = edges[0] with { RiverKind = null };
 		Work(state, combat);
 		Assert.Equal(CFixedPoint.Parse("-0.4"), Of(across, ECombatModifier.River));
 	}

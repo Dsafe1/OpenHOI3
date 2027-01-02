@@ -166,24 +166,26 @@ The original's cache has a consequence worth knowing when modding it: **a change
 original never opens (`CRiverKindReader`):
 
     stream      = { widths = { 2 3 4 5 6 } crossing_penalty = -0.3 }
-    river       = { widths = { 7 8 9 } }
+    river       = { widths = { 7 8 9 }     crossing_penalty = -0.8 }
     major_river = { widths = { 10 11 }     crossing_penalty = -1.1 movement = -0.4 }
 
 - `widths`, the numbers of `rivers.bmp` that make the kind, 2 the narrowest to 11. A kind with none is given by hand alone.
-- `crossing_penalty`, nought or below, in the place of the define `RIVER_CROSSING_PENALTY` [defines]; the unit's own figure and its
-  leader's are added to it as ever (`landcombat.md`, section 4), and the AI reckons with the same sum.
+- `crossing_penalty`, nought or below, what attacking across one costs; the unit's own figure and its leader's are added to it as ever (`landcombat.md`, section 4), and the AI reckons with the same sum.
 - `movement`, above -1, added to the unit's own movement figure for rivers (section 5, row 5). It cannot bring that term under a
   tenth [exe]; the unit's own figure can, as in the original.
-- A figure left out is the original's rule. What is wrong in the file - a width two kinds list, a number out of its range, a key
+- **The file is the whole of the rule**: where it declares a kind nothing reads the define `RIVER_CROSSING_PENALTY` [defines], which
+  is left to games without one. A kind with no `crossing_penalty` is reported and costs nothing; a width no kind lists is
+  reported and counts as the next narrower one's kind, or else the next wider's. `movement` may be left out for nought. A unit's
+  own figures for rivers stay in its file [mod: `units/`]: they are the unit's, not the river's.
+- What is wrong in the file - a width two kinds list, a number out of its range, a key
   not known, a name `adjacencies.csv` means something else by - is reported and passed over.
 
 **Which kind a border is** (`CRiverKinds.Judge`), for two land provinces that no row makes a strait or a wall:
 
 1. a row of `adjacencies.csv` whose `Type` is a kind's name makes it a river of that kind;
 2. a row of type `land` makes it plain, whatever the bitmap says - also in an enhanced game that declares no kinds;
-3. else the widest number met by the walk there **or** the walk back says its kind, and a number no kind lists is a river with the
-   original's figures. A source and a junction have no width and count as the narrowest; 12 to 21 are 2 to 11;
-4. a row of type `river` where neither walk meets a river: the kind called `river`, where there is one.
+3. else the widest number met by the walk there **or** the walk back says its kind. A source and a junction have no width and count as the narrowest; 12 to 21 are 2 to 11;
+4. a row of type `river` where neither walk meets a river: the kind called `river`, or else the one of the narrowest width.
 
 So with kinds declared **a border is a river both ways or neither**, where the original has some one way only. The way between
 land and sea, and a strait, are as they were. The edge's kind stays *river* for everything that asks; the AI's other weights for
@@ -195,7 +197,8 @@ same and reports the row.
 
 **In the province view** the way's icon is `GFX_openhoi_river_<name>` where the mod has such a sprite, and its tooltip
 `OPENHOI_RIVER_<NAME>` with `OPENHOI_RIVER_<NAME>_DESC` for the delayed part, `$PENALTY$` and `$MOVEMENT$` in them the kind's
-figures; the original's where the mod has none.
+figures; the original's where the mod has none. The division designer's terrain summary has a line for each kind, under the
+same name, in the place of the one for a river (`builders.md`).
 
 **Checked** on BlackICE's map with its three kinds: 12,320 ways across a river where the original's rule has 11,856 - 2,424 streams,
 8,010 rivers, 1,886 major ones - none differing by direction, and the map editor has all 83,626 ways as the game has them. The base

@@ -265,6 +265,9 @@ public sealed class CGameState
 	/// <summary>The combined arms groups, in the order their file lists them.</summary>
 	public IReadOnlyList<CCombinedArmsGroup> CombinedArmsGroups { get; init; } = Array.Empty<CCombinedArmsGroup>();
 
+	/// <summary>An enhanced game's kinds of river, in the file's order; empty where the mod declares none (<c>docs/mechanics/movement.md</c>, section 2a).</summary>
+	public IReadOnlyList<CRiverKind> RiverKinds { get; init; } = Array.Empty<CRiverKind>();
+
 	/// <summary>The kinds of terrain, in the order <c>map/terrain.txt</c> lists them, those no province has among them.</summary>
 	public IReadOnlyList<CTerrain> Terrains { get; init; } = Array.Empty<CTerrain>();
 
